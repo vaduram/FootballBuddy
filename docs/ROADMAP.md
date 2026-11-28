@@ -1,0 +1,45 @@
+# Football Buddy – stav a plán
+
+Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
+
+## Hotovo (ověřeno testy AppCore a buildem v CI, ne na zařízení)
+
+| Oblast | Co umí |
+|---|---|
+| Záznam na hodinkách | Zápas (poločasy) i trénink, pauza, značky, HealthKit workout (fotbal, venku) s trasou, GPS, živé metriky, zóny, ovládání, označení hřiště čtyřmi rohy |
+| Hrudní pás | Standardní BLE pás přímo k hodinkám (tep 1 Hz má přednost před senzorem hodinek); ranní HRV (lnRMSSD, 2,5 min) přes pás na iPhonu |
+| Ukládání a přenos | Binární kompaktní formát + LZFSE (90 min ≈ 38 KB před kompresí), průběžný žurnál a obnova po pádu, potvrzení příjmu z telefonu, opakované odeslání |
+| Analýza | Vzdálenost, rychlostní zóny (pevné/osobní), sprinty, heatmapa (kalibrace hřiště nebo odhad), tepové zóny, poločasy, zátěž (sRPE), srovnání, rekordy, trendy |
+| Učení hodnot hráče | Robustní max. tep a top rychlost, osobní zóny, experimentální „tep při 8 km/h“ |
+| Připravenost | Ranní dotazník, spánek, klidový tep, HRV z pásu, semafor, doporučení dne podle zápasu (pravidla z rešerše s důvody) |
+| Jiná zařízení | Import GPX/TCX, export GPX a celého záznamu (JSON) |
+
+## Čeká na rozhodnutí Martina
+
+1. **Apple Developer Program (99 USD/rok)** – bez něj nejde TestFlight, tedy ani testování s kamarády. S Macem a bezplatným účtem jde jen vlastní zařízení (build platí 7 dní).
+2. **Sběr dat od testerů:** (a) ruční export souboru (hotovo) nebo (b) automatický upload z iPhonu do AWS (S3 v EU přes podepsanou URL z Lambdy, anonymní ID testera). Obojí vyžaduje výslovný souhlas testerů (tep = zdravotní údaj, čl. 9 GDPR) a informaci, co se sbírá a proč.
+3. **Čeština v aplikaci** – zatím angličtina jako základ.
+4. **IMU (800 Hz) pro detekci kopů** – rešerše doporučuje ukládat jen okna kolem kandidátů (~1 MB/zápas); plný záznam jen v „laboratorním“ režimu.
+
+## Kontrolní seznam pro první test na hodinkách (po příchodu Macu)
+
+- [ ] GPS chodí i se spuštěnou rukou a zhasnutým displejem během celého zápasu (jinak přidat background mode `location` + `allowsBackgroundLocationUpdates`).
+- [ ] Tep z HealthKitu chodí zhruba každých 5 s; s pásem každou sekundu; po odpojení pásu převezme hodinky.
+- [ ] Pás se připojí během workoutu (limit 2 BLE spojení na hodinkách).
+- [ ] Vynucené ukončení aplikace uprostřed zápasu: po znovuotevření pokračuje záznam ze žurnálu a HealthKit workout se obnoví.
+- [ ] Konec zápasu bez telefonu v dosahu: trénink zůstane v odchozí složce a po návratu k telefonu se přenese; po potvrzení se smaže.
+- [ ] Workout i trasa jsou ve Zdraví na iPhonu.
+- [ ] Baterie za 90 minut (rešerše: odhad 8–21 % u současných modelů, víc u Series 4).
+- [ ] Always On: displej při spuštěné ruce překresluje jen po 15 s.
+- [ ] Označení hřiště: rozměry odpovídají skutečnosti (± několik metrů).
+- [ ] Na iPhonu: spánek a klidový tep se načtou ze Zdraví; ranní HRV s pásem dá rozumnou hodnotu (desítky ms).
+
+## Další kroky (podle síly důkazů a náročnosti)
+
+1. FIFA 11+ a nordické hamstringy jako obsah s připomínkou (jediná funkce s RCT důkazem méně zranění).
+2. Zápis RPE do `workoutEffortScore` (iOS 18+), aby se promítl do Training Load od Applu.
+3. Detekce kopů: sběr IMU oken + značky „Mark“ jako popisky → první model.
+4. FIT import (oficiální Garmin SDK; nejdřív ověřit licenci pro App Store).
+5. Oura API pro noční data hráčů s prstenem (bez serveru, nesmí se za to platit).
+
+Co aplikace nesmí tvrdit: viz `docs/research/SPORTS_SCIENCE.md`, kap. 9.1 (žádná predikce zranění, žádné „validované“ readiness skóre).
