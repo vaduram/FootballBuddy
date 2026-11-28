@@ -1,0 +1,235 @@
+import Foundation
+
+/// Everything a player would lose with the phone: sessions, settings, check-ins, morning HRV,
+/// fixtures and warm-ups. Sleep and resting heart rate live in Apple Health, which has its own backup.
+public struct BackupContents: Sendable, Equatable {
+    public var createdAt: Date
+    public var appVersion: String
+    public var sessions: [SessionRecord]
+    public var settings: AppSettings?
+    public var wellness: [WellnessEntry]
+    public var morningHRV: [DailyValue]
+    public var fixtures: [Fixture]
+    public var warmUps: [Date]
+
+    public init(createdAt: Date, appVersion: String, sessions: [SessionRecord] = [], settings: AppSettings? = nil,
+                wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = []) {
+        self.createdAt = createdAt
+        self.appVersion = appVersion
+        self.sessions = sessions
+        self.settings = settings
+        self.wellness = wellness
+        self.morningHRV = morningHRV
+        self.fixtures = fixtures
+        self.warmUps = warmUps
+    }
+}
+
+/// What the restore screen shows before anything is changed; read from the header alone.
+public struct BackupSummary: Codable, Sendable, Equatable {
+    public var createdAt: Date
+    public var appVersion: String
+    public var sessionCount: Int
+    public var firstSession: Date?
+    public var lastSession: Date?
+    public var checkInCount: Int
+    public var fixtureCount: Int
+}
+
+public enum BackupError: Error, Equatable {
+    case notABackup
+    /// Written by a newer Football Buddy; the player should update the app first.
+    case newerVersion(Int)
+    case missingHeader
+}
+
+/// The `.footballbuddy` file: "FBBK", a format version, then tagged sections
+/// (tag, length, payload). Readers skip tags they do not know, so later versions can add
+/// sections without breaking older apps; a higher format version means the old sections changed.
+/// Sessions use the compact codec of the watch transfer, one section each.
+public enum BackupArchive {
+    public static let fileExtension = "footballbuddy"
+    public static let formatVersion = 1
+    static let magic = Data("FBBK".utf8)
+
+    enum Tag: UInt64 {
+        case header = 1
+        case session = 2
+        case settings = 3
+        case wellness = 4
+        case morningHRV = 5
+        case fixtures = 6
+        case warmUps = 7
+    }
+
+    public static func isBackup(_ data: Data) -> Bool {
+        data.prefix(magic.count) == magic
+    }
+
+    public static func encode(_ contents: BackupContents) throws -> Data {
+        var w = ByteWriter()
+        magic.forEach { w.byte($0) }
+        w.varint(UInt64(formatVersion))
+        section(.header, try json(summary(of: contents)), to: &w)
+        if let settings = contents.settings {
+            section(.settings, try json(settings), to: &w)
+        }
+        section(.wellness, try json(contents.wellness), to: &w)
+        section(.morningHRV, try json(contents.morningHRV), to: &w)
+        section(.fixtures, try json(contents.fixtures), to: &w)
+        section(.warmUps, try json(contents.warmUps), to: &w)
+        for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
+            section(.session, try CompactSessionCodec.encode(record), to: &w)
+        }
+        return w.data
+    }
+
+    /// The header only, for the "N sessions from DATE" preview.
+    public static func summary(_ data: Data) throws -> BackupSummary {
+        var r = try reader(data)
+        while !r.isAtEnd {
+            let tag = try r.varint()
+            let payload = try r.bytes()
+            if tag == Tag.header.rawValue {
+                return try decodeJSON(BackupSummary.self, payload)
+            }
+        }
+        throw BackupError.missingHeader
+    }
+
+    /// A session that no longer decodes is skipped and counted, so one damaged recording
+    /// does not cost the player the rest of the backup.
+    public static func decode(_ data: Data) throws -> (contents: BackupContents, skippedSessions: Int) {
+        var r = try reader(data)
+        var header: BackupSummary?
+        var contents = BackupContents(createdAt: Date(timeIntervalSince1970: 0), appVersion: "")
+        var skipped = 0
+        while !r.isAtEnd {
+            let tag = try r.varint()
+            let payload = try r.bytes()
+            switch Tag(rawValue: tag) {
+            case .header: header = try decodeJSON(BackupSummary.self, payload)
+            case .session:
+                if let record = try? CompactSessionCodec.decode(payload) {
+                    contents.sessions.append(record)
+                } else {
+                    skipped += 1
+                }
+            case .settings: contents.settings = try decodeJSON(AppSettings.self, payload)
+            case .wellness: contents.wellness = try decodeJSON([WellnessEntry].self, payload)
+            case .morningHRV: contents.morningHRV = try decodeJSON([DailyValue].self, payload)
+            case .fixtures: contents.fixtures = try decodeJSON([Fixture].self, payload)
+            case .warmUps: contents.warmUps = try decodeJSON([Date].self, payload)
+            case nil: continue
+            }
+        }
+        guard let header else { throw BackupError.missingHeader }
+        contents.createdAt = header.createdAt
+        contents.appVersion = header.appVersion
+        return (contents, skipped)
+    }
+
+    static func summary(of contents: BackupContents) -> BackupSummary {
+        let starts = contents.sessions.map(\.startDate)
+        return BackupSummary(
+            createdAt: contents.createdAt, appVersion: contents.appVersion, sessionCount: contents.sessions.count,
+            firstSession: starts.min(), lastSession: starts.max(),
+            checkInCount: contents.wellness.count, fixtureCount: contents.fixtures.count
+        )
+    }
+
+    private static func reader(_ data: Data) throws -> ByteReader {
+        guard isBackup(data) else { throw BackupError.notABackup }
+        var r = ByteReader(data.dropFirst(magic.count))
+        let version = try r.varint()
+        guard version <= UInt64(formatVersion) else { throw BackupError.newerVersion(Int(clamping: version)) }
+        return r
+    }
+
+    private static func section(_ tag: Tag, _ payload: Data, to w: inout ByteWriter) {
+        w.varint(tag.rawValue)
+        w.bytes(payload)
+    }
+
+    private static func json<T: Encodable>(_ value: T) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(value)
+    }
+
+    private static func decodeJSON<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        return try decoder.decode(type, from: data)
+    }
+}
+
+/// Restoring adds what the phone does not have yet; anything already on the phone wins,
+/// because it may carry details entered after the backup was made.
+public enum BackupMerge {
+    public enum SettingsChoice: Sendable, Equatable {
+        case keepCurrent
+        case replace
+    }
+
+    public struct Result: Sendable, Equatable {
+        public var newSessions: [SessionRecord]
+        public var sessionsAlreadyOnPhone: Int
+        public var settings: AppSettings
+        public var wellness: [WellnessEntry]
+        public var morningHRV: [DailyValue]
+        public var fixtures: [Fixture]
+        public var warmUps: [Date]
+    }
+
+    /// A phone that has not been set up yet takes the backup's settings by default.
+    public static func suggestedSettingsChoice(current: AppSettings) -> SettingsChoice {
+        current.onboardingDone ? .keepCurrent : .replace
+    }
+
+    public static func merge(_ backup: BackupContents, existingSessionIDs: Set<UUID>, settings: AppSettings,
+                             wellness: [WellnessEntry], morningHRV: [DailyValue], fixtures: [Fixture], warmUps: [Date],
+                             settingsChoice: SettingsChoice, calendar: Calendar = Calendar(identifier: .gregorian)) -> Result {
+        var seen = existingSessionIDs
+        var newSessions: [SessionRecord] = []
+        for record in backup.sessions where seen.insert(record.id).inserted {
+            newSessions.append(record)
+        }
+        let duplicates = backup.sessions.count - newSessions.count
+
+        func byDay<T>(_ phone: [T], _ restored: [T], day: (T) -> Date) -> [T] {
+            var days = Set(phone.map { calendar.startOfDay(for: day($0)) })
+            var merged = phone
+            for item in restored where days.insert(calendar.startOfDay(for: day(item))).inserted {
+                merged.append(item)
+            }
+            return merged.sorted { day($0) < day($1) }
+        }
+
+        var fixtureIDs = Set(fixtures.map(\.id))
+        let mergedFixtures = (fixtures + backup.fixtures.filter { fixtureIDs.insert($0.id).inserted })
+            .sorted { $0.kickoff < $1.kickoff }
+
+        var warmUpSeconds = Set(warmUps.map { Int($0.timeIntervalSince1970) })
+        let mergedWarmUps = (warmUps + backup.warmUps.filter { warmUpSeconds.insert(Int($0.timeIntervalSince1970)).inserted })
+            .sorted()
+            .suffix(200)
+
+        var mergedSettings = settings
+        if settingsChoice == .replace, let restored = backup.settings {
+            mergedSettings = restored
+            mergedSettings.onboardingDone = true
+        }
+
+        return Result(
+            newSessions: newSessions,
+            sessionsAlreadyOnPhone: duplicates,
+            settings: mergedSettings,
+            wellness: byDay(wellness, backup.wellness, day: \.day),
+            morningHRV: byDay(morningHRV, backup.morningHRV, day: \.day),
+            fixtures: mergedFixtures,
+            warmUps: Array(mergedWarmUps)
+        )
+    }
+}
