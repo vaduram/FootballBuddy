@@ -21,6 +21,7 @@ struct WarmUpView: View {
                             ForEach(1...3, id: \.self) { Text("Level \($0)").tag($0) }
                         }
                     }
+                    MetricInfoButton(explanation: MetricGuide.warmUp, label: "Why FIFA 11+?")
                 } footer: {
                     Text("FIFA 11+ cut injuries in amateur football in randomised trials. Twice a week for training; before a match only the running parts. The FIFA 11+ manual shows how to do each exercise.")
                 }

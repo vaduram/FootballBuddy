@@ -17,10 +17,15 @@ struct Card<Content: View>: View {
 struct CardHeader: View {
     let title: String
     var trailing: String?
+    var info: MetricExplanation?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: info == nil ? .firstTextBaseline : .center) {
             Text(title).font(.headline)
+            if let info {
+                MetricInfoButton(explanation: info)
+                    .padding(.vertical, -10)
+            }
             Spacer()
             if let trailing {
                 Text(trailing).font(.footnote).foregroundStyle(Theme.secondary)

@@ -67,13 +67,13 @@ jobs:
           mkdir -p shots
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
-          ALL_IOS="today checkin warmup hrv sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty"
+          ALL_IOS="today explain checkin warmup hrv sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty"
           ALL_WATCH="start setup live zones controls halftime finished pitch strap"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;
             watch) IOS_SCREENS="";       WATCH_SCREENS=$ALL_WATCH ;;
-            *)     IOS_SCREENS="today sessions summary pitch trends"; WATCH_SCREENS="start live controls" ;;
+            *)     IOS_SCREENS="today explain sessions summary pitch trends"; WATCH_SCREENS="start live controls" ;;
           esac
           if [ -n "$IOS_SCREENS" ]; then
             bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "iPhone" shots/ios $IOS_SCREENS

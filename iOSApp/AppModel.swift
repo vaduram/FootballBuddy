@@ -33,6 +33,8 @@ final class AppModel {
     var showCheckIn = false
     var showHRV = false
     var showWarmUp = false
+    /// Opened by the `explain` demo screen; the ⓘ buttons keep their own sheets.
+    var shownExplanation: MetricExplanation?
     private(set) var warmUps: [Date] = (UserDefaults.standard.array(forKey: "warmUps") as? [Date]) ?? []
     var tab: AppTab = .today
     var sessionsPath: [Route] = []
@@ -406,10 +408,11 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain"].contains(screen) {
             tab = .sessions
         }
         switch screen {
+        case "explain": shownExplanation = MetricGuide.readiness
         case "checkin": showCheckIn = true
         case "warmup": showWarmUp = true
         case "hrv": showHRV = true

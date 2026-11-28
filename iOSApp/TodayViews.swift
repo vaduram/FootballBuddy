@@ -17,6 +17,13 @@ struct TodayView: View {
                     checkInCard
                     loadCard
                     nextMatchCard
+                    NavigationLink {
+                        MetricGuideView()
+                    } label: {
+                        Label("How readiness and load work", systemImage: "book")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
                     Text("Football Buddy describes your training and recovery. It does not predict or diagnose injuries; if something hurts, ask a professional.")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
@@ -37,13 +44,28 @@ struct TodayView: View {
             .sheet(isPresented: $model.showWarmUp) {
                 WarmUpView()
             }
+            .sheet(item: $model.shownExplanation) { explanation in
+                NavigationStack {
+                    MetricInfoView(explanation: explanation)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { model.shownExplanation = nil }
+                            }
+                        }
+                }
+            }
         }
     }
 
     private var adviceCard: some View {
         let advice = model.advice
         return Card {
-            Text("SUGGESTED TODAY").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+            HStack {
+                Text("SUGGESTED TODAY").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+                Spacer()
+                MetricInfoButton(explanation: MetricGuide.dayAdvice)
+                    .padding(.vertical, -12)
+            }
             Text(advice.type.title).font(.title.bold())
             Text(advice.type.detail).font(.subheadline).foregroundStyle(Theme.secondary)
             VStack(alignment: .leading, spacing: 6) {
@@ -75,6 +97,8 @@ struct TodayView: View {
         return Card {
             HStack {
                 Text("Readiness").font(.headline)
+                MetricInfoButton(explanation: MetricGuide.readiness)
+                    .padding(.vertical, -12)
                 Spacer()
                 ReadinessBadge(level: readiness.level)
             }
@@ -86,6 +110,11 @@ struct TodayView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(component.title).font(.subheadline.weight(.semibold))
                         Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    if let info = MetricGuide.explanation(forComponent: component.id) {
+                        MetricInfoButton(explanation: info)
+                            .padding(.vertical, -10)
                     }
                 }
             }
@@ -105,7 +134,11 @@ struct TodayView: View {
         Card {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Morning check-in").font(.headline)
+                    HStack(spacing: 0) {
+                        Text("Morning check-in").font(.headline)
+                        MetricInfoButton(explanation: MetricGuide.checkIn)
+                            .padding(.vertical, -12)
+                    }
                     Text(model.todayCheckIn.map { "Today \($0.total)/25" } ?? "Five quick questions, ten seconds.")
                         .font(.footnote).foregroundStyle(Theme.secondary)
                 }
@@ -128,7 +161,7 @@ struct TodayView: View {
     private var loadCard: some View {
         let trend = model.loadTrend
         return Card {
-            CardHeader(title: "This week's load", trailing: "effort × minutes")
+            CardHeader(title: "This week's load", trailing: "effort × minutes", info: MetricGuide.load)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("\(Int(trend.thisWeek.rounded()))").font(.system(size: 32, weight: .bold)).monospacedDigit()
                 if let usual = trend.usual {
@@ -252,6 +285,7 @@ struct CheckInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("How do you feel this morning? 5 is the best.").foregroundStyle(Theme.secondary)
+                    MetricInfoButton(explanation: MetricGuide.checkIn, label: "Why these five questions?")
                     ForEach(items.indices, id: \.self) { index in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(items[index].title).font(.headline)

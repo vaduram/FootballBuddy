@@ -102,6 +102,7 @@ struct HRVMeasurementView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Measure right after waking, lying on your back, breathing normally. Same time and position every day makes the trend meaningful.")
                         .foregroundStyle(Theme.secondary)
+                    MetricInfoButton(explanation: MetricGuide.hrv, label: "What is HRV and why measure it?")
                     strapSection
                     measureSection
                 }
