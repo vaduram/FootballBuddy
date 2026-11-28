@@ -89,6 +89,7 @@ struct SessionsView: View {
             }
             .fileImporter(isPresented: $importing, allowedContentTypes: [
                 UTType(filenameExtension: "gpx") ?? .xml, UTType(filenameExtension: "tcx") ?? .xml,
+                UTType(filenameExtension: "fit", conformingTo: .data) ?? .data,
             ]) { result in
                 pickedFile = try? result.get()
             }
@@ -98,7 +99,7 @@ struct SessionsView: View {
                 Button("Match") { importPicked(.match) }
                 Button("Training") { importPicked(.training) }
             } message: {
-                Text("Sessions from other watches come in as GPX or TCX: track and heart rate, no marks.")
+                Text("Sessions from other watches come in as GPX, TCX or FIT: track and heart rate, no marks.")
             }
             .alert("Import", isPresented: Binding(
                 get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }

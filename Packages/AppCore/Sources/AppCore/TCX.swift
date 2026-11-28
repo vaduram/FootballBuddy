@@ -37,9 +37,12 @@ public enum TCX {
     }
 }
 
-/// Picks the reader by the file's root element, so the user does not have to know the format.
+/// Picks the reader by the file's content, so the user does not have to know the format.
 public enum ActivityFile {
     public static func importSession(_ data: Data, kind: SessionKind) throws -> SessionRecord {
+        if FIT.isFIT(data) {
+            return try FIT.importSession(data, kind: kind)
+        }
         let head = String(decoding: data.prefix(2048), as: UTF8.self)
         if head.contains("TrainingCenterDatabase") {
             return try TCX.importSession(data, kind: kind)
