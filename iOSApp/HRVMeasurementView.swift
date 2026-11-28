@@ -27,13 +27,22 @@ final class HRVMeasurement {
     @ObservationIgnored private let strap = StrapConnection()
     @ObservationIgnored private var intervals: [Double] = []
     @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored private var begun = false
 
+    /// No Bluetooth here: SwiftUI evaluates a `@State` initial value on every view init and
+    /// throws the extra instances away, so the strap is started by `begin()` instead.
     init() {
         strap.onStatus = { [weak self] status in Task { @MainActor in self?.status = status } }
         strap.onCandidates = { [weak self] list in Task { @MainActor in self?.candidates = list } }
         strap.onMeasurement = { [weak self] measurement, _ in
             Task { @MainActor in self?.receive(measurement) }
         }
+    }
+
+    /// Reconnects the saved strap or starts searching; once per measurement screen.
+    func begin() {
+        guard !begun else { return }
+        begun = true
         if strap.savedIdentifier != nil {
             strap.start()
         } else {
@@ -111,6 +120,7 @@ struct HRVMeasurementView: View {
             .background(Theme.background)
             .navigationTitle("Morning HRV")
             .navigationBarTitleDisplayMode(.inline)
+            .task { measurement.begin() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") {
