@@ -123,6 +123,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var heartRateAtReferenceSpeed: Double?
     public var effort: Int?
     public var load: Double?
+    /// Speed changes of at least 2 m/s² (optional: older indexes lack them).
+    public var accelerations: Int?
+    public var decelerations: Int?
 
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id
@@ -142,5 +145,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         heartRateAtReferenceSpeed = FitnessAnalyzer.heartRateAtReferenceSpeed(record)?.bpm
         effort = record.details.effort
         load = analysis.load
+        accelerations = analysis.report.movement.accelerations.count
+        decelerations = analysis.report.movement.decelerations.count
     }
 }

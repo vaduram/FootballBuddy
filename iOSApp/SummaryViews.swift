@@ -121,6 +121,7 @@ struct SessionSummaryView: View {
                 }
 
                 speedZones(movement)
+                speedChanges(movement)
                 heartRate(record: record, analysis: analysis)
                 if analysis.periods.count >= 2 {
                     halves(analysis.periods)
@@ -160,6 +161,31 @@ struct SessionSummaryView: View {
                 }
             }
         }
+    }
+
+    private func speedChanges(_ movement: MovementSummary) -> some View {
+        let threshold = Fmt.number(SpeedChangeRule().threshold, digits: 0)
+        return Card {
+            CardHeader(title: "Accelerations", trailing: "over \(threshold) m/s²")
+            HStack(spacing: 10) {
+                speedChangeCount("Accelerations", count: movement.accelerations.count, symbol: "arrow.up.right")
+                speedChangeCount("Decelerations", count: movement.decelerations.count, symbol: "arrow.down.right")
+            }
+            Text("Counted from watch GPS once a second. Compare your own sessions; football GPS vests count differently.")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private func speedChangeCount(_ title: String, count: Int, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(title, systemImage: symbol).font(.footnote).foregroundStyle(Theme.secondary)
+            Text("\(count)").font(.system(size: 28, weight: .bold)).monospacedDigit()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func heartRate(record: SessionRecord, analysis: SessionAnalysis) -> some View {
@@ -207,6 +233,8 @@ struct SessionSummaryView: View {
             }
             PairedBars(title: "Distance", a: first.movement.meters, b: second.movement.meters) { "\(Fmt.km($0)) km" }
             PairedBars(title: "Sprints", a: Double(first.movement.sprints.count), b: Double(second.movement.sprints.count)) { "\(Int($0))" }
+            PairedBars(title: "Accelerations", a: Double(first.movement.accelerations.count),
+                       b: Double(second.movement.accelerations.count)) { "\(Int($0))" }
             if let a = first.heartRate?.average, let b = second.heartRate?.average {
                 PairedBars(title: "Avg heart rate", a: a, b: b) { "\(Int($0.rounded())) bpm" }
             }

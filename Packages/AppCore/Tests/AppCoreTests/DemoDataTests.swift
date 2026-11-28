@@ -25,6 +25,11 @@ struct DemoDataTests {
                     "\(summary.kind) \(km) km in \(summary.activeSeconds / 60) min")
             #expect(topSpeed > 25.2 && topSpeed < 31.5, "top speed \(topSpeed)")
             #expect(perHour > 4 && perHour < 22, "\(sprints) sprints")
+            let hours = summary.activeSeconds / 3600
+            let accelerationsPerHour = Double(summary.accelerations ?? 0) / hours
+            let decelerationsPerHour = Double(summary.decelerations ?? 0) / hours
+            #expect(accelerationsPerHour > 5 && accelerationsPerHour < 40, "\(summary.accelerations ?? 0) accelerations")
+            #expect(decelerationsPerHour > 5 && decelerationsPerHour < 40, "\(summary.decelerations ?? 0) decelerations")
             #expect(heartRate > 140 && heartRate < 172, "average heart rate \(heartRate)")
             let fitness = summary.heartRateAtReferenceSpeed ?? 0
             #expect(fitness > 130 && fitness < 185, "heart rate at 8 km/h \(fitness)")

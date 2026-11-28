@@ -64,6 +64,8 @@ public struct MovementSummary: Sendable, Hashable {
     public var sustainedTopSpeed: Double
     public var zones: [SpeedZoneTotal]
     public var sprints: [SprintEvent]
+    public var accelerations: [SpeedChange]
+    public var decelerations: [SpeedChange]
 }
 
 public enum MovementAnalyzer {
@@ -77,7 +79,8 @@ public enum MovementAnalyzer {
     public static func summarize(
         _ segments: [TrackSegment],
         zones: ZoneScale = .footballSpeedKmh,
-        sprint: SprintRule = SprintRule()
+        sprint: SprintRule = SprintRule(),
+        speedChange: SpeedChangeRule = SpeedChangeRule()
     ) -> MovementSummary {
         var zoneSeconds = Array(repeating: 0.0, count: zones.bands.count)
         var zoneMeters = Array(repeating: 0.0, count: zones.bands.count)
@@ -113,6 +116,7 @@ public enum MovementAnalyzer {
             }
         }
         closeSprint()
+        let changes = AccelerationAnalyzer.changes(segments, rule: speedChange)
 
         return MovementSummary(
             meters: segments.reduce(0) { $0 + $1.meters },
@@ -125,7 +129,9 @@ public enum MovementAnalyzer {
             zones: zones.bands.indices.map {
                 SpeedZoneTotal(band: zones.bands[$0], seconds: zoneSeconds[$0], meters: zoneMeters[$0])
             },
-            sprints: sprints
+            sprints: sprints,
+            accelerations: changes.accelerations,
+            decelerations: changes.decelerations
         )
     }
 }
