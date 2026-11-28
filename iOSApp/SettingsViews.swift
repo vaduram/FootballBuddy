@@ -80,6 +80,18 @@ struct SettingsView: View {
                         }
                 }
 
+                Section("Reminders") {
+                    Toggle("Morning check-in", isOn: Binding(
+                        get: { model.settings.checkInReminderHour != nil },
+                        set: { on in setReminder(on ? 8 : nil) }
+                    ))
+                    if let hour = model.settings.checkInReminderHour {
+                        Stepper(value: Binding(get: { hour }, set: { setReminder($0) }), in: 5...11) {
+                            LabeledContent("Time", value: "\(hour):00")
+                        }
+                    }
+                }
+
                 Section {
                     Toggle("Collect kick data", isOn: Binding(
                         get: { model.settings.collectKickData },
@@ -100,6 +112,11 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
+    }
+
+    private func setReminder(_ hour: Int?) {
+        model.update { $0.checkInReminderHour = hour }
+        Task { await Reminders.scheduleCheckIn(hour: hour) }
     }
 }
 

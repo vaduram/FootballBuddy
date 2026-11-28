@@ -55,6 +55,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var nextMatchDate: Date?
     /// Collect accelerometer windows for kick detection (beta, Series 8 and newer).
     public var collectKickData = false
+    /// Hour of the daily check-in reminder; `nil` means off.
+    public var checkInReminderHour: Int?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -76,6 +78,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         pitches = try c.decodeIfPresent([PitchCalibration].self, forKey: .pitches) ?? d.pitches
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
+        checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {
