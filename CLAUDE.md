@@ -90,6 +90,8 @@ Swift 6.4.2 pro Windows padá na porovnání `Optional` s literálem uvnitř `#e
 Pravidla:
 
 - `ci-apple.yml` se spouští jen přes workflow_dispatch, nikdy ne automaticky při každém pushi.
+- Pojistka: na soukromém repu se macOS job spustí jen se vstupem `paid_run=true` (`PAID_RUN=true scripts/ci.sh run …`), a to jen s Martinovým výslovným souhlasem pro daný běh. Martin má v GitHubu nastavit rozpočet 0 USD pro Actions se „Stop usage when budget limit is reached“.
+- Listopad 2026 (veřejné repo, desítky paralelních agentů): ~600 macOS minut, hodnota 37,68 USD plně odečtená. Na soukromém repu by to bylo 3× nad zahrnutým kreditem: agenti smí spouštět macOS CI jen když ověřují něco, co jinak ověřit nejde, a nejvýš 1–2 běhy na úkol.
 - `ci-core.yml` běží na Linuxu automaticky při změnách v `Packages/**`.
 - U každého macOS jobu je `timeout-minutes: 20` a `concurrency` s `cancel-in-progress: true`.
 - Až přibude první externí SPM závislost, přidej cache (`build/SourcePackages`, klíč z `Package.resolved`).

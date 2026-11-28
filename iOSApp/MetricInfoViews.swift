@@ -63,6 +63,7 @@ struct MetricInfoView: View {
                 }
             }
             .padding(20)
+            .readableWidth()
         }
         .background(Theme.background)
         .navigationTitle(explanation.title)
@@ -188,6 +189,7 @@ struct MetricGuideView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("How it works")
     }

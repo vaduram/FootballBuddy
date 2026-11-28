@@ -338,7 +338,6 @@ struct ZonesView: View {
 
 struct ControlsView: View {
     @Environment(WorkoutController.self) private var controller
-    @State private var marking = false
     @State private var confirmEnd = false
 
     var body: some View {
@@ -354,15 +353,9 @@ struct ControlsView: View {
                     controller.halftime()
                 }
             }
-            ControlButton(title: "Mark", symbol: "flag.fill", color: .white) {
-                marking = true
-            }
             ControlButton(title: "End", symbol: "xmark", color: Theme.heart) {
                 confirmEnd = true
             }
-        }
-        .sheet(isPresented: $marking) {
-            MarkView()
         }
         .confirmationDialog("End this session?", isPresented: $confirmEnd) {
             Button("End session", role: .destructive) { controller.end() }
@@ -388,28 +381,6 @@ private struct ControlButton: View {
             }
         }
         .buttonStyle(.plain)
-    }
-}
-
-struct MarkView: View {
-    @Environment(WorkoutController.self) private var controller
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(MarkKind.allCases, id: \.self) { kind in
-                    Button(kind.title) {
-                        controller.mark(kind)
-                        dismiss()
-                    }
-                }
-                Text("Marks show on the timeline and teach kick detection.")
-                    .font(.caption2)
-                    .foregroundStyle(Theme.secondary)
-            }
-        }
-        .navigationTitle("Mark")
     }
 }
 
