@@ -99,6 +99,31 @@ struct SessionLibraryTests {
         #expect(isClose(summary.load ?? 0, 9 * 90))
     }
 
+    /// The watch sends again until it sees the phone's confirmation, so the same session can
+    /// arrive after the player has already named it and rated the effort.
+    @Test func resentSessionKeepsTheDetailsEnteredOnThePhone() throws {
+        let library = SessionLibrary(store: InMemorySessionStore())
+        var fromWatch = demoMatch()
+        fromWatch.details.effort = nil
+        let transfer = try SessionCodec.encodeForTransfer(fromWatch)
+        try library.ingest(transfer, settings: settings, now: now)
+        var details = fromWatch.details
+        details.name = "Cup match"
+        details.effort = 9
+        try library.updateDetails(fromWatch.id, details: details, settings: settings, now: now)
+
+        let summary = try library.ingest(transfer, settings: settings, now: now)
+
+        let stored = try library.store.record(fromWatch.id)
+        let effort = summary.effort
+        let expectedEffort: Int? = 9
+        let count = try library.summaries().count
+        #expect(stored.details == details)
+        #expect(summary.name == "Cup match")
+        #expect(effort == expectedEffort)
+        #expect(count == 1)
+    }
+
     @Test func deleteAndMissingRecord() throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
