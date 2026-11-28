@@ -218,6 +218,22 @@ final class AppModel {
         ), calendar: calendar)
     }
 
+    // MARK: Personal insights
+
+    var insightInput: PersonalInsightInput {
+        PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
+                             morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
+                             warmUpReminder: settings.warmUpReminder, advice: advice)
+    }
+
+    func personalInsight(_ id: String) -> PersonalInsight? {
+        PersonalInsights.insight(id, insightInput, calendar: .current)
+    }
+
+    func personalHint(component id: String) -> String? {
+        PersonalInsights.rowHint(component: id, insightInput, calendar: .current)
+    }
+
     // MARK: Fixtures
 
     var nextFixture: Fixture? {

@@ -38,6 +38,7 @@ struct WarmUpView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableWidth()
             .background(Theme.background)
             .navigationTitle("FIFA 11+ warm-up")
             .navigationBarTitleDisplayMode(.inline)

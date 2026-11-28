@@ -87,13 +87,19 @@ public enum DemoData {
     }
 
     /// Eight sessions over the four weeks before `now`: trainings on Tuesday and Thursday, matches on Saturday.
+    static let libraryPlan: [(daysAgo: Int, kind: SessionKind, effort: Int, seed: UInt64)] = [
+        (26, .training, 5, 11), (24, .match, 7, 12), (19, .training, 6, 13), (17, .match, 8, 14),
+        (12, .training, 5, 15), (10, .training, 6, 16), (5, .match, 8, 17), (0, .match, 7, 18),
+    ]
+
+    /// Days before `now` with a match in the library, plus the older fixture a week before the first.
+    static var matchDaysAgo: Set<Int> {
+        Set(libraryPlan.filter { $0.kind == .match }.map(\.daysAgo)).union([31])
+    }
+
     public static func library(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {
-        let plan: [(daysAgo: Int, kind: SessionKind, effort: Int, seed: UInt64)] = [
-            (26, .training, 5, 11), (24, .match, 7, 12), (19, .training, 6, 13), (17, .match, 8, 14),
-            (12, .training, 5, 15), (10, .training, 6, 16), (5, .match, 8, 17), (0, .match, 7, 18),
-        ]
         let today = calendar.startOfDay(for: now)
-        return plan.compactMap { entry in
+        return libraryPlan.compactMap { entry in
             guard let day = calendar.date(byAdding: .day, value: -entry.daysAgo, to: today),
                   let start = calendar.date(byAdding: .hour, value: entry.kind == .match ? 10 : 18, to: day) else { return nil }
             return session(kind: entry.kind, startDate: start, effort: entry.effort, seed: entry.seed)
@@ -184,13 +190,21 @@ public enum DemoData {
 }
 
 extension DemoData {
-    /// Five weeks of morning check-ins; today's is a bit below the player's usual.
+    /// Five weeks of morning check-ins; today's is a bit below the player's usual, and the mornings
+    /// after matches dip and recover over two days, so the personal insights have patterns to find.
     public static func wellness(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [WellnessEntry] {
         var random = DemoRandom(seed: 99)
         let today = calendar.startOfDay(for: now)
+        let matches = matchDaysAgo
         return (0..<35).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             func item() -> Int { offset == 0 ? 3 : 3 + Int(random.next() * 2.2) }
+            if matches.contains(offset + 1) {
+                return WellnessEntry(day: day, fatigue: 2, sleepQuality: 3, soreness: 2, stress: item(), mood: 3)
+            }
+            if matches.contains(offset + 2) {
+                return WellnessEntry(day: day, fatigue: 3, sleepQuality: item(), soreness: 3, stress: item(), mood: item())
+            }
             return WellnessEntry(day: day, fatigue: offset == 0 ? 2 : item(), sleepQuality: item(), soreness: item(),
                                  stress: item(), mood: item())
         }
@@ -201,7 +215,8 @@ extension DemoData {
         let today = calendar.startOfDay(for: now)
         return (0..<35).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
-            let hours = offset == 0 ? 7.4 : 7.2 + random.next() * 1.3
+            let beforeMatch = matchDaysAgo.contains(offset) && offset != 0
+            let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + random.next() * 0.4 : 7.2 + random.next() * 1.3
             return SleepNight(day: day, asleepSeconds: hours * 3600)
         }
     }
@@ -213,7 +228,8 @@ extension DemoData {
         return (0..<40).compactMap { offset in
             guard random.next() < 0.75 || offset < 4,
                   let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
-            return DailyValue(day: day, value: log(58 + random.next() * 12))
+            let afterMatch = matchDaysAgo.contains(offset + 1)
+            return DailyValue(day: day, value: log((afterMatch ? 50 : 58) + random.next() * 12))
         }
     }
 
@@ -222,7 +238,8 @@ extension DemoData {
         let today = calendar.startOfDay(for: now)
         return (0..<40).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
-            return DailyValue(day: day, value: (52 + random.next() * 4).rounded())
+            let afterMatch = matchDaysAgo.contains(offset + 1)
+            return DailyValue(day: day, value: ((afterMatch ? 55 : 52) + random.next() * 4).rounded())
         }
     }
 }

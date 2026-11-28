@@ -142,6 +142,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableWidth()
             .background(Theme.background)
             .navigationTitle("Settings")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
@@ -230,6 +231,7 @@ struct SpeedZonesView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Speed zones")
     }
@@ -294,6 +296,7 @@ struct HeartRateSettingsView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Heart rate")
         .onAppear {
@@ -370,6 +373,7 @@ struct PitchesView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Pitches")
     }
