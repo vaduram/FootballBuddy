@@ -1,0 +1,281 @@
+import AppCore
+import Foundation
+import SwiftData
+
+/// Everything the iPhone keeps besides sessions. Lists are saved whole, as AppModel holds them.
+protocol AppStateStore: AnyObject {
+    func loadSettings() -> AppSettings?
+    func saveSettings(_ settings: AppSettings)
+    func loadWellness() -> [WellnessEntry]
+    func saveWellness(_ entries: [WellnessEntry])
+    func loadMorningHRV() -> [DailyValue]
+    func saveMorningHRV(_ values: [DailyValue])
+    func loadFixtures() -> [Fixture]
+    func saveFixtures(_ fixtures: [Fixture])
+    func loadWarmUps() -> [Date]
+    func saveWarmUps(_ dates: [Date])
+}
+
+enum PayloadCoding {
+    static func encode<T: Encodable>(_ value: T) throws -> Data { try JSONEncoder().encode(value) }
+    static func decode<T: Decodable>(_ type: T.Type, from data: Data?) -> T? {
+        data.flatMap { try? JSONDecoder().decode(type, from: $0) }
+    }
+}
+
+/// The newest row per key; a sync can deliver two rows for the same session, day or fixture.
+private func newestPerKey<E, K: Hashable>(_ rows: [E], key: (E) -> K, updated: (E) -> Date) -> (keep: [K: E], extra: [E]) {
+    var keep: [K: E] = [:]
+    var extra: [E] = []
+    for row in rows {
+        let k = key(row)
+        if let current = keep[k] {
+            if updated(row) > updated(current) {
+                extra.append(current)
+                keep[k] = row
+            } else {
+                extra.append(row)
+            }
+        } else {
+            keep[k] = row
+        }
+    }
+    return (keep, extra)
+}
+
+/// SessionStore over SwiftData, so AppCore's SessionLibrary (analysis, ingest rules) is unchanged.
+final class SwiftDataSessionStore: SessionStore {
+    private let context: ModelContext
+    /// `false` inside the migration, which saves once at the end.
+    private let savesImmediately: Bool
+
+    init(context: ModelContext, savesImmediately: Bool = true) {
+        self.context = context
+        self.savesImmediately = savesImmediately
+    }
+
+    private func rows(_ id: UUID) throws -> [SessionEntity] {
+        try context.fetch(FetchDescriptor<SessionEntity>(predicate: #Predicate { $0.uuid == id }))
+            .sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    func summaries() throws -> [SessionSummary] {
+        let all = try context.fetch(FetchDescriptor<SessionEntity>())
+        return newestPerKey(all, key: \.uuid, updated: \.updatedAt).keep.values
+            .compactMap { PayloadCoding.decode(SessionSummary.self, from: $0.summaryData) }
+            .sorted { $0.startDate > $1.startDate }
+    }
+
+    func record(_ id: UUID) throws -> SessionRecord {
+        guard let data = try rows(id).first?.recordData else { throw SessionStoreError.notFound(id) }
+        return try SessionCodec.decode(TransferCompression.decompress(data))
+    }
+
+    func save(_ record: SessionRecord, summary: SessionSummary) throws {
+        let existing = try rows(record.id)
+        let row = existing.first ?? SessionEntity(uuid: record.id)
+        if existing.isEmpty { context.insert(row) }
+        existing.dropFirst().forEach { context.delete($0) }
+        row.startDate = record.startDate
+        row.kindRaw = record.kind.rawValue
+        row.summaryData = try PayloadCoding.encode(summary)
+        row.recordData = try TransferCompression.compress(SessionCodec.encode(record))
+        row.updatedAt = Date()
+        if savesImmediately { try context.save() }
+    }
+
+    func delete(_ id: UUID) throws {
+        try rows(id).forEach { context.delete($0) }
+        if savesImmediately { try context.save() }
+    }
+}
+
+final class SwiftDataStateStore: AppStateStore {
+    static let settingsKey = "app"
+    static let morningHRVSeries = "morningHRV"
+
+    private let context: ModelContext
+    private let savesImmediately: Bool
+
+    init(context: ModelContext, savesImmediately: Bool = true) {
+        self.context = context
+        self.savesImmediately = savesImmediately
+    }
+
+    private func commit() {
+        guard savesImmediately else { return }
+        try? context.save()
+    }
+
+    private func fetch<E: PersistentModel>(_ descriptor: FetchDescriptor<E>) -> [E] {
+        (try? context.fetch(descriptor)) ?? []
+    }
+
+    // MARK: Settings
+
+    func loadSettings() -> AppSettings? {
+        let key = Self.settingsKey
+        let rows = fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key }))
+        return rows.max { $0.updatedAt < $1.updatedAt }.flatMap { PayloadCoding.decode(AppSettings.self, from: $0.payload) }
+    }
+
+    func saveSettings(_ settings: AppSettings) {
+        let key = Self.settingsKey
+        let rows = fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key }))
+            .sorted { $0.updatedAt > $1.updatedAt }
+        let row = rows.first ?? SettingsEntity(key: key)
+        if rows.isEmpty { context.insert(row) }
+        rows.dropFirst().forEach { context.delete($0) }
+        row.payload = try? PayloadCoding.encode(settings)
+        row.updatedAt = Date()
+        commit()
+    }
+
+    // MARK: Check-ins
+
+    func loadWellness() -> [WellnessEntry] {
+        newestPerKey(fetch(FetchDescriptor<WellnessEntity>()), key: \.day, updated: \.updatedAt).keep.values
+            .compactMap { PayloadCoding.decode(WellnessEntry.self, from: $0.payload) }
+            .sorted { $0.day < $1.day }
+    }
+
+    func saveWellness(_ entries: [WellnessEntry]) {
+        let (keep, extra) = newestPerKey(fetch(FetchDescriptor<WellnessEntity>()), key: \.day, updated: \.updatedAt)
+        extra.forEach { context.delete($0) }
+        let wanted = Dictionary(entries.map { ($0.day, $0) }, uniquingKeysWith: { _, last in last })
+        for (day, row) in keep where wanted[day] == nil { context.delete(row) }
+        for (day, entry) in wanted {
+            guard let payload = try? PayloadCoding.encode(entry) else { continue }
+            if let row = keep[day] {
+                guard row.payload != payload else { continue }
+                row.payload = payload
+                row.updatedAt = Date()
+            } else {
+                let row = WellnessEntity(day: day)
+                row.payload = payload
+                row.updatedAt = Date()
+                context.insert(row)
+            }
+        }
+        commit()
+    }
+
+    // MARK: Morning HRV
+
+    private func hrvRows() -> [DailyValueEntity] {
+        let series = Self.morningHRVSeries
+        return fetch(FetchDescriptor<DailyValueEntity>(predicate: #Predicate { $0.series == series }))
+    }
+
+    func loadMorningHRV() -> [DailyValue] {
+        newestPerKey(hrvRows(), key: \.day, updated: \.updatedAt).keep.values
+            .map { DailyValue(day: $0.day, value: $0.value) }
+            .sorted { $0.day < $1.day }
+    }
+
+    func saveMorningHRV(_ values: [DailyValue]) {
+        let (keep, extra) = newestPerKey(hrvRows(), key: \.day, updated: \.updatedAt)
+        extra.forEach { context.delete($0) }
+        let wanted = Dictionary(values.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
+        for (day, row) in keep where wanted[day] == nil { context.delete(row) }
+        for (day, value) in wanted {
+            if let row = keep[day] {
+                guard row.value != value else { continue }
+                row.value = value
+                row.updatedAt = Date()
+            } else {
+                let row = DailyValueEntity(series: Self.morningHRVSeries, day: day)
+                row.value = value
+                row.updatedAt = Date()
+                context.insert(row)
+            }
+        }
+        commit()
+    }
+
+    // MARK: Fixtures
+
+    func loadFixtures() -> [Fixture] {
+        newestPerKey(fetch(FetchDescriptor<FixtureEntity>()), key: \.fixtureID, updated: \.updatedAt).keep.values
+            .compactMap { PayloadCoding.decode(Fixture.self, from: $0.payload) }
+            .sorted { $0.kickoff < $1.kickoff }
+    }
+
+    func saveFixtures(_ fixtures: [Fixture]) {
+        let (keep, extra) = newestPerKey(fetch(FetchDescriptor<FixtureEntity>()), key: \.fixtureID, updated: \.updatedAt)
+        extra.forEach { context.delete($0) }
+        let wanted = Dictionary(fixtures.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        for (id, row) in keep where wanted[id] == nil { context.delete(row) }
+        for (id, fixture) in wanted {
+            guard let payload = try? PayloadCoding.encode(fixture) else { continue }
+            if let row = keep[id] {
+                guard row.payload != payload else { continue }
+                row.payload = payload
+                row.kickoff = fixture.kickoff
+                row.updatedAt = Date()
+            } else {
+                let row = FixtureEntity(fixtureID: id)
+                row.payload = payload
+                row.kickoff = fixture.kickoff
+                row.updatedAt = Date()
+                context.insert(row)
+            }
+        }
+        commit()
+    }
+
+    // MARK: Warm-ups
+
+    func loadWarmUps() -> [Date] {
+        Array(Set(fetch(FetchDescriptor<WarmUpEntity>()).map(\.date))).sorted()
+    }
+
+    func saveWarmUps(_ dates: [Date]) {
+        let wanted = Set(dates)
+        var seen = Set<Date>()
+        for row in fetch(FetchDescriptor<WarmUpEntity>()) {
+            if !wanted.contains(row.date) || !seen.insert(row.date).inserted {
+                context.delete(row)
+            }
+        }
+        for date in wanted.subtracting(seen) {
+            context.insert(WarmUpEntity(date: date))
+        }
+        commit()
+    }
+}
+
+/// The pre-SwiftData storage: read by the migration and used as the fallback when the
+/// SwiftData store cannot be opened.
+final class UserDefaultsStateStore: AppStateStore {
+    static let settingsKey = "settings"
+    static let wellnessKey = "wellness"
+    static let hrvKey = "morningHRV"
+    static let fixturesKey = "fixtures"
+    static let warmUpsKey = "warmUps"
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+    }
+
+    private func load<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
+        PayloadCoding.decode(type, from: defaults.data(forKey: key))
+    }
+
+    private func store<T: Encodable>(_ value: T, _ key: String) {
+        if let data = try? PayloadCoding.encode(value) { defaults.set(data, forKey: key) }
+    }
+
+    func loadSettings() -> AppSettings? { load(AppSettings.self, Self.settingsKey) }
+    func saveSettings(_ settings: AppSettings) { store(settings, Self.settingsKey) }
+    func loadWellness() -> [WellnessEntry] { load([WellnessEntry].self, Self.wellnessKey) ?? [] }
+    func saveWellness(_ entries: [WellnessEntry]) { store(entries, Self.wellnessKey) }
+    func loadMorningHRV() -> [DailyValue] { load([DailyValue].self, Self.hrvKey) ?? [] }
+    func saveMorningHRV(_ values: [DailyValue]) { store(values, Self.hrvKey) }
+    func loadFixtures() -> [Fixture] { load([Fixture].self, Self.fixturesKey) ?? [] }
+    func saveFixtures(_ fixtures: [Fixture]) { store(fixtures, Self.fixturesKey) }
+    func loadWarmUps() -> [Date] { (defaults.array(forKey: Self.warmUpsKey) as? [Date]) ?? [] }
+    func saveWarmUps(_ dates: [Date]) { defaults.set(dates, forKey: Self.warmUpsKey) }
+}

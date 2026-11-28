@@ -1,27 +1,56 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
-/// Colors from the design canvas. Zone ramps and the two-series pair were checked for
-/// contrast on the dark surface and for colour-blind separation.
+/// Colors from the design canvas. The iPhone follows the system appearance; the watch stays
+/// dark. Zone ramps and the two-series pair were validated per appearance against its chart
+/// surface (lightness steps, colour-blind separation, contrast).
 enum Theme {
-    static let background = Color(hex: 0x0B0E0C)
-    static let surface = Color(hex: 0x161B18)
-    static let card = Color(hex: 0x1E2420)
-    static let raised = Color(hex: 0x232A25)
-    static let divider = Color(hex: 0x2A322D)
-    static let text = Color(hex: 0xF1F4EE)
-    static let secondary = Color(hex: 0xA3ADA6)
-    static let accent = Color(hex: 0xD4F55A)
+    static let background = adaptive(dark: 0x0B0E0C, light: 0xF3F5F0)
+    static let surface = adaptive(dark: 0x161B18, light: 0xFFFFFF)
+    static let card = adaptive(dark: 0x1E2420, light: 0xEEF1EA)
+    static let raised = adaptive(dark: 0x232A25, light: 0xE7EBE3)
+    static let divider = adaptive(dark: 0x2A322D, light: 0xD9DED5)
+    static let text = adaptive(dark: 0xF1F4EE, light: 0x10140F)
+    static let secondary = adaptive(dark: 0xA3ADA6, light: 0x59635C)
+    /// Text, icons, links and tint. Volt is too light for text on a light background, so light
+    /// mode uses a deep lime (4.5:1 on the background).
+    static let accent = adaptive(dark: 0xD4F55A, light: 0x4D7C0F)
+    /// Filled buttons, badges and selected chips that carry `onAccent` text: volt in both.
+    static let accentFill = Color(hex: 0xD4F55A)
     static let onAccent = Color(hex: 0x0B0E0C)
-    static let heart = Color(hex: 0xFF8A4C)
+    static let heart = adaptive(dark: 0xFF8A4C, light: 0xC2410C)
+    /// Fills that carry `onAccent` text (readiness badge).
+    static let heartFill = Color(hex: 0xFF8A4C)
+    static let warningFill = Color(hex: 0xF5823A)
     static let pause = Color(hex: 0xFFE14D)
+    /// The pitch canvas stays dark in both appearances so the heatmap and sprint arrows keep
+    /// their contrast; draw on it with `heat` and `onPitch`.
     static let pitch = Color(hex: 0x132119)
     static let heat = Color(hex: 0xDDFF6B)
+    static let onPitch = Color(hex: 0xF1F4EE)
 
-    static let speedZones: [Color] = [0x4A6B1F, 0x6B9424, 0x8FBC2B, 0xB5E03A, 0xDDFF6B].map { Color(hex: $0) }
-    static let heartZones: [Color] = [0x7A3B1C, 0xA84E22, 0xD2642A, 0xF5823A, 0xFFB27A].map { Color(hex: $0) }
+    /// Low to high zone. Dark: brighter means faster; light: darker means faster.
+    static let speedZones: [Color] = ramp(dark: [0x4A6B1F, 0x6B9424, 0x8FBC2B, 0xB5E03A, 0xDDFF6B],
+                                          light: [0x93B835, 0x759E26, 0x5A8219, 0x426511, 0x2C4A09])
+    static let heartZones: [Color] = ramp(dark: [0x7A3B1C, 0xA84E22, 0xD2642A, 0xF5823A, 0xFFB27A],
+                                          light: [0xEF9A4E, 0xE07A34, 0xC85E22, 0xA44716, 0x7E340F])
     /// First and second half, or training and match.
-    static let seriesA = Color(hex: 0x7FA626)
-    static let seriesB = Color(hex: 0x4A93E6)
+    static let seriesA = adaptive(dark: 0x7FA626, light: 0x5E8A12)
+    static let seriesB = adaptive(dark: 0x4A93E6, light: 0x2F74D0)
+
+    private static func ramp(dark: [UInt32], light: [UInt32]) -> [Color] {
+        zip(dark, light).map { adaptive(dark: $0, light: $1) }
+    }
+
+    private static func adaptive(dark: UInt32, light: UInt32) -> Color {
+        #if os(iOS)
+        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+        #else
+        Color(hex: dark)
+        #endif
+    }
 }
 
 extension Color {
@@ -33,3 +62,16 @@ extension Color {
         )
     }
 }
+
+#if os(iOS)
+extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+}
+#endif

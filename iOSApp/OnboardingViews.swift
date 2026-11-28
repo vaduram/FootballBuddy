@@ -43,7 +43,7 @@ struct OnboardingView: View {
             Text(title)
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 18))
+                .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 18))
                 .foregroundStyle(Theme.onAccent)
         }
         .buttonStyle(.plain)
@@ -206,7 +206,7 @@ private struct PermissionRow: View {
                     .font(.subheadline.weight(.bold))
                     .padding(.horizontal, 14)
                     .frame(minHeight: 36)
-                    .background(Theme.accent, in: Capsule())
+                    .background(Theme.accentFill, in: Capsule())
                     .foregroundStyle(Theme.onAccent)
                     .buttonStyle(.plain)
             }
@@ -232,7 +232,7 @@ private struct ChipPicker<Option: Hashable>: View {
                         .padding(.horizontal, 12)
                         .frame(minHeight: 38)
                         .background(selection == option ? Theme.text : Theme.surface, in: Capsule())
-                        .foregroundStyle(selection == option ? Theme.onAccent : Theme.text)
+                        .foregroundStyle(selection == option ? Theme.background : Theme.text)
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(selection == option ? .isSelected : [])
                 }

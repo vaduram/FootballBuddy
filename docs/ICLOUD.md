@@ -75,3 +75,50 @@ strojově načíst, před zapnutím je ověř v Xcode (Signing & Capabilities �
 
 3. Na zařízení ověřit: po novém tréninku vznikne v iCloud Drive `Football Buddy/Latest.footballbuddy`;
    na druhém iPhonu se stejným Apple ID nabídne úvodní obrazovka „Restore from iCloud backup“.
+
+## SwiftData a CloudKit (synchronizace mezi zařízeními)
+
+Data iPhonu leží ve SwiftData (`iOSApp/Persistence`), zatím jen lokálně:
+`Persistence.cloudKitDatabase = .none`. Modely jsou připravené na CloudKit, synchronizace se zapne
+jedním přepínačem po kroku 2 výše.
+
+### Pravidla CloudKitu, která modely dodržují
+
+- Žádné `@Attribute(.unique)`: CloudKit unikátnost vynutit neumí. Jeden řádek na trénink, den nebo zápas
+  hlídají úložiště (`SwiftDataStores.swift`). Duplicity, které synchronizace může doručit, při čtení
+  i zápisu slučují: nechají nejnovější podle `updatedAt`.
+- Každý atribut má výchozí hodnotu nebo je volitelný.
+- Žádné vztahy (relationships), takže pravidla pro volitelné a inverzní vztahy a zákaz `.deny` se nás netýkají.
+- Záznam tréninku je `@Attribute(.externalStorage)`; CloudKit ho přenáší jako asset.
+
+Zdroje: [Apple – Syncing model data across a person's devices](https://developer.apple.com/documentation/swiftdata/syncing-model-data-across-a-persons-devices)
+(stránka se mi strojově nenačetla); pravidla cituji z [Hacking with Swift](https://www.hackingwithswift.com/quick-start/swiftdata/how-to-sync-swiftdata-with-icloud):
+„You cannot use `@Attribute(.unique)` on any property you want to sync to CloudKit.“, „All properties must
+either have default values or be marked as optional“, „All relationships must be marked optional.“;
+dále [Fatbobman – Rules for Adapting Data Models to CloudKit](https://fatbobman.medium.com/rules-for-adapting-data-models-to-cloudkit-c5216000561e).
+
+### Co se nesynchronizuje (záměrně)
+
+V UserDefaults zůstává stav spojení s konkrétními hodinkami: potvrzené přenosy (`ackedSessions`) a nečitelné
+přenosy (`failedTransfers`). Patří k páru telefon–hodinky, ne k hráči.
+
+### Zapnutí synchronizace (po kroku 1–2 výše)
+
+1. Do `project.yml`, cíl `iOSApp`, navíc: `info.properties.UIBackgroundModes: [remote-notification]`
+   (tichý push, kterým CloudKit hlásí změny) a entitlement `aps-environment: development`
+   (pro vydání `production`).
+2. `iOSApp/Persistence/Persistence.swift`:
+   `static let cloudKitDatabase: ModelConfiguration.CloudKitDatabase = .private("iCloud.com.martin.footballbuddy")`
+   (nebo `.automatic`, který vezme první kontejner z entitlementů).
+3. Na dvou zařízeních se stejným Apple ID ověřit, že se tréninky, dotazník, HRV, rozpis, rozcvičky
+   a nastavení objeví na obou; v CloudKit Dashboard zkontrolovat záznamy `CD_SessionEntity` atd.
+4. Před vydáním v CloudKit Dashboard nasadit schéma do produkce („Deploy Schema Changes“). Další změny
+   schématu pak smějí jen přidávat (nový volitelný atribut nebo entitu), nic nemazat ani nepřejmenovávat.
+
+### Migrace ze starého úložiště
+
+Při prvním spuštění nové verze `LegacyMigration` zkopíruje tréninky z `Application Support/Sessions`
+a nastavení, dotazníky, HRV, rozpis a rozcvičky z UserDefaults. Ukládá jednou na konci; při chybě vrátí
+vše zpět a aplikace pro to spuštění použije staré úložiště. Hotovo si zapíše do UserDefaults
+(`persistence.swiftData.migrated.v1`) až po úspěšném uložení. Opakovaný běh nic nezduplikuje. Stará data
+nemaže; odstranit je má až některá další verze.

@@ -16,6 +16,18 @@ on:
         description: "Also export the strings the compiler extracts (xcodebuild -exportLocalizations) as an artifact"
         type: boolean
         default: false
+      appearance:
+        description: "iPhone appearance for the screenshots (the app follows the system)"
+        type: choice
+        default: dark
+        options: [dark, light]
+      # ---- feature/swiftdata ----
+      tests:
+        description: "iPhone persistence tests (iOSAppTests, about 4 min)"
+        type: choice
+        default: "no"
+        options: ["no", "yes"]
+      # ---- end feature/swiftdata ----
 
 permissions:
   contents: read
@@ -30,13 +42,15 @@ env:
   IOS_BUNDLE_ID: com.martin.footballbuddy
   SCREENS: ${{ inputs.screens || 'core' }}
   LANGUAGE: ${{ inputs.language || 'en' }}
+  APPEARANCE: ${{ inputs.appearance || 'dark' }}
+  TESTS: ${{ inputs.tests || 'no' }}
 
 jobs:
   build:
     runs-on: macos-26
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # A cold simulator boot takes minutes and `simctl boot` blocks until it is done,
       # so boot in the background; the screenshot step waits with `bootstatus`.
@@ -67,6 +81,16 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
+      # ---- feature/swiftdata: iPhone persistence tests (input tests=yes; ~4 min, the full core run hit 19 min) ----
+      - name: Test iPhone persistence
+        if: env.TESTS == 'yes'
+        run: |
+          UDID=$(bash scripts/sim-udid.sh "iPhone")
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          xcodebuild -project FootballBuddy.xcodeproj -scheme iOSAppTests \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
+      # ---- end feature/swiftdata ----
+
       - name: Export localizations
         if: ${{ inputs.export_l10n }}
         continue-on-error: true
@@ -75,7 +99,7 @@ jobs:
             -exportLanguage en -exportLanguage cs CODE_SIGNING_ALLOWED=NO > l10n-export.log 2>&1 || { tail -40 l10n-export.log; exit 1; }
           tail -5 l10n-export.log
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: ${{ inputs.export_l10n }}
         with:
           name: l10n
@@ -112,7 +136,7 @@ jobs:
             bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch $WATCH_SCREENS
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: screenshots

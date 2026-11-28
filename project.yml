@@ -119,3 +119,22 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp.complication
         SWIFT_VERSION: "5.0"
+
+  # ---- feature/swiftdata: iPhone persistence tests (no host app; run on the simulator) ----
+  iOSAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - iOSAppTests
+      - iOSApp/Persistence
+      - Shared/TransferCompression.swift
+    dependencies:
+      - package: AppCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+    scheme:
+      testTargets: [iOSAppTests]
+  # ---- end feature/swiftdata ----
