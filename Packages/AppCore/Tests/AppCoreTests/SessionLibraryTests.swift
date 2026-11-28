@@ -119,7 +119,7 @@ struct SessionLibraryTests {
         for record in DemoData.library(now: now) {
             try library.save(record, settings: settings, now: now)
         }
-        let best = try library.summaries().map(\.topSpeed).max()! * 3.6
+        let best = try library.summaries().compactMap(\.sustainedTopSpeed).max()! * 3.6
 
         let context = try library.context(now: now)
 

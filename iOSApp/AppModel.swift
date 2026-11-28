@@ -162,15 +162,29 @@ final class AppModel {
     }
 
     var personalTopSpeedKmh: Double? {
-        summaries.map(\.topSpeed).max().map { $0 * 3.6 }
+        PlayerProfile(summaries).topSpeedKmh
     }
 
     var measuredMaxHeartRate: Double? {
-        summaries.compactMap(\.maxHeartRate).max()
+        PlayerProfile(summaries).maxHeartRate
     }
 
     var currentMaxHeartRate: Double {
         settings.maxHeartRate(currentYear: Calendar.current.component(.year, from: Date()), measured: measuredMaxHeartRate)
+    }
+
+    /// The full recording as a file to share, e.g. for testers sending their sessions for analysis.
+    func exportFile(_ id: UUID) -> URL? {
+        guard let record = try? library.store.record(id), let data = try? SessionCodec.encode(record) else { return nil }
+        let day = record.startDate.formatted(.iso8601.year().month().day())
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FootballBuddy-\(day)-\(record.kind.rawValue)-\(record.id.uuidString.prefix(8)).json")
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
     }
 
     func csvExport() -> String {

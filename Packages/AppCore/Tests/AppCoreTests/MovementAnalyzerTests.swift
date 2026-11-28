@@ -98,6 +98,14 @@ struct MovementAnalyzerTests {
         #expect(summary.sprints.map(\.start) == [3])
     }
 
+    @Test func sustainedTopSpeedNeedsTwoSegments() {
+        // A single 11 m/s segment (GPS jump that passed the filter) between normal running
+        let summary = MovementAnalyzer.summarize(MovementAnalyzer.segments(Fixture.run(speeds: [4, 7, 11, 6, 7.5, 7.4, 3])))
+
+        #expect(isClose(summary.topSpeed, 11))
+        #expect(isClose(summary.sustainedTopSpeed, 7.4))
+    }
+
     @Test func emptyTrackGivesZeroSummary() {
         let summary = MovementAnalyzer.summarize([])
 

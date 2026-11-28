@@ -49,6 +49,25 @@ struct HeartRateAnalyzerTests {
         #expect(summary.average == 140)
     }
 
+    @Test func singleSpikeDoesNotSetTheSustainedMaximum() throws {
+        let bpm: [Double] = [150, 152, 151, 214, 153, 155, 154, 156, 152]
+        let samples = bpm.enumerated().map { HeartRateSample(time: Double($0.offset * 5), bpm: $0.element) }
+
+        let summary = try #require(HeartRateAnalyzer.summarize(samples, zones: zones))
+
+        #expect(summary.maximum == 214)
+        // windows of five: medians 152, 153, 154, 155, 154
+        #expect(summary.sustainedMaximum == 155)
+    }
+
+    @Test func tooFewSamplesHaveNoSustainedMaximum() throws {
+        let samples = (0..<4).map { HeartRateSample(time: Double($0), bpm: 150) }
+
+        let summary = try #require(HeartRateAnalyzer.summarize(samples, zones: zones))
+
+        #expect(summary.sustainedMaximum == nil)
+    }
+
     @Test func noSamplesNoSummary() {
         #expect(HeartRateAnalyzer.summarize([], zones: zones) == nil)
     }

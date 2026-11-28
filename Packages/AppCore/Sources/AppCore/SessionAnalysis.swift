@@ -116,6 +116,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var topSpeed: Double
     public var averageHeartRate: Double?
     public var maxHeartRate: Double?
+    /// Robust versions the player's personal values are learned from (optional: older indexes lack them).
+    public var sustainedTopSpeed: Double?
+    public var sustainedMaxHeartRate: Double?
     public var effort: Int?
     public var load: Double?
 
@@ -132,6 +135,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         topSpeed = analysis.report.movement.topSpeed
         averageHeartRate = analysis.report.heartRate?.average
         maxHeartRate = analysis.report.heartRate?.maximum
+        sustainedTopSpeed = analysis.report.movement.sustainedTopSpeed
+        sustainedMaxHeartRate = analysis.report.heartRate?.sustainedMaximum
         effort = record.details.effort
         load = analysis.load
     }

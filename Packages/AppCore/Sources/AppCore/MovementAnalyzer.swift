@@ -60,6 +60,8 @@ public struct MovementSummary: Sendable, Hashable {
     public var trackedSeconds: Double
     /// m/s
     public var topSpeed: Double
+    /// m/s held over two consecutive GPS segments, so a single GPS jump cannot set it.
+    public var sustainedTopSpeed: Double
     public var zones: [SpeedZoneTotal]
     public var sprints: [SprintEvent]
 }
@@ -116,6 +118,10 @@ public enum MovementAnalyzer {
             meters: segments.reduce(0) { $0 + $1.meters },
             trackedSeconds: segments.reduce(0) { $0 + $1.duration },
             topSpeed: segments.map(\.speed).max() ?? 0,
+            sustainedTopSpeed: zip(segments, segments.dropFirst())
+                .filter { $0.end == $1.start }
+                .map { min($0.speed, $1.speed) }
+                .max() ?? 0,
             zones: zones.bands.indices.map {
                 SpeedZoneTotal(band: zones.bands[$0], seconds: zoneSeconds[$0], meters: zoneMeters[$0])
             },

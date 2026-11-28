@@ -36,12 +36,25 @@ struct WeeklyDistanceCard: View {
 struct SessionSummaryView: View {
     let id: UUID
     @Environment(AppModel.self) private var model
+    @State private var exportURL: URL?
 
     var body: some View {
-        if let session = model.session(id), let summary = model.summary(id) {
-            content(record: session.record, analysis: session.analysis, summary: summary)
-        } else {
-            ContentUnavailableView("Session not found", systemImage: "exclamationmark.triangle")
+        Group {
+            if let session = model.session(id), let summary = model.summary(id) {
+                content(record: session.record, analysis: session.analysis, summary: summary)
+            } else {
+                ContentUnavailableView("Session not found", systemImage: "exclamationmark.triangle")
+            }
+        }
+        .toolbar {
+            if let exportURL {
+                ShareLink(item: exportURL) {
+                    Label("Export recording", systemImage: "square.and.arrow.up")
+                }
+            }
+        }
+        .task(id: id) {
+            exportURL = model.exportFile(id)
         }
     }
 

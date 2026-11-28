@@ -106,13 +106,11 @@ public final class SessionLibrary {
     }
 
     public func context(now: Date, excluding id: UUID? = nil) throws -> AnalysisContext {
-        let others = try store.summaries().filter { $0.id != id }
-        let topSpeed = others.map(\.topSpeed).max().map { $0 * 3.6 }
-        let maxHeartRate = others.compactMap(\.maxHeartRate).max()
+        let profile = PlayerProfile(try store.summaries().filter { $0.id != id })
         return AnalysisContext(
             currentYear: calendar.component(.year, from: now),
-            personalTopSpeedKmh: topSpeed,
-            measuredMaxHeartRate: maxHeartRate
+            personalTopSpeedKmh: profile.topSpeedKmh,
+            measuredMaxHeartRate: profile.maxHeartRate
         )
     }
 
