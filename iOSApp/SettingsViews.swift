@@ -45,6 +45,15 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Club & fixtures") {
+                    NavigationLink(value: Route.club) {
+                        LabeledContent("Club", value: model.settings.club ?? "Not set")
+                    }
+                    NavigationLink(value: Route.fixtures) {
+                        LabeledContent("Fixtures", value: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming")
+                    }
+                }
+
                 Section("Apple Watch") {
                     let status = model.watchStatus
                     LabeledContent("Status", value: status.installed ? "App installed" : status.paired ? "App not installed" : "Not paired")

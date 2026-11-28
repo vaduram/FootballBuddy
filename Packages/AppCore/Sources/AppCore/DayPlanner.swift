@@ -64,14 +64,18 @@ public struct DayContext: Sendable {
     public var readiness: Readiness
     public var lastNightHours: Double?
     public var load: LoadTrend
+    /// "vs FK Dubina" when the next match is a known fixture; named in the reasons.
+    public var nextMatchLabel: String?
 
-    public init(today: Date, lastMatch: Date?, nextMatch: Date?, readiness: Readiness, lastNightHours: Double?, load: LoadTrend) {
+    public init(today: Date, lastMatch: Date?, nextMatch: Date?, readiness: Readiness, lastNightHours: Double?, load: LoadTrend,
+                nextMatchLabel: String? = nil) {
         self.today = today
         self.lastMatch = lastMatch
         self.nextMatch = nextMatch
         self.readiness = readiness
         self.lastNightHours = lastNightHours
         self.load = load
+        self.nextMatchLabel = nextMatchLabel
     }
 }
 
@@ -87,6 +91,7 @@ public enum DayPlanner {
         let toMatch = c.nextMatch.flatMap { days(from: today, to: $0, calendar) }
         var reasons: [String] = []
         var type: TrainingType
+        let opponent = c.nextMatchLabel.map { " (\($0))" } ?? ""
 
         // Schedule around matches. A match recorded today wins over today's planned date,
         // which stays set after the final whistle.
@@ -94,23 +99,23 @@ public enum DayPlanner {
             type = .recovery
             reasons.append("You played a match today.")
         } else if toMatch == 0 {
-            return TrainingAdvice(type: .matchDay, reasons: ["Match today."], tip: tip)
+            return TrainingAdvice(type: .matchDay, reasons: ["Match today\(opponent)."], tip: tip)
         } else if sinceMatch == 1 {
             type = .recovery
             reasons.append("Day after a match: recovery is still under way.")
         } else if toMatch == 1 {
             type = .activation
-            reasons.append("Match tomorrow.")
+            reasons.append("Match tomorrow\(opponent).")
         } else if sinceMatch == 2 {
             type = .light
             reasons.append("Two days after a match.")
         } else if toMatch == 2 {
             type = .moderate
-            reasons.append("Match in two days.")
+            reasons.append("Match in two days\(opponent).")
         } else {
             type = .main
             if let toMatch {
-                reasons.append("Match in \(toMatch) days: room for your hardest session.")
+                reasons.append("Match in \(toMatch) days\(opponent): room for your hardest session.")
             } else {
                 reasons.append("No match planned soon.")
             }

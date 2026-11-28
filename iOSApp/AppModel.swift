@@ -15,6 +15,8 @@ enum Route: Hashable {
     case speedZones
     case heartRate
     case pitches
+    case club
+    case fixtures
 }
 
 enum AppTab: Hashable {
@@ -31,6 +33,10 @@ final class AppModel {
     private(set) var sleepNights: [SleepNight] = []
     private(set) var restingHeartRate: [DailyValue] = []
     private(set) var morningHRV: [DailyValue] = []
+    private(set) var fixtures: [Fixture] = []
+    /// Why the last fixture refresh found nothing or failed; `nil` when it went fine.
+    private(set) var fixtureMessage: String?
+    @ObservationIgnored private var lastFixtureRefresh: Date?
     var showCheckIn = false
     var showHRV = false
     var showWarmUp = false
@@ -43,6 +49,8 @@ final class AppModel {
     var settingsPath: [Route] = []
     var errorMessage: String?
     let demo: Bool
+    /// The onboarding step to open; the `clubstep` demo screen starts at the club step.
+    let onboardingStartStep: Int
 
     @ObservationIgnored let library: SessionLibrary
     @ObservationIgnored private let receiver = WatchReceiver()
@@ -51,15 +59,17 @@ final class AppModel {
     private static let settingsKey = "settings"
     private static let wellnessKey = "wellness"
     private static let hrvKey = "morningHRV"
+    private static let fixturesKey = "fixtures"
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
         let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
+        onboardingStartStep = demo && screen == "clubstep" ? 3 : 0
 
         if demo {
             library = SessionLibrary(store: InMemorySessionStore())
             var settings = AppSettings()
-            settings.onboardingDone = screen != "welcome"
+            settings.onboardingDone = screen != "welcome" && screen != "clubstep"
             settings.birthYear = 1992
             settings.position = .midfielder
             settings.foot = .right
@@ -69,7 +79,13 @@ final class AppModel {
             settings.trainingDays = [3, 5]
             let now = Date()
             settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
+            settings.country = "CZ"
+            settings.competition = DemoData.competition
+            settings.club = DemoData.club
+            settings.fixtureSource = .calendarLink
+            settings.fixtureCalendarURL = "https://example.com/sokol-lipova.ics"
             self.settings = settings
+            fixtures = DemoData.fixtures(now: now)
             if screen != "empty" {
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
@@ -85,6 +101,8 @@ final class AppModel {
             wellness = Self.loadWellness(UserDefaults.standard)
             morningHRV = (UserDefaults.standard.data(forKey: Self.hrvKey))
                 .flatMap { try? JSONDecoder().decode([DailyValue].self, from: $0) } ?? []
+            fixtures = (UserDefaults.standard.data(forKey: Self.fixturesKey))
+                .flatMap { try? JSONDecoder().decode([Fixture].self, from: $0) } ?? []
         }
         reload()
         open(screen: screen)
@@ -204,18 +222,92 @@ final class AppModel {
         ReadinessCalculator.loadTrend(summaries, now: Date())
     }
 
-    var lastMatchDate: Date? {
-        summaries.first { $0.kind == .match && $0.startDate <= Date() }?.startDate
-    }
-
     var advice: TrainingAdvice {
         let calendar = Calendar.current
         let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
-        let nextMatch = settings.nextMatchDate.flatMap { calendar.startOfDay(for: $0) >= calendar.startOfDay(for: Date()) ? $0 : nil }
         return DayPlanner.advise(DayContext(
-            today: Date(), lastMatch: lastMatchDate, nextMatch: nextMatch,
-            readiness: readiness, lastNightHours: lastNight, load: loadTrend
+            today: Date(), fixtures: fixtures,
+            recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
+            manualNextMatch: settings.nextMatchDate,
+            readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar
         ), calendar: calendar)
+    }
+
+    // MARK: Fixtures
+
+    var nextFixture: Fixture? {
+        MatchSchedule.nextFixture(fixtures, now: Date())
+    }
+
+    /// Club and fixture fields change nothing in the analysis, so typing in them skips the reindex.
+    func updateClub(_ change: (inout AppSettings) -> Void) {
+        var next = settings
+        change(&next)
+        guard next != settings else { return }
+        settings = next
+        if !demo, let data = try? JSONEncoder().encode(next) {
+            defaults.set(data, forKey: Self.settingsKey)
+        }
+    }
+
+    /// Downloads the calendar link or reads the iPhone calendar. `force` skips the half-hour throttle.
+    func refreshFixtures(force: Bool = false) async {
+        guard !demo, let source = settings.fixtureSource else { return }
+        if !force, let last = lastFixtureRefresh, Date().timeIntervalSince(last) < 30 * 60 { return }
+        let kept = fixtures.filter { $0.source == .manual || $0.source == source }
+        guard source != .manual else {
+            saveFixtures(kept)
+            fixtureMessage = nil
+            return
+        }
+        do {
+            let events: [CalendarEvent]
+            switch source {
+            case .calendarLink:
+                guard let url = FixtureSync.feedURL(settings.fixtureCalendarURL ?? "") else {
+                    fixtureMessage = "Paste a calendar link that starts with https:// or webcal://."
+                    return
+                }
+                events = try await FixtureSync.download(url)
+            case .deviceCalendar:
+                guard let id = settings.fixtureCalendarID else {
+                    fixtureMessage = "Choose the calendar with your matches."
+                    return
+                }
+                events = FixtureSync.events(calendarID: id, around: Date())
+            case .manual:
+                return
+            }
+            let incoming = Fixtures.fixtures(from: events, club: settings.club ?? "", competition: settings.competition, source: source)
+            saveFixtures(Fixtures.replacing(source, in: kept, with: incoming))
+            lastFixtureRefresh = Date()
+            fixtureMessage = incoming.isEmpty
+                ? "No matches found in this calendar. Football Buddy looks for titles with both teams, like \"Home - Away\"."
+                : nil
+        } catch {
+            fixtureMessage = "The calendar could not be loaded. Check the link and your connection."
+        }
+    }
+
+    func saveFixture(_ fixture: Fixture) {
+        var next = fixtures.filter { $0.id != fixture.id }
+        next.append(fixture)
+        saveFixtures(next)
+    }
+
+    func addFixtures(_ new: [Fixture]) {
+        saveFixtures(fixtures + new)
+    }
+
+    func deleteFixture(_ id: String) {
+        saveFixtures(fixtures.filter { $0.id != id })
+    }
+
+    private func saveFixtures(_ list: [Fixture]) {
+        fixtures = list.sorted { $0.kickoff < $1.kickoff }
+        if !demo, let data = try? JSONEncoder().encode(fixtures) {
+            defaults.set(data, forKey: Self.fixturesKey)
+        }
     }
 
     func setNextMatch(_ date: Date?) {
@@ -415,7 +507,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep"].contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -430,6 +522,8 @@ final class AppModel {
         case "speedzones": tab = .settings; settingsPath = [.speedZones]
         case "heartrate": tab = .settings; settingsPath = [.heartRate]
         case "pitches": tab = .settings; settingsPath = [.pitches]
+        case "fixtures": tab = .settings; settingsPath = [.fixtures]
+        case "club": tab = .settings; settingsPath = [.club]
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
         case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }

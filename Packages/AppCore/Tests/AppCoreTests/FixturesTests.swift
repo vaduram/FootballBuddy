@@ -1,0 +1,290 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// The test target has its own `Fixture` helper for GPS tracks.
+private typealias ClubFixture = AppCore.Fixture
+
+struct ICalendarTests {
+    let prague = TimeZone(identifier: "Europe/Prague")!
+
+    /// Shaped like feeds from league and club sites: CRLF, a VTIMEZONE block, folded lines, an alarm.
+    let feed = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//League//Fixtures//CS",
+        "BEGIN:VTIMEZONE",
+        "TZID:Europe/Prague",
+        "BEGIN:STANDARD",
+        "DTSTART:19701025T030000",
+        "TZOFFSETFROM:+0200",
+        "TZOFFSETTO:+0100",
+        "END:STANDARD",
+        "END:VTIMEZONE",
+        "BEGIN:VEVENT",
+        "UID:match-1@league",
+        "DTSTART;TZID=Europe/Prague:20261205T143000",
+        "SUMMARY:TJ Sokol Lipová - FK Dubina",
+        "LOCATION:Sportovní areál Lipová\\, hřiště 1",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT1H",
+        "DESCRIPTION:Reminder",
+        "SUMMARY:Alarm text that must not replace the match",
+        "END:VALARM",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:match-2@league",
+        "DTSTART:20261212T130000Z",
+        "SUMMARY:FK Meteor Vranov – TJ Sokol Lipová",
+        // Folding drops exactly one leading space, so the score keeps the second one.
+        "  2:1",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:match-3@league",
+        "DTSTART;VALUE=DATE:20261219",
+        "SUMMARY:I.A třída: SK Olsany vs. Sokol Lipova",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:cancelled@league",
+        "STATUS:CANCELLED",
+        "DTSTART:20261226T130000Z",
+        "SUMMARY:TJ Sokol Lipová - FK Zrušeno",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "DTSTART;TZID=Europe/Prague:20261208T180000",
+        "SUMMARY:Trénink",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ].joined(separator: "\r\n")
+
+    @Test func readsEventsWithTimeZonesFoldingAndEscapes() throws {
+        let events = ICalendar.events(feed, defaultTimeZone: prague)
+
+        #expect(events.count == 4)
+        let first = try #require(events.first)
+        // 14:30 in Prague in December is 13:30 UTC.
+        let expectedFirst = Date(timeIntervalSince1970: 1_796_477_400)
+        #expect(first.start == expectedFirst)
+        #expect(first.summary == "TJ Sokol Lipová - FK Dubina")
+        let location = first.location ?? ""
+        #expect(location == "Sportovní areál Lipová, hřiště 1")
+        #expect(events[1].summary == "FK Meteor Vranov – TJ Sokol Lipová 2:1")
+        let utc = Date(timeIntervalSince1970: 1_797_080_400)
+        #expect(events[1].start == utc)
+        #expect(events[2].allDay)
+        #expect(!events[0].allDay)
+    }
+
+    @Test func unknownTimeZoneNameFallsBackToTheDefault() throws {
+        let text = "BEGIN:VEVENT\nDTSTART;TZID=Central Europe Standard Time:20261205T143000\nSUMMARY:A - B\nEND:VEVENT"
+        let event = try #require(ICalendar.events(text, defaultTimeZone: prague).first)
+        let expected = Date(timeIntervalSince1970: 1_796_477_400)
+        #expect(event.start == expected)
+    }
+}
+
+private let homeSide: Bool? = true
+private let awaySide: Bool? = false
+private let unknownSide: Bool? = nil
+
+struct FixtureTitleTests {
+    @Test func homeAndAwayFromTheClubName() throws {
+        let home = try #require(FixtureTitle.parse("TJ Sokol Lipová - FK Dubina", club: "Sokol Lipová"))
+        #expect(home.opponent == "FK Dubina")
+        #expect(home.isHome == homeSide)
+
+        let away = try #require(FixtureTitle.parse("FK Dubina – TJ Sokol Lipová 2:1", club: "TJ Sokol Lipová"))
+        #expect(away.opponent == "FK Dubina")
+        #expect(away.isHome == awaySide)
+
+        // Feed without diacritics, a competition prefix and "vs."
+        let prefixed = try #require(FixtureTitle.parse("I.A třída: SK Olsany vs. Sokol Lipova", club: "TJ Sokol Lipová"))
+        #expect(prefixed.opponent == "SK Olsany")
+        #expect(prefixed.isHome == awaySide)
+    }
+
+    @Test func sharedClubWordDoesNotDecideTheSide() throws {
+        let derby = try #require(FixtureTitle.parse("TJ Sokol Dubina - TJ Sokol Lipová B", club: "Sokol Lipová"))
+        #expect(derby.opponent == "TJ Sokol Dubina")
+        #expect(derby.isHome == awaySide)
+
+        let official = try #require(FixtureTitle.parse("TJ Sokol Lipová - FK Dubina", club: "Tělovýchovná jednota Sokol Lipová, z.s."))
+        #expect(official.isHome == homeSide)
+    }
+
+    @Test func unknownSideAndNonMatches() throws {
+        let unknown = try #require(FixtureTitle.parse("SK Olšany - FK Dubina", club: "TJ Sokol Lipová"))
+        #expect(unknown.isHome == unknownSide)
+        #expect(unknown.opponent == "SK Olšany – FK Dubina")
+
+        let word = try #require(FixtureTitle.parse("Zápas Dubina", club: "Sokol Lipová"))
+        #expect(word.isHome == unknownSide)
+
+        let trainingIsMatch = FixtureTitle.parse("Trénink", club: "Sokol Lipová") != nil
+        #expect(!trainingIsMatch)
+        let tournamentIsMatch = FixtureTitle.parse("Frýdek-Místek turnaj", club: "Sokol Lipová") != nil
+        #expect(tournamentIsMatch)
+    }
+}
+
+struct FixturesTests {
+    let prague = TimeZone(identifier: "Europe/Prague")!
+
+    @Test func feedBecomesFixturesWithoutTrainingsOrDuplicates() {
+        let events = ICalendarTests().feed
+        var parsed = ICalendar.events(events, defaultTimeZone: prague)
+        parsed.append(parsed[0])
+
+        let fixtures = Fixtures.fixtures(from: parsed, club: "Sokol Lipová", competition: "I. A třída", source: .calendarLink)
+
+        #expect(fixtures.map(\.opponent) == ["FK Dubina", "FK Meteor Vranov", "SK Olsany"])
+        let sides: [Bool?] = [true, false, false]
+        #expect(fixtures.map(\.isHome) == sides)
+        #expect(fixtures.map(\.hasKickoffTime) == [true, true, false])
+        #expect(fixtures.allSatisfy { $0.competition == "I. A třída" && $0.source == .calendarLink })
+    }
+
+    @Test func refreshKeepsMatchesAddedByHand() {
+        let day = Date(timeIntervalSince1970: 1_796_477_400)
+        let manual = ClubFixture(kickoff: day, opponent: "Friendly", isHome: true)
+        let old = ClubFixture(id: "a", kickoff: day.addingTimeInterval(86_400), opponent: "Old", isHome: true, source: .calendarLink)
+        let new = ClubFixture(id: "a", kickoff: day.addingTimeInterval(2 * 86_400), opponent: "Moved", isHome: true, source: .calendarLink)
+
+        let merged = Fixtures.replacing(.calendarLink, in: [manual, old], with: [new])
+
+        #expect(merged.map(\.opponent) == ["Friendly", "Moved"])
+    }
+
+    @Test func weeklyMatchesAreSeparateFixtures() {
+        let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        let saturday = Date(timeIntervalSince1970: 1_796_477_400)
+
+        let season = Fixtures.weekly(first: saturday, weeks: 3, opponent: "Match", isHome: nil, competition: nil, calendar: calendar)
+
+        let gaps = zip(season, season.dropFirst()).map { $1.kickoff.timeIntervalSince($0.kickoff) }
+        let week: [Double] = [7 * 86_400, 7 * 86_400]
+        #expect(gaps == week)
+        #expect(Set(season.map(\.id)).count == 3)
+        #expect(season.allSatisfy { $0.source == .manual })
+    }
+
+    @Test func countryHintsFallBackToGeneric() {
+        #expect(FixtureSourceHint.hint(country: "at").contains("fussballoesterreich.at"))
+        #expect(FixtureSourceHint.hint(country: "CZ").contains("if it is offered"))
+        #expect(FixtureSourceHint.hint(country: "BR") == FixtureSourceHint.generic)
+        #expect(FixtureSourceHint.hint(country: nil) == FixtureSourceHint.generic)
+    }
+
+    @Test func titleWithoutSidesKeepsTheLabel() {
+        let fixture = ClubFixture(kickoff: Date(), opponent: "SK Olšany – FK Dubina", isHome: nil)
+        #expect(fixture.label == "SK Olšany – FK Dubina")
+        #expect(ClubFixture(kickoff: Date(), opponent: "FK Dubina", isHome: false).label == "at FK Dubina")
+    }
+}
+
+struct MatchScheduleTests {
+    let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+    /// Wednesday 2026-11-25 12:00 UTC.
+    let now = Date(timeIntervalSince1970: 1_795_608_000)
+
+    private func fixture(daysFromNow days: Double, hour: Double = 15, opponent: String = "FK Dubina", home: Bool = true) -> ClubFixture {
+        let start = calendar.startOfDay(for: now).addingTimeInterval(days * 86_400 + hour * 3600)
+        return ClubFixture(id: opponent + "\(days)", kickoff: start, opponent: opponent, isHome: home, source: .calendarLink)
+    }
+
+    @Test func nextFixtureWinsOverTheManualDate() throws {
+        let fixtures = [fixture(daysFromNow: -4), fixture(daysFromNow: 3, opponent: "SK Olšany")]
+        let manual = now.addingTimeInterval(86_400)
+
+        let next = try #require(MatchSchedule.nextMatch(fixtures: fixtures, manual: manual, now: now, calendar: calendar))
+        let expected = fixtures[1].kickoff
+        #expect(next == expected)
+        let fallback = MatchSchedule.nextMatch(fixtures: [fixtures[0]], manual: manual, now: now, calendar: calendar)
+        #expect(fallback == manual)
+    }
+
+    @Test func matchInProgressIsStillNextAndThenCountsAsPlayed() throws {
+        let today = fixture(daysFromNow: 0, hour: 11)
+        let next = try #require(MatchSchedule.nextFixture([today], now: now))
+        #expect(next.id == today.id)
+
+        let evening = now.addingTimeInterval(6 * 3600)
+        let stillNext = MatchSchedule.nextFixture([today], now: evening) != nil
+        #expect(!stillNext)
+        let last = MatchSchedule.lastMatch(fixtures: [today], recordedMatches: [], now: evening)
+        let expected = today.kickoff
+        #expect(last == expected)
+    }
+
+    @Test func lastMatchIsTheLaterOfFixturesAndRecordings() throws {
+        let fixtures = [fixture(daysFromNow: -7)]
+        let recorded = calendar.startOfDay(for: now).addingTimeInterval(-3 * 86_400 + 10 * 3600)
+
+        let last = try #require(MatchSchedule.lastMatch(fixtures: fixtures, recordedMatches: [recorded], now: now))
+        #expect(last == recorded)
+    }
+
+    /// A Saturday league season with one midweek cup match, as a player would import it.
+    @Test func dayAdviceFollowsTheSeason() {
+        // now = Wednesday; league matches on Saturdays, a cup match on Tuesday after the next weekend.
+        let season = [
+            fixture(daysFromNow: -4, hour: 10, opponent: "TJ Start Lhota", home: false),
+            fixture(daysFromNow: 3, hour: 15.5, opponent: "FK Dubina", home: true),
+            fixture(daysFromNow: 7, hour: 18, opponent: "SK Olšany", home: false),
+            fixture(daysFromNow: 10, hour: 15, opponent: "FK Meteor Vranov", home: false),
+        ]
+        func advice(daysFromNow days: Double) -> TrainingAdvice {
+            let day = calendar.startOfDay(for: now).addingTimeInterval(days * 86_400 + 9 * 3600)
+            let context = DayContext(today: day, fixtures: season, recordedMatches: [], manualNextMatch: nil,
+                                     readiness: Readiness(level: .green, components: []), lastNightHours: 8,
+                                     load: LoadTrend(thisWeek: 0, usual: nil), calendar: calendar)
+            return DayPlanner.advise(context, calendar: calendar)
+        }
+
+        let thursday = advice(daysFromNow: 1)
+        #expect(thursday.type == .moderate)
+        let firstReason = thursday.reasons.first ?? ""
+        #expect(firstReason == "Match in two days (vs FK Dubina).")
+        #expect(advice(daysFromNow: 2).type == .activation)
+        #expect(advice(daysFromNow: 3).type == .matchDay)
+        // Sunday after the home match: no session recorded, the fixture alone counts.
+        #expect(advice(daysFromNow: 4).type == .recovery)
+        // Monday before the Tuesday cup match, three days after Saturday: congestion.
+        let monday = advice(daysFromNow: 5)
+        #expect(monday.type == .recovery)
+        #expect(monday.reasons.contains { $0.hasPrefix("Two matches within") })
+        #expect(advice(daysFromNow: 6).type == .activation)
+    }
+}
+
+struct FixtureSettingsTests {
+    @Test func olderSettingsHaveNoClub() throws {
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":true}"#.utf8))
+        let hasClub = settings.club != nil
+        let hasSource = settings.fixtureSource != nil
+        #expect(!hasClub)
+        #expect(!hasSource)
+    }
+
+    @Test func unknownFixtureSourceDoesNotBreakTheSettings() throws {
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":true,"club":"Lipová","fixtureSource":"satellite"}"#.utf8))
+        let club = settings.club ?? ""
+        let hasSource = settings.fixtureSource != nil
+        #expect(club == "Lipová")
+        #expect(!hasSource)
+        #expect(settings.onboardingDone)
+    }
+
+    @Test func demoSeasonMatchesTheDemoLibrary() {
+        let now = Date(timeIntervalSince1970: 1_795_608_000)
+        let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        let fixtures = DemoData.fixtures(now: now, calendar: calendar)
+        let matchDays = Set(DemoData.library(now: now, calendar: calendar).filter { $0.kind == .match }.map { calendar.startOfDay(for: $0.startDate) })
+        let pastDays = Set(fixtures.filter { $0.kickoff <= now }.map { calendar.startOfDay(for: $0.kickoff) })
+
+        #expect(matchDays.isSubset(of: pastDays))
+        let next = MatchSchedule.nextFixture(fixtures, now: now.addingTimeInterval(3 * 3600))
+        let nextOpponent = next?.opponent ?? ""
+        #expect(nextOpponent == "TJ Družstevník Podhradí")
+    }
+}

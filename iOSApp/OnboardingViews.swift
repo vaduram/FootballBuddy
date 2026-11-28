@@ -16,17 +16,18 @@ struct OnboardingView: View {
             if step > 0 {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
-                        ForEach(1...3, id: \.self) { index in
+                        ForEach(1...4, id: \.self) { index in
                             Capsule().fill(index <= step ? Theme.accent : Theme.divider).frame(height: 4)
                         }
                     }
-                    Text("Step \(step) of 3").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("Step \(step) of 4").font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
             switch step {
             case 0: welcome
             case 1: permissions
             case 2: profile
+            case 3: club
             default: watch
             }
         }
@@ -34,6 +35,7 @@ struct OnboardingView: View {
         .padding(.vertical, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.background)
+        .onAppear { step = max(step, model.onboardingStartStep) }
     }
 
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
@@ -120,6 +122,28 @@ struct OnboardingView: View {
                 ChipPicker(title: "Stronger foot", options: Foot.allCases, selection: $foot) { $0.title }
                 primary("Continue") { step = 3 }
             }
+        }
+    }
+
+    private var club: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Where do you play?").font(.largeTitle.bold())
+            Text("Your club's matches plan the week: recovery after a match, the hardest session a few days before the next one.")
+                .foregroundStyle(Theme.secondary)
+            List {
+                ClubForm()
+            }
+            .scrollContentBackground(.hidden)
+            .listStyle(.insetGrouped)
+            .padding(.horizontal, -20)
+            primary("Continue") {
+                step = 4
+                Task { await model.refreshFixtures(force: true) }
+            }
+            Button("Skip for now") { step = 4 }
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondary)
+                .frame(maxWidth: .infinity, minHeight: 44)
         }
     }
 
