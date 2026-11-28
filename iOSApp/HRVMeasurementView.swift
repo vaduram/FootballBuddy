@@ -58,6 +58,13 @@ final class HRVMeasurement {
     func search() { strap.search() }
     func connect(_ id: UUID) { strap.connect(id) }
 
+    /// The strap is only needed while this screen is open; keep it from draining its battery.
+    func end() {
+        timer?.cancel()
+        strap.stop()
+        begun = false
+    }
+
     func start() {
         intervals = []
         timer?.cancel()
@@ -121,6 +128,7 @@ struct HRVMeasurementView: View {
             .navigationTitle("Morning HRV")
             .navigationBarTitleDisplayMode(.inline)
             .task { measurement.begin() }
+            .onDisappear { measurement.end() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") {

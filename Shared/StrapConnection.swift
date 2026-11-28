@@ -30,6 +30,8 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
     private var peripheral: CBPeripheral?
     private var found: [UUID: CBPeripheral] = [:]
     private var wantsScan = false
+    /// Set by `stop()`, so the drop-out reconnect below leaves the strap alone.
+    private var stopped = false
 
     var savedIdentifier: UUID? {
         UserDefaults.standard.string(forKey: Self.savedKey).flatMap(UUID.init(uuidString:))
@@ -39,10 +41,12 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
     /// Bluetooth permission prompt appears only for players who use a strap.
     func start() {
         guard savedIdentifier != nil else { return }
+        stopped = false
         makeCentral()
     }
 
     func search() {
+        stopped = false
         wantsScan = true
         found.removeAll()
         if let central, central.state == .poweredOn {
@@ -56,6 +60,7 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
     func connect(_ id: UUID) {
         guard let central, let target = found[id] ?? central.retrievePeripherals(withIdentifiers: [id]).first else { return }
         UserDefaults.standard.set(id.uuidString, forKey: Self.savedKey)
+        stopped = false
         central.stopScan()
         wantsScan = false
         peripheral = target
@@ -66,6 +71,14 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
 
     func forget() {
         UserDefaults.standard.removeObject(forKey: Self.savedKey)
+        stop()
+    }
+
+    /// Disconnects and stops scanning but keeps the remembered strap for next time.
+    func stop() {
+        stopped = true
+        wantsScan = false
+        central?.stopScan()
         if let peripheral { central?.cancelPeripheralConnection(peripheral) }
         peripheral = nil
         onStatus?(.off)
@@ -87,7 +100,7 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
         if wantsScan {
             central.scanForPeripherals(withServices: [Self.service])
             onStatus?(.searching)
-        } else if let id = savedIdentifier {
+        } else if !stopped, let id = savedIdentifier {
             connect(id)
         }
     }
@@ -110,7 +123,7 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
 
     /// Straps drop out (out of range, loose contact): reconnect to the remembered one.
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        guard savedIdentifier == peripheral.identifier else { return }
+        guard !stopped, savedIdentifier == peripheral.identifier else { return }
         onStatus?(.connecting(peripheral.name ?? "Strap"))
         central.connect(peripheral)
     }
