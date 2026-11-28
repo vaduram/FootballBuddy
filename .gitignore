@@ -4,6 +4,7 @@ iOSApp/Info.plist
 iOSApp/iOSApp.entitlements
 WatchApp/Info.plist
 WatchApp/WatchApp.entitlements
+WatchComplication/Info.plist
 
 # Build output
 build/
