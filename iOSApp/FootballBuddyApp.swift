@@ -10,7 +10,6 @@ struct FootballBuddyApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.dark)
                 .tint(Theme.accent)
         }
     }
@@ -247,7 +246,7 @@ private struct FilterChip: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 36)
                 .background(selected ? Theme.text : Theme.surface, in: Capsule())
-                .foregroundStyle(selected ? Theme.onAccent : Theme.text)
+                .foregroundStyle(selected ? Theme.background : Theme.text)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

@@ -117,7 +117,7 @@ struct KindChip: View {
             .kerning(0.8)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(kind == .match ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
+            .background(kind == .match ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
             .foregroundStyle(kind == .match ? Theme.onAccent : Theme.text)
     }
 }

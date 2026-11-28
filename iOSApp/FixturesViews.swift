@@ -250,7 +250,7 @@ struct SideBadge: View {
                 .kerning(0.8)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(isHome ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
+                .background(isHome ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
                 .foregroundStyle(isHome ? Theme.onAccent : Theme.text)
         }
     }

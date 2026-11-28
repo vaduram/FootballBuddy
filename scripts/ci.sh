@@ -4,8 +4,11 @@
 #
 #   scripts/ci.sh run [ref] [screens] [language] [export] [device]
 #                                     dispatch ci-apple.yml (screens: core, ios, watch, all or none; language: en cs de fr es pl;
-#                                     export: true uploads the compiler-extracted strings; device: iphone duo ipad)
-#                                     and print the new run id
+#                                     export: true uploads the compiler-extracted strings) and print the new run id
+#                                     APPEARANCE=light for light-mode iPhone screenshots
+#                                     TESTS=yes also runs the iPhone persistence tests
+#                                     PAID_RUN=true allows a (billed) macOS run once the repository is private
+#                                     DEVICE=duo (iPhone Duo, Xcode 27.1) or DEVICE=ipad (regular-width proxy)
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion
 #   scripts/ci.sh logs <run-id>       error lines and tail of each failed job (full logs in ci-logs/)
@@ -45,11 +48,13 @@ run)
     screens=${2:-core}
     language=${3:-en}
     export_l10n=${4:-false}
-    device=${5:-iphone}
     # Filter by branch: agents dispatch runs on other branches at the same time.
     before=$(newest_run ci-apple.yml "$ref")
+    # Sent only when asked for: a branch without the `tests` input would reject the dispatch.
+    extra=""
+    [ -n "${TESTS:-}" ] && extra=",\"tests\":\"$TESTS\""
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
-        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\",\"device\":\"$device\"}}" >/dev/null
+        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\"${APPEARANCE:+,\"appearance\":\"$APPEARANCE\"}${PAID_RUN:+,\"paid_run\":\"$PAID_RUN\"}${DEVICE:+,\"device\":\"$DEVICE\"}$extra}}" >/dev/null
     for _ in $(seq 1 20); do
         id=$(newest_run ci-apple.yml "$ref")
         if [ "$id" != "$before" ]; then
