@@ -34,6 +34,9 @@ final class AppModel {
     private(set) var wellness: [WellnessEntry] = []
     private(set) var sleepNights: [SleepNight] = []
     private(set) var restingHeartRate: [DailyValue] = []
+    /// Raw Health samples from every writer; the settings decide which one each night or day uses.
+    @ObservationIgnored private var healthSleepSamples: [HealthSleepSample] = []
+    @ObservationIgnored private var healthRestingSamples: [HealthValueSample] = []
     private(set) var morningHRV: [DailyValue] = []
     private(set) var fixtures: [Fixture] = []
     /// Why the last fixture refresh found nothing or failed; `nil` when it went fine.
@@ -145,8 +148,40 @@ final class AppModel {
     func refreshHealth() async {
         guard !demo else { return }
         // Enough history for every day of the four-week Recovery charts to have its baseline.
-        sleepNights = await HealthReader.sleepNights(days: 60)
-        restingHeartRate = await HealthReader.restingHeartRate(days: 70)
+        healthSleepSamples = await HealthReader.sleepSamples(days: 60)
+        healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
+        applyHealthSources()
+    }
+
+    /// Recomputes nights and resting heart rate after new samples or a changed source choice.
+    func applyHealthSources() {
+        guard !demo else { return }
+        sleepNights = HealthSourceSelector.sleepNights(healthSleepSamples, choice: settings.sleepSource, calendar: .current)
+        restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
+                                                                 calendar: .current)
+    }
+
+    static let healthSourceWindowDays = 30
+
+    /// Who wrote sleep in the last 30 days, most nights first.
+    var sleepSourceUsage: [HealthSourceUsage] {
+        if demo { return Self.demoSourceUsage(nights: true) }
+        let since = Calendar.current.date(byAdding: .day, value: -Self.healthSourceWindowDays, to: Date()) ?? Date()
+        return HealthSourceSelector.sleepUsage(healthSleepSamples, since: since, calendar: .current)
+    }
+
+    /// Who wrote resting heart rate in the last 30 days, most days first.
+    var restingSourceUsage: [HealthSourceUsage] {
+        if demo { return Self.demoSourceUsage(nights: false) }
+        let since = Calendar.current.date(byAdding: .day, value: -Self.healthSourceWindowDays, to: Date()) ?? Date()
+        return HealthSourceSelector.restingUsage(healthRestingSamples, since: since, calendar: .current)
+    }
+
+    private static func demoSourceUsage(nights: Bool) -> [HealthSourceUsage] {
+        let watch = HealthSource(id: "com.apple.health.demo", name: "Apple Watch", isAppleWatch: true)
+        let ring = HealthSource(id: "com.ouraring.oura", name: "Oura", isAppleWatch: false)
+        return nights ? [HealthSourceUsage(source: watch, count: 19), HealthSourceUsage(source: ring, count: 11)]
+                      : [HealthSourceUsage(source: watch, count: 28)]
     }
 
     var readiness: Readiness {
