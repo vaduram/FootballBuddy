@@ -93,7 +93,7 @@ struct RecoveryChartCard: View {
                 LineMark(x: .value("Day", point.day, unit: .day), y: .value(series.valueLabel, point.value))
                     .foregroundStyle(Theme.accent)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                    .interpolationMethod(.monotone)
+                    .interpolationMethod(.linear)
             }
             ForEach(off, id: \.day) { point in
                 PointMark(x: .value("Day", point.day, unit: .day), y: .value(series.valueLabel, point.value))

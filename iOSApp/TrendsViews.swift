@@ -42,7 +42,7 @@ struct TrendsView: View {
         let off = model.recoveryTrends.reduce(0) { $0 + $1.deviations }
         return off == 0
             ? "Check-in, sleep, resting heart rate, HRV · 4 weeks"
-            : "\(off) days off your usual across 4 signs · 4 weeks"
+            : "\(off) signs off your usual in 4 weeks"
     }
 
     private var loadCard: some View {
