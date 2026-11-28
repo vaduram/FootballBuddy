@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="floodlight" cx="512" cy="40" r="1000" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#26331C"/>
+      <stop offset="0.55" stop-color="#11160F"/>
+      <stop offset="1" stop-color="#0B0E0C"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#floodlight)"/>
+  <!-- Centre circle of the pitch -->
+  <circle cx="512" cy="512" r="292" fill="none" stroke="#D4F55A" stroke-width="60"/>
+  <!-- Halfway line that turns into a heartbeat in the middle -->
+  <path d="M 96 512 H 344 L 394 552 L 470 336 L 560 696 L 616 512 H 928"
+        fill="none" stroke="#D4F55A" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
