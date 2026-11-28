@@ -83,7 +83,7 @@ public struct SessionAnalysis: Sendable {
             )
         }
 
-        let projector = settings.pitch(record.details.pitchID).flatMap { PitchProjector(calibration: $0) }
+        let projector = record.details.pitch(in: settings).flatMap { PitchProjector(calibration: $0) }
             ?? PitchProjector(fitting: record.locations)
         if let projector {
             let swapsEnds = record.kind == .match

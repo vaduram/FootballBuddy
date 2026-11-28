@@ -1,17 +1,42 @@
 import Foundation
 
-/// A pitch outline from four corners, marked on the watch or placed by hand.
-/// Corners go around the pitch in order: A, B, C, D.
+/// A pitch outline from four corners: found on OpenStreetMap, estimated from the track, marked on
+/// the watch or placed by hand on the map. Corners go around the pitch in order: A, B, C, D.
 public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
     public var id: UUID
     public var name: String
     public var corners: [GeoCoordinate]
+    public var source: PitchSource
+    /// The OpenStreetMap way or relation the outline came from, so the same ground is saved once.
+    public var osmID: Int64?
 
-    public init(id: UUID = UUID(), name: String, corners: [GeoCoordinate]) {
+    public init(id: UUID = UUID(), name: String, corners: [GeoCoordinate], source: PitchSource = .watch, osmID: Int64? = nil) {
         precondition(corners.count == 4, "A pitch needs four corners")
         self.id = id
         self.name = name
         self.corners = corners
+        self.source = source
+        self.osmID = osmID
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, corners, source, osmID
+    }
+
+    /// Pitches saved before `source` existed were marked on the watch.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        corners = try c.decode([GeoCoordinate].self, forKey: .corners)
+        source = (try? c.decodeIfPresent(PitchSource.self, forKey: .source)) ?? .watch
+        osmID = try c.decodeIfPresent(Int64.self, forKey: .osmID)
+    }
+
+    /// The centre of the four corners.
+    public var center: GeoCoordinate {
+        GeoCoordinate(latitude: corners.map(\.latitude).reduce(0, +) / 4,
+                      longitude: corners.map(\.longitude).reduce(0, +) / 4)
     }
 
     /// Length and width in meters, averaged over opposite sides.
@@ -41,6 +66,11 @@ public struct LocalProjection: Sendable {
     public func meters(_ coordinate: GeoCoordinate) -> (x: Double, y: Double) {
         ((coordinate.longitude - origin.longitude) * metersPerDegreeLongitude,
          (coordinate.latitude - origin.latitude) * metersPerDegreeLatitude)
+    }
+
+    public func coordinate(x: Double, y: Double) -> GeoCoordinate {
+        GeoCoordinate(latitude: origin.latitude + y / metersPerDegreeLatitude,
+                      longitude: origin.longitude + x / metersPerDegreeLongitude)
     }
 }
 
@@ -110,31 +140,10 @@ public struct PitchProjector: Sendable {
 
     /// Without a calibrated pitch: the rectangle around the track, aligned with its main direction.
     public init?(fitting samples: [LocationSample]) {
-        guard let first = samples.first, samples.count >= 3 else { return nil }
-        let projection = LocalProjection(origin: first.coordinate)
-        let points = samples.map { projection.meters($0.coordinate) }
-        let n = Double(points.count)
-        let mx = points.reduce(0) { $0 + $1.x } / n
-        let my = points.reduce(0) { $0 + $1.y } / n
-        var sxx = 0.0, syy = 0.0, sxy = 0.0
-        for p in points {
-            sxx += (p.x - mx) * (p.x - mx)
-            syy += (p.y - my) * (p.y - my)
-            sxy += (p.x - mx) * (p.y - my)
-        }
-        let angle = 0.5 * atan2(2 * sxy, sxx - syy)
-        let (c, s) = (cos(angle), sin(angle))
-        let rotated = points.map { ((($0.x - mx) * c + ($0.y - my) * s), (-($0.x - mx) * s + ($0.y - my) * c)) }
-        let us = rotated.map { $0.0 }
-        let vs = rotated.map { $0.1 }
-        guard let minU = us.min(), let maxU = us.max(), let minV = vs.min(), let maxV = vs.max(),
-              maxU - minU > 1, maxV - minV > 1 else { return nil }
-        let corners = [(minU, minV), (maxU, minV), (maxU, maxV), (minU, maxV)].map { u, v in
-            (mx + u * c - v * s, my + u * s + v * c)
-        }
-        guard let homography = Homography(from: corners, to: [(0, 0), (1, 0), (1, 1), (0, 1)]) else { return nil }
-        self.projection = projection
-        self.homography = homography
+        guard let corners = PitchFinder.estimatedCorners(from: samples),
+              let projector = PitchProjector(calibration: PitchCalibration(name: "", corners: corners, source: .estimated))
+        else { return nil }
+        self = projector
     }
 
     public func project(_ coordinate: GeoCoordinate) -> (u: Double, v: Double) {
