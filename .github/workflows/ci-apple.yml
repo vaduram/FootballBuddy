@@ -44,11 +44,6 @@ jobs:
 
       - run: xcodegen generate
 
-      # 4–5 min on the runner; the big screenshot sets need that time, and ci-core tests AppCore anyway.
-      - name: Test AppCore
-        if: env.SCREENS == 'core'
-        run: swift test --package-path Packages/AppCore
-
       # No -sdk: it would force the iOS SDK onto the embedded watch target too.
       - name: Build iOS with embedded watch app (simulator)
         run: |

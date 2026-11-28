@@ -11,6 +11,9 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 | Ukládání a přenos | Binární kompaktní formát + LZFSE (90 min ≈ 38 KB před kompresí), průběžný žurnál a obnova po pádu, potvrzení příjmu z telefonu, opakované odeslání |
 | Analýza | Vzdálenost, rychlostní zóny (pevné/osobní), sprinty, heatmapa (kalibrace hřiště nebo odhad), tepové zóny, poločasy, zátěž (sRPE), srovnání, rekordy, trendy |
 | Učení hodnot hráče | Robustní max. tep a top rychlost, osobní zóny, experimentální „tep při 8 km/h“ |
+| Regenerace | Obrazovka Recovery: 4 týdny check-inu, spánku, klidového tepu a HRV proti vlastnímu obvyklému rozsahu, dny „mimo“ označené stejnými pravidly jako verdikt na Dnes |
+| Vysvětlivky | U každého ukazatele (ⓘ): co to je, proč na tom záleží, jak ho aplikace čte, co s tím dělat, co neumí říct, síla důkazů; prahy v textu z konstant výpočtu |
+| Ikona | iPhone i hodinky (`design/icon.svg`, PNG 1024 bez alfy) |
 | Připravenost | Ranní dotazník, spánek, klidový tep, HRV z pásu, semafor, doporučení dne podle zápasu (pravidla z rešerše s důvody) |
 | Jiná zařízení | Import GPX/TCX/FIT, export GPX a celého záznamu (JSON), hromadný export pro testery. FIT čte vlastní dekodér podle popisu protokolu, ne Garmin FIT SDK (licence SDK v čl. 2(c) zakazuje jeho šíření třetím stranám; samotný formát spadá pod FIT Protocol License, před vydáním v App Store ověřit). ZIP z Garmin Connect je potřeba nejdřív rozbalit. |
 | Prevence | Rozcvička FIFA 11+ (trénink i varianta před zápasem, 3 úrovně), počet za týden, připomínka v 9:00 ve zvolené tréninkové dny, dokud nejsou v týdnu dvě |
