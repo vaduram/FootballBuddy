@@ -26,6 +26,8 @@ targets:
       - package: AppCore
       # XcodeGen embeds a watchOS app dependency in "Embed Watch Content".
       - target: WatchApp
+      # ---- feature/widgets: readiness widgets (embedded in PlugIns) ----
+      - target: iOSWidgets
     info:
       path: iOSApp/Info.plist
       properties:
@@ -52,11 +54,17 @@ targets:
             LSItemContentTypes: [com.martin.footballbuddy.backup]
         LSSupportsOpeningDocumentsInPlace: false
         # --- end backup file ---
+        # ---- feature/widgets: footballbuddy://today and footballbuddy://checkin from widget taps ----
+        CFBundleURLTypes:
+          - CFBundleURLName: com.martin.footballbuddy
+            CFBundleURLSchemes: [footballbuddy]
     entitlements:
       path: iOSApp/iOSApp.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        # ---- feature/widgets: shares the readiness snapshot with the widget extension ----
+        com.apple.security.application-groups: [group.com.martin.footballbuddy]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy
@@ -95,6 +103,8 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        # ---- feature/widgets: hands the phone's readiness snapshot to the watch widgets ----
+        com.apple.security.application-groups: [group.com.martin.footballbuddy]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp
@@ -109,6 +119,15 @@ targets:
     sources:
       - WatchComplication
       - Shared/Theme.swift
+      # ---- feature/widgets ----
+      - WidgetShared
+      - Shared/ReadinessSnapshotStore.swift
+    dependencies:
+      - package: AppCore
+    entitlements:
+      path: WatchComplication/WatchComplication.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.martin.footballbuddy]
     info:
       path: WatchComplication/Info.plist
       properties:
@@ -119,6 +138,35 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp.complication
         SWIFT_VERSION: "5.0"
+
+  # ---- feature/widgets: readiness widgets for the home and lock screen ----
+  iOSWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - iOSWidgets
+      - WidgetShared
+      - Shared/Theme.swift
+      - Shared/ReadinessSnapshotStore.swift
+    dependencies:
+      - package: AppCore
+    info:
+      path: iOSWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Football Buddy
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: iOSWidgets/iOSWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.martin.footballbuddy]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_VERSION: "5.0"
+  # ---- end feature/widgets ----
 
   # ---- feature/swiftdata: iPhone persistence tests (no host app; run on the simulator) ----
   iOSAppTests:

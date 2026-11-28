@@ -60,7 +60,7 @@ final class AppModel {
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
     @ObservationIgnored let state: AppStateStore
     @ObservationIgnored private let container: ModelContainer?
-    @ObservationIgnored private let receiver = WatchReceiver()
+    @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
@@ -142,6 +142,7 @@ final class AppModel {
             wellness.removeAll { $0.day < cutoff }
         }
         state.saveWellness(wellness)
+        publishWidgetSnapshot()
     }
 
     func refreshHealth() async {
@@ -149,6 +150,7 @@ final class AppModel {
         // Enough history for every day of the four-week Recovery charts to have its baseline.
         sleepNights = await HealthReader.sleepNights(days: 60)
         restingHeartRate = await HealthReader.restingHeartRate(days: 70)
+        publishWidgetSnapshot()
     }
 
     var readiness: Readiness {
@@ -200,6 +202,7 @@ final class AppModel {
             morningHRV.removeAll { $0.day < cutoff }
         }
         state.saveMorningHRV(morningHRV)
+        publishWidgetSnapshot()
     }
 
     var loadTrend: LoadTrend {
@@ -304,6 +307,7 @@ final class AppModel {
     private func saveFixtures(_ list: [Fixture]) {
         fixtures = list.sorted { $0.kickoff < $1.kickoff }
         state.saveFixtures(fixtures)
+        publishWidgetSnapshot()
     }
 
     func setNextMatch(_ date: Date?) {
@@ -315,6 +319,7 @@ final class AppModel {
     func reload() {
         summaries = (try? library.summaries()) ?? []
         scheduleCloudBackup()
+        publishWidgetSnapshot()
     }
 
     private static let failedTransfersKey = "failedTransfers"
@@ -661,6 +666,19 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     /// Set on the main thread, read on the WatchConnectivity queue as well.
     private let lock = NSLock()
     private var storedWatchSettings: WatchSettings?
+    private var storedReadiness: Data?
+
+    /// The readiness widgets on the watch read the phone's snapshot from the application context.
+    var readinessSnapshot: Data? {
+        get { lock.withLock { storedReadiness } }
+        set {
+            let changed = lock.withLock { () -> Bool in
+                defer { storedReadiness = newValue }
+                return storedReadiness != newValue
+            }
+            if changed { pushSettings() }
+        }
+    }
 
     /// Kept as application context, so the watch gets the latest value whenever it connects.
     var watchSettings: WatchSettings? {
@@ -693,6 +711,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         lock.withLock {
             var context = (try? storedWatchSettings?.context()) ?? [:]
             context[WatchSettings.ackedKey] = acked
+            if let storedReadiness { context[ReadinessSnapshot.storageKey] = storedReadiness }
             try? WCSession.default.updateApplicationContext(context)
         }
     }
