@@ -14,6 +14,7 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 | Regenerace | Obrazovka Recovery: 4 týdny check-inu, spánku, klidového tepu a HRV proti vlastnímu obvyklému rozsahu, dny „mimo“ označené stejnými pravidly jako verdikt na Dnes |
 | Vysvětlivky | U každého ukazatele (ⓘ): co to je, proč na tom záleží, jak ho aplikace čte, co s tím dělat, co neumí říct, síla důkazů; prahy v textu z konstant výpočtu |
 | Ikona | iPhone i hodinky (`design/icon.svg`, PNG 1024 bez alfy) |
+| Komplikace | Komplikace na ciferník a widget ve Smart Stacku (kruh, roh, obdélník, řádek) spouští aplikaci; statická, bez sdílených dat; ověřeno jen buildem v CI |
 | Připravenost | Ranní dotazník, spánek, klidový tep, HRV z pásu, semafor, doporučení dne podle zápasu (pravidla z rešerše s důvody) |
 | Jiná zařízení | Import GPX/TCX/FIT, export GPX a celého záznamu (JSON), hromadný export pro testery. FIT čte vlastní dekodér podle popisu protokolu, ne Garmin FIT SDK (licence SDK v čl. 2(c) zakazuje jeho šíření třetím stranám; samotný formát spadá pod FIT Protocol License, před vydáním v App Store ověřit). ZIP z Garmin Connect je potřeba nejdřív rozbalit. |
 | Prevence | Rozcvička FIFA 11+ (trénink i varianta před zápasem, 3 úrovně), počet za týden, připomínka v 9:00 ve zvolené tréninkové dny, dokud nejsou v týdnu dvě |
@@ -45,6 +46,7 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 - [ ] RPE se po uložení objeví u workoutu ve Zdraví a v Training Load (iOS 18 / watchOS 11).
 - [ ] Připomínka FIFA 11+ přijde v tréninkový den v 9:00; po dvou rozcvičkách v týdnu do konce týdne nepřijde.
 - [ ] Import FIT z Garminu/Corosu (soubor rozbalený ze ZIPu): trasa, tep a pauzy sedí.
+- [ ] Komplikace je v editoru ciferníku ve všech čtyřech rodinách, obdélníková i ve Smart Stacku; klepnutí otevře aplikaci; míč je čitelný na tónovaných cifernících; s podpisem je potřeba zaregistrovat další bundle id (`…watchkitapp.complication`).
 
 ## Další kroky (podle síly důkazů a náročnosti)
 
