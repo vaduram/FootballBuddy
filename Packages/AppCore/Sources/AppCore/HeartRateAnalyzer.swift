@@ -1,0 +1,42 @@
+public struct ZoneDuration: Sendable, Hashable {
+    public var band: ZoneBand
+    public var seconds: Double
+}
+
+public struct HeartRateSummary: Sendable, Hashable {
+    public var average: Double
+    public var maximum: Double
+    public var zones: [ZoneDuration]
+}
+
+public enum HeartRateAnalyzer {
+    /// Each sample holds until the next one, but at most `maxHold` seconds,
+    /// so a sensor dropout does not stretch one reading over minutes.
+    public static func summarize(
+        _ samples: [HeartRateSample],
+        zones: ZoneScale,
+        maxHold: Double = 30
+    ) -> HeartRateSummary? {
+        let sorted = samples.sorted { $0.time < $1.time }
+        guard let first = sorted.first else { return nil }
+
+        var zoneSeconds = Array(repeating: 0.0, count: zones.bands.count)
+        var weightedSum = 0.0
+        var heldSeconds = 0.0
+        for (sample, next) in zip(sorted, sorted.dropFirst()) {
+            let held = min(next.time - sample.time, maxHold)
+            guard held > 0 else { continue }
+            weightedSum += sample.bpm * held
+            heldSeconds += held
+            if let index = zones.bandIndex(for: sample.bpm) {
+                zoneSeconds[index] += held
+            }
+        }
+
+        return HeartRateSummary(
+            average: heldSeconds > 0 ? weightedSum / heldSeconds : first.bpm,
+            maximum: sorted.map(\.bpm).max() ?? first.bpm,
+            zones: zones.bands.indices.map { ZoneDuration(band: zones.bands[$0], seconds: zoneSeconds[$0]) }
+        )
+    }
+}

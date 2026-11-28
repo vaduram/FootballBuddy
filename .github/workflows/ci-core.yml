@@ -1,0 +1,19 @@
+name: ci-core
+on:
+  push:
+    paths: ["Packages/**", ".github/workflows/ci-core.yml"]
+  pull_request:
+    paths: ["Packages/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.4.2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Packages/AppCore

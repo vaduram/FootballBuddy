@@ -1,0 +1,55 @@
+import AppCore
+import Testing
+
+struct HeartRateAnalyzerTests {
+    let zones = ZoneScale.heartRate(maxHeartRate: 200)
+
+    @Test func averageIsTimeWeighted() throws {
+        let samples = [
+            HeartRateSample(time: 0, bpm: 100),
+            HeartRateSample(time: 10, bpm: 160),
+            HeartRateSample(time: 20, bpm: 160),
+        ]
+
+        let summary = try #require(HeartRateAnalyzer.summarize(samples, zones: zones))
+
+        #expect(isClose(summary.average, 130))
+        #expect(summary.maximum == 160)
+    }
+
+    @Test func holdIsCappedAfterDropout() throws {
+        let samples = [
+            HeartRateSample(time: 0, bpm: 100),
+            HeartRateSample(time: 100, bpm: 200),
+            HeartRateSample(time: 101, bpm: 200),
+        ]
+
+        let summary = try #require(HeartRateAnalyzer.summarize(samples, zones: zones, maxHold: 30))
+
+        #expect(isClose(summary.average, (100 * 30 + 200 * 1) / 31))
+    }
+
+    @Test func timeInZones() throws {
+        // max 200 -> zone lower bounds 0, 120, 140, 160, 180
+        let samples = [
+            HeartRateSample(time: 0, bpm: 110),
+            HeartRateSample(time: 10, bpm: 150),
+            HeartRateSample(time: 20, bpm: 190),
+            HeartRateSample(time: 30, bpm: 190),
+        ]
+
+        let summary = try #require(HeartRateAnalyzer.summarize(samples, zones: zones))
+
+        #expect(summary.zones.map(\.seconds) == [10, 0, 10, 0, 10])
+    }
+
+    @Test func singleSampleIsItsOwnAverage() throws {
+        let summary = try #require(HeartRateAnalyzer.summarize([HeartRateSample(time: 5, bpm: 140)], zones: zones))
+
+        #expect(summary.average == 140)
+    }
+
+    @Test func noSamplesNoSummary() {
+        #expect(HeartRateAnalyzer.summarize([], zones: zones) == nil)
+    }
+}

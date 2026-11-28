@@ -1,0 +1,77 @@
+name: FootballBuddy
+
+options:
+  bundleIdPrefix: com.martin
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  AppCore:
+    path: Packages/AppCore
+
+targets:
+  iOSApp:
+    type: application
+    platform: iOS
+    sources: [iOSApp]
+    dependencies:
+      - package: AppCore
+      # XcodeGen embeds a watchOS app dependency in "Embed Watch Content".
+      - target: WatchApp
+    info:
+      path: iOSApp/Info.plist
+      properties:
+        CFBundleDisplayName: Football Buddy
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSHealthShareUsageDescription: Football Buddy reads your football workouts to evaluate training and matches.
+        NSHealthUpdateUsageDescription: Football Buddy saves your football workouts to Health.
+    entitlements:
+      path: iOSApp/iOSApp.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy
+        TARGETED_DEVICE_FAMILY: "1"
+    scheme: {}
+
+  WatchApp:
+    type: application
+    platform: watchOS
+    sources: [WatchApp]
+    dependencies:
+      - package: AppCore
+    info:
+      path: WatchApp/Info.plist
+      properties:
+        CFBundleDisplayName: Football Buddy
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.martin.footballbuddy
+        # The phone stays in the locker room; the watch records alone and syncs later.
+        WKRunsIndependentlyOfCompanionApp: true
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: Football Buddy reads your heart rate during training and matches.
+        NSHealthUpdateUsageDescription: Football Buddy saves your football workouts to Health.
+        NSLocationWhenInUseUsageDescription: Football Buddy uses GPS to measure distance, speed and your heatmap.
+    entitlements:
+      path: WatchApp/WatchApp.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp
+    scheme: {}
