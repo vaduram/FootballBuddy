@@ -84,10 +84,12 @@ struct SessionsView: View {
                 Button {
                     importing = true
                 } label: {
-                    Label("Import GPX", systemImage: "square.and.arrow.down")
+                    Label("Import from another watch", systemImage: "square.and.arrow.down")
                 }
             }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml]) { result in
+            .fileImporter(isPresented: $importing, allowedContentTypes: [
+                UTType(filenameExtension: "gpx") ?? .xml, UTType(filenameExtension: "tcx") ?? .xml,
+            ]) { result in
                 pickedFile = try? result.get()
             }
             .confirmationDialog("What was it?", isPresented: Binding(
@@ -96,7 +98,7 @@ struct SessionsView: View {
                 Button("Match") { importPicked(.match) }
                 Button("Training") { importPicked(.training) }
             } message: {
-                Text("Sessions from other watches come in as GPX: track and heart rate, no marks.")
+                Text("Sessions from other watches come in as GPX or TCX: track and heart rate, no marks.")
             }
             .alert("Import", isPresented: Binding(
                 get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
@@ -111,7 +113,7 @@ struct SessionsView: View {
     private func importPicked(_ kind: SessionKind) {
         guard let url = pickedFile else { return }
         pickedFile = nil
-        model.importGPX(from: url, kind: kind)
+        model.importActivity(from: url, kind: kind)
     }
 
     private var list: some View {

@@ -297,12 +297,12 @@ final class AppModel {
         }
     }
 
-    /// A session recorded by another watch, exported as GPX.
-    func importGPX(from url: URL, kind: SessionKind) {
+    /// A session recorded by another watch, exported as GPX or TCX.
+    func importActivity(from url: URL, kind: SessionKind) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            var record = try GPX.importSession(Data(contentsOf: url), kind: kind)
+            var record = try ActivityFile.importSession(Data(contentsOf: url), kind: kind)
             if summaries.contains(where: { abs($0.startDate.timeIntervalSince(record.startDate)) < 60 }) {
                 errorMessage = "A session starting at the same time is already in the app."
                 return
