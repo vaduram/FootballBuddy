@@ -126,6 +126,7 @@ final class LocationFeed: NSObject, CLLocationManagerDelegate {
 /// delivered when the phone is near, also after the app is closed.
 final class PhoneSync: NSObject, WCSessionDelegate {
     var onTransferFinished: ((Bool) -> Void)?
+    var onSettings: ((WatchSettings) -> Void)?
 
     private var outbox: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -150,7 +151,23 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         WCSession.default.transferFile(url, metadata: ["type": "session", "id": record.id.uuidString])
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+    /// Queued like session files, delivered when the phone is near.
+    func sendPitch(_ pitch: PitchCalibration) {
+        guard WCSession.isSupported(), let info = try? PitchMarking.userInfo(pitch) else { return }
+        WCSession.default.transferUserInfo(info)
+    }
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        if let settings = WatchSettings(context: session.receivedApplicationContext) {
+            onSettings?(settings)
+        }
+    }
+
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        if let settings = WatchSettings(context: applicationContext) {
+            onSettings?(settings)
+        }
+    }
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
         if error == nil {

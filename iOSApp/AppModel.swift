@@ -68,6 +68,15 @@ final class AppModel {
         receiver.onSessionData = { [weak self] data in
             Task { @MainActor in self?.ingest(data) }
         }
+        receiver.onPitch = { [weak self] pitch in
+            Task { @MainActor in
+                self?.update { settings in
+                    settings.pitches.removeAll { $0.id == pitch.id }
+                    settings.pitches.append(pitch)
+                }
+            }
+        }
+        receiver.watchSettings = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate)
         receiver.activate()
     }
 
@@ -193,6 +202,7 @@ final class AppModel {
         try? library.reindex(settings: next, now: Date())
         cache.removeAll()
         reload()
+        receiver.watchSettings = WatchSettings(settings: next, maxHeartRate: currentMaxHeartRate)
     }
 
     var watchStatus: (paired: Bool, installed: Bool) {
@@ -238,6 +248,24 @@ final class AppModel {
 /// Receives finished sessions from the watch.
 final class WatchReceiver: NSObject, WCSessionDelegate {
     var onSessionData: ((Data) -> Void)?
+    var onPitch: ((PitchCalibration) -> Void)?
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        if let pitch = PitchMarking.pitch(fromUserInfo: userInfo) {
+            onPitch?(pitch)
+        }
+    }
+
+    /// Kept as application context, so the watch gets the latest value whenever it connects.
+    var watchSettings: WatchSettings? {
+        didSet { pushSettings() }
+    }
+
+    private func pushSettings() {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+              WCSession.default.isPaired, let context = try? watchSettings?.context() else { return }
+        try? WCSession.default.updateApplicationContext(context)
+    }
 
     func activate() {
         guard WCSession.isSupported() else { return }
@@ -253,7 +281,9 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         isPaired && WCSession.default.isWatchAppInstalled
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        pushSettings()
+    }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}
 

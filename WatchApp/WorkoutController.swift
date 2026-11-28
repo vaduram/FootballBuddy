@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 enum WatchScreen: Equatable {
-    case start, setup, workout, halftime, finished
+    case start, setup, workout, halftime, finished, pitchMarking
 }
 
 enum WorkoutPage: Hashable {
@@ -23,9 +23,11 @@ final class WorkoutController {
     var errorMessage: String?
     var finishedRecord: SessionRecord?
     var transferDone = false
+    var marking: PitchMarking?
+    var markedPitch: PitchCalibration?
     private(set) var recorder: SessionRecorder?
     let capabilities: DeviceCapabilities
-    /// Until the phone sends the player's settings, zones use the app default.
+    /// Sent by the phone; until it arrives, zones use the app default.
     var maxHeartRate = AppSettings.fallbackMaxHeartRate
 
     @ObservationIgnored private var startDate = Date()
@@ -42,10 +44,16 @@ final class WorkoutController {
             setUpDemo(screen: arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil })
             return
         }
-        sync.activate()
         sync.onTransferFinished = { [weak self] success in
             Task { @MainActor in self?.transferDone = success }
         }
+        sync.onSettings = { [weak self] settings in
+            Task { @MainActor in
+                self?.maxHeartRate = settings.maxHeartRate
+                self?.halfMinutes = settings.halfMinutes
+            }
+        }
+        sync.activate()
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
@@ -194,6 +202,43 @@ final class WorkoutController {
         screen = .start
     }
 
+    // MARK: Marking a pitch
+
+    func startMarking() {
+        marking = PitchMarking()
+        markedPitch = nil
+        screen = .pitchMarking
+        guard !demo else { return }
+        locations.requestAuthorization()
+        locations.start()
+    }
+
+    func markCorner() {
+        marking?.markCorner()
+        guard let marking, marking.isComplete else { return }
+        let name = "Pitch " + Date().formatted(.dateTime.day().month(.abbreviated))
+        markedPitch = marking.calibration(name: name)
+        if !demo {
+            locations.stop()
+            if let markedPitch {
+                sync.sendPitch(markedPitch)
+            }
+        }
+        if markedPitch == nil {
+            errorMessage = "The corners do not form a pitch. Try again."
+        }
+    }
+
+    func closeMarking() {
+        if !demo, marking?.isComplete == false {
+            locations.stop()
+        }
+        marking = nil
+        markedPitch = nil
+        errorMessage = nil
+        screen = .start
+    }
+
     // MARK: Samples
 
     private func addHeartRate(_ bpm: Double, at date: Date) {
@@ -201,6 +246,16 @@ final class WorkoutController {
     }
 
     private func addLocations(_ fixes: [CLLocation]) {
+        if marking != nil {
+            for fix in fixes {
+                marking?.add(LocationSample(
+                    time: 0,
+                    coordinate: GeoCoordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
+                    horizontalAccuracy: fix.horizontalAccuracy
+                ))
+            }
+            return
+        }
         guard recorder?.isRecording == true else { return }
         for fix in fixes where fix.horizontalAccuracy >= 0 {
             recorder?.add(location: LocationSample(
@@ -243,6 +298,19 @@ final class WorkoutController {
         case "finished":
             finishedRecord = record
             screen = .finished
+        case "pitch":
+            var marking = PitchMarking()
+            for corner in DemoData.pitch.corners.prefix(2) {
+                for _ in 0..<5 {
+                    marking.add(LocationSample(time: 0, coordinate: corner, horizontalAccuracy: 4))
+                }
+                marking.markCorner()
+            }
+            for _ in 0..<3 {
+                marking.add(LocationSample(time: 0, coordinate: DemoData.pitch.corners[2], horizontalAccuracy: 5))
+            }
+            self.marking = marking
+            screen = .pitchMarking
         default:
             screen = .start
         }

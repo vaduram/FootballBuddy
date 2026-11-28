@@ -47,6 +47,17 @@ struct SettingsTests {
         #expect(settings.maxHeartRateSource == .estimate && settings.defaultHalfMinutes == 45)
     }
 
+    @Test func watchSettingsTravelAsContext() throws {
+        var settings = AppSettings()
+        settings.defaultHalfMinutes = 40
+        let sent = WatchSettings(settings: settings, maxHeartRate: 193)
+
+        let received = WatchSettings(context: try sent.context())
+
+        #expect(received == sent)
+        #expect(WatchSettings(context: ["other": 1]) == nil)
+    }
+
     @Test func settingsRoundTrip() throws {
         var settings = AppSettings()
         settings.maxHeartRateSource = .custom(193)

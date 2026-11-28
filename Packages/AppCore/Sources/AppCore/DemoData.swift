@@ -110,16 +110,16 @@ public enum DemoData {
             // Teams change ends at half-time: the player's zone moves to the other half.
             let home: (x: Double, y: Double) = period % 2 == 0 ? (60, 44) : (45, 24)
             for second in 0..<periodSeconds {
-                if sprintLeft == 0 && random.next() < (kind == .match ? 0.0045 : 0.0035) {
+                if sprintLeft == 0 && random.next() < (kind == .match ? 0.004 : 0.003) {
                     sprintLeft = 3 + Int(random.next() * 4)
                 }
                 let speedKmh: Double
                 if sprintLeft > 0 {
-                    speedKmh = 25.5 + random.next() * 4.5
+                    speedKmh = 25.6 + random.next() * 3.2
                     sprintLeft -= 1
                 } else {
                     let wave = 0.5 + 0.5 * sin(Double(second) / (35 + random.next() * 10))
-                    speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 9 + random.next() * 3
+                    speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 8 + random.next() * 3
                 }
                 heading += (random.next() - 0.5) * 0.7
                 let pull = atan2(home.y - y, home.x - x)
@@ -131,9 +131,10 @@ public enum DemoData {
                     heading += .pi / 2
                 }
 
-                let target = 118 + speedKmh * 2.6 + Double(second) / Double(periodSeconds) * 10
+                let target = 128 + speedKmh * 3 + Double(second) / Double(periodSeconds) * 10
                 heartRate += (target - heartRate) * 0.04 + (random.next() - 0.5) * 1.5
-                let jitter = (random.next() - 0.5) * 1
+                // GPS error drifts slowly; independent noise every second would inflate speed.
+                let jitter = 0.8 * sin(time / 23 + Double(seed))
                 recorder.add(location: LocationSample(
                     time: time,
                     coordinate: offsetter.coordinate(x: x + jitter, y: y + jitter),

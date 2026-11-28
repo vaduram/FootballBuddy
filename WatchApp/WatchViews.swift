@@ -22,6 +22,61 @@ struct StartView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 4)
+                Button {
+                    controller.startMarking()
+                } label: {
+                    Label("Mark a pitch", systemImage: "mappin.and.ellipse")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 6)
+            }
+        }
+    }
+}
+
+struct PitchMarkingView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        let letters = ["A", "B", "C", "D"]
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                if let pitch = controller.markedPitch {
+                    Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent)
+                    Text("Pitch saved").font(.headline)
+                    Text("\(Int(pitch.size.length.rounded())) × \(Int(pitch.size.width.rounded())) m · sent to iPhone")
+                        .font(.caption2).foregroundStyle(Theme.secondary)
+                    Button("Done") { controller.closeMarking() }
+                } else if let marking = controller.marking {
+                    HStack {
+                        Text("Corner \(letters[min(marking.nextCornerIndex, 3)])")
+                            .font(.headline).foregroundStyle(Theme.accent)
+                        Spacer()
+                        Text("\(marking.nextCornerIndex) of 4").font(.caption2).foregroundStyle(Theme.secondary)
+                    }
+                    Text(marking.nextCornerIndex == 0
+                         ? "Stand on any corner flag. Then go around the pitch in order."
+                         : "Walk to the next corner flag along the line.")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.secondary)
+                    ProgressView(value: Double(min(marking.current.fixes.count, marking.current.requiredFixes)),
+                                 total: Double(marking.current.requiredFixes)) {
+                        Text(marking.current.isReady ? "GPS ready" : "Waiting for GPS")
+                            .font(.caption2)
+                    }
+                    .tint(Theme.accent)
+                    Button("Mark corner") { controller.markCorner() }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Theme.onAccent)
+                        .disabled(!marking.current.isReady)
+                    if let message = controller.errorMessage {
+                        Text(message).font(.caption2).foregroundStyle(Theme.heart)
+                    }
+                    Button("Cancel", role: .cancel) { controller.closeMarking() }
+                }
             }
         }
     }
@@ -197,7 +252,11 @@ struct ZonesView: View {
                             .frame(width: longest > 0 ? max(2, proxy.size.width * seconds / longest) : 2)
                     }
                     .frame(height: 8)
-                    Text(Format.duration(seconds)).font(.caption2).monospacedDigit().frame(width: 38, alignment: .trailing)
+                    Text(Format.duration(seconds))
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
                 }
             }
         }

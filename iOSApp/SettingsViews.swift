@@ -263,7 +263,7 @@ struct PitchesView: View {
                 model.update { $0.pitches.remove(atOffsets: offsets) }
             }
             Section {
-                Text("Marking the four corner flags on the watch comes in a later version.")
+                Text("To add a pitch, open Football Buddy on the watch, tap Mark a pitch and stand on each corner flag in turn.")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
             }

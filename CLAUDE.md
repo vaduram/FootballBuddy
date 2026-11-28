@@ -33,6 +33,8 @@ Packages/AppCore/               # sdílená logika – platformně nezávislá
   Tests/AppCoreTests/           # Swift Testing
 iOSApp/                         # SwiftUI iOS aplikace (tenká vrstva nad AppCore)
 WatchApp/                       # SwiftUI watchOS aplikace (single-target, vložená do iOS aplikace)
+Shared/                         # SwiftUI kód pro obě aplikace (barvy z designu)
+docs/research/                  # rešerše sportovní vědy pro budoucí funkce (únava, připravenost, spánek)
 scripts/sim-screenshot.sh       # spuštění v simulátoru + screenshot
 scripts/ci.sh                   # spuštění CI, čekání, logy a screenshoty bez gh
 .github/workflows/ci-core.yml   # Linux: swift test na AppCore (levné)
@@ -49,6 +51,10 @@ scripts/ci.sh                   # spuštění CI, čekání, logy a screenshoty 
 - iOS a watchOS targety obsahují jen views a napojení na Apple API (HealthKit, CoreMotion, WatchConnectivity). Čím tenčí, tím méně drahých iterací v CI.
 - Komunikaci iPhone ↔ hodinky (WatchConnectivity) obal protokolem definovaným v AppCore, aby šla logika testovat s fake implementací.
 - Pohybová a GPS data se ukládají tak, aby šla přenést do AppCore testů (nahrávky ze hřiště jako testovací data).
+- Tok dat: hodinky `SessionRecorder` → `SessionRecord` → `SessionCodec` (JSON) → `WCSession.transferFile` → iPhone `SessionLibrary` (soubor na záznam + `index.json` se `SessionSummary`). Analýza (`SessionAnalysis`) se počítá z `SessionRecord` + `AppSettings` a dá se kdykoli přepočítat (`reindex`).
+- Aplikační targety jsou ve Swift 5 módu (delegáti HealthKit, CoreLocation a WatchConnectivity); AppCore je ve Swift 6.
+- Ukázkový režim: argumenty `-demo -screen <název>` naplní aplikace ukázkovými daty a otevřou danou obrazovku. Používá ho CI pro screenshoty (seznam obrazovek je v `ci-apple.yml`) a hodí se v simulátoru.
+- Design (všechny obrazovky, proklikávací): https://claude.ai/code/artifact/bc9b25c4-5a70-43ce-aadf-4287da671c24
 
 ## Pracovní smyčka
 
@@ -60,6 +66,8 @@ swift test --package-path Packages/AppCore
 ```
 
 Každou změnu logiky nejdřív ověř tady. Pro novou logiku nejdřív napiš test.
+
+Swift 6.4.2 pro Windows padá na porovnání `Optional` s literálem uvnitř `#expect` (chyba kompilátoru); porovnávej s pojmenovanou proměnnou. Mutující volání nedávej dovnitř `#expect`/`#require`.
 
 ### B) UI (v CI, drahé, pomalé)
 
