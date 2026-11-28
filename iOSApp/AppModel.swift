@@ -552,9 +552,9 @@ final class AppModel {
         do {
             pendingRestore = PendingRestore(data: data, summary: try BackupFile.summary(data))
         } catch BackupError.newerVersion {
-            backupMessage = "This backup comes from a newer version of Football Buddy. Update the app, then try again."
+            backupMessage = String(localized: "This backup comes from a newer version of Football Buddy. Update the app, then try again.")
         } catch {
-            backupMessage = "This file is not a Football Buddy backup, or it is damaged."
+            backupMessage = String(localized: "This file is not a Football Buddy backup, or it is damaged.")
         }
     }
 
@@ -567,16 +567,16 @@ final class AppModel {
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
                                            warmUps: warmUps, settingsChoice: settingsChoice)
             apply(result)
-            var message = "Restored \(result.newSessions.count) sessions."
+            var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
-                message += " \(result.sessionsAlreadyOnPhone) were already on this phone."
+                message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
             }
             if skipped > 0 {
-                message += " \(skipped) damaged sessions could not be read."
+                message += " " + String(localized: "\(skipped) damaged sessions could not be read.")
             }
             backupMessage = message
         } catch {
-            backupMessage = "The backup could not be read."
+            backupMessage = String(localized: "The backup could not be read.")
         }
     }
 

@@ -138,7 +138,7 @@ struct BackupSection: View {
             backupURL = try BackupFile.temporaryFile(model.backupContents())
             model.noteBackup()
         } catch {
-            model.backupMessage = "The backup could not be created."
+            model.backupMessage = String(localized: "The backup could not be created.")
         }
     }
 }
