@@ -1,0 +1,138 @@
+import Foundation
+
+/// Facts about the player that analysis needs but a single session does not carry.
+public struct AnalysisContext: Sendable, Hashable {
+    public var currentYear: Int
+    /// Best top speed over all sessions, km/h.
+    public var personalTopSpeedKmh: Double?
+    /// Highest heart rate over all sessions.
+    public var measuredMaxHeartRate: Double?
+
+    public init(currentYear: Int, personalTopSpeedKmh: Double? = nil, measuredMaxHeartRate: Double? = nil) {
+        self.currentYear = currentYear
+        self.personalTopSpeedKmh = personalTopSpeedKmh
+        self.measuredMaxHeartRate = measuredMaxHeartRate
+    }
+}
+
+public struct PeriodReport: Sendable, Hashable {
+    public var index: Int
+    public var activeSeconds: Double
+    public var movement: MovementSummary
+    public var heartRate: HeartRateSummary?
+}
+
+public struct SprintDetail: Sendable, Hashable {
+    public var minute: Int
+    public var period: Int?
+    public var meters: Double
+    /// m/s
+    public var topSpeed: Double
+    public var start: Double
+}
+
+/// Everything the phone shows about one session.
+public struct SessionAnalysis: Sendable {
+    public var report: SessionReport
+    public var periods: [PeriodReport]
+    public var sprints: [SprintDetail]
+    public var heatmap: Heatmap?
+    /// Session RPE × active minutes (Foster's sRPE), when the player entered an effort.
+    public var load: Double?
+    public var highSpeedMeters: Double
+    public var maxHeartRateUsed: Double
+
+    public init(record: SessionRecord, settings: AppSettings, context: AnalysisContext) {
+        let maxHeartRate = settings.maxHeartRate(currentYear: context.currentYear, measured: context.measuredMaxHeartRate)
+        let zones = settings.speedZones(personalTopSpeedKmh: context.personalTopSpeedKmh)
+        let sprintRule = settings.sprintRule(personalTopSpeedKmh: context.personalTopSpeedKmh)
+        let filter = TrackFilter()
+
+        var report = SessionReport(
+            locations: record.locations, heartRates: record.heartRates, maxHeartRate: maxHeartRate,
+            filter: filter, speedZones: zones, sprintRule: sprintRule
+        )
+        if !record.intervals.isEmpty {
+            report.duration = record.activeSeconds
+        }
+        self.report = report
+        maxHeartRateUsed = maxHeartRate
+
+        periods = (0..<record.periodCount).map { index in
+            let intervals = record.intervals(inPeriod: index)
+            let inPeriod: (Double) -> Bool = { time in intervals.contains { $0.contains(time) } }
+            let locations = record.locations.filter { inPeriod($0.time) }
+            let heartRates = record.heartRates.filter { inPeriod($0.time) }
+            return PeriodReport(
+                index: index,
+                activeSeconds: intervals.reduce(0) { $0 + $1.duration },
+                movement: MovementAnalyzer.summarize(
+                    MovementAnalyzer.segments(locations, filter: filter), zones: zones, sprint: sprintRule
+                ),
+                heartRate: HeartRateAnalyzer.summarize(heartRates, zones: .heartRate(maxHeartRate: maxHeartRate))
+            )
+        }
+
+        sprints = report.movement.sprints.map { sprint in
+            SprintDetail(
+                minute: record.intervals.isEmpty ? Int(sprint.start / 60) + 1 : record.minute(at: sprint.start),
+                period: record.period(at: sprint.start),
+                meters: sprint.meters,
+                topSpeed: sprint.topSpeed,
+                start: sprint.start
+            )
+        }
+
+        let projector = settings.pitch(record.details.pitchID).flatMap { PitchProjector(calibration: $0) }
+            ?? PitchProjector(fitting: record.locations)
+        if let projector {
+            let swapsEnds = record.kind == .match
+            heatmap = Heatmap.build(samples: record.locations, projector: projector) { time in
+                swapsEnds && (record.period(at: time) ?? 0) % 2 == 1
+            }
+        } else {
+            heatmap = nil
+        }
+
+        load = record.details.effort.map { Double($0) * record.activeSeconds / 60 }
+        highSpeedMeters = report.movement.zones
+            .filter { $0.band.id == "hsr" || $0.band.id == "sprint" }
+            .reduce(0) { $0 + $1.meters }
+    }
+}
+
+/// The light version of a session kept in the index for lists, trends and records.
+public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
+    public var id: UUID
+    public var kind: SessionKind
+    public var startDate: Date
+    public var name: String
+    public var activeSeconds: Double
+    public var meters: Double
+    public var highSpeedMeters: Double
+    public var sprints: Int
+    public var longestSprintMeters: Double
+    /// m/s
+    public var topSpeed: Double
+    public var averageHeartRate: Double?
+    public var maxHeartRate: Double?
+    public var effort: Int?
+    public var load: Double?
+
+    public init(record: SessionRecord, analysis: SessionAnalysis) {
+        id = record.id
+        kind = record.kind
+        startDate = record.startDate
+        name = record.details.name
+        activeSeconds = analysis.report.duration
+        meters = analysis.report.movement.meters
+        highSpeedMeters = analysis.highSpeedMeters
+        sprints = analysis.report.movement.sprints.count
+        longestSprintMeters = analysis.report.movement.sprints.map(\.meters).max() ?? 0
+        topSpeed = analysis.report.movement.topSpeed
+        averageHeartRate = analysis.report.heartRate?.average
+        maxHeartRate = analysis.report.heartRate?.maximum
+        effort = record.details.effort
+        load = analysis.load
+    }
+}

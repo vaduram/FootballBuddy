@@ -1,0 +1,113 @@
+import Foundation
+
+public struct WeekTotal: Sendable, Hashable {
+    public var start: Date
+    public var training: Double
+    public var match: Double
+
+    public var total: Double { training + match }
+}
+
+public struct PersonalRecord: Sendable, Hashable, Identifiable {
+    public var id: String
+    public var title: String
+    public var value: Double
+    public var unit: String
+    public var digits: Int
+    public var date: Date
+    public var sessionID: UUID?
+    public var detail: String
+}
+
+public struct ComparisonRow: Sendable, Hashable, Identifiable {
+    public var id: String { title }
+    public var title: String
+    public var a: Double
+    public var b: Double
+    public var unit: String
+    public var digits: Int
+
+    public var delta: Double { a - b }
+}
+
+public enum Trends {
+    /// Calendar weeks starting on Monday.
+    public static func weekCalendar(timeZone: TimeZone = .current) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 2
+        calendar.minimumDaysInFirstWeek = 4
+        calendar.timeZone = timeZone
+        return calendar
+    }
+
+    /// The last `weeks` calendar weeks up to the one containing `now`, oldest first.
+    public static func weekly(
+        _ summaries: [SessionSummary],
+        weeks: Int,
+        now: Date,
+        calendar: Calendar = Trends.weekCalendar(),
+        value: (SessionSummary) -> Double?
+    ) -> [WeekTotal] {
+        guard weeks > 0, let current = calendar.dateInterval(of: .weekOfYear, for: now) else { return [] }
+        return (0..<weeks).compactMap { offset -> WeekTotal? in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: offset - (weeks - 1), to: current.start),
+                  let end = calendar.date(byAdding: .weekOfYear, value: 1, to: start) else { return nil }
+            var total = WeekTotal(start: start, training: 0, match: 0)
+            for summary in summaries where summary.startDate >= start && summary.startDate < end {
+                guard let v = value(summary) else { continue }
+                switch summary.kind {
+                case .training: total.training += v
+                case .match: total.match += v
+                }
+            }
+            return total
+        }
+    }
+
+    public static func records(_ summaries: [SessionSummary], calendar: Calendar = Trends.weekCalendar()) -> [PersonalRecord] {
+        func best(_ id: String, _ title: String, _ unit: String, _ digits: Int,
+                  _ value: (SessionSummary) -> Double?) -> PersonalRecord? {
+            let candidates = summaries.compactMap { s in value(s).map { (s, $0) } }.filter { $0.1 > 0 }
+            guard let (summary, v) = candidates.max(by: { $0.1 < $1.1 }) else { return nil }
+            return PersonalRecord(id: id, title: title, value: v, unit: unit, digits: digits,
+                                  date: summary.startDate, sessionID: summary.id, detail: summary.kind.title)
+        }
+
+        var result = [
+            best("topSpeed", "Top speed", "km/h", 1) { $0.topSpeed * 3.6 },
+            best("distance", "Longest distance", "km", 2) { $0.meters / 1000 },
+            best("sprints", "Most sprints", "", 0) { Double($0.sprints) },
+            best("highSpeed", "Most high-speed running", "km", 2) { $0.highSpeedMeters / 1000 },
+            best("longestSprint", "Longest sprint", "m", 0) { $0.longestSprintMeters },
+        ].compactMap { $0 }
+
+        var weeklyLoad: [Date: (load: Double, sessions: Int)] = [:]
+        for summary in summaries {
+            guard let load = summary.load, let week = calendar.dateInterval(of: .weekOfYear, for: summary.startDate) else { continue }
+            let entry = weeklyLoad[week.start] ?? (0, 0)
+            weeklyLoad[week.start] = (entry.load + load, entry.sessions + 1)
+        }
+        if let (week, entry) = weeklyLoad.max(by: { $0.value.load < $1.value.load }) {
+            result.append(PersonalRecord(id: "weeklyLoad", title: "Highest weekly load", value: entry.load, unit: "",
+                                         digits: 0, date: week, sessionID: nil,
+                                         detail: entry.sessions == 1 ? "1 session" : "\(entry.sessions) sessions"))
+        }
+        return result
+    }
+
+    public static func compare(_ a: SessionSummary, _ b: SessionSummary) -> [ComparisonRow] {
+        var rows = [
+            ComparisonRow(title: "Distance", a: a.meters / 1000, b: b.meters / 1000, unit: "km", digits: 2),
+            ComparisonRow(title: "High-speed and sprint", a: a.highSpeedMeters / 1000, b: b.highSpeedMeters / 1000, unit: "km", digits: 2),
+            ComparisonRow(title: "Sprints", a: Double(a.sprints), b: Double(b.sprints), unit: "", digits: 0),
+            ComparisonRow(title: "Top speed", a: a.topSpeed * 3.6, b: b.topSpeed * 3.6, unit: "km/h", digits: 1),
+        ]
+        if let ha = a.averageHeartRate, let hb = b.averageHeartRate {
+            rows.append(ComparisonRow(title: "Average heart rate", a: ha, b: hb, unit: "bpm", digits: 0))
+        }
+        if let ea = a.effort, let eb = b.effort {
+            rows.append(ComparisonRow(title: "Effort", a: Double(ea), b: Double(eb), unit: "", digits: 0))
+        }
+        return rows
+    }
+}

@@ -1,0 +1,124 @@
+import Foundation
+
+public enum PlayingPosition: String, Codable, Sendable, CaseIterable {
+    case goalkeeper, defender, midfielder, forward
+
+    public var title: String {
+        switch self {
+        case .goalkeeper: "Goalkeeper"
+        case .defender: "Defender"
+        case .midfielder: "Midfielder"
+        case .forward: "Forward"
+        }
+    }
+}
+
+public enum Foot: String, Codable, Sendable, CaseIterable {
+    case left, right, both
+
+    public var title: String {
+        switch self {
+        case .left: "Left"
+        case .right: "Right"
+        case .both: "Both"
+        }
+    }
+}
+
+public enum MaxHeartRateSource: Codable, Sendable, Hashable {
+    /// Highest heart rate seen in recorded sessions.
+    case measured
+    /// Tanaka et al. (2001): 208 − 0.7 × age.
+    case estimate
+    case custom(Double)
+}
+
+public enum SpeedZoneMode: String, Codable, Sendable, CaseIterable {
+    /// Absolute thresholds used by most football GPS providers.
+    case fixed
+    /// Shares of the player's own top speed.
+    case personal
+}
+
+public struct AppSettings: Codable, Sendable, Hashable {
+    public var onboardingDone = false
+    public var birthYear: Int?
+    public var position: PlayingPosition?
+    public var foot: Foot?
+    public var maxHeartRateSource: MaxHeartRateSource = .estimate
+    public var speedZoneMode: SpeedZoneMode = .fixed
+    public var sprintMinDuration: Double = 1
+    public var saveToHealth = true
+    public var defaultHalfMinutes = 45
+    public var pitches: [PitchCalibration] = []
+
+    public static let fallbackMaxHeartRate = 190.0
+
+    public init() {}
+
+    /// Missing keys keep their defaults, so settings saved by an older version still load.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = AppSettings()
+        onboardingDone = try c.decodeIfPresent(Bool.self, forKey: .onboardingDone) ?? d.onboardingDone
+        birthYear = try c.decodeIfPresent(Int.self, forKey: .birthYear)
+        position = try c.decodeIfPresent(PlayingPosition.self, forKey: .position)
+        foot = try c.decodeIfPresent(Foot.self, forKey: .foot)
+        maxHeartRateSource = try c.decodeIfPresent(MaxHeartRateSource.self, forKey: .maxHeartRateSource) ?? d.maxHeartRateSource
+        speedZoneMode = try c.decodeIfPresent(SpeedZoneMode.self, forKey: .speedZoneMode) ?? d.speedZoneMode
+        sprintMinDuration = try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration
+        saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
+        defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
+        pitches = try c.decodeIfPresent([PitchCalibration].self, forKey: .pitches) ?? d.pitches
+    }
+
+    public static func estimatedMaxHeartRate(age: Int) -> Double {
+        208 - 0.7 * Double(age)
+    }
+
+    /// The maximum heart rate the zones use. `measured` is the highest heart rate in any session.
+    public func maxHeartRate(currentYear: Int, measured: Double?) -> Double {
+        switch maxHeartRateSource {
+        case .custom(let value):
+            return value
+        case .measured:
+            if let measured { return measured }
+        case .estimate:
+            break
+        }
+        guard let birthYear, currentYear > birthYear else { return Self.fallbackMaxHeartRate }
+        return Self.estimatedMaxHeartRate(age: currentYear - birthYear)
+    }
+
+    /// `personalTopSpeedKmh` is the player's best top speed; without one, personal mode falls back to fixed.
+    public func speedZones(personalTopSpeedKmh: Double?) -> ZoneScale {
+        guard speedZoneMode == .personal, let top = personalTopSpeedKmh, top > 0 else {
+            return .footballSpeedKmh
+        }
+        return .personalSpeed(topSpeedKmh: top)
+    }
+
+    public func sprintRule(personalTopSpeedKmh: Double?) -> SprintRule {
+        let zones = speedZones(personalTopSpeedKmh: personalTopSpeedKmh)
+        let threshold = zones.bands.last?.lowerBound ?? 25.2
+        return SprintRule(thresholdKmh: threshold, minDuration: sprintMinDuration)
+    }
+
+    public func pitch(_ id: UUID?) -> PitchCalibration? {
+        guard let id else { return nil }
+        return pitches.first { $0.id == id }
+    }
+}
+
+extension ZoneScale {
+    /// Shares of the player's top speed. App defaults chosen so a 30 km/h player lands close
+    /// to the fixed thresholds; not an established standard.
+    public static let personalSpeedShares: [Double] = [0, 0.24, 0.47, 0.65, 0.85]
+
+    public static func personalSpeed(topSpeedKmh: Double) -> ZoneScale {
+        let fixed = footballSpeedKmh.bands
+        return ZoneScale(bands: zip(fixed, personalSpeedShares).map { band, share in
+            ZoneBand(id: band.id, title: band.title, lowerBound: share * topSpeedKmh)
+        })
+    }
+}

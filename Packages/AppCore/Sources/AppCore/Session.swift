@@ -1,0 +1,167 @@
+import Foundation
+
+public enum SessionKind: String, Codable, Sendable, CaseIterable {
+    case match
+    case training
+
+    public var title: String {
+        switch self {
+        case .match: "Match"
+        case .training: "Training"
+        }
+    }
+}
+
+/// A moment the player marks on the watch; also labels data for kick detection later.
+public enum MarkKind: String, Codable, Sendable, CaseIterable {
+    case shot
+    case goal
+    case longPass
+
+    public var title: String {
+        switch self {
+        case .shot: "Shot"
+        case .goal: "Goal"
+        case .longPass: "Long pass"
+        }
+    }
+}
+
+public struct SessionMark: Codable, Sendable, Hashable {
+    public var time: Double
+    public var kind: MarkKind
+
+    public init(time: Double, kind: MarkKind) {
+        self.time = time
+        self.kind = kind
+    }
+}
+
+/// A stretch of recording without a pause. `start` and `end` are seconds since the session start.
+public struct ActiveInterval: Codable, Sendable, Hashable {
+    public var period: Int
+    public var start: Double
+    public var end: Double
+
+    public init(period: Int, start: Double, end: Double) {
+        self.period = period
+        self.start = start
+        self.end = end
+    }
+
+    public var duration: Double { max(0, end - start) }
+
+    public func contains(_ time: Double) -> Bool {
+        time >= start && time <= end
+    }
+}
+
+/// What the player adds after the session on the phone.
+public struct SessionDetails: Codable, Sendable, Hashable {
+    public var name: String
+    public var opponent: String?
+    public var goalsFor: Int?
+    public var goalsAgainst: Int?
+    /// Session RPE on the CR-10 scale, 1...10.
+    public var effort: Int?
+    public var notes: String
+    public var pitchID: UUID?
+
+    public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
+                effort: Int? = nil, notes: String = "", pitchID: UUID? = nil) {
+        self.name = name
+        self.opponent = opponent
+        self.goalsFor = goalsFor
+        self.goalsAgainst = goalsAgainst
+        self.effort = effort.map { min(10, max(1, $0)) }
+        self.notes = notes
+        self.pitchID = pitchID
+    }
+}
+
+/// Everything the watch records in one session. This is also the transfer format to the phone.
+public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
+    public static let currentSchemaVersion = 1
+
+    public var schemaVersion: Int
+    public var id: UUID
+    public var kind: SessionKind
+    public var startDate: Date
+    public var plannedPeriods: Int
+    public var plannedPeriodMinutes: Int?
+    public var intervals: [ActiveInterval]
+    public var locations: [LocationSample]
+    public var heartRates: [HeartRateSample]
+    public var marks: [SessionMark]
+    public var details: SessionDetails
+    public var capabilities: DeviceCapabilities?
+
+    public init(
+        id: UUID = UUID(),
+        kind: SessionKind,
+        startDate: Date,
+        plannedPeriods: Int = 1,
+        plannedPeriodMinutes: Int? = nil,
+        intervals: [ActiveInterval] = [],
+        locations: [LocationSample] = [],
+        heartRates: [HeartRateSample] = [],
+        marks: [SessionMark] = [],
+        details: SessionDetails? = nil,
+        capabilities: DeviceCapabilities? = nil
+    ) {
+        schemaVersion = Self.currentSchemaVersion
+        self.id = id
+        self.kind = kind
+        self.startDate = startDate
+        self.plannedPeriods = plannedPeriods
+        self.plannedPeriodMinutes = plannedPeriodMinutes
+        self.intervals = intervals
+        self.locations = locations
+        self.heartRates = heartRates
+        self.marks = marks
+        self.details = details ?? SessionDetails(name: kind.title)
+        self.capabilities = capabilities
+    }
+
+    /// Recorded time without pauses and breaks between periods.
+    public var activeSeconds: Double {
+        intervals.reduce(0) { $0 + $1.duration }
+    }
+
+    public var periodCount: Int {
+        (intervals.map(\.period).max() ?? -1) + 1
+    }
+
+    public func intervals(inPeriod period: Int) -> [ActiveInterval] {
+        intervals.filter { $0.period == period }
+    }
+
+    /// The period a moment belongs to, or `nil` during a pause or break.
+    public func period(at time: Double) -> Int? {
+        intervals.first { $0.contains(time) }?.period
+    }
+
+    /// Active seconds from the session start up to `time`, the base of the minute shown to the player.
+    public func activeTime(at time: Double) -> Double {
+        intervals.reduce(0) { total, interval in
+            guard time > interval.start else { return total }
+            return total + min(time, interval.end) - interval.start
+        }
+    }
+
+    /// Match minute as players count it: the second half starts at the planned half length.
+    public func minute(at time: Double) -> Int {
+        guard let period = period(at: time) ?? intervals.last(where: { $0.end < time })?.period else {
+            return Int(activeTime(at: time) / 60) + 1
+        }
+        let periodStart = intervals(inPeriod: period).first?.start ?? 0
+        let inPeriod = activeTime(at: time) - activeTime(at: periodStart)
+        let offset: Double
+        if let minutes = plannedPeriodMinutes {
+            offset = Double(period * minutes) * 60
+        } else {
+            offset = activeTime(at: periodStart)
+        }
+        return Int((offset + inPeriod) / 60) + 1
+    }
+}

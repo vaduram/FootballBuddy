@@ -66,30 +66,10 @@ public struct MovementSummary: Sendable, Hashable {
 
 public enum MovementAnalyzer {
     public static func segments(_ samples: [LocationSample], filter: TrackFilter = TrackFilter()) -> [TrackSegment] {
-        let accepted = samples
-            .filter { sample in
-                guard let accuracy = sample.horizontalAccuracy else { return true }
-                return accuracy >= 0 && accuracy <= filter.maxHorizontalAccuracy
-            }
+        var segmenter = TrackSegmenter(filter: filter)
+        return samples
             .sorted { $0.time < $1.time }
-
-        var result: [TrackSegment] = []
-        guard var last = accepted.first else { return result }
-        for sample in accepted.dropFirst() {
-            let dt = sample.time - last.time
-            guard dt > 0 else { continue }
-            if dt > filter.maxGap {
-                last = sample
-                continue
-            }
-            let meters = Geo.distanceMeters(last.coordinate, sample.coordinate)
-            if meters / dt > filter.maxPlausibleSpeed {
-                continue
-            }
-            result.append(TrackSegment(start: last.time, end: sample.time, meters: meters))
-            last = sample
-        }
-        return result
+            .compactMap { segmenter.add($0) }
     }
 
     public static func summarize(

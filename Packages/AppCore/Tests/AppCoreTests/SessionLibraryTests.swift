@@ -1,0 +1,193 @@
+import AppCore
+import Foundation
+import Testing
+
+struct SessionLibraryTests {
+    let now = Date(timeIntervalSince1970: 1_795_900_000)
+
+    var settings: AppSettings {
+        var s = AppSettings()
+        s.birthYear = 1992
+        s.pitches = [DemoData.pitch]
+        return s
+    }
+
+    func demoMatch(seed: UInt64 = 18, effort: Int = 7) -> SessionRecord {
+        DemoData.session(kind: .match, startDate: now.addingTimeInterval(-3600 * 3), effort: effort, seed: seed)
+    }
+
+    func temporaryDirectory() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("fb-tests-\(UUID().uuidString)")
+    }
+
+    @Test func codecRoundTrip() throws {
+        let record = demoMatch()
+
+        let decoded = try SessionCodec.decode(SessionCodec.encode(record))
+
+        #expect(decoded == record)
+    }
+
+    @Test func codecRejectsNewerSchema() throws {
+        var record = demoMatch()
+        record.schemaVersion = SessionRecord.currentSchemaVersion + 1
+        let data = try SessionCodec.encode(record)
+
+        #expect(throws: SessionCodecError.unsupportedSchema(SessionRecord.currentSchemaVersion + 1)) {
+            try SessionCodec.decode(data)
+        }
+    }
+
+    @Test func demoMatchAnalysis() throws {
+        let record = demoMatch()
+        let analysis = SessionAnalysis(record: record, settings: settings, context: AnalysisContext(currentYear: 2026))
+
+        #expect(record.periodCount == 2)
+        #expect(analysis.periods.map(\.activeSeconds) == [2700, 2700])
+        #expect(analysis.report.duration == 5400)
+        #expect(analysis.report.movement.meters > 6000 && analysis.report.movement.meters < 14000)
+        #expect(analysis.sprints.count > 5)
+        #expect(analysis.sprints.allSatisfy { $0.period == 0 ? $0.minute <= 45 : $0.minute >= 46 })
+        #expect(isClose(analysis.load ?? 0, 7 * 90))
+        #expect(analysis.heatmap != nil)
+        #expect(isClose(analysis.maxHeartRateUsed, 208 - 0.7 * 34))
+    }
+
+    @Test func secondHalfIsMirroredOnTheHeatmap() throws {
+        let analysis = SessionAnalysis(record: demoMatch(), settings: settings, context: AnalysisContext(currentYear: 2026))
+        let heatmap = try #require(analysis.heatmap)
+
+        // The demo player's zone is (60, 44) m in the first half and (45, 24) m in the second,
+        // which mirrors back onto (60, 44): most time lands right of centre and above it.
+        var right = 0.0, left = 0.0, top = 0.0, bottom = 0.0
+        for row in 0..<heatmap.rows {
+            for column in 0..<heatmap.columns {
+                let value = heatmap.value(column: column, row: row)
+                if column > heatmap.columns / 2 { right += value } else if column < heatmap.columns / 2 { left += value }
+                if row > heatmap.rows / 2 { top += value } else if row < heatmap.rows / 2 { bottom += value }
+            }
+        }
+        #expect(right > 1.5 * left)
+        #expect(top > 1.5 * bottom)
+    }
+
+    @Test func fileStoreRoundTrip() throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(store: try FileSessionStore(directory: directory))
+        let record = demoMatch()
+
+        let summary = try library.ingest(SessionCodec.encode(record), settings: settings, now: now)
+        let reopened = SessionLibrary(store: try FileSessionStore(directory: directory))
+
+        #expect(try reopened.summaries() == [summary])
+        #expect(try reopened.store.record(record.id) == record)
+    }
+
+    @Test func detailsUpdateTheSummary() throws {
+        let library = SessionLibrary(store: InMemorySessionStore())
+        let record = demoMatch()
+        try library.save(record, settings: settings, now: now)
+
+        var details = record.details
+        details.name = "Cup match"
+        details.effort = 9
+        let summary = try library.updateDetails(record.id, details: details, settings: settings, now: now)
+
+        #expect(summary.name == "Cup match")
+        #expect(summary.effort == 9)
+        #expect(isClose(summary.load ?? 0, 9 * 90))
+    }
+
+    @Test func deleteAndMissingRecord() throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(store: try FileSessionStore(directory: directory))
+        let record = demoMatch()
+        try library.save(record, settings: settings, now: now)
+
+        try library.delete(record.id)
+
+        #expect(try library.summaries().isEmpty)
+        #expect(throws: SessionStoreError.notFound(record.id)) {
+            try library.store.record(record.id)
+        }
+    }
+
+    @Test func personalZonesUseTheBestTopSpeedSoFar() throws {
+        let library = SessionLibrary(store: InMemorySessionStore())
+        for record in DemoData.library(now: now) {
+            try library.save(record, settings: settings, now: now)
+        }
+        let best = try library.summaries().map(\.topSpeed).max()! * 3.6
+
+        let context = try library.context(now: now)
+
+        #expect(isClose(context.personalTopSpeedKmh ?? 0, best))
+        #expect(context.currentYear >= 2026)
+    }
+}
+
+struct TrendsTests {
+    let calendar: Calendar = {
+        var c = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        c.locale = Locale(identifier: "en_US_POSIX")
+        return c
+    }()
+
+    func summary(daysAgo: Double, kind: SessionKind, meters: Double, effort: Int?, from now: Date) -> SessionSummary {
+        var record = SessionRecord(kind: kind, startDate: now.addingTimeInterval(-daysAgo * 86_400))
+        record.details.effort = effort
+        record.intervals = [ActiveInterval(period: 0, start: 0, end: 3600)]
+        var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(), context: AnalysisContext(currentYear: 2026)))
+        s.meters = meters
+        return s
+    }
+
+    @Test func weeklyTotalsSplitByKind() {
+        // Wednesday 2026-11-25 12:00 UTC
+        let now = Date(timeIntervalSince1970: 1_795_608_000)
+        let summaries = [
+            summary(daysAgo: 0, kind: .training, meters: 5000, effort: 5, from: now),
+            summary(daysAgo: 1, kind: .match, meters: 9000, effort: 8, from: now),
+            summary(daysAgo: 7, kind: .training, meters: 4000, effort: 6, from: now),
+            summary(daysAgo: 30, kind: .match, meters: 10000, effort: 7, from: now),
+        ]
+
+        let weeks = Trends.weekly(summaries, weeks: 3, now: now, calendar: calendar) { $0.meters / 1000 }
+
+        #expect(weeks.count == 3)
+        #expect(weeks.map(\.training) == [0, 4, 5])
+        #expect(weeks.map(\.match) == [0, 0, 9])
+        #expect(calendar.component(.weekday, from: weeks[2].start) == 2)
+    }
+
+    @Test func recordsPickTheBest() {
+        let now = Date(timeIntervalSince1970: 1_795_608_000)
+        let summaries = [
+            summary(daysAgo: 0, kind: .training, meters: 5000, effort: 5, from: now),
+            summary(daysAgo: 1, kind: .match, meters: 9000, effort: 8, from: now),
+        ]
+
+        let records = Trends.records(summaries, calendar: calendar)
+        let distance = records.first { $0.id == "distance" }?.value ?? 0
+        let load = records.first { $0.id == "weeklyLoad" }
+        let loadValue = load?.value ?? 0
+        let expectedLoad = Double(5 * 60 + 8 * 60)
+
+        #expect(isClose(distance, 9))
+        #expect(isClose(loadValue, expectedLoad))
+        #expect(load?.detail == "2 sessions")
+    }
+
+    @Test func comparisonRows() {
+        let now = Date(timeIntervalSince1970: 1_795_608_000)
+        let a = summary(daysAgo: 0, kind: .match, meters: 9840, effort: 7, from: now)
+        let b = summary(daysAgo: 7, kind: .match, meters: 10210, effort: 8, from: now)
+
+        let rows = Trends.compare(a, b)
+
+        #expect(isClose(rows.first { $0.title == "Distance" }!.delta, -0.37, tolerance: 1e-9))
+        #expect(rows.first { $0.title == "Effort" }!.delta == -1)
+    }
+}

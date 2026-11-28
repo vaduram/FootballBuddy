@@ -1,31 +1,29 @@
 import Foundation
 
-/// Deterministic synthetic session for previews and CI screenshots:
-/// ten minutes of laps around a 100 x 60 m rectangle, 1 Hz GPS, a sprint every 90 s.
+/// Deterministic synthetic sessions for previews, the simulator demo mode and CI screenshots.
 public enum DemoData {
     public static let durationSeconds = 600
     public static let maxHeartRate = 190.0
     public static let sprintEvery = 90
     public static let sprintLength = 5
 
+    // MARK: Short lap session (unit tests, simple previews)
+
+    /// Ten minutes of laps around a 100 x 60 m rectangle, 1 Hz GPS, a sprint every 90 s.
     public static var report: SessionReport {
         SessionReport(locations: locations(), heartRates: heartRates(), maxHeartRate: maxHeartRate)
     }
 
     public static func locations() -> [LocationSample] {
         let origin = GeoCoordinate(latitude: 50, longitude: 15)
-        let metersPerDegree = Geo.earthRadiusMeters * .pi / 180
+        let projection = Offsetter(origin: origin)
         var along = 0.0
         return (0...durationSeconds).map { second in
             if second > 0 {
                 along += speedKmh(at: second - 1) / 3.6
             }
             let (x, y) = pointOnLap(along)
-            let coordinate = GeoCoordinate(
-                latitude: origin.latitude + y / metersPerDegree,
-                longitude: origin.longitude + x / (metersPerDegree * cos(origin.latitude * .pi / 180))
-            )
-            return LocationSample(time: Double(second), coordinate: coordinate, horizontalAccuracy: 5)
+            return LocationSample(time: Double(second), coordinate: projection.coordinate(x: x, y: y), horizontalAccuracy: 5)
         }
     }
 
@@ -53,5 +51,149 @@ public enum DemoData {
         case ..<260: return (260 - s, 60)
         default: return (0, 320 - s)
         }
+    }
+
+    // MARK: Realistic sessions (demo library)
+
+    public static let pitchOrigin = GeoCoordinate(latitude: 49.2, longitude: 16.6)
+
+    /// A 105 x 68 m pitch with its length running east.
+    public static var pitch: PitchCalibration {
+        let o = Offsetter(origin: pitchOrigin)
+        return PitchCalibration(
+            id: UUID(uuidString: "6F1D8E2A-3C41-4B7E-9A55-0D2C7B1E9F01")!,
+            name: "Home ground",
+            corners: [o.coordinate(x: 0, y: 0), o.coordinate(x: 105, y: 0), o.coordinate(x: 105, y: 68), o.coordinate(x: 0, y: 68)]
+        )
+    }
+
+    /// Eight sessions over the four weeks before `now`: trainings on Tuesday and Thursday, matches on Saturday.
+    public static func library(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {
+        let plan: [(daysAgo: Int, kind: SessionKind, effort: Int, seed: UInt64)] = [
+            (26, .training, 5, 11), (24, .match, 7, 12), (19, .training, 6, 13), (17, .match, 8, 14),
+            (12, .training, 5, 15), (10, .training, 6, 16), (5, .match, 8, 17), (0, .match, 7, 18),
+        ]
+        let today = calendar.startOfDay(for: now)
+        return plan.compactMap { entry in
+            guard let day = calendar.date(byAdding: .day, value: -entry.daysAgo, to: today),
+                  let start = calendar.date(byAdding: .hour, value: entry.kind == .match ? 10 : 18, to: day) else { return nil }
+            return session(kind: entry.kind, startDate: start, effort: entry.effort, seed: entry.seed)
+        }
+    }
+
+    /// A full session: 2 × 45 min match or a 70 min training, recorded like the watch does.
+    public static func session(kind: SessionKind, startDate: Date, effort: Int, seed: UInt64) -> SessionRecord {
+        var random = DemoRandom(seed: seed)
+        let periods = kind == .match ? 2 : 1
+        let periodSeconds = kind == .match ? 45 * 60 : 70 * 60
+        let breakSeconds = 15 * 60
+        var recorder = SessionRecorder(
+            id: DemoRandom.uuid(seed: seed),
+            kind: kind,
+            startDate: startDate,
+            plannedPeriods: periods,
+            plannedPeriodMinutes: kind == .match ? 45 : nil,
+            capabilities: DeviceCapabilities(heartRate: true, gps: true, highRateMotion: false)
+        )
+        let offsetter = Offsetter(origin: pitchOrigin)
+        var time = 0.0
+        var heartRate = 110.0
+        var x = 52.0, y = 34.0, heading = random.next() * 2 * .pi
+        var sprintLeft = 0
+
+        for period in 0..<periods {
+            if period == 0 {
+                recorder.start(at: time)
+            } else {
+                recorder.startNextPeriod(at: time)
+            }
+            // Teams change ends at half-time: the player's zone moves to the other half.
+            let home: (x: Double, y: Double) = period % 2 == 0 ? (60, 44) : (45, 24)
+            for second in 0..<periodSeconds {
+                if sprintLeft == 0 && random.next() < (kind == .match ? 0.0045 : 0.0035) {
+                    sprintLeft = 3 + Int(random.next() * 4)
+                }
+                let speedKmh: Double
+                if sprintLeft > 0 {
+                    speedKmh = 25.5 + random.next() * 4.5
+                    sprintLeft -= 1
+                } else {
+                    let wave = 0.5 + 0.5 * sin(Double(second) / (35 + random.next() * 10))
+                    speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 9 + random.next() * 3
+                }
+                heading += (random.next() - 0.5) * 0.7
+                let pull = atan2(home.y - y, home.x - x)
+                heading += 0.15 * sin(pull - heading)
+                let step = speedKmh / 3.6
+                x = min(104, max(1, x + cos(heading) * step))
+                y = min(67, max(1, y + sin(heading) * step))
+                if x <= 1 || x >= 104 || y <= 1 || y >= 67 {
+                    heading += .pi / 2
+                }
+
+                let target = 118 + speedKmh * 2.6 + Double(second) / Double(periodSeconds) * 10
+                heartRate += (target - heartRate) * 0.04 + (random.next() - 0.5) * 1.5
+                let jitter = (random.next() - 0.5) * 1
+                recorder.add(location: LocationSample(
+                    time: time,
+                    coordinate: offsetter.coordinate(x: x + jitter, y: y + jitter),
+                    horizontalAccuracy: 4 + random.next() * 4
+                ))
+                if second % 5 == 0 {
+                    recorder.add(heartRate: HeartRateSample(time: time, bpm: min(196, heartRate)))
+                }
+                time += 1
+            }
+            if period < periods - 1 {
+                recorder.endPeriod(at: time)
+                time += Double(breakSeconds)
+            }
+        }
+        var record = recorder.finish(at: time) ?? recorder.record
+        record.details = SessionDetails(
+            name: kind == .match ? "Friendly match" : "Training",
+            goalsFor: kind == .match ? Int(random.next() * 4) : nil,
+            goalsAgainst: kind == .match ? Int(random.next() * 3) : nil,
+            effort: effort,
+            pitchID: pitch.id
+        )
+        return record
+    }
+}
+
+/// Small deterministic generator so demo data is identical on every platform.
+struct DemoRandom {
+    private var state: UInt64
+
+    init(seed: UInt64) {
+        state = seed &* 0x9E3779B97F4A7C15 | 1
+    }
+
+    mutating func next() -> Double {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        return Double(state >> 11) / Double(UInt64(1) << 53)
+    }
+
+    static func uuid(seed: UInt64) -> UUID {
+        let hex = String(seed, radix: 16)
+        let padded = String(repeating: "0", count: max(0, 12 - hex.count)) + hex
+        return UUID(uuidString: "D3E0B5C1-0000-4000-8000-\(padded.suffix(12))")!
+    }
+}
+
+/// Meters east/north of an origin to coordinates.
+struct Offsetter {
+    let origin: GeoCoordinate
+    private let metersPerDegree = Geo.earthRadiusMeters * .pi / 180
+
+    init(origin: GeoCoordinate) {
+        self.origin = origin
+    }
+
+    func coordinate(x: Double, y: Double) -> GeoCoordinate {
+        GeoCoordinate(
+            latitude: origin.latitude + y / metersPerDegree,
+            longitude: origin.longitude + x / (metersPerDegree * cos(origin.latitude * .pi / 180))
+        )
     }
 }

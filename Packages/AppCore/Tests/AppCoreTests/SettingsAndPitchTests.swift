@@ -1,0 +1,127 @@
+import AppCore
+import Foundation
+import Testing
+
+struct SettingsTests {
+    @Test func estimatedMaxHeartRateFromAge() {
+        var settings = AppSettings()
+        settings.birthYear = 1992
+
+        #expect(isClose(settings.maxHeartRate(currentYear: 2026, measured: 189), 208 - 0.7 * 34))
+    }
+
+    @Test func customAndMeasuredSources() {
+        var settings = AppSettings()
+        settings.maxHeartRateSource = .custom(195)
+        #expect(settings.maxHeartRate(currentYear: 2026, measured: 189) == 195)
+
+        settings.maxHeartRateSource = .measured
+        #expect(settings.maxHeartRate(currentYear: 2026, measured: 189) == 189)
+        #expect(settings.maxHeartRate(currentYear: 2026, measured: nil) == AppSettings.fallbackMaxHeartRate)
+    }
+
+    @Test func personalZonesScaleWithTopSpeed() {
+        var settings = AppSettings()
+        settings.speedZoneMode = .personal
+
+        let zones = settings.speedZones(personalTopSpeedKmh: 30.4)
+
+        #expect(zones.bands.map(\.id) == ["walk", "jog", "run", "hsr", "sprint"])
+        #expect(isClose(zones.bands[4].lowerBound, 25.84, tolerance: 0.001))
+        #expect(isClose(settings.sprintRule(personalTopSpeedKmh: 30.4).thresholdKmh, 25.84, tolerance: 0.001))
+    }
+
+    @Test func personalModeWithoutTopSpeedFallsBackToFixed() {
+        var settings = AppSettings()
+        settings.speedZoneMode = .personal
+
+        #expect(settings.speedZones(personalTopSpeedKmh: nil) == .footballSpeedKmh)
+    }
+
+    @Test func settingsFromOlderVersionKeepDefaults() throws {
+        let json = #"{"onboardingDone":true,"birthYear":1990}"#.data(using: .utf8)!
+
+        let settings = try JSONDecoder().decode(AppSettings.self, from: json)
+
+        #expect(settings.onboardingDone && settings.birthYear == 1990)
+        #expect(settings.maxHeartRateSource == .estimate && settings.defaultHalfMinutes == 45)
+    }
+
+    @Test func settingsRoundTrip() throws {
+        var settings = AppSettings()
+        settings.maxHeartRateSource = .custom(193)
+        settings.pitches = [DemoData.pitch]
+
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+
+        #expect(decoded == settings)
+    }
+}
+
+struct PitchTests {
+    @Test func homographyMapsCornersExactly() throws {
+        let source = [(0.0, 0.0), (100.0, 5.0), (95.0, 70.0), (-3.0, 64.0)]
+        let target = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+        let h = try #require(Homography(from: source, to: target))
+
+        for (s, t) in zip(source, target) {
+            let (u, v) = h.apply(s.0, s.1)
+            #expect(isClose(u, t.0, tolerance: 1e-9) && isClose(v, t.1, tolerance: 1e-9))
+        }
+    }
+
+    @Test func degeneratePointsGiveNoHomography() {
+        let line = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 0.0)]
+        #expect(Homography(from: line, to: [(0, 0), (1, 0), (1, 1), (0, 1)]) == nil)
+    }
+
+    @Test func calibratedPitchSizeAndCentre() throws {
+        let pitch = DemoData.pitch
+        let projector = try #require(PitchProjector(calibration: pitch))
+        let centre = GeoCoordinate(
+            latitude: pitch.corners.map(\.latitude).reduce(0, +) / 4,
+            longitude: pitch.corners.map(\.longitude).reduce(0, +) / 4
+        )
+
+        let (u, v) = projector.project(centre)
+
+        #expect(isClose(pitch.size.length, 105, tolerance: 0.05))
+        #expect(isClose(pitch.size.width, 68, tolerance: 0.05))
+        #expect(isClose(u, 0.5, tolerance: 1e-6) && isClose(v, 0.5, tolerance: 1e-6))
+    }
+
+    @Test func cornersStartingOnAGoalLineStillMapLengthToU() throws {
+        let c = DemoData.pitch.corners
+        let rotated = PitchCalibration(name: "Rotated", corners: [c[1], c[2], c[3], c[0]])
+        let projector = try #require(PitchProjector(calibration: rotated))
+
+        let (u, _) = projector.project(c[1])
+        let (u2, _) = projector.project(c[0])
+
+        #expect(isClose(abs(u - u2), 1, tolerance: 1e-6))
+    }
+
+    @Test func fittedPitchCoversTheTrack() throws {
+        let samples = DemoData.locations()
+        let projector = try #require(PitchProjector(fitting: samples))
+
+        for sample in samples {
+            let (u, v) = projector.project(sample.coordinate)
+            #expect(u >= -1e-6 && u <= 1 + 1e-6 && v >= -1e-6 && v <= 1 + 1e-6)
+        }
+    }
+
+    @Test func heatmapPutsTimeInTheRightCell() throws {
+        let projector = try #require(PitchProjector(calibration: DemoData.pitch))
+        let spot = DemoData.pitch.corners[0]
+        let nearCorner = GeoCoordinate(latitude: spot.latitude + 0.00002, longitude: spot.longitude + 0.00002)
+        let samples = (0..<10).map { LocationSample(time: Double($0), coordinate: nearCorner) }
+
+        let plain = Heatmap.build(samples: samples, projector: projector, columns: 10, rows: 5)
+        let mirrored = Heatmap.build(samples: samples, projector: projector, columns: 10, rows: 5) { _ in true }
+
+        #expect(plain.value(column: 0, row: 0) == 1)
+        #expect(plain.values.filter { $0 > 0 }.count == 1)
+        #expect(mirrored.value(column: 9, row: 4) == 1)
+    }
+}

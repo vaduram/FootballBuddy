@@ -1,0 +1,215 @@
+import Foundation
+
+/// What the watch shows while recording.
+public struct LiveMetrics: Sendable, Equatable {
+    public var period: Int
+    public var periodSeconds: Double
+    public var totalSeconds: Double
+    public var meters: Double
+    public var sprints: Int
+    public var heartRate: Double?
+    /// m/s over the last GPS segment.
+    public var speed: Double?
+
+    public init(period: Int = 0, periodSeconds: Double = 0, totalSeconds: Double = 0, meters: Double = 0,
+                sprints: Int = 0, heartRate: Double? = nil, speed: Double? = nil) {
+        self.period = period
+        self.periodSeconds = periodSeconds
+        self.totalSeconds = totalSeconds
+        self.meters = meters
+        self.sprints = sprints
+        self.heartRate = heartRate
+        self.speed = speed
+    }
+}
+
+/// The recording state machine on the watch. Times are seconds since `startDate`.
+/// Platform code feeds it fixes and heart rate; it decides what is kept.
+public struct SessionRecorder: Sendable {
+    public enum State: Sendable, Equatable {
+        case ready
+        case running(period: Int)
+        case paused(period: Int)
+        case betweenPeriods(next: Int)
+        case finished
+    }
+
+    public private(set) var state: State = .ready
+    public private(set) var record: SessionRecord
+
+    private var segmenter: TrackSegmenter
+    private let sprintRule: SprintRule
+    private var openIntervalStart: Double?
+    private var meters = 0.0
+    private var closedSprints = 0
+    private var sprintStart: Double?
+    private var sprintEnd: Double?
+    private var lastSpeed: Double?
+
+    public init(
+        id: UUID = UUID(),
+        kind: SessionKind,
+        startDate: Date,
+        plannedPeriods: Int = 1,
+        plannedPeriodMinutes: Int? = nil,
+        capabilities: DeviceCapabilities? = nil,
+        filter: TrackFilter = TrackFilter(),
+        sprintRule: SprintRule = SprintRule()
+    ) {
+        record = SessionRecord(
+            id: id, kind: kind, startDate: startDate, plannedPeriods: plannedPeriods,
+            plannedPeriodMinutes: plannedPeriodMinutes, capabilities: capabilities
+        )
+        segmenter = TrackSegmenter(filter: filter)
+        self.sprintRule = sprintRule
+    }
+
+    public var isRecording: Bool {
+        if case .running = state { return true }
+        return false
+    }
+
+    public var currentPeriod: Int {
+        switch state {
+        case .ready: 0
+        case .running(let period), .paused(let period): period
+        case .betweenPeriods(let next): next
+        case .finished: max(0, record.periodCount - 1)
+        }
+    }
+
+    // MARK: Transitions (each returns false and changes nothing when not allowed)
+
+    @discardableResult
+    public mutating func start(at time: Double) -> Bool {
+        guard state == .ready else { return false }
+        open(period: 0, at: time)
+        return true
+    }
+
+    @discardableResult
+    public mutating func pause(at time: Double) -> Bool {
+        guard case .running(let period) = state else { return false }
+        close(at: time)
+        state = .paused(period: period)
+        return true
+    }
+
+    @discardableResult
+    public mutating func resume(at time: Double) -> Bool {
+        guard case .paused(let period) = state else { return false }
+        open(period: period, at: time)
+        return true
+    }
+
+    /// Half-time: ends the current period; the next starts with `startNextPeriod`.
+    @discardableResult
+    public mutating func endPeriod(at time: Double) -> Bool {
+        let period: Int
+        switch state {
+        case .running(let p): period = p
+        case .paused(let p): period = p
+        default: return false
+        }
+        close(at: time)
+        state = .betweenPeriods(next: period + 1)
+        return true
+    }
+
+    @discardableResult
+    public mutating func startNextPeriod(at time: Double) -> Bool {
+        guard case .betweenPeriods(let next) = state else { return false }
+        open(period: next, at: time)
+        return true
+    }
+
+    /// Ends the session from any state except `ready`; returns the finished record.
+    @discardableResult
+    public mutating func finish(at time: Double) -> SessionRecord? {
+        switch state {
+        case .ready, .finished:
+            return nil
+        case .running:
+            close(at: time)
+        case .paused, .betweenPeriods:
+            break
+        }
+        closeSprint()
+        state = .finished
+        return record
+    }
+
+    // MARK: Samples
+
+    public mutating func add(location: LocationSample) {
+        guard isRecording else { return }
+        record.locations.append(location)
+        guard let segment = segmenter.add(location) else { return }
+        meters += segment.meters
+        lastSpeed = segment.speed
+        if segment.speed * 3.6 >= sprintRule.thresholdKmh {
+            if let end = sprintEnd, end == segment.start {
+                sprintEnd = segment.end
+            } else {
+                closeSprint()
+                sprintStart = segment.start
+                sprintEnd = segment.end
+            }
+        } else {
+            closeSprint()
+        }
+    }
+
+    public mutating func add(heartRate: HeartRateSample) {
+        guard isRecording else { return }
+        record.heartRates.append(heartRate)
+    }
+
+    public mutating func mark(_ kind: MarkKind, at time: Double) {
+        guard isRecording else { return }
+        record.marks.append(SessionMark(time: time, kind: kind))
+    }
+
+    public func metrics(at time: Double) -> LiveMetrics {
+        let period = currentPeriod
+        let closed = record.intervals(inPeriod: period).reduce(0) { $0 + $1.duration }
+        let open = openIntervalStart.map { max(0, time - $0) } ?? 0
+        var sprints = closedSprints
+        if let start = sprintStart, let end = sprintEnd, end - start >= sprintRule.minDuration {
+            sprints += 1
+        }
+        return LiveMetrics(
+            period: period,
+            periodSeconds: closed + open,
+            totalSeconds: record.activeSeconds + open,
+            meters: meters,
+            sprints: sprints,
+            heartRate: isRecording ? record.heartRates.last?.bpm : nil,
+            speed: isRecording ? lastSpeed : nil
+        )
+    }
+
+    // MARK: Private
+
+    private mutating func open(period: Int, at time: Double) {
+        openIntervalStart = time
+        segmenter.reset()
+        lastSpeed = nil
+        state = .running(period: period)
+    }
+
+    private mutating func close(at time: Double) {
+        guard let start = openIntervalStart, case .running(let period) = state else { return }
+        record.intervals.append(ActiveInterval(period: period, start: start, end: max(start, time)))
+        openIntervalStart = nil
+        closeSprint()
+    }
+
+    private mutating func closeSprint() {
+        if let start = sprintStart, let end = sprintEnd, end - start >= sprintRule.minDuration {
+            closedSprints += 1
+        }
+        sprintStart = nil
+        sprintEnd = nil
+    }
+}
