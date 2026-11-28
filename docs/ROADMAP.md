@@ -11,6 +11,8 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 | Ukládání a přenos | Binární kompaktní formát + LZFSE (90 min ≈ 38 KB před kompresí), průběžný žurnál a obnova po pádu, potvrzení příjmu z telefonu, opakované odeslání |
 | Analýza | Vzdálenost, rychlostní zóny (pevné/osobní), sprinty, heatmapa (kalibrace hřiště nebo odhad), tepové zóny, poločasy, zátěž (sRPE), srovnání, rekordy, trendy |
 | Učení hodnot hráče | Robustní max. tep a top rychlost, osobní zóny, experimentální „tep při 8 km/h“ |
+| Zápasy klubu | Země/soutěž/klub v onboardingu a nastavení; zápasy z odkazu na kalendář (ICS/webcal), z kalendáře iPhonu nebo ručně (i týdně se opakující); obrazovka Fixtures; doporučení dne plánuje podle nich a jmenuje soupeře; nápovědy podle země (AT ověřeno, CZ neověřeno) |
+| Zrychlení | Zrychlení a zpomalení nad 2 m/s² z GPS (medián přes 5 s, nová rychlost musí vydržet), v souhrnu a po poločasech; jen pro srovnání vlastních tréninků (`docs/research/ACCELERATIONS.md`) |
 | Regenerace | Obrazovka Recovery: 4 týdny check-inu, spánku, klidového tepu a HRV proti vlastnímu obvyklému rozsahu, dny „mimo“ označené stejnými pravidly jako verdikt na Dnes |
 | Vysvětlivky | U každého ukazatele (ⓘ): co to je, proč na tom záleží, jak ho aplikace čte, co s tím dělat, co neumí říct, síla důkazů; prahy v textu z konstant výpočtu |
 | Ikona | iPhone i hodinky (`design/icon.svg`, PNG 1024 bez alfy) |
@@ -47,6 +49,8 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 - [ ] RPE se po uložení objeví u workoutu ve Zdraví a v Training Load (iOS 18 / watchOS 11).
 - [ ] Připomínka FIFA 11+ přijde v tréninkový den v 9:00; po dvou rozcvičkách v týdnu do konce týdne nepřijde.
 - [ ] Import FIT z Garminu/Corosu (soubor rozbalený ze ZIPu): trasa, tep a pauzy sedí.
+- [ ] Zápasy: skutečný odkaz ICS se stáhne a rozpozná doma/venku; kalendář iPhonu (EventKit) se načte; opakované události jsou samostatné zápasy.
+- [ ] Zrychlení: počty za zápas dávají smysl proti pocitu (desítky za zápas), skoky GPS nic nepřidávají.
 - [ ] Komplikace je v editoru ciferníku ve všech čtyřech rodinách, obdélníková i ve Smart Stacku; klepnutí otevře aplikaci; míč je čitelný na tónovaných cifernících; s podpisem je potřeba zaregistrovat další bundle id (`…watchkitapp.complication`).
 
 ## Další kroky (podle síly důkazů a náročnosti)

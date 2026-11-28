@@ -30,7 +30,7 @@ json() {
 }
 
 newest_run() {
-    api "$API/actions/workflows/$1/runs?per_page=1" |
+    api "$API/actions/workflows/$1/runs?per_page=1${2:+&branch=$2}" |
         json "r = d['workflow_runs']; print(r[0]['id'] if r else 0)"
 }
 
@@ -40,11 +40,12 @@ case "$cmd" in
 run)
     ref=${1:-$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)}
     screens=${2:-core}
-    before=$(newest_run ci-apple.yml)
+    # Filter by branch: agents dispatch runs on other branches at the same time.
+    before=$(newest_run ci-apple.yml "$ref")
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
         -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\"}}" >/dev/null
     for _ in $(seq 1 20); do
-        id=$(newest_run ci-apple.yml)
+        id=$(newest_run ci-apple.yml "$ref")
         if [ "$id" != "$before" ]; then
             echo "$id"
             exit 0
