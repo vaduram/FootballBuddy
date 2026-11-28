@@ -12,7 +12,9 @@ set -euo pipefail
 PY=python3
 "$PY" -c '' 2>/dev/null || PY=python
 
-REPO=$(git remote get-url origin | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##')
+# pwd -W gives a Windows path in Git Bash, which native python and curl can open.
+ROOT=$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })
+REPO=$(git -C "$ROOT" remote get-url origin | sed -E 's#^(https://github\.com/|git@github\.com:)##; s#\.git$##')
 API="https://api.github.com/repos/$REPO"
 TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null |
     sed -n 's/^password=//p' | tr -d '\r')
@@ -36,7 +38,7 @@ cmd=${1:-}
 shift || true
 case "$cmd" in
 run)
-    ref=${1:-$(git rev-parse --abbrev-ref HEAD)}
+    ref=${1:-$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)}
     before=$(newest_run ci-apple.yml)
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" -d "{\"ref\":\"$ref\"}" >/dev/null
     for _ in $(seq 1 20); do
@@ -64,11 +66,11 @@ wait)
     ;;
 logs)
     id=${1:?run id}
-    mkdir -p ci-logs
+    mkdir -p "$ROOT/ci-logs"
     api "$API/actions/runs/$id/jobs?per_page=100" |
         json "[print(j['id'], j['name']) for j in d['jobs'] if j['conclusion'] not in ('success', 'skipped', None)]" |
         while read -r job name; do
-            file="ci-logs/$id-$job.txt"
+            file="$ROOT/ci-logs/$id-$job.txt"
             api "$API/actions/jobs/$job/logs" >"$file"
             echo "=== $name ($file)"
             grep -n -E 'error:|##\[error\]|BUILD FAILED' "$file" | head -60 || true
@@ -78,7 +80,7 @@ logs)
     ;;
 shots)
     id=${1:?run id}
-    dir=${2:-ci-screenshots}
+    dir=${2:-$ROOT/ci-screenshots}
     artifact=$(api "$API/actions/runs/$id/artifacts" |
         json "print(next((a['id'] for a in d['artifacts'] if a['name'] == 'screenshots'), ''))")
     [ -n "$artifact" ] || { echo "Run $id has no screenshots artifact" >&2; exit 1; }
