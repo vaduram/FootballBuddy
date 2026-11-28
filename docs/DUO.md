@@ -24,7 +24,7 @@ Neověřeno: přesné rozměry displejů v bodech (Apple uvádí jen pixely v de
 
 ## CI
 
-`scripts/ci.sh run <větev> <sada> <jazyk> false <device>`, kde `device`:
+`DEVICE=<device> scripts/ci.sh run <větev> <sada>` (na soukromém repu navíc `PAID_RUN=true`, běh je placený), kde `device`:
 
 - `iphone` (výchozí): Xcode 26.6 na `macos-26`.
 - `duo`: Xcode 27.1 na obrazu `xcode-27` (macOS 27, jediný GitHub obraz se simulátorem iPhone Duo, viz [runner-images](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)). Screenshot každé obrazovky z displeje 1 (vnější) a 3 (vnitřní). Simulátor po startu stojí složený, takže vnitřní displej vyjde černý: `simctl` nemá příkaz pro ohyb ([ObjectGraph](https://objectgraph.com/blog/fold-the-iphone-duo-simulator-from-a-script/)). Nástroje třetích stran (`hinge`, `devicehubctl`) ho otevřou přes neveřejné rozhraní; do CI jsem je nepřidal.
