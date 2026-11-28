@@ -47,6 +47,12 @@ struct RecoveryChartCard: View {
                         .monospacedDigit()
                 }
             }
+            if let usual = series.points.last(where: { $0.usual != nil })?.usual {
+                Text("Your usual: \(valueText(usual.lowerBound))–\(valueText(usual.upperBound))")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
+            }
             if series.points.isEmpty {
                 Text(series.caption)
                     .font(.subheadline)
