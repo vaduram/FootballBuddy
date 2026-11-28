@@ -266,13 +266,13 @@ final class AppModel {
             switch source {
             case .calendarLink:
                 guard let url = FixtureSync.feedURL(settings.fixtureCalendarURL ?? "") else {
-                    fixtureMessage = "Paste a calendar link that starts with https:// or webcal://."
+                    fixtureMessage = String(localized: "Paste a calendar link that starts with https:// or webcal://.")
                     return
                 }
                 events = try await FixtureSync.download(url)
             case .deviceCalendar:
                 guard let id = settings.fixtureCalendarID else {
-                    fixtureMessage = "Choose the calendar with your matches."
+                    fixtureMessage = String(localized: "Choose the calendar with your matches.")
                     return
                 }
                 events = FixtureSync.events(calendarID: id, around: Date())
@@ -283,10 +283,10 @@ final class AppModel {
             saveFixtures(Fixtures.replacing(source, in: kept, with: incoming))
             lastFixtureRefresh = Date()
             fixtureMessage = incoming.isEmpty
-                ? "No matches found in this calendar. Football Buddy looks for titles with both teams, like \"Home - Away\"."
+                ? String(localized: "No matches found in this calendar. Football Buddy looks for titles with both teams, like \"Home - Away\".")
                 : nil
         } catch {
-            fixtureMessage = "The calendar could not be loaded. Check the link and your connection."
+            fixtureMessage = String(localized: "The calendar could not be loaded. Check the link and your connection.")
         }
     }
 
@@ -349,7 +349,7 @@ final class AppModel {
             failedTransfers.append(key)
             failedTransfers = Array(failedTransfers.suffix(50))
             UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
-            errorMessage = "A session from the watch could not be read. The watch keeps it and sends it again; updating Football Buddy on the iPhone may help."
+            errorMessage = String(localized: "A session from the watch could not be read. The watch keeps it and sends it again; updating Football Buddy on the iPhone may help.")
         }
     }
 
@@ -378,7 +378,7 @@ final class AppModel {
                 Task { await HealthWriter.saveEffort(effort, sessionStart: start, sessionEnd: end) }
             }
         } catch {
-            errorMessage = "The details could not be saved."
+            errorMessage = String(localized: "The details could not be saved.")
         }
     }
 
@@ -459,7 +459,7 @@ final class AppModel {
         do {
             var record = try ActivityFile.importSession(Data(contentsOf: url), kind: kind)
             if summaries.contains(where: { abs($0.startDate.timeIntervalSince(record.startDate)) < 60 }) {
-                errorMessage = "A session starting at the same time is already in the app."
+                errorMessage = String(localized: "A session starting at the same time is already in the app.")
                 return
             }
             record.details.pitchID = nil
@@ -467,7 +467,7 @@ final class AppModel {
             reload()
             sessionsPath = [.summary(record.id)]
         } catch {
-            errorMessage = "This file has no GPS track Football Buddy can read."
+            errorMessage = String(localized: "This file has no GPS track Football Buddy can read.")
         }
     }
 

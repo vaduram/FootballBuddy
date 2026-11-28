@@ -38,7 +38,7 @@ struct OnboardingView: View {
         .onAppear { step = max(step, model.onboardingStartStep) }
     }
 
-    private func primary(_ title: String, action: @escaping () -> Void) -> some View {
+    private func primary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
@@ -155,8 +155,8 @@ struct OnboardingView: View {
             HStack(spacing: 14) {
                 Image(systemName: "applewatch").font(.system(size: 36)).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(status.paired ? "Apple Watch paired" : "No Apple Watch paired").font(.headline)
-                    Text(status.installed ? "Football Buddy installed" : "Install Football Buddy from the Watch app")
+                    (status.paired ? Text("Apple Watch paired") : Text("No Apple Watch paired")).font(.headline)
+                    (status.installed ? Text("Football Buddy installed") : Text("Install Football Buddy from the Watch app"))
                         .font(.subheadline).foregroundStyle(Theme.secondary)
                 }
             }
@@ -186,8 +186,8 @@ struct OnboardingView: View {
 private struct PermissionRow: View {
     let symbol: String
     let color: Color
-    let title: String
-    let detail: String
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
     let done: Bool
     let action: (() -> Void)?
 
@@ -217,7 +217,7 @@ private struct PermissionRow: View {
 }
 
 private struct ChipPicker<Option: Hashable>: View {
-    let title: String
+    let title: LocalizedStringKey
     let options: [Option]
     @Binding var selection: Option?
     let label: (Option) -> String

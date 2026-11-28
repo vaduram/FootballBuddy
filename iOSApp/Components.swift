@@ -15,8 +15,8 @@ struct Card<Content: View>: View {
 }
 
 struct CardHeader: View {
-    let title: String
-    var trailing: String?
+    let title: LocalizedStringKey
+    var trailing: LocalizedStringKey?
     var info: MetricExplanation?
 
     var body: some View {
@@ -35,9 +35,9 @@ struct CardHeader: View {
 }
 
 struct StatTile: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: String
-    var unit: String = ""
+    var unit: LocalizedStringKey?
     var showsChevron = false
 
     var body: some View {
@@ -45,7 +45,7 @@ struct StatTile: View {
             Text(label).font(.footnote).foregroundStyle(Theme.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value).font(.system(size: 32, weight: .bold)).monospacedDigit()
-                if !unit.isEmpty {
+                if let unit {
                     Text(unit).font(.callout.weight(.semibold)).foregroundStyle(Theme.secondary)
                 }
                 if showsChevron {
@@ -123,10 +123,11 @@ struct KindChip: View {
 }
 
 struct SectionLabel: View {
-    let text: String
+    let text: LocalizedStringKey
 
     var body: some View {
-        Text(text.uppercased())
+        Text(text)
+            .textCase(.uppercase)
             .font(.footnote.weight(.semibold))
             .kerning(0.8)
             .foregroundStyle(Theme.secondary)
@@ -136,7 +137,7 @@ struct SectionLabel: View {
 
 /// Two bars to compare a value between two series (halves, sessions).
 struct PairedBars: View {
-    let title: String
+    let title: LocalizedStringKey
     let a: Double
     let b: Double
     let format: (Double) -> String
@@ -162,8 +163,8 @@ struct PairedBars: View {
 }
 
 struct SeriesLegend: View {
-    let a: String
-    let b: String
+    let a: LocalizedStringKey
+    let b: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 12) {
@@ -181,25 +182,27 @@ enum Fmt {
     }
 
     static func km(_ meters: Double) -> String {
-        String(format: "%.2f", meters / 1000)
+        number(meters / 1000, digits: 2)
     }
 
     static func kmh(_ metersPerSecond: Double) -> String {
-        String(format: "%.1f", metersPerSecond * 3.6)
+        number(metersPerSecond * 3.6, digits: 1)
     }
 
+    /// Decimal separator of the user's locale; no grouping, so "1210" stays one block.
     static func number(_ value: Double, digits: Int) -> String {
-        String(format: "%.\(digits)f", value)
+        value.formatted(.number.precision(.fractionLength(digits)).grouping(.never))
     }
 
     /// "under 7.2", "7.2–14.4", "over 25.2" for zone `index` of `bands`.
     static func range(_ bands: [ZoneBand], index: Int, digits: Int = 1) -> String {
         let low = number(bands[index].lowerBound, digits: digits)
         if index == 0 {
-            return "under " + number(bands[min(1, bands.count - 1)].lowerBound, digits: digits)
+            let high = number(bands[min(1, bands.count - 1)].lowerBound, digits: digits)
+            return String(localized: "under \(high)")
         }
         if index == bands.count - 1 {
-            return "over " + low
+            return String(localized: "over \(low)")
         }
         return low + "–" + number(bands[index + 1].lowerBound, digits: digits)
     }

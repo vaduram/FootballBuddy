@@ -174,7 +174,7 @@ struct SessionsView: View {
 }
 
 private struct FilterChip: View {
-    let title: String
+    let title: LocalizedStringKey
     let selected: Bool
     let action: () -> Void
 
@@ -219,9 +219,9 @@ struct SessionRow: View {
     }
 
     private var line: String {
-        var parts = ["\(Fmt.km(summary.meters)) km", "\(summary.sprints) sprints"]
+        var parts = [String(localized: "\(Fmt.km(summary.meters)) km"), String(localized: "\(summary.sprints) sprints")]
         if let hr = summary.averageHeartRate {
-            parts.append("\(Int(hr.rounded())) bpm")
+            parts.append(String(localized: "\(Int(hr.rounded())) bpm"))
         }
         return parts.joined(separator: " · ")
     }
@@ -252,7 +252,7 @@ struct EmptySessionsView: View {
 
     private struct Step: View {
         let number: Int
-        let text: String
+        let text: LocalizedStringKey
 
         var body: some View {
             HStack(alignment: .top, spacing: 12) {

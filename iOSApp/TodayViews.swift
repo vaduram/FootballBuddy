@@ -143,14 +143,14 @@ struct TodayView: View {
                         MetricInfoButton(explanation: MetricGuide.checkIn)
                             .padding(.vertical, -12)
                     }
-                    Text(model.todayCheckIn.map { "Today \($0.total)/25" } ?? "Five quick questions, ten seconds.")
+                    Text(model.todayCheckIn.map { String(localized: "Today \($0.total)/25") } ?? String(localized: "Five quick questions, ten seconds."))
                         .font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 Spacer()
                 Button {
                     model.showCheckIn = true
                 } label: {
-                    Text(model.todayCheckIn == nil ? "Start" : "Edit")
+                    (model.todayCheckIn == nil ? Text("Start") : Text("Edit"))
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16)
                         .frame(minHeight: 40)
@@ -238,15 +238,15 @@ struct TodayView: View {
 
     private func loadSentence(_ trend: LoadTrend) -> String {
         guard let ratio = trend.ratio else {
-            return "Your usual week appears after four weeks of sessions with an effort rating."
+            return String(localized: "Your usual week appears after four weeks of sessions with an effort rating.")
         }
         if trend.isWellAbove {
-            return "Well above your usual week (\(Int((ratio * 100).rounded())) %). A description of your training, not a warning."
+            return String(localized: "Well above your usual week (\(Int((ratio * 100).rounded())) %). A description of your training, not a warning.")
         }
         if ratio < 0.7 {
-            return "Lighter than your usual week (\(Int((ratio * 100).rounded())) %)."
+            return String(localized: "Lighter than your usual week (\(Int((ratio * 100).rounded())) %).")
         }
-        return "Close to your usual week (\(Int((ratio * 100).rounded())) %)."
+        return String(localized: "Close to your usual week (\(Int((ratio * 100).rounded())) %).")
     }
 
     private func icon(_ status: ComponentStatus) -> String {
@@ -280,10 +280,10 @@ struct ReadinessBadge: View {
 
     private var title: String {
         switch level {
-        case .green: "Ready"
-        case .orange: "Go easier"
-        case .red: "Easy day"
-        case .unknown: "Learning"
+        case .green: String(localized: "Ready")
+        case .orange: String(localized: "Go easier")
+        case .red: String(localized: "Easy day")
+        case .unknown: String(localized: "Learning")
         }
     }
 
@@ -312,11 +312,11 @@ struct CheckInView: View {
     @State private var values: [Int] = [3, 3, 3, 3, 3]
 
     private let items: [(title: String, low: String, high: String)] = [
-        ("Fatigue", "Very tired", "Fresh"),
-        ("Sleep quality", "Poor", "Great"),
-        ("Muscle soreness", "Very sore", "None"),
-        ("Stress", "Very stressed", "Relaxed"),
-        ("Mood", "Low", "Great"),
+        (String(localized: "Fatigue"), String(localized: "Very tired"), String(localized: "Fresh")),
+        (String(localized: "Sleep quality"), String(localized: "Poor"), String(localized: "Great")),
+        (String(localized: "Muscle soreness"), String(localized: "Very sore"), String(localized: "None")),
+        (String(localized: "Stress"), String(localized: "Very stressed"), String(localized: "Relaxed")),
+        (String(localized: "Mood"), String(localized: "Low"), String(localized: "Great")),
     ]
 
     var body: some View {

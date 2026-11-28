@@ -10,19 +10,20 @@ struct WeeklyDistanceCard: View {
         let recorded = weeks.drop { $0.total == 0 }
         let average = recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + $1.total } / Double(recorded.count)
         let shown = recorded.count >= 4 ? Array(recorded) : Array(weeks.suffix(4))
+        let training = String(localized: "Training"), match = String(localized: "Match")
         Card {
             CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km")
             Chart {
                 ForEach(shown, id: \.start) { week in
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.training))
-                        .foregroundStyle(by: .value("Kind", "Training"))
+                        .foregroundStyle(by: .value("Kind", training))
                         .cornerRadius(3)
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.match))
-                        .foregroundStyle(by: .value("Kind", "Match"))
+                        .foregroundStyle(by: .value("Kind", match))
                         .cornerRadius(3)
                 }
             }
-            .chartForegroundStyleScale(["Training": Theme.seriesA, "Match": Theme.seriesB])
+            .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
             .chartXAxis {
                 AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
@@ -80,7 +81,8 @@ struct SessionSummaryView: View {
 
                 HStack(spacing: 8) {
                     NavigationLink(value: Route.details(id)) {
-                        Label(record.details.effort.map { "Details · effort \($0)" } ?? "Add effort", systemImage: "pencil")
+                        Label(record.details.effort.map { String(localized: "Details · effort \($0)") } ?? String(localized: "Add effort"),
+                              systemImage: "pencil")
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
                     }
@@ -141,7 +143,7 @@ struct SessionSummaryView: View {
     private func subtitle(record: SessionRecord) -> String {
         var text = Fmt.day(record.startDate)
         if record.kind == .match, let minutes = record.plannedPeriodMinutes {
-            text += " · \(record.plannedPeriods) × \(minutes) min"
+            text += " · " + String(localized: "\(record.plannedPeriods) × \(minutes) min")
         } else {
             text += " · " + Format.duration(record.activeSeconds)
         }
@@ -177,7 +179,7 @@ struct SessionSummaryView: View {
         }
     }
 
-    private func speedChangeCount(_ title: String, count: Int, symbol: String) -> some View {
+    private func speedChangeCount(_ title: LocalizedStringKey, count: Int, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Label(title, systemImage: symbol).font(.footnote).foregroundStyle(Theme.secondary)
             Text("\(count)").font(.system(size: 28, weight: .bold)).monospacedDigit()
@@ -258,12 +260,12 @@ struct SessionSummaryView: View {
     private func kickText(_ record: SessionRecord) -> String {
         if let windows = record.motionWindows, !windows.isEmpty {
             let labelled = windows.filter { !$0.labels(from: record.marks).isEmpty }.count
-            return "\(windows.count) possible kicks recorded, \(labelled) labelled by your marks. They train kick detection; counts come in a later version."
+            return String(localized: "\(windows.count) possible kicks recorded, \(labelled) labelled by your marks. They train kick detection; counts come in a later version.")
         }
         if record.capabilities?.highRateMotion == true {
-            return "Turn on Collect kick data in Settings to help build kick detection."
+            return String(localized: "Turn on Collect kick data in Settings to help build kick detection.")
         }
-        return "Kick detection needs the high-rate motion sensor in Apple Watch Series 8, Ultra or newer."
+        return String(localized: "Kick detection needs the high-rate motion sensor in Apple Watch Series 8, Ultra or newer.")
     }
 
     private func kicks(_ record: SessionRecord) -> some View {

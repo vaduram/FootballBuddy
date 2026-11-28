@@ -20,7 +20,7 @@ struct TrendsView: View {
 
                     TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
                                subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
-                                   "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))"
+                                   String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
                                })
                     TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
 
@@ -41,8 +41,8 @@ struct TrendsView: View {
     private var recoverySubtitle: String {
         let off = model.recoveryTrends.reduce(0) { $0 + $1.deviations }
         return off == 0
-            ? "Check-in, sleep, resting heart rate, HRV · 4 weeks"
-            : "\(off) signs off your usual in 4 weeks"
+            ? String(localized: "Check-in, sleep, resting heart rate, HRV · 4 weeks")
+            : String(localized: "\(off) signs off your usual in 4 weeks")
     }
 
     private var loadCard: some View {
@@ -152,7 +152,7 @@ struct TrendsView: View {
 struct TrendsLink: View {
     let route: Route
     let symbol: String
-    let title: String
+    let title: LocalizedStringKey
     let subtitle: String?
 
     var body: some View {

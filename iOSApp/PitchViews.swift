@@ -88,7 +88,7 @@ struct PitchCanvas: View {
             }
         }
         .aspectRatio(orientation == .horizontal ? length / width : width / length, contentMode: .fit)
-        .accessibilityLabel(arrows.isEmpty ? "Heatmap of time spent on the pitch" : "The longest sprints drawn on the pitch")
+        .accessibilityLabel(arrows.isEmpty ? Text("Heatmap of time spent on the pitch") : Text("The longest sprints drawn on the pitch"))
     }
 
     private func point(u: Double, v: Double, size: CGSize) -> CGPoint {
@@ -139,18 +139,18 @@ struct PitchView: View {
                         }
                         .padding(.horizontal, 10)
 
-                    Text(showSprints
-                         ? "\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints"
-                         : "Brighter means more time spent there")
+                    (showSprints
+                         ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
+                         : Text("Brighter means more time spent there"))
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
 
                     NavigationLink(value: Route.pitches) {
                         HStack(spacing: 12) {
                             Image(systemName: "mappin.and.ellipse").foregroundStyle(Theme.secondary)
-                            Text(model.settings.pitch(session.record.details.pitchID) == nil
-                                 ? "Pitch outline guessed from your track"
-                                 : "Pitch outline from four GPS corners")
+                            (model.settings.pitch(session.record.details.pitchID) == nil
+                                 ? Text("Pitch outline guessed from your track")
+                                 : Text("Pitch outline from four GPS corners"))
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.secondary)
                             Spacer()

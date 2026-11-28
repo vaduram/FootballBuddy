@@ -23,7 +23,7 @@ struct SprintsView: View {
                     ForEach(periods, id: \.self) { period in
                         let inPeriod = sprints.filter { ($0.period ?? 0) == period }
                         Card {
-                            SectionLabel(text: periodTitle(period, kind: session.record.kind) + " · \(inPeriod.count)")
+                            SectionLabel(text: "\(periodTitle(period, kind: session.record.kind)) · \(inPeriod.count)")
                             ForEach(Array(inPeriod.enumerated()), id: \.offset) { _, sprint in
                                 SprintRow(sprint: sprint, longest: sprints.map(\.meters).max() ?? 1)
                             }
@@ -46,8 +46,12 @@ struct SprintsView: View {
     }
 
     private func periodTitle(_ period: Int, kind: SessionKind) -> String {
-        guard kind == .match else { return "Session" }
-        return period == 0 ? "1st half" : period == 1 ? "2nd half" : "Period \(period + 1)"
+        guard kind == .match else { return String(localized: "Session") }
+        switch period {
+        case 0: return String(localized: "1st half")
+        case 1: return String(localized: "2nd half")
+        default: return String(localized: "Period \(period + 1)")
+        }
     }
 }
 
@@ -137,7 +141,7 @@ struct DetailsView: View {
                     HStack {
                         Text("How hard was it?").font(.headline)
                         Spacer()
-                        Text(effort.map { "\($0) · \(Self.effortLabel($0))" } ?? "Not set")
+                        Text(effort.map { "\($0) · \(Self.effortLabel($0))" } ?? String(localized: "Not set"))
                             .font(.subheadline).foregroundStyle(Theme.secondary)
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 10), spacing: 4) {
@@ -203,7 +207,7 @@ struct DetailsView: View {
         }
     }
 
-    private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func field<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.subheadline.weight(.semibold))
             content()
@@ -216,13 +220,13 @@ struct DetailsView: View {
     /// Words of the CR-10 scale used for session RPE.
     static func effortLabel(_ value: Int) -> String {
         switch value {
-        case 1: "Very easy"
-        case 2: "Easy"
-        case 3: "Moderate"
-        case 4: "Somewhat hard"
-        case 5, 6: "Hard"
-        case 7, 8, 9: "Very hard"
-        default: "Maximal"
+        case 1: String(localized: "Very easy")
+        case 2: String(localized: "Easy")
+        case 3: String(localized: "Moderate")
+        case 4: String(localized: "Somewhat hard")
+        case 5, 6: String(localized: "Hard")
+        case 7, 8, 9: String(localized: "Very hard")
+        default: String(localized: "Maximal")
         }
     }
 }
@@ -256,7 +260,7 @@ struct CompareView: View {
                                     Spacer()
                                     Text(delta(row)).font(.footnote.weight(.semibold)).monospacedDigit()
                                 }
-                                PairedBars(title: row.title, a: row.a, b: row.b) {
+                                PairedBars(title: "\(row.title)", a: row.a, b: row.b) {
                                     Fmt.number($0, digits: row.digits) + (row.unit.isEmpty ? "" : " " + row.unit)
                                 }
                             }
@@ -273,12 +277,15 @@ struct CompareView: View {
         .navigationTitle("Compare")
     }
 
-    private func header(title: String, summary: SessionSummary, color: Color, action: String? = nil) -> some View {
+    private func header(title: LocalizedStringKey, summary: SessionSummary, color: Color, action: LocalizedStringKey? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Label { Text(title) } icon: { RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 10, height: 10) }
                 .font(.caption).foregroundStyle(Theme.secondary)
             Text(Fmt.day(summary.startDate)).font(.subheadline.bold())
-            Text(action ?? summary.name).font(.footnote).foregroundStyle(action == nil ? Theme.secondary : Theme.accent)
+            Group {
+                if let action { Text(action) } else { Text(summary.name) }
+            }
+            .font(.footnote).foregroundStyle(action == nil ? Theme.secondary : Theme.accent)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -287,7 +294,7 @@ struct CompareView: View {
 
     private func delta(_ row: ComparisonRow) -> String {
         let d = row.delta
-        guard abs(d) >= pow(10, -Double(row.digits)) / 2 else { return "same" }
+        guard abs(d) >= pow(10, -Double(row.digits)) / 2 else { return String(localized: "same") }
         let sign = d > 0 ? "▲ +" : "▼ −"
         return sign + Fmt.number(abs(d), digits: row.digits) + (row.unit.isEmpty ? "" : " " + row.unit)
     }
