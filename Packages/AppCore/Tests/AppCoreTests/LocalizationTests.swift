@@ -61,6 +61,30 @@ struct LocalizationTests {
         #expect(plural == ["1 jednostka", "2 jednostki", "5 jednostek", "12 jednostek", "22 jednostki"])
     }
 
+    @Test func numbersUseTheLanguagesDecimalSeparator() {
+        let english = Format.speedKmh(2.5, language: .en)
+        let czech = Format.speedKmh(2.5, language: .cs)
+        let german = Format.kilometers(9_840, language: .de)
+        let polish = Format.number(7.5, digits: 1, language: .pl)
+        let defaultSpeed = Format.speedKmh(2.5)
+        #expect(english == "9.0 km/h")
+        #expect(czech == "9,0 km/h")
+        #expect(german == "9,84 km")
+        #expect(polish == "7,5")
+        #expect(defaultSpeed == "9.0 km/h")
+    }
+
+    @Test func sessionAndMarkTitlesAreTranslated() {
+        let czech = L10n.strings(.cs)
+        let german = L10n.strings(.de)
+        #expect(czech.kindMatch == "Zápas")
+        #expect(czech.markShot == "Střela")
+        #expect(german.kindTraining == "Training")
+        #expect(german.markGoal == "Tor")
+        let english = SessionKind.match.title
+        #expect(english == "Match")
+    }
+
     @Test func dayPlannerSpeaksCzech() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
