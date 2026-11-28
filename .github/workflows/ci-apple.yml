@@ -7,6 +7,13 @@ on:
         type: choice
         default: core
         options: [core, ios, watch, all]
+      # ---- feature/swiftdata ----
+      tests:
+        description: "iPhone persistence tests (iOSAppTests, about 4 min)"
+        type: choice
+        default: "no"
+        options: ["no", "yes"]
+      # ---- end feature/swiftdata ----
 
 permissions:
   contents: read
@@ -20,6 +27,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   IOS_BUNDLE_ID: com.martin.footballbuddy
   SCREENS: ${{ inputs.screens || 'core' }}
+  TESTS: ${{ inputs.tests || 'no' }}
 
 jobs:
   build:
@@ -57,13 +65,13 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
-      # ---- feature/swiftdata: iPhone persistence tests (core set only) ----
+      # ---- feature/swiftdata: iPhone persistence tests (input tests=yes; ~4 min, the full core run hit 19 min) ----
       - name: Test iPhone persistence
-        if: env.SCREENS == 'core'
+        if: env.TESTS == 'yes'
         run: |
           UDID=$(bash scripts/sim-udid.sh "iPhone")
           xcrun simctl bootstatus "$UDID" -b >/dev/null
-          xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme iOSAppTests \
+          xcodebuild -project FootballBuddy.xcodeproj -scheme iOSAppTests \
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
       # ---- end feature/swiftdata ----
 

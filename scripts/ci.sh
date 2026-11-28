@@ -3,6 +3,7 @@
 # (fine-grained PAT for this repo: Contents, Actions and Workflows read/write).
 #
 #   scripts/ci.sh run [ref] [screens] dispatch ci-apple.yml (screens: core, ios, watch or all) and print the new run id
+#                                     TESTS=yes scripts/ci.sh run ... also runs the iPhone persistence tests
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion
 #   scripts/ci.sh logs <run-id>       error lines and tail of each failed job (full logs in ci-logs/)
@@ -42,8 +43,11 @@ run)
     screens=${2:-core}
     # Filter by branch: agents dispatch runs on other branches at the same time.
     before=$(newest_run ci-apple.yml "$ref")
+    # Sent only when asked for: a branch without the `tests` input would reject the dispatch.
+    extra=""
+    [ -n "${TESTS:-}" ] && extra=",\"tests\":\"$TESTS\""
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
-        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\"}}" >/dev/null
+        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\"$extra}}" >/dev/null
     for _ in $(seq 1 20); do
         id=$(newest_run ci-apple.yml "$ref")
         if [ "$id" != "$before" ]; then
