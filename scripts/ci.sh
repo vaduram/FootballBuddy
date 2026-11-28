@@ -5,6 +5,7 @@
 #   scripts/ci.sh run [ref] [screens] [language] [export]
 #                                     dispatch ci-apple.yml (screens: core, ios, watch, all or none; language: en cs de fr es pl;
 #                                     export: true uploads the compiler-extracted strings) and print the new run id
+#                                     APPEARANCE=light for light-mode iPhone screenshots
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion
 #   scripts/ci.sh logs <run-id>       error lines and tail of each failed job (full logs in ci-logs/)
@@ -47,7 +48,7 @@ run)
     # Filter by branch: agents dispatch runs on other branches at the same time.
     before=$(newest_run ci-apple.yml "$ref")
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
-        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\"}}" >/dev/null
+        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\"${APPEARANCE:+,\"appearance\":\"$APPEARANCE\"}}}" >/dev/null
     for _ in $(seq 1 20); do
         id=$(newest_run ci-apple.yml "$ref")
         if [ "$id" != "$before" ]; then

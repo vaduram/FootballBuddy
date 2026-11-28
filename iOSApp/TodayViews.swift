@@ -154,7 +154,7 @@ struct TodayView: View {
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16)
                         .frame(minHeight: 40)
-                        .background(Theme.accent, in: Capsule())
+                        .background(Theme.accentFill, in: Capsule())
                         .foregroundStyle(Theme.onAccent)
                 }
                 .buttonStyle(.plain)
@@ -298,9 +298,9 @@ struct ReadinessBadge: View {
 
     private var background: Color {
         switch level {
-        case .green: Theme.accent
-        case .orange: Theme.heartZones[3]
-        case .red: Theme.heart
+        case .green: Theme.accentFill
+        case .orange: Theme.warningFill
+        case .red: Theme.heartFill
         case .unknown: Theme.raised
         }
     }
@@ -336,7 +336,7 @@ struct CheckInView: View {
                                         Text("\(value)")
                                             .font(.headline)
                                             .frame(maxWidth: .infinity, minHeight: 44)
-                                            .background(values[index] == value ? Theme.accent : Theme.surface,
+                                            .background(values[index] == value ? Theme.accentFill : Theme.surface,
                                                         in: RoundedRectangle(cornerRadius: 12))
                                             .foregroundStyle(values[index] == value ? Theme.onAccent : Theme.text)
                                     }

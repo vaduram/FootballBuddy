@@ -16,6 +16,11 @@ on:
         description: "Also export the strings the compiler extracts (xcodebuild -exportLocalizations) as an artifact"
         type: boolean
         default: false
+      appearance:
+        description: "iPhone appearance for the screenshots (the app follows the system)"
+        type: choice
+        default: dark
+        options: [dark, light]
 
 permissions:
   contents: read
@@ -30,6 +35,7 @@ env:
   IOS_BUNDLE_ID: com.martin.footballbuddy
   SCREENS: ${{ inputs.screens || 'core' }}
   LANGUAGE: ${{ inputs.language || 'en' }}
+  APPEARANCE: ${{ inputs.appearance || 'dark' }}
 
 jobs:
   build:
