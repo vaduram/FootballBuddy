@@ -1,0 +1,216 @@
+import AppCore
+import Foundation
+import SwiftData
+import Testing
+
+@Suite(.serialized)
+struct PersistenceTests {
+    private let now = Date(timeIntervalSince1970: 1_795_870_800)
+
+    private func context() throws -> ModelContext {
+        let context = ModelContext(try Persistence.makeContainer(inMemory: true))
+        context.autosaveEnabled = false
+        return context
+    }
+
+    private func freshDefaults() -> UserDefaults {
+        let name = "PersistenceTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    private func tempDirectory() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("PersistenceTests-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    @Test func sessionRoundTripIsLossless() throws {
+        let store = SwiftDataSessionStore(context: try context())
+        let library = SessionLibrary(store: store)
+        let record = DemoData.session(kind: .match, startDate: now, effort: 7, seed: 3)
+
+        let summary = try library.save(record, settings: AppSettings(), now: now)
+        let loaded = try store.record(record.id)
+        let summaries = try store.summaries()
+
+        #expect(loaded == record)
+        #expect(summaries == [summary])
+    }
+
+    @Test func savingAgainUpdatesTheSameRow() throws {
+        let context = try context()
+        let library = SessionLibrary(store: SwiftDataSessionStore(context: context))
+        let record = DemoData.session(kind: .training, startDate: now, effort: 5, seed: 4)
+        try library.save(record, settings: AppSettings(), now: now)
+
+        var details = record.details
+        details.name = "Renamed"
+        try library.updateDetails(record.id, details: details, settings: AppSettings(), now: now)
+
+        let rows = try context.fetch(FetchDescriptor<SessionEntity>())
+        let names = try library.summaries().map(\.name)
+        #expect(rows.count == 1)
+        #expect(names == ["Renamed"])
+    }
+
+    @Test func duplicateRowsFromSyncCollapseToTheNewest() throws {
+        let context = try context()
+        let store = SwiftDataSessionStore(context: context)
+        let library = SessionLibrary(store: store)
+        let record = DemoData.session(kind: .training, startDate: now, effort: 5, seed: 5)
+        try library.save(record, settings: AppSettings(), now: now)
+
+        // A second device wrote the same session; CloudKit delivers it as another row.
+        let original = try #require(try context.fetch(FetchDescriptor<SessionEntity>()).first)
+        let copy = SessionEntity(uuid: record.id)
+        copy.startDate = original.startDate
+        copy.kindRaw = original.kindRaw
+        copy.recordData = original.recordData
+        var newer = try #require(try store.summaries().first)
+        newer.name = "From the other phone"
+        copy.summaryData = try PayloadCoding.encode(newer)
+        copy.updatedAt = original.updatedAt.addingTimeInterval(60)
+        context.insert(copy)
+        try context.save()
+
+        let names = try store.summaries().map(\.name)
+        #expect(names == ["From the other phone"])
+
+        try library.save(record, settings: AppSettings(), now: now)
+        let rows = try context.fetch(FetchDescriptor<SessionEntity>())
+        #expect(rows.count == 1)
+
+        try store.delete(record.id)
+        let left = try context.fetch(FetchDescriptor<SessionEntity>())
+        #expect(left.isEmpty)
+    }
+
+    @Test func stateRoundTrips() throws {
+        let state = SwiftDataStateStore(context: try context())
+        var settings = AppSettings()
+        settings.club = "TJ Sokol Lipová"
+        settings.trainingDays = [3, 5]
+        let wellness = DemoData.wellness(now: now)
+        let hrv = DemoData.morningHRV(now: now)
+        let fixtures = DemoData.fixtures(now: now)
+        let warmUps = [now, now.addingTimeInterval(-86_400)]
+
+        state.saveSettings(settings)
+        state.saveWellness(wellness)
+        state.saveMorningHRV(hrv)
+        state.saveFixtures(fixtures)
+        state.saveWarmUps(warmUps)
+
+        let loadedSettings = state.loadSettings()
+        #expect(loadedSettings == settings)
+        #expect(state.loadWellness() == wellness.sorted { $0.day < $1.day })
+        #expect(state.loadMorningHRV() == hrv.sorted { $0.day < $1.day })
+        #expect(state.loadFixtures() == fixtures.sorted { $0.kickoff < $1.kickoff })
+        #expect(state.loadWarmUps() == warmUps.sorted())
+    }
+
+    @Test func savingAListReplacesChangedAndRemovedEntries() throws {
+        let context = try context()
+        let state = SwiftDataStateStore(context: context)
+        var wellness = DemoData.wellness(now: now)
+        state.saveWellness(wellness)
+
+        wellness.removeFirst()
+        wellness[0].fatigue = 1
+        state.saveWellness(wellness)
+
+        let rows = try context.fetch(FetchDescriptor<WellnessEntity>())
+        #expect(rows.count == wellness.count)
+        #expect(state.loadWellness() == wellness.sorted { $0.day < $1.day })
+    }
+
+    private func legacyData(defaults: UserDefaults, directory: URL) throws -> [SessionRecord] {
+        let files = try FileSessionStore(directory: directory)
+        let library = SessionLibrary(store: files)
+        let records = [
+            DemoData.session(kind: .match, startDate: now, effort: 8, seed: 1),
+            DemoData.session(kind: .training, startDate: now.addingTimeInterval(-3 * 86_400), effort: 5, seed: 2),
+        ]
+        for record in records { try library.save(record, settings: AppSettings(), now: now) }
+        let legacy = UserDefaultsStateStore(defaults: defaults)
+        var settings = AppSettings()
+        settings.club = "TJ Sokol Lipová"
+        legacy.saveSettings(settings)
+        legacy.saveWellness(DemoData.wellness(now: now))
+        legacy.saveMorningHRV(DemoData.morningHRV(now: now))
+        legacy.saveFixtures(DemoData.fixtures(now: now))
+        legacy.saveWarmUps([now])
+        return records
+    }
+
+    @Test func migrationCopiesEverythingAndKeepsTheOldData() throws {
+        let context = try context()
+        let defaults = freshDefaults()
+        let directory = tempDirectory()
+        let records = try legacyData(defaults: defaults, directory: directory)
+
+        let report = try LegacyMigration.runIfNeeded(context: context, defaults: defaults, sessionsDirectory: directory)
+
+        let sessions = SwiftDataSessionStore(context: context)
+        let state = SwiftDataStateStore(context: context)
+        let migrated = try records.map { try sessions.record($0.id) }
+        let club = state.loadSettings()?.club
+        #expect(report == LegacyMigration.Report(sessions: 2, skippedSessions: 0))
+        #expect(migrated == records)
+        #expect(club == "TJ Sokol Lipová")
+        #expect(state.loadWellness().count == DemoData.wellness(now: now).count)
+        #expect(state.loadFixtures().count == DemoData.fixtures(now: now).count)
+        #expect(state.loadWarmUps() == [now])
+        #expect(defaults.bool(forKey: LegacyMigration.doneKey))
+        let oldStillThere = try FileSessionStore(directory: directory).summaries().count
+        #expect(oldStillThere == 2)
+        #expect(defaults.data(forKey: UserDefaultsStateStore.settingsKey) != nil)
+
+        let second = try LegacyMigration.runIfNeeded(context: context, defaults: defaults, sessionsDirectory: directory)
+        #expect(second == nil)
+    }
+
+    @Test func rerunAfterAnInterruptionLeavesNoDuplicates() throws {
+        let context = try context()
+        let defaults = freshDefaults()
+        let directory = tempDirectory()
+        _ = try legacyData(defaults: defaults, directory: directory)
+
+        // The first run saved but the app died before the done flag was written.
+        _ = try LegacyMigration.run(context: context, defaults: defaults, sessionsDirectory: directory)
+        _ = try LegacyMigration.runIfNeeded(context: context, defaults: defaults, sessionsDirectory: directory)
+
+        let sessionRows = try context.fetch(FetchDescriptor<SessionEntity>()).count
+        let fixtureRows = try context.fetch(FetchDescriptor<FixtureEntity>()).count
+        let settingsRows = try context.fetch(FetchDescriptor<SettingsEntity>()).count
+        #expect(sessionRows == 2)
+        #expect(fixtureRows == DemoData.fixtures(now: now).count)
+        #expect(settingsRows == 1)
+    }
+
+    @Test func anUnreadableOldSessionIsSkipped() throws {
+        let context = try context()
+        let defaults = freshDefaults()
+        let directory = tempDirectory()
+        let records = try legacyData(defaults: defaults, directory: directory)
+        try Data("not a session".utf8).write(to: directory.appendingPathComponent("\(records[0].id.uuidString).json"))
+
+        let report = try LegacyMigration.runIfNeeded(context: context, defaults: defaults, sessionsDirectory: directory)
+
+        #expect(report == LegacyMigration.Report(sessions: 1, skippedSessions: 1))
+        let ids = try SwiftDataSessionStore(context: context).summaries().map(\.id)
+        #expect(ids == [records[1].id])
+    }
+
+    @Test func noOldDataStillMarksTheMigrationDone() throws {
+        let context = try context()
+        let defaults = freshDefaults()
+
+        let report = try LegacyMigration.runIfNeeded(context: context, defaults: defaults, sessionsDirectory: tempDirectory())
+
+        #expect(report == LegacyMigration.Report())
+        #expect(defaults.bool(forKey: LegacyMigration.doneKey))
+        let settings = SwiftDataStateStore(context: context).loadSettings()
+        #expect(settings == nil)
+    }
+}

@@ -128,6 +128,7 @@ struct ClubSettingsView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Club & fixtures")
     }
@@ -166,6 +167,7 @@ struct FixturesView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Fixtures")
         .refreshable { await model.refreshFixtures(force: true) }
@@ -248,7 +250,7 @@ struct SideBadge: View {
                 .kerning(0.8)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(isHome ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
+                .background(isHome ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
                 .foregroundStyle(isHome ? Theme.onAccent : Theme.text)
         }
     }
@@ -296,6 +298,7 @@ struct FixtureEditor: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableWidth()
             .background(Theme.background)
             .navigationTitle(fixture == nil ? Text("Add match") : Text("Edit match"))
             .navigationBarTitleDisplayMode(.inline)

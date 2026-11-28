@@ -150,6 +150,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableWidth()
             .background(Theme.background)
             .navigationTitle("Settings")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
@@ -178,7 +179,7 @@ struct TrainingDaysPicker: View {
                     Text(calendar.shortStandaloneWeekdaySymbols[day - 1])
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(on ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                        .background(on ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
                         .foregroundStyle(on ? Theme.onAccent : Theme.text)
                 }
                 .buttonStyle(.plain)
@@ -238,6 +239,7 @@ struct SpeedZonesView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Speed zones")
     }
@@ -302,6 +304,7 @@ struct HeartRateSettingsView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Heart rate")
         .onAppear {
@@ -389,6 +392,7 @@ struct PitchesView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Pitches")
     }
@@ -414,10 +418,10 @@ struct PitchOutline: View {
             var outline = Path()
             outline.addLines(mapped)
             outline.closeSubpath()
-            context.fill(outline, with: .color(Theme.accent.opacity(0.08)))
-            context.stroke(outline, with: .color(Theme.accent), lineWidth: 2)
+            context.fill(outline, with: .color(Theme.accentFill.opacity(0.08)))
+            context.stroke(outline, with: .color(Theme.accentFill), lineWidth: 2)
             for (index, point) in mapped.enumerated() {
-                context.fill(Path(ellipseIn: CGRect(x: point.x - 9, y: point.y - 9, width: 18, height: 18)), with: .color(Theme.accent))
+                context.fill(Path(ellipseIn: CGRect(x: point.x - 9, y: point.y - 9, width: 18, height: 18)), with: .color(Theme.accentFill))
                 context.draw(Text(["A", "B", "C", "D"][index]).font(.caption.bold()).foregroundStyle(Theme.onAccent), at: point)
             }
         }

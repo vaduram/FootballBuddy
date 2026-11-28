@@ -11,8 +11,12 @@ struct RecoveryView: View {
                 Text("The last four weeks of the signs behind Today's readiness, each against your own usual range.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
-                ForEach(model.recoveryTrends) { series in
-                    RecoveryChartCard(series: series)
+                let trends = model.recoveryTrends
+                let half = (trends.count + 1) / 2
+                AdaptiveColumns {
+                    ForEach(trends.prefix(half)) { RecoveryChartCard(series: $0) }
+                } trailing: {
+                    ForEach(trends.dropFirst(half)) { RecoveryChartCard(series: $0) }
                 }
             }
             .padding(.horizontal, 20)
@@ -46,6 +50,12 @@ struct RecoveryChartCard: View {
                         .font(.headline)
                         .monospacedDigit()
                 }
+            }
+            if let usual = series.points.last(where: { $0.usual != nil })?.usual {
+                Text("Your usual: \(valueText(usual.lowerBound))–\(valueText(usual.upperBound))")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
             }
             if series.points.isEmpty {
                 Text(series.caption)

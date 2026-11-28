@@ -10,7 +10,6 @@ struct FootballBuddyApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.dark)
                 .tint(Theme.accent)
         }
     }
@@ -98,47 +97,99 @@ struct SessionsView: View {
     @State private var filter: SessionKind?
     @State private var importing = false
     @State private var pickedFile: URL?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        // The importer, dialog and alert sit outside the size-class switch, so folding the
+        // device does not close them.
+        Group {
+            if sizeClass == .regular {
+                splitView
+            } else {
+                stackView
+            }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [
+            UTType(filenameExtension: "gpx") ?? .xml, UTType(filenameExtension: "tcx") ?? .xml,
+            UTType(filenameExtension: "fit", conformingTo: .data) ?? .data,
+        ]) { result in
+            pickedFile = try? result.get()
+        }
+        .confirmationDialog("What was it?", isPresented: Binding(
+            get: { pickedFile != nil }, set: { if !$0 { pickedFile = nil } }
+        ), titleVisibility: .visible) {
+            Button("Match") { importPicked(.match) }
+            Button("Training") { importPicked(.training) }
+        } message: {
+            Text("Sessions from other watches come in as GPX, TCX or FIT: track and heart rate, no marks.")
+        }
+        .alert("Import", isPresented: Binding(
+            get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+
+    /// Compact width (iPhone, iPhone Duo closed): one stack, as on every iPhone.
+    private var stackView: some View {
         @Bindable var model = model
-        NavigationStack(path: $model.sessionsPath) {
-            Group {
-                if model.summaries.isEmpty {
-                    EmptySessionsView()
-                } else {
-                    list
+        return NavigationStack(path: $model.sessionsPath) {
+            sessionsContent(selectable: false)
+                .navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+    }
+
+    /// Regular width (iPhone Duo open): the list and the selected session side by side, like Mail.
+    /// Both layouts share `sessionsPath`, so the open session survives folding and unfolding.
+    private var splitView: some View {
+        NavigationSplitView {
+            sessionsContent(selectable: true)
+        } detail: {
+            NavigationStack(path: detailPath) {
+                Group {
+                    if let id = selectedSession {
+                        SessionSummaryView(id: id)
+                    } else {
+                        ContentUnavailableView("Choose a session", systemImage: "list.bullet.rectangle",
+                                               description: Text("Its summary appears here."))
+                    }
                 }
+                .navigationDestination(for: Route.self) { RouteView(route: $0) }
             }
-            .background(Theme.background)
-            .navigationTitle("Sessions")
-            .navigationDestination(for: Route.self) { RouteView(route: $0) }
-            .toolbar {
-                Button {
-                    importing = true
-                } label: {
-                    Label("Import from another watch", systemImage: "square.and.arrow.down")
-                }
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    private var selectedSession: UUID? {
+        if case .summary(let id) = model.sessionsPath.first { return id }
+        return nil
+    }
+
+    /// The detail column shows what was pushed after the selected summary.
+    private var detailPath: Binding<[Route]> {
+        Binding(
+            get: { selectedSession == nil ? [] : Array(model.sessionsPath.dropFirst()) },
+            set: { model.sessionsPath = Array(model.sessionsPath.prefix(1)) + $0 }
+        )
+    }
+
+    private func sessionsContent(selectable: Bool) -> some View {
+        Group {
+            if model.summaries.isEmpty {
+                EmptySessionsView()
+            } else {
+                list(selectable: selectable)
             }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [
-                UTType(filenameExtension: "gpx") ?? .xml, UTType(filenameExtension: "tcx") ?? .xml,
-                UTType(filenameExtension: "fit", conformingTo: .data) ?? .data,
-            ]) { result in
-                pickedFile = try? result.get()
-            }
-            .confirmationDialog("What was it?", isPresented: Binding(
-                get: { pickedFile != nil }, set: { if !$0 { pickedFile = nil } }
-            ), titleVisibility: .visible) {
-                Button("Match") { importPicked(.match) }
-                Button("Training") { importPicked(.training) }
-            } message: {
-                Text("Sessions from other watches come in as GPX, TCX or FIT: track and heart rate, no marks.")
-            }
-            .alert("Import", isPresented: Binding(
-                get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
-            )) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(model.errorMessage ?? "")
+        }
+        .background(Theme.background)
+        .navigationTitle("Sessions")
+        .toolbar {
+            Button {
+                importing = true
+            } label: {
+                Label("Import from another watch", systemImage: "square.and.arrow.down")
             }
         }
     }
@@ -149,7 +200,7 @@ struct SessionsView: View {
         model.importActivity(from: url, kind: kind)
     }
 
-    private var list: some View {
+    private func list(selectable: Bool) -> some View {
         let shown = model.summaries.filter { filter == nil || $0.kind == filter }
         return ScrollView {
             VStack(spacing: 12) {
@@ -162,10 +213,20 @@ struct SessionsView: View {
                 WeeklyDistanceCard(weeks: model.weekly(weeks: 8) { $0.meters / 1000 })
                 SectionLabel(text: "Recent")
                 ForEach(shown) { summary in
-                    NavigationLink(value: Route.summary(summary.id)) {
-                        SessionRow(summary: summary)
+                    if selectable {
+                        Button {
+                            model.sessionsPath = [.summary(summary.id)]
+                        } label: {
+                            SessionRow(summary: summary, isSelected: selectedSession == summary.id)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selectedSession == summary.id ? .isSelected : [])
+                    } else {
+                        NavigationLink(value: Route.summary(summary.id)) {
+                            SessionRow(summary: summary)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 20)
@@ -186,7 +247,7 @@ private struct FilterChip: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 36)
                 .background(selected ? Theme.text : Theme.surface, in: Capsule())
-                .foregroundStyle(selected ? Theme.onAccent : Theme.text)
+                .foregroundStyle(selected ? Theme.background : Theme.text)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -195,6 +256,7 @@ private struct FilterChip: View {
 
 struct SessionRow: View {
     let summary: SessionSummary
+    var isSelected = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -217,6 +279,10 @@ struct SessionRow: View {
         .padding(.horizontal, 14)
         .frame(minHeight: 64)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)
+        }
     }
 
     private var line: String {

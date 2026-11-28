@@ -12,11 +12,14 @@ struct TodayView: View {
                     Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
-                    adviceCard
-                    readinessCard
-                    checkInCard
-                    loadCard
-                    nextMatchCard
+                    AdaptiveColumns {
+                        adviceCard
+                        readinessCard
+                    } trailing: {
+                        checkInCard
+                        loadCard
+                        nextMatchCard
+                    }
                     NavigationLink {
                         MetricGuideView()
                     } label: {
@@ -114,6 +117,9 @@ struct TodayView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(component.title).font(.subheadline.weight(.semibold))
                         Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
+                        if let hint = model.personalHint(component: component.id) {
+                            Text(hint).font(.footnote.weight(.semibold)).foregroundStyle(Theme.heartZones[3])
+                        }
                     }
                     Spacer(minLength: 0)
                     if let info = MetricGuide.explanation(forComponent: component.id) {
@@ -154,7 +160,7 @@ struct TodayView: View {
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16)
                         .frame(minHeight: 40)
-                        .background(Theme.accent, in: Capsule())
+                        .background(Theme.accentFill, in: Capsule())
                         .foregroundStyle(Theme.onAccent)
                 }
                 .buttonStyle(.plain)
@@ -298,9 +304,9 @@ struct ReadinessBadge: View {
 
     private var background: Color {
         switch level {
-        case .green: Theme.accent
-        case .orange: Theme.heartZones[3]
-        case .red: Theme.heart
+        case .green: Theme.accentFill
+        case .orange: Theme.warningFill
+        case .red: Theme.heartFill
         case .unknown: Theme.raised
         }
     }
@@ -336,7 +342,7 @@ struct CheckInView: View {
                                         Text("\(value)")
                                             .font(.headline)
                                             .frame(maxWidth: .infinity, minHeight: 44)
-                                            .background(values[index] == value ? Theme.accent : Theme.surface,
+                                            .background(values[index] == value ? Theme.accentFill : Theme.surface,
                                                         in: RoundedRectangle(cornerRadius: 12))
                                             .foregroundStyle(values[index] == value ? Theme.onAccent : Theme.text)
                                     }

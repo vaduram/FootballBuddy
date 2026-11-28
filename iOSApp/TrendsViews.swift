@@ -18,16 +18,18 @@ struct TrendsView: View {
                     }
                     .pickerStyle(.segmented)
 
-                    TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
-                               subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
-                                   String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
-                               })
-                    TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
-
-                    loadCard
-                    fitnessCard
-                    topSpeedCard
-                    matchDistanceCard
+                    AdaptiveColumns {
+                        TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
+                                   subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
+                                       String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
+                                   })
+                        TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
+                        loadCard
+                    } trailing: {
+                        fitnessCard
+                        topSpeedCard
+                        matchDistanceCard
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -139,7 +141,7 @@ struct TrendsView: View {
                 Chart {
                     ForEach(Array(matches.enumerated()), id: \.offset) { index, summary in
                         BarMark(x: .value("Match", Fmt.day(summary.startDate)), y: .value("km", summary.meters / 1000))
-                            .foregroundStyle(index == matches.count - 1 ? Theme.heat : Theme.speedZones[1])
+                            .foregroundStyle(index == matches.count - 1 ? Theme.speedZones[4] : Theme.speedZones[1])
                             .cornerRadius(3)
                     }
                 }

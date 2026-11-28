@@ -173,7 +173,7 @@ struct HRVMeasurementView: View {
                 Text("Start 2.5 min measurement")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(measurement.isConnected ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 16))
+                    .background(measurement.isConnected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 16))
                     .foregroundStyle(measurement.isConnected ? Theme.onAccent : Theme.secondary)
             }
             .buttonStyle(.plain)
@@ -194,7 +194,7 @@ struct HRVMeasurementView: View {
                     Text("Save")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
                         .foregroundStyle(Theme.onAccent)
                 }
                 .buttonStyle(.plain)

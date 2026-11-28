@@ -3,6 +3,7 @@ import Foundation
 import HealthKit
 import Observation
 import os
+import SwiftData
 import WatchConnectivity
 
 enum Route: Hashable {
@@ -45,7 +46,7 @@ final class AppModel {
     var shownExplanation: MetricExplanation?
     /// The pitch map editor, when open (a saved pitch or one session outline).
     var editingPitch: PitchEditorTarget?
-    private(set) var warmUps: [Date] = (UserDefaults.standard.array(forKey: "warmUps") as? [Date]) ?? []
+    private(set) var warmUps: [Date] = []
     var tab: AppTab = .today
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
@@ -56,21 +57,23 @@ final class AppModel {
     let onboardingStartStep: Int
 
     @ObservationIgnored let library: SessionLibrary
+    /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
+    @ObservationIgnored let state: AppStateStore
+    @ObservationIgnored private let container: ModelContainer?
     @ObservationIgnored private let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
-    @ObservationIgnored private let defaults = UserDefaults.standard
-    private static let settingsKey = "settings"
-    private static let wellnessKey = "wellness"
-    private static let hrvKey = "morningHRV"
-    private static let fixturesKey = "fixtures"
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
         let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
         onboardingStartStep = demo && screen == "clubstep" ? 3 : 0
 
+        let stores = demo ? Persistence.makeDemo() : Persistence.make()
+        library = SessionLibrary(store: stores.sessions)
+        state = stores.state
+        container = stores.container
+
         if demo {
-            library = SessionLibrary(store: InMemorySessionStore())
             var settings = AppSettings()
             settings.onboardingDone = screen != "welcome" && screen != "clubstep"
             settings.birthYear = 1992
@@ -99,13 +102,11 @@ final class AppModel {
                 morningHRV = DemoData.morningHRV(now: now)
             }
         } else {
-            library = SessionLibrary(store: Self.makeStore())
-            settings = Self.loadSettings(UserDefaults.standard)
-            wellness = Self.loadWellness(UserDefaults.standard)
-            morningHRV = (UserDefaults.standard.data(forKey: Self.hrvKey))
-                .flatMap { try? JSONDecoder().decode([DailyValue].self, from: $0) } ?? []
-            fixtures = (UserDefaults.standard.data(forKey: Self.fixturesKey))
-                .flatMap { try? JSONDecoder().decode([Fixture].self, from: $0) } ?? []
+            settings = stores.state.loadSettings() ?? AppSettings()
+            wellness = stores.state.loadWellness()
+            morningHRV = stores.state.loadMorningHRV()
+            fixtures = stores.state.loadFixtures()
+            warmUps = stores.state.loadWarmUps()
         }
         reload()
         open(screen: screen)
@@ -125,20 +126,6 @@ final class AppModel {
         receiver.activate()
     }
 
-    private static func makeStore() -> SessionStore {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        do {
-            return try FileSessionStore(directory: base.appendingPathComponent("Sessions", isDirectory: true))
-        } catch {
-            return InMemorySessionStore()
-        }
-    }
-
-    private static func loadWellness(_ defaults: UserDefaults) -> [WellnessEntry] {
-        guard let data = defaults.data(forKey: wellnessKey),
-              let entries = try? JSONDecoder().decode([WellnessEntry].self, from: data) else { return [] }
-        return entries
-    }
 
     // MARK: Today
 
@@ -154,9 +141,7 @@ final class AppModel {
         if let cutoff = calendar.date(byAdding: .day, value: -365, to: Date()) {
             wellness.removeAll { $0.day < cutoff }
         }
-        if !demo, let data = try? JSONEncoder().encode(wellness) {
-            defaults.set(data, forKey: Self.wellnessKey)
-        }
+        state.saveWellness(wellness)
     }
 
     func refreshHealth() async {
@@ -192,9 +177,7 @@ final class AppModel {
     func recordWarmUp() {
         warmUps.append(Date())
         warmUps = Array(warmUps.suffix(200))
-        if !demo {
-            defaults.set(warmUps, forKey: "warmUps")
-        }
+        state.saveWarmUps(warmUps)
         rescheduleWarmUpReminders()
     }
 
@@ -216,9 +199,7 @@ final class AppModel {
         if let cutoff = Calendar.current.date(byAdding: .day, value: -365, to: today) {
             morningHRV.removeAll { $0.day < cutoff }
         }
-        if !demo, let data = try? JSONEncoder().encode(morningHRV) {
-            defaults.set(data, forKey: Self.hrvKey)
-        }
+        state.saveMorningHRV(morningHRV)
     }
 
     var loadTrend: LoadTrend {
@@ -236,6 +217,22 @@ final class AppModel {
         ), calendar: calendar)
     }
 
+    // MARK: Personal insights
+
+    var insightInput: PersonalInsightInput {
+        PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
+                             morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
+                             warmUpReminder: settings.warmUpReminder, advice: advice)
+    }
+
+    func personalInsight(_ id: String) -> PersonalInsight? {
+        PersonalInsights.insight(id, insightInput, calendar: .current)
+    }
+
+    func personalHint(component id: String) -> String? {
+        PersonalInsights.rowHint(component: id, insightInput, calendar: .current)
+    }
+
     // MARK: Fixtures
 
     var nextFixture: Fixture? {
@@ -248,9 +245,7 @@ final class AppModel {
         change(&next)
         guard next != settings else { return }
         settings = next
-        if !demo, let data = try? JSONEncoder().encode(next) {
-            defaults.set(data, forKey: Self.settingsKey)
-        }
+        state.saveSettings(next)
     }
 
     /// Downloads the calendar link or reads the iPhone calendar. `force` skips the half-hour throttle.
@@ -308,19 +303,11 @@ final class AppModel {
 
     private func saveFixtures(_ list: [Fixture]) {
         fixtures = list.sorted { $0.kickoff < $1.kickoff }
-        if !demo, let data = try? JSONEncoder().encode(fixtures) {
-            defaults.set(data, forKey: Self.fixturesKey)
-        }
+        state.saveFixtures(fixtures)
     }
 
     func setNextMatch(_ date: Date?) {
         update { $0.nextMatchDate = date }
-    }
-
-    private static func loadSettings(_ defaults: UserDefaults) -> AppSettings {
-        guard let data = defaults.data(forKey: settingsKey),
-              let settings = try? JSONDecoder().decode(AppSettings.self, from: data) else { return AppSettings() }
-        return settings
     }
 
     // MARK: Sessions
@@ -499,9 +486,7 @@ final class AppModel {
         change(&next)
         guard next != settings else { return }
         settings = next
-        if !demo, let data = try? JSONEncoder().encode(next) {
-            defaults.set(data, forKey: Self.settingsKey)
-        }
+        state.saveSettings(next)
         try? library.reindex(settings: next, now: Date())
         cache.removeAll()
         reload()
@@ -550,7 +535,8 @@ final class AppModel {
 
     func noteBackup(at date: Date = Date()) {
         lastBackupDate = date
-        if !demo { defaults.set(date, forKey: "lastBackupDate") }
+        // Device-local note, not part of the synced data.
+        if !demo { UserDefaults.standard.set(date, forKey: "lastBackupDate") }
     }
 
     func prepareRestore(_ data: Data) {
@@ -593,11 +579,9 @@ final class AppModel {
         wellness = result.wellness
         morningHRV = result.morningHRV
         warmUps = result.warmUps
-        if !demo {
-            if let data = try? JSONEncoder().encode(wellness) { defaults.set(data, forKey: Self.wellnessKey) }
-            if let data = try? JSONEncoder().encode(morningHRV) { defaults.set(data, forKey: Self.hrvKey) }
-            defaults.set(warmUps, forKey: "warmUps")
-        }
+        state.saveWellness(wellness)
+        state.saveMorningHRV(morningHRV)
+        state.saveWarmUps(warmUps)
         saveFixtures(result.fixtures)
         cache.removeAll()
         update { $0 = result.settings }

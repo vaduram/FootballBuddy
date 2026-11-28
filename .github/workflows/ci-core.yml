@@ -15,5 +15,5 @@ jobs:
     container: swift:6.4.2
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: swift test --package-path Packages/AppCore
