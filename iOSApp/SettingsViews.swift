@@ -54,6 +54,12 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Community") {
+                    NavigationLink(value: Route.community) {
+                        LabeledContent("Compare and friends", value: model.community.isSharing ? String(localized: "On") : String(localized: "Off"))
+                    }
+                }
+
                 Section("Apple Watch") {
                     let status = model.watchStatus
                     LabeledContent("Status", value: status.installed ? String(localized: "App installed")
