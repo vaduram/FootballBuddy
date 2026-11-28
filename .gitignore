@@ -18,5 +18,8 @@ ci-logs/
 # Parallel agents' git worktrees
 .worktrees/
 
+# Local copy of the design canvas sources (published as a private artifact, not in the repo)
+design-canvas/
+
 .DS_Store
 xcuserdata/
