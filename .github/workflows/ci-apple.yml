@@ -67,7 +67,7 @@ jobs:
           mkdir -p shots
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
-          ALL_IOS="today explain checkin warmup hrv sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty"
+          ALL_IOS="today explain checkin warmup hrv sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty fixtures club clubstep"
           ALL_WATCH="start setup live zones controls halftime finished pitch strap"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;

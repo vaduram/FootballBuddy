@@ -33,7 +33,11 @@ struct TodayView: View {
             }
             .background(Theme.background)
             .navigationTitle("Today")
-            .refreshable { await model.refreshHealth() }
+            .navigationDestination(for: Route.self) { RouteView(route: $0) }
+            .refreshable {
+                await model.refreshHealth()
+                await model.refreshFixtures(force: true)
+            }
             .task { await model.refreshHealth() }
             .sheet(isPresented: $model.showCheckIn) {
                 CheckInView()
@@ -172,7 +176,38 @@ struct TodayView: View {
         }
     }
 
+    @ViewBuilder
     private var nextMatchCard: some View {
+        if let next = model.nextFixture {
+            fixtureCard(next)
+        } else {
+            manualMatchCard
+        }
+    }
+
+    private func fixtureCard(_ fixture: Fixture) -> some View {
+        NavigationLink(value: Route.fixtures) {
+            Card {
+                HStack {
+                    Text("Next match").font(.headline)
+                    Spacer()
+                    Text(fixture.kickoff.formatted(.relative(presentation: .named)))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                }
+                HStack(spacing: 8) {
+                    Text(fixture.opponent).font(.title3.bold()).lineLimit(2)
+                    SideBadge(isHome: fixture.isHome)
+                }
+                Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
+                Text("The suggestion plans your week around your fixtures.").font(.footnote).foregroundStyle(Theme.secondary)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var manualMatchCard: some View {
         Card {
             HStack {
                 Text("Next match").font(.headline)
@@ -194,6 +229,10 @@ struct TodayView: View {
                 }
             }
             Text("The suggestion plans your week around it.").font(.footnote).foregroundStyle(Theme.secondary)
+            NavigationLink(value: Route.club) {
+                Label("Load your club's fixtures", systemImage: "calendar.badge.plus")
+                    .font(.subheadline.weight(.semibold))
+            }
         }
     }
 

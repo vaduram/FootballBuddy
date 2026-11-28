@@ -38,6 +38,7 @@ targets:
         NSHealthShareUsageDescription: Football Buddy reads your workouts, heart rate, resting heart rate, HRV and sleep to evaluate training and recovery.
         NSHealthUpdateUsageDescription: Football Buddy saves your football workouts to Health.
         NSBluetoothAlwaysUsageDescription: Football Buddy connects to your chest strap to measure morning HRV.
+        NSCalendarsFullAccessUsageDescription: Football Buddy reads the calendar with your team's matches to plan training around them.
     entitlements:
       path: iOSApp/iOSApp.entitlements
       properties:

@@ -1,0 +1,63 @@
+import AppCore
+import EventKit
+import Foundation
+
+/// Fetches the club's fixtures from a calendar link or an iPhone calendar. No server involved.
+enum FixtureSync {
+    /// `webcal://` is the same feed over https; plain http is upgraded because of App Transport Security.
+    static func feedURL(_ text: String) -> URL? {
+        var link = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = link.lowercased()
+        if lower.hasPrefix("webcal://") {
+            link = "https://" + link.dropFirst("webcal://".count)
+        } else if lower.hasPrefix("http://") {
+            link = "https://" + link.dropFirst("http://".count)
+        }
+        guard let url = URL(string: link), url.scheme?.lowercased() == "https", url.host != nil else { return nil }
+        return url
+    }
+
+    static func download(_ url: URL) async throws -> [CalendarEvent] {
+        let (data, response) = try await URLSession.shared.data(from: url)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
+        }
+        let text = String(decoding: data, as: UTF8.self)
+        guard text.contains("BEGIN:VCALENDAR") else { throw URLError(.cannotParseResponse) }
+        return ICalendar.events(text, defaultTimeZone: .current)
+    }
+
+    struct CalendarChoice: Identifiable, Hashable {
+        let id: String
+        let title: String
+    }
+
+    private static let store = EKEventStore()
+
+    static var hasCalendarAccess: Bool {
+        EKEventStore.authorizationStatus(for: .event) == .fullAccess
+    }
+
+    static func requestCalendarAccess() async -> Bool {
+        (try? await store.requestFullAccessToEvents()) ?? false
+    }
+
+    static func calendars() -> [CalendarChoice] {
+        guard hasCalendarAccess else { return [] }
+        return store.calendars(for: .event)
+            .map { CalendarChoice(id: $0.calendarIdentifier, title: $0.title) }
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
+    /// Events from three months back to a year ahead. A repeating event gives one fixture per occurrence.
+    static func events(calendarID: String, around now: Date) -> [CalendarEvent] {
+        guard hasCalendarAccess, let calendar = store.calendar(withIdentifier: calendarID) else { return [] }
+        let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-90 * 86_400),
+                                                 end: now.addingTimeInterval(365 * 86_400), calendars: [calendar])
+        return store.events(matching: predicate).map { event in
+            let base = event.calendarItemExternalIdentifier ?? event.eventIdentifier ?? UUID().uuidString
+            return CalendarEvent(uid: "\(base)|\(Int(event.startDate.timeIntervalSince1970))", summary: event.title ?? "",
+                                 location: event.location, start: event.startDate, allDay: event.isAllDay)
+        }
+    }
+}

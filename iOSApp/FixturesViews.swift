@@ -1,0 +1,344 @@
+import AppCore
+import SwiftUI
+
+enum Countries {
+    static let all: [(code: String, name: String)] = Locale.Region.isoRegions
+        .map(\.identifier)
+        .filter { $0.count == 2 && $0.allSatisfy(\.isLetter) }
+        .compactMap { code in Locale.current.localizedString(forRegionCode: code).map { (code, $0) } }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+
+    static func name(_ code: String?) -> String? {
+        code.flatMap { Locale.current.localizedString(forRegionCode: $0) }
+    }
+}
+
+/// Country, competition, club and where the fixtures come from; used in onboarding and Settings.
+struct ClubForm: View {
+    @Environment(AppModel.self) private var model
+    @State private var calendars = FixtureSync.calendars()
+    @State private var calendarDenied = false
+
+    var body: some View {
+        Section {
+            Picker("Country", selection: Binding(
+                get: { model.settings.country },
+                set: { value in model.updateClub { $0.country = value } }
+            )) {
+                Text("Not set").tag(String?.none)
+                ForEach(Countries.all, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
+            }
+            .pickerStyle(.navigationLink)
+            TextField("Competition, e.g. I. A třída", text: text(\.competition))
+            TextField("Your club, as the fixtures write it", text: text(\.club))
+                .textInputAutocapitalization(.words)
+        } header: {
+            Text("Where you play")
+        } footer: {
+            Text("The club name tells which side is yours in titles like \"Home - Away\".")
+        }
+
+        Section {
+            Picker("Fixtures from", selection: Binding(
+                get: { model.settings.fixtureSource },
+                set: { value in model.updateClub { $0.fixtureSource = value } }
+            )) {
+                Text("Not now").tag(FixtureSource?.none)
+                ForEach(FixtureSource.allCases, id: \.self) { Text($0.title).tag(FixtureSource?.some($0)) }
+            }
+            switch model.settings.fixtureSource {
+            case .calendarLink?:
+                TextField("https:// or webcal:// link", text: text(\.fixtureCalendarURL))
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            case .deviceCalendar?:
+                if calendars.isEmpty {
+                    Button(calendarDenied ? "Allow calendar access in the Settings app" : "Allow calendar access") {
+                        Task {
+                            calendarDenied = !(await FixtureSync.requestCalendarAccess())
+                            calendars = FixtureSync.calendars()
+                        }
+                    }
+                } else {
+                    Picker("Calendar", selection: Binding(
+                        get: { model.settings.fixtureCalendarID },
+                        set: { value in model.updateClub { $0.fixtureCalendarID = value } }
+                    )) {
+                        Text("Choose").tag(String?.none)
+                        ForEach(calendars) { Text($0.title).tag(String?.some($0.id)) }
+                    }
+                }
+            case .manual?:
+                Text("Add matches on the Fixtures screen. A match can repeat every week.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            case nil:
+                EmptyView()
+            }
+        } header: {
+            Text("Fixtures")
+        } footer: {
+            if model.settings.fixtureSource != .manual {
+                Text(FixtureSourceHint.hint(country: model.settings.country))
+            }
+        }
+    }
+
+    private func text(_ key: WritableKeyPath<AppSettings, String?>) -> Binding<String> {
+        Binding(
+            get: { model.settings[keyPath: key] ?? "" },
+            set: { value in model.updateClub { $0[keyPath: key] = value.isEmpty ? nil : value } }
+        )
+    }
+}
+
+struct ClubSettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var refreshing = false
+
+    var body: some View {
+        List {
+            ClubForm()
+            Section {
+                Button {
+                    Task {
+                        refreshing = true
+                        await model.refreshFixtures(force: true)
+                        refreshing = false
+                    }
+                } label: {
+                    HStack {
+                        Text("Load fixtures now")
+                        Spacer()
+                        if refreshing { ProgressView() }
+                    }
+                }
+                .disabled(model.settings.fixtureSource == nil || model.settings.fixtureSource == .manual)
+                NavigationLink(value: Route.fixtures) {
+                    LabeledContent("Fixtures", value: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming")
+                }
+            } footer: {
+                if let message = model.fixtureMessage {
+                    Text(message).foregroundStyle(Theme.heart)
+                } else {
+                    Text("Matches plan your week: recovery after a match, the hardest session three to four days before the next one, a short activation the day before.")
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle("Club & fixtures")
+    }
+}
+
+struct FixturesView: View {
+    @Environment(AppModel.self) private var model
+    @State private var editing: Fixture?
+    @State private var adding = false
+
+    var body: some View {
+        let now = Date()
+        let upcoming = MatchSchedule.upcoming(model.fixtures, now: now)
+        let played = Array(MatchSchedule.past(model.fixtures, now: now).prefix(20))
+        List {
+            if let message = model.fixtureMessage {
+                Section {
+                    Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.heart)
+                }
+            }
+            if model.fixtures.isEmpty {
+                Section {
+                    Text("No fixtures yet. Load your club's calendar in Club & fixtures, or add a match with +.")
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            if !upcoming.isEmpty {
+                Section("Upcoming") {
+                    ForEach(upcoming) { row($0) }
+                }
+            }
+            if !played.isEmpty {
+                Section("Played") {
+                    ForEach(played) { row($0) }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle("Fixtures")
+        .refreshable { await model.refreshFixtures(force: true) }
+        .toolbar {
+            Button {
+                adding = true
+            } label: {
+                Label("Add match", systemImage: "plus")
+            }
+        }
+        .sheet(isPresented: $adding) { FixtureEditor(fixture: nil) }
+        .sheet(item: $editing) { FixtureEditor(fixture: $0) }
+    }
+
+    @ViewBuilder
+    private func row(_ fixture: Fixture) -> some View {
+        if fixture.source == .manual {
+            Button {
+                editing = fixture
+            } label: {
+                FixtureRow(fixture: fixture)
+            }
+            .buttonStyle(.plain)
+            .swipeActions {
+                Button(role: .destructive) {
+                    model.deleteFixture(fixture.id)
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+        } else {
+            FixtureRow(fixture: fixture)
+        }
+    }
+}
+
+struct FixtureRow: View {
+    let fixture: Fixture
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(spacing: 0) {
+                Text(fixture.kickoff.formatted(.dateTime.day())).font(.title3.bold())
+                Text(fixture.kickoff.formatted(.dateTime.month(.abbreviated)).uppercased())
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondary)
+            }
+            .frame(width: 40)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(fixture.opponent).font(.headline).lineLimit(2)
+                    SideBadge(isHome: fixture.isHome)
+                }
+                Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    static func detail(_ fixture: Fixture) -> String {
+        var parts = [fixture.hasKickoffTime
+            ? fixture.kickoff.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+            : fixture.kickoff.formatted(.dateTime.weekday(.wide))]
+        if let competition = fixture.competition { parts.append(competition) }
+        if let venue = fixture.venue { parts.append(venue) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+struct SideBadge: View {
+    let isHome: Bool?
+
+    var body: some View {
+        if let isHome {
+            Text(isHome ? "HOME" : "AWAY")
+                .font(.caption2.weight(.bold))
+                .kerning(0.8)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(isHome ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 5))
+                .foregroundStyle(isHome ? Theme.onAccent : Theme.text)
+        }
+    }
+}
+
+struct FixtureEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let fixture: Fixture?
+    @State private var kickoff = FixtureEditor.nextSaturdayAfternoon()
+    @State private var opponent = ""
+    @State private var side = 0
+    @State private var repeats = false
+    @State private var weeks = 10
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Opponent", text: $opponent)
+                    Picker("Where", selection: $side) {
+                        Text("Home").tag(0)
+                        Text("Away").tag(1)
+                        Text("Not sure").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    DatePicker("Kickoff", selection: $kickoff)
+                }
+                if let fixture {
+                    Section {
+                        Button("Delete match", role: .destructive) {
+                            model.deleteFixture(fixture.id)
+                            dismiss()
+                        }
+                    }
+                } else {
+                    Section {
+                        Toggle("Repeats every week", isOn: $repeats)
+                        if repeats {
+                            Stepper("For \(weeks) weeks", value: $weeks, in: 2...40)
+                        }
+                    } footer: {
+                        Text("For a fixed match day, e.g. every Saturday at 15:00. Each week can be changed or deleted later.")
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .navigationTitle(fixture == nil ? "Add match" : "Edit match")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save)
+                        .bold()
+                        .disabled(opponent.trimmingCharacters(in: .whitespaces).isEmpty && !repeats)
+                }
+            }
+            .onAppear {
+                guard let fixture else { return }
+                kickoff = fixture.kickoff
+                opponent = fixture.opponent
+                side = fixture.isHome.map { $0 ? 0 : 1 } ?? 2
+            }
+        }
+    }
+
+    private func save() {
+        let name = opponent.trimmingCharacters(in: .whitespaces)
+        let isHome: Bool? = side == 2 ? nil : side == 0
+        if var existing = fixture {
+            existing.kickoff = kickoff
+            existing.hasKickoffTime = true
+            existing.opponent = name
+            existing.isHome = isHome
+            model.saveFixture(existing)
+        } else if repeats {
+            model.addFixtures(Fixtures.weekly(first: kickoff, weeks: weeks, opponent: name.isEmpty ? "Match" : name,
+                                              isHome: isHome, competition: model.settings.competition))
+        } else {
+            model.saveFixture(Fixture(kickoff: kickoff, opponent: name, isHome: isHome, competition: model.settings.competition))
+        }
+        dismiss()
+    }
+
+    private static func nextSaturdayAfternoon() -> Date {
+        let calendar = Calendar.current
+        let saturday = calendar.nextDate(after: Date(), matching: DateComponents(hour: 15, minute: 0, weekday: 7),
+                                         matchingPolicy: .nextTime)
+        return saturday ?? Date()
+    }
+}

@@ -39,7 +39,10 @@ struct RootView: View {
             }
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
             .onChange(of: scenePhase, initial: true) { _, phase in
-                if phase == .active { model.rescheduleWarmUpReminders() }
+                if phase == .active {
+                    model.rescheduleWarmUpReminders()
+                    Task { await model.refreshFixtures() }
+                }
             }
         } else {
             OnboardingView()
@@ -62,6 +65,8 @@ struct RouteView: View {
         case .speedZones: SpeedZonesView()
         case .heartRate: HeartRateSettingsView()
         case .pitches: PitchesView()
+        case .club: ClubSettingsView()
+        case .fixtures: FixturesView()
         }
     }
 }
