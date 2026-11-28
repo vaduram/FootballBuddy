@@ -18,6 +18,7 @@ struct FootballBuddyApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var model = model
@@ -35,6 +36,10 @@ struct RootView: View {
                 SettingsView()
                     .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
                     .tag(AppTab.settings)
+            }
+            // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active { model.rescheduleWarmUpReminders() }
             }
         } else {
             OnboardingView()

@@ -61,6 +61,9 @@ final class AppModel {
             settings.position = .midfielder
             settings.foot = .right
             settings.pitches = [DemoData.pitch]
+            settings.checkInReminderHour = 8
+            settings.warmUpReminder = true
+            settings.trainingDays = [3, 5]
             let now = Date()
             settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
             self.settings = settings
@@ -162,6 +165,18 @@ final class AppModel {
         if !demo {
             defaults.set(warmUps, forKey: "warmUps")
         }
+        rescheduleWarmUpReminders()
+    }
+
+    static let warmUpReminderHour = 9
+
+    func rescheduleWarmUpReminders() {
+        guard !demo else { return }
+        let dates = settings.warmUpReminder
+            ? FIFA11Plus.reminderDates(now: Date(), trainingDays: settings.trainingDays,
+                                       hour: Self.warmUpReminderHour, completions: warmUps)
+            : []
+        Task { await Reminders.scheduleWarmUps(at: dates) }
     }
 
     func saveMorningHRV(lnRMSSD: Double) {

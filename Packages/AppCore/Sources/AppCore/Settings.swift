@@ -57,6 +57,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var collectKickData = false
     /// Hour of the daily check-in reminder; `nil` means off.
     public var checkInReminderHour: Int?
+    /// Days the player usually trains, as `Calendar` weekdays (1 = Sunday).
+    public var trainingDays: Set<Int> = []
+    /// Remind the FIFA 11+ warm-up on training days until it is done twice that week.
+    public var warmUpReminder = false
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -79,6 +83,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
+        trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays
+        warmUpReminder = try c.decodeIfPresent(Bool.self, forKey: .warmUpReminder) ?? d.warmUpReminder
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

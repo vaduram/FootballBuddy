@@ -13,7 +13,8 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 | Učení hodnot hráče | Robustní max. tep a top rychlost, osobní zóny, experimentální „tep při 8 km/h“ |
 | Připravenost | Ranní dotazník, spánek, klidový tep, HRV z pásu, semafor, doporučení dne podle zápasu (pravidla z rešerše s důvody) |
 | Jiná zařízení | Import GPX/TCX/FIT, export GPX a celého záznamu (JSON), hromadný export pro testery. FIT čte vlastní dekodér podle popisu protokolu, ne Garmin FIT SDK (licence SDK v čl. 2(c) zakazuje jeho šíření třetím stranám; samotný formát spadá pod FIT Protocol License, před vydáním v App Store ověřit). ZIP z Garmin Connect je potřeba nejdřív rozbalit. |
-| Prevence | Rozcvička FIFA 11+ (trénink i varianta před zápasem, 3 úrovně), počet za týden |
+| Prevence | Rozcvička FIFA 11+ (trénink i varianta před zápasem, 3 úrovně), počet za týden, připomínka v 9:00 ve zvolené tréninkové dny, dokud nejsou v týdnu dvě |
+| Připomínky | Ranní dotazník (denně), FIFA 11+ (viz výše); lokální notifikace, bez serveru |
 | Apple Zdraví | Čtení spánku a klidového tepu, zápis RPE do `workoutEffortScore` (iOS 18+) pro Training Load |
 | Kopy (beta) | Sběr 800Hz oken kolem kandidátů na kop (Series 8+, zapíná se v nastavení), popisky ze značek |
 
@@ -38,12 +39,13 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 - [ ] Na iPhonu: spánek a klidový tep se načtou ze Zdraví; ranní HRV s pásem dá rozumnou hodnotu (desítky ms).
 - [ ] Sběr kopů (Series 8+): okna chodí jen během workoutu, kolik jich je za zápas, kolik stojí baterie.
 - [ ] RPE se po uložení objeví u workoutu ve Zdraví a v Training Load (iOS 18 / watchOS 11).
+- [ ] Připomínka FIFA 11+ přijde v tréninkový den v 9:00; po dvou rozcvičkách v týdnu do konce týdne nepřijde.
+- [ ] Import FIT z Garminu/Corosu (soubor rozbalený ze ZIPu): trasa, tep a pauzy sedí.
 
 ## Další kroky (podle síly důkazů a náročnosti)
 
 1. Detekce kopů: nasbírat okna s popisky (testeři + značky „Mark“) → první klasifikátor v AppCore, ověřit na nahrávkách.
 2. Upload dat testerů (podle rozhodnutí výše).
 3. Oura API pro noční data hráčů s prstenem (bez serveru, nesmí se za to platit).
-4. Připomínka FIFA 11+ dvakrát týdně (ranní dotazník už připomínku má).
 
 Co aplikace nesmí tvrdit: viz `docs/research/SPORTS_SCIENCE.md`, kap. 9.1 (žádná predikce zranění, žádné „validované“ readiness skóre).

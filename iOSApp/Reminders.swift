@@ -21,4 +21,26 @@ enum Reminders {
         let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
         try? await center.add(UNNotificationRequest(identifier: checkInID, content: content, trigger: trigger))
     }
+
+    private static let warmUpPrefix = "warm-up-"
+
+    /// One-off reminders, rebuilt whenever the warm-up count or the training days change.
+    static func scheduleWarmUps(at dates: [Date]) async {
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(warmUpPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        guard !dates.isEmpty else { return }
+        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        guard granted else { return }
+
+        for date in dates {
+            let content = UNMutableNotificationContent()
+            content.title = "FIFA 11+ warm-up"
+            content.body = "Training today? Start with the 20-minute FIFA 11+ warm-up."
+            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            let id = warmUpPrefix + String(Int(date.timeIntervalSince1970))
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
 }

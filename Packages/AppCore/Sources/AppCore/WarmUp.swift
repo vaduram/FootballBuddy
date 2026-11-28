@@ -58,6 +58,24 @@ public enum FIFA11Plus {
         parts.filter { !beforeMatch || $0.id != 2 }.reduce(0) { $0 + $1.minutes }
     }
 
+    /// Reminder times on the player's training days (`Calendar` weekdays, 1 = Sunday) within
+    /// `horizonDays`, leaving out the rest of this week once it has `sessionsPerWeek` warm-ups.
+    public static func reminderDates(now: Date, trainingDays: Set<Int>, hour: Int, completions: [Date],
+                                     calendar: Calendar = Trends.weekCalendar(), horizonDays: Int = 14) -> [Date] {
+        guard !trainingDays.isEmpty else { return [] }
+        let weekDone = completionsThisWeek(completions, now: now, calendar: calendar) >= sessionsPerWeek
+        let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)
+        let today = calendar.startOfDay(for: now)
+        return (0..<horizonDays).compactMap { offset -> Date? in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  trainingDays.contains(calendar.component(.weekday, from: day)),
+                  let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day),
+                  date > now else { return nil }
+            if weekDone, let thisWeek, thisWeek.contains(date) { return nil }
+            return date
+        }
+    }
+
     /// Full sessions done in the current calendar week.
     public static func completionsThisWeek(_ dates: [Date], now: Date, calendar: Calendar = Trends.weekCalendar()) -> Int {
         guard let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return 0 }
