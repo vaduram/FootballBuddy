@@ -22,6 +22,9 @@ struct RootView: View {
         @Bindable var model = model
         if model.settings.onboardingDone {
             TabView(selection: $model.tab) {
+                TodayView()
+                    .tabItem { Label("Today", systemImage: "sun.max") }
+                    .tag(AppTab.today)
                 SessionsView()
                     .tabItem { Label("Sessions", systemImage: "list.bullet.rectangle") }
                     .tag(AppTab.sessions)

@@ -51,6 +51,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var saveToHealth = true
     public var defaultHalfMinutes = 45
     public var pitches: [PitchCalibration] = []
+    /// The next match the player told the app about; drives the day advice.
+    public var nextMatchDate: Date?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -70,6 +72,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
         pitches = try c.decodeIfPresent([PitchCalibration].self, forKey: .pitches) ?? d.pitches
+        nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

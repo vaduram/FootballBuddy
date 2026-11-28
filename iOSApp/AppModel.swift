@@ -17,7 +17,7 @@ enum Route: Hashable {
 }
 
 enum AppTab: Hashable {
-    case sessions, trends, settings
+    case today, sessions, trends, settings
 }
 
 /// App state for the iPhone: settings, the session library and navigation.
@@ -26,7 +26,11 @@ enum AppTab: Hashable {
 final class AppModel {
     private(set) var settings: AppSettings
     private(set) var summaries: [SessionSummary] = []
-    var tab: AppTab = .sessions
+    private(set) var wellness: [WellnessEntry] = []
+    private(set) var sleepNights: [SleepNight] = []
+    private(set) var restingHeartRate: [DailyValue] = []
+    var showCheckIn = false
+    var tab: AppTab = .today
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
     var settingsPath: [Route] = []
@@ -38,6 +42,7 @@ final class AppModel {
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private let defaults = UserDefaults.standard
     private static let settingsKey = "settings"
+    private static let wellnessKey = "wellness"
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -51,16 +56,21 @@ final class AppModel {
             settings.position = .midfielder
             settings.foot = .right
             settings.pitches = [DemoData.pitch]
+            let now = Date()
+            settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
             self.settings = settings
             if screen != "empty" {
-                let now = Date()
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
                 }
+                wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
+                sleepNights = DemoData.sleepNights(now: now)
+                restingHeartRate = DemoData.restingHeartRate(now: now)
             }
         } else {
             library = SessionLibrary(store: Self.makeStore())
             settings = Self.loadSettings(UserDefaults.standard)
+            wellness = Self.loadWellness(UserDefaults.standard)
         }
         reload()
         open(screen: screen)
@@ -87,6 +97,69 @@ final class AppModel {
         } catch {
             return InMemorySessionStore()
         }
+    }
+
+    private static func loadWellness(_ defaults: UserDefaults) -> [WellnessEntry] {
+        guard let data = defaults.data(forKey: wellnessKey),
+              let entries = try? JSONDecoder().decode([WellnessEntry].self, from: data) else { return [] }
+        return entries
+    }
+
+    // MARK: Today
+
+    var todayCheckIn: WellnessEntry? {
+        wellness.first { Calendar.current.isDateInToday($0.day) }
+    }
+
+    func saveCheckIn(_ entry: WellnessEntry) {
+        let calendar = Calendar.current
+        wellness.removeAll { calendar.isDate($0.day, inSameDayAs: entry.day) }
+        wellness.append(entry)
+        // A year of check-ins is plenty for any baseline.
+        if let cutoff = calendar.date(byAdding: .day, value: -365, to: Date()) {
+            wellness.removeAll { $0.day < cutoff }
+        }
+        if !demo, let data = try? JSONEncoder().encode(wellness) {
+            defaults.set(data, forKey: Self.wellnessKey)
+        }
+    }
+
+    func refreshHealth() async {
+        guard !demo else { return }
+        sleepNights = await HealthReader.sleepNights(days: 35)
+        restingHeartRate = await HealthReader.restingHeartRate(days: 45)
+    }
+
+    var readiness: Readiness {
+        let now = Date()
+        let calendar = Calendar.current
+        return ReadinessCalculator.readiness([
+            ReadinessCalculator.wellness(today: now, entries: wellness, calendar: calendar),
+            ReadinessCalculator.sleep(today: now, nights: sleepNights, calendar: calendar),
+            ReadinessCalculator.restingHeartRate(today: now, days: restingHeartRate, calendar: calendar),
+        ])
+    }
+
+    var loadTrend: LoadTrend {
+        ReadinessCalculator.loadTrend(summaries, now: Date())
+    }
+
+    var lastMatchDate: Date? {
+        summaries.first { $0.kind == .match && $0.startDate <= Date() }?.startDate
+    }
+
+    var advice: TrainingAdvice {
+        let calendar = Calendar.current
+        let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
+        let nextMatch = settings.nextMatchDate.flatMap { calendar.startOfDay(for: $0) >= calendar.startOfDay(for: Date()) ? $0 : nil }
+        return DayPlanner.advise(DayContext(
+            today: Date(), lastMatch: lastMatchDate, nextMatch: nextMatch,
+            readiness: readiness, lastNightHours: lastNight, load: loadTrend
+        ), calendar: calendar)
+    }
+
+    func setNextMatch(_ date: Date?) {
+        update { $0.nextMatchDate = date }
     }
 
     private static func loadSettings(_ defaults: UserDefaults) -> AppSettings {
@@ -242,7 +315,11 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
+        if let screen, !["today", "checkin", "welcome"].contains(screen) {
+            tab = .sessions
+        }
         switch screen {
+        case "checkin": showCheckIn = true
         case "trends": tab = .trends
         case "records": tab = .trends; trendsPath = [.records]
         case "settings": tab = .settings

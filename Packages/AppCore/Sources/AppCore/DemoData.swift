@@ -162,6 +162,39 @@ public enum DemoData {
     }
 }
 
+extension DemoData {
+    /// Five weeks of morning check-ins; today's is a bit below the player's usual.
+    public static func wellness(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [WellnessEntry] {
+        var random = DemoRandom(seed: 99)
+        let today = calendar.startOfDay(for: now)
+        return (0..<35).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+            func item() -> Int { offset == 0 ? 3 : 3 + Int(random.next() * 2.2) }
+            return WellnessEntry(day: day, fatigue: offset == 0 ? 2 : item(), sleepQuality: item(), soreness: item(),
+                                 stress: item(), mood: item())
+        }
+    }
+
+    public static func sleepNights(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [SleepNight] {
+        var random = DemoRandom(seed: 98)
+        let today = calendar.startOfDay(for: now)
+        return (0..<35).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+            let hours = offset == 0 ? 7.4 : 7.2 + random.next() * 1.3
+            return SleepNight(day: day, asleepSeconds: hours * 3600)
+        }
+    }
+
+    public static func restingHeartRate(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
+        var random = DemoRandom(seed: 97)
+        let today = calendar.startOfDay(for: now)
+        return (0..<40).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+            return DailyValue(day: day, value: (52 + random.next() * 4).rounded())
+        }
+    }
+}
+
 /// Small deterministic generator so demo data is identical on every platform.
 struct DemoRandom {
     private var state: UInt64

@@ -65,10 +65,10 @@ jobs:
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
           if [ "$SCREENS" = "all" ]; then
-            IOS_SCREENS="sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty"
+            IOS_SCREENS="today checkin sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty"
             WATCH_SCREENS="start setup live zones controls halftime finished pitch"
           else
-            IOS_SCREENS="sessions summary pitch trends settings"
+            IOS_SCREENS="today sessions summary pitch trends"
             WATCH_SCREENS="start live controls"
           fi
           for screen in $IOS_SCREENS; do

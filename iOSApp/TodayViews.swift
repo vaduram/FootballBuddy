@@ -1,0 +1,284 @@
+import AppCore
+import SwiftUI
+
+struct TodayView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                    adviceCard
+                    readinessCard
+                    checkInCard
+                    loadCard
+                    nextMatchCard
+                    Text("Football Buddy describes your training and recovery. It does not predict or diagnose injuries; if something hurts, ask a professional.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+            }
+            .background(Theme.background)
+            .navigationTitle("Today")
+            .refreshable { await model.refreshHealth() }
+            .task { await model.refreshHealth() }
+            .sheet(isPresented: $model.showCheckIn) {
+                CheckInView()
+            }
+        }
+    }
+
+    private var adviceCard: some View {
+        let advice = model.advice
+        return Card {
+            Text("SUGGESTED TODAY").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+            Text(advice.type.title).font(.title.bold())
+            Text(advice.type.detail).font(.subheadline).foregroundStyle(Theme.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(advice.reasons, id: \.self) { reason in
+                    Label(reason, systemImage: "arrow.turn.down.right")
+                        .font(.subheadline)
+                }
+            }
+            Divider().overlay(Theme.divider)
+            Label(advice.tip, systemImage: "figure.cooldown")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            Text("A suggestion, not a rule: you know your body best.")
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private var readinessCard: some View {
+        let readiness = model.readiness
+        return Card {
+            HStack {
+                Text("Readiness").font(.headline)
+                Spacer()
+                ReadinessBadge(level: readiness.level)
+            }
+            ForEach(readiness.components) { component in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: icon(component.status))
+                        .foregroundStyle(color(component.status))
+                        .frame(width: 20)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(component.title).font(.subheadline.weight(.semibold))
+                        Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
+            }
+            Text("Each sign is compared with your own usual values. Two or more off means take it easy.")
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private var checkInCard: some View {
+        Card {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Morning check-in").font(.headline)
+                    Text(model.todayCheckIn.map { "Today \($0.total)/25" } ?? "Five quick questions, ten seconds.")
+                        .font(.footnote).foregroundStyle(Theme.secondary)
+                }
+                Spacer()
+                Button(model.todayCheckIn == nil ? "Start" : "Edit") { model.showCheckIn = true }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.onAccent)
+            }
+        }
+    }
+
+    private var loadCard: some View {
+        let trend = model.loadTrend
+        return Card {
+            CardHeader(title: "This week's load", trailing: "effort × minutes")
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(Int(trend.thisWeek.rounded()))").font(.system(size: 32, weight: .bold)).monospacedDigit()
+                if let usual = trend.usual {
+                    Text("usually \(Int(usual.rounded()))").font(.subheadline).foregroundStyle(Theme.secondary)
+                }
+            }
+            Text(loadSentence(trend)).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private var nextMatchCard: some View {
+        Card {
+            HStack {
+                Text("Next match").font(.headline)
+                Spacer()
+                if let date = model.settings.nextMatchDate {
+                    DatePicker("Next match", selection: Binding(get: { date }, set: { model.setNextMatch($0) }),
+                               in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
+                        .labelsHidden()
+                    Button {
+                        model.setNextMatch(nil)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.secondary)
+                    }
+                    .accessibilityLabel("Clear next match")
+                } else {
+                    Button("Set date") {
+                        model.setNextMatch(Calendar.current.date(byAdding: .day, value: 3, to: Date()))
+                    }
+                }
+            }
+            Text("The suggestion plans your week around it.").font(.footnote).foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private func loadSentence(_ trend: LoadTrend) -> String {
+        guard let ratio = trend.ratio else {
+            return "Your usual week appears after four weeks of sessions with an effort rating."
+        }
+        if trend.isWellAbove {
+            return "Well above your usual week (\(Int((ratio * 100).rounded())) %). A description of your training, not a warning."
+        }
+        if ratio < 0.7 {
+            return "Lighter than your usual week (\(Int((ratio * 100).rounded())) %)."
+        }
+        return "Close to your usual week (\(Int((ratio * 100).rounded())) %)."
+    }
+
+    private func icon(_ status: ComponentStatus) -> String {
+        switch status {
+        case .normal: "checkmark.circle.fill"
+        case .deviation: "exclamationmark.triangle.fill"
+        case .insufficientData: "hourglass"
+        }
+    }
+
+    private func color(_ status: ComponentStatus) -> Color {
+        switch status {
+        case .normal: Theme.accent
+        case .deviation: Theme.heartZones[3]
+        case .insufficientData: Theme.secondary
+        }
+    }
+}
+
+struct ReadinessBadge: View {
+    let level: ReadinessLevel
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .font(.subheadline.weight(.bold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(background, in: Capsule())
+            .foregroundStyle(level == .unknown ? Theme.text : Theme.onAccent)
+    }
+
+    private var title: String {
+        switch level {
+        case .green: "Ready"
+        case .orange: "Go easier"
+        case .red: "Easy day"
+        case .unknown: "Learning"
+        }
+    }
+
+    private var symbol: String {
+        switch level {
+        case .green: "checkmark"
+        case .orange: "minus"
+        case .red: "exclamationmark"
+        case .unknown: "hourglass"
+        }
+    }
+
+    private var background: Color {
+        switch level {
+        case .green: Theme.accent
+        case .orange: Theme.heartZones[3]
+        case .red: Theme.heart
+        case .unknown: Theme.raised
+        }
+    }
+}
+
+struct CheckInView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var values: [Int] = [3, 3, 3, 3, 3]
+
+    private let items: [(title: String, low: String, high: String)] = [
+        ("Fatigue", "Very tired", "Fresh"),
+        ("Sleep quality", "Poor", "Great"),
+        ("Muscle soreness", "Very sore", "None"),
+        ("Stress", "Very stressed", "Relaxed"),
+        ("Mood", "Low", "Great"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("How do you feel this morning? 5 is the best.").foregroundStyle(Theme.secondary)
+                    ForEach(items.indices, id: \.self) { index in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(items[index].title).font(.headline)
+                            HStack(spacing: 6) {
+                                ForEach(1...5, id: \.self) { value in
+                                    Button {
+                                        values[index] = value
+                                    } label: {
+                                        Text("\(value)")
+                                            .font(.headline)
+                                            .frame(maxWidth: .infinity, minHeight: 44)
+                                            .background(values[index] == value ? Theme.accent : Theme.surface,
+                                                        in: RoundedRectangle(cornerRadius: 12))
+                                            .foregroundStyle(values[index] == value ? Theme.onAccent : Theme.text)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("\(items[index].title) \(value)")
+                                    .accessibilityAddTraits(values[index] == value ? .isSelected : [])
+                                }
+                            }
+                            HStack {
+                                Text(items[index].low)
+                                Spacer()
+                                Text(items[index].high)
+                            }
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondary)
+                        }
+                    }
+                }
+                .padding(20)
+            }
+            .background(Theme.background)
+            .navigationTitle("Check-in")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        model.saveCheckIn(WellnessEntry(
+                            day: Calendar.current.startOfDay(for: Date()),
+                            fatigue: values[0], sleepQuality: values[1], soreness: values[2], stress: values[3], mood: values[4]
+                        ))
+                        dismiss()
+                    }
+                    .bold()
+                }
+            }
+            .onAppear {
+                if let entry = model.todayCheckIn {
+                    values = [entry.fatigue, entry.sleepQuality, entry.soreness, entry.stress, entry.mood]
+                }
+            }
+        }
+    }
+}
