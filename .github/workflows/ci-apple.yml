@@ -57,6 +57,16 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
+      # ---- feature/swiftdata: iPhone persistence tests (core set only) ----
+      - name: Test iPhone persistence
+        if: env.SCREENS == 'core'
+        run: |
+          UDID=$(bash scripts/sim-udid.sh "iPhone")
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme iOSAppTests \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
+      # ---- end feature/swiftdata ----
+
       - name: Screenshots (${{ env.SCREENS }})
         run: |
           mkdir -p shots
