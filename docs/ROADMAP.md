@@ -24,6 +24,7 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 2. **Sběr dat od testerů:** (a) ruční export souboru (hotovo) nebo (b) automatický upload z iPhonu do AWS (S3 v EU přes podepsanou URL z Lambdy, anonymní ID testera). Obojí vyžaduje výslovný souhlas testerů (tep = zdravotní údaj, čl. 9 GDPR) a informaci, co se sbírá a proč.
 3. **Čeština v aplikaci** – zatím angličtina jako základ.
 4. **IMU (800 Hz) pro detekci kopů** – rešerše doporučuje ukládat jen okna kolem kandidátů (~1 MB/zápas); plný záznam jen v „laboratorním“ režimu.
+5. **Oura (prsten)** – spánek a tep po minutách už Oura zapisuje do Apple Zdraví, takže je aplikace čte i dnes; HRV do Zdraví nezapisuje (shodují se na tom třetí strany, oficiální seznam Oury jsem neověřil). API v2 by přidalo noční HRV (rMSSD, endpoint `/v2/usercollection/sleep`, pole `average_hrv`, záznam typu `long_sleep`). Bez serveru jde klientský OAuth (`response_type=token`): token platí 30 dní, bez obnovy, hráč se přihlásí jednou měsíčně ([dokumentace](https://cloud.ouraring.com/docs/authentication)). Osobní tokeny Oura v prosinci 2025 zrušila. Potřeba: Martin zaregistruje aplikaci u Oury (client ID); neověřeno: potřebný scope a limit uživatelů neschválené aplikace. Noční HRV se nesmí míchat s ranním měřením pásem (jiná metoda), měla by mít vlastní baseline.
 
 ## Kontrolní seznam pro první test na hodinkách (po příchodu Macu)
 
@@ -46,6 +47,6 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 
 1. Detekce kopů: nasbírat okna s popisky (testeři + značky „Mark“) → první klasifikátor v AppCore, ověřit na nahrávkách.
 2. Upload dat testerů (podle rozhodnutí výše).
-3. Oura API pro noční data hráčů s prstenem (bez serveru, nesmí se za to platit).
+3. Oura API (podle rozhodnutí výše).
 
 Co aplikace nesmí tvrdit: viz `docs/research/SPORTS_SCIENCE.md`, kap. 9.1 (žádná predikce zranění, žádné „validované“ readiness skóre).
