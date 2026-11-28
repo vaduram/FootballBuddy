@@ -233,9 +233,15 @@ final class AppModel {
 
     func updateDetails(_ id: UUID, details: SessionDetails) {
         do {
-            try library.updateDetails(id, details: details, settings: settings, now: Date())
+            let previousEffort = (try? library.store.record(id))?.details.effort
+            let summary = try library.updateDetails(id, details: details, settings: settings, now: Date())
             cache[id] = nil
             reload()
+            if !demo, settings.saveToHealth, let effort = details.effort, effort != previousEffort {
+                let start = summary.startDate
+                let end = start.addingTimeInterval(max(summary.activeSeconds, 60))
+                Task { await HealthWriter.saveEffort(effort, sessionStart: start, sessionEnd: end) }
+            }
         } catch {
             errorMessage = "The details could not be saved."
         }
