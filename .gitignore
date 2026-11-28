@@ -15,5 +15,8 @@ DerivedData/
 ci-screenshots/
 ci-logs/
 
+# Parallel agents' git worktrees
+.worktrees/
+
 .DS_Store
 xcuserdata/
