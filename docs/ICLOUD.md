@@ -1,0 +1,77 @@
+# Zálohy a iCloud
+
+## Co funguje hned (bez placeného účtu)
+
+- **Záloha do souboru:** Nastavení → Backup → „Back up all data“ uloží jeden soubor `.footballbuddy`
+  (tréninky a zápasy, nastavení, ranní dotazníky, ranní HRV, rozpis zápasů, rozcvičky) a otevře nabídku
+  sdílení: iCloud Drive, Soubory, AirDrop, e-mail. Spánek a klidový tep zůstávají v Apple Zdraví, které má
+  vlastní zálohu.
+- **Obnova:** Nastavení → Backup → „Restore from backup“, na úvodní obrazovce „Restore from a backup file“,
+  nebo klepnutím na soubor v aplikaci Soubory. Obnova jen doplní, co v iPhonu chybí; co už v iPhonu je,
+  vyhrává (může mít novější údaje). Nastavení: ponechat stávající, nebo převzít ze zálohy (na nenastaveném
+  iPhonu je výchozí převzít).
+- **Přechod na jiné Apple ID:** soubor je jediná cesta, jak data přenést mezi účty. Data v iCloudu
+  (CloudKit, iCloud Drive aplikace) patří vždy jednomu Apple ID.
+- **Stejné Apple ID, nový iPhone:** běžná záloha iPhonu (iCloud / Finder) už teď obsahuje data aplikace
+  (Application Support a UserDefaults).
+
+Formát: `Packages/AppCore/Sources/AppCore/Backup.swift` – „FBBK“, verze formátu, pak sekce (tag, délka,
+obsah); neznámé sekce se přeskočí, vyšší verze formátu se odmítne s hláškou „aktualizuj aplikaci“,
+poškozený trénink se přeskočí a započítá. Na iPhonu je soubor navíc zabalený v LZFSE (`FBZ1`).
+
+## Automatická záloha do iCloud Drive (připravená, zatím vypnutá)
+
+`iOSApp/BackupViews.swift` → `CloudBackup`: 30 s po každé změně tréninků zapíše `Latest.footballbuddy`
+do iCloud Drive složky aplikace a na úvodní obrazovce i v Nastavení nabídne „Restore from iCloud backup“.
+Bez iCloud entitlementu vrací `FileManager.url(forUbiquityContainerIdentifier:)` `nil`, takže dnes nedělá nic.
+
+Až přejdou data iPhonu na SwiftData + CloudKit (samostatná větev `feature/swiftdata`), budou se zařízení
+na stejném Apple ID synchronizovat sama. Záloha do iCloud Drive pak zůstane jen jako pojistka pro čistou
+instalaci a jako soubor, který jde zkopírovat na jiný účet.
+
+### Proč je vypnutá
+
+Bezplatný „Personal Team“ v Xcode iCloud nepodporuje; Xcode hlásí „Personal development teams do not
+support the iCloud and Push Notifications capabilities“. Potřeba je placený Apple Developer Program.
+Zdroje: [Apple Developer Forums (Quinn, DTS)](https://developer.apple.com/forums/thread/675512) – osobní tým
+nepodporuje všechny capability, přehled je na stránce Advanced App Capabilities;
+[blog G. Beeming, 10/2025](https://gordonbeeming.com/blog/2025-10-15/solving-xcode-provisioning-profile-and-capability-errors);
+[issue s přesným textem chyby](https://github.com/Jabulile1704/Zaka/issues/17).
+Oficiální tabulku [Supported capabilities](https://developer.apple.com/support/app-capabilities/) se mi
+nepodařilo strojově přečíst (zaškrtnutí ve sloupcích); ověř v prohlížeči řádky „iCloud: iCloud documents“
+a „iCloud: CloudKit“.
+
+Kdyby se entitlement přidal už teď, build na vlastní iPhone s bezplatným účtem by se nepodepsal.
+
+### Jak zapnout (po zakoupení Apple Developer Programu)
+
+1. developer.apple.com → Identifiers → App ID `com.martin.footballbuddy` → zapnout iCloud a vytvořit
+   kontejner `iCloud.com.martin.footballbuddy`.
+2. Do `project.yml`, cíl `iOSApp`:
+
+```yaml
+    entitlements:
+      path: iOSApp/iOSApp.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        # iCloud: zálohy v iCloud Drive (CloudDocuments) a SwiftData sync (CloudKit)
+        com.apple.developer.icloud-services: [CloudDocuments, CloudKit]
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.martin.footballbuddy]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.martin.footballbuddy]
+    info:
+      properties:
+        # volitelné: složka „Football Buddy“ viditelná v aplikaci Soubory
+        NSUbiquitousContainers:
+          iCloud.com.martin.footballbuddy:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Football Buddy
+            NSUbiquitousContainerSupportedFolderLevels: None
+```
+
+Názvy klíčů entitlementů odpovídají dokumentaci Apple (iCloud Services Entitlement,
+iCloud Container Identifiers, Ubiquity Container Identifiers); obsah stránek se mi nepodařilo
+strojově načíst, před zapnutím je ověř v Xcode (Signing & Capabilities → iCloud vygeneruje stejné klíče).
+
+3. Na zařízení ověřit: po novém tréninku vznikne v iCloud Drive `Football Buddy/Latest.footballbuddy`;
+   na druhém iPhonu se stejným Apple ID nabídne úvodní obrazovka „Restore from iCloud backup“.

@@ -60,6 +60,7 @@ struct OnboardingView: View {
                 .foregroundStyle(Theme.secondary)
             Spacer()
             primary("Get started") { step = 1 }
+            RestoreOnWelcome()
             Text("Works with Apple Watch Series 4 or newer")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
