@@ -235,6 +235,12 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         onConfirmed?(ids)
     }
 
+    /// The phone's readiness snapshot for the watch widgets (Smart Stack, watch face).
+    private func storeReadiness(_ context: [String: Any]) {
+        guard let data = context[ReadinessSnapshot.storageKey] as? Data else { return }
+        ReadinessSnapshotStore.save(data)
+    }
+
     /// Queued like session files, delivered when the phone is near.
     func sendPitch(_ pitch: PitchCalibration) {
         guard WCSession.isSupported(), let info = try? PitchMarking.userInfo(pitch) else { return }
@@ -247,6 +253,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             onSettings?(settings)
         }
         removeConfirmed(context)
+        storeReadiness(context)
         resendPending()
     }
 
@@ -255,6 +262,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             onSettings?(settings)
         }
         removeConfirmed(applicationContext)
+        storeReadiness(applicationContext)
     }
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {

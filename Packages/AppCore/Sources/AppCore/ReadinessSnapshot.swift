@@ -85,6 +85,14 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
                   loadThisWeek: load.thisWeek, loadUsual: load.usual, checkInDone: checkInDone)
     }
 
+    /// Same content on the same day: a newer timestamp alone is not worth a widget reload or a
+    /// new application context.
+    public func hasSameContent(as other: ReadinessSnapshot, calendar: Calendar = .current) -> Bool {
+        var aligned = other
+        aligned.generatedAt = generatedAt
+        return aligned == self && calendar.isDate(generatedAt, inSameDayAs: other.generatedAt)
+    }
+
     public var signsOff: Int { signs.filter { $0.status == .deviation }.count }
     /// Signs that already know the player's usual values.
     public var signsCounted: Int { signs.filter { $0.status != .insufficientData }.count }

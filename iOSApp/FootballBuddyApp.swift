@@ -32,6 +32,7 @@ struct RootView: View {
             }
             // A .footballbuddy file opened from Files, Mail or AirDrop.
             .onOpenURL { url in
+                if model.openDeepLink(url) { return }
                 if url.pathExtension == BackupArchive.fileExtension, let data = BackupFile.read(url) {
                     model.prepareRestore(data)
                 }
@@ -60,6 +61,7 @@ struct RootView: View {
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active {
                     model.rescheduleWarmUpReminders()
+                    model.publishWidgetSnapshot()
                     Task { await model.refreshFixtures() }
                 }
             }

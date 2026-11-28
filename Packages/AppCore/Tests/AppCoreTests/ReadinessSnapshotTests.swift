@@ -57,6 +57,19 @@ struct ReadinessSnapshotTests {
         #expect(s.isStale(now: tomorrow, calendar: calendar))
     }
 
+    @Test func sameContentIgnoresTheTimestampWithinADay() {
+        let a = snapshot()
+        var later = a
+        later.generatedAt = morning.addingTimeInterval(3600)
+        var nextDay = a
+        nextDay.generatedAt = morning.addingTimeInterval(86_400)
+        var noCheckIn = later
+        noCheckIn.checkInDone = false
+        #expect(later.hasSameContent(as: a, calendar: calendar))
+        #expect(!nextDay.hasSameContent(as: a, calendar: calendar))
+        #expect(!noCheckIn.hasSameContent(as: a, calendar: calendar))
+    }
+
     @Test func daysToTheNextMatch() {
         let inTwo = snapshot(matchInDays: 2).daysToNextMatch(now: morning, calendar: calendar)
         let none = snapshot(matchInDays: nil).daysToNextMatch(now: morning, calendar: calendar)
