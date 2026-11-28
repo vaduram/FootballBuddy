@@ -67,6 +67,25 @@ public enum DemoData {
         )
     }
 
+    public static let club = "TJ Sokol Lipová"
+    public static let competition = "I. A třída, skupina B"
+
+    /// A made-up regional season: past fixtures on the days of the library's matches, then weekly.
+    public static func fixtures(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [Fixture] {
+        let plan: [(day: Int, hour: Int, minute: Int, opponent: String, home: Bool)] = [
+            (-31, 10, 0, "TJ Start Lhota", false), (-24, 10, 0, "FK Dubina", true), (-17, 10, 0, "SK Olšany", false),
+            (-5, 10, 0, "TJ Slavoj Krásná", true), (0, 10, 0, "FC Viktorie Brod", false), (4, 15, 30, "TJ Družstevník Podhradí", true),
+            (11, 15, 0, "FK Meteor Vranov", false), (18, 14, 30, "SK Javorník B", true), (25, 14, 30, "FK Spartak Doubrava", false),
+        ]
+        let today = calendar.startOfDay(for: now)
+        return plan.enumerated().compactMap { index, entry in
+            guard let day = calendar.date(byAdding: .day, value: entry.day, to: today),
+                  let kickoff = calendar.date(bySettingHour: entry.hour, minute: entry.minute, second: 0, of: day) else { return nil }
+            return Fixture(id: "demo-fixture-\(index)", kickoff: kickoff, opponent: entry.opponent, isHome: entry.home,
+                           competition: competition, venue: entry.home ? "Sportovní areál Lipová" : nil, source: .calendarLink)
+        }
+    }
+
     /// Eight sessions over the four weeks before `now`: trainings on Tuesday and Thursday, matches on Saturday.
     public static func library(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {
         let plan: [(daysAgo: Int, kind: SessionKind, effort: Int, seed: UInt64)] = [

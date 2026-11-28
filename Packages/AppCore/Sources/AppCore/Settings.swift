@@ -61,6 +61,16 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var trainingDays: Set<Int> = []
     /// Remind the FIFA 11+ warm-up on training days until it is done twice that week.
     public var warmUpReminder = false
+    /// ISO 3166 region code of the country the player plays in.
+    public var country: String?
+    public var competition: String?
+    public var club: String?
+    /// Where the club's fixtures come from; `nil` until the player chooses.
+    public var fixtureSource: FixtureSource?
+    /// https or webcal link to an iCalendar feed, for `.calendarLink`.
+    public var fixtureCalendarURL: String?
+    /// EventKit calendar identifier, for `.deviceCalendar`.
+    public var fixtureCalendarID: String?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -85,6 +95,12 @@ public struct AppSettings: Codable, Sendable, Hashable {
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
         trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays
         warmUpReminder = try c.decodeIfPresent(Bool.self, forKey: .warmUpReminder) ?? d.warmUpReminder
+        country = try c.decodeIfPresent(String.self, forKey: .country)
+        competition = try c.decodeIfPresent(String.self, forKey: .competition)
+        club = try c.decodeIfPresent(String.self, forKey: .club)
+        fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
+        fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
+        fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {
