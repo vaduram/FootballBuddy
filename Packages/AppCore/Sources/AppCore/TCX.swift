@@ -102,7 +102,8 @@ private final class TCXReader: NSObject, XMLParserDelegate {
         case "LongitudeDegrees":
             current?.lon = Double(value)
         case "Value" where parent == "HeartRateBpm":
-            current?.heartRate = Double(value)
+            // Some devices write 0 while the sensor has no contact.
+            current?.heartRate = Double(value).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         case "Trackpoint":
             if let point = current {
                 if tracks.isEmpty { tracks.append([]) }

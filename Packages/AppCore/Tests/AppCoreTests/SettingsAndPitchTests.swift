@@ -20,6 +20,42 @@ struct SettingsTests {
         #expect(settings.maxHeartRate(currentYear: 2026, measured: nil) == AppSettings.fallbackMaxHeartRate)
     }
 
+    /// Zero bands would fail the zone scale's precondition and crash the app on every analysis.
+    @Test func nonPositiveMaximumIsNeverUsed() {
+        var settings = AppSettings()
+        settings.maxHeartRateSource = .measured
+        let fromZero = settings.maxHeartRate(currentYear: 2026, measured: 0)
+        settings.maxHeartRateSource = .custom(0)
+        let fromCustomZero = settings.maxHeartRate(currentYear: 2026, measured: 189)
+
+        #expect(fromZero == AppSettings.fallbackMaxHeartRate)
+        #expect(fromCustomZero == AppSettings.fallbackMaxHeartRate)
+    }
+
+    @Test func importedSessionWithZeroHeartRateCanBeAnalysed() throws {
+        let gpx = """
+        <gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ns3="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
+          <trk><trkseg>
+            <trkpt lat="50.0000000" lon="15.0000000"><time>2026-11-28T10:00:00Z</time>
+              <extensions><ns3:TrackPointExtension><ns3:hr>0</ns3:hr></ns3:TrackPointExtension></extensions></trkpt>
+            <trkpt lat="50.0000300" lon="15.0000000"><time>2026-11-28T10:00:01Z</time>
+              <extensions><ns3:TrackPointExtension><ns3:hr>0</ns3:hr></ns3:TrackPointExtension></extensions></trkpt>
+            <trkpt lat="50.0000600" lon="15.0000000"><time>2026-11-28T10:00:02Z</time></trkpt>
+          </trkseg></trk>
+        </gpx>
+        """
+        let record = try GPX.importSession(Data(gpx.utf8), kind: .training)
+        var settings = AppSettings()
+        settings.maxHeartRateSource = .measured
+        let library = SessionLibrary(store: InMemorySessionStore())
+
+        try library.save(record, settings: settings, now: Date(timeIntervalSince1970: 1_795_900_000))
+        let analysis = try library.analyze(record, settings: settings, now: Date(timeIntervalSince1970: 1_795_900_000))
+
+        #expect(record.heartRates.isEmpty)
+        #expect(analysis.maxHeartRateUsed > 0)
+    }
+
     @Test func personalZonesScaleWithTopSpeed() {
         var settings = AppSettings()
         settings.speedZoneMode = .personal
