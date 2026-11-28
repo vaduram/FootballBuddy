@@ -121,6 +121,8 @@ public enum ReadinessCalculator {
     public static let restingRecentMin = 3
     public static let restingBaselineDays = 30
     public static let restingBaselineMin = 14
+    /// App default: a 7-day average one standard deviation above the usual resting heart rate.
+    public static let restingBandSD = 1.0
     /// App default for "well above your usual week"; a description of training, not a risk zone.
     public static let wellAboveUsualLoad = 1.3
 
@@ -130,8 +132,7 @@ public enum ReadinessCalculator {
             return ReadinessComponent(id: "wellness", title: "Check-in", status: .insufficientData,
                                       detail: "No check-in today yet.")
         }
-        let windowStart = calendar.date(byAdding: .day, value: -wellnessWindowDays, to: day) ?? day
-        let baseline = entries.filter { $0.day >= windowStart && $0.day < day }.map { Double($0.total) }
+        let baseline = wellnessBaseline(day: day, entries: entries, calendar: calendar)
         guard baseline.count >= wellnessMinEntries, let stats = Stats(baseline) else {
             return ReadinessComponent(id: "wellness", title: "Check-in", status: .insufficientData,
                                       detail: "Today \(entry.total)/25. Learning your usual: \(baseline.count) of \(wellnessMinEntries) check-ins.")
@@ -151,9 +152,7 @@ public enum ReadinessCalculator {
             return ReadinessComponent(id: "sleep", title: "Sleep", status: .insufficientData,
                                       detail: "No sleep recorded last night.")
         }
-        let windowStart = calendar.date(byAdding: .day, value: -sleepWindowNights, to: day) ?? day
-        let baseline = nights.filter { $0.day >= windowStart && $0.day < day }.map(\.hours)
-        let median = baseline.count >= sleepMinNights ? Stats.median(baseline) : nil
+        let median = sleepMedian(day: day, nights: nights, calendar: calendar)
         let short = night.hours < shortNightHours
         let belowUsual = median.map { night.hours < $0 - personalSleepMarginHours } ?? false
         var detail = "Last night \(hoursText(night.hours))"
@@ -164,18 +163,13 @@ public enum ReadinessCalculator {
 
     public static func restingHeartRate(today: Date, days: [DailyValue], calendar: Calendar) -> ReadinessComponent {
         let day = calendar.startOfDay(for: today)
-        guard let recentStart = calendar.date(byAdding: .day, value: -(restingRecentDays - 1), to: day),
-              let baselineStart = calendar.date(byAdding: .day, value: -restingBaselineDays, to: recentStart) else {
-            return ReadinessComponent(id: "restingHR", title: "Resting heart rate", status: .insufficientData, detail: "")
-        }
-        let recent = days.filter { $0.day >= recentStart && $0.day <= day }.map(\.value)
-        let baseline = days.filter { $0.day >= baselineStart && $0.day < recentStart }.map(\.value)
-        guard recent.count >= restingRecentMin, baseline.count >= restingBaselineMin,
-              let now = Stats(recent), let usual = Stats(baseline) else {
+        let windows = restingWindows(day: day, days: days, calendar: calendar)
+        guard windows.recent.count >= restingRecentMin, windows.baseline.count >= restingBaselineMin,
+              let now = Stats(windows.recent), let usual = Stats(windows.baseline) else {
             return ReadinessComponent(id: "restingHR", title: "Resting heart rate", status: .insufficientData,
                                       detail: "Learning your usual resting heart rate from Health.")
         }
-        let elevated = now.mean > usual.mean + usual.sd
+        let elevated = now.mean > usual.mean + restingBandSD * usual.sd
         return ReadinessComponent(
             id: "restingHR", title: "Resting heart rate", status: elevated ? .deviation : .normal,
             detail: "7-day average \(Int(now.mean.rounded())) bpm, usually \(Int(usual.mean.rounded())) bpm."
@@ -194,10 +188,7 @@ public enum ReadinessCalculator {
     public static func hrv(today: Date, values: [DailyValue], calendar: Calendar) -> ReadinessComponent? {
         guard !values.isEmpty else { return nil }
         let day = calendar.startOfDay(for: today)
-        guard let recentStart = calendar.date(byAdding: .day, value: -(hrvRecentDays - 1), to: day),
-              let baselineStart = calendar.date(byAdding: .day, value: -hrvBaselineDays, to: recentStart) else { return nil }
-        let recent = values.filter { $0.day >= recentStart && $0.day <= day }.map(\.value)
-        let baseline = values.filter { $0.day >= baselineStart && $0.day < recentStart }.map(\.value)
+        let (recent, baseline) = hrvWindows(day: day, values: values, calendar: calendar)
         guard recent.count >= hrvRecentMin, baseline.count >= hrvBaselineMin,
               let now = Stats(recent), let usual = Stats(baseline) else {
             return ReadinessComponent(id: "hrv", title: "HRV (strap)", status: .insufficientData,
@@ -209,6 +200,38 @@ public enum ReadinessCalculator {
             id: "hrv", title: "HRV (strap)", status: low ? .deviation : .normal,
             detail: "7-day average \(ms(now.mean)) ms, usually \(ms(usual.mean)) ms."
         )
+    }
+
+    // Baseline windows, shared with RecoveryTrends so the charts and the verdict agree.
+
+    static func wellnessBaseline(day: Date, entries: [WellnessEntry], calendar: Calendar) -> [Double] {
+        let windowStart = calendar.date(byAdding: .day, value: -wellnessWindowDays, to: day) ?? day
+        return entries.filter { $0.day >= windowStart && $0.day < day }.map { Double($0.total) }
+    }
+
+    /// Median of the previous nights, once there are enough of them.
+    static func sleepMedian(day: Date, nights: [SleepNight], calendar: Calendar) -> Double? {
+        let windowStart = calendar.date(byAdding: .day, value: -sleepWindowNights, to: day) ?? day
+        let baseline = nights.filter { $0.day >= windowStart && $0.day < day }.map(\.hours)
+        return baseline.count >= sleepMinNights ? Stats.median(baseline) : nil
+    }
+
+    static func restingWindows(day: Date, days: [DailyValue], calendar: Calendar) -> (recent: [Double], baseline: [Double]) {
+        windows(day: day, values: days, recentDays: restingRecentDays, baselineDays: restingBaselineDays, calendar: calendar)
+    }
+
+    static func hrvWindows(day: Date, values: [DailyValue], calendar: Calendar) -> (recent: [Double], baseline: [Double]) {
+        windows(day: day, values: values, recentDays: hrvRecentDays, baselineDays: hrvBaselineDays, calendar: calendar)
+    }
+
+    /// The last `recentDays` up to `day`, and the `baselineDays` before them.
+    private static func windows(day: Date, values: [DailyValue], recentDays: Int, baselineDays: Int,
+                                calendar: Calendar) -> (recent: [Double], baseline: [Double]) {
+        guard let recentStart = calendar.date(byAdding: .day, value: -(recentDays - 1), to: day),
+              let baselineStart = calendar.date(byAdding: .day, value: -baselineDays, to: recentStart) else { return ([], []) }
+        let recent = values.filter { $0.day >= recentStart && $0.day <= day }.map(\.value)
+        let baseline = values.filter { $0.day >= baselineStart && $0.day < recentStart }.map(\.value)
+        return (recent, baseline)
     }
 
     /// Green with no deviation, orange with one, red with two or more; only components with data count.

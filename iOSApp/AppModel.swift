@@ -11,6 +11,7 @@ enum Route: Hashable {
     case details(UUID)
     case compare(UUID)
     case records
+    case recovery
     case speedZones
     case heartRate
     case pitches
@@ -139,8 +140,9 @@ final class AppModel {
 
     func refreshHealth() async {
         guard !demo else { return }
-        sleepNights = await HealthReader.sleepNights(days: 35)
-        restingHeartRate = await HealthReader.restingHeartRate(days: 45)
+        // Enough history for every day of the four-week Recovery charts to have its baseline.
+        sleepNights = await HealthReader.sleepNights(days: 60)
+        restingHeartRate = await HealthReader.restingHeartRate(days: 70)
     }
 
     var readiness: Readiness {
@@ -155,6 +157,11 @@ final class AppModel {
             components.append(hrv)
         }
         return ReadinessCalculator.readiness(components)
+    }
+
+    var recoveryTrends: [RecoverySeries] {
+        RecoveryTrends.all(today: Date(), entries: wellness, nights: sleepNights, restingHeartRate: restingHeartRate,
+                           hrv: morningHRV, calendar: .current)
     }
 
     var warmUpsThisWeek: Int {
@@ -418,6 +425,7 @@ final class AppModel {
         case "hrv": showHRV = true
         case "trends": tab = .trends
         case "records": tab = .trends; trendsPath = [.records]
+        case "recovery": tab = .trends; trendsPath = [.recovery]
         case "settings": tab = .settings
         case "speedzones": tab = .settings; settingsPath = [.speedZones]
         case "heartrate": tab = .settings; settingsPath = [.heartRate]
