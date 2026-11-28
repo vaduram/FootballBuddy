@@ -151,16 +151,10 @@ struct BreakDetectorTests {
         #expect(early == nil)
     }
 
-    @Test func trainingEndsAfterTenMinutesStill() throws {
-        let long = SyntheticTrack([.play(minutes: 30), .still(minutes: 11)])
-        let short = SyntheticTrack([.play(minutes: 10), .still(minutes: 11)])
-        let brief = SyntheticTrack([.play(minutes: 30), .still(minutes: 8)])
+    @Test func trainingIsNeverPrompted() {
+        let track = SyntheticTrack([.play(minutes: 50), .still(minutes: 15)])
 
-        let suggestion = try #require(BreakDetector.suggestion(long.input(kind: .training, plannedPeriods: 1, halfMinutes: nil)))
-
-        #expect(suggestion == .end(since: suggestion.since))
-        #expect(BreakDetector.suggestion(short.input(kind: .training, plannedPeriods: 1, halfMinutes: nil)) == nil)
-        #expect(BreakDetector.suggestion(brief.input(kind: .training, plannedPeriods: 1, halfMinutes: nil)) == nil)
+        #expect(BreakDetector.suggestion(track.input(kind: .training, plannedPeriods: 1, halfMinutes: nil)) == nil)
     }
 
     @Test func aFewStrayFixesDoNotEndTheStillness() throws {

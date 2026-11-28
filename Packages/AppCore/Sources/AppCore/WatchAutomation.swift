@@ -50,9 +50,6 @@ public struct BreakRule: Sendable {
     public var defaultHalfMinutes: Double = 45
     /// When heart rate is known, a break needs an average below this share of the maximum.
     public var maxHeartRateShare: Double = 0.75
-    /// A training is suggested to end after this much active time and a longer stillness.
-    public var trainingMinActiveMinutes: Double = 20
-    public var trainingStationaryMinutes: Double = 10
 
     public init() {}
 }
@@ -98,28 +95,22 @@ public struct BreakInput: Sendable {
 
 public enum BreakDetector {
     /// A suggestion to show the player, or `nil`. It never acts by itself: the watch asks first.
+    /// Matches only: a training has long talks by the coach that look the same as a break.
     public static func suggestion(_ input: BreakInput, rule: BreakRule = BreakRule()) -> BreakSuggestion? {
-        guard let since = stationarySince(input.locations, now: input.now, rule: rule) else { return nil }
+        guard input.kind == .match, let since = stationarySince(input.locations, now: input.now, rule: rule) else { return nil }
         let still = input.now - since
+        guard still >= rule.stationaryMinutes * 60 else { return nil }
         let window = input.heartRates.filter { $0.time >= since && $0.time <= input.now }
         if input.maxHeartRate > 0, !window.isEmpty {
             let average = window.reduce(0) { $0 + $1.bpm } / Double(window.count)
             if average >= input.maxHeartRate * rule.maxHeartRateShare { return nil }
         }
         let playedBeforeBreak = input.periodSeconds - still
-        switch input.kind {
-        case .match:
-            guard still >= rule.stationaryMinutes * 60 else { return nil }
-            let half = Double(input.plannedPeriodMinutes ?? Int(rule.defaultHalfMinutes)) * 60
-            if input.period + 1 < input.plannedPeriods {
-                return playedBeforeBreak >= half * rule.halfTimeShare ? .halfTime(since: since) : nil
-            }
-            return playedBeforeBreak >= half * rule.endShare ? .end(since: since) : nil
-        case .training:
-            guard still >= rule.trainingStationaryMinutes * 60,
-                  playedBeforeBreak >= rule.trainingMinActiveMinutes * 60 else { return nil }
-            return .end(since: since)
+        let half = Double(input.plannedPeriodMinutes ?? Int(rule.defaultHalfMinutes)) * 60
+        if input.period + 1 < input.plannedPeriods {
+            return playedBeforeBreak >= half * rule.halfTimeShare ? .halfTime(since: since) : nil
         }
+        return playedBeforeBreak >= half * rule.endShare ? .end(since: since) : nil
     }
 
     /// Since when the player has stood within `radiusMeters` of where they are now, or `nil`
