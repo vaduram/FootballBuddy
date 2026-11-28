@@ -58,6 +58,8 @@ targets:
     sources: [WatchApp, Shared]
     dependencies:
       - package: AppCore
+      # Embedded in the watch app's PlugIns folder.
+      - target: WatchComplication
     info:
       path: WatchApp/Info.plist
       properties:
@@ -83,3 +85,21 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
     scheme: {}
+
+  # Watch face complication / Smart Stack widget that opens the app.
+  WatchComplication:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - WatchComplication
+      - Shared/Theme.swift
+    info:
+      path: WatchComplication/Info.plist
+      properties:
+        CFBundleDisplayName: Football Buddy
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp.complication
+        SWIFT_VERSION: "5.0"
