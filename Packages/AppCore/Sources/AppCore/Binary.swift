@@ -60,9 +60,17 @@ struct ByteReader {
         return Int64(bitPattern: raw >> 1) ^ -Int64(bitPattern: raw & 1)
     }
 
+    /// A length or element count. Every element takes at least one byte, so a count larger than
+    /// what is left can only come from damaged data; rejecting it keeps `Int(_:)` and
+    /// `reserveCapacity` from trapping on garbage.
+    mutating func count() throws -> Int {
+        let raw = try varint()
+        guard raw <= UInt64(data.count - offset) else { throw BinaryFormatError.truncated }
+        return Int(raw)
+    }
+
     mutating func bytes() throws -> Data {
-        let count = Int(try varint())
-        guard count >= 0, offset + count <= data.count else { throw BinaryFormatError.truncated }
+        let count = try count()
         defer { offset += count }
         return Data(data[offset..<offset + count])
     }
@@ -94,14 +102,14 @@ enum SampleColumns {
     }
 
     static func readLocations(_ r: inout ByteReader) throws -> [LocationSample] {
-        let count = Int(try r.varint())
+        let count = try r.count()
         var result: [LocationSample] = []
         result.reserveCapacity(count)
         var time: Int64 = 0, lat: Int64 = 0, lon: Int64 = 0
         for _ in 0..<count {
-            time += try r.signed()
-            lat += try r.signed()
-            lon += try r.signed()
+            time &+= try r.signed()
+            lat &+= try r.signed()
+            lon &+= try r.signed()
             let accuracy = try r.varint()
             result.append(LocationSample(
                 time: Double(time) / 100,
@@ -125,13 +133,13 @@ enum SampleColumns {
     }
 
     static func readHeartRates(_ r: inout ByteReader) throws -> [HeartRateSample] {
-        let count = Int(try r.varint())
+        let count = try r.count()
         var result: [HeartRateSample] = []
         result.reserveCapacity(count)
         var time: Int64 = 0, bpm: Int64 = 0
         for _ in 0..<count {
-            time += try r.signed()
-            bpm += try r.signed()
+            time &+= try r.signed()
+            bpm &+= try r.signed()
             result.append(HeartRateSample(time: Double(time) / 100, bpm: Double(bpm) / 10))
         }
         return result

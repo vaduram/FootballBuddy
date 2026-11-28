@@ -114,10 +114,15 @@ public final class SessionLibrary {
         )
     }
 
-    /// Takes a session as it arrives from the watch.
+    /// Takes a session as it arrives from the watch. The watch sends again until it sees the
+    /// phone's confirmation, so a known session keeps the details the player entered since.
     @discardableResult
     public func ingest(_ data: Data, settings: AppSettings, now: Date) throws -> SessionSummary {
-        try save(SessionCodec.decode(data), settings: settings, now: now)
+        var record = try SessionCodec.decode(data)
+        if let saved = try? store.record(record.id) {
+            record.details = saved.details
+        }
+        return try save(record, settings: settings, now: now)
     }
 
     @discardableResult

@@ -137,7 +137,8 @@ private final class GPXReader: NSObject, XMLParserDelegate {
         case "time":
             current?.time = formatter.date(from: value) ?? fractionalFormatter.date(from: value)
         case "hr":
-            current?.heartRate = Double(value)
+            // Some devices write 0 while the sensor has no contact.
+            current?.heartRate = Double(value).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         case "name":
             if inTrack && name == nil && !value.isEmpty { name = value }
         case "trkpt":

@@ -92,12 +92,13 @@ public struct AppSettings: Codable, Sendable, Hashable {
     }
 
     /// The maximum heart rate the zones use. `measured` is the highest heart rate in any session.
+    /// Never zero: zones built on it must have strictly increasing bounds.
     public func maxHeartRate(currentYear: Int, measured: Double?) -> Double {
         switch maxHeartRateSource {
         case .custom(let value):
-            return value
+            if value > 0 { return value }
         case .measured:
-            if let measured { return measured }
+            if let measured, measured > 0 { return measured }
         case .estimate:
             break
         }

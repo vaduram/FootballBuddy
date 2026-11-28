@@ -88,12 +88,13 @@ public enum DayPlanner {
         var reasons: [String] = []
         var type: TrainingType
 
-        // Schedule around matches
-        if toMatch == 0 {
-            return TrainingAdvice(type: .matchDay, reasons: ["Match today."], tip: tip)
-        } else if sinceMatch == 0 {
+        // Schedule around matches. A match recorded today wins over today's planned date,
+        // which stays set after the final whistle.
+        if sinceMatch == 0 {
             type = .recovery
             reasons.append("You played a match today.")
+        } else if toMatch == 0 {
+            return TrainingAdvice(type: .matchDay, reasons: ["Match today."], tip: tip)
         } else if sinceMatch == 1 {
             type = .recovery
             reasons.append("Day after a match: recovery is still under way.")

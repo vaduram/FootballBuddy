@@ -42,9 +42,9 @@ public struct MotionWindow: Codable, Sendable, Hashable {
         var r = ByteReader(samples)
         var current: (Int64, Int64, Int64) = (0, 0, 0)
         return try (0..<count).map { _ in
-            current.0 += try r.signed()
-            current.1 += try r.signed()
-            current.2 += try r.signed()
+            current.0 &+= try r.signed()
+            current.1 &+= try r.signed()
+            current.2 &+= try r.signed()
             return (Double(current.0) * Self.scale, Double(current.1) * Self.scale, Double(current.2) * Self.scale)
         }
     }
