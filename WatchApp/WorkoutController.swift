@@ -202,11 +202,11 @@ final class WorkoutController {
     }
 
     var periodTitle: String {
-        guard kind == .match else { return "Training" }
+        guard kind == .match else { return String(localized: "Training") }
         switch recorder?.currentPeriod ?? 0 {
-        case 0: return "1st half"
-        case 1: return "2nd half"
-        case let p: return "Period \(p + 1)"
+        case 0: return String(localized: "1st half")
+        case 1: return String(localized: "2nd half")
+        case let p: return String(localized: "Period \(p + 1)")
         }
     }
 
@@ -278,7 +278,7 @@ final class WorkoutController {
                 // Batched high-rate motion only flows while the workout session runs.
                 startMotionIfWanted()
             } catch {
-                errorMessage = "Heart rate is off: Health access was not granted."
+                errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
             }
         }
     }
@@ -345,7 +345,7 @@ final class WorkoutController {
             try sync.send(record)
             journal.remove()
         } catch {
-            errorMessage = "The session is kept on the watch and will be sent next time."
+            errorMessage = String(localized: "The session is kept on the watch and will be sent next time.")
         }
     }
 
@@ -371,7 +371,8 @@ final class WorkoutController {
     func markCorner() {
         marking?.markCorner()
         guard let marking, marking.isComplete else { return }
-        let name = "Pitch " + Date().formatted(.dateTime.day().month(.abbreviated))
+        let day = Date().formatted(.dateTime.day().month(.abbreviated))
+        let name = String(localized: "Pitch \(day)")
         markedPitch = marking.calibration(name: name)
         if !demo {
             locations.stop()
@@ -380,7 +381,7 @@ final class WorkoutController {
             }
         }
         if markedPitch == nil {
-            errorMessage = "The corners do not form a pitch. Try again."
+            errorMessage = String(localized: "The corners do not form a pitch. Try again.")
         }
     }
 
