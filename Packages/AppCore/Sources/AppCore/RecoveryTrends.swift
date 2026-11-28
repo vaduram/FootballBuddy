@@ -65,12 +65,12 @@ public enum RecoveryTrends {
             return RecoveryPoint(day: day, value: Double(entry.total), usual: usual, status: status)
         }
         return RecoverySeries(
-            id: "wellness", title: "Check-in", unit: "/25", valueLabel: "Morning check-in total", points: points, reference: nil,
+            id: "wellness", title: L10n.s.signCheckIn, unit: "/25", valueLabel: L10n.s.recoveryCheckInValue, points: points, reference: nil,
             caption: caption(points,
-                             empty: "No check-ins yet. Fill one in on the Today tab.",
-                             learning: "Learning your usual: needs \(r.wellnessMinEntries) check-ins",
-                             normal: "Latest inside your usual range",
-                             off: "Latest below your usual range")
+                             empty: L10n.s.recoveryCheckInEmpty,
+                             learning: L10n.s.recoveryCheckInLearning(r.wellnessMinEntries),
+                             normal: L10n.s.recoveryCheckInNormal,
+                             off: L10n.s.recoveryCheckInOff)
         )
     }
 
@@ -84,13 +84,13 @@ public enum RecoveryTrends {
             return RecoveryPoint(day: day, value: night.hours, usual: usual, status: status)
         }
         return RecoverySeries(
-            id: "sleep", title: "Sleep", unit: "h", valueLabel: "Hours asleep", points: points,
+            id: "sleep", title: L10n.s.signSleep, unit: "h", valueLabel: L10n.s.recoverySleepValue, points: points,
             reference: RecoveryReference(value: r.shortNightHours, label: "\(Int(r.shortNightHours)) h"),
             caption: caption(points,
-                             empty: "No sleep in Apple Health yet.",
-                             learning: "Learning your usual: needs \(r.sleepMinNights) nights",
-                             normal: "Last night within your usual",
-                             off: "Last night short")
+                             empty: L10n.s.recoverySleepEmpty,
+                             learning: L10n.s.recoverySleepLearning(r.sleepMinNights),
+                             normal: L10n.s.recoverySleepNormal,
+                             off: L10n.s.recoverySleepOff)
         )
     }
 
@@ -106,12 +106,12 @@ public enum RecoveryTrends {
             return RecoveryPoint(day: day, value: now.mean, measured: measured, usual: usual, status: status)
         }
         return RecoverySeries(
-            id: "restingHR", title: "Resting heart rate", unit: "bpm", valueLabel: "7-day average", points: points, reference: nil,
+            id: "restingHR", title: L10n.s.signRestingHeartRate, unit: "bpm", valueLabel: L10n.s.recoveryRestingValue, points: points, reference: nil,
             caption: caption(points,
-                             empty: "No resting heart rate in Apple Health yet.",
-                             learning: "Learning your usual: needs about three weeks",
-                             normal: "7-day average inside your usual range",
-                             off: "7-day average above your usual range")
+                             empty: L10n.s.recoveryRestingEmpty,
+                             learning: L10n.s.recoveryRestingLearning,
+                             normal: L10n.s.recoveryRestingNormal,
+                             off: L10n.s.recoveryRestingOff)
         )
     }
 
@@ -129,12 +129,12 @@ public enum RecoveryTrends {
                                  usual: usual.map { exp($0.lowerBound)...exp($0.upperBound) }, status: status)
         }
         return RecoverySeries(
-            id: "hrv", title: "HRV (strap)", unit: "ms", valueLabel: "7-day average of morning RMSSD", points: points, reference: nil,
+            id: "hrv", title: L10n.s.signHRV, unit: "ms", valueLabel: L10n.s.recoveryHRVValue, points: points, reference: nil,
             caption: caption(points,
-                             empty: "Measure morning HRV with a chest strap on the Today tab.",
-                             learning: "Learning your usual: needs \(r.hrvBaselineMin) measurements",
-                             normal: "7-day average inside your usual range",
-                             off: "7-day average below your usual range")
+                             empty: L10n.s.recoveryHRVEmpty,
+                             learning: L10n.s.recoveryHRVLearning(r.hrvBaselineMin),
+                             normal: L10n.s.recoveryHRVNormal,
+                             off: L10n.s.recoveryHRVOff)
         )
     }
 
@@ -156,6 +156,6 @@ public enum RecoveryTrends {
         let judged = points.filter { $0.status != .insufficientData }.count
         let deviations = points.filter { $0.status == .deviation }.count
         let state = latest.status == .deviation ? off : normal
-        return state + " · off on \(deviations) of \(judged) days"
+        return state + " · " + L10n.s.recoveryOffDays(deviations, judged)
     }
 }

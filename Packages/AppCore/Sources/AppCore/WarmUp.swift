@@ -23,31 +23,25 @@ public struct WarmUpPart: Sendable, Hashable, Identifiable {
 public enum FIFA11Plus {
     public static let sessionsPerWeek = 2
 
-    public static let parts: [WarmUpPart] = [
-        WarmUpPart(id: 1, title: "Running exercises", minutes: 8),
-        WarmUpPart(id: 2, title: "Strength, plyometrics and balance", minutes: 10),
-        WarmUpPart(id: 3, title: "Running exercises", minutes: 2),
-    ]
+    public static var parts: [WarmUpPart] { parts(in: .current) }
+    public static var exercises: [WarmUpExercise] { exercises(in: .current) }
 
-    public static let exercises: [WarmUpExercise] = [
-        WarmUpExercise(id: 1, part: 1, levels: ["Running straight ahead"]),
-        WarmUpExercise(id: 2, part: 1, levels: ["Running hip out"]),
-        WarmUpExercise(id: 3, part: 1, levels: ["Running hip in"]),
-        WarmUpExercise(id: 4, part: 1, levels: ["Running circling partner"]),
-        WarmUpExercise(id: 5, part: 1, levels: ["Running, jumping with shoulder contact"]),
-        WarmUpExercise(id: 6, part: 1, levels: ["Running quick forwards and backwards"]),
-        WarmUpExercise(id: 7, part: 2, levels: ["Plank", "Plank, alternating legs", "Plank, single-leg hold"]),
-        WarmUpExercise(id: 8, part: 2, levels: ["Side plank with bent knee", "Side plank with leg lift", "Side plank with knees extended"]),
-        WarmUpExercise(id: 9, part: 2, levels: Array(repeating: "Nordic hamstrings, fall forwards", count: 3)),
-        WarmUpExercise(id: 10, part: 2, levels: ["Stand on one leg with the ball held out in front",
-                                                  "Stand on one leg, throw the ball",
-                                                  "Stand on one leg, balance perturbations with a teammate"]),
-        WarmUpExercise(id: 11, part: 2, levels: ["Squats with toe raises", "Walking lunges", "Single-leg squats with a teammate"]),
-        WarmUpExercise(id: 12, part: 2, levels: ["Jump up", "Lateral jumps", "Box jumps, jump in different directions"]),
-        WarmUpExercise(id: 13, part: 3, levels: ["Running across the pitch"]),
-        WarmUpExercise(id: 14, part: 3, levels: ["Bounding"]),
-        WarmUpExercise(id: 15, part: 3, levels: ["Plant and cut"]),
-    ]
+    public static func parts(in language: AppLanguage) -> [WarmUpPart] {
+        let s = L10n.strings(language)
+        return [
+            WarmUpPart(id: 1, title: s.warmUpPartRunning, minutes: 8),
+            WarmUpPart(id: 2, title: s.warmUpPartStrength, minutes: 10),
+            WarmUpPart(id: 3, title: s.warmUpPartRunning, minutes: 2),
+        ]
+    }
+
+    /// Exercises 1–6 are part 1, 7–12 part 2 (three levels each), 13–15 part 3.
+    public static func exercises(in language: AppLanguage) -> [WarmUpExercise] {
+        L10n.strings(language).warmUpExercises.enumerated().map { index, levels in
+            let id = index + 1
+            return WarmUpExercise(id: id, part: id <= 6 ? 1 : id <= 12 ? 2 : 3, levels: levels)
+        }
+    }
 
     /// Before a match only the running parts (1 and 3) are done.
     public static func exercises(beforeMatch: Bool) -> [WarmUpExercise] {

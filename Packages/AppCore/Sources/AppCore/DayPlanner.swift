@@ -8,25 +8,30 @@ public enum TrainingType: String, Sendable, Equatable, CaseIterable {
     case moderate
     case main
 
-    public var title: String {
-        switch self {
-        case .matchDay: "Match day"
-        case .recovery: "Recovery"
-        case .activation: "Activation"
-        case .light: "Light session"
-        case .moderate: "Moderate session"
-        case .main: "Main training day"
+    public var title: String { title(in: .current) }
+    public var detail: String { detail(in: .current) }
+
+    public func title(in language: AppLanguage) -> String {
+        let s = L10n.strings(language)
+        return switch self {
+        case .matchDay: s.typeMatchDay
+        case .recovery: s.typeRecovery
+        case .activation: s.typeActivation
+        case .light: s.typeLight
+        case .moderate: s.typeModerate
+        case .main: s.typeMain
         }
     }
 
-    public var detail: String {
-        switch self {
-        case .matchDay: "Warm up well and play."
-        case .recovery: "Rest, or 20–30 minutes of easy movement."
-        case .activation: "Short and sharp: a few quick runs, low volume."
-        case .light: "Easy session, technique and ball work."
-        case .moderate: "Normal session with a shorter volume."
-        case .main: "Hardest day of the week: intervals, sprints, games on a big pitch."
+    public func detail(in language: AppLanguage) -> String {
+        let s = L10n.strings(language)
+        return switch self {
+        case .matchDay: s.detailMatchDay
+        case .recovery: s.detailRecovery
+        case .activation: s.detailActivation
+        case .light: s.detailLight
+        case .moderate: s.detailModerate
+        case .main: s.detailMain
         }
     }
 
@@ -85,7 +90,8 @@ public enum DayPlanner {
     public static let veryShortNightHours = 6.0
     public static let congestedMatchDays = 4
 
-    public static func advise(_ c: DayContext, calendar: Calendar) -> TrainingAdvice {
+    public static func advise(_ c: DayContext, calendar: Calendar, language: AppLanguage = .current) -> TrainingAdvice {
+        let s = L10n.strings(language)
         let today = calendar.startOfDay(for: c.today)
         let sinceMatch = c.lastMatch.flatMap { days(from: $0, to: today, calendar) }
         let toMatch = c.nextMatch.flatMap { days(from: today, to: $0, calendar) }
@@ -97,34 +103,34 @@ public enum DayPlanner {
         // which stays set after the final whistle.
         if sinceMatch == 0 {
             type = .recovery
-            reasons.append("You played a match today.")
+            reasons.append(s.reasonPlayedToday)
         } else if toMatch == 0 {
-            return TrainingAdvice(type: .matchDay, reasons: ["Match today\(opponent)."], tip: tip)
+            return TrainingAdvice(type: .matchDay, reasons: [s.reasonMatchToday(opponent)], tip: s.warmUpTip)
         } else if sinceMatch == 1 {
             type = .recovery
-            reasons.append("Day after a match: recovery is still under way.")
+            reasons.append(s.reasonDayAfterMatch)
         } else if toMatch == 1 {
             type = .activation
-            reasons.append("Match tomorrow\(opponent).")
+            reasons.append(s.reasonMatchTomorrow(opponent))
         } else if sinceMatch == 2 {
             type = .light
-            reasons.append("Two days after a match.")
+            reasons.append(s.reasonTwoDaysAfterMatch)
         } else if toMatch == 2 {
             type = .moderate
-            reasons.append("Match in two days\(opponent).")
+            reasons.append(s.reasonMatchInTwoDays(opponent))
         } else {
             type = .main
             if let toMatch {
-                reasons.append("Match in \(toMatch) days\(opponent): room for your hardest session.")
+                reasons.append(s.reasonMatchInDays(toMatch, opponent))
             } else {
-                reasons.append("No match planned soon.")
+                reasons.append(s.reasonNoMatchSoon)
             }
         }
 
         if let last = c.lastMatch, let next = c.nextMatch, let since = sinceMatch, let to = toMatch,
            since >= 1, to >= 1, let gap = days(from: last, to: next, calendar), gap <= congestedMatchDays {
             type = to == 1 ? .activation : .recovery
-            reasons.append("Two matches within \(gap) days: only recovery and activation in between.")
+            reasons.append(s.reasonCongested(gap))
         }
 
         // Readiness
@@ -133,33 +139,33 @@ public enum DayPlanner {
             let lowered = type.oneStepDown
             if lowered != type {
                 type = lowered
-                reasons.append("One readiness sign is off, so one step easier.")
+                reasons.append(s.reasonOneSignOff)
             }
         case .red:
             if type.intensity > TrainingType.light.intensity {
                 type = .light
             }
-            reasons.append("Several readiness signs are off: keep it easy or rest.")
+            reasons.append(s.reasonSeveralSignsOff)
         case .unknown:
-            reasons.append("Not enough data for readiness yet.")
+            reasons.append(s.reasonNotEnoughData)
         case .green:
             break
         }
 
         if let hours = c.lastNightHours, hours < veryShortNightHours, type.intensity > TrainingType.light.intensity {
             type = .light
-            reasons.append("Short night (\(ReadinessCalculator.hoursText(hours))): keep it shorter and easier.")
+            reasons.append(s.reasonShortNight(ReadinessCalculator.hoursText(hours, language: language)))
         }
 
         if c.load.isWellAbove, type.intensity > TrainingType.moderate.intensity {
             type = .moderate
-            reasons.append("This week's load is well above your usual week: no extra hard session.")
+            reasons.append(s.reasonLoadWellAbove)
         }
 
-        return TrainingAdvice(type: type, reasons: reasons, tip: tip)
+        return TrainingAdvice(type: type, reasons: reasons, tip: s.warmUpTip)
     }
 
-    public static let tip = "Warm up with the FIFA 11+ programme; Nordic hamstring curls belong in your week."
+    public static var tip: String { L10n.s.warmUpTip }
 
     private static func days(from: Date, to: Date, _ calendar: Calendar) -> Int? {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day
