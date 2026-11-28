@@ -36,6 +36,11 @@ final class WorkoutController {
     @ObservationIgnored private let health = HealthWorkout()
     @ObservationIgnored private let locations = LocationFeed()
     @ObservationIgnored private let sync = PhoneSync()
+    @ObservationIgnored private let journal = JournalFile()
+    @ObservationIgnored private var buffer = JournalBuffer()
+    @ObservationIgnored private var flushTask: Task<Void, Never>?
+    /// Samples are written to flash in batches; transitions and marks go out at once.
+    private static let flushInterval: Duration = .seconds(10)
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         capabilities = HardwareProbe.current()
@@ -59,6 +64,54 @@ final class WorkoutController {
         }
         locations.onLocations = { [weak self] fixes in
             Task { @MainActor in self?.addLocations(fixes) }
+        }
+        recoverFromJournal()
+    }
+
+    // MARK: Journal
+
+    private func log(_ events: [JournalEvent]) {
+        for event in events {
+            guard let data = try? SessionJournal.encode(event) else { continue }
+            try? journal.append(data)
+        }
+    }
+
+    private func startFlushing() {
+        flushTask?.cancel()
+        flushTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.flushInterval)
+                guard let self else { return }
+                self.log(self.buffer.drain())
+            }
+        }
+    }
+
+    /// A journal left behind means the app stopped mid-session: rebuild the recorder and carry on.
+    private func recoverFromJournal() {
+        guard let data = journal.read() else { return }
+        guard let recovered = SessionJournal.replay(SessionJournal.decode(data)), recovered.state != .ready else {
+            journal.remove()
+            return
+        }
+        recorder = recovered
+        startDate = recovered.record.startDate
+        kind = recovered.record.kind
+        halves = recovered.record.plannedPeriods
+        halfMinutes = recovered.record.plannedPeriodMinutes ?? halfMinutes
+        switch recovered.state {
+        case .finished:
+            complete(recovered.record)
+        case .betweenPeriods:
+            screen = .halftime
+            Task { _ = await health.recover() }
+            startFlushing()
+        default:
+            screen = .workout
+            locations.start()
+            Task { _ = await health.recover() }
+            startFlushing()
         }
     }
 
@@ -139,6 +192,12 @@ final class WorkoutController {
         page = .metrics
         screen = .workout
         guard !demo else { return }
+        buffer = JournalBuffer()
+        if let header = try? SessionJournal.encode(.header(recorder.record)) {
+            try? journal.create(header)
+        }
+        log(buffer.drain(then: .start, at: 0))
+        startFlushing()
         locations.requestAuthorization()
         locations.start()
         Task {
@@ -156,41 +215,63 @@ final class WorkoutController {
         if isPaused {
             recorder?.resume(at: now)
             health.resume()
+            log(buffer.drain(then: .resume, at: now))
         } else {
             recorder?.pause(at: now)
             health.pause()
+            log(buffer.drain(then: .pause, at: now))
         }
     }
 
     func halftime() {
-        recorder?.endPeriod(at: time(at: Date()))
+        let now = time(at: Date())
+        recorder?.endPeriod(at: now)
+        log(buffer.drain(then: .endPeriod, at: now))
         health.pause()
         screen = .halftime
     }
 
     func startNextHalf() {
-        recorder?.startNextPeriod(at: time(at: Date()))
+        let now = time(at: Date())
+        recorder?.startNextPeriod(at: now)
+        log(buffer.drain(then: .startNextPeriod, at: now))
         health.resume()
         page = .metrics
         screen = .workout
     }
 
     func mark(_ kind: MarkKind) {
-        recorder?.mark(kind, at: time(at: Date()))
+        let now = time(at: Date())
+        recorder?.mark(kind, at: now)
+        log(buffer.drain(then: SessionMark(time: now, kind: kind)))
     }
 
     func end() {
-        guard var recorder, let record = recorder.finish(at: time(at: Date())) else { return }
+        let now = time(at: Date())
+        guard var recorder, let record = recorder.finish(at: now) else { return }
         self.recorder = recorder
-        finishedRecord = record
-        screen = .finished
-        guard !demo else { return }
+        log(buffer.drain(then: .finish, at: now))
+        guard !demo else {
+            finishedRecord = record
+            screen = .finished
+            return
+        }
         locations.stop()
         Task { await health.finish(at: Date()) }
+        complete(record)
+    }
+
+    /// Hands the finished session to WatchConnectivity; only then is the journal dropped.
+    private func complete(_ record: SessionRecord) {
+        flushTask?.cancel()
+        flushTask = nil
+        finishedRecord = record
+        screen = .finished
         do {
             try sync.send(record)
+            journal.remove()
         } catch {
-            errorMessage = "The session could not be saved for the phone."
+            errorMessage = "The session is kept on the watch and will be sent next time."
         }
     }
 
@@ -242,7 +323,10 @@ final class WorkoutController {
     // MARK: Samples
 
     private func addHeartRate(_ bpm: Double, at date: Date) {
-        recorder?.add(heartRate: HeartRateSample(time: date.timeIntervalSince(startDate), bpm: bpm))
+        guard recorder?.isRecording == true else { return }
+        let sample = HeartRateSample(time: date.timeIntervalSince(startDate), bpm: bpm)
+        recorder?.add(heartRate: sample)
+        buffer.add(heartRate: sample)
     }
 
     private func addLocations(_ fixes: [CLLocation]) {
@@ -258,11 +342,13 @@ final class WorkoutController {
         }
         guard recorder?.isRecording == true else { return }
         for fix in fixes where fix.horizontalAccuracy >= 0 {
-            recorder?.add(location: LocationSample(
+            let sample = LocationSample(
                 time: fix.timestamp.timeIntervalSince(startDate),
                 coordinate: GeoCoordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
                 horizontalAccuracy: fix.horizontalAccuracy
-            ))
+            )
+            recorder?.add(location: sample)
+            buffer.add(location: sample)
         }
         health.addRoute(fixes)
     }

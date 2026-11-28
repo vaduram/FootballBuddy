@@ -1,0 +1,139 @@
+import Foundation
+
+/// Little helpers for the compact binary formats: LEB128 varints and zigzag for signed deltas.
+struct ByteWriter {
+    private(set) var data = Data()
+
+    mutating func byte(_ value: UInt8) {
+        data.append(value)
+    }
+
+    mutating func varint(_ value: UInt64) {
+        var v = value
+        while v >= 0x80 {
+            data.append(UInt8(v & 0x7F) | 0x80)
+            v >>= 7
+        }
+        data.append(UInt8(v))
+    }
+
+    mutating func signed(_ value: Int64) {
+        varint(UInt64(bitPattern: (value << 1) ^ (value >> 63)))
+    }
+
+    mutating func bytes(_ value: Data) {
+        varint(UInt64(value.count))
+        data.append(value)
+    }
+}
+
+struct ByteReader {
+    private let data: [UInt8]
+    private(set) var offset = 0
+
+    init(_ data: Data) {
+        self.data = [UInt8](data)
+    }
+
+    var isAtEnd: Bool { offset >= data.count }
+
+    mutating func byte() throws -> UInt8 {
+        guard offset < data.count else { throw BinaryFormatError.truncated }
+        defer { offset += 1 }
+        return data[offset]
+    }
+
+    mutating func varint() throws -> UInt64 {
+        var result: UInt64 = 0
+        var shift: UInt64 = 0
+        while true {
+            let b = try byte()
+            result |= UInt64(b & 0x7F) << shift
+            if b & 0x80 == 0 { return result }
+            shift += 7
+            guard shift < 64 else { throw BinaryFormatError.malformed }
+        }
+    }
+
+    mutating func signed() throws -> Int64 {
+        let raw = try varint()
+        return Int64(bitPattern: raw >> 1) ^ -Int64(bitPattern: raw & 1)
+    }
+
+    mutating func bytes() throws -> Data {
+        let count = Int(try varint())
+        guard count >= 0, offset + count <= data.count else { throw BinaryFormatError.truncated }
+        defer { offset += count }
+        return Data(data[offset..<offset + count])
+    }
+}
+
+public enum BinaryFormatError: Error, Equatable {
+    case truncated
+    case malformed
+    case unsupportedVersion(Int)
+}
+
+/// Sample columns as fixed-point deltas. Precision: time 0.01 s, coordinates 1e-7°
+/// (about 1 cm, far below GPS error), accuracy 0.1 m, heart rate 0.1 bpm.
+enum SampleColumns {
+    static func write(_ samples: [LocationSample], to w: inout ByteWriter) {
+        w.varint(UInt64(samples.count))
+        var time: Int64 = 0, lat: Int64 = 0, lon: Int64 = 0
+        for s in samples {
+            let t = Int64((s.time * 100).rounded())
+            let la = Int64((s.coordinate.latitude * 1e7).rounded())
+            let lo = Int64((s.coordinate.longitude * 1e7).rounded())
+            w.signed(t - time)
+            w.signed(la - lat)
+            w.signed(lo - lon)
+            // 0 means unknown accuracy
+            w.varint(s.horizontalAccuracy.map { UInt64(max(0, ($0 * 10).rounded())) + 1 } ?? 0)
+            (time, lat, lon) = (t, la, lo)
+        }
+    }
+
+    static func readLocations(_ r: inout ByteReader) throws -> [LocationSample] {
+        let count = Int(try r.varint())
+        var result: [LocationSample] = []
+        result.reserveCapacity(count)
+        var time: Int64 = 0, lat: Int64 = 0, lon: Int64 = 0
+        for _ in 0..<count {
+            time += try r.signed()
+            lat += try r.signed()
+            lon += try r.signed()
+            let accuracy = try r.varint()
+            result.append(LocationSample(
+                time: Double(time) / 100,
+                coordinate: GeoCoordinate(latitude: Double(lat) / 1e7, longitude: Double(lon) / 1e7),
+                horizontalAccuracy: accuracy == 0 ? nil : Double(accuracy - 1) / 10
+            ))
+        }
+        return result
+    }
+
+    static func write(_ samples: [HeartRateSample], to w: inout ByteWriter) {
+        w.varint(UInt64(samples.count))
+        var time: Int64 = 0, bpm: Int64 = 0
+        for s in samples {
+            let t = Int64((s.time * 100).rounded())
+            let b = Int64((s.bpm * 10).rounded())
+            w.signed(t - time)
+            w.signed(b - bpm)
+            (time, bpm) = (t, b)
+        }
+    }
+
+    static func readHeartRates(_ r: inout ByteReader) throws -> [HeartRateSample] {
+        let count = Int(try r.varint())
+        var result: [HeartRateSample] = []
+        result.reserveCapacity(count)
+        var time: Int64 = 0, bpm: Int64 = 0
+        for _ in 0..<count {
+            time += try r.signed()
+            bpm += try r.signed()
+            result.append(HeartRateSample(time: Double(time) / 100, bpm: Double(bpm) / 10))
+        }
+        return result
+    }
+}

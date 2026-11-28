@@ -46,6 +46,23 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         }
     }
 
+    /// After a crash or relaunch mid-workout: reattach to the session HealthKit kept running.
+    func recover() async -> Bool {
+        let session: HKWorkoutSession? = await withCheckedContinuation { continuation in
+            store.recoverActiveWorkoutSession { session, _ in
+                continuation.resume(returning: session)
+            }
+        }
+        guard let session else { return false }
+        let builder = session.associatedWorkoutBuilder()
+        session.delegate = self
+        builder.delegate = self
+        self.session = session
+        self.builder = builder
+        routeBuilder = HKWorkoutRouteBuilder(healthStore: store, device: nil)
+        return true
+    }
+
     func pause() { session?.pause() }
     func resume() { session?.resume() }
 
@@ -122,6 +139,34 @@ final class LocationFeed: NSObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }
 
+/// The running session's journal on disk, so a crash mid-match loses seconds, not the match.
+final class JournalFile {
+    private let url: URL = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("Journal", isDirectory: true).appendingPathComponent("current.fbj")
+    }()
+
+    func create(_ data: Data) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url, options: .atomic)
+    }
+
+    func append(_ data: Data) throws {
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        try handle.seekToEnd()
+        try handle.write(contentsOf: data)
+    }
+
+    func read() -> Data? {
+        try? Data(contentsOf: url)
+    }
+
+    func remove() {
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+
 /// Sends finished sessions to the iPhone. Transfers are queued by the system and
 /// delivered when the phone is near, also after the app is closed.
 final class PhoneSync: NSObject, WCSessionDelegate {
@@ -145,8 +190,8 @@ final class PhoneSync: NSObject, WCSessionDelegate {
 
     func send(_ record: SessionRecord) throws {
         try FileManager.default.createDirectory(at: outbox, withIntermediateDirectories: true)
-        let url = outbox.appendingPathComponent("\(record.id.uuidString).json")
-        try SessionCodec.encode(record).write(to: url, options: .atomic)
+        let url = outbox.appendingPathComponent("\(record.id.uuidString).fbs")
+        try SessionCodec.encodeForTransfer(record).write(to: url, options: .atomic)
         guard WCSession.isSupported() else { return }
         WCSession.default.transferFile(url, metadata: ["type": "session", "id": record.id.uuidString])
     }

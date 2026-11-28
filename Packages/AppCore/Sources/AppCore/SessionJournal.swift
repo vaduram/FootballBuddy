@@ -1,0 +1,186 @@
+import Foundation
+
+/// Compact binary form of a whole session for the watch → phone transfer:
+/// "FBS1", the metadata as JSON, then the sample columns. About 6 bytes per GPS fix instead of ~80 in JSON.
+public enum CompactSessionCodec {
+    static let magic = Data([0x46, 0x42, 0x53, 0x31])
+
+    public static func isCompact(_ data: Data) -> Bool {
+        data.prefix(magic.count) == magic
+    }
+
+    public static func encode(_ record: SessionRecord) throws -> Data {
+        var meta = record
+        meta.locations = []
+        meta.heartRates = []
+        var w = ByteWriter()
+        magic.forEach { w.byte($0) }
+        w.bytes(try SessionCodec.encode(meta))
+        SampleColumns.write(record.locations, to: &w)
+        SampleColumns.write(record.heartRates, to: &w)
+        return w.data
+    }
+
+    public static func decode(_ data: Data) throws -> SessionRecord {
+        guard isCompact(data) else { throw BinaryFormatError.malformed }
+        var r = ByteReader(data.dropFirst(magic.count))
+        var record = try SessionCodec.decodeJSON(r.bytes())
+        record.locations = try SampleColumns.readLocations(&r)
+        record.heartRates = try SampleColumns.readHeartRates(&r)
+        return record
+    }
+}
+
+public enum JournalTransition: UInt8, Sendable, CaseIterable {
+    case start = 1, pause, resume, endPeriod, startNextPeriod, finish
+}
+
+public enum JournalEvent: Sendable, Equatable {
+    case header(SessionRecord)
+    case transition(JournalTransition, Double)
+    case locations([LocationSample])
+    case heartRates([HeartRateSample])
+    case mark(SessionMark)
+}
+
+/// Crash safety on the watch: an append-only log of what happened during the session.
+/// Replaying it rebuilds the recorder exactly as it was at the last write.
+public enum SessionJournal {
+    private enum Tag: UInt8 {
+        case header = 1, transition, locations, heartRates, mark
+    }
+
+    public static func encode(_ event: JournalEvent) throws -> Data {
+        var payload = ByteWriter()
+        let tag: Tag
+        switch event {
+        case .header(let record):
+            tag = .header
+            var meta = record
+            meta.locations = []
+            meta.heartRates = []
+            meta.marks = []
+            meta.intervals = []
+            payload.bytes(try SessionCodec.encode(meta))
+        case .transition(let kind, let time):
+            tag = .transition
+            payload.byte(kind.rawValue)
+            payload.signed(Int64((time * 100).rounded()))
+        case .locations(let samples):
+            tag = .locations
+            SampleColumns.write(samples, to: &payload)
+        case .heartRates(let samples):
+            tag = .heartRates
+            SampleColumns.write(samples, to: &payload)
+        case .mark(let mark):
+            tag = .mark
+            payload.signed(Int64((mark.time * 100).rounded()))
+            payload.bytes(Data(mark.kind.rawValue.utf8))
+        }
+        var chunk = ByteWriter()
+        chunk.byte(tag.rawValue)
+        chunk.bytes(payload.data)
+        return chunk.data
+    }
+
+    /// Events in order. A chunk cut short by a crash mid-write, and anything after it, is ignored.
+    public static func decode(_ data: Data) -> [JournalEvent] {
+        var reader = ByteReader(data)
+        var events: [JournalEvent] = []
+        while !reader.isAtEnd {
+            guard let rawTag = try? reader.byte(), let tag = Tag(rawValue: rawTag),
+                  let payload = try? reader.bytes(),
+                  let event = try? decodePayload(tag, payload) else { break }
+            events.append(event)
+        }
+        return events
+    }
+
+    private static func decodePayload(_ tag: Tag, _ payload: Data) throws -> JournalEvent {
+        var r = ByteReader(payload)
+        switch tag {
+        case .header:
+            return .header(try SessionCodec.decodeJSON(r.bytes()))
+        case .transition:
+            guard let kind = JournalTransition(rawValue: try r.byte()) else { throw BinaryFormatError.malformed }
+            return .transition(kind, Double(try r.signed()) / 100)
+        case .locations:
+            return .locations(try SampleColumns.readLocations(&r))
+        case .heartRates:
+            return .heartRates(try SampleColumns.readHeartRates(&r))
+        case .mark:
+            let time = Double(try r.signed()) / 100
+            guard let kind = MarkKind(rawValue: String(decoding: try r.bytes(), as: UTF8.self)) else {
+                throw BinaryFormatError.malformed
+            }
+            return .mark(SessionMark(time: time, kind: kind))
+        }
+    }
+
+    /// Rebuilds the recorder from a journal; `nil` without a header.
+    public static func replay(
+        _ events: [JournalEvent],
+        filter: TrackFilter = TrackFilter(),
+        sprintRule: SprintRule = SprintRule()
+    ) -> SessionRecorder? {
+        guard case .header(let meta) = events.first else { return nil }
+        var recorder = SessionRecorder(
+            id: meta.id, kind: meta.kind, startDate: meta.startDate, plannedPeriods: meta.plannedPeriods,
+            plannedPeriodMinutes: meta.plannedPeriodMinutes, capabilities: meta.capabilities,
+            filter: filter, sprintRule: sprintRule
+        )
+        for event in events.dropFirst() {
+            switch event {
+            case .header:
+                continue
+            case .transition(let kind, let time):
+                switch kind {
+                case .start: recorder.start(at: time)
+                case .pause: recorder.pause(at: time)
+                case .resume: recorder.resume(at: time)
+                case .endPeriod: recorder.endPeriod(at: time)
+                case .startNextPeriod: recorder.startNextPeriod(at: time)
+                case .finish: recorder.finish(at: time)
+                }
+            case .locations(let samples):
+                samples.forEach { recorder.add(location: $0) }
+            case .heartRates(let samples):
+                samples.forEach { recorder.add(heartRate: $0) }
+            case .mark(let mark):
+                recorder.mark(mark.kind, at: mark.time)
+            }
+        }
+        return recorder
+    }
+}
+
+/// Samples wait here between journal writes, so the watch writes to flash every few seconds,
+/// not on every fix. A transition first drains the samples, keeping their order in the log.
+public struct JournalBuffer: Sendable {
+    private var locations: [LocationSample] = []
+    private var heartRates: [HeartRateSample] = []
+
+    public init() {}
+
+    public var pendingCount: Int { locations.count + heartRates.count }
+
+    public mutating func add(location: LocationSample) { locations.append(location) }
+    public mutating func add(heartRate: HeartRateSample) { heartRates.append(heartRate) }
+
+    public mutating func drain() -> [JournalEvent] {
+        var events: [JournalEvent] = []
+        if !locations.isEmpty { events.append(.locations(locations)) }
+        if !heartRates.isEmpty { events.append(.heartRates(heartRates)) }
+        locations.removeAll(keepingCapacity: true)
+        heartRates.removeAll(keepingCapacity: true)
+        return events
+    }
+
+    public mutating func drain(then transition: JournalTransition, at time: Double) -> [JournalEvent] {
+        drain() + [.transition(transition, time)]
+    }
+
+    public mutating func drain(then mark: SessionMark) -> [JournalEvent] {
+        drain() + [.mark(mark)]
+    }
+}
