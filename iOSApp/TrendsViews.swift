@@ -18,23 +18,11 @@ struct TrendsView: View {
                     }
                     .pickerStyle(.segmented)
 
-                    NavigationLink(value: Route.records) {
-                        HStack(spacing: 12) {
-                            Image(systemName: "trophy").foregroundStyle(Theme.accent)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Personal records").font(.headline)
-                                if let top = model.records.first(where: { $0.id == "topSpeed" }) {
-                                    Text("Top speed \(Fmt.number(top.value, digits: 1)) km/h on \(Fmt.day(top.date))")
-                                        .font(.footnote).foregroundStyle(Theme.secondary)
-                                }
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
-                        }
-                        .padding(16)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
-                    }
-                    .buttonStyle(.plain)
+                    TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
+                               subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
+                                   "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))"
+                               })
+                    TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
 
                     loadCard
                     fitnessCard
@@ -48,6 +36,13 @@ struct TrendsView: View {
             .navigationTitle("Trends")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
+    }
+
+    private var recoverySubtitle: String {
+        let off = model.recoveryTrends.reduce(0) { $0 + $1.deviations }
+        return off == 0
+            ? "Check-in, sleep, resting heart rate, HRV · 4 weeks"
+            : "\(off) days off your usual across 4 signs · 4 weeks"
     }
 
     private var loadCard: some View {
@@ -151,6 +146,32 @@ struct TrendsView: View {
                 .frame(height: 140)
             }
         }
+    }
+}
+
+struct TrendsLink: View {
+    let route: Route
+    let symbol: String
+    let title: String
+    let subtitle: String?
+
+    var body: some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    if let subtitle {
+                        Text(subtitle).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+            }
+            .padding(16)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
     }
 }
 
