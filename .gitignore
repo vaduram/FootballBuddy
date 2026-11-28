@@ -5,6 +5,9 @@ iOSApp/iOSApp.entitlements
 WatchApp/Info.plist
 WatchApp/WatchApp.entitlements
 WatchComplication/Info.plist
+WatchComplication/WatchComplication.entitlements
+iOSWidgets/Info.plist
+iOSWidgets/iOSWidgets.entitlements
 
 # Build output
 build/

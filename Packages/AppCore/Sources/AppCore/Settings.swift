@@ -51,6 +51,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var saveToHealth = true
     public var defaultHalfMinutes = 45
     public var pitches: [PitchCalibration] = []
+    /// Look the pitch up on OpenStreetMap after a session (sends only the area around the track).
+    public var automaticPitchLookup = true
     /// The next match the player told the app about; drives the day advice.
     public var nextMatchDate: Date?
     /// Collect accelerometer windows for kick detection (beta, Series 8 and newer).
@@ -96,6 +98,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
         pitches = try c.decodeIfPresent([PitchCalibration].self, forKey: .pitches) ?? d.pitches
+        automaticPitchLookup = try c.decodeIfPresent(Bool.self, forKey: .automaticPitchLookup) ?? d.automaticPitchLookup
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)

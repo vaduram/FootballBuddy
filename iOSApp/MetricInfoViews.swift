@@ -41,28 +41,50 @@ struct MetricInfoButton: View {
 
 struct MetricInfoView: View {
     let explanation: MetricExplanation
+    @Environment(AppModel.self) private var model
+    @State private var showsGeneral = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(explanation.summary)
-                    .font(.title3.weight(.semibold))
-                section("What it is", explanation.what, symbol: "questionmark.circle")
-                section("Why it matters", explanation.why, symbol: "figure.soccer")
-                section("How Football Buddy reads it", explanation.howItWorks, symbol: "gauge.medium")
-                section("What to do with it", explanation.whatToDo, symbol: "checkmark.circle")
-                section("What it can't tell you", explanation.limits, symbol: "exclamationmark.circle")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("HOW STRONG IS THE EVIDENCE").font(.caption.weight(.bold)).kerning(0.8)
-                    Text(explanation.evidence).font(.footnote)
+                if let insight = model.personalInsight(explanation.id) {
+                    PersonalInsightSection(insight: insight)
+                    DisclosureGroup(isExpanded: $showsGeneral) {
+                        general
+                            .padding(.top, 10)
+                    } label: {
+                        Label("How it works", systemImage: "book")
+                            .font(.headline)
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .tint(Theme.accent)
+                } else {
+                    general
                 }
-                .foregroundStyle(Theme.secondary)
             }
             .padding(20)
+            .readableWidth()
         }
         .background(Theme.background)
         .navigationTitle(explanation.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var general: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(explanation.summary)
+                .font(.title3.weight(.semibold))
+            section("What it is", explanation.what, symbol: "questionmark.circle")
+            section("Why it matters", explanation.why, symbol: "figure.soccer")
+            section("How Football Buddy reads it", explanation.howItWorks, symbol: "gauge.medium")
+            section("What to do with it", explanation.whatToDo, symbol: "checkmark.circle")
+            section("What it can't tell you", explanation.limits, symbol: "exclamationmark.circle")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("HOW STRONG IS THE EVIDENCE").font(.caption.weight(.bold)).kerning(0.8)
+                Text(explanation.evidence).font(.footnote)
+            }
+            .foregroundStyle(Theme.secondary)
+        }
     }
 
     private func section(_ title: LocalizedStringKey, _ text: String, symbol: String) -> some View {
@@ -73,6 +95,81 @@ struct MetricInfoView: View {
             Text(text)
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// What the metric says about this player: their numbers, what they mean, what to watch and improve.
+struct PersonalInsightSection: View {
+    let insight: PersonalInsight
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("FOR YOU").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Circle().fill(color(insight.tone)).frame(width: 10, height: 10)
+                Text(insight.headline)
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !insight.numbers.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(insight.numbers) { number in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(number.label).font(.subheadline)
+                            Spacer(minLength: 8)
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(number.value)
+                                    .font(.subheadline.weight(.bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(number.tone == .caution ? color(.caution) : Theme.text)
+                                if let usual = number.usual {
+                                    Text(usual).font(.caption).foregroundStyle(Theme.secondary)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 9)
+                        if number.id != insight.numbers.last?.id {
+                            Divider().overlay(Theme.divider)
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            list("What it means for you", insight.meaning, symbol: "text.bubble", tint: Theme.accent)
+            list("Watch out", insight.watchOut, symbol: "exclamationmark.triangle.fill", tint: color(.caution))
+            list("What to improve", insight.improve, symbol: "arrow.up.right.circle.fill", tint: Theme.accent)
+            if !insight.patterns.isEmpty {
+                list("Your patterns", insight.patterns.map(\.text), symbol: "chart.line.uptrend.xyaxis", tint: Theme.accent)
+                Text(L10n.insights.patternNote)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func list(_ title: LocalizedStringKey, _ items: [String], symbol: String, tint: Color) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.headline)
+                ForEach(items, id: \.self) { item in
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: symbol).foregroundStyle(tint).frame(width: 18)
+                        Text(item).font(.body).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+    }
+
+    private func color(_ tone: InsightTone) -> Color {
+        switch tone {
+        case .good: Theme.accent
+        case .caution: Theme.heartZones[3]
+        case .neutral, .learning: Theme.secondary
         }
     }
 }
@@ -92,6 +189,7 @@ struct MetricGuideView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("How it works")
     }

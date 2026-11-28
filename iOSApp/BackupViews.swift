@@ -202,6 +202,7 @@ struct RestoreSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableWidth()
             .background(Theme.background)
             .navigationTitle("Restore backup")
             .navigationBarTitleDisplayMode(.inline)

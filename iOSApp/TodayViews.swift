@@ -12,12 +12,15 @@ struct TodayView: View {
                     Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
-                    adviceCard
-                    TeamWeekCard()
-                    readinessCard
-                    checkInCard
-                    loadCard
-                    nextMatchCard
+                    AdaptiveColumns {
+                        adviceCard
+                        TeamWeekCard()
+                        readinessCard
+                    } trailing: {
+                        checkInCard
+                        loadCard
+                        nextMatchCard
+                    }
                     NavigationLink {
                         MetricGuideView()
                     } label: {
@@ -115,6 +118,9 @@ struct TodayView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(component.title).font(.subheadline.weight(.semibold))
                         Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
+                        if let hint = model.personalHint(component: component.id) {
+                            Text(hint).font(.footnote.weight(.semibold)).foregroundStyle(Theme.heartZones[3])
+                        }
                     }
                     Spacer(minLength: 0)
                     if let info = MetricGuide.explanation(forComponent: component.id) {
