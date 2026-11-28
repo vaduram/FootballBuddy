@@ -1,0 +1,127 @@
+import Foundation
+
+private func matches(_ n: Int) -> String { "\(n) \(slavicPlural(n, one: "mecz", few: "mecze", many: "meczów"))" }
+
+extension InsightStrings {
+    static let pl = InsightStrings(
+        usually: { "zwykle \($0)" },
+        ago: { $0 == 0 ? "dziś" : $0 == 1 ? "wczoraj" : "\($0) dni temu" },
+        inDays: { $0 == 0 ? "dziś" : $0 == 1 ? "jutro" : "za \($0) dni" },
+        lastMatchLine: { when, opponent, km, sprints in
+            var text = "Ostatni mecz: \(when)" + (opponent.map { " z \($0)" } ?? "")
+            if let km, let sprints {
+                text += ", \(km), \(sprints) \(slavicPlural(sprints, one: "sprint", few: "sprinty", many: "sprintów"))"
+            }
+            return text + "."
+        },
+        ofValue: { "\($0) z \($1)" },
+        bpm: "ud./min",
+        patternNote: "Wzorce pochodzą z Twoich własnych danych. Pokazują, co jest dla Ciebie typowe, i nie dowodzą przyczyny.",
+
+        labelToday: "Dziś",
+        labelTotal: "Suma",
+        labelLastNight: "Ostatnia noc",
+        labelAverage7: "Średnia z 7 dni",
+        labelShortNights: "Noce poniżej 7 h",
+        labelChange7: "Zmiana w 7 dni",
+        labelUsualRange: "Zwykły zakres",
+        labelMeasurementsWeek: "Pomiary w tym tygodniu",
+        labelThisWeek: "Ten tydzień",
+        labelSessionsWeek: "Treningi w tym tygodniu",
+        labelNoEffort: "Bez oceny wysiłku (4 tygodnie)",
+        labelSinceMatch: "Od ostatniego meczu",
+        labelNextMatch: "Następny mecz",
+        labelLoad: "Obciążenie vs zwykły tydzień",
+        labelLast4Weeks: "Ostatnie 4 tygodnie",
+        labelWeeksOnTarget: "Tygodnie z 2 lub więcej",
+
+        rdGreen: "Wszystkie Twoje wskaźniki są w zwykłym zakresie",
+        rdOneOff: { "Jeden wskaźnik odbiega: \($0)" },
+        rdSeveralOff: { "\($0) wskaźniki odbiegają: \($1)" },
+        rdLearning: "Wciąż uczę się Twojej normy",
+        rdMeaningGreen: "Nic w Twoich danych dziś Cię nie hamuje: trenuj zgodnie z planem.",
+        rdMeaningOff: "Trzymaj się planu o stopień lżej i słuchaj organizmu na rozgrzewce.",
+        rdMeaningRed: "Kilka wskaźników odbiega naraz: dziś lekko albo odpoczynek, a jutro rano sprawdź ponownie.",
+
+        ciLow: { "Poniżej Twojej normy: \($0)/25 (zwykle \($1))" },
+        ciOK: { "W Twojej normie: \($0)/25" },
+        ciMissing: "Dziś jeszcze bez ankiety",
+        ciLearning: { "Uczę się Twojej normy: jeszcze \($0) \(slavicPlural($0, one: "ankieta", few: "ankiety", many: "ankiet"))" },
+        ciAfterMatch: "Spadek do dwóch dni po meczu jest normalny: organizm wciąż się regeneruje.",
+        ciShortNight: { "Ostatnia noc była krótka (\($0)), co często obniża ankietę." },
+        ciNoReason: "Ani mecz, ani krótka noc tego nie tłumaczą: stres w pracy czy w szkole też obciąża.",
+        ciInRange: "Jesteś w zwykłym zakresie: w ankiecie nic Cię dziś nie hamuje.",
+        ciItemLine: { "\($0) \($1)/5 – zwykle \($2)" },
+        ciStreak: { "\($0) \(slavicPlural($0, one: "poranek", few: "poranki", many: "poranków")) z rzędu poniżej Twojej normy." },
+        ciRecurring: { "Najniższa odpowiedź: \($0), \($1)× w ostatnich \($2) porankach." },
+        ciTipFatigue: "Na zmęczenie: następny trening krótszy i lżejszy, a dziś wieczorem pierwszeństwo dla snu.",
+        ciTipSleep: "Na jakość snu: najbardziej pomaga stała pora snu i ostatnie pół godziny bez ekranu.",
+        ciTipSoreness: "Na bolesność mięśni: dzień po ciężkim treningu lekki ruch i mobilizacja; jeśli jedno miejsce boli kilka dni, daj je sprawdzić.",
+        ciTipStress: "Na stres: stres poza piłką to też obciążenie, w takie dni trenuj lżej.",
+        ciTipMood: "Na nastrój: jeśli zostaje niski przez kilka dni, porozmawiaj z kimś zaufanym.",
+        ciSkipped: { "W ostatnich 7 porankach ankiety brakuje \($0)×: działa tylko wtedy, gdy wypełniasz ją codziennie." },
+        ciFillDaily: "Wypełnij dzisiejszą ankietę w karcie Dziś: pięć stuknięć, dziesięć sekund.",
+        ciPatternReturn: { "Po meczu Twoja ankieta wraca do normy mniej więcej po \($0) dnia (\(matches($1)))." },
+        ciPatternDip: { "Rano po meczu jesteś średnio \($0) pkt poniżej swojej normy (\(matches($1)))." },
+        ciPatternLowAfterMatch: { "\($0) z Twoich \($1) słabszych poranków w ostatnich 4 tygodniach przypadło na dwa dni po meczu." },
+
+        slShort: { "Krótka noc: \($0)" },
+        slBelow: { "Poniżej Twojej zwykłej nocy: \($0) (zwykle \($1))" },
+        slOK: { "Dobra noc: \($0)" },
+        slMissing: "Brak zapisu snu z ostatniej nocy",
+        slLearning: { "Uczę się Twojej zwykłej nocy: jeszcze \($0) \(slavicPlural($0, one: "noc", few: "noce", many: "nocy"))" },
+        slMeaningShort: "Po krótkich nocach wydolność średnio spada, najbardziej na treningach wieczornych: dziś krócej i lżej.",
+        slMeaningOK: "Sen Cię dziś nie hamuje.",
+        slMatchSoon: { "Następny mecz masz \($0): noce przed nim liczą się najbardziej." },
+        slStreak: { "\($0) \(slavicPlural($0, one: "krótka noc", few: "krótkie noce", many: "krótkich nocy")) z rzędu." },
+        slWeekBelow: { "W tym tygodniu śpisz średnio \($0), zwykle \($1)." },
+        slTipEarlier: "Przez kilka następnych nocy kładź się 30 minut wcześniej.",
+        slTipWear: "Noś zegarek w nocy z włączonym trybem Sen, inaczej brakuje nocy.",
+        slPatternBeforeMatch: { "Przed meczami śpisz średnio \($0), w inne noce \($1) (\(matches($2)))." },
+        slPatternSame: { "Przed meczami śpisz mniej więcej tyle samo co w inne noce (\(matches($0)))." },
+        slHintShortNights: { "\($0) z ostatnich \($1) nocy poniżej 7 h" },
+
+        rhHigh: { "Wyższe niż zwykle: \($0) ud./min (zwykle \($1))" },
+        rhOK: { "Na zwykłym poziomie: \($0) ud./min" },
+        rhLearning: "Uczę się Twojego zwykłego tętna spoczynkowego (około 3 tygodni danych ze Zdrowia)",
+        rhMeaningHigh: "Kilka uderzeń powyżej normy często idzie w parze ze zmęczeniem, przeziębieniem, upałem, alkoholem lub stresem.",
+        rhMeaningTogether: "Razem z ankietą lub snem to wyraźny sygnał, żeby dziś zwolnić.",
+        rhMeaningOK: "Twoje serce jest na zwykłym poziomie spoczynkowym.",
+        rhRising: { "Wzrosło o \($0) ud./min w ostatnich 7 dniach." },
+        rhTipHigh: "Lżejszy dzień, więcej snu i dużo picia; jeśli źle się czujesz, odpuść trening.",
+        rhFalling: { "O \($0) ud./min niżej niż miesiąc temu: często znak, że forma rośnie." },
+        rhPatternAfterMatch: { "Dzień po meczu Twoje tętno spoczynkowe jest średnio o \($0) ud./min powyżej normy (\(matches($1)))." },
+
+        hvLow: { "Poniżej zwykłego zakresu: \($0) ms (zwykle \($1))" },
+        hvOK: { "W zwykłym zakresie: \($0) ms" },
+        hvNone: "Jeszcze brak pomiarów z pasem",
+        hvLearning: { "Uczę się Twojego zwykłego HRV: jeszcze \($0) \(slavicPlural($0, one: "pomiar", few: "pomiary", many: "pomiarów"))" },
+        hvMeaningLow: "Niższe niż zwykle przez kilka dni może oznaczać słabą regenerację po treningu, chorobie lub stresie.",
+        hvMeaningOK: "Twój układ nerwowy wygląda na wypoczęty w porównaniu z Twoją normą.",
+        hvStreak: { "\($0) \(slavicPlural($0, one: "pomiar", few: "pomiary", many: "pomiarów")) z rzędu poniżej zwykłego zakresu." },
+        hvTipRegular: { "W ostatnich 7 dniach masz \($0) \(slavicPlural($0, one: "pomiar", few: "pomiary", many: "pomiarów")): co najmniej 3 w tygodniu sprawiają, że średnia coś mówi, 5 to lepiej." },
+        hvTipNone: "Zmierz 2,5 minuty po przebudzeniu z pasem piersiowym (karta Dziś), aby odblokować tę część.",
+        hvPatternAfterMatch: { "Rano po meczu Twoje HRV jest średnio o \($0) ms poniżej normy (\(matches($1)))." },
+
+        ldAbove: { "Ciężki tydzień: \($0) % zwykłego" },
+        ldBelow: { "Lżejszy tydzień: \($0) % zwykłego" },
+        ldUsual: { "Zwykły tydzień: \($0) % zwykłego" },
+        ldLearning: "Uczę się Twojego zwykłego tygodnia",
+        ldMeaningAbove: "Duży skok ponad zwykły tydzień warto znać: bez dodatkowego ciężkiego treningu, kolejne dni lżej.",
+        ldMeaningUsual: "Blisko tego, do czego Twój organizm jest przyzwyczajony.",
+        ldMeaningBelow: "Lżej niż zwykle: w porządku przed meczem lub po ciężkim tygodniu.",
+        ldCongested: { "Dwa mecze w ciągu \($0) \($0 == 1 ? "dnia" : "dni"): między nimi tylko regeneracja i aktywacja." },
+        ldTipEffort: { "\($0) z ostatnich \($1) treningów nie ma oceny wysiłku: oceń je (1–10), żeby obciążenie się liczyło." },
+        ldTipLearning: { "Twój zwykły tydzień pojawi się po 4 tygodniach z ocenami: jeszcze \($0) \(slavicPlural($0, one: "tydzień", few: "tygodnie", many: "tygodni"))." },
+        ldPatternMatchShare: { "Mecze to \($0) % Twojego obciążenia z ostatnich 4 tygodni." },
+
+        daHeadline: { "Dziś: \($0)" },
+        daTipWarmUp: { "FIFA 11+: \($0) z \($1) w tym tygodniu – zacznij od niej następny trening." },
+
+        wuHeadline: { "\($0) z \($1) w tym tygodniu" },
+        wuMeaning: { "Cel 2× w tygodniu osiągnięty w \($0) z ostatnich 4 tygodni." },
+        wuGood: "Robisz ją regularnie dwa razy w tygodniu: tak trzymaj.",
+        wuTipNext: "Zacznij od niej następny trening: 20 minut.",
+        wuTipReminder: "Włącz w Ustawieniach przypomnienie FIFA 11+, żeby nie zapomnieć."
+    )
+}
