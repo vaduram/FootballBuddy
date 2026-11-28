@@ -83,7 +83,7 @@ struct RecoveryChartCard: View {
                 RuleMark(y: .value("Guide", reference.value))
                     .foregroundStyle(Theme.secondary)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .annotation(position: .top, alignment: .trailing) {
+                    .annotation(position: .bottom, alignment: .leading) {
                         Text(reference.label).font(.caption2).foregroundStyle(Theme.secondary)
                     }
             }
