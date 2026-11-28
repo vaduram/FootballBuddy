@@ -82,6 +82,7 @@ extension Strings {
         hrvLearning: { "Uczę się twojego zwykłego HRV: w tym tygodniu \($0) z \($1), wcześniej \($2) z \($3) pomiarów." },
         hrvDetail: { "Średnia z 7 dni \($0) ms, zwykle \($1) ms." },
         hours: { "\($0 / 60) godz. \($0 % 60) min" },
+        healthSource: { "źródło: \($0)" },
 
         recoveryCheckInValue: "Suma porannej ankiety",
         recoveryCheckInEmpty: "Jeszcze brak ankiet. Wypełnij jedną w karcie Dziś.",

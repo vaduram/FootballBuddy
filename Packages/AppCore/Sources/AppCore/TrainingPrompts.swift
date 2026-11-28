@@ -1,0 +1,61 @@
+import Foundation
+
+/// A match the watch should know about, sent with the watch settings.
+public struct WatchMatch: Codable, Sendable, Hashable {
+    public var kickoff: Date
+    /// "vs FK Dubina", when known.
+    public var label: String?
+
+    public init(kickoff: Date, label: String?) {
+        self.kickoff = kickoff
+        self.label = label
+    }
+}
+
+/// A local notification on the watch that offers to start recording at training or match time.
+/// watchOS lets a third-party app start a workout only after the player taps, so this is a prompt,
+/// not an automatic start.
+public struct TrainingPrompt: Sendable, Hashable, Identifiable {
+    public var id: String
+    public var fireDate: Date
+    public var kind: SessionKind
+    public var title: String
+    public var body: String
+}
+
+public enum TrainingPrompts {
+    /// How long before kick-off the match prompt comes.
+    public static let matchLead: TimeInterval = 20 * 60
+    /// watchOS keeps at most 64 pending notifications per app; stay well below.
+    public static let maxPending = 20
+    public static let idPrefix = "prompt-"
+
+    /// Prompts for team trainings with a start time and matches with a kick-off time within `horizonDays`.
+    /// A day with a match gets only the match prompt.
+    public static func plan(now: Date, sessions: [TeamSession], matches: [WatchMatch], calendar: Calendar,
+                            horizonDays: Int = 7, language: AppLanguage = .current) -> [TrainingPrompt] {
+        let s = L10n.schedule(language)
+        let today = calendar.startOfDay(for: now)
+        guard let end = calendar.date(byAdding: .day, value: horizonDays, to: today) else { return [] }
+        let schedule = WeeklySchedule(sessions: sessions)
+        var prompts: [TrainingPrompt] = []
+        let matchDays = Set(matches.map { calendar.startOfDay(for: $0.kickoff) })
+
+        for match in matches where match.kickoff < end {
+            let fire = match.kickoff.addingTimeInterval(-matchLead)
+            guard fire > now else { continue }
+            prompts.append(TrainingPrompt(id: idPrefix + "match-\(Int(match.kickoff.timeIntervalSince1970))", fireDate: fire,
+                                          kind: .match, title: s.promptMatchTitle(match.label), body: s.promptMatchBody))
+        }
+        for offset in 0..<horizonDays {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today), !matchDays.contains(day) else { continue }
+            for session in schedule.sessions(on: day, calendar: calendar) {
+                guard let start = schedule.start(of: session, on: day, calendar: calendar), start > now else { continue }
+                prompts.append(TrainingPrompt(id: idPrefix + "training-\(Int(start.timeIntervalSince1970))", fireDate: start,
+                                              kind: .training, title: session.name ?? s.promptTrainingTitle,
+                                              body: s.promptTrainingBody))
+            }
+        }
+        return Array(prompts.sorted { $0.fireDate < $1.fireDate }.prefix(maxPending))
+    }
+}

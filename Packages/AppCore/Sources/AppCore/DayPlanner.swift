@@ -71,6 +71,8 @@ public struct DayContext: Sendable {
     public var load: LoadTrend
     /// "vs FK Dubina" when the next match is a known fixture; named in the reasons.
     public var nextMatchLabel: String?
+    /// The team training on this day, if the schedule has one.
+    public var teamSession: TeamSession?
 
     public init(today: Date, lastMatch: Date?, nextMatch: Date?, readiness: Readiness, lastNightHours: Double?, load: LoadTrend,
                 nextMatchLabel: String? = nil) {
@@ -160,6 +162,10 @@ public enum DayPlanner {
         if c.load.isWellAbove, type.intensity > TrainingType.moderate.intensity {
             type = .moderate
             reasons.append(s.reasonLoadWellAbove)
+        }
+
+        if let session = c.teamSession {
+            reasons.append(L10n.schedule(language).reasonTeamTrainingToday(session.timeText(in: language)))
         }
 
         return TrainingAdvice(type: type, reasons: reasons, tip: s.warmUpTip)

@@ -92,6 +92,11 @@ struct RouteView: View {
         case .pitches: PitchesView()
         case .club: ClubSettingsView()
         case .fixtures: FixturesView()
+        case .community: CommunityHubView()
+        case .league: LeagueView()
+        case .friends: FriendsView()
+        case .schedule: TrainingScheduleView()
+        case .week: WeekPlanView()
         case .season: SeasonView()
         }
     }

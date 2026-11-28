@@ -2,9 +2,10 @@ import AppCore
 import CoreLocation
 import Foundation
 import Observation
+import WatchKit
 
 enum WatchScreen: Equatable {
-    case start, setup, workout, halftime, finished, pitchMarking, strap
+    case start, setup, workout, halftime, effort, finished, pitchMarking, strap
 }
 
 enum WorkoutPage: Hashable {
@@ -28,6 +29,14 @@ final class WorkoutController {
     var strapStatus: StrapConnection.Status = .off
     var strapCandidates: [StrapConnection.Candidate] = []
     private(set) var recorder: SessionRecorder?
+    /// A long stillness the player is asked about; nothing happens without a tap.
+    var breakSuggestion: BreakSuggestion?
+    /// The one-time 10 % warning while recording.
+    var batteryWarning = false
+    /// The session was ended and saved because the battery ran out.
+    var savedOnLowBattery = false
+    /// The effort picker's value (CR-10).
+    var effort = 5
     let capabilities: DeviceCapabilities
     /// Sent by the phone; until it arrives, zones use the app default.
     var maxHeartRate = AppSettings.fallbackMaxHeartRate
@@ -43,6 +52,13 @@ final class WorkoutController {
     @ObservationIgnored private var flushTask: Task<Void, Never>?
     @ObservationIgnored private let strap = StrapConnection()
     @ObservationIgnored private let motion = MotionCollector()
+    @ObservationIgnored private let battery = BatteryMonitor()
+    @ObservationIgnored private var batteryGuard = BatteryGuard()
+    /// The stillness the player answered "Not now" to; a new one is asked about again.
+    @ObservationIgnored private var dismissedBreakSince: Double?
+    /// Kept after a low-battery save until the phone confirms, in case the watch dies first.
+    @ObservationIgnored private var journalKeptFor: UUID?
+    @ObservationIgnored private var flushCount = 0
     /// Sent by the phone: record accelerometer windows for kick detection.
     var collectMotion = false
     /// While the strap delivers, its 1 Hz heart rate replaces the watch sensor's.
@@ -64,7 +80,12 @@ final class WorkoutController {
         }
         sync.onConfirmed = { [weak self] ids in
             Task { @MainActor in
-                guard let self, let id = self.finishedRecord?.id.uuidString, ids.contains(id) else { return }
+                guard let self else { return }
+                if let kept = self.journalKeptFor, ids.contains(kept.uuidString) {
+                    self.journal.remove()
+                    self.journalKeptFor = nil
+                }
+                guard let id = self.finishedRecord?.id.uuidString, ids.contains(id) else { return }
                 self.transferDone = true
             }
         }
@@ -74,8 +95,13 @@ final class WorkoutController {
                 self?.halfMinutes = settings.halfMinutes
                 self?.collectMotion = settings.collectMotion ?? false
             }
+            Task { await TrainingPromptScheduler.update(with: settings) }
         }
         sync.activate()
+        NotificationCenter.default.addObserver(forName: PromptInbox.notification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.startFromPrompt() }
+        }
+        startFromPrompt()
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
@@ -150,8 +176,61 @@ final class WorkoutController {
                 try? await Task.sleep(for: Self.flushInterval)
                 guard let self else { return }
                 self.log(self.buffer.drain())
+                self.flushCount += 1
+                self.checkBattery()
+                if self.flushCount % 3 == 0 {
+                    self.checkForBreak()
+                }
             }
         }
+    }
+
+    // MARK: Battery and breaks
+
+    private func checkBattery() {
+        guard let state = recorder?.state, state != .ready, state != .finished else { return }
+        switch batteryGuard.check(level: battery.level, charging: battery.isCharging) {
+        case .none:
+            break
+        case .warn:
+            batteryWarning = true
+            WKInterfaceDevice.current().play(.notification)
+        case .saveAndEnd:
+            savedOnLowBattery = true
+            batteryWarning = false
+            finish(at: time(at: Date()), askEffort: false, durable: true)
+            WKInterfaceDevice.current().play(.failure)
+        }
+    }
+
+    private func checkForBreak() {
+        guard breakSuggestion == nil, let recorder, recorder.isRecording else { return }
+        let now = time(at: Date())
+        let input = BreakInput(
+            kind: recorder.record.kind, locations: recorder.record.locations, heartRates: recorder.record.heartRates,
+            now: now, periodSeconds: recorder.metrics(at: now).periodSeconds, period: recorder.currentPeriod,
+            plannedPeriods: recorder.record.plannedPeriods, plannedPeriodMinutes: recorder.record.plannedPeriodMinutes,
+            maxHeartRate: maxHeartRate
+        )
+        guard let suggestion = BreakDetector.suggestion(input) else { return }
+        if let dismissed = dismissedBreakSince, abs(dismissed - suggestion.since) < 60 { return }
+        breakSuggestion = suggestion
+        WKInterfaceDevice.current().play(.notification)
+    }
+
+    /// The player confirmed: the half or the session ends where the stillness began.
+    func acceptBreak() {
+        guard let suggestion = breakSuggestion else { return }
+        breakSuggestion = nil
+        switch suggestion {
+        case .halfTime(let since): halftime(at: since)
+        case .end(let since): finish(at: since, askEffort: true)
+        }
+    }
+
+    func dismissBreak() {
+        dismissedBreakSince = breakSuggestion?.since ?? dismissedBreakSince
+        breakSuggestion = nil
     }
 
     /// A journal left behind means the app stopped mid-session: rebuild the recorder and carry on.
@@ -170,6 +249,8 @@ final class WorkoutController {
             complete(recovered.record)
             return
         }
+        batteryGuard = BatteryGuard()
+        battery.start()
         // GPS and motion run through half-time too (the recorder ignores samples between
         // periods); nothing restarts them when the next half begins.
         if case .betweenPeriods = recovered.state {
@@ -181,6 +262,10 @@ final class WorkoutController {
         Task {
             if await health.recover() {
                 startMotionIfWanted()
+            } else if let recorder = self.recorder,
+                      let end = InterruptedSession.endTime(of: recorder, now: time(at: Date()), workoutAlive: false) {
+                // The watch was off (battery dead): end where the record stops, not hours later.
+                finish(at: end, askEffort: false)
             }
         }
         startFlushing()
@@ -238,6 +323,15 @@ final class WorkoutController {
 
     // MARK: Actions
 
+    /// A tapped "Start" on a training-time prompt: begin right away unless a session is already open.
+    func startFromPrompt() {
+        guard let kind = PromptInbox.pending else { return }
+        PromptInbox.pending = nil
+        guard screen == .start, recorder == nil else { return }
+        self.kind = kind
+        begin()
+    }
+
     func choose(_ kind: SessionKind) {
         self.kind = kind
         if kind == .match {
@@ -262,7 +356,17 @@ final class WorkoutController {
         self.recorder = recorder
         page = .metrics
         screen = .workout
+        breakSuggestion = nil
+        dismissedBreakSince = nil
+        batteryWarning = false
+        savedOnLowBattery = false
+        batteryGuard = BatteryGuard()
         guard !demo else { return }
+        journalKeptFor = nil
+        battery.start()
+        if case .connected = strapStatus {} else {
+            strap.connectKnownStrap()
+        }
         buffer = JournalBuffer()
         if let header = try? SessionJournal.encode(.header(recorder.record)) {
             try? journal.create(header)
@@ -297,9 +401,13 @@ final class WorkoutController {
     }
 
     func halftime() {
-        let now = time(at: Date())
-        recorder?.endPeriod(at: now)
-        log(buffer.drain(then: .endPeriod, at: now))
+        halftime(at: time(at: Date()))
+    }
+
+    private func halftime(at time: Double) {
+        breakSuggestion = nil
+        recorder?.endPeriod(at: time)
+        log(buffer.drain(then: .endPeriod, at: time))
         health.pause()
         screen = .halftime
     }
@@ -320,30 +428,66 @@ final class WorkoutController {
     }
 
     func end() {
-        let now = time(at: Date())
-        guard var recorder, let record = recorder.finish(at: now) else { return }
+        finish(at: time(at: Date()), askEffort: true)
+    }
+
+    /// `durable`: the watch may switch off any second, so the journal goes to flash first and
+    /// stays until the phone confirms the session.
+    private func finish(at time: Double, askEffort: Bool, durable: Bool = false) {
+        guard var recorder, let record = recorder.finish(at: time) else { return }
         self.recorder = recorder
-        log(buffer.drain(then: .finish, at: now))
+        breakSuggestion = nil
+        log(buffer.drain(then: .finish, at: time))
+        guard !demo else {
+            finishedRecord = record
+            screen = askEffort ? .effort : .finished
+            return
+        }
+        if durable {
+            journal.synchronize()
+        }
+        battery.stop()
+        locations.stop()
+        motion.stop()
+        let end = startDate.addingTimeInterval(time)
+        Task { await health.finish(at: end) }
+        if askEffort {
+            finishedRecord = record
+            effort = 5
+            screen = .effort
+        } else {
+            complete(record, keepJournal: durable)
+        }
+    }
+
+    /// After End: one tap on the effort (or Skip), so the phone does not have to ask.
+    /// If the app stops here, the journal already holds the finished session without effort.
+    func saveEffort(_ value: Int?) {
+        guard screen == .effort, var record = finishedRecord else { return }
+        if let value {
+            record.details.effort = min(10, max(1, value))
+        }
         guard !demo else {
             finishedRecord = record
             screen = .finished
             return
         }
-        locations.stop()
-        motion.stop()
-        Task { await health.finish(at: Date()) }
         complete(record)
     }
 
     /// Hands the finished session to WatchConnectivity; only then is the journal dropped.
-    private func complete(_ record: SessionRecord) {
+    private func complete(_ record: SessionRecord, keepJournal: Bool = false) {
         flushTask?.cancel()
         flushTask = nil
         finishedRecord = record
         screen = .finished
         do {
             try sync.send(record)
-            journal.remove()
+            if keepJournal {
+                journalKeptFor = record.id
+            } else {
+                journal.remove()
+            }
         } catch {
             errorMessage = String(localized: "The session is kept on the watch and will be sent next time.")
         }
@@ -354,6 +498,7 @@ final class WorkoutController {
         finishedRecord = nil
         transferDone = false
         errorMessage = nil
+        savedOnLowBattery = false
         screen = .start
     }
 
@@ -433,7 +578,7 @@ final class WorkoutController {
 
     private func setUpDemo(screen name: String?) {
         let record = DemoData.session(kind: .match, startDate: Date(timeIntervalSince1970: 1_795_870_800), effort: 7, seed: 18)
-        let cut: Double = name == "halftime" ? 2700 : 1421
+        let cut: Double = name == "halftime" || name == "breakprompt" ? 2700 : 1421
         var recorder = SessionRecorder(
             kind: .match, startDate: record.startDate, plannedPeriods: 2, plannedPeriodMinutes: 45, capabilities: capabilities
         )
@@ -457,9 +602,19 @@ final class WorkoutController {
             recorder.endPeriod(at: cut)
             self.recorder = recorder
             screen = .halftime
-        case "finished":
+        case "finished", "batterysaved":
             finishedRecord = record
+            savedOnLowBattery = name == "batterysaved"
             screen = .finished
+        case "effort":
+            finishedRecord = record
+            effort = 7
+            screen = .effort
+        case "breakprompt":
+            self.recorder = recorder
+            page = .metrics
+            screen = .workout
+            breakSuggestion = .halfTime(since: cut - 8 * 60)
         case "strap":
             strapStatus = .searching
             strapCandidates = [

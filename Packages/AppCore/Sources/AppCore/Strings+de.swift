@@ -82,6 +82,7 @@ extension Strings {
         hrvLearning: { "Ich lerne deine übliche HRV: diese Woche \($0) von \($1), davor \($2) von \($3) Messungen." },
         hrvDetail: { "7-Tage-Schnitt \($0) ms, sonst \($1) ms." },
         hours: { "\($0 / 60) Std. \($0 % 60) Min." },
+        healthSource: { "Quelle: \($0)" },
 
         recoveryCheckInValue: "Summe des Morgen-Check-ins",
         recoveryCheckInEmpty: "Noch kein Check-in. Füll ihn im Tab Heute aus.",

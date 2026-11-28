@@ -73,6 +73,24 @@ struct SessionSummaryView: View {
         }
     }
 
+    /// Offered, never applied without the player's tap.
+    private func halfTimeSuggestion(_ split: HalfTimeSplit) -> some View {
+        let breakMinutes = max(1, Int(((split.breakEnd - split.breakStart) / 60).rounded()))
+        return Card {
+            Label("Half-time at \(split.minute)′?", systemImage: "circle.lefthalf.filled")
+                .font(.headline)
+            Text("We found \(breakMinutes) min without movement in the middle of the match. Split it into two halves there?")
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondary)
+            HStack(spacing: 8) {
+                Button("Split into halves") { model.applyHalfTimeSplit(split, to: id) }
+                    .buttonStyle(.borderedProminent)
+                Button("Not a break") { model.dismissHalfTimeSplit(id) }
+                    .buttonStyle(.bordered)
+            }
+        }
+    }
+
     private func content(record: SessionRecord, analysis: SessionAnalysis, summary: SessionSummary) -> some View {
         let movement = analysis.report.movement
         return ScrollView {
@@ -100,6 +118,10 @@ struct SessionSummaryView: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.text)
+
+                if let split = model.halfTimeSplit(id) {
+                    halfTimeSuggestion(split)
+                }
 
                 if record.kind == .match {
                     MatchDiaryCard(id: id, details: record.details)
