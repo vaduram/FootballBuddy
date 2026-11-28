@@ -1,0 +1,224 @@
+import AppCore
+import SwiftUI
+
+/// The match whose diary is open; RootView shows it as a sheet.
+struct DiaryEntryTarget: Identifiable, Hashable {
+    let id: UUID
+}
+
+/// The few taps after a match: result, minutes, position, goals, assists, own rating and a note.
+/// Opponent, result and minutes start from the fixture list and the recording.
+struct MatchDiarySheet: View {
+    let id: UUID
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: SessionDetails?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let summary = model.summary(id), let saved = model.session(id)?.record.details {
+                    form(summary: summary, saved: saved)
+                } else {
+                    ContentUnavailableView("Session not found", systemImage: "exclamationmark.triangle")
+                }
+            }
+            .background(Theme.background)
+            .navigationTitle("Match diary")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Later") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        if let draft { model.updateDetails(id, details: draft) }
+                        dismiss()
+                    }
+                    .bold()
+                }
+            }
+            .onAppear {
+                if draft == nil { draft = model.diaryDraft(id) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func form(summary: SessionSummary, saved: SessionDetails) -> some View {
+        let details = Binding(get: { draft ?? saved }, set: { draft = $0 })
+        let diary = Binding(get: { details.wrappedValue.diary ?? MatchDiary() }, set: { details.wrappedValue.diary = $0 })
+        let recordedMinutes = Int((summary.activeSeconds / 60).rounded())
+        let rating = diary.wrappedValue.rating
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text(Fmt.day(summary.startDate)).font(.footnote).foregroundStyle(Theme.secondary)
+
+                Card {
+                    TextField("Team name", text: Binding(
+                        get: { details.wrappedValue.opponent ?? "" },
+                        set: { details.wrappedValue.opponent = $0.isEmpty ? nil : $0 }
+                    ))
+                    .font(.title3.bold())
+                    Picker("Home or away", selection: diary.isHome) {
+                        Text("Home").tag(Bool?.some(true))
+                        Text("Away").tag(Bool?.some(false))
+                    }
+                    .pickerStyle(.segmented)
+                    HStack {
+                        Text("Result").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
+                            get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
+                        ), in: 0...30).fixedSize()
+                        Text(":").foregroundStyle(Theme.secondary)
+                        Stepper("\(details.wrappedValue.goalsAgainst ?? 0)", value: Binding(
+                            get: { details.wrappedValue.goalsAgainst ?? 0 }, set: { details.wrappedValue.goalsAgainst = $0 }
+                        ), in: 0...30).fixedSize()
+                    }
+                    if saved.goalsFor == nil, saved.goalsAgainst == nil, details.wrappedValue.goalsFor != nil {
+                        Text("Opponent and result from the fixture list.").font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
+
+                Card {
+                    HStack {
+                        Text("Minutes played").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Stepper("\(diary.wrappedValue.minutesPlayed ?? recordedMinutes) min", value: Binding(
+                            get: { diary.wrappedValue.minutesPlayed ?? recordedMinutes },
+                            set: { diary.wrappedValue.minutesPlayed = $0 }
+                        ), in: 0...130).fixedSize()
+                    }
+                    Text("Recorded: \(recordedMinutes) min of play. Change it if you came on later or went off early.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                    Picker("Position", selection: diary.position) {
+                        ForEach(PlayingPosition.allCases, id: \.self) { position in
+                            Text(position.title).tag(PlayingPosition?.some(position))
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    Divider().overlay(Theme.divider)
+                    HStack {
+                        Text("Goals").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Stepper("\(diary.wrappedValue.goals)", value: diary.goals, in: 0...20).fixedSize()
+                    }
+                    HStack {
+                        Text("Assists").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Stepper("\(diary.wrappedValue.assists)", value: diary.assists, in: 0...20).fixedSize()
+                    }
+                }
+
+                Card {
+                    HStack {
+                        Text("Your rating").font(.headline)
+                        Spacer()
+                        Text(rating.map { "\($0) / 10" } ?? String(localized: "Not set"))
+                            .font(.subheadline).foregroundStyle(Theme.secondary)
+                    }
+                    Text("How you played, not how the team did.").font(.footnote).foregroundStyle(Theme.secondary)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 10), spacing: 4) {
+                        ForEach(1...10, id: \.self) { value in
+                            Button {
+                                diary.wrappedValue.rating = value
+                            } label: {
+                                Text("\(value)")
+                                    .font(.subheadline.bold())
+                                    .frame(maxWidth: .infinity, minHeight: 40)
+                                    .background(value == rating ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                                    .foregroundStyle(value == rating ? Theme.onAccent : Theme.text)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Rating \(value) of 10")
+                            .accessibilityAddTraits(value == rating ? .isSelected : [])
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Note").font(.subheadline.weight(.semibold))
+                    TextField("How did it go?", text: details.notes, axis: .vertical)
+                        .lineLimit(2...5)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+    }
+}
+
+/// The diary section of a match summary: what the player entered, or a prompt to enter it.
+struct MatchDiaryCard: View {
+    let id: UUID
+    let details: SessionDetails
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button {
+            model.diaryEntry = DiaryEntryTarget(id: id)
+        } label: {
+            Card {
+                if let diary = details.diary, diary.rating != nil {
+                    CardHeader(title: "Match diary", trailing: "Edit")
+                    filled(diary)
+                } else {
+                    CardHeader(title: "Match diary")
+                    HStack(spacing: 12) {
+                        Text("Add minutes, goals, assists and your own rating. Opponent and result come from the fixture list when it has them.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Add")
+                            .font(.subheadline.bold())
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Theme.accentFill, in: Capsule())
+                            .foregroundStyle(Theme.onAccent)
+                    }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func filled(_ diary: MatchDiary) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                if let goalsFor = details.goalsFor, let goalsAgainst = details.goalsAgainst {
+                    Text(verbatim: "\(goalsFor) : \(goalsAgainst)").font(.system(size: 30, weight: .bold)).monospacedDigit()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    if let opponent = details.opponent {
+                        Text(SeasonStrings.current.versus(opponent)).font(.headline)
+                    }
+                    if let isHome = diary.isHome {
+                        Text(isHome ? "Home" : "Away").font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
+            }
+            HStack(spacing: 0) {
+                value("Minutes", diary.minutesPlayed.map { "\($0)" } ?? "--")
+                value("Goals", "\(diary.goals)")
+                value("Assists", "\(diary.assists)")
+                value("Rating", diary.rating.map { "\($0)" } ?? "--")
+            }
+            if let position = diary.position {
+                Text(position.title).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+        }
+    }
+
+    private func value(_ label: LocalizedStringKey, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.footnote).foregroundStyle(Theme.secondary)
+            Text(value).font(.title3.bold()).monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
