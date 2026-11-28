@@ -39,7 +39,8 @@ struct CompactCodecTests {
                                     settings: settings, context: context)
 
         #expect(abs(before.report.movement.meters - after.report.movement.meters) < 1)
-        #expect(before.report.movement.sprints.count == after.report.movement.sprints.count)
+        // 1 cm / 0.01 s quantisation can move a segment sitting right at 25.2 km/h across the threshold.
+        #expect(abs(before.report.movement.sprints.count - after.report.movement.sprints.count) <= 1)
         #expect(abs((before.report.heartRate?.average ?? 0) - (after.report.heartRate?.average ?? 0)) < 0.1)
     }
 

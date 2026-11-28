@@ -100,6 +100,8 @@ public enum DemoData {
         var heartRate = 110.0
         var x = 52.0, y = 34.0, heading = random.next() * 2 * .pi
         var sprintLeft = 0
+        // Phases of walking and running last minutes, as in a real game.
+        let wavePeriod = 35 + random.next() * 10
 
         for period in 0..<periods {
             if period == 0 {
@@ -118,7 +120,7 @@ public enum DemoData {
                     speedKmh = 25.6 + random.next() * 3.2
                     sprintLeft -= 1
                 } else {
-                    let wave = 0.5 + 0.5 * sin(Double(second) / (35 + random.next() * 10))
+                    let wave = 0.5 + 0.5 * sin(Double(second) / wavePeriod)
                     speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 8 + random.next() * 3
                 }
                 heading += (random.next() - 0.5) * 0.7

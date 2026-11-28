@@ -37,6 +37,7 @@ struct TrendsView: View {
                     .buttonStyle(.plain)
 
                     loadCard
+                    fitnessCard
                     topSpeedCard
                     matchDistanceCard
                 }
@@ -65,6 +66,39 @@ struct TrendsView: View {
             .chartForegroundStyleScale(["Training": Theme.seriesA, "Match": Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
             .frame(height: 160)
+        }
+    }
+
+    private var fitnessCard: some View {
+        let points = Array(model.summaries.prefix(12).reversed()).compactMap { summary in
+            summary.heartRateAtReferenceSpeed.map { (date: summary.startDate, bpm: $0) }
+        }
+        return Card {
+            HStack {
+                Text("Heart rate at \(Int(FitnessAnalyzer.referenceSpeedKmh)) km/h").font(.headline)
+                Text("BETA").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.divider))
+                    .foregroundStyle(Theme.secondary)
+                Spacer()
+            }
+            Text("Lower at the same speed usually means fitter. Learned from your sessions, so it is noisy: watch the trend, not one value.")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            if points.count < 3 {
+                Text("Needs three sessions with enough running.").font(.subheadline).foregroundStyle(Theme.secondary)
+            } else {
+                Chart {
+                    ForEach(Array(points.enumerated()), id: \.offset) { index, point in
+                        LineMark(x: .value("Session", index), y: .value("bpm", point.bpm))
+                            .foregroundStyle(Theme.heart)
+                        PointMark(x: .value("Session", index), y: .value("bpm", point.bpm))
+                            .foregroundStyle(Theme.heart)
+                    }
+                }
+                .chartXAxis(.hidden)
+                .chartYScale(domain: .automatic(includesZero: false))
+                .frame(height: 130)
+            }
         }
     }
 

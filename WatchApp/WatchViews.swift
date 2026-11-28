@@ -171,9 +171,11 @@ struct WorkoutPagesView: View {
 
 struct MetricsView: View {
     @Environment(WorkoutController.self) private var controller
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        // With the wrist down the screen redraws only every 15 s and drops the seconds.
+        TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 15 : 1)) { context in
             let metrics = controller.metrics(at: context.date)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
@@ -183,7 +185,7 @@ struct MetricsView: View {
                 }
                 .font(.caption.weight(.semibold))
 
-                Text(Format.duration(metrics.periodSeconds))
+                Text(isLuminanceReduced ? "\(Int(metrics.periodSeconds / 60))′" : Format.duration(metrics.periodSeconds))
                     .font(.system(size: 44, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(controller.isPaused ? Theme.pause : Theme.accent)

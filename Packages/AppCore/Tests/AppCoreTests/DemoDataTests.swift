@@ -26,6 +26,8 @@ struct DemoDataTests {
             #expect(topSpeed > 25.2 && topSpeed < 31.5, "top speed \(topSpeed)")
             #expect(perHour > 4 && perHour < 22, "\(sprints) sprints")
             #expect(heartRate > 140 && heartRate < 172, "average heart rate \(heartRate)")
+            let fitness = summary.heartRateAtReferenceSpeed ?? 0
+            #expect(fitness > 130 && fitness < 185, "heart rate at 8 km/h \(fitness)")
         }
     }
 }
