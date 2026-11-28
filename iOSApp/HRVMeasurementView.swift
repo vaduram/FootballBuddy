@@ -100,9 +100,9 @@ final class HRVMeasurement {
         if let rmssd = HeartRateVariability.rmssd(intervals) {
             phase = .done(rmssd: rmssd)
         } else if intervals.isEmpty {
-            phase = .failed("The strap sent no beat-to-beat intervals. Some armbands send heart rate only.")
+            phase = .failed(String(localized: "The strap sent no beat-to-beat intervals. Some armbands send heart rate only."))
         } else {
-            phase = .failed("Too many irregular beats to measure. Lie still, wet the strap and try again.")
+            phase = .failed(String(localized: "Too many irregular beats to measure. Lie still, wet the strap and try again."))
         }
     }
 }
@@ -207,7 +207,7 @@ struct HRVMeasurementView: View {
         }
     }
 
-    private func progress(title: String, remaining: Int, total: Int) -> some View {
+    private func progress(title: LocalizedStringKey, remaining: Int, total: Int) -> some View {
         Card {
             Text(title).font(.headline)
             ProgressView(value: Double(total - remaining), total: Double(total)).tint(Theme.accent)

@@ -49,6 +49,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
         # UI code talks to delegate-based Apple frameworks; Swift 6 mode is kept for AppCore.
         SWIFT_VERSION: "5.0"
     scheme: {}

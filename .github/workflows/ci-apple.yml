@@ -3,10 +3,19 @@ on:
   workflow_dispatch:
     inputs:
       screens:
-        description: "Screenshots: core (8 key screens), ios or watch (every screen of one app), all (both, near the 20 min limit)"
+        description: "Screenshots: core (8 key screens), ios or watch (every screen of one app), all (both, near the 20 min limit), none"
         type: choice
         default: core
-        options: [core, ios, watch, all]
+        options: [core, ios, watch, all, none]
+      language:
+        description: "App language for the screenshots"
+        type: choice
+        default: en
+        options: [en, cs, de, fr, es, pl]
+      export_l10n:
+        description: "Also export the strings the compiler extracts (xcodebuild -exportLocalizations) as an artifact"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,6 +29,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   IOS_BUNDLE_ID: com.martin.footballbuddy
   SCREENS: ${{ inputs.screens || 'core' }}
+  LANGUAGE: ${{ inputs.language || 'en' }}
 
 jobs:
   build:
@@ -57,9 +67,34 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
-      - name: Screenshots (${{ env.SCREENS }})
+      - name: Export localizations
+        if: ${{ inputs.export_l10n }}
+        continue-on-error: true
+        run: |
+          xcodebuild -exportLocalizations -project FootballBuddy.xcodeproj -localizationPath l10n \
+            -exportLanguage en -exportLanguage cs CODE_SIGNING_ALLOWED=NO > l10n-export.log 2>&1 || { tail -40 l10n-export.log; exit 1; }
+          tail -5 l10n-export.log
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ inputs.export_l10n }}
+        with:
+          name: l10n
+          path: |
+            l10n/
+            l10n-export.log
+          if-no-files-found: ignore
+
+      - name: Screenshots (${{ env.SCREENS }}, ${{ env.LANGUAGE }})
+        if: ${{ env.SCREENS != 'none' }}
         run: |
           mkdir -p shots
+          case "$LANGUAGE" in
+            cs) export SIM_LAUNCH_ARGS="-AppleLanguages (cs) -AppleLocale cs_CZ" ;;
+            de) export SIM_LAUNCH_ARGS="-AppleLanguages (de) -AppleLocale de_DE" ;;
+            fr) export SIM_LAUNCH_ARGS="-AppleLanguages (fr) -AppleLocale fr_FR" ;;
+            es) export SIM_LAUNCH_ARGS="-AppleLanguages (es) -AppleLocale es_ES" ;;
+            pl) export SIM_LAUNCH_ARGS="-AppleLanguages (pl) -AppleLocale pl_PL" ;;
+          esac
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
           ALL_IOS="today explain checkin warmup hrv sessions summary pitch sprints details compare trends records recovery settings speedzones heartrate welcome empty fixtures club clubstep"

@@ -4,7 +4,7 @@ import SwiftUI
 /// The ⓘ next to a metric; opens its explanation. With a `label` it reads as a text link instead.
 struct MetricInfoButton: View {
     let explanation: MetricExplanation
-    var label: String?
+    var label: LocalizedStringKey?
     @State private var showing = false
 
     var body: some View {
@@ -24,7 +24,7 @@ struct MetricInfoButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(label == nil ? Theme.secondary : Theme.accent)
-        .accessibilityLabel(label ?? "About \(explanation.title)")
+        .accessibilityLabel(label.map { Text($0) } ?? Text("About \(explanation.title)"))
         .sheet(isPresented: $showing) {
             NavigationStack {
                 MetricInfoView(explanation: explanation)
@@ -65,7 +65,7 @@ struct MetricInfoView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func section(_ title: String, _ text: String, symbol: String) -> some View {
+    private func section(_ title: LocalizedStringKey, _ text: String, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: symbol)
                 .font(.headline)

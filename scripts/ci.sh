@@ -2,11 +2,13 @@
 # GitHub Actions without gh. Uses the github.com token git already stores
 # (fine-grained PAT for this repo: Contents, Actions and Workflows read/write).
 #
-#   scripts/ci.sh run [ref] [screens] dispatch ci-apple.yml (screens: core, ios, watch or all) and print the new run id
+#   scripts/ci.sh run [ref] [screens] [language] [export]
+#                                     dispatch ci-apple.yml (screens: core, ios, watch, all or none; language: en cs de fr es pl;
+#                                     export: true uploads the compiler-extracted strings) and print the new run id
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion
 #   scripts/ci.sh logs <run-id>       error lines and tail of each failed job (full logs in ci-logs/)
-#   scripts/ci.sh shots <run-id>      download the screenshots artifact into ci-screenshots/
+#   scripts/ci.sh shots <run-id> [dir] [artifact]  download an artifact (default screenshots) into ci-screenshots/
 set -euo pipefail
 
 PY=python3
@@ -40,10 +42,12 @@ case "$cmd" in
 run)
     ref=${1:-$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)}
     screens=${2:-core}
+    language=${3:-en}
+    export_l10n=${4:-false}
     # Filter by branch: agents dispatch runs on other branches at the same time.
     before=$(newest_run ci-apple.yml "$ref")
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
-        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\"}}" >/dev/null
+        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\"}}" >/dev/null
     for _ in $(seq 1 20); do
         id=$(newest_run ci-apple.yml "$ref")
         if [ "$id" != "$before" ]; then
@@ -84,9 +88,10 @@ logs)
 shots)
     id=${1:?run id}
     dir=${2:-$ROOT/ci-screenshots}
+    name=${3:-screenshots}
     artifact=$(api "$API/actions/runs/$id/artifacts" |
-        json "print(next((a['id'] for a in d['artifacts'] if a['name'] == 'screenshots'), ''))")
-    [ -n "$artifact" ] || { echo "Run $id has no screenshots artifact" >&2; exit 1; }
+        json "print(next((a['id'] for a in d['artifacts'] if a['name'] == '$name'), ''))")
+    [ -n "$artifact" ] || { echo "Run $id has no $name artifact" >&2; exit 1; }
     mkdir -p "$dir"
     api -o "$dir/screenshots.zip" "$API/actions/artifacts/$artifact/zip"
     "$PY" -m zipfile -e "$dir/screenshots.zip" "$dir"

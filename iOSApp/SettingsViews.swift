@@ -32,10 +32,10 @@ struct SettingsView: View {
 
                 Section("Zones") {
                     NavigationLink(value: Route.speedZones) {
-                        LabeledContent("Speed zones", value: model.settings.speedZoneMode == .fixed ? "Fixed" : "Personal")
+                        LabeledContent("Speed zones", value: model.settings.speedZoneMode == .fixed ? String(localized: "Fixed") : String(localized: "Personal"))
                     }
                     NavigationLink(value: Route.heartRate) {
-                        LabeledContent("Heart rate zones", value: "% of maximum")
+                        LabeledContent("Heart rate zones", value: String(localized: "% of maximum"))
                     }
                 }
 
@@ -47,21 +47,22 @@ struct SettingsView: View {
 
                 Section("Club & fixtures") {
                     NavigationLink(value: Route.club) {
-                        LabeledContent("Club", value: model.settings.club ?? "Not set")
+                        LabeledContent("Club", value: model.settings.club ?? String(localized: "Not set"))
                     }
                     NavigationLink(value: Route.fixtures) {
-                        LabeledContent("Fixtures", value: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming")
+                        LabeledContent("Fixtures", value: String(localized: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming"))
                     }
                 }
 
                 Section("Apple Watch") {
                     let status = model.watchStatus
-                    LabeledContent("Status", value: status.installed ? "App installed" : status.paired ? "App not installed" : "Not paired")
+                    LabeledContent("Status", value: status.installed ? String(localized: "App installed")
+                                    : status.paired ? String(localized: "App not installed") : String(localized: "Not paired"))
                     Stepper(value: Binding(
                         get: { model.settings.defaultHalfMinutes },
                         set: { value in model.update { $0.defaultHalfMinutes = value } }
                     ), in: 10...60, step: 5) {
-                        LabeledContent("Half length", value: "\(model.settings.defaultHalfMinutes) min")
+                        LabeledContent("Half length", value: String(localized: "\(model.settings.defaultHalfMinutes) min"))
                     }
                 }
 
@@ -220,7 +221,7 @@ struct SpeedZonesView: View {
                     get: { model.settings.sprintMinDuration },
                     set: { value in model.update { $0.sprintMinDuration = value } }
                 ), in: 0.5...3, step: 0.5) {
-                    LabeledContent("Sprint counts after", value: "\(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s")
+                    LabeledContent("Sprint counts after", value: String(localized: "\(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s"))
                 }
             } footer: {
                 Text("Changing zones recalculates every session. Your recordings stay unchanged.")
@@ -234,21 +235,21 @@ struct SpeedZonesView: View {
     private var explanation: String {
         switch model.settings.speedZoneMode {
         case .fixed:
-            return "The thresholds most football GPS systems use. They come from professional football, so amateurs reach the top zones less often."
+            return String(localized: "The thresholds most football GPS systems use. They come from professional football, so amateurs reach the top zones less often.")
         case .personal:
             guard let top = model.personalTopSpeedKmh else {
-                return "Zones scale with your top speed. Record a session first; until then the fixed zones apply."
+                return String(localized: "Zones scale with your top speed. Record a session first; until then the fixed zones apply.")
             }
-            return "Zones scale with your top speed of \(Fmt.number(top, digits: 1)) km/h. The shares are app defaults, not a research standard."
+            return String(localized: "Zones scale with your top speed of \(Fmt.number(top, digits: 1)) km/h. The shares are app defaults, not a research standard.")
         }
     }
 
     private func share(_ index: Int) -> String {
         let shares = ZoneScale.personalSpeedShares
         let low = Int((shares[index] * 100).rounded())
-        if index == shares.count - 1 { return "over \(low) % of top speed" }
+        if index == shares.count - 1 { return String(localized: "over \(low) % of top speed") }
         let high = Int((shares[index + 1] * 100).rounded())
-        return index == 0 ? "under \(high) %" : "\(low)–\(high) %"
+        return index == 0 ? String(localized: "under \(high) %") : "\(low)–\(high) %"
     }
 }
 
@@ -263,15 +264,15 @@ struct HeartRateSettingsView: View {
         List {
             Section("Maximum heart rate") {
                 option(title: "Highest measured",
-                       detail: model.measuredMaxHeartRate.map { "\(Int($0.rounded())) bpm in your sessions" } ?? "No sessions yet",
+                       detail: model.measuredMaxHeartRate.map { String(localized: "\(Int($0.rounded())) bpm in your sessions") } ?? String(localized: "No sessions yet"),
                        source: .measured)
-                option(title: "Estimate from age", detail: "208 − 0.7 × age (Tanaka et al. 2001)", source: .estimate)
+                option(title: "Estimate from age", detail: String(localized: "208 − 0.7 × age (Tanaka et al. 2001)"), source: .estimate)
                 if model.settings.maxHeartRateSource == .estimate {
                     TextField("Year of birth", text: $birthYear)
                         .keyboardType(.numberPad)
                         .onSubmit(saveBirthYear)
                 }
-                option(title: "Custom", detail: "From a lab or field test", source: .custom(Double(custom) ?? maxHR))
+                option(title: "Custom", detail: String(localized: "From a lab or field test"), source: .custom(Double(custom) ?? maxHR))
                 if case .custom = model.settings.maxHeartRateSource {
                     TextField("bpm", text: $custom)
                         .keyboardType(.numberPad)
@@ -303,7 +304,7 @@ struct HeartRateSettingsView: View {
         }
     }
 
-    private func option(title: String, detail: String, source: MaxHeartRateSource) -> some View {
+    private func option(title: LocalizedStringKey, detail: String, source: MaxHeartRateSource) -> some View {
         let selected: Bool = {
             switch (model.settings.maxHeartRateSource, source) {
             case (.measured, .measured), (.estimate, .estimate), (.custom, .custom): return true

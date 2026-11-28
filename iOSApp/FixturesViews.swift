@@ -54,7 +54,8 @@ struct ClubForm: View {
                     .autocorrectionDisabled()
             case .deviceCalendar?:
                 if calendars.isEmpty {
-                    Button(calendarDenied ? "Allow calendar access in the Settings app" : "Allow calendar access") {
+                    let allow: LocalizedStringKey = calendarDenied ? "Allow calendar access in the Settings app" : "Allow calendar access"
+                    Button(allow) {
                         Task {
                             calendarDenied = !(await FixtureSync.requestCalendarAccess())
                             calendars = FixtureSync.calendars()
@@ -116,7 +117,7 @@ struct ClubSettingsView: View {
                 }
                 .disabled(model.settings.fixtureSource == nil || model.settings.fixtureSource == .manual)
                 NavigationLink(value: Route.fixtures) {
-                    LabeledContent("Fixtures", value: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming")
+                    LabeledContent("Fixtures", value: String(localized: "\(MatchSchedule.upcoming(model.fixtures, now: Date()).count) upcoming"))
                 }
             } footer: {
                 if let message = model.fixtureMessage {
@@ -242,7 +243,7 @@ struct SideBadge: View {
 
     var body: some View {
         if let isHome {
-            Text(isHome ? "HOME" : "AWAY")
+            (isHome ? Text("HOME") : Text("AWAY"))
                 .font(.caption2.weight(.bold))
                 .kerning(0.8)
                 .padding(.horizontal, 6)
@@ -296,7 +297,7 @@ struct FixtureEditor: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
-            .navigationTitle(fixture == nil ? "Add match" : "Edit match")
+            .navigationTitle(fixture == nil ? Text("Add match") : Text("Edit match"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -327,7 +328,7 @@ struct FixtureEditor: View {
             existing.isHome = isHome
             model.saveFixture(existing)
         } else if repeats {
-            model.addFixtures(Fixtures.weekly(first: kickoff, weeks: weeks, opponent: name.isEmpty ? "Match" : name,
+            model.addFixtures(Fixtures.weekly(first: kickoff, weeks: weeks, opponent: name.isEmpty ? String(localized: "Match") : name,
                                               isHome: isHome, competition: model.settings.competition))
         } else {
             model.saveFixture(Fixture(kickoff: kickoff, opponent: name, isHome: isHome, competition: model.settings.competition))

@@ -13,8 +13,8 @@ enum Reminders {
         guard granted else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Morning check-in"
-        content.body = "Five quick questions about how you feel today."
+        content.title = String(localized: "Morning check-in")
+        content.body = String(localized: "Five quick questions about how you feel today.")
         var time = DateComponents()
         time.hour = hour
         time.minute = 0
@@ -35,8 +35,8 @@ enum Reminders {
 
         for date in dates {
             let content = UNMutableNotificationContent()
-            content.title = "FIFA 11+ warm-up"
-            content.body = "Training today? Start with the 20-minute FIFA 11+ warm-up."
+            content.title = String(localized: "FIFA 11+ warm-up")
+            content.body = String(localized: "Training today? Start with the 20-minute FIFA 11+ warm-up.")
             let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
             let id = warmUpPrefix + String(Int(date.timeIntervalSince1970))
