@@ -78,7 +78,7 @@ Swift 6.4.2 pro Windows padá na porovnání `Optional` s literálem uvnitř `#e
 
 1. Dávkuj změny UI. Nespouštěj macOS CI kvůli každé drobnosti.
 2. Než CI spustíš, řekni Martinovi, co se v tom běhu ověřuje.
-3. Pushni a spusť: `scripts/ci.sh run <branch>` vypíše id běhu, `scripts/ci.sh wait <id>` počká na výsledek (pusť na pozadí). Výchozí běh dělá 8 klíčových screenshotů; `scripts/ci.sh run <branch> ios` nebo `watch` udělá všechny obrazovky jedné aplikace, `all` obě (blízko limitu 20 min; studený start simulátoru na runneru trvá minuty).
+3. Pushni a spusť: `scripts/ci.sh run <branch>` vypíše id běhu, `scripts/ci.sh wait <id>` počká na výsledek (pusť na pozadí). Výchozí běh dělá 8 klíčových screenshotů; `scripts/ci.sh run <branch> ios` nebo `watch` udělá všechny obrazovky jedné aplikace, `all` obě. Tyto sady přeskakují testy AppCore na macOS (4–5 min), ty běží jen s `core` a v ci-core. Běh č. 8 (`all` i s testy) trval 19 min, studený start simulátoru a první spuštění aplikace zaberou několik minut.
 4. Při chybě: `scripts/ci.sh logs <id>`, oprav a vrať se ke kroku 1.
 5. Při úspěchu: `scripts/ci.sh shots <id>` stáhne PNG do `ci-screenshots/`. Prohlédni je a porovnej se zadáním.
 

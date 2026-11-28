@@ -6,13 +6,14 @@ struct WeeklyDistanceCard: View {
     let weeks: [WeekTotal]
 
     var body: some View {
-        // Weeks before the first recorded session are not part of the player's average.
+        // Weeks before the first recorded session are not part of the player's average or the chart.
         let recorded = weeks.drop { $0.total == 0 }
         let average = recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + $1.total } / Double(recorded.count)
+        let shown = recorded.count >= 4 ? Array(recorded) : Array(weeks.suffix(4))
         Card {
             CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km")
             Chart {
-                ForEach(weeks, id: \.start) { week in
+                ForEach(shown, id: \.start) { week in
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.training))
                         .foregroundStyle(by: .value("Kind", "Training"))
                         .cornerRadius(3)
