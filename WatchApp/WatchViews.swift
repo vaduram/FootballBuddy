@@ -48,7 +48,7 @@ struct StartView: View {
 }
 
 extension StartView {
-    var strapLabel: String {
+    var strapLabel: LocalizedStringKey {
         switch controller.strapStatus {
         case .connected(let name): "Strap: \(name)"
         case .connecting: "Strap: connecting"
@@ -145,8 +145,8 @@ struct PitchMarkingView: View {
 }
 
 private struct StartTile: View {
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     let symbol: String
     let action: () -> Void
 
@@ -172,7 +172,7 @@ private struct StartTile: View {
 }
 
 private struct StatusDot: View {
-    let title: String
+    let title: LocalizedStringKey
     let on: Bool
 
     var body: some View {
@@ -272,15 +272,23 @@ struct MetricsView: View {
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(String(format: "%.2f", metrics.meters / 1000))
+                    Text((metrics.meters / 1000).formatted(.number.precision(.fractionLength(2))))
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .monospacedDigit()
                     Text("KM").font(.caption2).foregroundStyle(Theme.secondary)
                 }
 
-                Text(metrics.speed.map { Format.speedKmh($0) } ?? (controller.isPaused ? "Paused" : "--"))
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
+                Group {
+                    if let speed = metrics.speed {
+                        Text(Format.speedKmh(speed))
+                    } else if controller.isPaused {
+                        Text("Paused")
+                    } else {
+                        Text(verbatim: "--")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
@@ -363,7 +371,7 @@ struct ControlsView: View {
 }
 
 private struct ControlButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let symbol: String
     let color: Color
     let action: () -> Void
@@ -418,10 +426,10 @@ struct HalftimeView: View {
                     Text(Format.duration(half??.activeSeconds ?? 0)).font(.caption2).foregroundStyle(Theme.secondary)
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
-                    Stat(value: String(format: "%.2f", (half??.movement.meters ?? 0) / 1000), label: "km")
+                    Stat(value: ((half??.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km")
                     Stat(value: "\(half??.movement.sprints.count ?? 0)", label: "sprints")
                     Stat(value: half??.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm")
-                    Stat(value: String(format: "%.1f", (half??.movement.topSpeed ?? 0) * 3.6), label: "top km/h")
+                    Stat(value: ((half??.movement.topSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h")
                 }
                 Button("Start 2nd half") { controller.startNextHalf() }
                     .buttonStyle(.borderedProminent)
@@ -448,7 +456,7 @@ struct FinishedView: View {
                     }
                 }
                 HStack {
-                    Stat(value: String(format: "%.2f", (analysis?.report.movement.meters ?? 0) / 1000), label: "km")
+                    Stat(value: ((analysis?.report.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km")
                     Stat(value: "\(analysis?.report.movement.sprints.count ?? 0)", label: "sprints")
                     Stat(value: analysis?.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm")
                 }
@@ -475,7 +483,7 @@ struct FinishedView: View {
 
 private struct Stat: View {
     let value: String
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
