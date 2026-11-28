@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       screens:
-        description: "Screenshots: core (8 key screens) or all (every screen, about 10 min more)"
+        description: "Screenshots: core (8 key screens), ios or watch (every screen of one app), all (both, near the 20 min limit)"
         type: choice
         default: core
-        options: [core, all]
+        options: [core, ios, watch, all]
 
 permissions:
   contents: read
@@ -28,11 +28,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # A cold simulator boot takes minutes on the runner; start it now so it overlaps the build.
+      # A cold simulator boot takes minutes and `simctl boot` blocks until it is done,
+      # so boot in the background; the screenshot step waits with `bootstatus`.
       - name: Start simulators
         run: |
-          xcrun simctl boot "$(bash scripts/sim-udid.sh "iPhone")" || true
-          xcrun simctl boot "$(bash scripts/sim-udid.sh "Apple Watch")" || true
+          nohup xcrun simctl boot "$(bash scripts/sim-udid.sh "iPhone")" >/dev/null 2>&1 &
+          nohup xcrun simctl boot "$(bash scripts/sim-udid.sh "Apple Watch")" >/dev/null 2>&1 &
 
       - name: Install XcodeGen ${{ env.XCODEGEN_VERSION }}
         run: |
@@ -64,19 +65,20 @@ jobs:
           mkdir -p shots
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
-          if [ "$SCREENS" = "all" ]; then
-            IOS_SCREENS="today checkin warmup hrv sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty"
-            WATCH_SCREENS="start setup live zones controls halftime finished pitch strap"
-          else
-            IOS_SCREENS="today sessions summary pitch trends"
-            WATCH_SCREENS="start live controls"
+          ALL_IOS="today checkin warmup hrv sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty"
+          ALL_WATCH="start setup live zones controls halftime finished pitch strap"
+          case "$SCREENS" in
+            all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
+            ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;
+            watch) IOS_SCREENS="";       WATCH_SCREENS=$ALL_WATCH ;;
+            *)     IOS_SCREENS="today sessions summary pitch trends"; WATCH_SCREENS="start live controls" ;;
+          esac
+          if [ -n "$IOS_SCREENS" ]; then
+            bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "iPhone" shots/ios $IOS_SCREENS
           fi
-          for screen in $IOS_SCREENS; do
-            bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "shots/ios-$screen.png" "iPhone" -demo -screen "$screen"
-          done
-          for screen in $WATCH_SCREENS; do
-            bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "shots/watch-$screen.png" "Apple Watch" -demo -screen "$screen"
-          done
+          if [ -n "$WATCH_SCREENS" ]; then
+            bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch $WATCH_SCREENS
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
