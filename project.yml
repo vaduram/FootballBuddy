@@ -46,6 +46,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         # UI code talks to delegate-based Apple frameworks; Swift 6 mode is kept for AppCore.
         SWIFT_VERSION: "5.0"
@@ -79,5 +80,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
     scheme: {}
