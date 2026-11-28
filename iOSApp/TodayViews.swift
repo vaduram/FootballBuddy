@@ -13,6 +13,7 @@ struct TodayView: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
                     adviceCard
+                    TeamWeekCard()
                     readinessCard
                     checkInCard
                     loadCard

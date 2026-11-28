@@ -133,6 +133,7 @@ struct OnboardingView: View {
                 .foregroundStyle(Theme.secondary)
             List {
                 ClubForm()
+                OnboardingScheduleRow()
             }
             .scrollContentBackground(.hidden)
             .listStyle(.insetGrouped)

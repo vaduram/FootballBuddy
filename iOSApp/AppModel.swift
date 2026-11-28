@@ -19,6 +19,8 @@ enum Route: Hashable {
     case pitches
     case club
     case fixtures
+    case schedule
+    case week
 }
 
 enum AppTab: Hashable {
@@ -45,6 +47,8 @@ final class AppModel {
     /// Opened by the `explain` demo screen; the ⓘ buttons keep their own sheets.
     var shownExplanation: MetricExplanation?
     private(set) var warmUps: [Date] = []
+    /// Extra activities the player marked done or dismissed.
+    private(set) var activityLog: [ActivityLogEntry] = []
     var tab: AppTab = .today
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
@@ -80,7 +84,10 @@ final class AppModel {
             settings.pitches = [DemoData.pitch]
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
-            settings.trainingDays = [3, 5]
+            settings.schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60),
+                                                          TeamSession(weekday: 5, startMinutes: 18 * 60)])
+            settings.suggestExtraActivities = true
+            settings.extraActivities = [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
             let now = Date()
             settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
             settings.country = "CZ"
@@ -105,6 +112,8 @@ final class AppModel {
             morningHRV = stores.state.loadMorningHRV()
             fixtures = stores.state.loadFixtures()
             warmUps = stores.state.loadWarmUps()
+            activityLog = (UserDefaults.standard.data(forKey: Self.activityLogKey))
+                .flatMap { try? JSONDecoder().decode([ActivityLogEntry].self, from: $0) } ?? []
         }
         reload()
         open(screen: screen)
@@ -120,7 +129,7 @@ final class AppModel {
                 }
             }
         }
-        receiver.watchSettings = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate)
+        receiver.watchSettings = currentWatchSettings(settings)
         receiver.activate()
     }
 
@@ -184,8 +193,8 @@ final class AppModel {
     func rescheduleWarmUpReminders() {
         guard !demo else { return }
         let dates = settings.warmUpReminder
-            ? FIFA11Plus.reminderDates(now: Date(), trainingDays: settings.trainingDays,
-                                       hour: Self.warmUpReminderHour, completions: warmUps)
+            ? FIFA11Plus.reminderDates(now: Date(), schedule: settings.schedule,
+                                       defaultHour: Self.warmUpReminderHour, completions: warmUps)
             : []
         Task { await Reminders.scheduleWarmUps(at: dates) }
     }
@@ -211,8 +220,65 @@ final class AppModel {
             today: Date(), fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
-            readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar
+            readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
+            schedule: settings.schedule
         ), calendar: calendar)
+    }
+
+    // MARK: Training week
+
+    private static let activityLogKey = "activityLog"
+
+    /// The next seven days: matches, team trainings and, when the player opted in, extra activities.
+    var weekPlan: [PlannedDay] {
+        let calendar = Calendar.current
+        let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
+        return ActivitySuggester.week(ActivityPlanContext(
+            today: Date(), schedule: settings.schedule, fixtures: fixtures,
+            recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
+            manualNextMatch: settings.nextMatchDate,
+            available: settings.suggestExtraActivities ? settings.extraActivities : [],
+            readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
+            log: activityLog
+        ), calendar: calendar)
+    }
+
+    func updateSchedule(_ schedule: WeeklySchedule) {
+        updateClub { $0.schedule = schedule }
+        rescheduleWarmUpReminders()
+        receiver.watchSettings = currentWatchSettings(settings)
+    }
+
+    func markActivity(_ suggestion: ActivitySuggestion, done: Bool) {
+        activityLog.removeAll { $0.kind == suggestion.kind && Calendar.current.isDate($0.day, inSameDayAs: suggestion.day) }
+        activityLog.append(ActivityLogEntry(day: suggestion.day, kind: suggestion.kind, done: done))
+        saveActivityLog()
+    }
+
+    func undoActivity(_ entry: ActivityLogEntry) {
+        activityLog.removeAll { $0 == entry }
+        saveActivityLog()
+    }
+
+    private func saveActivityLog() {
+        if let cutoff = Calendar.current.date(byAdding: .day, value: -60, to: Date()) {
+            activityLog.removeAll { $0.day < cutoff }
+        }
+        guard !demo, let data = try? JSONEncoder().encode(activityLog) else { return }
+        UserDefaults.standard.set(data, forKey: Self.activityLogKey)
+    }
+
+    /// Settings for the watch, with the team's trainings and the next two weeks of matches for the start prompt.
+    private func currentWatchSettings(_ settings: AppSettings) -> WatchSettings {
+        let now = Date()
+        let horizon = now.addingTimeInterval(14 * 86_400)
+        var matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
+            .map { WatchMatch(kickoff: $0.kickoff, label: $0.label) }
+        if matches.isEmpty, let manual = settings.nextMatchDate, manual > now, manual < horizon,
+           Calendar.current.component(.hour, from: manual) != 0 {
+            matches = [WatchMatch(kickoff: manual, label: nil)]
+        }
+        return WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches)
     }
 
     // MARK: Fixtures
@@ -286,6 +352,7 @@ final class AppModel {
     private func saveFixtures(_ list: [Fixture]) {
         fixtures = list.sorted { $0.kickoff < $1.kickoff }
         state.saveFixtures(fixtures)
+        receiver.watchSettings = currentWatchSettings(settings)
     }
 
     func setNextMatch(_ date: Date?) {
@@ -469,7 +536,7 @@ final class AppModel {
         try? library.reindex(settings: next, now: Date())
         cache.removeAll()
         reload()
-        receiver.watchSettings = WatchSettings(settings: next, maxHeartRate: currentMaxHeartRate)
+        receiver.watchSettings = currentWatchSettings(next)
     }
 
     var watchStatus: (paired: Bool, installed: Bool) {
@@ -606,6 +673,8 @@ final class AppModel {
         case "pitches": tab = .settings; settingsPath = [.pitches]
         case "fixtures": tab = .settings; settingsPath = [.fixtures]
         case "club": tab = .settings; settingsPath = [.club]
+        case "schedule": tab = .settings; settingsPath = [.schedule]
+        case "week": tab = .settings; settingsPath = [.week]
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
         case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }

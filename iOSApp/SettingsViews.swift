@@ -45,6 +45,8 @@ struct SettingsView: View {
                     }
                 }
 
+                TrainingWeekSection()
+
                 Section("Club & fixtures") {
                     NavigationLink(value: Route.club) {
                         LabeledContent("Club", value: model.settings.club ?? String(localized: "Not set"))
@@ -110,19 +112,16 @@ struct SettingsView: View {
                         }
                     ))
                     if model.settings.warmUpReminder {
-                        TrainingDaysPicker(days: Binding(
-                            get: { model.settings.trainingDays },
-                            set: { days in
-                                model.update { $0.trainingDays = days }
-                                model.rescheduleWarmUpReminders()
-                            }
-                        ))
+                        NavigationLink(value: Route.schedule) {
+                            LabeledContent("Team training", value: model.settings.schedule.sessions.isEmpty
+                                           ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule))
+                        }
                     }
                 } header: {
                     Text("Reminders")
                 } footer: {
                     if model.settings.warmUpReminder {
-                        Text("At \(AppModel.warmUpReminderHour):00 on the days you pick, until you have done the warm-up twice that week.")
+                        Text("Two hours before each team training, until you have done the warm-up twice that week.")
                     }
                 }
 
@@ -151,34 +150,6 @@ struct SettingsView: View {
     private func setReminder(_ hour: Int?) {
         model.update { $0.checkInReminderHour = hour }
         Task { await Reminders.scheduleCheckIn(hour: hour) }
-    }
-}
-
-/// Weekdays as `Calendar` numbers (1 = Sunday), shown Monday first.
-struct TrainingDaysPicker: View {
-    @Binding var days: Set<Int>
-    private let order = [2, 3, 4, 5, 6, 7, 1]
-
-    var body: some View {
-        let calendar = Calendar.current
-        HStack(spacing: 6) {
-            ForEach(order, id: \.self) { day in
-                let on = days.contains(day)
-                Button {
-                    if on { days.remove(day) } else { days.insert(day) }
-                } label: {
-                    Text(calendar.shortStandaloneWeekdaySymbols[day - 1])
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(on ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
-                        .foregroundStyle(on ? Theme.onAccent : Theme.text)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(calendar.standaloneWeekdaySymbols[day - 1])
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .padding(.vertical, 4)
     }
 }
 
