@@ -1,0 +1,291 @@
+import Foundation
+
+/// Extra activities a player may do on top of team trainings and matches.
+public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable {
+    case gymStrength
+    case gymUpperCore
+    case swimming
+    case cycling
+    case mobility
+    case easyRun
+    case intervals
+
+    public var id: String { rawValue }
+
+    public func title(in language: AppLanguage = .current) -> String {
+        L10n.schedule(language).activityTitle(self)
+    }
+
+    public func howTo(in language: AppLanguage = .current) -> String {
+        L10n.schedule(language).activityHowTo(self)
+    }
+
+    var defaultMinutes: Int {
+        switch self {
+        case .gymStrength: 45
+        case .gymUpperCore: 30
+        case .swimming, .cycling: 30
+        case .mobility: 20
+        case .easyRun: 30
+        case .intervals: 35
+        }
+    }
+}
+
+/// What the player did with a suggestion; `done == false` means dismissed.
+public struct ActivityLogEntry: Codable, Sendable, Hashable {
+    public var day: Date
+    public var kind: ActivityKind
+    public var done: Bool
+
+    public init(day: Date, kind: ActivityKind, done: Bool) {
+        self.day = day
+        self.kind = kind
+        self.done = done
+    }
+}
+
+public struct ActivitySuggestion: Sendable, Hashable, Identifiable {
+    public var day: Date
+    public var kind: ActivityKind
+    public var minutes: Int
+    public var reason: String
+    /// "After team training, or at least 6 hours apart." when it shares the day with a team training.
+    public var timing: String?
+
+    public var id: String { "\(Int(day.timeIntervalSince1970))-\(kind.rawValue)" }
+}
+
+public struct PlannedDay: Sendable, Identifiable {
+    public var day: Date
+    public var isMatchDay: Bool
+    /// "vs FK Dubina" for a fixture on this day.
+    public var matchLabel: String?
+    /// "MD-3", "MD+1" relative to the nearest match; `nil` without matches nearby.
+    public var matchDayCode: String?
+    public var teamSessions: [TeamSession]
+    public var suggestions: [ActivitySuggestion]
+    public var logged: [ActivityLogEntry]
+    public var note: String?
+
+    public var id: Date { day }
+}
+
+public struct ActivityPlanContext: Sendable {
+    public var today: Date
+    public var schedule: WeeklySchedule
+    public var fixtures: [Fixture]
+    public var recordedMatches: [Date]
+    public var manualNextMatch: Date?
+    public var available: Set<ActivityKind>
+    public var readiness: ReadinessLevel
+    public var lastNightHours: Double?
+    public var loadWellAbove: Bool
+    public var log: [ActivityLogEntry]
+
+    public init(today: Date, schedule: WeeklySchedule, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
+                available: Set<ActivityKind>, readiness: ReadinessLevel, lastNightHours: Double?, loadWellAbove: Bool,
+                log: [ActivityLogEntry]) {
+        self.today = today
+        self.schedule = schedule
+        self.fixtures = fixtures
+        self.recordedMatches = recordedMatches
+        self.manualNextMatch = manualNextMatch
+        self.available = available
+        self.readiness = readiness
+        self.lastNightHours = lastNightHours
+        self.loadWellAbove = loadWellAbove
+        self.log = log
+    }
+}
+
+/// Opt-in extras around the team's week, from docs/research/WEEK_PLANNING.md: lower-body strength on
+/// MD-4/MD-3 (often right after the hardest team session), nothing hard the day before or after a match,
+/// easy movement the day after a match is optional (evidence mixed), MD+2 is the usual day off, one
+/// strength session a week keeps strength in season, extra conditioning only for players who train with
+/// the team at most twice a week. App defaults, not a validated model; every suggestion says why.
+public enum ActivitySuggester {
+    static let shortNightHours = DayPlanner.veryShortNightHours
+
+    public static func week(_ c: ActivityPlanContext, calendar: Calendar, days: Int = 7,
+                            language: AppLanguage = .current) -> [PlannedDay] {
+        let s = L10n.schedule(language)
+        let today = calendar.startOfDay(for: c.today)
+        let dates = (0..<days).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        let matchDays = matchDays(c, calendar: calendar)
+        let teamPerWeek = c.schedule.perWeek
+
+        struct Info {
+            var day: Date
+            var to: Int?
+            var since: Int?
+            var team: [TeamSession]
+            var isMatch: Bool { to == 0 }
+        }
+        let infos: [Info] = dates.map { day in
+            let next = matchDays.filter { $0 >= day }.min()
+            let last = matchDays.filter { $0 < day }.max()
+            return Info(day: day,
+                        to: next.flatMap { gap(from: day, to: $0, calendar) },
+                        since: last.flatMap { gap(from: $0, to: day, calendar) },
+                        team: c.schedule.sessions(on: day, calendar: calendar))
+        }
+
+        let weekCalendar = Trends.weekCalendar(timeZone: calendar.timeZone)
+        func weekKey(_ day: Date) -> Date { weekCalendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day }
+        enum Slot: Hashable { case strength, conditioning, upperCore, mobility }
+        func slot(_ kind: ActivityKind) -> Slot? {
+            switch kind {
+            case .gymStrength: .strength
+            case .intervals, .easyRun: .conditioning
+            case .swimming, .cycling: .conditioning
+            case .gymUpperCore: .upperCore
+            case .mobility: .mobility
+            }
+        }
+        let caps: [Slot: Int] = [
+            .strength: teamPerWeek >= 2 ? 1 : 2,
+            .conditioning: teamPerWeek >= 3 ? 0 : 1,
+            .upperCore: 1,
+            .mobility: 3,
+        ]
+        var used: [Date: [Slot: Int]] = [:]
+        for entry in c.log where entry.done {
+            if let sl = slot(entry.kind) { used[weekKey(entry.day), default: [:]][sl, default: 0] += 1 }
+        }
+        func capLeft(_ kind: ActivityKind, _ day: Date) -> Bool {
+            guard let sl = slot(kind) else { return true }
+            return used[weekKey(day)]?[sl, default: 0] ?? 0 < caps[sl] ?? 0
+        }
+        func logged(_ day: Date) -> [ActivityLogEntry] {
+            c.log.filter { calendar.isDate($0.day, inSameDayAs: day) }
+        }
+
+        let todayRed = c.readiness == .red
+        let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map { $0 < shortNightHours } ?? false)
+        var assigned: [Int: ActivitySuggestion] = [:]
+        var strengthDays: [Date] = c.log.filter { $0.done && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day) }
+
+        func allowed(_ kind: ActivityKind, _ i: Int) -> Bool {
+            let info = infos[i]
+            guard c.available.contains(kind), !info.isMatch, assigned[i] == nil,
+                  !logged(info.day).contains(where: { $0.kind == kind }), capLeft(kind, info.day) else { return false }
+            if i == 0 && todayRed && kind != .mobility { return false }
+            let hard = kind == .gymStrength || kind == .intervals
+            if hard && (c.loadWellAbove || (i == 0 && todayEasyOnly)) { return false }
+            if i == 0 && todayEasyOnly && (kind == .easyRun || kind == .gymUpperCore) { return false }
+            return true
+        }
+        func assign(_ kind: ActivityKind, _ i: Int, minutes: Int? = nil, reason: String, timing: String? = nil) {
+            let info = infos[i]
+            assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: minutes ?? kind.defaultMinutes,
+                                             reason: reason, timing: timing)
+            if let sl = slot(kind) { used[weekKey(info.day), default: [:]][sl, default: 0] += 1 }
+            if kind == .gymStrength { strengthDays.append(info.day) }
+        }
+
+        // Day after a match: easy movement, optional.
+        for (i, info) in infos.enumerated() where info.since == 1 && !info.isMatch && info.team.isEmpty {
+            if i == 0 && todayRed { continue }
+            for kind in [ActivityKind.swimming, .cycling, .mobility] where c.available.contains(kind) && assigned[i] == nil
+                && !logged(info.day).contains(where: { $0.kind == kind }) {
+                assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: kind == .mobility ? 20 : 25,
+                                                 reason: s.reasonRecovery)
+            }
+        }
+
+        // Lower-body strength: MD-4/MD-3, or any day well away from matches; never close to a match.
+        let strengthCandidates = infos.indices.compactMap { i -> (Int, Double)? in
+            let info = infos[i]
+            guard (info.to ?? 99) >= 3, (info.since ?? 99) >= 3 else { return nil }
+            var score: Double = (3...4).contains(info.to ?? 0) ? 3 : 2
+            if !info.team.isEmpty { score += 0.5 }
+            return (i, score)
+        }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0 < $1.0 }
+        for (i, _) in strengthCandidates where allowed(.gymStrength, i) {
+            let info = infos[i]
+            guard strengthDays.allSatisfy({ abs(gap(from: $0, to: info.day, calendar) ?? 99) >= 2 }) else { continue }
+            let reason = (3...4).contains(info.to ?? 0) ? s.reasonStrengthSlot(info.to ?? 0) : s.reasonStrengthNoMatch
+            assign(.gymStrength, i, reason: reason, timing: info.team.isEmpty ? nil : s.timingAfterTeamTraining)
+        }
+
+        // Extra conditioning only for players with at most two team sessions a week.
+        let conditioningKinds: [ActivityKind] = teamPerWeek <= 1
+            ? [.intervals, .easyRun, .cycling, .swimming] : [.easyRun, .cycling, .swimming]
+        let conditioningDays = infos.indices.filter { i in
+            let info = infos[i]
+            return info.team.isEmpty && (info.to ?? 99) >= 2 && (info.since ?? 99) >= 3
+        }.sorted { a, b in
+            let ga = min(infos[a].to ?? 9, infos[a].since ?? 9), gb = min(infos[b].to ?? 9, infos[b].since ?? 9)
+            return ga != gb ? ga > gb : a < b
+        }
+        conditioning: for i in conditioningDays {
+            for kind in conditioningKinds where allowed(kind, i) {
+                let info = infos[i]
+                if kind == .intervals && ((info.to ?? 99) < 3 || (info.since ?? 99) < 3) { continue }
+                assign(kind, i, reason: kind == .intervals ? s.reasonIntervals : s.reasonEasyAerobic)
+                break conditioning
+            }
+        }
+
+        // Upper body and core: light on the legs, fits between football days.
+        for i in infos.indices where (infos[i].to ?? 99) >= 2 && infos[i].since != 2 && infos[i].team.isEmpty
+            && allowed(.gymUpperCore, i) {
+            assign(.gymUpperCore, i, reason: s.reasonUpperCore)
+            break
+        }
+
+        // Mobility: the day before a match at most, otherwise on free days.
+        for (i, info) in infos.enumerated() where assigned[i] == nil && !info.isMatch && allowed(.mobility, i) {
+            if info.to == 1 {
+                if info.team.isEmpty { assign(.mobility, i, minutes: 15, reason: s.reasonMobilityDayBefore) }
+            } else if i == 0 && todayRed {
+                assign(.mobility, i, minutes: 15, reason: s.reasonTodayRed)
+            } else if info.team.isEmpty && info.since != 2 {
+                assign(.mobility, i, reason: s.reasonMobilityFree)
+            }
+        }
+
+        return infos.enumerated().map { i, info in
+            var note: String?
+            if info.isMatch {
+                note = s.noteMatchDay
+            } else if assigned[i] == nil {
+                if i == 0 && todayRed {
+                    note = s.reasonTodayRed
+                } else if info.since == 2 {
+                    note = s.noteDayOff
+                } else if info.team.isEmpty {
+                    note = i == 0 && todayEasyOnly ? (c.readiness == .orange ? s.reasonTodayOrange : s.reasonShortNight)
+                        : c.loadWellAbove ? s.reasonLoadHigh : s.noteRest
+                }
+            }
+            let fixture = c.fixtures.first { calendar.isDate($0.kickoff, inSameDayAs: info.day) }
+            return PlannedDay(day: info.day, isMatchDay: info.isMatch, matchLabel: info.isMatch ? fixture?.label : nil,
+                              matchDayCode: code(to: info.to, since: info.since),
+                              teamSessions: info.team, suggestions: assigned[i].map { [$0] } ?? [],
+                              logged: logged(info.day), note: note)
+        }
+    }
+
+    /// Days with a match: fixtures, recorded matches and the manual next-match date.
+    static func matchDays(_ c: ActivityPlanContext, calendar: Calendar) -> Set<Date> {
+        var days = Set(c.fixtures.map { calendar.startOfDay(for: $0.kickoff) })
+        days.formUnion(c.recordedMatches.map { calendar.startOfDay(for: $0) })
+        if let manual = c.manualNextMatch, MatchSchedule.nextFixture(c.fixtures, now: c.today) == nil {
+            days.insert(calendar.startOfDay(for: manual))
+        }
+        return days
+    }
+
+    static func code(to: Int?, since: Int?) -> String? {
+        if to == 0 { return "MD" }
+        if let since, since <= 2, since < (to ?? 99) { return "MD+\(since)" }
+        if let to, to <= 5 { return "MD-\(to)" }
+        return nil
+    }
+
+    private static func gap(from: Date, to: Date, _ calendar: Calendar) -> Int? {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day
+    }
+}

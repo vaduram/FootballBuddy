@@ -10,6 +10,10 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     public var halfMinutes: Int
     /// Record accelerometer windows around possible kicks. Optional: older phones do not send it.
     public var collectMotion: Bool?
+    /// The team's trainings, for the start prompt at training time. Optional: older phones do not send it.
+    public var teamSessions: [TeamSession]?
+    /// Upcoming matches, for the start prompt before kick-off.
+    public var upcomingMatches: [WatchMatch]?
 
     public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate
@@ -17,8 +21,10 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         self.collectMotion = collectMotion
     }
 
-    public init(settings: AppSettings, maxHeartRate: Double) {
+    public init(settings: AppSettings, maxHeartRate: Double, upcomingMatches: [WatchMatch]? = nil) {
         self.init(maxHeartRate: maxHeartRate, halfMinutes: settings.defaultHalfMinutes, collectMotion: settings.collectKickData)
+        teamSessions = settings.schedule.sessions
+        self.upcomingMatches = upcomingMatches
     }
 
     /// Application context only carries property-list values, so the settings travel as JSON data.
