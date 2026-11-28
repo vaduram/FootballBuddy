@@ -1,0 +1,376 @@
+import AppCore
+import MapKit
+import SwiftUI
+
+/// The pitch on Apple Maps satellite imagery: drag the corners onto the lines, move or turn the
+/// whole outline, or let the app find it. Edits a saved pitch or one session's own outline.
+struct PitchMapEditor: View {
+    let target: PitchEditorTarget
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var pitchID = UUID()
+    @State private var corners: [CLLocationCoordinate2D] = []
+    @State private var name = ""
+    @State private var source: PitchSource = .manual
+    @State private var osmID: Int64?
+    @State private var camera: MapCameraPosition = .automatic
+    @State private var finding = false
+    @State private var note: String?
+    @State private var alsoSave = false
+    @State private var moveStart: (corners: [CLLocationCoordinate2D], point: CLLocationCoordinate2D)?
+    @State private var turnStart: (corners: [CLLocationCoordinate2D], angle: Double)?
+    @State private var loaded = false
+
+    private static let space = "pitchMap"
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                map
+                controls
+            }
+            .background(Theme.background)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { close() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save).bold().disabled(corners.count != 4)
+                }
+            }
+            .onAppear(perform: load)
+        }
+    }
+
+    private var title: LocalizedStringKey {
+        switch target {
+        case .saved: "Edit pitch"
+        case .newPitch: "New pitch"
+        case .session: "Pitch for this match"
+        }
+    }
+
+    // MARK: Map
+
+    private var map: some View {
+        MapReader { proxy in
+            Map(position: $camera, interactionModes: .all) {
+                if corners.count == 4 {
+                    MapPolygon(coordinates: corners)
+                        .foregroundStyle(Theme.accent.opacity(0.18))
+                        .stroke(Theme.accent, lineWidth: 2)
+                    ForEach(0..<4, id: \.self) { index in
+                        Annotation("", coordinate: corners[index], anchor: .center) {
+                            cornerHandle(index, proxy: proxy)
+                        }
+                        .annotationTitles(.hidden)
+                    }
+                    Annotation("", coordinate: center, anchor: .center) {
+                        moveHandle(proxy: proxy)
+                    }
+                    .annotationTitles(.hidden)
+                    Annotation("", coordinate: turnHandleCoordinate, anchor: .center) {
+                        turnHandle(proxy: proxy)
+                    }
+                    .annotationTitles(.hidden)
+                }
+            }
+            .mapStyle(.imagery(elevation: .flat))
+            .mapControls {
+                MapCompass()
+                MapScaleView()
+            }
+            .coordinateSpace(.named(Self.space))
+            .overlay(alignment: .topLeading) { sizeBadge }
+            .overlay(alignment: .bottomLeading) { attribution }
+        }
+    }
+
+    private func cornerHandle(_ index: Int, proxy: MapProxy) -> some View {
+        Text(verbatim: ["A", "B", "C", "D"][index])
+            .font(.caption.bold())
+            .foregroundStyle(Theme.onAccent)
+            .frame(width: 28, height: 28)
+            .background(Theme.accent, in: Circle())
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+            .highPriorityGesture(
+                DragGesture(coordinateSpace: .named(Self.space)).onChanged { value in
+                    guard let coordinate = proxy.convert(value.location, from: .named(Self.space)) else { return }
+                    corners[index] = coordinate
+                    markEdited()
+                }
+            )
+            .accessibilityLabel(Text("Corner \(["A", "B", "C", "D"][index])"))
+    }
+
+    private func moveHandle(proxy: MapProxy) -> some View {
+        Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+            .font(.footnote.bold())
+            .foregroundStyle(Theme.text)
+            .frame(width: 34, height: 34)
+            .background(.black.opacity(0.55), in: Circle())
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+            .highPriorityGesture(
+                DragGesture(coordinateSpace: .named(Self.space))
+                    .onChanged { value in
+                        guard let now = proxy.convert(value.location, from: .named(Self.space)) else { return }
+                        if moveStart == nil, let start = proxy.convert(value.startLocation, from: .named(Self.space)) {
+                            moveStart = (corners, start)
+                        }
+                        guard let start = moveStart else { return }
+                        let dLat = now.latitude - start.point.latitude
+                        let dLon = now.longitude - start.point.longitude
+                        corners = start.corners.map { CLLocationCoordinate2D(latitude: $0.latitude + dLat, longitude: $0.longitude + dLon) }
+                        markEdited()
+                    }
+                    .onEnded { _ in moveStart = nil }
+            )
+            .accessibilityLabel(Text("Move the pitch"))
+    }
+
+    private func turnHandle(proxy: MapProxy) -> some View {
+        Image(systemName: "arrow.triangle.2.circlepath")
+            .font(.footnote.bold())
+            .foregroundStyle(Theme.text)
+            .frame(width: 34, height: 34)
+            .background(.black.opacity(0.55), in: Circle())
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+            .highPriorityGesture(
+                DragGesture(coordinateSpace: .named(Self.space))
+                    .onChanged { value in
+                        guard let now = proxy.convert(value.location, from: .named(Self.space)) else { return }
+                        let projection = LocalProjection(origin: geo(center))
+                        let angle = { (c: CLLocationCoordinate2D) -> Double in
+                            let p = projection.meters(geo(c))
+                            return atan2(p.y, p.x)
+                        }
+                        if turnStart == nil, let start = proxy.convert(value.startLocation, from: .named(Self.space)) {
+                            turnStart = (corners, angle(start))
+                        }
+                        guard let start = turnStart else { return }
+                        let delta = angle(now) - start.angle
+                        let (c, s) = (cos(delta), sin(delta))
+                        corners = start.corners.map {
+                            let p = projection.meters(geo($0))
+                            let rotated = projection.coordinate(x: p.x * c - p.y * s, y: p.x * s + p.y * c)
+                            return CLLocationCoordinate2D(latitude: rotated.latitude, longitude: rotated.longitude)
+                        }
+                        markEdited()
+                    }
+                    .onEnded { _ in turnStart = nil }
+            )
+            .accessibilityLabel(Text("Turn the pitch"))
+    }
+
+    private var sizeBadge: some View {
+        Group {
+            if corners.count == 4 {
+                let size = PitchCalibration(name: "", corners: corners.map(geo)).size
+                Text("\(Int(size.length.rounded())) × \(Int(size.width.rounded())) m")
+                    .font(.footnote.bold())
+                    .monospacedDigit()
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(.black.opacity(0.6), in: Capsule())
+                    .foregroundStyle(.white)
+                    .padding(10)
+            }
+        }
+    }
+
+    private var attribution: some View {
+        Group {
+            if source == .openStreetMap {
+                Link(destination: URL(string: "https://www.openstreetmap.org/copyright")!) {
+                    Text(verbatim: "© OpenStreetMap contributors")
+                        .font(.caption2)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 4))
+                        .foregroundStyle(.white)
+                }
+                .padding(.leading, 8)
+                .padding(.bottom, 28)
+            }
+        }
+    }
+
+    // MARK: Controls
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sourceLine
+            if let note {
+                Text(note).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            HStack(spacing: 10) {
+                Button {
+                    find()
+                } label: {
+                    HStack(spacing: 6) {
+                        if finding { ProgressView().controlSize(.small) } else { Image(systemName: "wand.and.stars") }
+                        Text("Find automatically")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(Theme.onAccent)
+                }
+                .buttonStyle(.plain)
+                .disabled(finding)
+                Button {
+                    squareUp()
+                } label: {
+                    Label("Square up", systemImage: "square.dashed")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 14)
+                        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(Theme.text)
+                }
+                .buttonStyle(.plain)
+            }
+            if case .session = target {
+                Toggle("Also save as a pitch for later", isOn: $alsoSave)
+                    .font(.subheadline)
+            }
+            if !isSession || alsoSave {
+                TextField("Pitch name", text: $name)
+                    .textFieldStyle(.roundedBorder)
+            }
+            Text("Drag the corners onto the pitch lines. Drag the middle to move the outline, the arrows to turn it.")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+        }
+        .padding(16)
+    }
+
+    private var sourceLine: some View {
+        Label {
+            switch source {
+            case .openStreetMap: Text("Outline from OpenStreetMap")
+            case .estimated: Text("Outline estimated from your track")
+            case .manual: Text("Outline placed by hand on the map")
+            case .watch: Text("Outline from four corners marked on the watch")
+            }
+        } icon: {
+            Image(systemName: source == .openStreetMap ? "map" : source == .estimated ? "point.topleft.down.to.point.bottomright.curvepath" : "hand.draw")
+        }
+        .font(.subheadline.weight(.semibold))
+    }
+
+    private var isSession: Bool {
+        if case .session = target { return true }
+        return false
+    }
+
+    // MARK: Geometry helpers
+
+    private var center: CLLocationCoordinate2D {
+        guard corners.count == 4 else { return CLLocationCoordinate2D() }
+        return CLLocationCoordinate2D(latitude: corners.map(\.latitude).reduce(0, +) / 4,
+                                      longitude: corners.map(\.longitude).reduce(0, +) / 4)
+    }
+
+    /// The middle of the B–C end line, pushed a little outside: where the turn handle sits.
+    private var turnHandleCoordinate: CLLocationCoordinate2D {
+        guard corners.count == 4 else { return CLLocationCoordinate2D() }
+        let mid = CLLocationCoordinate2D(latitude: (corners[1].latitude + corners[2].latitude) / 2,
+                                         longitude: (corners[1].longitude + corners[2].longitude) / 2)
+        let c = center
+        return CLLocationCoordinate2D(latitude: c.latitude + (mid.latitude - c.latitude) * 1.25,
+                                      longitude: c.longitude + (mid.longitude - c.longitude) * 1.25)
+    }
+
+    private func geo(_ c: CLLocationCoordinate2D) -> GeoCoordinate {
+        GeoCoordinate(latitude: c.latitude, longitude: c.longitude)
+    }
+
+    private func clCoordinate(_ g: GeoCoordinate) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: g.latitude, longitude: g.longitude)
+    }
+
+    // MARK: Actions
+
+    private func load() {
+        guard !loaded else { return }
+        loaded = true
+        let start = model.startingPitch(for: target)
+        pitchID = start.id
+        corners = start.corners.map(clCoordinate)
+        name = start.name
+        source = start.source
+        osmID = start.osmID
+        frame()
+    }
+
+    private func frame() {
+        guard corners.count == 4 else { return }
+        let size = PitchCalibration(name: "", corners: corners.map(geo)).size
+        let span = max(size.length, size.width) * 1.8 + 40
+        camera = .region(MKCoordinateRegion(center: center, latitudinalMeters: span, longitudinalMeters: span))
+    }
+
+    private func markEdited() {
+        source = .manual
+        osmID = nil
+        note = nil
+    }
+
+    private func squareUp() {
+        guard let squared = PitchFinder.squaredCorners(corners.map(geo)) else { return }
+        corners = squared.map(clCoordinate)
+        markEdited()
+    }
+
+    private func find() {
+        finding = true
+        note = nil
+        let current = corners.map(geo)
+        Task {
+            let found = await model.findPitch(for: target, current: current)
+            finding = false
+            guard let found else {
+                note = String(localized: "No mapped pitch found here. Drag the corners onto the pitch.")
+                return
+            }
+            corners = found.corners.map(clCoordinate)
+            source = found.source
+            osmID = found.osmID
+            if let mappedName = found.name, !mappedName.isEmpty, name.isEmpty || !isSession {
+                name = mappedName
+            }
+            note = found.source == .openStreetMap
+                ? String(localized: "Found on OpenStreetMap.")
+                : String(localized: "No mapped pitch found here, so this is the outline estimated from your track.")
+            frame()
+        }
+    }
+
+    private func save() {
+        guard corners.count == 4 else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let finalName = trimmed.isEmpty ? String(localized: "Pitch from the map") : trimmed
+        switch target {
+        case .saved, .newPitch:
+            model.savePitch(PitchCalibration(id: pitchID, name: finalName, corners: corners.map(geo), source: source, osmID: osmID))
+        case .session(let id):
+            // A session outline saved for later gets its own id, so editing it never changes another pitch.
+            let id2 = alsoSave ? UUID() : pitchID
+            model.saveSessionPitch(PitchCalibration(id: id2, name: finalName, corners: corners.map(geo), source: source, osmID: osmID),
+                                   for: id, alsoSave: alsoSave)
+        }
+        close()
+    }
+
+    private func close() {
+        model.editingPitch = nil
+        dismiss()
+    }
+}

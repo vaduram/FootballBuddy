@@ -66,9 +66,12 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     public var effort: Int?
     public var notes: String
     public var pitchID: UUID?
+    /// This session's own outline, adjusted on the map; wins over `pitchID`. Optional, so older
+    /// sessions still decode.
+    public var pitchOverride: PitchCalibration?
 
     public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
-                effort: Int? = nil, notes: String = "", pitchID: UUID? = nil) {
+                effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil) {
         self.name = name
         self.opponent = opponent
         self.goalsFor = goalsFor
@@ -76,6 +79,12 @@ public struct SessionDetails: Codable, Sendable, Hashable {
         self.effort = effort.map { min(10, max(1, $0)) }
         self.notes = notes
         self.pitchID = pitchID
+        self.pitchOverride = pitchOverride
+    }
+
+    /// The outline the analysis uses: this session's own, else the saved pitch it points to.
+    public func pitch(in settings: AppSettings) -> PitchCalibration? {
+        pitchOverride ?? settings.pitch(pitchID)
     }
 }
 
