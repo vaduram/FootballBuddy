@@ -12,7 +12,10 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 | Analýza | Vzdálenost, rychlostní zóny (pevné/osobní), sprinty, heatmapa (kalibrace hřiště nebo odhad), tepové zóny, poločasy, zátěž (sRPE), srovnání, rekordy, trendy |
 | Učení hodnot hráče | Robustní max. tep a top rychlost, osobní zóny, experimentální „tep při 8 km/h“ |
 | Připravenost | Ranní dotazník, spánek, klidový tep, HRV z pásu, semafor, doporučení dne podle zápasu (pravidla z rešerše s důvody) |
-| Jiná zařízení | Import GPX/TCX, export GPX a celého záznamu (JSON) |
+| Jiná zařízení | Import GPX/TCX, export GPX a celého záznamu (JSON), hromadný export pro testery |
+| Prevence | Rozcvička FIFA 11+ (trénink i varianta před zápasem, 3 úrovně), počet za týden |
+| Apple Zdraví | Čtení spánku a klidového tepu, zápis RPE do `workoutEffortScore` (iOS 18+) pro Training Load |
+| Kopy (beta) | Sběr 800Hz oken kolem kandidátů na kop (Series 8+, zapíná se v nastavení), popisky ze značek |
 
 ## Čeká na rozhodnutí Martina
 
@@ -33,13 +36,15 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 - [ ] Always On: displej při spuštěné ruce překresluje jen po 15 s.
 - [ ] Označení hřiště: rozměry odpovídají skutečnosti (± několik metrů).
 - [ ] Na iPhonu: spánek a klidový tep se načtou ze Zdraví; ranní HRV s pásem dá rozumnou hodnotu (desítky ms).
+- [ ] Sběr kopů (Series 8+): okna chodí jen během workoutu, kolik jich je za zápas, kolik stojí baterie.
+- [ ] RPE se po uložení objeví u workoutu ve Zdraví a v Training Load (iOS 18 / watchOS 11).
 
 ## Další kroky (podle síly důkazů a náročnosti)
 
-1. FIFA 11+ a nordické hamstringy jako obsah s připomínkou (jediná funkce s RCT důkazem méně zranění).
-2. Zápis RPE do `workoutEffortScore` (iOS 18+), aby se promítl do Training Load od Applu.
-3. Detekce kopů: sběr IMU oken + značky „Mark“ jako popisky → první model.
-4. FIT import (oficiální Garmin SDK; nejdřív ověřit licenci pro App Store).
-5. Oura API pro noční data hráčů s prstenem (bez serveru, nesmí se za to platit).
+1. Detekce kopů: nasbírat okna s popisky (testeři + značky „Mark“) → první klasifikátor v AppCore, ověřit na nahrávkách.
+2. Upload dat testerů (podle rozhodnutí výše).
+3. FIT import (oficiální Garmin SDK; nejdřív ověřit licenci pro App Store).
+4. Oura API pro noční data hráčů s prstenem (bez serveru, nesmí se za to platit).
+5. Připomínky (ranní dotazník, FIFA 11+ dvakrát týdně) přes lokální notifikace.
 
 Co aplikace nesmí tvrdit: viz `docs/research/SPORTS_SCIENCE.md`, kap. 9.1 (žádná predikce zranění, žádné „validované“ readiness skóre).

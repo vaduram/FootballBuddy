@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmDeleteAll = false
+    @State private var exportURLs: [URL] = []
 
     var body: some View {
         @Bindable var model = model
@@ -62,6 +63,16 @@ struct SettingsView: View {
                     ))
                     ShareLink(item: model.csvExport(), preview: SharePreview("Football Buddy sessions.csv")) {
                         Text("Export sessions (CSV)")
+                    }
+                    if exportURLs.isEmpty {
+                        Button("Prepare all recordings for sharing") {
+                            exportURLs = model.summaries.compactMap { model.exportFile($0.id) }
+                        }
+                        .disabled(model.summaries.isEmpty)
+                    } else {
+                        ShareLink(items: exportURLs) {
+                            Text("Share \(exportURLs.count) recordings (JSON)")
+                        }
                     }
                     Button("Delete all data", role: .destructive) { confirmDeleteAll = true }
                         .confirmationDialog("Delete every session?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
