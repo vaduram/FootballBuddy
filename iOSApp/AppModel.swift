@@ -19,6 +19,9 @@ enum Route: Hashable {
     case pitches
     case club
     case fixtures
+    case community
+    case league
+    case friends
     case schedule
     case week
 }
@@ -57,6 +60,8 @@ final class AppModel {
     var settingsPath: [Route] = []
     var errorMessage: String?
     let demo: Bool
+    /// Comparison with other players and friends; nothing is shared before the player opts in.
+    @ObservationIgnored let community: CommunityModel
     /// The onboarding step to open; the `clubstep` demo screen starts at the club step.
     let onboardingStartStep: Int
 
@@ -69,6 +74,7 @@ final class AppModel {
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
+        community = CommunityModel(demo: arguments.contains("-demo"))
         let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
         onboardingStartStep = demo && screen == "clubstep" ? 3 : 0
 
@@ -684,6 +690,8 @@ final class AppModel {
         }
         switch screen {
         case "explain": shownExplanation = MetricGuide.readiness
+        case "league": tab = .settings; settingsPath = [.community, .league]
+        case "friends": tab = .settings; settingsPath = [.community, .friends]
         case "backup":
             tab = .settings
             if let data = try? BackupFile.data(backupContents()) { prepareRestore(data) }
