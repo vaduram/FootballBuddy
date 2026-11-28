@@ -1,0 +1,152 @@
+import Foundation
+
+/// What the readiness widgets show, computed by the iPhone app and handed to the widget
+/// extensions (App Group on the phone, application context to the watch). Only raw values
+/// travel; the widget turns them into text in its own language.
+public struct ReadinessSnapshot: Codable, Sendable, Equatable {
+    public enum Level: String, Codable, Sendable {
+        case green, orange, red, unknown
+    }
+
+    public enum SignStatus: String, Codable, Sendable {
+        case normal, deviation, insufficientData
+    }
+
+    public struct Sign: Codable, Sendable, Equatable {
+        /// `ReadinessComponent.id`: "wellness", "sleep", "restingHR" or "hrv".
+        public var id: String
+        public var status: SignStatus
+
+        public init(id: String, status: SignStatus) {
+            self.id = id
+            self.status = status
+        }
+    }
+
+    public struct NextMatch: Codable, Sendable, Equatable {
+        public var date: Date
+        public var hasKickoffTime: Bool
+        public var opponent: String?
+        public var isHome: Bool?
+
+        public init(date: Date, hasKickoffTime: Bool, opponent: String?, isHome: Bool?) {
+            self.date = date
+            self.hasKickoffTime = hasKickoffTime
+            self.opponent = opponent
+            self.isHome = isHome
+        }
+    }
+
+    /// Key in the WatchConnectivity application context and in the shared defaults.
+    public static let storageKey = "readinessSnapshot"
+    /// After this the widget asks the player to open the app instead of showing yesterday's verdict.
+    public static let maxAge: TimeInterval = 18 * 3600
+
+    public var generatedAt: Date
+    public var level: Level
+    public var signs: [Sign]
+    /// `TrainingType.rawValue` of today's suggestion.
+    public var adviceType: String
+    public var nextMatch: NextMatch?
+    public var loadThisWeek: Double
+    public var loadUsual: Double?
+    public var checkInDone: Bool
+
+    public init(generatedAt: Date, level: Level, signs: [Sign], adviceType: String, nextMatch: NextMatch?,
+                loadThisWeek: Double, loadUsual: Double?, checkInDone: Bool) {
+        self.generatedAt = generatedAt
+        self.level = level
+        self.signs = signs
+        self.adviceType = adviceType
+        self.nextMatch = nextMatch
+        self.loadThisWeek = loadThisWeek
+        self.loadUsual = loadUsual
+        self.checkInDone = checkInDone
+    }
+
+    /// Built from the same calculators as the Today screen, so the widget never disagrees with it.
+    public init(readiness: Readiness, advice: TrainingAdvice, nextMatch: NextMatch?, load: LoadTrend,
+                checkInDone: Bool, now: Date) {
+        let level: Level = switch readiness.level {
+        case .green: .green
+        case .orange: .orange
+        case .red: .red
+        case .unknown: .unknown
+        }
+        let signs = readiness.components.map { component -> Sign in
+            let status: SignStatus = switch component.status {
+            case .normal: .normal
+            case .deviation: .deviation
+            case .insufficientData: .insufficientData
+            }
+            return Sign(id: component.id, status: status)
+        }
+        self.init(generatedAt: now, level: level, signs: signs, adviceType: advice.type.rawValue, nextMatch: nextMatch,
+                  loadThisWeek: load.thisWeek, loadUsual: load.usual, checkInDone: checkInDone)
+    }
+
+    public var signsOff: Int { signs.filter { $0.status == .deviation }.count }
+    /// Signs that already know the player's usual values.
+    public var signsCounted: Int { signs.filter { $0.status != .insufficientData }.count }
+
+    public var adviceTitle: String { adviceTitle(in: .current) }
+
+    public func adviceTitle(in language: AppLanguage) -> String {
+        TrainingType(rawValue: adviceType)?.title(in: language) ?? ""
+    }
+
+    public var loadRatio: Double? {
+        guard let loadUsual, loadUsual > 0 else { return nil }
+        return loadThisWeek / loadUsual
+    }
+
+    /// Yesterday's verdict is not today's: a snapshot from another day or older than `maxAge` is stale.
+    public func isStale(now: Date, calendar: Calendar = .current) -> Bool {
+        now.timeIntervalSince(generatedAt) > Self.maxAge || !calendar.isDate(generatedAt, inSameDayAs: now)
+    }
+
+    /// Whole days until the next match (0 = today); `nil` without one or when it is over.
+    public func daysToNextMatch(now: Date, calendar: Calendar = .current) -> Int? {
+        guard let nextMatch else { return nil }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                           to: calendar.startOfDay(for: nextMatch.date)).day
+        guard let days, days >= 0 else { return nil }
+        return days
+    }
+
+    /// 0–100 for the watch Smart Stack: high on match day and in the morning until the check-in is
+    /// done or when a sign is off, low otherwise so the stack does not push it all day.
+    public func relevance(now: Date, calendar: Calendar = .current) -> Double {
+        if isStale(now: now, calendar: calendar) { return 5 }
+        if daysToNextMatch(now: now, calendar: calendar) == 0 { return 90 }
+        let hour = calendar.component(.hour, from: now)
+        let morning = (5..<11).contains(hour)
+        if morning && !checkInDone { return 80 }
+        if morning && (level == .orange || level == .red) { return 70 }
+        if morning { return 40 }
+        return 10
+    }
+
+    public func encoded() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        return try encoder.encode(self)
+    }
+
+    public static func decode(_ data: Data) -> ReadinessSnapshot? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        return try? decoder.decode(ReadinessSnapshot.self, from: data)
+    }
+
+    /// For widget previews and the placeholder while the system loads the timeline.
+    public static func sample(now: Date = Date()) -> ReadinessSnapshot {
+        ReadinessSnapshot(
+            generatedAt: now, level: .orange,
+            signs: [Sign(id: "wellness", status: .normal), Sign(id: "sleep", status: .deviation),
+                    Sign(id: "restingHR", status: .normal), Sign(id: "hrv", status: .insufficientData)],
+            adviceType: TrainingType.light.rawValue,
+            nextMatch: NextMatch(date: now.addingTimeInterval(2 * 86_400), hasKickoffTime: true, opponent: "FK Dubina", isHome: true),
+            loadThisWeek: 1210, loadUsual: 1350, checkInDone: true)
+    }
+}
