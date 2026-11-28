@@ -48,10 +48,14 @@ jobs:
       - name: Screenshots
         run: |
           mkdir -p shots
-          bash scripts/sim-screenshot.sh build/Build/Products/Debug-iphonesimulator/iOSApp.app \
-            "$IOS_BUNDLE_ID" shots/ios.png "iPhone"
-          bash scripts/sim-screenshot.sh build/Build/Products/Debug-watchsimulator/WatchApp.app \
-            "$IOS_BUNDLE_ID.watchkitapp" shots/watch.png "Apple Watch"
+          IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
+          WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
+          for screen in sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty; do
+            bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "shots/ios-$screen.png" "iPhone" -demo -screen "$screen"
+          done
+          for screen in start setup live zones controls halftime finished; do
+            bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "shots/watch-$screen.png" "Apple Watch" -demo -screen "$screen"
+          done
 
       - uses: actions/upload-artifact@v4
         if: always()

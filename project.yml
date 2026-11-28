@@ -21,7 +21,7 @@ targets:
   iOSApp:
     type: application
     platform: iOS
-    sources: [iOSApp]
+    sources: [iOSApp, Shared]
     dependencies:
       - package: AppCore
       # XcodeGen embeds a watchOS app dependency in "Embed Watch Content".
@@ -35,7 +35,7 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSHealthShareUsageDescription: Football Buddy reads your football workouts to evaluate training and matches.
+        NSHealthShareUsageDescription: Football Buddy reads your workouts, heart rate, resting heart rate, HRV and sleep to evaluate training and recovery.
         NSHealthUpdateUsageDescription: Football Buddy saves your football workouts to Health.
     entitlements:
       path: iOSApp/iOSApp.entitlements
@@ -46,12 +46,14 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy
         TARGETED_DEVICE_FAMILY: "1"
+        # UI code talks to delegate-based Apple frameworks; Swift 6 mode is kept for AppCore.
+        SWIFT_VERSION: "5.0"
     scheme: {}
 
   WatchApp:
     type: application
     platform: watchOS
-    sources: [WatchApp]
+    sources: [WatchApp, Shared]
     dependencies:
       - package: AppCore
     info:
@@ -74,4 +76,5 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp
+        SWIFT_VERSION: "5.0"
     scheme: {}

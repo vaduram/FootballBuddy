@@ -1,0 +1,294 @@
+import AppCore
+import SwiftUI
+
+struct SprintsView: View {
+    let id: UUID
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let session = model.session(id) {
+            let sprints = session.analysis.sprints
+            let movement = session.analysis.report.movement
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("\(sprints.count) runs over \(Fmt.number(threshold(session.analysis), digits: 1)) km/h for at least \(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                        StatTile(label: "Top speed", value: Fmt.kmh(movement.topSpeed), unit: "km/h")
+                        StatTile(label: "Longest", value: "\(Int((sprints.map(\.meters).max() ?? 0).rounded()))", unit: "m")
+                        StatTile(label: "Total", value: "\(Int(sprints.reduce(0) { $0 + $1.meters }.rounded()))", unit: "m")
+                    }
+                    let periods = Set(sprints.map { $0.period ?? 0 }).sorted()
+                    ForEach(periods, id: \.self) { period in
+                        let inPeriod = sprints.filter { ($0.period ?? 0) == period }
+                        Card {
+                            SectionLabel(text: periodTitle(period, kind: session.record.kind) + " · \(inPeriod.count)")
+                            ForEach(Array(inPeriod.enumerated()), id: \.offset) { _, sprint in
+                                SprintRow(sprint: sprint, longest: sprints.map(\.meters).max() ?? 1)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+            }
+            .background(Theme.background)
+            .navigationTitle("Sprints")
+            .toolbar {
+                NavigationLink("On pitch", value: Route.pitch(id))
+            }
+        }
+    }
+
+    private func threshold(_ analysis: SessionAnalysis) -> Double {
+        analysis.report.movement.zones.last?.band.lowerBound ?? 25.2
+    }
+
+    private func periodTitle(_ period: Int, kind: SessionKind) -> String {
+        guard kind == .match else { return "Session" }
+        return period == 0 ? "1st half" : period == 1 ? "2nd half" : "Period \(period + 1)"
+    }
+}
+
+private struct SprintRow: View {
+    let sprint: SprintDetail
+    let longest: Double
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("\(sprint.minute)′").foregroundStyle(Theme.secondary).frame(width: 36, alignment: .leading)
+            GeometryReader { proxy in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(Theme.speedZones[3])
+                    .frame(width: max(4, proxy.size.width * sprint.meters / max(longest, 1)))
+                    .frame(maxHeight: .infinity)
+            }
+            .frame(height: 8)
+            Text("\(Int(sprint.meters.rounded())) m").frame(width: 48, alignment: .trailing)
+            Text("\(Fmt.kmh(sprint.topSpeed)) km/h").frame(width: 84, alignment: .trailing)
+        }
+        .font(.subheadline)
+        .monospacedDigit()
+        .frame(minHeight: 30)
+    }
+}
+
+struct DetailsView: View {
+    let id: UUID
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: SessionDetails?
+    @State private var confirmDelete = false
+
+    var body: some View {
+        Group {
+            if let session = model.session(id) {
+                form(record: session.record)
+            }
+        }
+        .background(Theme.background)
+        .navigationTitle("Details")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") {
+                    if let draft { model.updateDetails(id, details: draft) }
+                    dismiss()
+                }
+                .bold()
+            }
+        }
+        .onAppear {
+            if draft == nil { draft = model.session(id)?.record.details }
+        }
+    }
+
+    @ViewBuilder
+    private func form(record: SessionRecord) -> some View {
+        let details = Binding(get: { draft ?? record.details }, set: { draft = $0 })
+        let effort = details.wrappedValue.effort
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                field("Name") {
+                    TextField("Name", text: details.name)
+                }
+                if record.kind == .match {
+                    field("Opponent") {
+                        TextField("Team name", text: Binding(
+                            get: { details.wrappedValue.opponent ?? "" },
+                            set: { details.wrappedValue.opponent = $0.isEmpty ? nil : $0 }
+                        ))
+                    }
+                    HStack {
+                        Text("Score").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
+                            get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
+                        ), in: 0...30).fixedSize()
+                        Text(":").foregroundStyle(Theme.secondary)
+                        Stepper("\(details.wrappedValue.goalsAgainst ?? 0)", value: Binding(
+                            get: { details.wrappedValue.goalsAgainst ?? 0 }, set: { details.wrappedValue.goalsAgainst = $0 }
+                        ), in: 0...30).fixedSize()
+                    }
+                }
+
+                Card {
+                    HStack {
+                        Text("How hard was it?").font(.headline)
+                        Spacer()
+                        Text(effort.map { "\($0) · \(Self.effortLabel($0))" } ?? "Not set")
+                            .font(.subheadline).foregroundStyle(Theme.secondary)
+                    }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 10), spacing: 4) {
+                        ForEach(1...10, id: \.self) { value in
+                            Button {
+                                details.wrappedValue.effort = value
+                            } label: {
+                                Text("\(value)")
+                                    .font(.subheadline.bold())
+                                    .frame(maxWidth: .infinity, minHeight: 40)
+                                    .background(value == effort ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                                    .foregroundStyle(value == effort ? Theme.onAccent : Theme.text)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Effort \(value), \(Self.effortLabel(value))")
+                            .accessibilityAddTraits(value == effort ? .isSelected : [])
+                        }
+                    }
+                    HStack {
+                        Text("Very easy")
+                        Spacer()
+                        Text("Maximal")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary)
+                    Divider().overlay(Theme.divider)
+                    HStack {
+                        Text("Training load · effort × minutes").font(.subheadline).foregroundStyle(Theme.secondary)
+                        Spacer()
+                        Text(effort.map { "\(Int((Double($0) * record.activeSeconds / 60).rounded()))" } ?? "--")
+                            .font(.title3.bold()).monospacedDigit()
+                    }
+                }
+
+                field("Notes") {
+                    TextField("How did it go?", text: details.notes, axis: .vertical).lineLimit(3...6)
+                }
+
+                field("Pitch") {
+                    Picker("Pitch", selection: details.pitchID) {
+                        Text("Guess from track").tag(UUID?.none)
+                        ForEach(model.settings.pitches) { pitch in
+                            Text(pitch.name).tag(UUID?.some(pitch.id))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
+
+                Button(role: .destructive) {
+                    confirmDelete = true
+                } label: {
+                    Text("Delete session")
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+                }
+                .tint(Theme.heart)
+                .confirmationDialog("Delete this session?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Delete", role: .destructive) { model.delete(id) }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+    }
+
+    private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.subheadline.weight(.semibold))
+            content()
+                .padding(.horizontal, 14)
+                .frame(minHeight: 48)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
+    /// Words of the CR-10 scale used for session RPE.
+    static func effortLabel(_ value: Int) -> String {
+        switch value {
+        case 1: "Very easy"
+        case 2: "Easy"
+        case 3: "Moderate"
+        case 4: "Somewhat hard"
+        case 5, 6: "Hard"
+        case 7, 8, 9: "Very hard"
+        default: "Maximal"
+        }
+    }
+}
+
+struct CompareView: View {
+    let id: UUID
+    @Environment(AppModel.self) private var model
+    @State private var otherID: UUID?
+
+    var body: some View {
+        let current = model.summary(id)
+        let other = (otherID.flatMap { model.summary($0) }) ?? model.comparable(to: id)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let current, let other {
+                    HStack(spacing: 8) {
+                        header(title: "This session", summary: current, color: Theme.seriesA)
+                        Menu {
+                            ForEach(model.summaries.filter { $0.id != id }) { summary in
+                                Button("\(Fmt.day(summary.startDate)) · \(summary.name)") { otherID = summary.id }
+                            }
+                        } label: {
+                            header(title: "Compared with", summary: other, color: Theme.seriesB, action: "Change")
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Card {
+                        ForEach(Trends.compare(current, other)) { row in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Spacer()
+                                    Text(delta(row)).font(.footnote.weight(.semibold)).monospacedDigit()
+                                }
+                                PairedBars(title: row.title, a: row.a, b: row.b) {
+                                    Fmt.number($0, digits: row.digits) + (row.unit.isEmpty ? "" : " " + row.unit)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text("Record one more session to compare.").foregroundStyle(Theme.secondary)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+        .navigationTitle("Compare")
+    }
+
+    private func header(title: String, summary: SessionSummary, color: Color, action: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label { Text(title) } icon: { RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 10, height: 10) }
+                .font(.caption).foregroundStyle(Theme.secondary)
+            Text(Fmt.day(summary.startDate)).font(.subheadline.bold())
+            Text(action ?? summary.name).font(.footnote).foregroundStyle(action == nil ? Theme.secondary : Theme.accent)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func delta(_ row: ComparisonRow) -> String {
+        let d = row.delta
+        guard abs(d) >= pow(10, -Double(row.digits)) / 2 else { return "same" }
+        let sign = d > 0 ? "▲ +" : "▼ −"
+        return sign + Fmt.number(abs(d), digits: row.digits) + (row.unit.isEmpty ? "" : " " + row.unit)
+    }
+}

@@ -14,6 +14,6 @@ xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
 xcrun simctl status_bar "$UDID" override --time 9:41 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
-xcrun simctl launch "$UDID" "$BID" "$@"
-sleep 8
+xcrun simctl launch --terminate-running-process "$UDID" "$BID" "$@"
+sleep 6
 xcrun simctl io "$UDID" screenshot "$OUT"

@@ -1,0 +1,188 @@
+import AppCore
+import SwiftUI
+
+struct PitchArrow: Hashable {
+    var from: (u: Double, v: Double)
+    var to: (u: Double, v: Double)
+
+    static func == (a: PitchArrow, b: PitchArrow) -> Bool {
+        a.from == b.from && a.to == b.to
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(from.u)
+        hasher.combine(from.v)
+        hasher.combine(to.u)
+        hasher.combine(to.v)
+    }
+}
+
+/// A football pitch in normalized coordinates: u along the length (own goal at 0), v across.
+struct PitchCanvas: View {
+    enum Orientation {
+        /// Attacking to the right.
+        case horizontal
+        /// Attacking up.
+        case vertical
+    }
+
+    let heatmap: Heatmap?
+    var arrows: [PitchArrow] = []
+    let orientation: Orientation
+
+    private let length = 105.0
+    private let width = 68.0
+
+    var body: some View {
+        Canvas { context, size in
+            let frame = CGRect(origin: .zero, size: size)
+            context.fill(Path(roundedRect: frame, cornerRadius: 12), with: .color(Theme.pitch))
+
+            if let heatmap {
+                context.drawLayer { layer in
+                    layer.addFilter(.blur(radius: min(size.width, size.height) / 18))
+                    for row in 0..<heatmap.rows {
+                        for column in 0..<heatmap.columns {
+                            let value = heatmap.value(column: column, row: row)
+                            guard value > 0.02 else { continue }
+                            let rect = cell(column: column, row: row, columns: heatmap.columns, rows: heatmap.rows, size: size)
+                            layer.fill(Path(rect), with: .color(Theme.heat.opacity(0.15 + 0.75 * value)))
+                        }
+                    }
+                }
+            }
+
+            var lines = Path()
+            lines.addPath(rectPath(u0: 0, v0: 0, u1: 1, v1: 1, size: size))
+            lines.move(to: point(u: 0.5, v: 0, size: size))
+            lines.addLine(to: point(u: 0.5, v: 1, size: size))
+            lines.addEllipse(in: rectFor(u0: 0.5 - 9.15 / length, v0: 0.5 - 9.15 / width,
+                                         u1: 0.5 + 9.15 / length, v1: 0.5 + 9.15 / width, size: size))
+            for end in [0.0, 1.0] {
+                for (depth, span) in [(16.5, 40.32), (5.5, 18.32)] {
+                    let du = depth / length
+                    let v0 = 0.5 - span / width / 2
+                    let v1 = 0.5 + span / width / 2
+                    lines.addPath(end == 0
+                        ? rectPath(u0: 0, v0: v0, u1: du, v1: v1, size: size)
+                        : rectPath(u0: 1 - du, v0: v0, u1: 1, v1: v1, size: size))
+                }
+            }
+            context.stroke(lines, with: .color(Theme.text.opacity(0.4)), lineWidth: 1)
+
+            for arrow in arrows {
+                let start = point(u: arrow.from.u, v: arrow.from.v, size: size)
+                let end = point(u: arrow.to.u, v: arrow.to.v, size: size)
+                var line = Path()
+                line.move(to: start)
+                line.addLine(to: end)
+                context.stroke(line, with: .color(Theme.heat), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                let angle = atan2(end.y - start.y, end.x - start.x)
+                var head = Path()
+                head.move(to: end)
+                head.addLine(to: CGPoint(x: end.x - 9 * cos(angle - .pi / 7), y: end.y - 9 * sin(angle - .pi / 7)))
+                head.addLine(to: CGPoint(x: end.x - 9 * cos(angle + .pi / 7), y: end.y - 9 * sin(angle + .pi / 7)))
+                head.closeSubpath()
+                context.fill(head, with: .color(Theme.heat))
+                context.fill(Path(ellipseIn: CGRect(x: start.x - 4, y: start.y - 4, width: 8, height: 8)), with: .color(Theme.heat))
+            }
+        }
+        .aspectRatio(orientation == .horizontal ? length / width : width / length, contentMode: .fit)
+        .accessibilityLabel(arrows.isEmpty ? "Heatmap of time spent on the pitch" : "The longest sprints drawn on the pitch")
+    }
+
+    private func point(u: Double, v: Double, size: CGSize) -> CGPoint {
+        switch orientation {
+        case .horizontal:
+            CGPoint(x: u * size.width, y: (1 - v) * size.height)
+        case .vertical:
+            CGPoint(x: v * size.width, y: (1 - u) * size.height)
+        }
+    }
+
+    private func rectFor(u0: Double, v0: Double, u1: Double, v1: Double, size: CGSize) -> CGRect {
+        let a = point(u: u0, v: v0, size: size)
+        let b = point(u: u1, v: v1, size: size)
+        return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+    }
+
+    private func rectPath(u0: Double, v0: Double, u1: Double, v1: Double, size: CGSize) -> Path {
+        Path(rectFor(u0: u0, v0: v0, u1: u1, v1: v1, size: size).insetBy(dx: 0.5, dy: 0.5))
+    }
+
+    private func cell(column: Int, row: Int, columns: Int, rows: Int, size: CGSize) -> CGRect {
+        rectFor(u0: Double(column) / Double(columns), v0: Double(row) / Double(rows),
+                u1: Double(column + 1) / Double(columns), v1: Double(row + 1) / Double(rows), size: size)
+    }
+}
+
+struct PitchView: View {
+    let id: UUID
+    @Environment(AppModel.self) private var model
+    @State private var showSprints = false
+
+    var body: some View {
+        if let session = model.session(id) {
+            let arrows = sprintArrows(record: session.record, analysis: session.analysis)
+            ScrollView {
+                VStack(spacing: 14) {
+                    Picker("View", selection: $showSprints) {
+                        Text("Heatmap").tag(false)
+                        Text("Sprints").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+
+                    PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
+                                arrows: showSprints ? arrows : [], orientation: .vertical)
+                        .overlay(alignment: .topLeading) {
+                            Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.text.opacity(0.75)).padding(10)
+                        }
+                        .padding(.horizontal, 10)
+
+                    Text(showSprints
+                         ? "\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints"
+                         : "Brighter means more time spent there")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+
+                    NavigationLink(value: Route.pitches) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "mappin.and.ellipse").foregroundStyle(Theme.secondary)
+                            Text(model.settings.pitch(session.record.details.pitchID) == nil
+                                 ? "Pitch outline guessed from your track"
+                                 : "Pitch outline from four GPS corners")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.secondary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                        }
+                        .padding(14)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+            }
+            .background(Theme.background)
+            .navigationTitle("Pitch")
+        }
+    }
+
+    private func sprintArrows(record: SessionRecord, analysis: SessionAnalysis) -> [PitchArrow] {
+        let calibrated = model.settings.pitch(record.details.pitchID).flatMap { PitchProjector(calibration: $0) }
+        guard let projector = calibrated ?? PitchProjector(fitting: record.locations) else { return [] }
+        let longest = analysis.report.movement.sprints.sorted { $0.meters > $1.meters }.prefix(10)
+        return longest.compactMap { sprint in
+            guard let a = record.locations.first(where: { $0.time >= sprint.start }),
+                  let b = record.locations.last(where: { $0.time <= sprint.end }) else { return nil }
+            var from = projector.project(a.coordinate)
+            var to = projector.project(b.coordinate)
+            if record.kind == .match, (record.period(at: sprint.start) ?? 0) % 2 == 1 {
+                from = (1 - from.u, 1 - from.v)
+                to = (1 - to.u, 1 - to.v)
+            }
+            return PitchArrow(from: from, to: to)
+        }
+    }
+}

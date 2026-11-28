@@ -149,19 +149,21 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
         }
     }
 
-    /// Match minute as players count it: the second half starts at the planned half length.
-    public func minute(at time: Double) -> Int {
+    /// Seconds on the match clock: the second half starts at the planned half length.
+    public func matchClock(at time: Double) -> Double {
         guard let period = period(at: time) ?? intervals.last(where: { $0.end < time })?.period else {
-            return Int(activeTime(at: time) / 60) + 1
+            return activeTime(at: time)
         }
         let periodStart = intervals(inPeriod: period).first?.start ?? 0
         let inPeriod = activeTime(at: time) - activeTime(at: periodStart)
-        let offset: Double
         if let minutes = plannedPeriodMinutes {
-            offset = Double(period * minutes) * 60
-        } else {
-            offset = activeTime(at: periodStart)
+            return Double(period * minutes) * 60 + inPeriod
         }
-        return Int((offset + inPeriod) / 60) + 1
+        return activeTime(at: periodStart) + inPeriod
+    }
+
+    /// Match minute as players count it, starting at 1.
+    public func minute(at time: Double) -> Int {
+        Int(matchClock(at: time) / 60) + 1
     }
 }

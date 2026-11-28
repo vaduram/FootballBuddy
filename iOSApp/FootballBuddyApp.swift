@@ -3,9 +3,194 @@ import SwiftUI
 
 @main
 struct FootballBuddyApp: App {
+    @State private var model = AppModel()
+
     var body: some Scene {
         WindowGroup {
-            SummaryView(report: DemoData.report)
+            RootView()
+                .environment(model)
+                .preferredColorScheme(.dark)
+                .tint(Theme.accent)
+        }
+    }
+}
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        if model.settings.onboardingDone {
+            TabView(selection: $model.tab) {
+                SessionsView()
+                    .tabItem { Label("Sessions", systemImage: "list.bullet.rectangle") }
+                    .tag(AppTab.sessions)
+                TrendsView()
+                    .tabItem { Label("Trends", systemImage: "chart.line.uptrend.xyaxis") }
+                    .tag(AppTab.trends)
+                SettingsView()
+                    .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
+                    .tag(AppTab.settings)
+            }
+        } else {
+            OnboardingView()
+        }
+    }
+}
+
+/// Every pushed screen, reachable from any tab's navigation stack.
+struct RouteView: View {
+    let route: Route
+
+    var body: some View {
+        switch route {
+        case .summary(let id): SessionSummaryView(id: id)
+        case .pitch(let id): PitchView(id: id)
+        case .sprints(let id): SprintsView(id: id)
+        case .details(let id): DetailsView(id: id)
+        case .compare(let id): CompareView(id: id)
+        case .records: RecordsView()
+        case .speedZones: SpeedZonesView()
+        case .heartRate: HeartRateSettingsView()
+        case .pitches: PitchesView()
+        }
+    }
+}
+
+struct SessionsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var filter: SessionKind?
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack(path: $model.sessionsPath) {
+            Group {
+                if model.summaries.isEmpty {
+                    EmptySessionsView()
+                } else {
+                    list
+                }
+            }
+            .background(Theme.background)
+            .navigationTitle("Sessions")
+            .navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+    }
+
+    private var list: some View {
+        let shown = model.summaries.filter { filter == nil || $0.kind == filter }
+        return ScrollView {
+            VStack(spacing: 12) {
+                HStack(spacing: 8) {
+                    FilterChip(title: "All", selected: filter == nil) { filter = nil }
+                    FilterChip(title: "Matches", selected: filter == .match) { filter = .match }
+                    FilterChip(title: "Training", selected: filter == .training) { filter = .training }
+                    Spacer()
+                }
+                WeeklyDistanceCard(weeks: model.weekly(weeks: 8) { $0.meters / 1000 })
+                SectionLabel(text: "Recent")
+                ForEach(shown) { summary in
+                    NavigationLink(value: Route.summary(summary.id)) {
+                        SessionRow(summary: summary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+    }
+}
+
+private struct FilterChip: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 16)
+                .frame(minHeight: 36)
+                .background(selected ? Theme.text : Theme.surface, in: Capsule())
+                .foregroundStyle(selected ? Theme.onAccent : Theme.text)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+struct SessionRow: View {
+    let summary: SessionSummary
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(spacing: 0) {
+                Text(summary.startDate.formatted(.dateTime.day())).font(.title3.bold())
+                Text(summary.startDate.formatted(.dateTime.month(.abbreviated)).uppercased())
+                    .font(.caption2).foregroundStyle(Theme.secondary)
+            }
+            .frame(width: 40)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(summary.name).font(.headline)
+                    if summary.kind == .match { KindChip(kind: .match) }
+                }
+                Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 64)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var line: String {
+        var parts = ["\(Fmt.km(summary.meters)) km", "\(summary.sprints) sprints"]
+        if let hr = summary.averageHeartRate {
+            parts.append("\(Int(hr.rounded())) bpm")
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+struct EmptySessionsView: View {
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer()
+            Image(systemName: "applewatch")
+                .font(.system(size: 64))
+                .foregroundStyle(Theme.accent)
+            VStack(spacing: 8) {
+                Text("No sessions yet").font(.title2.bold())
+                Text("Your first training or match shows up here after the watch sends it.")
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Theme.secondary)
+            }
+            Card {
+                Step(number: 1, text: "Open Football Buddy on your Apple Watch")
+                Step(number: 2, text: "Choose Match or Training and play")
+                Step(number: 3, text: "End the session, then bring the watch near your iPhone")
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+    }
+
+    private struct Step: View {
+        let number: Int
+        let text: String
+
+        var body: some View {
+            HStack(alignment: .top, spacing: 12) {
+                Text("\(number)")
+                    .font(.footnote.bold())
+                    .frame(width: 26, height: 26)
+                    .background(Theme.raised, in: Circle())
+                Text(text).font(.subheadline)
+            }
         }
     }
 }

@@ -1,0 +1,235 @@
+import AppCore
+import Charts
+import SwiftUI
+
+struct WeeklyDistanceCard: View {
+    let weeks: [WeekTotal]
+
+    var body: some View {
+        let average = weeks.isEmpty ? 0 : weeks.reduce(0) { $0 + $1.total } / Double(weeks.count)
+        Card {
+            CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km")
+            Chart {
+                ForEach(weeks, id: \.start) { week in
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.training))
+                        .foregroundStyle(by: .value("Kind", "Training"))
+                        .cornerRadius(3)
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.match))
+                        .foregroundStyle(by: .value("Kind", "Match"))
+                        .cornerRadius(3)
+                }
+            }
+            .chartForegroundStyleScale(["Training": Theme.seriesA, "Match": Theme.seriesB])
+            .chartLegend(position: .top, alignment: .leading)
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                }
+            }
+            .frame(height: 150)
+        }
+    }
+}
+
+struct SessionSummaryView: View {
+    let id: UUID
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let session = model.session(id), let summary = model.summary(id) {
+            content(record: session.record, analysis: session.analysis, summary: summary)
+        } else {
+            ContentUnavailableView("Session not found", systemImage: "exclamationmark.triangle")
+        }
+    }
+
+    private func content(record: SessionRecord, analysis: SessionAnalysis, summary: SessionSummary) -> some View {
+        let movement = analysis.report.movement
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        KindChip(kind: record.kind)
+                        Text(subtitle(record: record)).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    Text(record.details.name).font(.largeTitle.bold())
+                }
+
+                HStack(spacing: 8) {
+                    NavigationLink(value: Route.details(id)) {
+                        Label(record.details.effort.map { "Details · effort \($0)" } ?? "Add effort", systemImage: "pencil")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    NavigationLink(value: Route.compare(id)) {
+                        Label("Compare", systemImage: "arrow.left.arrow.right")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.text)
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                    StatTile(label: "Distance", value: Fmt.km(movement.meters), unit: "km")
+                    StatTile(label: "Top speed", value: Fmt.kmh(movement.topSpeed), unit: "km/h")
+                    NavigationLink(value: Route.sprints(id)) {
+                        StatTile(label: "Sprints", value: "\(movement.sprints.count)", showsChevron: true)
+                    }
+                    .buttonStyle(.plain)
+                    StatTile(label: "Avg heart rate",
+                             value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm")
+                }
+
+                Card {
+                    HStack {
+                        Text("Heatmap").font(.headline)
+                        Spacer()
+                        NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
+                    }
+                    PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal)
+                    HStack {
+                        Text("Own goal")
+                        Spacer()
+                        Text("Attacking →")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                }
+
+                speedZones(movement)
+                heartRate(record: record, analysis: analysis)
+                if analysis.periods.count >= 2 {
+                    halves(analysis.periods)
+                }
+                if !record.marks.isEmpty {
+                    marks(record)
+                }
+                kicks(record)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
+        }
+        .background(Theme.background)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func subtitle(record: SessionRecord) -> String {
+        var text = Fmt.day(record.startDate)
+        if record.kind == .match, let minutes = record.plannedPeriodMinutes {
+            text += " · \(record.plannedPeriods) × \(minutes) min"
+        } else {
+            text += " · " + Format.duration(record.activeSeconds)
+        }
+        return text
+    }
+
+    private func speedZones(_ movement: MovementSummary) -> some View {
+        let bands = movement.zones.map(\.band)
+        return Card {
+            CardHeader(title: "Speed zones", trailing: "distance · time")
+            StackedBar(segments: movement.zones.enumerated().map { ($1.meters, Theme.speedZones[$0 % 5]) })
+            VStack(spacing: 4) {
+                ForEach(Array(movement.zones.enumerated()), id: \.offset) { index, zone in
+                    LegendRow(color: Theme.speedZones[index % 5], title: zone.band.title,
+                              detail: Fmt.range(bands, index: index) + (index == 0 ? " km/h" : ""),
+                              value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds))
+                }
+            }
+        }
+    }
+
+    private func heartRate(record: SessionRecord, analysis: SessionAnalysis) -> some View {
+        let points = record.heartRates.compactMap { sample -> HeartRatePoint? in
+            guard let period = record.period(at: sample.time) ?? (record.intervals.isEmpty ? 0 : nil) else { return nil }
+            let clock = record.intervals.isEmpty ? sample.time : record.matchClock(at: sample.time)
+            return HeartRatePoint(minute: clock / 60, bpm: sample.bpm, period: period)
+        }
+        let zones = analysis.report.heartRate?.zones ?? []
+        let bands = zones.map(\.band)
+        return Card {
+            CardHeader(title: "Heart rate", trailing: analysis.report.heartRate.map {
+                "avg \(Int($0.average.rounded())) · max \(Int($0.maximum.rounded())) bpm"
+            })
+            if points.isEmpty {
+                Text("No heart rate in this session.").font(.subheadline).foregroundStyle(Theme.secondary)
+            } else {
+                Chart(points) { point in
+                    LineMark(x: .value("Minute", point.minute), y: .value("bpm", point.bpm), series: .value("Period", point.period))
+                        .foregroundStyle(Theme.heart)
+                        .interpolationMethod(.monotone)
+                }
+                .chartYScale(domain: 90...200)
+                .chartXAxisLabel("minute")
+                .frame(height: 140)
+                StackedBar(segments: zones.enumerated().map { ($1.seconds, Theme.heartZones[$0 % 5]) })
+                VStack(spacing: 4) {
+                    ForEach(Array(zones.enumerated()), id: \.offset) { index, zone in
+                        LegendRow(color: Theme.heartZones[index % 5], title: zone.band.title,
+                                  detail: Fmt.range(bands, index: index, digits: 0),
+                                  secondary: Format.duration(zone.seconds))
+                    }
+                }
+            }
+        }
+    }
+
+    private func halves(_ periods: [PeriodReport]) -> some View {
+        let first = periods[0], second = periods[1]
+        return Card {
+            HStack {
+                Text("1st vs 2nd half").font(.headline)
+                Spacer()
+                SeriesLegend(a: "1st", b: "2nd")
+            }
+            PairedBars(title: "Distance", a: first.movement.meters, b: second.movement.meters) { "\(Fmt.km($0)) km" }
+            PairedBars(title: "Sprints", a: Double(first.movement.sprints.count), b: Double(second.movement.sprints.count)) { "\(Int($0))" }
+            if let a = first.heartRate?.average, let b = second.heartRate?.average {
+                PairedBars(title: "Avg heart rate", a: a, b: b) { "\(Int($0.rounded())) bpm" }
+            }
+        }
+    }
+
+    private func marks(_ record: SessionRecord) -> some View {
+        Card {
+            CardHeader(title: "Marked moments", trailing: "\(record.marks.count)")
+            ForEach(Array(record.marks.enumerated()), id: \.offset) { _, mark in
+                HStack {
+                    Text("\(record.minute(at: mark.time))′").monospacedDigit().foregroundStyle(Theme.secondary).frame(width: 40, alignment: .leading)
+                    Text(mark.kind.title)
+                    Spacer()
+                }
+                .font(.subheadline)
+            }
+        }
+    }
+
+    private func kicks(_ record: SessionRecord) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "soccerball").font(.title2).foregroundStyle(Theme.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Shots and passes").font(.headline)
+                    Text("BETA").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.divider))
+                        .foregroundStyle(Theme.secondary)
+                }
+                Text(record.capabilities?.highRateMotion == true
+                     ? "This watch records high-rate motion. Kick detection arrives in a later version."
+                     : "Kick detection needs the high-rate motion sensor in Apple Watch Series 8, Ultra or newer.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.divider, style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+    }
+}
+
+struct HeartRatePoint: Identifiable {
+    let id = UUID()
+    let minute: Double
+    let bpm: Double
+    let period: Int
+}

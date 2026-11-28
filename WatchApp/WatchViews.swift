@@ -1,0 +1,364 @@
+import AppCore
+import SwiftUI
+
+struct StartView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Football Buddy")
+                    .font(.headline)
+                    .foregroundStyle(Theme.accent)
+                StartTile(title: "Match", subtitle: "\(controller.halves) × \(controller.halfMinutes) min", symbol: "soccerball") {
+                    controller.choose(.match)
+                }
+                StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run") {
+                    controller.choose(.training)
+                }
+                HStack(spacing: 10) {
+                    StatusDot(title: "GPS", on: controller.capabilities.gps)
+                    StatusDot(title: "Heart rate", on: controller.capabilities.heartRate)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+            }
+        }
+    }
+}
+
+private struct StartTile: View {
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.title2)
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(subtitle).font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 72)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct StatusDot: View {
+    let title: String
+    let on: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle().fill(on ? Theme.accent : Theme.secondary).frame(width: 6, height: 6)
+            Text(title).font(.caption2).foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+struct SetupView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        @Bindable var controller = controller
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Button {
+                    controller.screen = .start
+                } label: {
+                    Label("Match", systemImage: "chevron.left")
+                        .font(.headline)
+                        .foregroundStyle(Theme.accent)
+                }
+                .buttonStyle(.plain)
+
+                Text("Half length").font(.caption2).foregroundStyle(Theme.secondary)
+                Stepper(value: $controller.halfMinutes, in: 10...60, step: 5) {
+                    Text("\(controller.halfMinutes) min").font(.title3.bold()).monospacedDigit()
+                }
+                Text("Halves").font(.caption2).foregroundStyle(Theme.secondary)
+                Stepper(value: $controller.halves, in: 1...4) {
+                    Text("\(controller.halves)").font(.title3.bold()).monospacedDigit()
+                }
+                Button("Start") {
+                    controller.begin()
+                }
+                .buttonStyle(.borderedProminent)
+                .foregroundStyle(Theme.onAccent)
+            }
+        }
+    }
+}
+
+struct WorkoutPagesView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        @Bindable var controller = controller
+        TabView(selection: $controller.page) {
+            ControlsView().tag(WorkoutPage.controls)
+            MetricsView().tag(WorkoutPage.metrics)
+            ZonesView().tag(WorkoutPage.zones)
+        }
+        .tabViewStyle(.page)
+    }
+}
+
+struct MetricsView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let metrics = controller.metrics(at: context.date)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(controller.periodTitle).foregroundStyle(Theme.accent)
+                    Spacer()
+                    Text("Sprints \(metrics.sprints)").foregroundStyle(Theme.secondary)
+                }
+                .font(.caption.weight(.semibold))
+
+                Text(Format.duration(metrics.periodSeconds))
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(controller.isPaused ? Theme.pause : Theme.accent)
+
+                HStack(spacing: 6) {
+                    Text(metrics.heartRate.map { "\(Int($0.rounded()))" } ?? "--")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    VStack(alignment: .leading, spacing: 0) {
+                        Image(systemName: "heart.fill").foregroundStyle(Theme.heart).font(.caption)
+                        Text("BPM").font(.caption2).foregroundStyle(Theme.secondary)
+                    }
+                    Spacer()
+                    if let bpm = metrics.heartRate, let zone = controller.heartRateZones.bandIndex(for: bpm) {
+                        Text("Zone \(zone + 1)")
+                            .font(.caption2.bold())
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Theme.heartZones[zone], in: Capsule())
+                            .foregroundStyle(Theme.onAccent)
+                    }
+                }
+
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(String(format: "%.2f", metrics.meters / 1000))
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Text("KM").font(.caption2).foregroundStyle(Theme.secondary)
+                }
+
+                Text(metrics.speed.map { Format.speedKmh($0) } ?? (controller.isPaused ? "Paused" : "--"))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+        }
+    }
+}
+
+struct ZonesView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        let summary = controller.currentPeriodZones
+        let longest = summary?.zones.map(\.seconds).max() ?? 0
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Heart rate").foregroundStyle(Theme.heart)
+                Spacer()
+                Text(controller.periodTitle).foregroundStyle(Theme.secondary)
+            }
+            .font(.caption.weight(.semibold))
+
+            Text(controller.recorder?.record.heartRates.last.map { "\(Int($0.bpm.rounded()))" } ?? "--")
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .monospacedDigit()
+
+            ForEach((0..<5).reversed(), id: \.self) { index in
+                let seconds = summary?.zones[index].seconds ?? 0
+                HStack(spacing: 6) {
+                    Text("Z\(index + 1)").font(.caption2).foregroundStyle(Theme.secondary).frame(width: 20, alignment: .leading)
+                    GeometryReader { proxy in
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(Theme.heartZones[index])
+                            .frame(width: longest > 0 ? max(2, proxy.size.width * seconds / longest) : 2)
+                    }
+                    .frame(height: 8)
+                    Text(Format.duration(seconds)).font(.caption2).monospacedDigit().frame(width: 38, alignment: .trailing)
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
+struct ControlsView: View {
+    @Environment(WorkoutController.self) private var controller
+    @State private var marking = false
+    @State private var confirmEnd = false
+
+    var body: some View {
+        let columns = [GridItem(.flexible()), GridItem(.flexible())]
+        LazyVGrid(columns: columns, spacing: 8) {
+            ControlButton(title: controller.isPaused ? "Resume" : "Pause",
+                          symbol: controller.isPaused ? "play.fill" : "pause.fill",
+                          color: Theme.pause) {
+                controller.togglePause()
+            }
+            if controller.hasNextHalf {
+                ControlButton(title: "Half-time", symbol: "circle.lefthalf.filled", color: Theme.accent) {
+                    controller.halftime()
+                }
+            }
+            ControlButton(title: "Mark", symbol: "flag.fill", color: .white) {
+                marking = true
+            }
+            ControlButton(title: "End", symbol: "xmark", color: Theme.heart) {
+                confirmEnd = true
+            }
+        }
+        .sheet(isPresented: $marking) {
+            MarkView()
+        }
+        .confirmationDialog("End this session?", isPresented: $confirmEnd) {
+            Button("End session", role: .destructive) { controller.end() }
+        }
+    }
+}
+
+private struct ControlButton: View {
+    let title: String
+    let symbol: String
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.title3)
+                    .foregroundStyle(color)
+                    .frame(width: 56, height: 56)
+                    .background(color.opacity(0.2), in: Circle())
+                Text(title).font(.caption2)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct MarkView: View {
+    @Environment(WorkoutController.self) private var controller
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(MarkKind.allCases, id: \.self) { kind in
+                    Button(kind.title) {
+                        controller.mark(kind)
+                        dismiss()
+                    }
+                }
+                Text("Marks show on the timeline and teach kick detection.")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+        .navigationTitle("Mark")
+    }
+}
+
+struct HalftimeView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        let half = controller.recorder.map { controller.analysis(of: $0.record).periods.last }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Half-time").font(.headline).foregroundStyle(Theme.accent)
+                    Spacer()
+                    Text(Format.duration(half??.activeSeconds ?? 0)).font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
+                    Stat(value: String(format: "%.2f", (half??.movement.meters ?? 0) / 1000), label: "km")
+                    Stat(value: "\(half??.movement.sprints.count ?? 0)", label: "sprints")
+                    Stat(value: half??.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm")
+                    Stat(value: String(format: "%.1f", (half??.movement.topSpeed ?? 0) * 3.6), label: "top km/h")
+                }
+                Button("Start 2nd half") { controller.startNextHalf() }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.onAccent)
+                Button("End session", role: .destructive) { controller.end() }
+            }
+        }
+    }
+}
+
+struct FinishedView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        let analysis = controller.finishedRecord.map { controller.analysis(of: $0) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent)
+                    VStack(alignment: .leading) {
+                        Text("Saved").font(.headline)
+                        Text("\(controller.kind.title) · \(Format.duration(analysis?.report.duration ?? 0))")
+                            .font(.caption2).foregroundStyle(Theme.secondary)
+                    }
+                }
+                HStack {
+                    Stat(value: String(format: "%.2f", (analysis?.report.movement.meters ?? 0) / 1000), label: "km")
+                    Stat(value: "\(analysis?.report.movement.sprints.count ?? 0)", label: "sprints")
+                    Stat(value: analysis?.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    if controller.transferDone {
+                        Label("On your iPhone", systemImage: "iphone").font(.caption)
+                    } else {
+                        Text("Sending to iPhone").font(.caption)
+                        ProgressView().tint(Theme.accent)
+                        Text("Waits until your iPhone is near").font(.caption2).foregroundStyle(Theme.secondary)
+                    }
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                if let message = controller.errorMessage {
+                    Text(message).font(.caption2).foregroundStyle(Theme.heart)
+                }
+                Button("Done") { controller.done() }
+            }
+        }
+    }
+}
+
+private struct Stat: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(.system(.title3, design: .rounded).bold()).monospacedDigit()
+            Text(label).font(.caption2).foregroundStyle(Theme.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

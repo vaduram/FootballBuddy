@@ -1,0 +1,165 @@
+import AppCore
+import Charts
+import SwiftUI
+
+struct TrendsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var weeks = 12
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack(path: $model.trendsPath) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Picker("Period", selection: $weeks) {
+                        Text("4 weeks").tag(4)
+                        Text("12 weeks").tag(12)
+                        Text("Season").tag(40)
+                    }
+                    .pickerStyle(.segmented)
+
+                    NavigationLink(value: Route.records) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "trophy").foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Personal records").font(.headline)
+                                if let top = model.records.first(where: { $0.id == "topSpeed" }) {
+                                    Text("Top speed \(Fmt.number(top.value, digits: 1)) km/h on \(Fmt.day(top.date))")
+                                        .font(.footnote).foregroundStyle(Theme.secondary)
+                                }
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                        }
+                        .padding(16)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+
+                    loadCard
+                    topSpeedCard
+                    matchDistanceCard
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+            }
+            .background(Theme.background)
+            .navigationTitle("Trends")
+            .navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+    }
+
+    private var loadCard: some View {
+        let data = model.weekly(weeks: weeks) { $0.load }
+        return Card {
+            CardHeader(title: "Weekly load")
+            Text("Effort × minutes, summed per week").font(.footnote).foregroundStyle(Theme.secondary)
+            Chart {
+                ForEach(data, id: \.start) { week in
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Load", week.training))
+                        .foregroundStyle(by: .value("Kind", "Training"))
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Load", week.match))
+                        .foregroundStyle(by: .value("Kind", "Match"))
+                }
+            }
+            .chartForegroundStyleScale(["Training": Theme.seriesA, "Match": Theme.seriesB])
+            .chartLegend(position: .top, alignment: .leading)
+            .frame(height: 160)
+        }
+    }
+
+    private var topSpeedCard: some View {
+        let recent = Array(model.summaries.prefix(12).reversed())
+        let best = model.personalTopSpeedKmh
+        return Card {
+            CardHeader(title: "Top speed per session", trailing: "km/h")
+            if recent.isEmpty {
+                Text("No sessions yet.").foregroundStyle(Theme.secondary)
+            } else {
+                Chart {
+                    ForEach(Array(recent.enumerated()), id: \.offset) { index, summary in
+                        LineMark(x: .value("Session", index), y: .value("km/h", summary.topSpeed * 3.6))
+                            .foregroundStyle(Theme.speedZones[3])
+                        PointMark(x: .value("Session", index), y: .value("km/h", summary.topSpeed * 3.6))
+                            .foregroundStyle(Theme.speedZones[3])
+                    }
+                    if let best {
+                        RuleMark(y: .value("Record", best))
+                            .foregroundStyle(Theme.divider)
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                            .annotation(position: .top, alignment: .trailing) {
+                                Text("Record \(Fmt.number(best, digits: 1))").font(.caption).foregroundStyle(Theme.secondary)
+                            }
+                    }
+                }
+                .chartXAxis(.hidden)
+                .chartYScale(domain: .automatic(includesZero: false))
+                .frame(height: 150)
+            }
+        }
+    }
+
+    private var matchDistanceCard: some View {
+        let matches = Array(model.summaries.filter { $0.kind == .match }.prefix(8).reversed())
+        let average = matches.isEmpty ? 0 : matches.reduce(0) { $0 + $1.meters } / Double(matches.count) / 1000
+        return Card {
+            CardHeader(title: "Distance per match", trailing: matches.isEmpty ? nil : "avg \(Fmt.number(average, digits: 2)) km")
+            if matches.isEmpty {
+                Text("No matches yet.").foregroundStyle(Theme.secondary)
+            } else {
+                Chart {
+                    ForEach(Array(matches.enumerated()), id: \.offset) { index, summary in
+                        BarMark(x: .value("Match", Fmt.day(summary.startDate)), y: .value("km", summary.meters / 1000))
+                            .foregroundStyle(index == matches.count - 1 ? Theme.heat : Theme.speedZones[1])
+                            .cornerRadius(3)
+                    }
+                }
+                .frame(height: 140)
+            }
+        }
+    }
+}
+
+struct RecordsView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                ForEach(model.records) { record in
+                    let content = HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(record.title).font(.subheadline).foregroundStyle(Theme.secondary)
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                Text(Fmt.number(record.value, digits: record.digits)).font(.title2.bold()).monospacedDigit()
+                                Text(record.unit).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
+                            }
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 3) {
+                            Text(Fmt.day(record.date))
+                            Text(record.detail)
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                    }
+                    .padding(16)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
+
+                    if let sessionID = record.sessionID {
+                        NavigationLink(value: Route.summary(sessionID)) { content }.buttonStyle(.plain)
+                    } else {
+                        content
+                    }
+                }
+                Text("Records use every recorded session. GPS glitches can inflate a top speed; delete the session if one looks wrong.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+        .navigationTitle("Personal records")
+    }
+}
