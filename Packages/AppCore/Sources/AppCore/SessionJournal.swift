@@ -125,7 +125,7 @@ public enum SessionJournal {
         case .motionWindow:
             let start = Double(try r.signed()) / 10_000
             let rate = Double(try r.varint())
-            let count = Int(try r.varint())
+            let count = try r.count()
             return .motionWindow(MotionWindow(start: start, sampleRate: rate, count: count, samples: try r.bytes()))
         }
     }

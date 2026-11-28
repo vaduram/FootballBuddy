@@ -142,6 +142,37 @@ struct JournalTests {
         #expect(SessionJournal.replay(SessionJournal.decode(data)) == nil)
     }
 
+    /// A damaged file must be rejected, not crash the app: Int(UInt64) traps above Int.max,
+    /// and a huge sample count must not be reserved up front.
+    @Test func corruptLengthsAreRejectedWithoutCrashing() throws {
+        let huge: [UInt8] = [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01]
+        let journal = Data([1] + huge)
+        let compactHeader = Data([0x46, 0x42, 0x53, 0x31] + huge)
+
+        var w = Data([0x46, 0x42, 0x53, 0x31])
+        let meta = try SessionCodec.encode(SessionRecord(kind: .training, startDate: start))
+        w.append(contentsOf: varint(UInt64(meta.count)))
+        w.append(meta)
+        w.append(contentsOf: varint(1 << 40))
+        let compactSamples = w
+
+        let events = SessionJournal.decode(journal)
+        #expect(events.isEmpty)
+        #expect(throws: (any Error).self) { try SessionCodec.decode(compactHeader) }
+        #expect(throws: (any Error).self) { try SessionCodec.decode(compactSamples) }
+    }
+
+    private func varint(_ value: UInt64) -> [UInt8] {
+        var v = value
+        var bytes: [UInt8] = []
+        while v >= 0x80 {
+            bytes.append(UInt8(v & 0x7F) | 0x80)
+            v >>= 7
+        }
+        bytes.append(UInt8(v))
+        return bytes
+    }
+
     @Test func journalIsSmall() throws {
         let (live, journal) = try recordWithJournal()
 
