@@ -21,6 +21,13 @@ on:
         type: choice
         default: dark
         options: [dark, light]
+      # ---- feature/swiftdata ----
+      tests:
+        description: "iPhone persistence tests (iOSAppTests, about 4 min)"
+        type: choice
+        default: "no"
+        options: ["no", "yes"]
+      # ---- end feature/swiftdata ----
 
 permissions:
   contents: read
@@ -36,6 +43,7 @@ env:
   SCREENS: ${{ inputs.screens || 'core' }}
   LANGUAGE: ${{ inputs.language || 'en' }}
   APPEARANCE: ${{ inputs.appearance || 'dark' }}
+  TESTS: ${{ inputs.tests || 'no' }}
 
 jobs:
   build:
@@ -72,6 +80,16 @@ jobs:
           xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme WatchApp \
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      # ---- feature/swiftdata: iPhone persistence tests (input tests=yes; ~4 min, the full core run hit 19 min) ----
+      - name: Test iPhone persistence
+        if: env.TESTS == 'yes'
+        run: |
+          UDID=$(bash scripts/sim-udid.sh "iPhone")
+          xcrun simctl bootstatus "$UDID" -b >/dev/null
+          xcodebuild -project FootballBuddy.xcodeproj -scheme iOSAppTests \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
+      # ---- end feature/swiftdata ----
 
       - name: Export localizations
         if: ${{ inputs.export_l10n }}
