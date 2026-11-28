@@ -2,6 +2,7 @@ import AppCore
 import Foundation
 import HealthKit
 import Observation
+import os
 import WatchConnectivity
 
 enum Route: Hashable {
@@ -107,8 +108,8 @@ final class AppModel {
         reload()
         open(screen: screen)
 
-        receiver.onSessionData = { [weak self] data in
-            Task { @MainActor in self?.ingest(data) }
+        receiver.onSessionData = { [weak self] data, transferID in
+            Task { @MainActor in self?.ingest(data, transferID: transferID) }
         }
         receiver.onPitch = { [weak self] pitch in
             Task { @MainActor in
@@ -326,15 +327,32 @@ final class AppModel {
         summaries = (try? library.summaries()) ?? []
     }
 
-    func ingest(_ data: Data) {
+    private static let failedTransfersKey = "failedTransfers"
+    @ObservationIgnored private var failedTransfers: [String] = UserDefaults.standard.stringArray(forKey: failedTransfersKey) ?? []
+
+    /// An unreadable file stays unacknowledged, so the watch keeps it and resends it (a newer
+    /// watch version may write a schema this phone does not know yet); the error shows once.
+    func ingest(_ data: Data, transferID: String?) {
+        let key = transferID ?? "bytes-\(data.count)-\(data.prefix(48).base64EncodedString())"
         do {
             let summary = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
             receiver.acknowledge(summary.id)
+            if failedTransfers.contains(key) {
+                failedTransfers.removeAll { $0 == key }
+                UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
+            }
             reload()
         } catch {
-            errorMessage = "A session from the watch could not be read."
+            Self.log.error("Session transfer \(key, privacy: .public) unreadable: \(String(describing: error), privacy: .public)")
+            guard !failedTransfers.contains(key) else { return }
+            failedTransfers.append(key)
+            failedTransfers = Array(failedTransfers.suffix(50))
+            UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
+            errorMessage = "A session from the watch could not be read. The watch keeps it and sends it again; updating Football Buddy on the iPhone may help."
         }
     }
+
+    private static let log = os.Logger(subsystem: "com.martin.footballbuddy", category: "sync")
 
     func summary(_ id: UUID) -> SessionSummary? {
         summaries.first { $0.id == id }
@@ -536,7 +554,8 @@ final class AppModel {
 
 /// Receives finished sessions from the watch.
 final class WatchReceiver: NSObject, WCSessionDelegate {
-    var onSessionData: ((Data) -> Void)?
+    /// The session file and the id the watch put in its transfer metadata.
+    var onSessionData: ((Data, String?) -> Void)?
     var onPitch: ((PitchCalibration) -> Void)?
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
@@ -545,9 +564,17 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         }
     }
 
+    /// Set on the main thread, read on the WatchConnectivity queue as well.
+    private let lock = NSLock()
+    private var storedWatchSettings: WatchSettings?
+
     /// Kept as application context, so the watch gets the latest value whenever it connects.
     var watchSettings: WatchSettings? {
-        didSet { pushSettings() }
+        get { lock.withLock { storedWatchSettings } }
+        set {
+            lock.withLock { storedWatchSettings = newValue }
+            pushSettings()
+        }
     }
 
     private static let ackedKey = "ackedSessions"
@@ -555,19 +582,25 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     private var acked: [String] = UserDefaults.standard.stringArray(forKey: ackedKey) ?? []
 
     func acknowledge(_ id: UUID) {
-        acked.removeAll { $0 == id.uuidString }
-        acked.append(id.uuidString)
-        acked = Array(acked.suffix(30))
-        UserDefaults.standard.set(acked, forKey: Self.ackedKey)
+        let snapshot: [String] = lock.withLock {
+            acked.removeAll { $0 == id.uuidString }
+            acked.append(id.uuidString)
+            acked = Array(acked.suffix(30))
+            return acked
+        }
+        UserDefaults.standard.set(snapshot, forKey: Self.ackedKey)
         pushSettings()
     }
 
     /// Settings and confirmations travel together: application context is replaced as a whole.
+    /// Runs under the lock so a push from the delegate queue cannot overwrite a newer one.
     private func pushSettings() {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired else { return }
-        var context = (try? watchSettings?.context()) ?? [:]
-        context[WatchSettings.ackedKey] = acked
-        try? WCSession.default.updateApplicationContext(context)
+        lock.withLock {
+            var context = (try? storedWatchSettings?.context()) ?? [:]
+            context[WatchSettings.ackedKey] = acked
+            try? WCSession.default.updateApplicationContext(context)
+        }
     }
 
     func activate() {
@@ -597,6 +630,6 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     /// The file is deleted when this returns, so it is read here.
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         guard let data = try? Data(contentsOf: file.fileURL) else { return }
-        onSessionData?(data)
+        onSessionData?(data, file.metadata?["id"] as? String)
     }
 }

@@ -64,42 +64,54 @@ public struct MotionWindow: Codable, Sendable, Hashable {
 /// then keeps one second before and after it. The threshold is an app default to collect
 /// candidates generously; the classifier comes later from labelled windows.
 public struct KickCandidateDetector: Sendable {
+    private typealias Sample = (time: Double, a: (x: Double, y: Double, z: Double))
+
     public let sampleRate: Double
     public let thresholdG: Double
     public let refractory: Double
     private let half: Int
-    private var history: [(time: Double, a: (x: Double, y: Double, z: Double))] = []
-    private var pending: (trigger: Double, samples: [(time: Double, a: (x: Double, y: Double, z: Double))])?
+    /// The last `half` samples as a ring buffer: it runs at 800 Hz on the watch, so no
+    /// per-sample shifting or copying.
+    private var ring: [Sample] = []
+    private var ringStart = 0
+    private var isPending = false
+    private var pending: [Sample] = []
     private var lastTrigger = -Double.infinity
 
     public init(sampleRate: Double = 800, thresholdG: Double = 3, refractory: Double = 1, windowSeconds: Double = 2) {
         self.sampleRate = sampleRate
         self.thresholdG = thresholdG
         self.refractory = refractory
-        half = Int(sampleRate * windowSeconds / 2)
+        half = max(Int(sampleRate * windowSeconds / 2), 0)
+        ring.reserveCapacity(half)
     }
 
     /// Feeds samples in time order; returns the windows completed by them.
     public mutating func add(time: Double, x: Double, y: Double, z: Double) -> MotionWindow? {
-        let sample = (time: time, a: (x: x, y: y, z: z))
-        if var open = pending {
-            open.samples.append(sample)
-            if open.samples.count >= 2 * half {
-                pending = nil
-                history = Array(open.samples.suffix(half))
-                return MotionWindow(start: open.samples[0].time, sampleRate: sampleRate, accelerations: open.samples.map(\.a))
-            }
-            pending = open
-            return nil
+        let sample: Sample = (time: time, a: (x: x, y: y, z: z))
+        if isPending {
+            pending.append(sample)
+            guard pending.count >= 2 * half else { return nil }
+            let window = MotionWindow(start: pending[0].time, sampleRate: sampleRate, accelerations: pending.map(\.a))
+            ring = Array(pending.suffix(half))
+            ringStart = 0
+            pending = []
+            isPending = false
+            return window
         }
-        history.append(sample)
-        if history.count > half {
-            history.removeFirst(history.count - half)
+        if ring.count < half {
+            ring.append(sample)
+        } else if half > 0 {
+            ring[ringStart] = sample
+            ringStart = (ringStart + 1) % half
         }
         let magnitude = (x * x + y * y + z * z).squareRoot()
         if magnitude >= thresholdG, time - lastTrigger >= refractory {
             lastTrigger = time
-            pending = (trigger: time, samples: history)
+            isPending = true
+            pending.reserveCapacity(2 * half)
+            pending.append(contentsOf: ring[ringStart...])
+            pending.append(contentsOf: ring[..<ringStart])
         }
         return nil
     }
