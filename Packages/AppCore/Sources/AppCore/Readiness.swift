@@ -30,10 +30,13 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
 public struct SleepNight: Codable, Sendable, Hashable {
     public var day: Date
     public var asleepSeconds: Double
+    /// The device that recorded the night; `nil` for demo data.
+    public var source: HealthSource?
 
-    public init(day: Date, asleepSeconds: Double) {
+    public init(day: Date, asleepSeconds: Double, source: HealthSource? = nil) {
         self.day = day
         self.asleepSeconds = asleepSeconds
+        self.source = source
     }
 
     public var hours: Double { asleepSeconds / 3600 }
@@ -155,8 +158,16 @@ public enum ReadinessCalculator {
         let median = sleepMedian(day: day, nights: nights, calendar: calendar)
         let short = night.hours < shortNightHours
         let belowUsual = median.map { night.hours < $0 - personalSleepMarginHours } ?? false
-        let detail = L10n.s.sleepDetail(hoursText(night.hours), median.map { hoursText($0) })
+        let detail = withSource(L10n.s.sleepDetail(hoursText(night.hours), median.map { hoursText($0) }), night.source)
         return ReadinessComponent(id: "sleep", title: L10n.s.signSleep, status: short || belowUsual ? .deviation : .normal, detail: detail)
+    }
+
+    /// "Last night 7 h 24 min (source: Oura)." when the night is not from Apple Watch.
+    static func withSource(_ sentence: String, _ source: HealthSource?) -> String {
+        guard let source, !source.isAppleWatch else { return sentence }
+        let note = "(\(L10n.s.healthSource(source.name)))"
+        guard sentence.hasSuffix(".") else { return sentence + " " + note }
+        return String(sentence.dropLast()) + " " + note + "."
     }
 
     public static func restingHeartRate(today: Date, days: [DailyValue], calendar: Calendar) -> ReadinessComponent {
