@@ -28,6 +28,10 @@ on:
         default: "no"
         options: ["no", "yes"]
       # ---- end feature/swiftdata ----
+      paid_run:
+        description: "Allow this macOS run while the repository is private (billed: about $0.06 per minute)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -47,6 +51,8 @@ env:
 
 jobs:
   build:
+    # macOS minutes are free only on a public repository; a private one needs an explicit opt-in.
+    if: ${{ !github.event.repository.private || inputs.paid_run }}
     runs-on: macos-26
     timeout-minutes: 20
     steps:

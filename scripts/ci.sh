@@ -7,6 +7,7 @@
 #                                     export: true uploads the compiler-extracted strings) and print the new run id
 #                                     APPEARANCE=light for light-mode iPhone screenshots
 #                                     TESTS=yes also runs the iPhone persistence tests
+#                                     PAID_RUN=true allows a (billed) macOS run once the repository is private
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion
 #   scripts/ci.sh logs <run-id>       error lines and tail of each failed job (full logs in ci-logs/)
@@ -52,7 +53,7 @@ run)
     extra=""
     [ -n "${TESTS:-}" ] && extra=",\"tests\":\"$TESTS\""
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
-        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\"${APPEARANCE:+,\"appearance\":\"$APPEARANCE\"}$extra}}" >/dev/null
+        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\"${APPEARANCE:+,\"appearance\":\"$APPEARANCE\"}${PAID_RUN:+,\"paid_run\":\"$PAID_RUN\"}$extra}}" >/dev/null
     for _ in $(seq 1 20); do
         id=$(newest_run ci-apple.yml "$ref")
         if [ "$id" != "$before" ]; then
