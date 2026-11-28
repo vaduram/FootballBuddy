@@ -214,8 +214,13 @@ public enum ReadinessCalculator {
     // Baseline windows, shared with RecoveryTrends so the charts and the verdict agree.
 
     static func wellnessBaseline(day: Date, entries: [WellnessEntry], calendar: Calendar) -> [Double] {
+        wellnessBaselineEntries(day: day, entries: entries, calendar: calendar).map { Double($0.total) }
+    }
+
+    /// The check-ins the usual is computed from; PersonalInsights also reads their single items.
+    static func wellnessBaselineEntries(day: Date, entries: [WellnessEntry], calendar: Calendar) -> [WellnessEntry] {
         let windowStart = calendar.date(byAdding: .day, value: -wellnessWindowDays, to: day) ?? day
-        return entries.filter { $0.day >= windowStart && $0.day < day }.map { Double($0.total) }
+        return entries.filter { $0.day >= windowStart && $0.day < day }
     }
 
     /// Median of the previous nights, once there are enough of them.

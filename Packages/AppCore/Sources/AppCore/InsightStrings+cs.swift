@@ -1,0 +1,127 @@
+import Foundation
+
+private func matches(_ n: Int) -> String { "\(n) \(czechPlural(n, one: "zápas", few: "zápasy", many: "zápasů"))" }
+
+extension InsightStrings {
+    static let cs = InsightStrings(
+        usually: { "obvykle \($0)" },
+        ago: { $0 == 0 ? "dnes" : $0 == 1 ? "včera" : "před \($0) dny" },
+        inDays: { $0 == 0 ? "dnes" : $0 == 1 ? "zítra" : "za \($0) \(czechPlural($0, one: "den", few: "dny", many: "dní"))" },
+        lastMatchLine: { when, opponent, km, sprints in
+            var text = "Poslední zápas: \(when)" + (opponent.map { " proti \($0)" } ?? "")
+            if let km, let sprints {
+                text += ", \(km), \(sprints) \(czechPlural(sprints, one: "sprint", few: "sprinty", many: "sprintů"))"
+            }
+            return text + "."
+        },
+        ofValue: { "\($0) z \($1)" },
+        bpm: "tepů/min",
+        patternNote: "Vzorce vycházejí z tvých vlastních dat. Ukazují, co je pro tebe typické, neprokazují příčinu.",
+
+        labelToday: "Dnes",
+        labelTotal: "Součet",
+        labelLastNight: "Poslední noc",
+        labelAverage7: "Průměr za 7 dní",
+        labelShortNights: "Noci pod 7 h",
+        labelChange7: "Změna za 7 dní",
+        labelUsualRange: "Obvyklé rozmezí",
+        labelMeasurementsWeek: "Měření tento týden",
+        labelThisWeek: "Tento týden",
+        labelSessionsWeek: "Jednotky tento týden",
+        labelNoEffort: "Bez hodnocení námahy (4 týdny)",
+        labelSinceMatch: "Od posledního zápasu",
+        labelNextMatch: "Další zápas",
+        labelLoad: "Zátěž proti obvyklému týdnu",
+        labelLast4Weeks: "Poslední 4 týdny",
+        labelWeeksOnTarget: "Týdny se 2 a víc",
+
+        rdGreen: "Všechny ukazatele máš v obvyklém rozmezí",
+        rdOneOff: { "Jeden ukazatel je mimo: \($0)" },
+        rdSeveralOff: { "\($0) ukazatele jsou mimo: \($1)" },
+        rdLearning: "Tvůj normál se teprve učím",
+        rdMeaningGreen: "Nic v tvých datech dnes nevolá po brzdě: trénuj podle plánu.",
+        rdMeaningOff: "Drž plán o stupeň lehčeji a při rozcvičce poslouchej, jak se cítíš.",
+        rdMeaningRed: "Víc ukazatelů je mimo najednou: dnes lehce nebo odpočinek a zítra ráno se podívej znovu.",
+
+        ciLow: { "Pod tvým normálem: \($0)/25 (obvykle \($1))" },
+        ciOK: { "V tvém normálu: \($0)/25" },
+        ciMissing: "Dnes zatím bez dotazníku",
+        ciLearning: { "Učím se tvůj normál: ještě \($0) \(czechPlural($0, one: "dotazník", few: "dotazníky", many: "dotazníků"))" },
+        ciAfterMatch: "Pokles do dvou dnů po zápase je normální: tělo se ještě zotavuje.",
+        ciShortNight: { "Poslední noc byla krátká (\($0)) a to dotazník často stáhne dolů." },
+        ciNoReason: "Zápas ani krátká noc to nevysvětlují: zatěžovat může i stres v práci nebo ve škole.",
+        ciInRange: "Jsi v obvyklém rozmezí: v dotazníku tě dnes nic nebrzdí.",
+        ciItemLine: { "\($0) \($1)/5 – obvykle \($2)" },
+        ciStreak: { "\($0) \(czechPlural($0, one: "ráno", few: "rána", many: "rán")) po sobě pod tvým normálem." },
+        ciRecurring: { "Nejnižší odpověď: \($0), \($1)× z posledních \($2) rán." },
+        ciTipFatigue: "K únavě: další trénink kratší a lehčí a dnes večer dej přednost spánku.",
+        ciTipSleep: "Ke kvalitě spánku: nejvíc pomáhá pravidelná doba usínání a poslední půlhodinu před spaním bez displeje.",
+        ciTipSoreness: "K bolesti svalů: den po těžkém tréninku lehký pohyb a protažení; když tě jedno místo bolí několik dní, nech si ho zkontrolovat.",
+        ciTipStress: "Ke stresu: stres mimo fotbal je taky zátěž, v takové dny trénuj lehčeji.",
+        ciTipMood: "K náladě: když vydrží dole několik dní, promluv si s někým, komu věříš.",
+        ciSkipped: { "Z posledních 7 rán chybí dotazník \($0)×: funguje, jen když ho vyplňuješ denně." },
+        ciFillDaily: "Vyplň dnešní dotazník na kartě Dnes: pět klepnutí, deset sekund.",
+        ciPatternReturn: { "Po zápase se ti dotazník vrací k normálu zhruba za \($0) dne (\(matches($1)))." },
+        ciPatternDip: { "Ráno po zápase jsi v průměru o \($0) bodu pod svým normálem (\(matches($1)))." },
+        ciPatternLowAfterMatch: { "\($0) z tvých \($1) slabších rán za poslední 4 týdny přišlo do dvou dnů po zápase." },
+
+        slShort: { "Krátká noc: \($0)" },
+        slBelow: { "Pod tvou obvyklou nocí: \($0) (obvykle \($1))" },
+        slOK: { "Dobrá noc: \($0)" },
+        slMissing: "Za poslední noc chybí záznam spánku",
+        slLearning: { "Učím se tvou obvyklou noc: ještě \($0) \(czechPlural($0, one: "noc", few: "noci", many: "nocí"))" },
+        slMeaningShort: "Po krátkých nocích výkon v průměru klesá, nejvíc u večerních tréninků: dnes kratší a lehčí trénink.",
+        slMeaningOK: "Spánek tě dnes nebrzdí.",
+        slMatchSoon: { "Další zápas máš \($0): noci před ním jsou nejdůležitější." },
+        slStreak: { "\($0) \(czechPlural($0, one: "krátká noc", few: "krátké noci", many: "krátkých nocí")) po sobě." },
+        slWeekBelow: { "Tento týden spíš v průměru \($0), obvykle \($1)." },
+        slTipEarlier: "Pár dalších nocí choď spát o 30 minut dřív.",
+        slTipWear: "Nos hodinky v noci se zapnutým režimem Spánek, jinak noci chybí.",
+        slPatternBeforeMatch: { "Před zápasy spíš v průměru \($0), ostatní noci \($1) (\(matches($2)))." },
+        slPatternSame: { "Před zápasy spíš zhruba stejně dlouho jako jindy (\(matches($0)))." },
+        slHintShortNights: { "\($0) z posledních \($1) nocí pod 7 h" },
+
+        rhHigh: { "Vyšší než obvykle: \($0) tepů/min (obvykle \($1))" },
+        rhOK: { "V tvém normálu: \($0) tepů/min" },
+        rhLearning: "Učím se tvůj obvyklý klidový tep (asi 3 týdny dat ze Zdraví)",
+        rhMeaningHigh: "Pár tepů nad normálem často souvisí s únavou, nachlazením, horkem, alkoholem nebo stresem.",
+        rhMeaningTogether: "Spolu s dotazníkem nebo spánkem je to jasný signál dnes ubrat.",
+        rhMeaningOK: "Srdce je na své obvyklé klidové úrovni.",
+        rhRising: { "Za posledních 7 dní stoupl o \($0) tepů/min." },
+        rhTipHigh: "Lehčí den, víc spánku a dost pití; když ti není dobře, trénink vynech.",
+        rhFalling: { "O \($0) tepů/min níž než před měsícem: často znamení, že se ti zlepšuje kondice." },
+        rhPatternAfterMatch: { "Den po zápase máš klidový tep v průměru o \($0) tepů/min nad normálem (\(matches($1)))." },
+
+        hvLow: { "Pod tvým obvyklým rozmezím: \($0) ms (obvykle \($1))" },
+        hvOK: { "V tvém obvyklém rozmezí: \($0) ms" },
+        hvNone: "Zatím žádné měření s pásem",
+        hvLearning: { "Učím se tvé obvyklé HRV: ještě \($0) měření" },
+        hvMeaningLow: "Nižší hodnoty několik dní po sobě můžou znamenat, že se špatně zotavuješ z tréninku, nemoci nebo stresu.",
+        hvMeaningOK: "Nervový systém vypadá v porovnání s tvým normálem odpočatě.",
+        hvStreak: { "\($0) měření po sobě pod tvým obvyklým rozmezím." },
+        hvTipRegular: { "Za posledních 7 dní máš \($0) měření: aby průměr něco říkal, potřebuješ aspoň 3 týdně, lépe 5." },
+        hvTipNone: "Změř 2,5 minuty po probuzení s hrudním pásem (karta Dnes) a tahle část se odemkne.",
+        hvPatternAfterMatch: { "Ráno po zápase máš HRV v průměru o \($0) ms pod normálem (\(matches($1)))." },
+
+        ldAbove: { "Těžký týden: \($0) % tvého normálu" },
+        ldBelow: { "Lehčí týden: \($0) % tvého normálu" },
+        ldUsual: { "Obvyklý týden: \($0) % tvého normálu" },
+        ldLearning: "Učím se tvůj obvyklý týden",
+        ldMeaningAbove: "Velký skok nad obvyklý týden je dobré vědět: žádný další těžký trénink a další dny lehčeji.",
+        ldMeaningUsual: "Blízko tomu, na co je tvoje tělo zvyklé.",
+        ldMeaningBelow: "Lehčí než obvykle: v pořádku před zápasem nebo po těžkém týdnu.",
+        ldCongested: { "Dva zápasy během \($0) \($0 == 1 ? "dne" : "dnů"): mezi nimi jen regenerace a aktivace." },
+        ldTipEffort: { "\($0) z posledních \($1) jednotek nemá hodnocení námahy: ohodnoť je (1–10), aby se zátěž počítala." },
+        ldTipLearning: { "Tvůj obvyklý týden se objeví po 4 týdnech s hodnocením námahy: ještě \($0) \(czechPlural($0, one: "týden", few: "týdny", many: "týdnů"))." },
+        ldPatternMatchShare: { "Zápasy tvoří \($0) % tvé zátěže za poslední 4 týdny." },
+
+        daHeadline: { "Dnes: \($0)" },
+        daTipWarmUp: { "FIFA 11+: tento týden \($0) z \($1) – začni s ní příští trénink." },
+
+        wuHeadline: { "Tento týden \($0) z \($1)" },
+        wuMeaning: { "Cíl 2× týdně máš splněný v \($0) z posledních 4 týdnů." },
+        wuGood: "Děláš ji pravidelně dvakrát týdně: jen tak dál.",
+        wuTipNext: "Začni s ní příští trénink: 20 minut.",
+        wuTipReminder: "Zapni si v Nastavení připomínku FIFA 11+, ať nezapomeneš."
+    )
+}

@@ -2,6 +2,16 @@
 import Foundation
 import Testing
 
+/// Phrases no text may contain in any language: describe, never predict or prevent injuries.
+let forbiddenClaimPhrases: [AppLanguage: [String]] = [
+    .en: ["injury risk", "risk of injury", "prevents injur", "will prevent", "danger zone", "red zone", "won't get injured"],
+    .cs: ["riziko zranění", "zabrání zranění", "předchází zranění", "nezraníš", "nebezpečná zóna", "červená zóna"],
+    .de: ["verletzungsrisiko", "verhindert verletzungen", "gefahrenzone", "rote zone", "verletzt dich nicht"],
+    .fr: ["risque de blessure", "prévient les blessures", "zone de danger", "zone rouge", "tu ne te blesseras"],
+    .es: ["riesgo de lesión", "previene lesiones", "zona de peligro", "zona roja", "no te lesionarás"],
+    .pl: ["ryzyko kontuzji", "zapobiega kontuzjom", "strefa zagrożenia", "czerwona strefa", "nie doznasz kontuzji"],
+]
+
 struct LocalizationTests {
     /// A test runner has no localizations, so the default stays English on macOS, Linux and Windows.
     @Test func testRunnerDefaultsToEnglish() {
@@ -114,14 +124,6 @@ struct LocalizationTests {
 
     /// docs/research/SPORTS_SCIENCE.md 3.4 and 9.1 in every language: describe, never predict or prevent injuries.
     @Test func noInjuryPredictionClaimsInAnyLanguage() {
-        let forbidden: [AppLanguage: [String]] = [
-            .en: ["injury risk", "risk of injury", "prevents injur", "will prevent", "danger zone", "red zone", "won't get injured"],
-            .cs: ["riziko zranění", "zabrání zranění", "předchází zranění", "nezraníš", "nebezpečná zóna", "červená zóna"],
-            .de: ["verletzungsrisiko", "verhindert verletzungen", "gefahrenzone", "rote zone", "verletzt dich nicht"],
-            .fr: ["risque de blessure", "prévient les blessures", "zone de danger", "zone rouge", "tu ne te blesseras"],
-            .es: ["riesgo de lesión", "previene lesiones", "zona de peligro", "zona roja", "no te lesionarás"],
-            .pl: ["ryzyko kontuzji", "zapobiega kontuzjom", "strefa zagrożenia", "czerwona strefa", "nie doznasz kontuzji"],
-        ]
         for language in AppLanguage.allCases {
             let s = L10n.strings(language)
             let metricText = MetricGuide.all(in: language)
@@ -129,7 +131,7 @@ struct LocalizationTests {
             let other = [s.reasonOneSignOff, s.reasonSeveralSignsOff, s.reasonLoadWellAbove, s.warmUpTip,
                          s.detailMain, s.detailRecovery, s.recoveryRestingOff, s.recoveryHRVOff]
             let text = (metricText + other).joined(separator: " ").lowercased()
-            for phrase in forbidden[language] ?? [] {
+            for phrase in forbiddenClaimPhrases[language] ?? [] {
                 #expect(!text.contains(phrase), "\(language) says \"\(phrase)\"")
             }
         }

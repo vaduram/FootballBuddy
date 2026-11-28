@@ -3,7 +3,6 @@ import WidgetKit
 
 /// Watch face complication and Smart Stack widget that only opens the app: there is nothing
 /// to show before a session starts, so the timeline is a single static entry.
-@main
 struct StartComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "FootballBuddyStart", provider: StartProvider()) { _ in

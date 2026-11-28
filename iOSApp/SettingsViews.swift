@@ -39,10 +39,18 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Pitches") {
+                Section {
                     NavigationLink(value: Route.pitches) {
                         LabeledContent("Saved pitches", value: "\(model.settings.pitches.count)")
                     }
+                    Toggle("Find pitches automatically", isOn: Binding(
+                        get: { model.settings.automaticPitchLookup },
+                        set: { value in model.update { $0.automaticPitchLookup = value } }
+                    ))
+                } header: {
+                    Text("Pitches")
+                } footer: {
+                    Text("After a session the app looks the pitch up on OpenStreetMap. Only the area around the session is sent, nothing about you. Pitch outlines © OpenStreetMap contributors (ODbL).")
                 }
 
                 Section("Club & fixtures") {
@@ -353,28 +361,39 @@ struct PitchesView: View {
     var body: some View {
         List {
             if model.settings.pitches.isEmpty {
-                Text("No saved pitches. Until you add one, the heatmap uses an outline guessed from your track.")
+                Text("No saved pitches yet. After a session the app finds the pitch on its own; you can also add one on the map.")
                     .foregroundStyle(Theme.secondary)
             }
             ForEach(model.settings.pitches) { pitch in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text(pitch.name).font(.headline)
-                        Spacer()
-                        Text("\(Int(pitch.size.length.rounded())) × \(Int(pitch.size.width.rounded())) m")
-                            .foregroundStyle(Theme.secondary)
+                Button {
+                    model.editingPitch = .saved(pitch.id)
+                } label: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text(pitch.name).font(.headline)
+                            Spacer()
+                            Text("\(Int(pitch.size.length.rounded())) × \(Int(pitch.size.width.rounded())) m")
+                                .foregroundStyle(Theme.secondary)
+                        }
+                        PitchSourceText(pitch: pitch).font(.footnote).foregroundStyle(Theme.secondary)
+                        PitchOutline(pitch: pitch).frame(height: 160)
                     }
-                    PitchOutline(pitch: pitch).frame(height: 160)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
-                .padding(.vertical, 6)
+                .buttonStyle(.plain)
             }
             .onDelete { offsets in
                 model.update { $0.pitches.remove(atOffsets: offsets) }
             }
             Section {
-                Text("To add a pitch, open Football Buddy on the watch, tap Mark a pitch and stand on each corner flag in turn.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
+                Button {
+                    model.editingPitch = .newPitch
+                } label: {
+                    Label("Add pitch on the map", systemImage: "plus")
+                }
+            } footer: {
+                Text("Tap a pitch to adjust it on the map. You can also mark the corners on the watch with Mark a pitch.")
             }
         }
         .scrollContentBackground(.hidden)

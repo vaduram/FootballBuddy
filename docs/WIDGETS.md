@@ -1,0 +1,36 @@
+# Widgety připravenosti
+
+Widget „Připravenost“ ukazuje dnešní semafor, doporučený trénink a další zápas (nebo výzvu k rannímu dotazníku).
+
+## Kde je
+
+| Zařízení | Velikosti | Obsah |
+|---|---|---|
+| iPhone, plocha | malý | semafor, „Dnes“ + typ tréninku, počet ukazatelů mimo normál nebo výzva k dotazníku |
+| iPhone, plocha | střední | totéž + čtyři ukazatele se stavem, zátěž týdne v % obvyklé, další zápas |
+| iPhone, zamčená obrazovka | kruh, obdélník, řádek | semafor; obdélník: stav, trénink, zápas/dotazník; řádek: „Ubrat · Lehký trénink“ |
+| Apple Watch | obdélník (i Smart Stack), kruh, roh, řádek | totéž jako zamčená obrazovka |
+
+Klepnutí otevře záložku Dnes; když dnes chybí dotazník, rovnou ho otevře (`footballbuddy://checkin`).
+
+## Jak se data dostanou do widgetu
+
+1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes: po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu a při každém otevření aplikace.
+2. iPhone: snapshot uloží do sdíleného úložiště App Group `group.com.martin.footballbuddy` a zavolá `WidgetCenter.shared.reloadAllTimelines()` jen když se obsah změnil nebo se změnil den (šetří rozpočet obnov widgetů).
+3. Hodinky: snapshot jde v application contextu WatchConnectivity spolu s nastavením; aplikace na hodinkách ho uloží do App Group na hodinkách a obnoví widgety.
+4. Widget má záznamy na teď, 5:00 a 11:00, takže sám přejde do stavu „Otevři Football Buddy pro aktualizaci“, když je snapshot ze včerejška, a mění relevanci ve Smart Stacku (vysoká v den zápasu a ráno, dokud chybí dotazník).
+
+## Co potřebuje účet vývojáře
+
+- Widgety potřebují **App Group** (sdílené úložiště mezi aplikací a rozšířením widgetu, na iPhonu i na hodinkách). Bez něj widget jen ukazuje výzvu otevřít aplikaci.
+- Zda App Group funguje i s **bezplatným** účtem (Personal Team), se zdroje rozcházejí: blog Expo a hlášení z října 2026 podle tabulky Apple „Supported capabilities“ uvádějí, že ano; jiné (starší) návody tvrdí, že ne. Tabulku Apple se nepodařilo strojově přečíst. Proto je App Group v `project.yml` zapnutá a kód se bez něj chová bezpečně (`containerURL` vrátí `nil`).
+- **Když Xcode při podpisu s bezplatným účtem App Group odmítne:** odeber řádky `com.apple.security.application-groups` u cílů `iOSApp`, `iOSWidgets`, `WatchApp` a `WatchComplication` v `project.yml` (bloky označené `feature/widgets`) a spusť `xcodegen generate`. Aplikace pak funguje dál, jen widgety ukazují výzvu otevřít aplikaci. Po zaplacení Apple Developer Programu řádky vrať.
+- iCloud (zálohy, synchronizace) placený účet potřebuje vždy, viz `docs/ICLOUD.md`.
+
+## Ověřit na zařízení
+
+- Widget se objeví v galerii widgetů (plocha, zamčená obrazovka, hodinky) v jazyce telefonu.
+- Po vyplnění dotazníku se widget do pár sekund změní (výzva zmizí).
+- Na hodinkách se snapshot objeví po spárování a otevření aplikace na iPhonu; ve Smart Stacku je widget ráno nahoře.
+- Druhý den ráno bez otevření aplikace widget ukáže „Otevři Football Buddy pro aktualizaci“.
+- Podpis s bezplatným účtem: projde App Group? (viz výše)

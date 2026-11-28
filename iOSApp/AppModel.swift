@@ -47,6 +47,8 @@ final class AppModel {
     var showWarmUp = false
     /// Opened by the `explain` demo screen; the ⓘ buttons keep their own sheets.
     var shownExplanation: MetricExplanation?
+    /// The pitch map editor, when open (a saved pitch or one session outline).
+    var editingPitch: PitchEditorTarget?
     private(set) var warmUps: [Date] = []
     var tab: AppTab = .today
     var sessionsPath: [Route] = []
@@ -61,7 +63,7 @@ final class AppModel {
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
     @ObservationIgnored let state: AppStateStore
     @ObservationIgnored private let container: ModelContainer?
-    @ObservationIgnored private let receiver = WatchReceiver()
+    @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
@@ -143,6 +145,7 @@ final class AppModel {
             wellness.removeAll { $0.day < cutoff }
         }
         state.saveWellness(wellness)
+        publishWidgetSnapshot()
     }
 
     func refreshHealth() async {
@@ -159,6 +162,7 @@ final class AppModel {
         sleepNights = HealthSourceSelector.sleepNights(healthSleepSamples, choice: settings.sleepSource, calendar: .current)
         restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
                                                                  calendar: .current)
+        publishWidgetSnapshot()
     }
 
     static let healthSourceWindowDays = 30
@@ -233,6 +237,7 @@ final class AppModel {
             morningHRV.removeAll { $0.day < cutoff }
         }
         state.saveMorningHRV(morningHRV)
+        publishWidgetSnapshot()
     }
 
     var loadTrend: LoadTrend {
@@ -248,6 +253,22 @@ final class AppModel {
             manualNextMatch: settings.nextMatchDate,
             readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar
         ), calendar: calendar)
+    }
+
+    // MARK: Personal insights
+
+    var insightInput: PersonalInsightInput {
+        PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
+                             morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
+                             warmUpReminder: settings.warmUpReminder, advice: advice)
+    }
+
+    func personalInsight(_ id: String) -> PersonalInsight? {
+        PersonalInsights.insight(id, insightInput, calendar: .current)
+    }
+
+    func personalHint(component id: String) -> String? {
+        PersonalInsights.rowHint(component: id, insightInput, calendar: .current)
     }
 
     // MARK: Fixtures
@@ -321,6 +342,7 @@ final class AppModel {
     private func saveFixtures(_ list: [Fixture]) {
         fixtures = list.sorted { $0.kickoff < $1.kickoff }
         state.saveFixtures(fixtures)
+        publishWidgetSnapshot()
     }
 
     func setNextMatch(_ date: Date?) {
@@ -332,6 +354,7 @@ final class AppModel {
     func reload() {
         summaries = (try? library.summaries()) ?? []
         scheduleCloudBackup()
+        publishWidgetSnapshot()
     }
 
     private static let failedTransfersKey = "failedTransfers"
@@ -344,6 +367,7 @@ final class AppModel {
         do {
             let summary = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
             receiver.acknowledge(summary.id)
+            Task { await autoAssignPitch(summary.id) }
             if failedTransfers.contains(key) {
                 failedTransfers.removeAll { $0 == key }
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
@@ -472,6 +496,8 @@ final class AppModel {
             try library.save(record, settings: settings, now: Date())
             reload()
             sessionsPath = [.summary(record.id)]
+            let id = record.id
+            Task { await autoAssignPitch(id) }
         } catch {
             errorMessage = String(localized: "This file has no GPS track Football Buddy can read.")
         }
@@ -639,6 +665,15 @@ final class AppModel {
         case "speedzones": tab = .settings; settingsPath = [.speedZones]
         case "heartrate": tab = .settings; settingsPath = [.heartRate]
         case "pitches": tab = .settings; settingsPath = [.pitches]
+        case "pitchsetup":
+            tab = .settings
+            settingsPath = [.pitches]
+            editingPitch = settings.pitches.first.map { .saved($0.id) } ?? .newPitch
+        case "pitchedit":
+            if let latest {
+                sessionsPath = [.summary(latest), .pitch(latest)]
+                editingPitch = .session(latest)
+            }
         case "fixtures": tab = .settings; settingsPath = [.fixtures]
         case "club": tab = .settings; settingsPath = [.club]
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
@@ -666,6 +701,19 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     /// Set on the main thread, read on the WatchConnectivity queue as well.
     private let lock = NSLock()
     private var storedWatchSettings: WatchSettings?
+    private var storedReadiness: Data?
+
+    /// The readiness widgets on the watch read the phone's snapshot from the application context.
+    var readinessSnapshot: Data? {
+        get { lock.withLock { storedReadiness } }
+        set {
+            let changed = lock.withLock { () -> Bool in
+                defer { storedReadiness = newValue }
+                return storedReadiness != newValue
+            }
+            if changed { pushSettings() }
+        }
+    }
 
     /// Kept as application context, so the watch gets the latest value whenever it connects.
     var watchSettings: WatchSettings? {
@@ -698,6 +746,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         lock.withLock {
             var context = (try? storedWatchSettings?.context()) ?? [:]
             context[WatchSettings.ackedKey] = acked
+            if let storedReadiness { context[ReadinessSnapshot.storageKey] = storedReadiness }
             try? WCSession.default.updateApplicationContext(context)
         }
     }
@@ -730,5 +779,137 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         guard let data = try? Data(contentsOf: file.fileURL) else { return }
         onSessionData?(data, file.metadata?["id"] as? String)
+    }
+}
+
+// MARK: Pitch: found automatically, adjusted on the map
+
+/// What the pitch map editor edits.
+enum PitchEditorTarget: Hashable, Identifiable {
+    case saved(UUID)
+    case newPitch
+    case session(UUID)
+
+    var id: String {
+        switch self {
+        case .saved(let id): "saved-\(id)"
+        case .newPitch: "new"
+        case .session(let id): "session-\(id)"
+        }
+    }
+}
+
+/// What "Find automatically" came back with.
+struct PitchFinding {
+    var corners: [GeoCoordinate]
+    var name: String?
+    var source: PitchSource
+    var osmID: Int64?
+}
+
+extension AppModel {
+    /// After a session arrives: a saved pitch that holds the track, else the mapped pitch on
+    /// OpenStreetMap; nothing to do for the player. Without either, the analysis keeps estimating
+    /// the outline from the track.
+    func autoAssignPitch(_ id: UUID) async {
+        guard !demo, settings.automaticPitchLookup,
+              let record = try? library.store.record(id),
+              record.details.pitchID == nil, record.details.pitchOverride == nil,
+              record.locations.count >= 60 else { return }
+        if let saved = PitchFinder.savedPitch(matching: record.locations, among: settings.pitches) {
+            assignPitch(saved.id, to: id)
+            return
+        }
+        guard let box = PitchFinder.searchBox(for: record.locations),
+              let mapped = await PitchLookup.shared.pitches(in: box),
+              let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return }
+        let pitch = rememberMapped(match)
+        assignPitch(pitch.id, to: id)
+    }
+
+    /// The editor button "Find automatically": the mapped pitch for this session or outline, else
+    /// the rectangle around the session track. Asked on purpose, so it runs even with automatic
+    /// lookup turned off.
+    func findPitch(for target: PitchEditorTarget, current corners: [GeoCoordinate]) async -> PitchFinding? {
+        var track: [LocationSample] = []
+        if case .session(let id) = target, let record = try? library.store.record(id) {
+            track = record.locations
+        }
+        let box = PitchFinder.searchBox(for: track)
+            ?? (corners.count == 4 ? GeoBox.around(PitchCalibration(name: "", corners: corners).center,
+                                                   radiusMeters: PitchFinder.searchRadiusMeters) : nil)
+        if let box, let mapped = await PitchLookup.shared.pitches(in: box) {
+            let match = track.isEmpty ? PitchFinder.bestMatch(mapped, covering: corners)
+                                      : PitchFinder.bestMatch(mapped, track: track)
+            if let match {
+                return PitchFinding(corners: match.corners, name: match.pitch.name, source: .openStreetMap, osmID: match.pitch.id)
+            }
+        }
+        if let estimate = PitchFinder.estimatedCorners(from: track) {
+            return PitchFinding(corners: estimate, name: nil, source: .estimated, osmID: nil)
+        }
+        return nil
+    }
+
+    /// Where the editor starts: the outline already in use, else the estimate from the track, else
+    /// a full-size pitch around the latest session (or a default spot to pan from).
+    func startingPitch(for target: PitchEditorTarget) -> PitchCalibration {
+        switch target {
+        case .saved(let id):
+            if let pitch = settings.pitch(id) { return pitch }
+        case .session(let id):
+            if let record = try? library.store.record(id) {
+                if let pitch = record.details.pitch(in: settings) { return pitch }
+                if let estimate = PitchFinder.estimatedPitch(from: record.locations, name: String(localized: "This match")) {
+                    return estimate
+                }
+            }
+        case .newPitch:
+            break
+        }
+        let latest = summaries.first.flatMap { try? library.store.record($0.id) }
+        let center = latest.flatMap { PitchFinder.center(of: $0.locations) } ?? DemoData.pitchOrigin
+        return PitchCalibration(name: String(localized: "New pitch"),
+                                corners: PitchFinder.rectangle(center: center, length: 100, width: 64, bearingDegrees: 90),
+                                source: .manual)
+    }
+
+    func savePitch(_ pitch: PitchCalibration) {
+        update { settings in
+            if let index = settings.pitches.firstIndex(where: { $0.id == pitch.id }) {
+                settings.pitches[index] = pitch
+            } else {
+                settings.pitches.append(pitch)
+            }
+        }
+    }
+
+    /// One session outline of its own; `alsoSave` keeps it as a pitch for later sessions too.
+    func saveSessionPitch(_ pitch: PitchCalibration, for id: UUID, alsoSave: Bool) {
+        guard let record = try? library.store.record(id) else { return }
+        var details = record.details
+        if alsoSave {
+            savePitch(pitch)
+            details.pitchID = pitch.id
+            details.pitchOverride = nil
+        } else {
+            details.pitchOverride = pitch
+        }
+        updateDetails(id, details: details)
+    }
+
+    private func assignPitch(_ pitchID: UUID, to id: UUID) {
+        guard let record = try? library.store.record(id) else { return }
+        var details = record.details
+        details.pitchID = pitchID
+        updateDetails(id, details: details)
+    }
+
+    /// Saves a pitch found on OpenStreetMap once, however many sessions are played on it.
+    private func rememberMapped(_ match: PitchMatch) -> PitchCalibration {
+        if let known = settings.pitches.first(where: { $0.osmID == match.pitch.id }) { return known }
+        let pitch = PitchFinder.calibration(for: match, fallbackName: String(localized: "Pitch from the map"))
+        savePitch(pitch)
+        return pitch
     }
 }

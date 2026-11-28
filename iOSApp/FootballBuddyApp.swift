@@ -23,6 +23,7 @@ struct RootView: View {
         @Bindable var model = model
         content
             .sheet(item: $model.pendingRestore) { RestoreSheet(pending: $0) }
+            .sheet(item: $model.editingPitch) { PitchMapEditor(target: $0) }
             .alert("Backup", isPresented: Binding(
                 get: { model.backupMessage != nil }, set: { if !$0 { model.backupMessage = nil } }
             )) {
@@ -32,6 +33,7 @@ struct RootView: View {
             }
             // A .footballbuddy file opened from Files, Mail or AirDrop.
             .onOpenURL { url in
+                if model.openDeepLink(url) { return }
                 if url.pathExtension == BackupArchive.fileExtension, let data = BackupFile.read(url) {
                     model.prepareRestore(data)
                 }
@@ -60,6 +62,7 @@ struct RootView: View {
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active {
                     model.rescheduleWarmUpReminders()
+                    model.publishWidgetSnapshot()
                     Task { await model.refreshFixtures() }
                 }
             }
