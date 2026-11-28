@@ -166,23 +166,24 @@ final class WorkoutController {
         kind = recovered.record.kind
         halves = recovered.record.plannedPeriods
         halfMinutes = recovered.record.plannedPeriodMinutes ?? halfMinutes
-        switch recovered.state {
-        case .finished:
+        if recovered.state == .finished {
             complete(recovered.record)
-        case .betweenPeriods:
-            screen = .halftime
-            Task { _ = await health.recover() }
-            startFlushing()
-        default:
-            screen = .workout
-            locations.start()
-            Task {
-                if await health.recover() {
-                    startMotionIfWanted()
-                }
-            }
-            startFlushing()
+            return
         }
+        // GPS and motion run through half-time too (the recorder ignores samples between
+        // periods); nothing restarts them when the next half begins.
+        if case .betweenPeriods = recovered.state {
+            screen = .halftime
+        } else {
+            screen = .workout
+        }
+        locations.start()
+        Task {
+            if await health.recover() {
+                startMotionIfWanted()
+            }
+        }
+        startFlushing()
     }
 
     // MARK: State for views
