@@ -12,6 +12,8 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 stamp "Booted"
 xcrun simctl status_bar "$UDID" override --time 9:41 2>/dev/null || true
+# The iPhone app follows the system appearance; the simulator starts light.
+xcrun simctl ui "$UDID" appearance "${APPEARANCE:-dark}" 2>/dev/null || true
 xcrun simctl install "$UDID" "$APP"
 stamp "Installed"
 

@@ -68,7 +68,7 @@ struct PitchCanvas: View {
                         : rectPath(u0: 1 - du, v0: v0, u1: 1, v1: v1, size: size))
                 }
             }
-            context.stroke(lines, with: .color(Theme.text.opacity(0.4)), lineWidth: 1)
+            context.stroke(lines, with: .color(Theme.onPitch.opacity(0.4)), lineWidth: 1)
 
             for arrow in arrows {
                 let start = point(u: arrow.from.u, v: arrow.from.v, size: size)
@@ -135,7 +135,7 @@ struct PitchView: View {
                     PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
                                 arrows: showSprints ? arrows : [], orientation: .vertical)
                         .overlay(alignment: .topLeading) {
-                            Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.text.opacity(0.75)).padding(10)
+                            Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
                         }
                         .padding(.horizontal, 10)
 

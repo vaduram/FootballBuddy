@@ -7,6 +7,11 @@ on:
         type: choice
         default: core
         options: [core, ios, watch, all]
+      appearance:
+        description: "iPhone appearance for the screenshots (the app follows the system)"
+        type: choice
+        default: dark
+        options: [dark, light]
 
 permissions:
   contents: read
@@ -20,6 +25,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   IOS_BUNDLE_ID: com.martin.footballbuddy
   SCREENS: ${{ inputs.screens || 'core' }}
+  APPEARANCE: ${{ inputs.appearance || 'dark' }}
 
 jobs:
   build:

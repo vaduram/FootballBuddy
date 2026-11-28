@@ -139,7 +139,7 @@ struct TrendsView: View {
                 Chart {
                     ForEach(Array(matches.enumerated()), id: \.offset) { index, summary in
                         BarMark(x: .value("Match", Fmt.day(summary.startDate)), y: .value("km", summary.meters / 1000))
-                            .foregroundStyle(index == matches.count - 1 ? Theme.heat : Theme.speedZones[1])
+                            .foregroundStyle(index == matches.count - 1 ? Theme.speedZones[4] : Theme.speedZones[1])
                             .cornerRadius(3)
                     }
                 }

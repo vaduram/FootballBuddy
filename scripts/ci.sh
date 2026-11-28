@@ -2,7 +2,8 @@
 # GitHub Actions without gh. Uses the github.com token git already stores
 # (fine-grained PAT for this repo: Contents, Actions and Workflows read/write).
 #
-#   scripts/ci.sh run [ref] [screens] dispatch ci-apple.yml (screens: core, ios, watch or all) and print the new run id
+#   scripts/ci.sh run [ref] [screens] dispatch ci-apple.yml (screens: core, ios, watch or all) and print the new run id;
+#                                     APPEARANCE=light for light-mode iPhone screenshots
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion
 #   scripts/ci.sh logs <run-id>       error lines and tail of each failed job (full logs in ci-logs/)
@@ -43,7 +44,7 @@ run)
     # Filter by branch: agents dispatch runs on other branches at the same time.
     before=$(newest_run ci-apple.yml "$ref")
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
-        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\"}}" >/dev/null
+        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\"${APPEARANCE:+,\"appearance\":\"$APPEARANCE\"}}}" >/dev/null
     for _ in $(seq 1 20); do
         id=$(newest_run ci-apple.yml "$ref")
         if [ "$id" != "$before" ]; then

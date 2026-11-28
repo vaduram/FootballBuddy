@@ -148,7 +148,7 @@ struct DetailsView: View {
                                 Text("\(value)")
                                     .font(.subheadline.bold())
                                     .frame(maxWidth: .infinity, minHeight: 40)
-                                    .background(value == effort ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
+                                    .background(value == effort ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 10))
                                     .foregroundStyle(value == effort ? Theme.onAccent : Theme.text)
                             }
                             .buttonStyle(.plain)
