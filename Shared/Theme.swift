@@ -33,7 +33,7 @@ enum Theme {
 
     /// Low to high zone. Dark: brighter means faster; light: darker means faster.
     static let speedZones: [Color] = ramp(dark: [0x4A6B1F, 0x6B9424, 0x8FBC2B, 0xB5E03A, 0xDDFF6B],
-                                          light: [0x9EC43C, 0x7DA82A, 0x5F8A1C, 0x466B12, 0x30500A])
+                                          light: [0x93B835, 0x759E26, 0x5A8219, 0x426511, 0x2C4A09])
     static let heartZones: [Color] = ramp(dark: [0x7A3B1C, 0xA84E22, 0xD2642A, 0xF5823A, 0xFFB27A],
                                           light: [0xEF9A4E, 0xE07A34, 0xC85E22, 0xA44716, 0x7E340F])
     /// First and second half, or training and match.
