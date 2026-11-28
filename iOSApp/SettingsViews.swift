@@ -87,6 +87,11 @@ struct SettingsView: View {
                         get: { model.settings.saveToHealth },
                         set: { value in model.update { $0.saveToHealth = value } }
                     ))
+                    NavigationLink {
+                        HealthSourcesView()
+                    } label: {
+                        LabeledContent("Health data sources", value: model.settings.sleepSource == .automatic ? String(localized: "Automatic") : String(localized: "Chosen"))
+                    }
                     ShareLink(item: model.csvExport(), preview: SharePreview("Football Buddy sessions.csv")) {
                         Text("Export sessions (CSV)")
                     }
