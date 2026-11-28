@@ -52,6 +52,11 @@ scripts/ci.sh                   # spuštění CI, čekání, logy a screenshoty 
 - Komunikaci iPhone ↔ hodinky (WatchConnectivity) obal protokolem definovaným v AppCore, aby šla logika testovat s fake implementací.
 - Pohybová a GPS data se ukládají tak, aby šla přenést do AppCore testů (nahrávky ze hřiště jako testovací data).
 - Tok dat: hodinky `SessionRecorder` → `SessionRecord` → `SessionCodec` (JSON) → `WCSession.transferFile` → iPhone `SessionLibrary` (soubor na záznam + `index.json` se `SessionSummary`). Analýza (`SessionAnalysis`) se počítá z `SessionRecord` + `AppSettings` a dá se kdykoli přepočítat (`reindex`).
+- Přenos z hodinek je binární `CompactSessionCodec` (delta + varint, ~7 B na GPS fix, 90 min ≈ 38 KB); telefon ukládá JSON. `SessionCodec.decode` čte obojí.
+- Záloha na hodinkách: `SessionJournal` (append-only log událostí, zápis každých 10 s a hned při přechodu nebo značce). Po pádu se recorder obnoví přehráním logu a `recoverActiveWorkoutSession`. Log se maže, až když je hotový trénink předaný WatchConnectivity.
+- Připravenost a doporučení dne (`Readiness.swift`, `DayPlanner.swift`) vycházejí z `docs/research/SPORTS_SCIENCE.md`. Prahy, které výzkum nedává, jsou v kódu označené jako výchozí hodnoty aplikace. Aplikace nikdy netvrdí nic o riziku zranění.
+- Učení osobních hodnot: `PlayerProfile` z robustních hodnot (tep držený 5 vzorků, rychlost držená 2 segmenty), experimentální `FitnessAnalyzer` (tep při 8 km/h).
+- Hrudní pásy: `HeartRateMeasurement` (BLE 0x2A37) a `HeartRateVariability` (RMSSD z RR) jsou v AppCore; napojení na CoreBluetooth zatím chybí.
 - Aplikační targety jsou ve Swift 5 módu (delegáti HealthKit, CoreLocation a WatchConnectivity); AppCore je ve Swift 6.
 - Ukázkový režim: argumenty `-demo -screen <název>` naplní aplikace ukázkovými daty a otevřou danou obrazovku. Používá ho CI pro screenshoty (seznam obrazovek je v `ci-apple.yml`) a hodí se v simulátoru.
 - Design (všechny obrazovky, proklikávací): https://claude.ai/code/artifact/bc9b25c4-5a70-43ce-aadf-4287da671c24
