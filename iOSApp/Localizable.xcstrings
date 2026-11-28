@@ -4957,6 +4957,40 @@
         }
       }
     },
+    "Half-time at %lld′?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poločas v %lld′?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halbzeit bei %lld′?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi-temps à la %lld′ ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descanso en el %lld′?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przerwa w %lld′?"
+          }
+        }
+      }
+    },
     "Hard": {
       "localizations": {
         "cs": {
@@ -7065,6 +7099,40 @@
         }
       }
     },
+    "Not a break": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nebyla to přestávka"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Pause"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas une pause"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No era un descanso"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To nie przerwa"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "cs": {
@@ -7950,6 +8018,40 @@
       }
     },
     "RMSSD": {},
+    "Rate the effort of your last session. It counts towards your training load.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohodnoť úsilí v posledním tréninku. Počítá se do tréninkové zátěže."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewerte die Anstrengung deiner letzten Einheit. Sie zählt zur Trainingsbelastung."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Évaluez l'effort de votre dernière séance. Il compte dans la charge d'entraînement."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valora el esfuerzo de tu última sesión. Cuenta para la carga de entrenamiento."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oceń wysiłek z ostatniego treningu. Liczy się do obciążenia treningowego."
+          }
+        }
+      }
+    },
     "Readiness": {
       "localizations": {
         "cs": {
@@ -9182,6 +9284,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Strefy prędkości"
+          }
+        }
+      }
+    },
+    "Split into halves": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozdělit na poločasy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Halbzeiten teilen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diviser en mi-temps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dividir en dos partes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podziel na połowy"
           }
         }
       }
@@ -10848,6 +10984,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Widok"
+          }
+        }
+      }
+    },
+    "We found %lld min without movement in the middle of the match. Split it into two halves there?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uprostřed zápasu jsme našli %lld min bez pohybu. Rozdělit ho tam na dva poločasy?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitten im Spiel haben wir %lld Min. ohne Bewegung gefunden. Dort in zwei Halbzeiten teilen?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nous avons trouvé %lld min sans mouvement au milieu du match. Le diviser en deux mi-temps à cet endroit ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontramos %lld min sin movimiento en mitad del partido. ¿Dividirlo ahí en dos partes?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W połowie meczu znaleźliśmy %lld min bez ruchu. Podzielić go tam na dwie połowy?"
           }
         }
       }

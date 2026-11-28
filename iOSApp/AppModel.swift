@@ -74,6 +74,9 @@ final class AppModel {
     @ObservationIgnored private let container: ModelContainer?
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
+    @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
+    private static let dismissedSplitsKey = "dismissedHalfTimeSplits"
+    private(set) var dismissedSplits = Set(UserDefaults.standard.stringArray(forKey: AppModel.dismissedSplitsKey) ?? [])
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -440,6 +443,15 @@ final class AppModel {
         do {
             let summary = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
             receiver.acknowledge(summary.id)
+            // Until reload() below, `summaries` lists the sessions from before this transfer.
+            if !demo, !summaries.contains(where: { $0.id == summary.id }) {
+                if summary.effort == nil {
+                    let id = summary.id
+                    Task { await EffortReminder.schedule(for: id) }
+                } else {
+                    saveWatchEffortToHealth(summary)
+                }
+            }
             Task { await autoAssignPitch(summary.id) }
             if failedTransfers.contains(key) {
                 failedTransfers.removeAll { $0 == key }
@@ -475,6 +487,9 @@ final class AppModel {
             let summary = try library.updateDetails(id, details: details, settings: settings, now: Date())
             cache[id] = nil
             reload()
+            if details.effort != nil {
+                EffortReminder.cancel(id)
+            }
             if !demo, settings.saveToHealth, let effort = details.effort, effort != previousEffort {
                 let start = summary.startDate
                 let end = start.addingTimeInterval(max(summary.activeSeconds, 60))
@@ -485,8 +500,44 @@ final class AppModel {
         }
     }
 
+    /// Effort the player picked on the watch right after the session goes to Health like one
+    /// entered on the phone; only on the first arrival, not on the watch's resends.
+    private func saveWatchEffortToHealth(_ summary: SessionSummary) {
+        guard settings.saveToHealth, let effort = summary.effort else { return }
+        let start = summary.startDate
+        let end = start.addingTimeInterval(max(summary.activeSeconds, 60))
+        Task { await HealthWriter.saveEffort(effort, sessionStart: start, sessionEnd: end) }
+    }
+
+    /// A match planned in halves but recorded as one, with a long stillness in the middle.
+    func halfTimeSplit(_ id: UUID) -> HalfTimeSplit? {
+        guard !dismissedSplits.contains(id.uuidString) else { return nil }
+        if let known = halfTimeSplits[id] { return known }
+        let split = session(id).flatMap { HalfTimeFinder.suggest($0.record) }
+        halfTimeSplits[id] = split
+        return split
+    }
+
+    func applyHalfTimeSplit(_ split: HalfTimeSplit, to id: UUID) {
+        guard let record = session(id)?.record else { return }
+        do {
+            try library.save(HalfTimeFinder.apply(split, to: record), settings: settings, now: Date())
+            cache[id] = nil
+            halfTimeSplits[id] = nil
+            reload()
+        } catch {
+            errorMessage = String(localized: "The details could not be saved.")
+        }
+    }
+
+    func dismissHalfTimeSplit(_ id: UUID) {
+        dismissedSplits.insert(id.uuidString)
+        UserDefaults.standard.set(Array(dismissedSplits), forKey: Self.dismissedSplitsKey)
+    }
+
     func delete(_ id: UUID) {
         try? library.delete(id)
+        EffortReminder.cancel(id)
         cache[id] = nil
         sessionsPath.removeAll()
         reload()
