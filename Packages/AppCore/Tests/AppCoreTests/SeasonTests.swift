@@ -204,4 +204,31 @@ struct SeasonTests {
         let decoded = try SessionCodec.decode(SessionCodec.encodeForTransfer(record))
         #expect(decoded.details.diary == diary)
     }
+
+    @Test func demoSeasonHasDiariesAndTheLatestMatchWaits() throws {
+        let now = Date(timeIntervalSince1970: 1_795_900_000)
+        var settings = AppSettings()
+        settings.pitches = [DemoData.pitch]
+        let library = SessionLibrary(store: InMemorySessionStore())
+        for record in DemoData.library(now: now) {
+            try library.save(record, settings: settings, now: now)
+        }
+        let summaries = try library.summaries()
+
+        let s = SeasonCalculator.summary(summaries, season: Season.containing(now))
+
+        #expect(s.matches == 4)
+        #expect(s.goals == 2)
+        #expect(s.assists == 2)
+        #expect(s.ratedMatches == 3)
+        #expect(s.per90Basis == .matches)
+        let best = try #require(s.bestMatches.first)
+        #expect(best.opponent == "TJ Slavoj Krásná")
+        let latest = try #require(summaries.first { $0.kind == .match })
+        let details = try library.store.record(latest.id).details
+        #expect(MatchDiaryPrefill.needsEntry(details, kind: .match))
+        let fixture = MatchDiaryPrefill.fixture(for: latest.startDate, in: DemoData.fixtures(now: now))
+        #expect(fixture?.opponent == "FC Viktorie Brod")
+        #expect(SeasonStrings.strings(.cs).fewMatches(2) == "Zatím jen 2 zápasy: čísla na 90 minut se po dalších zápasech ustálí.")
+    }
 }

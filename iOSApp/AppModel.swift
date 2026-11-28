@@ -19,6 +19,7 @@ enum Route: Hashable {
     case pitches
     case club
     case fixtures
+    case season
 }
 
 enum AppTab: Hashable {
@@ -46,6 +47,10 @@ final class AppModel {
     var shownExplanation: MetricExplanation?
     /// The pitch map editor, when open (a saved pitch or one session outline).
     var editingPitch: PitchEditorTarget?
+    /// The match diary sheet: offered once after a match syncs, or opened from the summary.
+    var diaryEntry: DiaryEntryTarget?
+    /// The story or square image being prepared for sharing.
+    var shareCard: ShareCardTarget?
     private(set) var warmUps: [Date] = []
     var tab: AppTab = .today
     var sessionsPath: [Route] = []
@@ -338,6 +343,7 @@ final class AppModel {
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
             }
             reload()
+            offerDiary(for: summary.id)
         } catch {
             Self.log.error("Session transfer \(key, privacy: .public) unreadable: \(String(describing: error), privacy: .public)")
             guard !failedTransfers.contains(key) else { return }
@@ -390,6 +396,38 @@ final class AppModel {
         }
         cache.removeAll()
         reload()
+    }
+
+    // MARK: Match diary and season
+
+    /// Asks for the few taps a match still needs, once, right after it synced.
+    private func offerDiary(for id: UUID) {
+        guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details,
+              MatchDiaryPrefill.needsEntry(details, kind: summary.kind) else { return }
+        diaryEntry = DiaryEntryTarget(id: id)
+    }
+
+    /// The details with what the recording and the fixture list know filled in; nothing is saved
+    /// until the player confirms.
+    func diaryDraft(_ id: UUID) -> SessionDetails? {
+        guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details else { return nil }
+        return MatchDiaryPrefill.prefill(details, activeSeconds: summary.activeSeconds,
+                                         fixture: MatchDiaryPrefill.fixture(for: summary.startDate, in: fixtures),
+                                         position: settings.position)
+    }
+
+    /// Seasons with a recorded session, newest first; the current one when nothing is recorded yet.
+    var seasons: [Season] {
+        var out: [Season] = []
+        for summary in summaries {
+            let season = Season.containing(summary.startDate)
+            if !out.contains(season) { out.append(season) }
+        }
+        return out.isEmpty ? [Season.containing(Date())] : out.sorted { $0.start > $1.start }
+    }
+
+    func seasonSummary(_ season: Season) -> SeasonSummary {
+        SeasonCalculator.summary(summaries, season: season)
     }
 
     /// The latest earlier session of the same kind, the default to compare with.
@@ -646,6 +684,17 @@ final class AppModel {
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }
         case "details": if let latest { sessionsPath = [.summary(latest), .details(latest)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
+        case "season": tab = .trends; trendsPath = [.season]
+        case "matchdiary":
+            if let match = summaries.first(where: { $0.kind == .match })?.id {
+                sessionsPath = [.summary(match)]
+                diaryEntry = DiaryEntryTarget(id: match)
+            }
+        case "share":
+            if let match = summaries.first(where: { $0.kind == .match })?.id {
+                sessionsPath = [.summary(match)]
+                shareCard = .session(match)
+            }
         default: break
         }
     }

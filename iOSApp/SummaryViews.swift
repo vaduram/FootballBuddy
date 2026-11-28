@@ -52,6 +52,11 @@ struct SessionSummaryView: View {
         }
         .toolbar {
             Menu {
+                Button {
+                    model.shareCard = .session(id)
+                } label: {
+                    Label("Share card", systemImage: "photo")
+                }
                 if let gpxURL {
                     ShareLink("GPX for other apps", item: gpxURL)
                 }
@@ -95,6 +100,10 @@ struct SessionSummaryView: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.text)
+
+                if record.kind == .match {
+                    MatchDiaryCard(id: id, details: record.details)
+                }
 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: sizeClass == .regular ? 4 : 2),
                           spacing: 10) {
