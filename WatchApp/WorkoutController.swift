@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 enum WatchScreen: Equatable {
-    case start, setup, workout, halftime, finished, pitchMarking
+    case start, setup, workout, halftime, finished, pitchMarking, strap
 }
 
 enum WorkoutPage: Hashable {
@@ -25,6 +25,8 @@ final class WorkoutController {
     var transferDone = false
     var marking: PitchMarking?
     var markedPitch: PitchCalibration?
+    var strapStatus: StrapConnection.Status = .off
+    var strapCandidates: [StrapConnection.Candidate] = []
     private(set) var recorder: SessionRecorder?
     let capabilities: DeviceCapabilities
     /// Sent by the phone; until it arrives, zones use the app default.
@@ -39,6 +41,9 @@ final class WorkoutController {
     @ObservationIgnored private let journal = JournalFile()
     @ObservationIgnored private var buffer = JournalBuffer()
     @ObservationIgnored private var flushTask: Task<Void, Never>?
+    @ObservationIgnored private let strap = StrapConnection()
+    /// While the strap delivers, its 1 Hz heart rate replaces the watch sensor's.
+    @ObservationIgnored private var lastStrapSample: Date?
     /// Samples are written to flash in batches; transitions and marks go out at once.
     private static let flushInterval: Duration = .seconds(10)
 
@@ -50,7 +55,15 @@ final class WorkoutController {
             return
         }
         sync.onTransferFinished = { [weak self] success in
-            Task { @MainActor in self?.transferDone = success }
+            Task { @MainActor in
+                if !success { self?.transferDone = false }
+            }
+        }
+        sync.onConfirmed = { [weak self] ids in
+            Task { @MainActor in
+                guard let self, let id = self.finishedRecord?.id.uuidString, ids.contains(id) else { return }
+                self.transferDone = true
+            }
         }
         sync.onSettings = { [weak self] settings in
             Task { @MainActor in
@@ -65,7 +78,44 @@ final class WorkoutController {
         locations.onLocations = { [weak self] fixes in
             Task { @MainActor in self?.addLocations(fixes) }
         }
+        strap.onStatus = { [weak self] status in
+            Task { @MainActor in self?.strapStatus = status }
+        }
+        strap.onCandidates = { [weak self] candidates in
+            Task { @MainActor in self?.strapCandidates = candidates }
+        }
+        strap.onMeasurement = { [weak self] measurement, date in
+            Task { @MainActor in self?.addStrapMeasurement(measurement, at: date) }
+        }
+        strap.start()
         recoverFromJournal()
+    }
+
+    // MARK: Heart rate strap
+
+    func openStrap() {
+        screen = .strap
+        if strap.savedIdentifier == nil {
+            strap.search()
+        }
+    }
+
+    func searchStrap() { strap.search() }
+    func connectStrap(_ id: UUID) { strap.connect(id) }
+    func forgetStrap() {
+        strap.forget()
+        strapCandidates = []
+    }
+
+    var hasSavedStrap: Bool { strap.savedIdentifier != nil }
+
+    private func addStrapMeasurement(_ measurement: HeartRateMeasurement, at date: Date) {
+        guard measurement.bpm > 0, measurement.sensorContact != false else { return }
+        lastStrapSample = date
+        guard recorder?.isRecording == true else { return }
+        let sample = HeartRateSample(time: date.timeIntervalSince(startDate), bpm: Double(measurement.bpm))
+        recorder?.add(heartRate: sample)
+        buffer.add(heartRate: sample)
     }
 
     // MARK: Journal
@@ -324,6 +374,7 @@ final class WorkoutController {
 
     private func addHeartRate(_ bpm: Double, at date: Date) {
         guard recorder?.isRecording == true else { return }
+        if let last = lastStrapSample, date.timeIntervalSince(last) < 3 { return }
         let sample = HeartRateSample(time: date.timeIntervalSince(startDate), bpm: bpm)
         recorder?.add(heartRate: sample)
         buffer.add(heartRate: sample)

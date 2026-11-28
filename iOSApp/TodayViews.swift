@@ -31,6 +31,9 @@ struct TodayView: View {
             .sheet(isPresented: $model.showCheckIn) {
                 CheckInView()
             }
+            .sheet(isPresented: $model.showHRV) {
+                HRVMeasurementView()
+            }
         }
     }
 
@@ -78,6 +81,12 @@ struct TodayView: View {
             Text("Each sign is compared with your own usual values. Two or more off means take it easy.")
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
+            Button {
+                model.showHRV = true
+            } label: {
+                Label("Measure morning HRV with a chest strap", systemImage: "waveform.path.ecg")
+                    .font(.subheadline.weight(.semibold))
+            }
         }
     }
 
@@ -90,9 +99,17 @@ struct TodayView: View {
                         .font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 Spacer()
-                Button(model.todayCheckIn == nil ? "Start" : "Edit") { model.showCheckIn = true }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(Theme.onAccent)
+                Button {
+                    model.showCheckIn = true
+                } label: {
+                    Text(model.todayCheckIn == nil ? "Start" : "Edit")
+                        .font(.subheadline.weight(.bold))
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 40)
+                        .background(Theme.accent, in: Capsule())
+                        .foregroundStyle(Theme.onAccent)
+                }
+                .buttonStyle(.plain)
             }
         }
     }

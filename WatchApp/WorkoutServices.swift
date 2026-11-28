@@ -146,9 +146,14 @@ final class JournalFile {
         return base.appendingPathComponent("Journal", isDirectory: true).appendingPathComponent("current.fbj")
     }()
 
+    private var lastBarrier = Date.distantPast
+
+    /// Readable after the first unlock even while the watch is locked again, so recovery and
+    /// the transfer daemon can open it mid-match or on the charger.
     func create(_ data: Data) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: url, options: .atomic)
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        lastBarrier = Date()
     }
 
     func append(_ data: Data) throws {
@@ -156,6 +161,11 @@ final class JournalFile {
         defer { try? handle.close() }
         try handle.seekToEnd()
         try handle.write(contentsOf: data)
+        // A write barrier once a minute orders the log on flash; full fsync costs more energy.
+        if Date().timeIntervalSince(lastBarrier) >= 60 {
+            _ = fcntl(handle.fileDescriptor, F_BARRIERFSYNC)
+            lastBarrier = Date()
+        }
     }
 
     func read() -> Data? {
@@ -171,6 +181,8 @@ final class JournalFile {
 /// delivered when the phone is near, also after the app is closed.
 final class PhoneSync: NSObject, WCSessionDelegate {
     var onTransferFinished: ((Bool) -> Void)?
+    /// IDs of sessions the phone has saved.
+    var onConfirmed: (([String]) -> Void)?
     var onSettings: ((WatchSettings) -> Void)?
 
     private var outbox: URL {
@@ -188,12 +200,39 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         WCSession.isSupported() ? WCSession.default.outstandingFileTransfers.count : 0
     }
 
+    /// The file stays in the outbox until the phone confirms it saved the session; the
+    /// transfer-finished callback alone is not reliable on some watchOS versions.
     func send(_ record: SessionRecord) throws {
         try FileManager.default.createDirectory(at: outbox, withIntermediateDirectories: true)
-        let url = outbox.appendingPathComponent("\(record.id.uuidString).fbs")
-        try SessionCodec.encodeForTransfer(record).write(to: url, options: .atomic)
-        guard WCSession.isSupported() else { return }
-        WCSession.default.transferFile(url, metadata: ["type": "session", "id": record.id.uuidString])
+        let url = outbox.appendingPathComponent("\(record.id.uuidString).fbz")
+        let data = try TransferCompression.compress(SessionCodec.encodeForTransfer(record))
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        transfer(url)
+    }
+
+    private func transfer(_ url: URL) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        let id = url.deletingPathExtension().lastPathComponent
+        WCSession.default.transferFile(url, metadata: ["type": "session", "id": id])
+    }
+
+    /// Queues again whatever the phone has not confirmed and the system is not already sending.
+    func resendPending() {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
+              let files = try? FileManager.default.contentsOfDirectory(at: outbox, includingPropertiesForKeys: nil) else { return }
+        let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
+        for file in files where !inFlight.contains(file.lastPathComponent) {
+            transfer(file)
+        }
+    }
+
+    private func removeConfirmed(_ context: [String: Any]) {
+        guard let ids = context[WatchSettings.ackedKey] as? [String] else { return }
+        for id in ids {
+            try? FileManager.default.removeItem(at: outbox.appendingPathComponent("\(id).fbz"))
+            try? FileManager.default.removeItem(at: outbox.appendingPathComponent("\(id).fbs"))
+        }
+        onConfirmed?(ids)
     }
 
     /// Queued like session files, delivered when the phone is near.
@@ -203,21 +242,25 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        if let settings = WatchSettings(context: session.receivedApplicationContext) {
+        let context = session.receivedApplicationContext
+        if let settings = WatchSettings(context: context) {
             onSettings?(settings)
         }
+        removeConfirmed(context)
+        resendPending()
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         if let settings = WatchSettings(context: applicationContext) {
             onSettings?(settings)
         }
+        removeConfirmed(applicationContext)
     }
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
-        if error == nil {
-            try? FileManager.default.removeItem(at: fileTransfer.file.fileURL)
+        // Delivered to the phone's system, not yet saved by the app: the file waits for the confirmation.
+        if error != nil {
+            onTransferFinished?(false)
         }
-        onTransferFinished?(error == nil)
     }
 }

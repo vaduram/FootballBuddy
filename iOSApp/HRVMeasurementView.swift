@@ -1,0 +1,198 @@
+import AppCore
+import Observation
+import SwiftUI
+
+/// Morning HRV with a chest strap: settle for 30 s, then record beat-to-beat intervals for
+/// 2 minutes lying down, and keep lnRMSSD. This is the measurement the research report
+/// recommends; the watch's own SDNN samples are too noisy for it.
+@MainActor
+@Observable
+final class HRVMeasurement {
+    enum Phase: Equatable {
+        case idle
+        case settling(remaining: Int)
+        case recording(remaining: Int)
+        case done(rmssd: Double)
+        case failed(String)
+    }
+
+    static let settleSeconds = 30
+    static let recordSeconds = 120
+
+    var phase: Phase = .idle
+    var status: StrapConnection.Status = .off
+    var candidates: [StrapConnection.Candidate] = []
+    var heartRate: Int?
+
+    @ObservationIgnored private let strap = StrapConnection()
+    @ObservationIgnored private var intervals: [Double] = []
+    @ObservationIgnored private var timer: Task<Void, Never>?
+
+    init() {
+        strap.onStatus = { [weak self] status in Task { @MainActor in self?.status = status } }
+        strap.onCandidates = { [weak self] list in Task { @MainActor in self?.candidates = list } }
+        strap.onMeasurement = { [weak self] measurement, _ in
+            Task { @MainActor in self?.receive(measurement) }
+        }
+        if strap.savedIdentifier != nil {
+            strap.start()
+        } else {
+            strap.search()
+        }
+    }
+
+    var isConnected: Bool {
+        if case .connected = status { return true }
+        return false
+    }
+
+    func search() { strap.search() }
+    func connect(_ id: UUID) { strap.connect(id) }
+
+    func start() {
+        intervals = []
+        timer?.cancel()
+        timer = Task { [weak self] in
+            for remaining in stride(from: Self.settleSeconds, to: 0, by: -1) {
+                self?.phase = .settling(remaining: remaining)
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+            }
+            self?.intervals = []
+            for remaining in stride(from: Self.recordSeconds, to: 0, by: -1) {
+                self?.phase = .recording(remaining: remaining)
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+            }
+            self?.finish()
+        }
+    }
+
+    func cancel() {
+        timer?.cancel()
+        phase = .idle
+    }
+
+    private func receive(_ measurement: HeartRateMeasurement) {
+        heartRate = measurement.bpm
+        if case .recording = phase {
+            intervals.append(contentsOf: measurement.rrIntervals)
+        }
+    }
+
+    private func finish() {
+        if let rmssd = HeartRateVariability.rmssd(intervals) {
+            phase = .done(rmssd: rmssd)
+        } else if intervals.isEmpty {
+            phase = .failed("The strap sent no beat-to-beat intervals. Some armbands send heart rate only.")
+        } else {
+            phase = .failed("Too many irregular beats to measure. Lie still, wet the strap and try again.")
+        }
+    }
+}
+
+struct HRVMeasurementView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var measurement = HRVMeasurement()
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text("Measure right after waking, lying on your back, breathing normally. Same time and position every day makes the trend meaningful.")
+                        .foregroundStyle(Theme.secondary)
+                    strapSection
+                    measureSection
+                }
+                .padding(20)
+            }
+            .background(Theme.background)
+            .navigationTitle("Morning HRV")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") {
+                        measurement.cancel()
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var strapSection: some View {
+        Card {
+            switch measurement.status {
+            case .connected(let name):
+                Label(name, systemImage: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                if let bpm = measurement.heartRate {
+                    Text("\(bpm) bpm").font(.title2.bold()).monospacedDigit()
+                }
+            case .connecting(let name):
+                ProgressView("Connecting to \(name)")
+            case .bluetoothUnavailable:
+                Text("Bluetooth is off or not allowed for Football Buddy.").foregroundStyle(Theme.heart)
+            case .searching, .off:
+                Text("Put the strap on and wet the electrodes.").font(.subheadline).foregroundStyle(Theme.secondary)
+                ForEach(measurement.candidates) { candidate in
+                    Button(candidate.name) { measurement.connect(candidate.id) }
+                }
+                Button("Search again") { measurement.search() }.font(.footnote)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var measureSection: some View {
+        switch measurement.phase {
+        case .idle:
+            Button {
+                measurement.start()
+            } label: {
+                Text("Start 2.5 min measurement")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(measurement.isConnected ? Theme.accent : Theme.raised, in: RoundedRectangle(cornerRadius: 16))
+                    .foregroundStyle(measurement.isConnected ? Theme.onAccent : Theme.secondary)
+            }
+            .buttonStyle(.plain)
+            .disabled(!measurement.isConnected)
+        case .settling(let remaining):
+            progress(title: "Settle down", remaining: remaining, total: HRVMeasurement.settleSeconds)
+        case .recording(let remaining):
+            progress(title: "Recording, stay still", remaining: remaining, total: HRVMeasurement.recordSeconds)
+        case .done(let rmssd):
+            Card {
+                Text("RMSSD").font(.footnote).foregroundStyle(Theme.secondary)
+                Text("\(Int(rmssd.rounded())) ms").font(.system(size: 40, weight: .bold)).monospacedDigit()
+                Text("Compare it with your own trend, not with other people.").font(.footnote).foregroundStyle(Theme.secondary)
+                Button {
+                    model.saveMorningHRV(lnRMSSD: log(rmssd))
+                    dismiss()
+                } label: {
+                    Text("Save")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(Theme.onAccent)
+                }
+                .buttonStyle(.plain)
+            }
+        case .failed(let message):
+            Card {
+                Text(message).foregroundStyle(Theme.heart)
+                Button("Try again") { measurement.start() }
+            }
+        }
+    }
+
+    private func progress(title: String, remaining: Int, total: Int) -> some View {
+        Card {
+            Text(title).font(.headline)
+            ProgressView(value: Double(total - remaining), total: Double(total)).tint(Theme.accent)
+            Text("\(remaining) s").font(.title3.bold()).monospacedDigit()
+        }
+    }
+}

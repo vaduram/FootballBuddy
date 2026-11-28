@@ -1,5 +1,6 @@
 import AppCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 @main
 struct FootballBuddyApp: App {
@@ -63,6 +64,8 @@ struct RouteView: View {
 struct SessionsView: View {
     @Environment(AppModel.self) private var model
     @State private var filter: SessionKind?
+    @State private var importing = false
+    @State private var pickedFile: URL?
 
     var body: some View {
         @Bindable var model = model
@@ -77,7 +80,38 @@ struct SessionsView: View {
             .background(Theme.background)
             .navigationTitle("Sessions")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
+            .toolbar {
+                Button {
+                    importing = true
+                } label: {
+                    Label("Import GPX", systemImage: "square.and.arrow.down")
+                }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gpx") ?? .xml]) { result in
+                pickedFile = try? result.get()
+            }
+            .confirmationDialog("What was it?", isPresented: Binding(
+                get: { pickedFile != nil }, set: { if !$0 { pickedFile = nil } }
+            ), titleVisibility: .visible) {
+                Button("Match") { importPicked(.match) }
+                Button("Training") { importPicked(.training) }
+            } message: {
+                Text("Sessions from other watches come in as GPX: track and heart rate, no marks.")
+            }
+            .alert("Import", isPresented: Binding(
+                get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.errorMessage ?? "")
+            }
         }
+    }
+
+    private func importPicked(_ kind: SessionKind) {
+        guard let url = pickedFile else { return }
+        pickedFile = nil
+        model.importGPX(from: url, kind: kind)
     }
 
     private var list: some View {

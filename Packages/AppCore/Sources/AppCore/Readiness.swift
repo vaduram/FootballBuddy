@@ -182,6 +182,35 @@ public enum ReadinessCalculator {
         )
     }
 
+    public static let hrvRecentDays = 7
+    public static let hrvRecentMin = 3
+    public static let hrvBaselineDays = 60
+    public static let hrvBaselineMin = 10
+    /// Practice convention for the normal band (mean ± 0.5 SD); the report notes no evidence backs the exact width.
+    public static let hrvBandSD = 0.5
+
+    /// Morning lnRMSSD from a chest strap. `nil` for players who never measure, so the
+    /// component only appears for those who do.
+    public static func hrv(today: Date, values: [DailyValue], calendar: Calendar) -> ReadinessComponent? {
+        guard !values.isEmpty else { return nil }
+        let day = calendar.startOfDay(for: today)
+        guard let recentStart = calendar.date(byAdding: .day, value: -(hrvRecentDays - 1), to: day),
+              let baselineStart = calendar.date(byAdding: .day, value: -hrvBaselineDays, to: recentStart) else { return nil }
+        let recent = values.filter { $0.day >= recentStart && $0.day <= day }.map(\.value)
+        let baseline = values.filter { $0.day >= baselineStart && $0.day < recentStart }.map(\.value)
+        guard recent.count >= hrvRecentMin, baseline.count >= hrvBaselineMin,
+              let now = Stats(recent), let usual = Stats(baseline) else {
+            return ReadinessComponent(id: "hrv", title: "HRV (strap)", status: .insufficientData,
+                                      detail: "Learning your usual HRV: \(recent.count) of \(hrvRecentMin) this week, \(baseline.count) of \(hrvBaselineMin) before.")
+        }
+        let low = now.mean < usual.mean - hrvBandSD * usual.sd
+        let ms = { (ln: Double) in Int(exp(ln).rounded()) }
+        return ReadinessComponent(
+            id: "hrv", title: "HRV (strap)", status: low ? .deviation : .normal,
+            detail: "7-day average \(ms(now.mean)) ms, usually \(ms(usual.mean)) ms."
+        )
+    }
+
     /// Green with no deviation, orange with one, red with two or more; only components with data count.
     public static func readiness(_ components: [ReadinessComponent]) -> Readiness {
         let known = components.filter { $0.status != .insufficientData }

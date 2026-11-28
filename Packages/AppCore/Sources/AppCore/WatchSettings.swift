@@ -3,6 +3,8 @@ import Foundation
 /// The part of the phone's settings the watch needs, sent as WatchConnectivity application context.
 public struct WatchSettings: Codable, Sendable, Equatable {
     public static let contextKey = "settings"
+    /// Session IDs the phone has saved, sent in the same application context (it is replaced as a whole).
+    public static let ackedKey = "acked"
 
     public var maxHeartRate: Double
     public var halfMinutes: Int

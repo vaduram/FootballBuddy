@@ -187,6 +187,17 @@ extension DemoData {
         }
     }
 
+    /// Morning lnRMSSD from a strap, measured on most days.
+    public static func morningHRV(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
+        var random = DemoRandom(seed: 96)
+        let today = calendar.startOfDay(for: now)
+        return (0..<40).compactMap { offset in
+            guard random.next() < 0.75 || offset < 4,
+                  let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+            return DailyValue(day: day, value: log(58 + random.next() * 12))
+        }
+    }
+
     public static func restingHeartRate(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
         var random = DemoRandom(seed: 97)
         let today = calendar.startOfDay(for: now)

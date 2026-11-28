@@ -23,6 +23,16 @@ struct StartView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 4)
                 Button {
+                    controller.openStrap()
+                } label: {
+                    Label(strapLabel, systemImage: "heart.circle")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 6)
+                Button {
                     controller.startMarking()
                 } label: {
                     Label("Mark a pitch", systemImage: "mappin.and.ellipse")
@@ -31,7 +41,59 @@ struct StartView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 6)
+                .padding(.top, 2)
+            }
+        }
+    }
+}
+
+extension StartView {
+    var strapLabel: String {
+        switch controller.strapStatus {
+        case .connected(let name): "Strap: \(name)"
+        case .connecting: "Strap: connecting"
+        default: controller.hasSavedStrap ? "Strap: not connected" : "Add heart rate strap"
+        }
+    }
+}
+
+struct StrapView: View {
+    @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Button {
+                    controller.screen = .start
+                } label: {
+                    Label("Heart rate strap", systemImage: "chevron.left")
+                        .font(.headline)
+                        .foregroundStyle(Theme.accent)
+                }
+                .buttonStyle(.plain)
+
+                switch controller.strapStatus {
+                case .connected(let name):
+                    Label(name, systemImage: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                    Text("Heart rate every second while you play. The watch sensor takes over if the strap drops out.")
+                        .font(.caption2).foregroundStyle(Theme.secondary)
+                    Button("Forget strap", role: .destructive) { controller.forgetStrap() }
+                case .connecting(let name):
+                    ProgressView("Connecting to \(name)")
+                case .bluetoothUnavailable:
+                    Text("Bluetooth is off or not allowed for Football Buddy.").font(.caption2).foregroundStyle(Theme.heart)
+                case .searching, .off:
+                    Text("Wear the strap, wet the electrodes, then pick it here.")
+                        .font(.caption2).foregroundStyle(Theme.secondary)
+                    if controller.strapCandidates.isEmpty {
+                        ProgressView()
+                    }
+                    ForEach(controller.strapCandidates) { candidate in
+                        Button(candidate.name) { controller.connectStrap(candidate.id) }
+                    }
+                    Button("Search again") { controller.searchStrap() }
+                        .font(.footnote)
+                }
             }
         }
     }

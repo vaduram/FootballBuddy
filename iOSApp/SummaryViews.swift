@@ -37,6 +37,7 @@ struct SessionSummaryView: View {
     let id: UUID
     @Environment(AppModel.self) private var model
     @State private var exportURL: URL?
+    @State private var gpxURL: URL?
 
     var body: some View {
         Group {
@@ -47,14 +48,20 @@ struct SessionSummaryView: View {
             }
         }
         .toolbar {
-            if let exportURL {
-                ShareLink(item: exportURL) {
-                    Label("Export recording", systemImage: "square.and.arrow.up")
+            Menu {
+                if let gpxURL {
+                    ShareLink("GPX for other apps", item: gpxURL)
                 }
+                if let exportURL {
+                    ShareLink("Full recording for analysis", item: exportURL)
+                }
+            } label: {
+                Label("Export", systemImage: "square.and.arrow.up")
             }
         }
         .task(id: id) {
             exportURL = model.exportFile(id)
+            gpxURL = model.exportGPX(id)
         }
     }
 

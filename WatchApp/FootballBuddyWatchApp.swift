@@ -32,6 +32,7 @@ struct WatchRootView: View {
         case .halftime: HalftimeView()
         case .finished: FinishedView()
         case .pitchMarking: PitchMarkingView()
+        case .strap: StrapView()
         }
     }
 }

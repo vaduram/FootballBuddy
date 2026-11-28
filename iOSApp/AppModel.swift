@@ -29,7 +29,9 @@ final class AppModel {
     private(set) var wellness: [WellnessEntry] = []
     private(set) var sleepNights: [SleepNight] = []
     private(set) var restingHeartRate: [DailyValue] = []
+    private(set) var morningHRV: [DailyValue] = []
     var showCheckIn = false
+    var showHRV = false
     var tab: AppTab = .today
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
@@ -43,6 +45,7 @@ final class AppModel {
     @ObservationIgnored private let defaults = UserDefaults.standard
     private static let settingsKey = "settings"
     private static let wellnessKey = "wellness"
+    private static let hrvKey = "morningHRV"
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -66,11 +69,14 @@ final class AppModel {
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
                 sleepNights = DemoData.sleepNights(now: now)
                 restingHeartRate = DemoData.restingHeartRate(now: now)
+                morningHRV = DemoData.morningHRV(now: now)
             }
         } else {
             library = SessionLibrary(store: Self.makeStore())
             settings = Self.loadSettings(UserDefaults.standard)
             wellness = Self.loadWellness(UserDefaults.standard)
+            morningHRV = (UserDefaults.standard.data(forKey: Self.hrvKey))
+                .flatMap { try? JSONDecoder().decode([DailyValue].self, from: $0) } ?? []
         }
         reload()
         open(screen: screen)
@@ -133,11 +139,27 @@ final class AppModel {
     var readiness: Readiness {
         let now = Date()
         let calendar = Calendar.current
-        return ReadinessCalculator.readiness([
+        var components = [
             ReadinessCalculator.wellness(today: now, entries: wellness, calendar: calendar),
             ReadinessCalculator.sleep(today: now, nights: sleepNights, calendar: calendar),
             ReadinessCalculator.restingHeartRate(today: now, days: restingHeartRate, calendar: calendar),
-        ])
+        ]
+        if let hrv = ReadinessCalculator.hrv(today: now, values: morningHRV, calendar: calendar) {
+            components.append(hrv)
+        }
+        return ReadinessCalculator.readiness(components)
+    }
+
+    func saveMorningHRV(lnRMSSD: Double) {
+        let today = Calendar.current.startOfDay(for: Date())
+        morningHRV.removeAll { $0.day == today }
+        morningHRV.append(DailyValue(day: today, value: lnRMSSD))
+        if let cutoff = Calendar.current.date(byAdding: .day, value: -365, to: today) {
+            morningHRV.removeAll { $0.day < cutoff }
+        }
+        if !demo, let data = try? JSONEncoder().encode(morningHRV) {
+            defaults.set(data, forKey: Self.hrvKey)
+        }
     }
 
     var loadTrend: LoadTrend {
@@ -176,7 +198,8 @@ final class AppModel {
 
     func ingest(_ data: Data) {
         do {
-            try library.ingest(data, settings: settings, now: Date())
+            let summary = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
+            receiver.acknowledge(summary.id)
             reload()
         } catch {
             errorMessage = "A session from the watch could not be read."
@@ -257,6 +280,39 @@ final class AppModel {
             return url
         } catch {
             return nil
+        }
+    }
+
+    /// GPX for other apps (Strava, Garmin Connect ...).
+    func exportGPX(_ id: UUID) -> URL? {
+        guard let record = try? library.store.record(id) else { return nil }
+        let day = record.startDate.formatted(.iso8601.year().month().day())
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FootballBuddy-\(day)-\(record.kind.rawValue).gpx")
+        do {
+            try Data(GPX.export(record).utf8).write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// A session recorded by another watch, exported as GPX.
+    func importGPX(from url: URL, kind: SessionKind) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            var record = try GPX.importSession(Data(contentsOf: url), kind: kind)
+            if summaries.contains(where: { abs($0.startDate.timeIntervalSince(record.startDate)) < 60 }) {
+                errorMessage = "A session starting at the same time is already in the app."
+                return
+            }
+            record.details.pitchID = nil
+            try library.save(record, settings: settings, now: Date())
+            reload()
+            sessionsPath = [.summary(record.id)]
+        } catch {
+            errorMessage = "This file has no GPS track Football Buddy can read."
         }
     }
 
@@ -352,9 +408,23 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         didSet { pushSettings() }
     }
 
+    private static let ackedKey = "ackedSessions"
+    /// The last sessions saved; the watch drops its copy of each. Idempotent: re-sending is harmless.
+    private var acked: [String] = UserDefaults.standard.stringArray(forKey: ackedKey) ?? []
+
+    func acknowledge(_ id: UUID) {
+        acked.removeAll { $0 == id.uuidString }
+        acked.append(id.uuidString)
+        acked = Array(acked.suffix(30))
+        UserDefaults.standard.set(acked, forKey: Self.ackedKey)
+        pushSettings()
+    }
+
+    /// Settings and confirmations travel together: application context is replaced as a whole.
     private func pushSettings() {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated,
-              WCSession.default.isPaired, let context = try? watchSettings?.context() else { return }
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired else { return }
+        var context = (try? watchSettings?.context()) ?? [:]
+        context[WatchSettings.ackedKey] = acked
         try? WCSession.default.updateApplicationContext(context)
     }
 

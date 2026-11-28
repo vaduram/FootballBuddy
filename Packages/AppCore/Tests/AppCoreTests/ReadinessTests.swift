@@ -90,6 +90,29 @@ struct SleepAndRestingTests {
         #expect(c.status == .normal)
     }
 
+    @Test func hrvOnlyForPlayersWhoMeasure() {
+        #expect(ReadinessCalculator.hrv(today: now, values: [], calendar: calendar) == nil)
+    }
+
+    @Test func lowHRVWeekIsADeviation() throws {
+        let usual = (8..<40).map { DailyValue(day: day(-$0), value: log(60 + Double($0 % 5))) }
+        let lowWeek = (0..<4).map { DailyValue(day: day(-$0), value: log(45)) }
+
+        let c = try #require(ReadinessCalculator.hrv(today: now, values: usual + lowWeek, calendar: calendar))
+
+        #expect(c.status == .deviation)
+        #expect(c.detail.hasPrefix("7-day average 45 ms"))
+    }
+
+    @Test func usualHRVWeekIsNormal() throws {
+        let usual = (8..<40).map { DailyValue(day: day(-$0), value: log(60 + Double($0 % 5))) }
+        let week = (0..<4).map { DailyValue(day: day(-$0), value: log(62)) }
+
+        let c = try #require(ReadinessCalculator.hrv(today: now, values: usual + week, calendar: calendar))
+
+        #expect(c.status == .normal)
+    }
+
     @Test func levelsCountDeviations() {
         let ok = ReadinessComponent(id: "a", title: "", status: .normal, detail: "")
         let off = ReadinessComponent(id: "b", title: "", status: .deviation, detail: "")
