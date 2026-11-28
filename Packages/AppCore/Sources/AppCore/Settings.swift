@@ -82,6 +82,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Which Health writer (watch, ring …) sleep and resting heart rate come from.
     public var sleepSource: HealthSourceChoice = .automatic
     public var restingHeartRateSource: HealthSourceChoice = .automatic
+    /// The training plan the player started; `nil` when none runs.
+    public var trainingPlan: TrainingPlan?
+    /// The last plan suggestion the player turned down.
+    public var dismissedPlanSuggestion: PlanDismissal?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -118,6 +122,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         extraActivities = Set((try? c.decodeIfPresent([String].self, forKey: .extraActivities))?.compactMap(ActivityKind.init(rawValue:)) ?? [])
         sleepSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .sleepSource)) ?? d.sleepSource
         restingHeartRateSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .restingHeartRateSource)) ?? d.restingHeartRateSource
+        trainingPlan = try? c.decodeIfPresent(TrainingPlan.self, forKey: .trainingPlan)
+        dismissedPlanSuggestion = try? c.decodeIfPresent(PlanDismissal.self, forKey: .dismissedPlanSuggestion)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {
