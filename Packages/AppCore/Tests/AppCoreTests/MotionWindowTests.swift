@@ -47,6 +47,67 @@ struct MotionWindowTests {
         #expect(count == 2)
     }
 
+    /// The array-shifting detector before the ring buffer, kept as the oracle.
+    private struct ShiftingDetector {
+        let sampleRate: Double, thresholdG: Double, refractory: Double, half: Int
+        var history: [(time: Double, a: (x: Double, y: Double, z: Double))] = []
+        var pending: [(time: Double, a: (x: Double, y: Double, z: Double))]?
+        var lastTrigger = -Double.infinity
+
+        init(sampleRate: Double, thresholdG: Double, refractory: Double, windowSeconds: Double) {
+            self.sampleRate = sampleRate
+            self.thresholdG = thresholdG
+            self.refractory = refractory
+            half = Int(sampleRate * windowSeconds / 2)
+        }
+
+        mutating func add(time: Double, x: Double, y: Double, z: Double) -> MotionWindow? {
+            let sample = (time: time, a: (x: x, y: y, z: z))
+            if var open = pending {
+                open.append(sample)
+                if open.count >= 2 * half {
+                    pending = nil
+                    history = Array(open.suffix(half))
+                    return MotionWindow(start: open[0].time, sampleRate: sampleRate, accelerations: open.map(\.a))
+                }
+                pending = open
+                return nil
+            }
+            history.append(sample)
+            if history.count > half { history.removeFirst(history.count - half) }
+            if (x * x + y * y + z * z).squareRoot() >= thresholdG, time - lastTrigger >= refractory {
+                lastTrigger = time
+                pending = history
+            }
+            return nil
+        }
+    }
+
+    @Test func ringBufferGivesTheSameWindowsAsTheShiftingDetector() {
+        let rate = 800.0
+        // A spike right after the start (history not full yet), two within the refractory time,
+        // one inside an open window, back-to-back windows, and one too close to the end to finish.
+        let spikes: Set<Int> = [100, 4000, 4400, 4900, 9000, 9900, 10_700, 15_500, 23_900]
+        var ring = KickCandidateDetector(sampleRate: rate, thresholdG: 3, refractory: 1, windowSeconds: 2)
+        var oracle = ShiftingDetector(sampleRate: rate, thresholdG: 3, refractory: 1, windowSeconds: 2)
+        var fromRing: [MotionWindow] = []
+        var fromOracle: [MotionWindow] = []
+        for i in 0..<24_000 {
+            let t = Double(i) / rate
+            let x = spikes.contains(i) ? 5.5 : 0.3 * sin(Double(i) * 0.07)
+            let y = 1 + 0.2 * sin(Double(i) * 0.013)
+            let z = 0.1 * cos(Double(i) * 0.031)
+            if let w = ring.add(time: t, x: x, y: y, z: z) { fromRing.append(w) }
+            if let w = oracle.add(time: t, x: x, y: y, z: z) { fromOracle.append(w) }
+        }
+
+        let ringCount = fromRing.count
+        let oracleCount = fromOracle.count
+        #expect(oracleCount >= 5)
+        #expect(ringCount == oracleCount)
+        #expect(fromRing == fromOracle)
+    }
+
     @Test func marksLabelNearbyWindows() {
         let window = MotionWindow(start: 100, sampleRate: 100, accelerations: Array(repeating: (x: 0, y: 1, z: 0), count: 200))
         let marks = [SessionMark(time: 103, kind: .shot), SessionMark(time: 200, kind: .goal)]
