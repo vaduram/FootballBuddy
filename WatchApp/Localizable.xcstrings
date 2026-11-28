@@ -247,7 +247,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "prům. tep"
+            "value" : "Ø tep"
           }
         },
         "de" : {
@@ -265,13 +265,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "pulso medio"
+            "value" : "Ø pulso"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "śr. tętno"
+            "value" : "Ø tętno"
           }
         }
       }
