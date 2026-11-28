@@ -173,6 +173,14 @@ struct DayPlannerTests {
         #expect(advise(next: 1).type == .activation)
     }
 
+    /// The planned date stays set after the match, so a match recorded today means it was played.
+    @Test func afterTodaysMatchIsRecoveryNotMatchDay() {
+        let advice = advise(last: 0, next: 0)
+
+        #expect(advice.type == .recovery)
+        #expect(advice.reasons.contains("You played a match today."))
+    }
+
     @Test func readinessLowersTheDay() {
         #expect(advise(next: 4, readiness: Readiness(level: .orange, components: [])).type == .moderate)
         #expect(advise(next: 4, readiness: Readiness(level: .red, components: [])).type == .light)
