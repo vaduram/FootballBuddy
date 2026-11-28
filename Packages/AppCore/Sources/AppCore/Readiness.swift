@@ -1,0 +1,247 @@
+import Foundation
+
+// Readiness follows docs/research/SPORTS_SCIENCE.md (sections 1.3, 2.6, 5.3, 6.2).
+// It shows the components and simple rules, never a single opaque score, and it never
+// talks about injury risk.
+
+/// Morning check-in, five items on 1...5 where 5 is the best state
+/// (fatigue, sleep quality, muscle soreness, stress, mood).
+public struct WellnessEntry: Codable, Sendable, Hashable {
+    public var day: Date
+    public var fatigue: Int
+    public var sleepQuality: Int
+    public var soreness: Int
+    public var stress: Int
+    public var mood: Int
+
+    public init(day: Date, fatigue: Int, sleepQuality: Int, soreness: Int, stress: Int, mood: Int) {
+        self.day = day
+        self.fatigue = fatigue
+        self.sleepQuality = sleepQuality
+        self.soreness = soreness
+        self.stress = stress
+        self.mood = mood
+    }
+
+    public var total: Int { fatigue + sleepQuality + soreness + stress + mood }
+}
+
+/// Total sleep time of the night that ended on `day`.
+public struct SleepNight: Codable, Sendable, Hashable {
+    public var day: Date
+    public var asleepSeconds: Double
+
+    public init(day: Date, asleepSeconds: Double) {
+        self.day = day
+        self.asleepSeconds = asleepSeconds
+    }
+
+    public var hours: Double { asleepSeconds / 3600 }
+}
+
+public struct DailyValue: Codable, Sendable, Hashable {
+    public var day: Date
+    public var value: Double
+
+    public init(day: Date, value: Double) {
+        self.day = day
+        self.value = value
+    }
+}
+
+public enum ComponentStatus: Sendable, Equatable {
+    case normal
+    case deviation
+    case insufficientData
+}
+
+public struct ReadinessComponent: Sendable, Equatable, Identifiable {
+    public var id: String
+    public var title: String
+    public var status: ComponentStatus
+    public var detail: String
+
+    public init(id: String, title: String, status: ComponentStatus, detail: String) {
+        self.id = id
+        self.title = title
+        self.status = status
+        self.detail = detail
+    }
+}
+
+public enum ReadinessLevel: String, Sendable, Equatable {
+    case green, orange, red, unknown
+}
+
+public struct Readiness: Sendable, Equatable {
+    public var level: ReadinessLevel
+    public var components: [ReadinessComponent]
+
+    public init(level: ReadinessLevel, components: [ReadinessComponent]) {
+        self.level = level
+        self.components = components
+    }
+
+    public var deviations: Int { components.filter { $0.status == .deviation }.count }
+}
+
+/// This week's session load compared with the player's usual week. Descriptive only.
+public struct LoadTrend: Sendable, Equatable {
+    public var thisWeek: Double
+    /// Average of the four previous weeks; `nil` until four weeks of history exist.
+    public var usual: Double?
+
+    public init(thisWeek: Double, usual: Double?) {
+        self.thisWeek = thisWeek
+        self.usual = usual
+    }
+
+    public var ratio: Double? {
+        guard let usual, usual > 0 else { return nil }
+        return thisWeek / usual
+    }
+
+    public var isWellAbove: Bool {
+        (ratio ?? 0) > ReadinessCalculator.wellAboveUsualLoad
+    }
+}
+
+public enum ReadinessCalculator {
+    public static let wellnessWindowDays = 28
+    public static let wellnessMinEntries = 10
+    /// App default: a check-in one standard deviation below the player's own average.
+    public static let wellnessDeviationZ = -1.0
+    public static let sleepWindowNights = 28
+    public static let sleepMinNights = 14
+    /// Consensus recommendation for adults.
+    public static let shortNightHours = 7.0
+    /// App default; studies give no personal threshold.
+    public static let personalSleepMarginHours = 1.0
+    public static let restingRecentDays = 7
+    public static let restingRecentMin = 3
+    public static let restingBaselineDays = 30
+    public static let restingBaselineMin = 14
+    /// App default for "well above your usual week"; a description of training, not a risk zone.
+    public static let wellAboveUsualLoad = 1.3
+
+    public static func wellness(today: Date, entries: [WellnessEntry], calendar: Calendar) -> ReadinessComponent {
+        let day = calendar.startOfDay(for: today)
+        guard let entry = entries.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else {
+            return ReadinessComponent(id: "wellness", title: "Check-in", status: .insufficientData,
+                                      detail: "No check-in today yet.")
+        }
+        let windowStart = calendar.date(byAdding: .day, value: -wellnessWindowDays, to: day) ?? day
+        let baseline = entries.filter { $0.day >= windowStart && $0.day < day }.map { Double($0.total) }
+        guard baseline.count >= wellnessMinEntries, let stats = Stats(baseline) else {
+            return ReadinessComponent(id: "wellness", title: "Check-in", status: .insufficientData,
+                                      detail: "Today \(entry.total)/25. Learning your usual: \(baseline.count) of \(wellnessMinEntries) check-ins.")
+        }
+        let z = stats.sd > 0 ? (Double(entry.total) - stats.mean) / stats.sd : 0
+        let low = z <= wellnessDeviationZ
+        let worst = worstItem(entry)
+        return ReadinessComponent(
+            id: "wellness", title: "Check-in", status: low ? .deviation : .normal,
+            detail: "Today \(entry.total)/25, usually \(Int(stats.mean.rounded()))." + (low ? " Lowest: \(worst)." : "")
+        )
+    }
+
+    public static func sleep(today: Date, nights: [SleepNight], calendar: Calendar) -> ReadinessComponent {
+        let day = calendar.startOfDay(for: today)
+        guard let night = nights.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else {
+            return ReadinessComponent(id: "sleep", title: "Sleep", status: .insufficientData,
+                                      detail: "No sleep recorded last night.")
+        }
+        let windowStart = calendar.date(byAdding: .day, value: -sleepWindowNights, to: day) ?? day
+        let baseline = nights.filter { $0.day >= windowStart && $0.day < day }.map(\.hours)
+        let median = baseline.count >= sleepMinNights ? Stats.median(baseline) : nil
+        let short = night.hours < shortNightHours
+        let belowUsual = median.map { night.hours < $0 - personalSleepMarginHours } ?? false
+        var detail = "Last night \(hoursText(night.hours))"
+        if let median { detail += ", usually \(hoursText(median))" }
+        detail += "."
+        return ReadinessComponent(id: "sleep", title: "Sleep", status: short || belowUsual ? .deviation : .normal, detail: detail)
+    }
+
+    public static func restingHeartRate(today: Date, days: [DailyValue], calendar: Calendar) -> ReadinessComponent {
+        let day = calendar.startOfDay(for: today)
+        guard let recentStart = calendar.date(byAdding: .day, value: -(restingRecentDays - 1), to: day),
+              let baselineStart = calendar.date(byAdding: .day, value: -restingBaselineDays, to: recentStart) else {
+            return ReadinessComponent(id: "restingHR", title: "Resting heart rate", status: .insufficientData, detail: "")
+        }
+        let recent = days.filter { $0.day >= recentStart && $0.day <= day }.map(\.value)
+        let baseline = days.filter { $0.day >= baselineStart && $0.day < recentStart }.map(\.value)
+        guard recent.count >= restingRecentMin, baseline.count >= restingBaselineMin,
+              let now = Stats(recent), let usual = Stats(baseline) else {
+            return ReadinessComponent(id: "restingHR", title: "Resting heart rate", status: .insufficientData,
+                                      detail: "Learning your usual resting heart rate from Health.")
+        }
+        let elevated = now.mean > usual.mean + usual.sd
+        return ReadinessComponent(
+            id: "restingHR", title: "Resting heart rate", status: elevated ? .deviation : .normal,
+            detail: "7-day average \(Int(now.mean.rounded())) bpm, usually \(Int(usual.mean.rounded())) bpm."
+        )
+    }
+
+    /// Green with no deviation, orange with one, red with two or more; only components with data count.
+    public static func readiness(_ components: [ReadinessComponent]) -> Readiness {
+        let known = components.filter { $0.status != .insufficientData }
+        let level: ReadinessLevel
+        if known.isEmpty {
+            level = .unknown
+        } else {
+            switch known.filter({ $0.status == .deviation }).count {
+            case 0: level = .green
+            case 1: level = .orange
+            default: level = .red
+            }
+        }
+        return Readiness(level: level, components: components)
+    }
+
+    public static func loadTrend(_ summaries: [SessionSummary], now: Date, calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
+        let weeks = Trends.weekly(summaries, weeks: 5, now: now, calendar: calendar) { $0.load }
+        let thisWeek = weeks.last?.total ?? 0
+        let previous = weeks.dropLast()
+        // The usual week needs history in all four previous weeks, the first one included.
+        let firstSession = summaries.map(\.startDate).min()
+        guard let first = previous.first, let firstSession,
+              let firstWeekEnd = calendar.date(byAdding: .weekOfYear, value: 1, to: first.start),
+              firstSession < firstWeekEnd else {
+            return LoadTrend(thisWeek: thisWeek, usual: nil)
+        }
+        return LoadTrend(thisWeek: thisWeek, usual: previous.reduce(0) { $0 + $1.total } / Double(previous.count))
+    }
+
+    private static func worstItem(_ e: WellnessEntry) -> String {
+        let items = [("fatigue", e.fatigue), ("sleep quality", e.sleepQuality), ("muscle soreness", e.soreness),
+                     ("stress", e.stress), ("mood", e.mood)]
+        return items.min { $0.1 < $1.1 }?.0 ?? ""
+    }
+
+    static func hoursText(_ hours: Double) -> String {
+        let minutes = Int((hours * 60).rounded())
+        return "\(minutes / 60) h \(minutes % 60) min"
+    }
+}
+
+struct Stats {
+    let mean: Double
+    let sd: Double
+
+    init?(_ values: [Double]) {
+        guard !values.isEmpty else { return nil }
+        let average = values.reduce(0, +) / Double(values.count)
+        let variance = values.count > 1
+            ? values.reduce(0) { $0 + ($1 - average) * ($1 - average) } / Double(values.count - 1)
+            : 0
+        mean = average
+        sd = variance.squareRoot()
+    }
+
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let mid = sorted.count / 2
+        return sorted.count % 2 == 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
+    }
+}
