@@ -33,6 +33,7 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 24)
+        .readableWidth(640)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.background)
         .onAppear { step = max(step, model.onboardingStartStep) }

@@ -16,6 +16,11 @@ on:
         description: "Also export the strings the compiler extracts (xcodebuild -exportLocalizations) as an artifact"
         type: boolean
         default: false
+      device:
+        description: "iphone (Xcode 26.6), duo (iPhone Duo simulator, Xcode 27.1 on the xcode-27 image) or ipad (regular-width proxy: this run also builds for iPad)"
+        type: choice
+        default: iphone
+        options: [iphone, duo, ipad]
 
 permissions:
   contents: read
@@ -26,14 +31,17 @@ concurrency:
 
 env:
   XCODEGEN_VERSION: "2.46.0"
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  # iPhone Duo needs the iOS 27.1 SDK and simulator, which only the xcode-27 image has.
+  DEVELOPER_DIR: ${{ inputs.device == 'duo' && '/Applications/Xcode_27.1.app/Contents/Developer' || '/Applications/Xcode_26.6.app/Contents/Developer' }}
+  DEVICE: ${{ inputs.device || 'iphone' }}
+  PHONE_SIM: ${{ inputs.device == 'duo' && 'iPhone Duo' || (inputs.device == 'ipad' && 'iPad' || 'iPhone') }}
   IOS_BUNDLE_ID: com.martin.footballbuddy
   SCREENS: ${{ inputs.screens || 'core' }}
   LANGUAGE: ${{ inputs.language || 'en' }}
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.device == 'duo' && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +50,7 @@ jobs:
       # so boot in the background; the screenshot step waits with `bootstatus`.
       - name: Start simulators
         run: |
-          nohup xcrun simctl boot "$(bash scripts/sim-udid.sh "iPhone")" >/dev/null 2>&1 &
+          nohup xcrun simctl boot "$(bash scripts/sim-udid.sh "$PHONE_SIM")" >/dev/null 2>&1 &
           nohup xcrun simctl boot "$(bash scripts/sim-udid.sh "Apple Watch")" >/dev/null 2>&1 &
 
       - name: Install XcodeGen ${{ env.XCODEGEN_VERSION }}
@@ -55,11 +63,15 @@ jobs:
       - run: xcodegen generate
 
       # No -sdk: it would force the iOS SDK onto the embedded watch target too.
+      # The app ships for iPhone only; the ipad run builds it for iPad too, so an iPad simulator
+      # shows the regular-width layout that iPhone Duo uses when it is open.
       - name: Build iOS with embedded watch app (simulator)
         run: |
+          FAMILY=""
+          if [ "$DEVICE" = "ipad" ]; then FAMILY="TARGETED_DEVICE_FAMILY=1,2"; fi
           xcodebuild -quiet -project FootballBuddy.xcodeproj -scheme iOSApp \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO $FAMILY build
 
       - name: Build watchOS (simulator)
         run: |
@@ -84,7 +96,7 @@ jobs:
             l10n-export.log
           if-no-files-found: ignore
 
-      - name: Screenshots (${{ env.SCREENS }}, ${{ env.LANGUAGE }})
+      - name: Screenshots (${{ env.SCREENS }}, ${{ env.LANGUAGE }}, ${{ env.DEVICE }})
         if: ${{ env.SCREENS != 'none' }}
         run: |
           mkdir -p shots
@@ -105,8 +117,11 @@ jobs:
             watch) IOS_SCREENS="";       WATCH_SCREENS=$ALL_WATCH ;;
             *)     IOS_SCREENS="today explain sessions summary pitch trends"; WATCH_SCREENS="start live controls" ;;
           esac
+          # iPhone Duo: display 1 is the outer screen, 3 the inner one (black while the simulator is folded).
+          if [ "$DEVICE" = "duo" ]; then export SIM_DISPLAYS="1 3"; fi
+          if [ "$DEVICE" != "iphone" ]; then WATCH_SCREENS=""; fi
           if [ -n "$IOS_SCREENS" ]; then
-            bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "iPhone" shots/ios $IOS_SCREENS
+            bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "$PHONE_SIM" shots/ios $IOS_SCREENS
           fi
           if [ -n "$WATCH_SCREENS" ]; then
             bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch $WATCH_SCREENS

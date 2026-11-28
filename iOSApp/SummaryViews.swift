@@ -37,6 +37,7 @@ struct WeeklyDistanceCard: View {
 
 struct SessionSummaryView: View {
     let id: UUID
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(AppModel.self) private var model
     @State private var exportURL: URL?
     @State private var gpxURL: URL?
@@ -95,7 +96,8 @@ struct SessionSummaryView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.text)
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: sizeClass == .regular ? 4 : 2),
+                          spacing: 10) {
                     StatTile(label: "Distance", value: Fmt.km(movement.meters), unit: "km")
                     StatTile(label: "Top speed", value: Fmt.kmh(movement.topSpeed), unit: "km/h")
                     NavigationLink(value: Route.sprints(id)) {
@@ -106,32 +108,35 @@ struct SessionSummaryView: View {
                              value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm")
                 }
 
-                Card {
-                    HStack {
-                        Text("Heatmap").font(.headline)
-                        Spacer()
-                        NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
+                AdaptiveColumns(spacing: 16) {
+                    Card {
+                        HStack {
+                            Text("Heatmap").font(.headline)
+                            Spacer()
+                            NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
+                        }
+                        PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal)
+                        HStack {
+                            Text("Own goal")
+                            Spacer()
+                            Text("Attacking →")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
                     }
-                    PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal)
-                    HStack {
-                        Text("Own goal")
-                        Spacer()
-                        Text("Attacking →")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-                }
 
-                speedZones(movement)
-                speedChanges(movement)
-                heartRate(record: record, analysis: analysis)
-                if analysis.periods.count >= 2 {
-                    halves(analysis.periods)
+                    speedZones(movement)
+                    speedChanges(movement)
+                } trailing: {
+                    heartRate(record: record, analysis: analysis)
+                    if analysis.periods.count >= 2 {
+                        halves(analysis.periods)
+                    }
+                    if !record.marks.isEmpty {
+                        marks(record)
+                    }
+                    kicks(record)
                 }
-                if !record.marks.isEmpty {
-                    marks(record)
-                }
-                kicks(record)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)

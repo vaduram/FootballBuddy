@@ -128,6 +128,7 @@ struct ClubSettingsView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Club & fixtures")
     }
@@ -166,6 +167,7 @@ struct FixturesView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableWidth()
         .background(Theme.background)
         .navigationTitle("Fixtures")
         .refreshable { await model.refreshFixtures(force: true) }
@@ -296,6 +298,7 @@ struct FixtureEditor: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readableWidth()
             .background(Theme.background)
             .navigationTitle(fixture == nil ? Text("Add match") : Text("Edit match"))
             .navigationBarTitleDisplayMode(.inline)
