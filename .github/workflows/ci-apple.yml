@@ -50,7 +50,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # A cold simulator boot takes minutes and `simctl boot` blocks until it is done,
       # so boot in the background; the screenshot step waits with `bootstatus`.
@@ -99,7 +99,7 @@ jobs:
             -exportLanguage en -exportLanguage cs CODE_SIGNING_ALLOWED=NO > l10n-export.log 2>&1 || { tail -40 l10n-export.log; exit 1; }
           tail -5 l10n-export.log
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: ${{ inputs.export_l10n }}
         with:
           name: l10n
@@ -136,7 +136,7 @@ jobs:
             bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch $WATCH_SCREENS
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: screenshots
