@@ -165,6 +165,11 @@ public struct SessionRecorder: Sendable {
         record.heartRates.append(heartRate)
     }
 
+    public mutating func add(motionWindow: MotionWindow) {
+        guard isRecording else { return }
+        record.motionWindows = (record.motionWindows ?? []) + [motionWindow]
+    }
+
     public mutating func mark(_ kind: MarkKind, at time: Double) {
         guard isRecording else { return }
         record.marks.append(SessionMark(time: time, kind: kind))

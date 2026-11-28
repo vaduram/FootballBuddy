@@ -41,13 +41,14 @@ public enum JournalEvent: Sendable, Equatable {
     case locations([LocationSample])
     case heartRates([HeartRateSample])
     case mark(SessionMark)
+    case motionWindow(MotionWindow)
 }
 
 /// Crash safety on the watch: an append-only log of what happened during the session.
 /// Replaying it rebuilds the recorder exactly as it was at the last write.
 public enum SessionJournal {
     private enum Tag: UInt8 {
-        case header = 1, transition, locations, heartRates, mark
+        case header = 1, transition, locations, heartRates, mark, motionWindow
     }
 
     public static func encode(_ event: JournalEvent) throws -> Data {
@@ -61,6 +62,7 @@ public enum SessionJournal {
             meta.heartRates = []
             meta.marks = []
             meta.intervals = []
+            meta.motionWindows = nil
             payload.bytes(try SessionCodec.encode(meta))
         case .transition(let kind, let time):
             tag = .transition
@@ -76,6 +78,12 @@ public enum SessionJournal {
             tag = .mark
             payload.signed(Int64((mark.time * 100).rounded()))
             payload.bytes(Data(mark.kind.rawValue.utf8))
+        case .motionWindow(let window):
+            tag = .motionWindow
+            payload.signed(Int64((window.start * 10_000).rounded()))
+            payload.varint(UInt64(window.sampleRate.rounded()))
+            payload.varint(UInt64(window.count))
+            payload.bytes(window.samples)
         }
         var chunk = ByteWriter()
         chunk.byte(tag.rawValue)
@@ -114,6 +122,11 @@ public enum SessionJournal {
                 throw BinaryFormatError.malformed
             }
             return .mark(SessionMark(time: time, kind: kind))
+        case .motionWindow:
+            let start = Double(try r.signed()) / 10_000
+            let rate = Double(try r.varint())
+            let count = Int(try r.varint())
+            return .motionWindow(MotionWindow(start: start, sampleRate: rate, count: count, samples: try r.bytes()))
         }
     }
 
@@ -148,6 +161,8 @@ public enum SessionJournal {
                 samples.forEach { recorder.add(heartRate: $0) }
             case .mark(let mark):
                 recorder.mark(mark.kind, at: mark.time)
+            case .motionWindow(let window):
+                recorder.add(motionWindow: window)
             }
         }
         return recorder

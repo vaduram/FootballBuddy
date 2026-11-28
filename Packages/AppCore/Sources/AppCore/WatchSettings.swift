@@ -8,14 +8,17 @@ public struct WatchSettings: Codable, Sendable, Equatable {
 
     public var maxHeartRate: Double
     public var halfMinutes: Int
+    /// Record accelerometer windows around possible kicks. Optional: older phones do not send it.
+    public var collectMotion: Bool?
 
-    public init(maxHeartRate: Double, halfMinutes: Int) {
+    public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate
         self.halfMinutes = halfMinutes
+        self.collectMotion = collectMotion
     }
 
     public init(settings: AppSettings, maxHeartRate: Double) {
-        self.init(maxHeartRate: maxHeartRate, halfMinutes: settings.defaultHalfMinutes)
+        self.init(maxHeartRate: maxHeartRate, halfMinutes: settings.defaultHalfMinutes, collectMotion: settings.collectKickData)
     }
 
     /// Application context only carries property-list values, so the settings travel as JSON data.

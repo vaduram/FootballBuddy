@@ -95,6 +95,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var marks: [SessionMark]
     public var details: SessionDetails
     public var capabilities: DeviceCapabilities?
+    /// High-rate accelerometer bursts around possible kicks (Series 8 and newer, when enabled).
+    /// Optional so sessions saved before it existed still decode.
+    public var motionWindows: [MotionWindow]?
 
     public init(
         id: UUID = UUID(),

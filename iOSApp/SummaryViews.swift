@@ -226,6 +226,17 @@ struct SessionSummaryView: View {
         }
     }
 
+    private func kickText(_ record: SessionRecord) -> String {
+        if let windows = record.motionWindows, !windows.isEmpty {
+            let labelled = windows.filter { !$0.labels(from: record.marks).isEmpty }.count
+            return "\(windows.count) possible kicks recorded, \(labelled) labelled by your marks. They train kick detection; counts come in a later version."
+        }
+        if record.capabilities?.highRateMotion == true {
+            return "Turn on Collect kick data in Settings to help build kick detection."
+        }
+        return "Kick detection needs the high-rate motion sensor in Apple Watch Series 8, Ultra or newer."
+    }
+
     private func kicks(_ record: SessionRecord) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "soccerball").font(.title2).foregroundStyle(Theme.secondary)
@@ -236,9 +247,7 @@ struct SessionSummaryView: View {
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.divider))
                         .foregroundStyle(Theme.secondary)
                 }
-                Text(record.capabilities?.highRateMotion == true
-                     ? "This watch records high-rate motion. Kick detection arrives in a later version."
-                     : "Kick detection needs the high-rate motion sensor in Apple Watch Series 8, Ultra or newer.")
+                Text(kickText(record))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
             }

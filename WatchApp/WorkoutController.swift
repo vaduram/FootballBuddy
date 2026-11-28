@@ -42,6 +42,9 @@ final class WorkoutController {
     @ObservationIgnored private var buffer = JournalBuffer()
     @ObservationIgnored private var flushTask: Task<Void, Never>?
     @ObservationIgnored private let strap = StrapConnection()
+    @ObservationIgnored private let motion = MotionCollector()
+    /// Sent by the phone: record accelerometer windows for kick detection.
+    var collectMotion = false
     /// While the strap delivers, its 1 Hz heart rate replaces the watch sensor's.
     @ObservationIgnored private var lastStrapSample: Date?
     /// Samples are written to flash in batches; transitions and marks go out at once.
@@ -69,6 +72,7 @@ final class WorkoutController {
             Task { @MainActor in
                 self?.maxHeartRate = settings.maxHeartRate
                 self?.halfMinutes = settings.halfMinutes
+                self?.collectMotion = settings.collectMotion ?? false
             }
         }
         sync.activate()
@@ -88,7 +92,19 @@ final class WorkoutController {
             Task { @MainActor in self?.addStrapMeasurement(measurement, at: date) }
         }
         strap.start()
+        motion.onWindow = { [weak self] window in
+            Task { @MainActor in
+                guard let self, self.recorder?.isRecording == true else { return }
+                self.recorder?.add(motionWindow: window)
+                self.log([.motionWindow(window)])
+            }
+        }
         recoverFromJournal()
+    }
+
+    private func startMotionIfWanted() {
+        guard collectMotion, capabilities.highRateMotion else { return }
+        motion.start(sessionStart: startDate)
     }
 
     // MARK: Heart rate strap
@@ -160,7 +176,11 @@ final class WorkoutController {
         default:
             screen = .workout
             locations.start()
-            Task { _ = await health.recover() }
+            Task {
+                if await health.recover() {
+                    startMotionIfWanted()
+                }
+            }
             startFlushing()
         }
     }
@@ -254,6 +274,8 @@ final class WorkoutController {
             do {
                 try await health.requestAuthorization()
                 try await health.start(at: start)
+                // Batched high-rate motion only flows while the workout session runs.
+                startMotionIfWanted()
             } catch {
                 errorMessage = "Heart rate is off: Health access was not granted."
             }
@@ -307,6 +329,7 @@ final class WorkoutController {
             return
         }
         locations.stop()
+        motion.stop()
         Task { await health.finish(at: Date()) }
         complete(record)
     }

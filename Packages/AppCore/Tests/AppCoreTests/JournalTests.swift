@@ -119,6 +119,23 @@ struct JournalTests {
         #expect(SessionJournal.replay(cut) != nil)
     }
 
+    @Test func motionWindowsSurviveJournalAndTransfer() throws {
+        var recorder = SessionRecorder(kind: .training, startDate: start)
+        recorder.start(at: 0)
+        let window = MotionWindow(start: 12.3456, sampleRate: 800,
+                                  accelerations: (0..<1600).map { (x: sin(Double($0) / 50) * 4, y: 1, z: 0) })
+        var journal = try SessionJournal.encode(.header(recorder.record))
+        journal.append(try SessionJournal.encode(.transition(.start, 0)))
+        journal.append(try SessionJournal.encode(.motionWindow(window)))
+
+        let replayed = try #require(SessionJournal.replay(SessionJournal.decode(journal)))
+        recorder.add(motionWindow: window)
+        let transferred = try SessionCodec.decode(SessionCodec.encodeForTransfer(recorder.record))
+
+        #expect(replayed.record.motionWindows == [window])
+        #expect(transferred.motionWindows == [window])
+    }
+
     @Test func journalWithoutHeaderCannotBeReplayed() throws {
         let data = try SessionJournal.encode(.transition(.start, 0))
 

@@ -70,6 +70,17 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Collect kick data", isOn: Binding(
+                        get: { model.settings.collectKickData },
+                        set: { value in model.update { $0.collectKickData = value } }
+                    ))
+                } header: {
+                    Text("Beta: shots and passes")
+                } footer: {
+                    Text("Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match). Mark your shots on the watch: the marks label the data that kick detection will learn from. Uses more battery.")
+                }
+
+                Section {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                 }
             }
