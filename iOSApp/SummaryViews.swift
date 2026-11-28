@@ -6,7 +6,9 @@ struct WeeklyDistanceCard: View {
     let weeks: [WeekTotal]
 
     var body: some View {
-        let average = weeks.isEmpty ? 0 : weeks.reduce(0) { $0 + $1.total } / Double(weeks.count)
+        // Weeks before the first recorded session are not part of the player's average.
+        let recorded = weeks.drop { $0.total == 0 }
+        let average = recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + $1.total } / Double(recorded.count)
         Card {
             CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km")
             Chart {

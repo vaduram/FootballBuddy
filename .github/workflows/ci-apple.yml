@@ -1,5 +1,12 @@
 name: ci-apple
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: "Screenshots: core (8 key screens) or all (every screen, about 10 min more)"
+        type: choice
+        default: core
+        options: [core, all]
 
 permissions:
   contents: read
@@ -12,6 +19,7 @@ env:
   XCODEGEN_VERSION: "2.46.0"
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   IOS_BUNDLE_ID: com.martin.footballbuddy
+  SCREENS: ${{ inputs.screens || 'core' }}
 
 jobs:
   build:
@@ -19,6 +27,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
+      # A cold simulator boot takes minutes on the runner; start it now so it overlaps the build.
+      - name: Start simulators
+        run: |
+          xcrun simctl boot "$(bash scripts/sim-udid.sh "iPhone")" || true
+          xcrun simctl boot "$(bash scripts/sim-udid.sh "Apple Watch")" || true
 
       - name: Install XcodeGen ${{ env.XCODEGEN_VERSION }}
         run: |
@@ -45,15 +59,22 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
-      - name: Screenshots
+      - name: Screenshots (${{ env.SCREENS }})
         run: |
           mkdir -p shots
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
-          for screen in sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty; do
+          if [ "$SCREENS" = "all" ]; then
+            IOS_SCREENS="sessions summary pitch sprints details compare trends records settings speedzones heartrate welcome empty"
+            WATCH_SCREENS="start setup live zones controls halftime finished pitch"
+          else
+            IOS_SCREENS="sessions summary pitch trends settings"
+            WATCH_SCREENS="start live controls"
+          fi
+          for screen in $IOS_SCREENS; do
             bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "shots/ios-$screen.png" "iPhone" -demo -screen "$screen"
           done
-          for screen in start setup live zones controls halftime finished pitch; do
+          for screen in $WATCH_SCREENS; do
             bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "shots/watch-$screen.png" "Apple Watch" -demo -screen "$screen"
           done
 

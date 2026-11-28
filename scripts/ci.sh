@@ -2,7 +2,7 @@
 # GitHub Actions without gh. Uses the github.com token git already stores
 # (fine-grained PAT for this repo: Contents, Actions and Workflows read/write).
 #
-#   scripts/ci.sh run [ref]           dispatch ci-apple.yml and print the new run id
+#   scripts/ci.sh run [ref] [screens] dispatch ci-apple.yml (screens: core or all) and print the new run id
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion
 #   scripts/ci.sh logs <run-id>       error lines and tail of each failed job (full logs in ci-logs/)
@@ -39,8 +39,10 @@ shift || true
 case "$cmd" in
 run)
     ref=${1:-$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)}
+    screens=${2:-core}
     before=$(newest_run ci-apple.yml)
-    api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" -d "{\"ref\":\"$ref\"}" >/dev/null
+    api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
+        -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\"}}" >/dev/null
     for _ in $(seq 1 20); do
         id=$(newest_run ci-apple.yml)
         if [ "$id" != "$before" ]; then
