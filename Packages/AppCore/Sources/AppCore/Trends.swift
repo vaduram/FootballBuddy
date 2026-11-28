@@ -74,11 +74,11 @@ public enum Trends {
         }
 
         var result = [
-            best("topSpeed", "Top speed", "km/h", 1) { $0.topSpeed * 3.6 },
-            best("distance", "Longest distance", "km", 2) { $0.meters / 1000 },
-            best("sprints", "Most sprints", "", 0) { Double($0.sprints) },
-            best("highSpeed", "Most high-speed running", "km", 2) { $0.highSpeedMeters / 1000 },
-            best("longestSprint", "Longest sprint", "m", 0) { $0.longestSprintMeters },
+            best("topSpeed", L10n.s.recordTopSpeed, "km/h", 1) { $0.topSpeed * 3.6 },
+            best("distance", L10n.s.recordLongestDistance, "km", 2) { $0.meters / 1000 },
+            best("sprints", L10n.s.recordMostSprints, "", 0) { Double($0.sprints) },
+            best("highSpeed", L10n.s.recordMostHighSpeed, "km", 2) { $0.highSpeedMeters / 1000 },
+            best("longestSprint", L10n.s.recordLongestSprint, "m", 0) { $0.longestSprintMeters },
         ].compactMap { $0 }
 
         var weeklyLoad: [Date: (load: Double, sessions: Int)] = [:]
@@ -88,25 +88,25 @@ public enum Trends {
             weeklyLoad[week.start] = (entry.load + load, entry.sessions + 1)
         }
         if let (week, entry) = weeklyLoad.max(by: { $0.value.load < $1.value.load }) {
-            result.append(PersonalRecord(id: "weeklyLoad", title: "Highest weekly load", value: entry.load, unit: "",
+            result.append(PersonalRecord(id: "weeklyLoad", title: L10n.s.recordHighestWeeklyLoad, value: entry.load, unit: "",
                                          digits: 0, date: week, sessionID: nil,
-                                         detail: entry.sessions == 1 ? "1 session" : "\(entry.sessions) sessions"))
+                                         detail: L10n.s.sessionsCount(entry.sessions)))
         }
         return result
     }
 
     public static func compare(_ a: SessionSummary, _ b: SessionSummary) -> [ComparisonRow] {
         var rows = [
-            ComparisonRow(title: "Distance", a: a.meters / 1000, b: b.meters / 1000, unit: "km", digits: 2),
-            ComparisonRow(title: "High-speed and sprint", a: a.highSpeedMeters / 1000, b: b.highSpeedMeters / 1000, unit: "km", digits: 2),
-            ComparisonRow(title: "Sprints", a: Double(a.sprints), b: Double(b.sprints), unit: "", digits: 0),
-            ComparisonRow(title: "Top speed", a: a.topSpeed * 3.6, b: b.topSpeed * 3.6, unit: "km/h", digits: 1),
+            ComparisonRow(title: L10n.s.compareDistance, a: a.meters / 1000, b: b.meters / 1000, unit: "km", digits: 2),
+            ComparisonRow(title: L10n.s.compareHighSpeed, a: a.highSpeedMeters / 1000, b: b.highSpeedMeters / 1000, unit: "km", digits: 2),
+            ComparisonRow(title: L10n.s.compareSprints, a: Double(a.sprints), b: Double(b.sprints), unit: "", digits: 0),
+            ComparisonRow(title: L10n.s.compareTopSpeed, a: a.topSpeed * 3.6, b: b.topSpeed * 3.6, unit: "km/h", digits: 1),
         ]
         if let ha = a.averageHeartRate, let hb = b.averageHeartRate {
-            rows.append(ComparisonRow(title: "Average heart rate", a: ha, b: hb, unit: "bpm", digits: 0))
+            rows.append(ComparisonRow(title: L10n.s.compareAverageHeartRate, a: ha, b: hb, unit: "bpm", digits: 0))
         }
         if let ea = a.effort, let eb = b.effort {
-            rows.append(ComparisonRow(title: "Effort", a: Double(ea), b: Double(eb), unit: "", digits: 0))
+            rows.append(ComparisonRow(title: L10n.s.compareEffort, a: Double(ea), b: Double(eb), unit: "", digits: 0))
         }
         return rows
     }

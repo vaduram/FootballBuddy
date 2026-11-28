@@ -36,13 +36,13 @@ public enum Feature: String, CaseIterable, Sendable, Codable {
 
     public var title: String {
         switch self {
-        case .distance: "Distance"
-        case .speedZones: "Speed zones"
-        case .sprints: "Sprints"
-        case .heatmap: "Heatmap"
-        case .heartRate: "Heart rate"
-        case .heartRateZones: "Heart rate zones"
-        case .kickDetection: "Kicks (experimental)"
+        case .distance: L10n.s.capabilityDistance
+        case .speedZones: L10n.s.capabilitySpeedZones
+        case .sprints: L10n.s.capabilitySprints
+        case .heatmap: L10n.s.capabilityHeatmap
+        case .heartRate: L10n.s.capabilityHeartRate
+        case .heartRateZones: L10n.s.capabilityHeartRateZones
+        case .kickDetection: L10n.s.capabilityKicks
         }
     }
 }

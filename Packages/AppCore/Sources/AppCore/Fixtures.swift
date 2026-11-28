@@ -9,9 +9,9 @@ public enum FixtureSource: String, Codable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .calendarLink: "Calendar link"
-        case .deviceCalendar: "iPhone calendar"
-        case .manual: "By hand"
+        case .calendarLink: L10n.s.sourceCalendarLink
+        case .deviceCalendar: L10n.s.sourceDeviceCalendar
+        case .manual: L10n.s.sourceManual
         }
     }
 }
@@ -44,8 +44,8 @@ public struct Fixture: Codable, Sendable, Hashable, Identifiable {
     /// "vs X" at home, "at X" away, the bare title when the side is unknown.
     public var label: String {
         switch isHome {
-        case true?: "vs \(opponent)"
-        case false?: "at \(opponent)"
+        case true?: L10n.s.fixtureHome(opponent)
+        case false?: L10n.s.fixtureAway(opponent)
         case nil: opponent
         }
     }
@@ -165,18 +165,11 @@ public enum Fixtures {
 /// docs/research/FIXTURES.md. One table, so more countries can be added as they are checked.
 /// The app only reads links the player pastes; it never scrapes federation sites.
 public enum FixtureSourceHint {
-    public static let generic = "Ask your coach or club for a calendar link (iCal, .ics or webcal), check your team app (Spond, SpielerPlus, TeamSnap and others can share a calendar), or add your matches by hand."
+    public static var generic: String { L10n.s.hintGeneric }
 
-    static let byCountry: [String: String] = [
-        "AT": "On fussballoesterreich.at (ÖFB), open your team's page: it has a calendar (iCal) link. Copy it and paste it here.",
-        "CZ": "On fotbal.cz, open your competition and look for \"Export do kalendáře\" if it is offered. Otherwise use your club's or team app's calendar, or add your matches by hand.",
-        "DE": "fussball.de has no calendar link to copy. Use your club's or team app's calendar (Spond, SpielerPlus, TeamSnap), or add your matches by hand.",
-        "GB": "England's Full-Time site has no calendar link to copy. Use your club's or team app's calendar (Spond, TeamSnap), or add your matches by hand.",
-        "PL": "The regional league sites have no calendar link to copy. Use your club's or team app's calendar, or add your matches by hand.",
-    ]
-
-    public static func hint(country: String?) -> String {
-        country.flatMap { byCountry[$0.uppercased()] } ?? generic
+    public static func hint(country: String?, language: AppLanguage = .current) -> String {
+        let s = L10n.strings(language)
+        return country.flatMap { s.hintsByCountry[$0.uppercased()] } ?? s.hintGeneric
     }
 }
 

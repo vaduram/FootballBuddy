@@ -32,18 +32,18 @@ extension ZoneScale {
     /// Absolute speed bands in km/h used by most football GPS providers.
     /// They come from elite men's football; amateurs reach them less often.
     public static let footballSpeedKmh = ZoneScale(bands: [
-        ZoneBand(id: "walk", title: "Walk", lowerBound: 0),
-        ZoneBand(id: "jog", title: "Jog", lowerBound: 7.2),
-        ZoneBand(id: "run", title: "Run", lowerBound: 14.4),
-        ZoneBand(id: "hsr", title: "High-speed run", lowerBound: 19.8),
-        ZoneBand(id: "sprint", title: "Sprint", lowerBound: 25.2),
+        ZoneBand(id: "walk", title: L10n.s.zoneWalk, lowerBound: 0),
+        ZoneBand(id: "jog", title: L10n.s.zoneJog, lowerBound: 7.2),
+        ZoneBand(id: "run", title: L10n.s.zoneRun, lowerBound: 14.4),
+        ZoneBand(id: "hsr", title: L10n.s.zoneHighSpeedRun, lowerBound: 19.8),
+        ZoneBand(id: "sprint", title: L10n.s.zoneSprint, lowerBound: 25.2),
     ])
 
     /// Five zones as a share of maximum heart rate, in bpm.
     public static func heartRate(maxHeartRate: Double) -> ZoneScale {
         let shares: [Double] = [0, 0.6, 0.7, 0.8, 0.9]
         return ZoneScale(bands: shares.enumerated().map { index, share in
-            ZoneBand(id: "z\(index + 1)", title: "Zone \(index + 1)", lowerBound: share * maxHeartRate)
+            ZoneBand(id: "z\(index + 1)", title: L10n.s.heartRateZone(index + 1), lowerBound: share * maxHeartRate)
         })
     }
 }

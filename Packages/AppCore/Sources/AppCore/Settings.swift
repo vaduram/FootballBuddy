@@ -5,10 +5,10 @@ public enum PlayingPosition: String, Codable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .goalkeeper: "Goalkeeper"
-        case .defender: "Defender"
-        case .midfielder: "Midfielder"
-        case .forward: "Forward"
+        case .goalkeeper: L10n.s.positionGoalkeeper
+        case .defender: L10n.s.positionDefender
+        case .midfielder: L10n.s.positionMidfielder
+        case .forward: L10n.s.positionForward
         }
     }
 }
@@ -18,9 +18,9 @@ public enum Foot: String, Codable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .left: "Left"
-        case .right: "Right"
-        case .both: "Both"
+        case .left: L10n.s.footLeft
+        case .right: L10n.s.footRight
+        case .both: L10n.s.footBoth
         }
     }
 }

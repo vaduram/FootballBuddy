@@ -129,36 +129,34 @@ public enum ReadinessCalculator {
     public static func wellness(today: Date, entries: [WellnessEntry], calendar: Calendar) -> ReadinessComponent {
         let day = calendar.startOfDay(for: today)
         guard let entry = entries.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else {
-            return ReadinessComponent(id: "wellness", title: "Check-in", status: .insufficientData,
-                                      detail: "No check-in today yet.")
+            return ReadinessComponent(id: "wellness", title: L10n.s.signCheckIn, status: .insufficientData,
+                                      detail: L10n.s.checkInMissing)
         }
         let baseline = wellnessBaseline(day: day, entries: entries, calendar: calendar)
         guard baseline.count >= wellnessMinEntries, let stats = Stats(baseline) else {
-            return ReadinessComponent(id: "wellness", title: "Check-in", status: .insufficientData,
-                                      detail: "Today \(entry.total)/25. Learning your usual: \(baseline.count) of \(wellnessMinEntries) check-ins.")
+            return ReadinessComponent(id: "wellness", title: L10n.s.signCheckIn, status: .insufficientData,
+                                      detail: L10n.s.checkInLearning(entry.total, baseline.count, wellnessMinEntries))
         }
         let z = stats.sd > 0 ? (Double(entry.total) - stats.mean) / stats.sd : 0
         let low = z <= wellnessDeviationZ
         let worst = worstItem(entry)
         return ReadinessComponent(
-            id: "wellness", title: "Check-in", status: low ? .deviation : .normal,
-            detail: "Today \(entry.total)/25, usually \(Int(stats.mean.rounded()))." + (low ? " Lowest: \(worst)." : "")
+            id: "wellness", title: L10n.s.signCheckIn, status: low ? .deviation : .normal,
+            detail: L10n.s.checkInDetail(entry.total, Int(stats.mean.rounded()), low ? worst : nil)
         )
     }
 
     public static func sleep(today: Date, nights: [SleepNight], calendar: Calendar) -> ReadinessComponent {
         let day = calendar.startOfDay(for: today)
         guard let night = nights.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else {
-            return ReadinessComponent(id: "sleep", title: "Sleep", status: .insufficientData,
-                                      detail: "No sleep recorded last night.")
+            return ReadinessComponent(id: "sleep", title: L10n.s.signSleep, status: .insufficientData,
+                                      detail: L10n.s.sleepMissing)
         }
         let median = sleepMedian(day: day, nights: nights, calendar: calendar)
         let short = night.hours < shortNightHours
         let belowUsual = median.map { night.hours < $0 - personalSleepMarginHours } ?? false
-        var detail = "Last night \(hoursText(night.hours))"
-        if let median { detail += ", usually \(hoursText(median))" }
-        detail += "."
-        return ReadinessComponent(id: "sleep", title: "Sleep", status: short || belowUsual ? .deviation : .normal, detail: detail)
+        let detail = L10n.s.sleepDetail(hoursText(night.hours), median.map { hoursText($0) })
+        return ReadinessComponent(id: "sleep", title: L10n.s.signSleep, status: short || belowUsual ? .deviation : .normal, detail: detail)
     }
 
     public static func restingHeartRate(today: Date, days: [DailyValue], calendar: Calendar) -> ReadinessComponent {
@@ -166,13 +164,13 @@ public enum ReadinessCalculator {
         let windows = restingWindows(day: day, days: days, calendar: calendar)
         guard windows.recent.count >= restingRecentMin, windows.baseline.count >= restingBaselineMin,
               let now = Stats(windows.recent), let usual = Stats(windows.baseline) else {
-            return ReadinessComponent(id: "restingHR", title: "Resting heart rate", status: .insufficientData,
-                                      detail: "Learning your usual resting heart rate from Health.")
+            return ReadinessComponent(id: "restingHR", title: L10n.s.signRestingHeartRate, status: .insufficientData,
+                                      detail: L10n.s.restingLearning)
         }
         let elevated = now.mean > usual.mean + restingBandSD * usual.sd
         return ReadinessComponent(
-            id: "restingHR", title: "Resting heart rate", status: elevated ? .deviation : .normal,
-            detail: "7-day average \(Int(now.mean.rounded())) bpm, usually \(Int(usual.mean.rounded())) bpm."
+            id: "restingHR", title: L10n.s.signRestingHeartRate, status: elevated ? .deviation : .normal,
+            detail: L10n.s.restingDetail(Int(now.mean.rounded()), Int(usual.mean.rounded()))
         )
     }
 
@@ -191,14 +189,14 @@ public enum ReadinessCalculator {
         let (recent, baseline) = hrvWindows(day: day, values: values, calendar: calendar)
         guard recent.count >= hrvRecentMin, baseline.count >= hrvBaselineMin,
               let now = Stats(recent), let usual = Stats(baseline) else {
-            return ReadinessComponent(id: "hrv", title: "HRV (strap)", status: .insufficientData,
-                                      detail: "Learning your usual HRV: \(recent.count) of \(hrvRecentMin) this week, \(baseline.count) of \(hrvBaselineMin) before.")
+            return ReadinessComponent(id: "hrv", title: L10n.s.signHRV, status: .insufficientData,
+                                      detail: L10n.s.hrvLearning(recent.count, hrvRecentMin, baseline.count, hrvBaselineMin))
         }
         let low = now.mean < usual.mean - hrvBandSD * usual.sd
         let ms = { (ln: Double) in Int(exp(ln).rounded()) }
         return ReadinessComponent(
-            id: "hrv", title: "HRV (strap)", status: low ? .deviation : .normal,
-            detail: "7-day average \(ms(now.mean)) ms, usually \(ms(usual.mean)) ms."
+            id: "hrv", title: L10n.s.signHRV, status: low ? .deviation : .normal,
+            detail: L10n.s.hrvDetail(ms(now.mean), ms(usual.mean))
         )
     }
 
@@ -265,14 +263,14 @@ public enum ReadinessCalculator {
     }
 
     private static func worstItem(_ e: WellnessEntry) -> String {
-        let items = [("fatigue", e.fatigue), ("sleep quality", e.sleepQuality), ("muscle soreness", e.soreness),
-                     ("stress", e.stress), ("mood", e.mood)]
+        let s = L10n.s
+        let items = [(s.itemFatigue, e.fatigue), (s.itemSleepQuality, e.sleepQuality), (s.itemSoreness, e.soreness),
+                     (s.itemStress, e.stress), (s.itemMood, e.mood)]
         return items.min { $0.1 < $1.1 }?.0 ?? ""
     }
 
-    static func hoursText(_ hours: Double) -> String {
-        let minutes = Int((hours * 60).rounded())
-        return "\(minutes / 60) h \(minutes % 60) min"
+    static func hoursText(_ hours: Double, language: AppLanguage = .current) -> String {
+        L10n.strings(language).hours(Int((hours * 60).rounded()))
     }
 }
 

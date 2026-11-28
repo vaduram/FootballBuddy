@@ -6,8 +6,8 @@ public enum SessionKind: String, Codable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .match: "Match"
-        case .training: "Training"
+        case .match: L10n.s.kindMatch
+        case .training: L10n.s.kindTraining
         }
     }
 }
@@ -20,9 +20,9 @@ public enum MarkKind: String, Codable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .shot: "Shot"
-        case .goal: "Goal"
-        case .longPass: "Long pass"
+        case .shot: L10n.s.markShot
+        case .goal: L10n.s.markGoal
+        case .longPass: L10n.s.markLongPass
         }
     }
 }
