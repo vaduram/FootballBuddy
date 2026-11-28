@@ -470,9 +470,17 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         }
     }
 
+    /// Set on the main thread, read on the WatchConnectivity queue as well.
+    private let lock = NSLock()
+    private var storedWatchSettings: WatchSettings?
+
     /// Kept as application context, so the watch gets the latest value whenever it connects.
     var watchSettings: WatchSettings? {
-        didSet { pushSettings() }
+        get { lock.withLock { storedWatchSettings } }
+        set {
+            lock.withLock { storedWatchSettings = newValue }
+            pushSettings()
+        }
     }
 
     private static let ackedKey = "ackedSessions"
@@ -480,19 +488,25 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     private var acked: [String] = UserDefaults.standard.stringArray(forKey: ackedKey) ?? []
 
     func acknowledge(_ id: UUID) {
-        acked.removeAll { $0 == id.uuidString }
-        acked.append(id.uuidString)
-        acked = Array(acked.suffix(30))
-        UserDefaults.standard.set(acked, forKey: Self.ackedKey)
+        let snapshot: [String] = lock.withLock {
+            acked.removeAll { $0 == id.uuidString }
+            acked.append(id.uuidString)
+            acked = Array(acked.suffix(30))
+            return acked
+        }
+        UserDefaults.standard.set(snapshot, forKey: Self.ackedKey)
         pushSettings()
     }
 
     /// Settings and confirmations travel together: application context is replaced as a whole.
+    /// Runs under the lock so a push from the delegate queue cannot overwrite a newer one.
     private func pushSettings() {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired else { return }
-        var context = (try? watchSettings?.context()) ?? [:]
-        context[WatchSettings.ackedKey] = acked
-        try? WCSession.default.updateApplicationContext(context)
+        lock.withLock {
+            var context = (try? storedWatchSettings?.context()) ?? [:]
+            context[WatchSettings.ackedKey] = acked
+            try? WCSession.default.updateApplicationContext(context)
+        }
     }
 
     func activate() {
