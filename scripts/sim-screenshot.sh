@@ -16,7 +16,7 @@ xcrun simctl install "$UDID" "$APP"
 stamp "Installed"
 
 for screen in "$@"; do
-    xcrun simctl launch --terminate-running-process "$UDID" "$BID" -demo -screen "$screen" >/dev/null
+    xcrun simctl launch --terminate-running-process "$UDID" "$BID" -demo -screen "$screen" ${LAUNCH_ARGS:-} >/dev/null
     sleep 4
     xcrun simctl io "$UDID" screenshot "$PREFIX-$screen.png" >/dev/null 2>&1
     stamp "$screen"

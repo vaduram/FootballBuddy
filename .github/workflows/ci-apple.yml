@@ -75,6 +75,8 @@ jobs:
           fi
           if [ -n "$WATCH_SCREENS" ]; then
             bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch $WATCH_SCREENS
+            LAUNCH_ARGS="-AppleLanguages (cs) -AppleLocale cs_CZ" bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch-cs $WATCH_SCREENS
+            LAUNCH_ARGS="-AppleLanguages (de) -AppleLocale de_DE" bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch-de $WATCH_SCREENS
           fi
 
       - uses: actions/upload-artifact@v4
