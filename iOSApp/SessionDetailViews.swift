@@ -181,13 +181,25 @@ struct DetailsView: View {
                 }
 
                 field("Pitch") {
-                    Picker("Pitch", selection: details.pitchID) {
+                    // Picking a pitch here replaces this session's own outline from the map.
+                    Picker("Pitch", selection: Binding(
+                        get: { details.wrappedValue.pitchID },
+                        set: {
+                            details.wrappedValue.pitchID = $0
+                            details.wrappedValue.pitchOverride = nil
+                        }
+                    )) {
                         Text("Guess from track").tag(UUID?.none)
                         ForEach(model.settings.pitches) { pitch in
                             Text(pitch.name).tag(UUID?.some(pitch.id))
                         }
                     }
                     .pickerStyle(.menu)
+                    if details.wrappedValue.pitchOverride != nil {
+                        Text("This match uses its own outline from the map.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                    }
                 }
 
                 Button(role: .destructive) {

@@ -277,6 +277,24 @@ public enum PitchFinder {
                           corners: chosen.rectangle.map { projection.coordinate(x: $0.x, y: $0.y) })
     }
 
+    /// The mapped pitch under an outline the player placed by hand (no track): points spread over
+    /// the outline stand in for the track.
+    public static func bestMatch(_ pitches: [OSMPitch], covering corners: [GeoCoordinate]) -> PitchMatch? {
+        guard corners.count == 4 else { return nil }
+        let projection = LocalProjection(origin: corners[0])
+        let p = corners.map { projection.meters($0) }
+        var samples: [LocationSample] = []
+        for i in 1..<10 {
+            for j in 1..<10 {
+                let u = Double(i) / 10, v = Double(j) / 10
+                let x = (1 - u) * (1 - v) * p[0].x + u * (1 - v) * p[1].x + u * v * p[2].x + (1 - u) * v * p[3].x
+                let y = (1 - u) * (1 - v) * p[0].y + u * (1 - v) * p[1].y + u * v * p[2].y + (1 - u) * v * p[3].y
+                samples.append(LocationSample(time: Double(samples.count), coordinate: projection.coordinate(x: x, y: y)))
+            }
+        }
+        return bestMatch(pitches, track: samples)
+    }
+
     public static func calibration(for match: PitchMatch, fallbackName: String) -> PitchCalibration {
         let name = match.pitch.name?.trimmingCharacters(in: .whitespaces)
         return PitchCalibration(name: (name?.isEmpty ?? true) ? fallbackName : name!, corners: match.corners,

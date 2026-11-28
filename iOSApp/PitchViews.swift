@@ -116,6 +116,20 @@ struct PitchCanvas: View {
     }
 }
 
+/// Where the outline the heatmap uses came from.
+struct PitchSourceText: View {
+    let pitch: PitchCalibration?
+
+    var body: some View {
+        switch pitch?.source {
+        case .openStreetMap: Text("Pitch outline from OpenStreetMap")
+        case .watch: Text("Pitch outline from four corners marked on the watch")
+        case .manual: Text("Pitch outline placed by hand on the map")
+        case .estimated, nil: Text("Pitch outline estimated from your track")
+        }
+    }
+}
+
 struct PitchView: View {
     let id: UUID
     @Environment(AppModel.self) private var model
@@ -145,14 +159,19 @@ struct PitchView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
 
-                    NavigationLink(value: Route.pitches) {
+                    Button {
+                        model.editingPitch = .session(id)
+                    } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "mappin.and.ellipse").foregroundStyle(Theme.secondary)
-                            (model.settings.pitch(session.record.details.pitchID) == nil
-                                 ? Text("Pitch outline guessed from your track")
-                                 : Text("Pitch outline from four GPS corners"))
-                                .font(.subheadline)
-                                .foregroundStyle(Theme.secondary)
+                            Image(systemName: "map").foregroundStyle(Theme.secondary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                PitchSourceText(pitch: session.record.details.pitch(in: model.settings))
+                                    .font(.subheadline)
+                                    .foregroundStyle(Theme.secondary)
+                                Text("Adjust pitch for this match")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
+                            }
                             Spacer()
                             Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
                         }
@@ -160,6 +179,11 @@ struct PitchView: View {
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(.plain)
+                    if session.record.details.pitch(in: model.settings)?.source == .openStreetMap {
+                        Text(verbatim: "Pitch outline © OpenStreetMap contributors")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.secondary)
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
@@ -170,7 +194,7 @@ struct PitchView: View {
     }
 
     private func sprintArrows(record: SessionRecord, analysis: SessionAnalysis) -> [PitchArrow] {
-        let calibrated = model.settings.pitch(record.details.pitchID).flatMap { PitchProjector(calibration: $0) }
+        let calibrated = record.details.pitch(in: model.settings).flatMap { PitchProjector(calibration: $0) }
         guard let projector = calibrated ?? PitchProjector(fitting: record.locations) else { return [] }
         let longest = analysis.report.movement.sprints.sorted { $0.meters > $1.meters }.prefix(10)
         return longest.compactMap { sprint in

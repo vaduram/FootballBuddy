@@ -135,6 +135,16 @@ struct PitchFinderTests {
         #expect(abs(calibration.size.width - 69) < 3)
     }
 
+    @Test func outlinePlacedByHandSnapsToTheMappedPitch() throws {
+        let mapped = osm(5, rectangle(cx: 0, cy: 0, length: 105, width: 68, degrees: 12))
+        let neighbour = osm(6, rectangle(cx: 120, cy: 0, length: 100, width: 64, degrees: 12))
+        let roughGuess = rectangle(cx: 8, cy: -4, length: 90, width: 60, degrees: 5)
+
+        let match = try #require(PitchFinder.bestMatch([neighbour, mapped], covering: roughGuess))
+
+        #expect(match.pitch.id == 5)
+    }
+
     @Test func aSavedPitchIsReusedWithoutALookup() throws {
         let home = PitchCalibration(name: "Home", corners: rectangle(cx: 0, cy: 0, length: 105, width: 68))
         let away = PitchCalibration(name: "Away", corners: rectangle(cx: 2000, cy: 0, length: 100, width: 64))

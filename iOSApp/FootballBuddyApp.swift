@@ -24,6 +24,7 @@ struct RootView: View {
         @Bindable var model = model
         content
             .sheet(item: $model.pendingRestore) { RestoreSheet(pending: $0) }
+            .sheet(item: $model.editingPitch) { PitchMapEditor(target: $0) }
             .alert("Backup", isPresented: Binding(
                 get: { model.backupMessage != nil }, set: { if !$0 { model.backupMessage = nil } }
             )) {
