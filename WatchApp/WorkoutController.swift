@@ -95,8 +95,13 @@ final class WorkoutController {
                 self?.halfMinutes = settings.halfMinutes
                 self?.collectMotion = settings.collectMotion ?? false
             }
+            Task { await TrainingPromptScheduler.update(with: settings) }
         }
         sync.activate()
+        NotificationCenter.default.addObserver(forName: PromptInbox.notification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.startFromPrompt() }
+        }
+        startFromPrompt()
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
@@ -317,6 +322,15 @@ final class WorkoutController {
     }
 
     // MARK: Actions
+
+    /// A tapped "Start" on a training-time prompt: begin right away unless a session is already open.
+    func startFromPrompt() {
+        guard let kind = PromptInbox.pending else { return }
+        PromptInbox.pending = nil
+        guard screen == .start, recorder == nil else { return }
+        self.kind = kind
+        begin()
+    }
 
     func choose(_ kind: SessionKind) {
         self.kind = kind
