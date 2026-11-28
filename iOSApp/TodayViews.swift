@@ -12,11 +12,14 @@ struct TodayView: View {
                     Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
-                    adviceCard
-                    readinessCard
-                    checkInCard
-                    loadCard
-                    nextMatchCard
+                    AdaptiveColumns {
+                        adviceCard
+                        readinessCard
+                    } trailing: {
+                        checkInCard
+                        loadCard
+                        nextMatchCard
+                    }
                     NavigationLink {
                         MetricGuideView()
                     } label: {
