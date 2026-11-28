@@ -435,6 +435,13 @@ final class WorkoutController {
         case "finished":
             finishedRecord = record
             screen = .finished
+        case "strap":
+            strapStatus = .searching
+            strapCandidates = [
+                StrapConnection.Candidate(id: UUID(), name: "Polar H10 A1B2C3"),
+                StrapConnection.Candidate(id: UUID(), name: "HRM-Pro"),
+            ]
+            screen = .strap
         case "pitch":
             var marking = PitchMarking()
             for corner in DemoData.pitch.corners.prefix(2) {

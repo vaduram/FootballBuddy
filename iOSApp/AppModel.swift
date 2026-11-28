@@ -32,6 +32,8 @@ final class AppModel {
     private(set) var morningHRV: [DailyValue] = []
     var showCheckIn = false
     var showHRV = false
+    var showWarmUp = false
+    private(set) var warmUps: [Date] = (UserDefaults.standard.array(forKey: "warmUps") as? [Date]) ?? []
     var tab: AppTab = .today
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
@@ -148,6 +150,18 @@ final class AppModel {
             components.append(hrv)
         }
         return ReadinessCalculator.readiness(components)
+    }
+
+    var warmUpsThisWeek: Int {
+        FIFA11Plus.completionsThisWeek(warmUps, now: Date())
+    }
+
+    func recordWarmUp() {
+        warmUps.append(Date())
+        warmUps = Array(warmUps.suffix(200))
+        if !demo {
+            defaults.set(warmUps, forKey: "warmUps")
+        }
     }
 
     func saveMorningHRV(lnRMSSD: Double) {
@@ -371,11 +385,13 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "welcome"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome"].contains(screen) {
             tab = .sessions
         }
         switch screen {
         case "checkin": showCheckIn = true
+        case "warmup": showWarmUp = true
+        case "hrv": showHRV = true
         case "trends": tab = .trends
         case "records": tab = .trends; trendsPath = [.records]
         case "settings": tab = .settings

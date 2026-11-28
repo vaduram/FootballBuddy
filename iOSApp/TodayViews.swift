@@ -34,6 +34,9 @@ struct TodayView: View {
             .sheet(isPresented: $model.showHRV) {
                 HRVMeasurementView()
             }
+            .sheet(isPresented: $model.showWarmUp) {
+                WarmUpView()
+            }
         }
     }
 
@@ -50,9 +53,17 @@ struct TodayView: View {
                 }
             }
             Divider().overlay(Theme.divider)
-            Label(advice.tip, systemImage: "figure.cooldown")
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
+            Button {
+                model.showWarmUp = true
+            } label: {
+                HStack {
+                    Label("FIFA 11+ warm-up", systemImage: "figure.cooldown")
+                    Spacer()
+                    Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
+                        .foregroundStyle(Theme.secondary)
+                }
+                .font(.subheadline.weight(.semibold))
+            }
             Text("A suggestion, not a rule: you know your body best.")
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
