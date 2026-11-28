@@ -58,7 +58,8 @@ struct SessionLibraryTests {
         let heatmap = try #require(analysis.heatmap)
 
         // The demo player's zone is (60, 44) m in the first half and (45, 24) m in the second,
-        // which mirrors back onto (60, 44): most time lands right of centre and above it.
+        // which mirrors back onto (60, 44): most time lands in the attacking half, north of the
+        // centre line, which is the left touchline's side when attacking east (the low rows).
         var right = 0.0, left = 0.0, top = 0.0, bottom = 0.0
         for row in 0..<heatmap.rows {
             for column in 0..<heatmap.columns {
@@ -68,7 +69,7 @@ struct SessionLibraryTests {
             }
         }
         #expect(right > 1.5 * left)
-        #expect(top > 1.5 * bottom)
+        #expect(bottom > 1.5 * top)
     }
 
     @Test func fileStoreRoundTrip() throws {

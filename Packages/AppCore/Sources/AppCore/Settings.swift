@@ -73,6 +73,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var fixtureCalendarURL: String?
     /// EventKit calendar identifier, for `.deviceCalendar`.
     public var fixtureCalendarID: String?
+    /// When each achievement was earned (personal bests: the latest record), by `AchievementKind`
+    /// raw value. Kept because check-ins, HRV and Health sleep are trimmed to a window; `nil` until
+    /// the first evaluation, which saves what the history already shows without celebrating it.
+    public var achievementDates: [String: Date]?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -104,6 +108,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
+        achievementDates = try c.decodeIfPresent([String: Date].self, forKey: .achievementDates)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

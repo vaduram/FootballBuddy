@@ -69,6 +69,8 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     /// This session's own outline, adjusted on the map; wins over `pitchID`. Optional, so older
     /// sessions still decode.
     public var pitchOverride: PitchCalibration?
+    /// The player said the app shows the attacking direction the wrong way round for this session.
+    public var attackingDirectionFlipped: Bool?
 
     public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
                 effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil) {
