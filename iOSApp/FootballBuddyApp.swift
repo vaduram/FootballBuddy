@@ -22,6 +22,26 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var model = model
+        content
+            .sheet(item: $model.pendingRestore) { RestoreSheet(pending: $0) }
+            .alert("Backup", isPresented: Binding(
+                get: { model.backupMessage != nil }, set: { if !$0 { model.backupMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.backupMessage ?? "")
+            }
+            // A .footballbuddy file opened from Files, Mail or AirDrop.
+            .onOpenURL { url in
+                if url.pathExtension == BackupArchive.fileExtension, let data = BackupFile.read(url) {
+                    model.prepareRestore(data)
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        @Bindable var model = model
         if model.settings.onboardingDone {
             TabView(selection: $model.tab) {
                 TodayView()

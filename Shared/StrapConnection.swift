@@ -65,7 +65,7 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
         wantsScan = false
         peripheral = target
         target.delegate = self
-        onStatus?(.connecting(target.name ?? "Strap"))
+        onStatus?(.connecting(target.name ?? String(localized: "Strap")))
         central.connect(target)
     }
 
@@ -108,12 +108,12 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi RSSI: NSNumber) {
         found[peripheral.identifier] = peripheral
-        onCandidates?(found.values.map { Candidate(id: $0.identifier, name: $0.name ?? "Heart rate sensor") }
+        onCandidates?(found.values.map { Candidate(id: $0.identifier, name: $0.name ?? String(localized: "Heart rate sensor")) }
             .sorted { $0.name < $1.name })
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        onStatus?(.connected(peripheral.name ?? "Strap"))
+        onStatus?(.connected(peripheral.name ?? String(localized: "Strap")))
         peripheral.discoverServices([Self.service])
     }
 
@@ -124,7 +124,7 @@ final class StrapConnection: NSObject, CBCentralManagerDelegate, CBPeripheralDel
     /// Straps drop out (out of range, loose contact): reconnect to the remembered one.
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         guard !stopped, savedIdentifier == peripheral.identifier else { return }
-        onStatus?(.connecting(peripheral.name ?? "Strap"))
+        onStatus?(.connecting(peripheral.name ?? String(localized: "Strap")))
         central.connect(peripheral)
     }
 

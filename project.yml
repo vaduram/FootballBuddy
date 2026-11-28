@@ -39,6 +39,19 @@ targets:
         NSHealthUpdateUsageDescription: Football Buddy saves your football workouts to Health.
         NSBluetoothAlwaysUsageDescription: Football Buddy connects to your chest strap to measure morning HRV.
         NSCalendarsFullAccessUsageDescription: Football Buddy reads the calendar with your team's matches to plan training around them.
+        # --- Backup file (.footballbuddy): Files, Mail and AirDrop open it in the app ---
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.martin.footballbuddy.backup
+            UTTypeDescription: Football Buddy backup
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [footballbuddy]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Football Buddy backup
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.martin.footballbuddy.backup]
+        LSSupportsOpeningDocumentsInPlace: false
+        # --- end backup file ---
     entitlements:
       path: iOSApp/iOSApp.entitlements
       properties:

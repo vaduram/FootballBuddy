@@ -296,6 +296,7 @@ final class AppModel {
 
     func reload() {
         summaries = (try? library.summaries()) ?? []
+        scheduleCloudBackup()
     }
 
     private static let failedTransfersKey = "failedTransfers"
@@ -490,6 +491,97 @@ final class AppModel {
         }
     }
 
+    // MARK: Backup
+
+    /// The backup waiting for the player to confirm; RootView shows it as a sheet.
+    var pendingRestore: PendingRestore?
+    /// What the last backup or restore did, or why it failed.
+    var backupMessage: String?
+    private(set) var lastBackupDate: Date? = UserDefaults.standard.object(forKey: "lastBackupDate") as? Date
+    @ObservationIgnored private var cloudBackupTask: Task<Void, Never>?
+
+    static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+
+    /// Everything the backup holds, taken from the state the app shows rather than from storage,
+    /// so backups keep working whatever the storage underneath is.
+    func backupContents() -> BackupContents {
+        let records = summaries.compactMap { try? library.store.record($0.id) }
+        return BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
+                              wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps)
+    }
+
+    func noteBackup(at date: Date = Date()) {
+        lastBackupDate = date
+        // Device-local note, not part of the synced data.
+        if !demo { UserDefaults.standard.set(date, forKey: "lastBackupDate") }
+    }
+
+    func prepareRestore(_ data: Data) {
+        do {
+            pendingRestore = PendingRestore(data: data, summary: try BackupFile.summary(data))
+        } catch BackupError.newerVersion {
+            backupMessage = "This backup comes from a newer version of Football Buddy. Update the app, then try again."
+        } catch {
+            backupMessage = "This file is not a Football Buddy backup, or it is damaged."
+        }
+    }
+
+    /// Adds what this phone does not have yet; anything already here wins.
+    func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice) {
+        pendingRestore = nil
+        do {
+            let (contents, skipped) = try BackupFile.contents(pending.data)
+            let result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
+                                           wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
+                                           warmUps: warmUps, settingsChoice: settingsChoice)
+            apply(result)
+            var message = "Restored \(result.newSessions.count) sessions."
+            if result.sessionsAlreadyOnPhone > 0 {
+                message += " \(result.sessionsAlreadyOnPhone) were already on this phone."
+            }
+            if skipped > 0 {
+                message += " \(skipped) damaged sessions could not be read."
+            }
+            backupMessage = message
+        } catch {
+            backupMessage = "The backup could not be read."
+        }
+    }
+
+    private func apply(_ result: BackupMerge.Result) {
+        let now = Date()
+        for record in result.newSessions {
+            try? library.save(record, settings: result.settings, now: now)
+        }
+        wellness = result.wellness
+        morningHRV = result.morningHRV
+        warmUps = result.warmUps
+        state.saveWellness(wellness)
+        state.saveMorningHRV(morningHRV)
+        state.saveWarmUps(warmUps)
+        saveFixtures(result.fixtures)
+        cache.removeAll()
+        update { $0 = result.settings }
+        reload()
+        rescheduleWarmUpReminders()
+    }
+
+    /// Keeps the latest backup in the app's iCloud Drive folder. Without the iCloud entitlement
+    /// (unsigned builds, a free developer account) the folder is nil and this does nothing.
+    private func scheduleCloudBackup() {
+        guard !demo else { return }
+        cloudBackupTask?.cancel()
+        cloudBackupTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(30))
+            guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
+            if await CloudBackup.save(self.backupContents()) {
+                self.noteBackup()
+            }
+        }
+    }
+
     // MARK: Deep links for the simulator and CI screenshots
 
     private func open(screen: String?) {
@@ -499,6 +591,9 @@ final class AppModel {
         }
         switch screen {
         case "explain": shownExplanation = MetricGuide.readiness
+        case "backup":
+            tab = .settings
+            if let data = try? BackupFile.data(backupContents()) { prepareRestore(data) }
         case "checkin": showCheckIn = true
         case "warmup": showWarmUp = true
         case "hrv": showHRV = true

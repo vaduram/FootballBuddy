@@ -1,0 +1,158 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+struct BackupTests {
+    /// Whole seconds, so dates survive the JSON round trip exactly.
+    let now = Date(timeIntervalSince1970: 1_795_870_800)
+
+    private func contents() -> BackupContents {
+        var settings = AppSettings()
+        settings.onboardingDone = true
+        settings.birthYear = 1992
+        settings.club = "TJ Sokol Lipová"
+        settings.trainingDays = [3, 5]
+        return BackupContents(
+            createdAt: now, appVersion: "0.1.0",
+            sessions: DemoData.library(now: now),
+            settings: settings,
+            wellness: DemoData.wellness(now: now),
+            morningHRV: DemoData.morningHRV(now: now),
+            fixtures: DemoData.fixtures(now: now),
+            warmUps: [now.addingTimeInterval(-86_400), now.addingTimeInterval(-3 * 86_400)]
+        )
+    }
+
+    @Test func roundTripKeepsEverything() throws {
+        let original = contents()
+
+        let data = try BackupArchive.encode(original)
+        let (restored, skipped) = try BackupArchive.decode(data)
+
+        #expect(skipped == 0)
+        #expect(restored.createdAt == original.createdAt)
+        #expect(restored.appVersion == "0.1.0")
+        #expect(restored.settings == original.settings)
+        #expect(restored.wellness == original.wellness)
+        #expect(restored.morningHRV == original.morningHRV)
+        #expect(restored.fixtures == original.fixtures)
+        #expect(restored.warmUps == original.warmUps)
+        let restoredIDs = restored.sessions.map(\.id)
+        let originalIDs = original.sessions.sorted { $0.startDate < $1.startDate }.map(\.id)
+        #expect(restoredIDs == originalIDs)
+        for (a, b) in zip(restored.sessions, original.sessions.sorted { $0.startDate < $1.startDate }) {
+            #expect(a.details == b.details)
+            #expect(a.kind == b.kind)
+            #expect(a.locations.count == b.locations.count)
+            #expect(a.heartRates.count == b.heartRates.count)
+        }
+    }
+
+    @Test func summaryComesFromTheHeader() throws {
+        let original = contents()
+
+        let summary = try BackupArchive.summary(BackupArchive.encode(original))
+
+        let starts = original.sessions.map(\.startDate)
+        let first = try #require(summary.firstSession)
+        let last = try #require(summary.lastSession)
+        #expect(summary.sessionCount == original.sessions.count)
+        #expect(first == starts.min())
+        #expect(last == starts.max())
+        #expect(summary.checkInCount == original.wellness.count)
+        #expect(summary.fixtureCount == original.fixtures.count)
+    }
+
+    @Test func unknownSectionsFromALaterAppAreSkipped() throws {
+        var data = try BackupArchive.encode(contents())
+        var extra = ByteWriter()
+        extra.varint(99)
+        extra.bytes(Data("something new".utf8))
+        data.append(extra.data)
+
+        let (restored, skipped) = try BackupArchive.decode(data)
+
+        #expect(skipped == 0)
+        #expect(restored.sessions.count == contents().sessions.count)
+    }
+
+    @Test func newerFormatAndForeignFilesAreRejected() throws {
+        var newer = try BackupArchive.encode(contents())
+        newer[newer.startIndex + 4] = 2
+
+        #expect(throws: BackupError.newerVersion(2)) { try BackupArchive.decode(newer) }
+        #expect(throws: BackupError.notABackup) { try BackupArchive.decode(Data("hello".utf8)) }
+        #expect(throws: BackupError.notABackup) { try BackupArchive.summary(Data()) }
+    }
+
+    @Test func truncatedFileFailsAndADamagedSessionIsSkipped() throws {
+        let data = try BackupArchive.encode(contents())
+        #expect(throws: BinaryFormatError.truncated) { try BackupArchive.decode(data.prefix(data.count - 10)) }
+
+        var damaged = data
+        var w = ByteWriter()
+        w.varint(2)
+        w.bytes(Data([0x46, 0x42, 0x53, 0x31, 0xFF, 0xFF, 0xFF]))
+        damaged.append(w.data)
+        let (restored, skipped) = try BackupArchive.decode(damaged)
+        #expect(skipped == 1)
+        #expect(restored.sessions.count == contents().sessions.count)
+    }
+
+    @Test func restoreAddsOnlyWhatThePhoneLacks() throws {
+        let backup = contents()
+        let onPhone = try #require(backup.sessions.first)
+        let calendar = Calendar(identifier: .gregorian)
+        let phoneEntry = WellnessEntry(day: calendar.startOfDay(for: try #require(backup.wellness.last).day),
+                                       fatigue: 1, sleepQuality: 1, soreness: 1, stress: 1, mood: 1)
+        let firstFixture = try #require(backup.fixtures.first)
+        let phoneFixture = AppCore.Fixture(id: firstFixture.id, kickoff: now, opponent: "Edited on phone", isHome: true)
+        var phoneSettings = AppSettings()
+        phoneSettings.onboardingDone = true
+        phoneSettings.club = "New club"
+
+        let kept = BackupMerge.merge(backup, existingSessionIDs: [onPhone.id], settings: phoneSettings,
+                                     wellness: [phoneEntry], morningHRV: [], fixtures: [phoneFixture],
+                                     warmUps: [backup.warmUps[0]], settingsChoice: .keepCurrent, calendar: calendar)
+
+        #expect(kept.newSessions.count == backup.sessions.count - 1)
+        #expect(!kept.newSessions.contains { $0.id == onPhone.id })
+        #expect(kept.sessionsAlreadyOnPhone == 1)
+        #expect(kept.wellness.count == backup.wellness.count)
+        let sameDay = kept.wellness.first { calendar.isDate($0.day, inSameDayAs: phoneEntry.day) }
+        let keptFatigue = sameDay?.fatigue ?? 0
+        #expect(keptFatigue == 1)
+        let keptOpponent = kept.fixtures.first { $0.id == phoneFixture.id }?.opponent ?? ""
+        #expect(keptOpponent == "Edited on phone")
+        #expect(kept.fixtures.count == backup.fixtures.count)
+        let backupHRV = backup.morningHRV.sorted { $0.day < $1.day }
+        #expect(kept.morningHRV == backupHRV)
+        #expect(kept.warmUps.count == 2)
+        #expect(kept.settings.club == "New club")
+
+        let replaced = BackupMerge.merge(backup, existingSessionIDs: [], settings: AppSettings(),
+                                         wellness: [], morningHRV: [], fixtures: [], warmUps: [],
+                                         settingsChoice: .replace, calendar: calendar)
+        #expect(replaced.settings.club == "TJ Sokol Lipová")
+        #expect(replaced.settings.onboardingDone)
+        #expect(BackupMerge.suggestedSettingsChoice(current: AppSettings()) == .replace)
+        #expect(BackupMerge.suggestedSettingsChoice(current: phoneSettings) == .keepCurrent)
+    }
+
+    @Test func aSeasonOfSessionsStaysSmall() throws {
+        var sessions: [SessionRecord] = []
+        for i in 0..<120 {
+            let kind: SessionKind = i % 4 == 0 ? .match : .training
+            let start = now.addingTimeInterval(Double(-i) * 216_000)
+            sessions.append(DemoData.session(kind: kind, startDate: start, effort: 6, seed: UInt64(i + 1)))
+        }
+        let samples = sessions.reduce(0) { $0 + $1.locations.count + $1.heartRates.count }
+
+        let data = try BackupArchive.encode(BackupContents(createdAt: now, appVersion: "0.1.0", sessions: sessions))
+
+        // About 6 bytes per GPS fix and less per heart rate sample in the compact codec.
+        let bytesPerSample = Double(data.count) / Double(samples)
+        #expect(bytesPerSample < 8)
+        #expect(data.count < 120 * 120_000)
+    }
+}
