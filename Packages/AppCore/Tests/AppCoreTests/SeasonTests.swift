@@ -23,7 +23,9 @@ struct SeasonTests {
         s.activeSeconds = minutes * 60
         s.meters = km * 1000
         s.sprints = sprints
+        s.standardSprints = sprints
         s.highSpeedMeters = highSpeed
+        s.standardHighSpeedMeters = highSpeed
         s.accelerations = accelerations
         s.topSpeed = 8
         s.diary = diary
@@ -55,7 +57,8 @@ struct SeasonTests {
         let s = SeasonCalculator.summary(all, season: season, calendar: calendar)
 
         let per90 = try #require(s.per90)
-        #expect(s.per90Basis == .matches)
+        #expect(per90.appearances == 2)
+        #expect(per90.showsRange)
         #expect(s.matches == 2)
         #expect(s.trainings == 1)
         // 18 km in 135 minutes played (90 + the diary's 45) → 12 km per 90.
@@ -72,7 +75,7 @@ struct SeasonTests {
         #expect(best.diary?.rating == 7)
     }
 
-    @Test func trainingBasisUntilAFullMatch() throws {
+    @Test func trainingNeverFeedsPerNinety() {
         let season = Season.containing(date(2026, 9, 1), calendar: calendar)
         let all = [
             summary(date(2026, 9, 5), kind: .training, minutes: 60, km: 6),
@@ -82,11 +85,38 @@ struct SeasonTests {
 
         let s = SeasonCalculator.summary(all, season: season, calendar: calendar)
 
-        #expect(s.per90Basis == .allSessions)
+        #expect(s.per90 == nil)
+        #expect(s.notes(.strings(.en)) == [SeasonStrings.strings(.en).noMatchYet])
+    }
+
+    @Test func appearancesUnderThirtyMinutesAreLeftOut() throws {
+        let season = Season.containing(date(2026, 9, 1), calendar: calendar)
+        let all = [
+            summary(date(2026, 9, 5), km: 10, diary: MatchDiary(minutesPlayed: 90)),
+            summary(date(2026, 9, 12), km: 3, diary: MatchDiary(minutesPlayed: 20)),
+        ]
+
+        let s = SeasonCalculator.summary(all, season: season, calendar: calendar)
+
         let per90 = try #require(s.per90)
+        #expect(abs(per90.kilometres - 10) < 0.001)
+        #expect(per90.appearances == 1)
+        #expect(per90.margin == nil)
+        #expect(s.shortAppearances == 1)
+        #expect(s.notes(.strings(.en)).count == 2)
+    }
+
+    @Test func theRangeComesFromTheSpreadBetweenMatches() throws {
+        let all = [summary(date(2026, 9, 5), km: 10), summary(date(2026, 9, 12), km: 8)]
+        let per90 = try #require(SeasonCalculator.per90(SeasonCalculator.qualifyingMatches(all)))
+        let margin = try #require(per90.margin)
+        // Rates 10 and 8 km: SD √2, so ± 1.96 · √2 / √2.
         #expect(abs(per90.kilometres - 9) < 0.001)
-        let notes = s.notes(.strings(.en))
-        #expect(notes.count == 2)
+        #expect(abs(margin.kilometres - 1.96) < 0.001)
+        let five = (0..<5).map { summary(date(2026, 9, 5 + 7 * $0), km: 9) }
+        let settled = try #require(SeasonCalculator.per90(five))
+        #expect(!settled.showsRange)
+        #expect(settled.margin?.kilometres == 0)
     }
 
     @Test func trendAgainstLastSeasonOnTheSameBasis() throws {
@@ -221,7 +251,7 @@ struct SeasonTests {
         #expect(s.goals == 2)
         #expect(s.assists == 2)
         #expect(s.ratedMatches == 3)
-        #expect(s.per90Basis == .matches)
+        #expect(s.per90 != nil)
         let best = try #require(s.bestMatches.first)
         #expect(best.opponent == "TJ Slavoj Krásná")
         let latest = try #require(summaries.first { $0.kind == .match })
@@ -229,6 +259,6 @@ struct SeasonTests {
         #expect(MatchDiaryPrefill.needsEntry(details, kind: .match))
         let fixture = MatchDiaryPrefill.fixture(for: latest.startDate, in: DemoData.fixtures(now: now))
         #expect(fixture?.opponent == "FC Viktorie Brod")
-        #expect(SeasonStrings.strings(.cs).fewMatches(2) == "Zatím jen 2 zápasy: čísla na 90 minut se po dalších zápasech ustálí.")
+        #expect(SeasonStrings.strings(.cs).fewMatches(2) == "Zatím jen 2 zápasy: do 5 zápasů ukazuje každé číslo na 90 minut i pravděpodobné rozpětí (±).")
     }
 }

@@ -33,12 +33,34 @@ public struct Season: Hashable, Sendable {
     }
 }
 
-/// Totals that make sense per 90 minutes of football.
+/// Totals per 90 minutes played in matches (FITNESS.md §2.10): pooled Σ value / Σ minutes × 90
+/// over appearances of at least 30 minutes. High-speed running and sprints use the standard bands
+/// (19.8 and 25.2 km/h), so the numbers compare with other players and with studies.
 public struct Per90: Hashable, Sendable {
+    public var kilometres: Double
+    /// Metres at or above 19.8 km/h.
+    public var highSpeedMeters: Double
+    /// Sprints at or above 25.2 km/h held for 2 s.
+    public var sprints: Double
+    /// `nil` when none of the sessions has accelerations (older recordings).
+    public var accelerations: Double?
+    /// Metres at or above 25.2 km/h.
+    public var sprintMeters: Double = 0
+    public var appearances: Int = 0
+    public var minutes: Double = 0
+    /// 95 % half-widths from the match-to-match spread; `nil` with fewer than 2 appearances.
+    public var margin: Per90Margin? = nil
+
+    /// Shown as a range until `SeasonCalculator.settledMatches` appearances.
+    public var showsRange: Bool { appearances < SeasonCalculator.settledMatches }
+}
+
+/// ± 1.96 · SD between matches / √n, the SD minutes-weighted over per-90 values of single matches.
+public struct Per90Margin: Hashable, Sendable {
     public var kilometres: Double
     public var highSpeedMeters: Double
     public var sprints: Double
-    /// `nil` when none of the sessions has accelerations (older recordings).
+    public var sprintMeters: Double
     public var accelerations: Double?
 }
 
@@ -51,8 +73,6 @@ public struct SeasonTrend: Hashable, Sendable {
 }
 
 public struct SeasonSummary: Hashable, Sendable {
-    public enum Per90Basis: Hashable, Sendable { case matches, allSessions }
-
     public var season: Season
     public var sessions: Int
     public var matches: Int
@@ -69,8 +89,10 @@ public struct SeasonSummary: Hashable, Sendable {
     /// m/s
     public var topSpeed: Double
     public var load: Double
+    /// From matches only; `nil` below 90 minutes of appearances of at least 30 minutes.
     public var per90: Per90?
-    public var per90Basis: Per90Basis
+    /// Matches under `SeasonCalculator.minimumAppearanceMinutes`, left out of the per-90 numbers.
+    public var shortAppearances: Int
     public var wins: Int
     public var draws: Int
     public var losses: Int
@@ -81,17 +103,26 @@ public struct SeasonSummary: Hashable, Sendable {
     /// Plain-language caveats for small samples, in the current language.
     public func notes(_ strings: SeasonStrings = .current) -> [String] {
         var out: [String] = []
-        if per90Basis == .allSessions, sessions > 0 { out.append(strings.noMatchYet) }
-        if matches > 0, matches < SeasonCalculator.settledMatches { out.append(strings.fewMatches(matches)) }
+        if per90 == nil, sessions > 0 { out.append(strings.noMatchYet) }
+        if let per90, per90.showsRange { out.append(strings.fewMatches(per90.appearances)) }
+        if shortAppearances > 0 { out.append(strings.shortAppearances(shortAppearances)) }
         return out
     }
 }
 
 public enum SeasonCalculator {
-    /// Per-90 numbers need at least this many match minutes, else they come from all sessions.
+    /// Per-90 numbers need at least this many minutes of qualifying matches.
     public static let minimumMatchMinutes = 90.0
-    /// Below this many matches the per-90 numbers still move a lot.
-    public static let settledMatches = 3
+    /// Shorter appearances inflate per-minute rates (substitutes run more per minute), so they are
+    /// left out [Biol Sport 2023; cut-off inferred, as `LiteratureBenchmarks.minMatchMinutes`].
+    public static let minimumAppearanceMinutes = LiteratureBenchmarks.minMatchMinutes
+    /// Below this many appearances the per-90 numbers are shown as a range.
+    public static let settledMatches = 5
+
+    /// Matches of at least `minimumAppearanceMinutes`: the only sessions per-90 numbers use.
+    public static func qualifyingMatches(_ summaries: [SessionSummary]) -> [SessionSummary] {
+        summaries.filter { $0.kind == .match && minutes(of: $0) >= minimumAppearanceMinutes }
+    }
 
     public static func minutes(of summary: SessionSummary) -> Double {
         if summary.kind == .match, let played = summary.diary?.minutesPlayed { return Double(played) }
@@ -103,8 +134,7 @@ public enum SeasonCalculator {
         let inSeason = all.filter { season.contains($0.startDate) }
         let matches = inSeason.filter { $0.kind == .match }
         let matchMinutes = matches.reduce(0) { $0 + minutes(of: $1) }
-        let basis: SeasonSummary.Per90Basis = matchMinutes >= minimumMatchMinutes ? .matches : .allSessions
-        let basisSessions = basis == .matches ? matches : inSeason
+        let basisSessions = qualifyingMatches(matches)
 
         var wins = 0, draws = 0, losses = 0
         for match in matches {
@@ -115,13 +145,8 @@ public enum SeasonCalculator {
 
         var trend: SeasonTrend?
         let previousSeason = season.previous(startMonth: startMonth, calendar: calendar)
-        let previous = all.filter { previousSeason.contains($0.startDate) }
-        let previousMatches = previous.filter { $0.kind == .match }
-        let previousBasis: SeasonSummary.Per90Basis =
-            previousMatches.reduce(0) { $0 + minutes(of: $1) } >= minimumMatchMinutes ? .matches : .allSessions
-        // Match minutes and training minutes are not comparable, so only the same basis counts.
-        if previousBasis == basis, let now = per90(basisSessions),
-           let before = per90(previousBasis == .matches ? previousMatches : previous) {
+        let previousMatches = qualifyingMatches(all.filter { previousSeason.contains($0.startDate) })
+        if let now = per90(basisSessions), let before = per90(previousMatches) {
             trend = makeTrend(.previousSeason, now: now, before: before)
         } else {
             let sorted = basisSessions.sorted { $0.startDate < $1.startDate }
@@ -154,27 +179,54 @@ public enum SeasonCalculator {
             topSpeed: inSeason.map(\.topSpeed).max() ?? 0,
             load: inSeason.compactMap(\.load).reduce(0, +),
             per90: per90(basisSessions),
-            per90Basis: basis,
+            shortAppearances: matches.count - basisSessions.count,
             wins: wins, draws: draws, losses: losses,
             bestMatches: Array(best.prefix(3)),
             trend: trend
         )
     }
 
-    /// `nil` when the sessions add up to less than `minimumMatchMinutes`.
+    /// Standard-band values, falling back to the zones in use for summaries saved before them.
+    static func highSpeed(_ s: SessionSummary) -> Double { s.standardHighSpeedMeters ?? s.highSpeedMeters }
+    static func sprints(_ s: SessionSummary) -> Double { Double(s.standardSprints ?? s.sprints) }
+    static func sprintMeters(_ s: SessionSummary) -> Double { s.standardSprintMeters ?? 0 }
+
+    /// Pooled per-90 values of the given sessions (pass `qualifyingMatches`); `nil` when they add
+    /// up to less than `minimumMatchMinutes`.
     public static func per90(_ sessions: [SessionSummary]) -> Per90? {
         let total = sessions.reduce(0) { $0 + minutes(of: $1) }
         guard total >= minimumMatchMinutes else { return nil }
-        let scale = 90 / total
         let withAccelerations = sessions.filter { $0.accelerations != nil }
-        let accelerationMinutes = withAccelerations.reduce(0) { $0 + minutes(of: $1) }
+        func pooled(_ list: [SessionSummary], _ value: (SessionSummary) -> Double) -> Double? {
+            let m = list.reduce(0) { $0 + minutes(of: $1) }
+            return m > 0 ? list.reduce(0) { $0 + value($1) } / m * 90 : nil
+        }
+        func margin(_ list: [SessionSummary], _ value: (SessionSummary) -> Double) -> Double? {
+            guard list.count >= 2, let mean = pooled(list, value) else { return nil }
+            let weights = list.map { minutes(of: $0) }
+            let weightSum = weights.reduce(0, +)
+            let rates = list.map { value($0) / minutes(of: $0) * 90 }
+            let n = Double(list.count)
+            let variance = zip(rates, weights).reduce(0) { $0 + $1.1 * ($1.0 - mean) * ($1.0 - mean) } / weightSum * n / (n - 1)
+            return 1.96 * variance.squareRoot() / n.squareRoot()
+        }
+        let km: (SessionSummary) -> Double = { $0.meters / 1000 }
+        let accelerations: (SessionSummary) -> Double = { Double($0.accelerations ?? 0) }
         return Per90(
-            kilometres: sessions.reduce(0) { $0 + $1.meters } / 1000 * scale,
-            highSpeedMeters: sessions.reduce(0) { $0 + $1.highSpeedMeters } * scale,
-            sprints: Double(sessions.reduce(0) { $0 + $1.sprints }) * scale,
-            accelerations: accelerationMinutes > 0
-                ? Double(withAccelerations.reduce(0) { $0 + ($1.accelerations ?? 0) }) * 90 / accelerationMinutes
-                : nil
+            kilometres: pooled(sessions, km) ?? 0,
+            highSpeedMeters: pooled(sessions, highSpeed) ?? 0,
+            sprints: pooled(sessions, sprints) ?? 0,
+            accelerations: pooled(withAccelerations, accelerations),
+            sprintMeters: pooled(sessions, sprintMeters) ?? 0,
+            appearances: sessions.count,
+            minutes: total,
+            margin: sessions.count >= 2 ? Per90Margin(
+                kilometres: margin(sessions, km) ?? 0,
+                highSpeedMeters: margin(sessions, highSpeed) ?? 0,
+                sprints: margin(sessions, sprints) ?? 0,
+                sprintMeters: margin(sessions, sprintMeters) ?? 0,
+                accelerations: margin(withAccelerations, accelerations)
+            ) : nil
         )
     }
 

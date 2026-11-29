@@ -86,7 +86,7 @@ extension LocalizationAuditTests {
         ("Strings", "sessionsCount"),
         ("InsightStrings", "ciLearning"), ("InsightStrings", "slLearning"), ("InsightStrings", "hvLearning"),
         ("InsightStrings", "ldTipLearning"), ("InsightStrings", "hvTipRegular"),
-        ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"),
+        ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"), ("SeasonStrings", "shortAppearances"),
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
         ("MotivationStrings", "streakNow"),
     ]
@@ -507,6 +507,7 @@ extension LocalizationAuditTests {
         [
             "noMatchYet": probe(s.noMatchYet),
             "fewMatches": probe(s.fewMatches),
+            "shortAppearances": probe(s.shortAppearances),
             "trendPreviousSeason": probe(s.trendPreviousSeason),
             "trendFirstHalf": probe(s.trendFirstHalf),
             "versus": probe(s.versus),
