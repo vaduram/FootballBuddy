@@ -43,6 +43,8 @@ public struct SessionAnalysis: Sendable {
     public var load: Double?
     public var highSpeedMeters: Double
     public var maxHeartRateUsed: Double
+    /// Time at each heart rate, for the heart-rate load (LoadChannels.swift).
+    public var heartRateProfile: HeartRateProfile?
 
     public init(record: SessionRecord, settings: AppSettings, context: AnalysisContext) {
         let maxHeartRate = settings.maxHeartRate(currentYear: context.currentYear, measured: context.measuredMaxHeartRate)
@@ -101,6 +103,8 @@ public struct SessionAnalysis: Sendable {
         highSpeedMeters = report.movement.zones
             .filter { $0.band.id == "hsr" || $0.band.id == "sprint" }
             .reduce(0) { $0 + $1.meters }
+        heartRateProfile = HeartRateProfile.build(samples: record.heartRates, intervals: record.intervals,
+                                                  sensor: record.fitnessTest?.heartRateSource.map { $0 == .strap ? .strap : .optical })
     }
 }
 
@@ -136,6 +140,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var diary: MatchDiary?
     /// Guided fitness tests only.
     public var fitnessTest: FitnessTestOutcome?
+    /// Seconds per heart rate during the active time (optional: older indexes lack it).
+    public var heartRateProfile: HeartRateProfile?
 
     /// m/s, the top speed every record, season, card and league figure uses: held for 2 s, so one
     /// GPS jump cannot set it. Indexes saved before the 2-s value existed fall back to the 1-s one.
@@ -166,5 +172,6 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         goalsAgainst = record.details.goalsAgainst
         diary = record.details.diary
         fitnessTest = FitnessTestScorer.outcome(record)
+        heartRateProfile = analysis.heartRateProfile
     }
 }
