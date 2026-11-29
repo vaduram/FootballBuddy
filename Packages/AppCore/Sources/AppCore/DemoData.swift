@@ -139,7 +139,7 @@ public enum DemoData {
         var time = 0.0
         var heartRate = 110.0
         var x = 52.0, y = 34.0, heading = random.next() * 2 * .pi
-        var sprintLeft = 0
+        var fastEffort: [Double] = []
         // Phases of walking and running last minutes, as in a real game.
         let wavePeriod = 35 + random.next() * 10
 
@@ -152,16 +152,21 @@ public enum DemoData {
             // Teams change ends at half-time: the player's zone moves to the other half.
             let home: (x: Double, y: Double) = period % 2 == 0 ? (60, 44) : (45, 24)
             for second in 0..<periodSeconds {
-                if sprintLeft == 0 && random.next() < (kind == .match ? 0.004 : 0.003) {
-                    sprintLeft = 3 + Int(random.next() * 4)
+                // Fast efforts: most stay at 19.8–25.2 km/h, about a third are short sprints above
+                // 25.2 km/h, so fast running and sprint distance split roughly as in amateur matches.
+                // A second of run-up and run-out keeps the speed steps physically plausible.
+                if fastEffort.isEmpty && random.next() < (kind == .match ? 0.006 : 0.009) {
+                    let sprint = random.next() < 0.35
+                    let peak = sprint ? 25.8 + random.next() * 2.6 : 20.4 + random.next() * 4.2
+                    let held = sprint ? 2 : 3 + Int(random.next() * 3)
+                    fastEffort = [peak - 8] + Array(repeating: peak, count: held) + [peak - 10]
                 }
                 let speedKmh: Double
-                if sprintLeft > 0 {
-                    speedKmh = 25.6 + random.next() * 3.2
-                    sprintLeft -= 1
+                if !fastEffort.isEmpty {
+                    speedKmh = fastEffort.removeFirst() + (random.next() - 0.5) * 0.6
                 } else {
                     let wave = 0.5 + 0.5 * sin(Double(second) / wavePeriod)
-                    speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 8 + random.next() * 3
+                    speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 7 + random.next() * 3
                 }
                 heading += (random.next() - 0.5) * 0.7
                 let pull = atan2(home.y - y, home.x - x)
@@ -233,8 +238,9 @@ extension DemoData {
         }
     }
 
-    /// Evenings with a drink that are not after a match; their nights are not shorter.
-    static let demoDrinkEvenings: Set<Int> = [10, 26]
+    /// Evenings with a drink that are not after a match: their nights are a little shorter and the
+    /// next morning's HRV lower, so the habit cards have five mornings to compare.
+    static let demoDrinkEvenings: Set<Int> = [3, 10, 14, 21, 26, 29]
 
     /// Work-day mornings around 6:50, weekend mornings around 8:15.
     static func demoWakeMinutes(weekend: Bool, _ random: inout DemoRandom) -> Int {
@@ -250,7 +256,8 @@ extension DemoData {
             let beforeMatch = matchDaysAgo.contains(offset) && offset != 0
             let afterMatch = matchDaysAgo.contains(offset + 1)
             let draw = offset == 0 ? 0 : random.next()
-            let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + draw * 0.4 : afterMatch ? 6.9 + draw * 0.4 : 7.2 + draw * 1.3
+            let drink = demoDrinkEvenings.contains(offset)
+            let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + draw * 0.4 : afterMatch || drink ? 6.9 + draw * 0.4 : 7.2 + draw * 1.3
             let wake = demoWakeMinutes(weekend: calendar.isDateInWeekend(day), &wakes)
             return SleepNight(day: day, asleepSeconds: hours * 3600,
                               endedAt: calendar.date(byAdding: .minute, value: wake, to: day))
@@ -274,7 +281,8 @@ extension DemoData {
             guard random.next() < 0.75 || offset < 4,
                   let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let afterMatch = matchDaysAgo.contains(offset + 1)
-            return DailyValue(day: day, value: log((afterMatch ? 50 : 58) + random.next() * 12))
+            let drink = demoDrinkEvenings.contains(offset)
+            return DailyValue(day: day, value: log((afterMatch ? 50 : drink ? 52 : 58) + random.next() * 12))
         }
     }
 
@@ -285,6 +293,17 @@ extension DemoData {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let afterMatch = matchDaysAgo.contains(offset + 1)
             return DailyValue(day: day, value: ((afterMatch ? 55 : 52) + random.next() * 4).rounded())
+        }
+    }
+
+    /// Mean heart rate of the morning strap recordings, on the same mornings as `morningHRV`.
+    public static func morningHeartRate(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
+        var random = DemoRandom(seed: 93)
+        let today = calendar.startOfDay(for: now)
+        return morningHRV(now: now, calendar: calendar).map { value in
+            let offset = calendar.dateComponents([.day], from: value.day, to: today).day ?? 0
+            let raised = matchDaysAgo.contains(offset + 1) || demoDrinkEvenings.contains(offset)
+            return DailyValue(day: value.day, value: ((raised ? 51 : 47) + random.next() * 4).rounded())
         }
     }
 }

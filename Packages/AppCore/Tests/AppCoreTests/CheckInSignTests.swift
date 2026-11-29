@@ -22,7 +22,8 @@ struct CheckInSignTests {
     }
 
     func sign(baseline: (Int) -> (Int, Int, Int, Int, Int), today: (Int, Int, Int, Int, Int)) -> ReadinessComponent {
-        let entries = (1...12).map { entry(-$0, baseline($0)) } + [entry(0, today)]
+        // The usual needs check-ins spanning two weeks (READINESS.md 3.4).
+        let entries = (1...16).map { entry(-$0, baseline($0)) } + [entry(0, today)]
         return ReadinessCalculator.wellness(today: now, entries: entries, calendar: calendar)
     }
 
@@ -54,7 +55,7 @@ struct CheckInSignTests {
         }
         let c = sign(baseline: baseline, today: (5, 5, 1, 5, 5))
         #expect(c.status == .deviation)
-        #expect(c.detail.contains(L10n.strings(.en).itemSoreness))
+        #expect(c.detail.lowercased().contains(L10n.strings(.en).itemSoreness))
     }
 
     @Test func anItemOnlyOneBelowItsUsualIsNotFocal() {

@@ -385,7 +385,7 @@ struct PainLogTests {
         let (restored, _) = try BackupArchive.decode(data)
         #expect(restored.painLog.isEmpty)
         #expect(restored.wellness == DemoData.wellness(now: now))
-        #expect(BackupArchive.Tag.painLog.rawValue == 11)
+        #expect(BackupArchive.Tag.painLog.rawValue == 12)
     }
 
     @Test func restoreTakesPainEntriesOnlyWithAnAgreement() {

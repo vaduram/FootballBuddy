@@ -104,7 +104,7 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 
 - AppCore: `BodyRegion.swift` (shared with the workout library), `PainLog.swift` (entries, questions, assessment,
   day adjustment, extras gate, guard, CSV, backup merge), `PainStrings*.swift` (six languages), `AppSettings.painLogConsent`,
-  backup section 11 in `Backup.swift`.
+  backup section 12 in `Backup.swift`.
 - iPhone: `PainViews.swift` (Today card, check-in section, consent, form, result, settings, routine guard),
   `PainModel.swift` (AppModel extension), `Persistence/PainLogStore.swift`; demo screens `painconsent`, `pain`,
   `painresult`.
