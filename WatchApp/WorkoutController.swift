@@ -352,8 +352,8 @@ final class WorkoutController {
     func startFromPrompt() {
         guard let kind = PromptInbox.pending else { return }
         PromptInbox.pending = nil
-        // A fitness test runs its own workout session; a second one would end it.
-        guard screen == .start, recorder == nil, !FitnessTestController.isRunning else { return }
+        // A fitness test or a guided workout runs its own workout session; a second one would end it.
+        guard screen == .start, recorder == nil, !FitnessTestController.isRunning, !GuidedWorkoutController.isRunning else { return }
         self.kind = kind
         begin()
     }

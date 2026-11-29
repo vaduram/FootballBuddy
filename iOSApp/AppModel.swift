@@ -217,6 +217,9 @@ final class AppModel {
         receiver.onPitch = { [weak self] pitch in
             Task { @MainActor in self?.rememberMarkedPitch(pitch) }
         }
+        receiver.onGuidedResult = { [weak self] result in
+            Task { @MainActor in self?.logGuidedResult(result) }
+        }
         receiver.watchSettings = currentWatchSettings(settings)
         receiver.activate()
     }
@@ -544,6 +547,25 @@ final class AppModel {
     func logWorkout(_ id: WorkoutID, minutes: Int, effort: Int) {
         activityLog.append(ActivityLogEntry(day: Date(), kind: id.workout.logKind, done: true, workout: id, minutes: minutes,
                                             effort: effort))
+        saveActivityLog()
+    }
+
+    /// "Start on watch": the workout at today's level with the personal numbers, queued for the watch.
+    /// False when Football Buddy is not on a paired watch.
+    func sendToWatch(_ id: WorkoutID) -> Bool {
+        let planner = workoutPlanner
+        let workout = id.workout
+        let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout), permit: planner.availability(id).permit,
+                                      anchors: workoutAnchors)
+        guard !demo else { return true }
+        return receiver.send(plan)
+    }
+
+    /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue.
+    func logGuidedResult(_ result: GuidedResult) {
+        let updated = result.adding(to: activityLog)
+        guard updated != activityLog else { return }
+        activityLog = updated
         saveActivityLog()
     }
 
@@ -1451,11 +1473,22 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     /// The session file and the id the watch put in its transfer metadata.
     var onSessionData: ((Data, String?) -> Void)?
     var onPitch: ((PitchCalibration) -> Void)?
+    var onGuidedResult: ((GuidedResult) -> Void)?
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         if let pitch = PitchMarking.pitch(fromUserInfo: userInfo) {
             onPitch?(pitch)
         }
+        if let result = GuidedResult(userInfo: userInfo) {
+            onGuidedResult?(result)
+        }
+    }
+
+    /// Queued like the watch's own transfers: the watch gets it when it is near, also later.
+    func send(_ plan: GuidedPlan) -> Bool {
+        guard isWatchAppInstalled, let info = try? plan.userInfo() else { return false }
+        WCSession.default.transferUserInfo(info)
+        return true
     }
 
     /// Set on the main thread, read on the WatchConnectivity queue as well.

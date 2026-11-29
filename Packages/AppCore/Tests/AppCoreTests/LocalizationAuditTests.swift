@@ -37,6 +37,7 @@ struct LocalizationAuditTests {
         Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
         Table(name: "PlanningStrings", fields: { fields(of: L10n.planning($0)) }, instance: { L10n.planning($0) }),
         Table(name: "LevelStrings", fields: { fields(of: LevelStrings.strings($0)) }, instance: { LevelStrings.strings($0) }),
+        Table(name: "GuidedStrings", fields: { fields(of: L10n.guided($0)) }, instance: { L10n.guided($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -1211,6 +1212,56 @@ extension LocalizationAuditTests {
             "appleWeather": probe(s.appleWeather),
             "automatic": probe(s.automatic),
             "pending": probe(s.pending),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: GuidedStrings) -> [String: [String]] {
+        [
+            "startOnWatch": probe(s.startOnWatch),
+            "sentToWatch": probe(s.sentToWatch),
+            "watchAppMissing": probe(s.watchAppMissing),
+            "title": probe(s.title),
+            "newFromPhone": probe(s.newFromPhone),
+            "emptyList": probe(s.emptyList),
+            "aboutMinutes": probe(s.aboutMinutes),
+            "start": probe(s.start),
+            "getReady": probe(s.getReady),
+            "setOf": probe(s.setOf),
+            "repOf": probe(s.repOf),
+            "roundOf": probe(s.roundOf),
+            "sideOf": probe(s.sideOf),
+            "rest": probe(s.rest),
+            "next": probe(s.next),
+            "lastBlock": probe(s.lastBlock),
+            "run": probe(s.run),
+            "shuttleRun": probe(s.shuttleRun),
+            "sprint": probe(s.sprint),
+            "repsLabel": probe(s.repsLabel),
+            "tapDone": probe(s.tapDone),
+            "goWhenReady": probe(s.goWhenReady),
+            "done": probe(s.done),
+            "skip": probe(s.skip),
+            "pause": probe(s.pause),
+            "resume": probe(s.resume),
+            "end": probe(s.end),
+            "endQuestion": probe(s.endQuestion),
+            "endAndSave": probe(s.endAndSave),
+            "discard": probe(s.discard),
+            "paused": probe(s.paused),
+            "heartBelow": probe(s.heartBelow),
+            "heartInRange": probe(s.heartInRange),
+            "heartAbove": probe(s.heartAbove),
+            "heartRising": probe(s.heartRising),
+            "target": probe(s.target),
+            "lastRep": probe(s.lastRep),
+            "saved": probe(s.saved),
+            "batterySaved": probe(s.batterySaved),
+            "effortValue": probe(s.effortValue),
+            "blocksDone": probe(s.blocksDone),
+            "countsInLoad": probe(s.countsInLoad),
+            "waitsForPhone": probe(s.waitsForPhone),
         ]
     }
 }

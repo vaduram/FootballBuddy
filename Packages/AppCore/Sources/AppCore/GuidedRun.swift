@@ -1,0 +1,250 @@
+import Foundation
+
+// Running a guided plan on the watch: the block timeline, the haptic cues it calls for, the heart-rate
+// and pace guidance, and the result that goes back to the phone as a logged extra.
+
+public enum GuidedEvent: Sendable, Equatable {
+    /// 3, 2, 1 before work starts (the countdown, or the end of a rest).
+    case countdown(Int)
+    case started(GuidedBlock.Kind)
+    case finished
+}
+
+/// Where the player is in the plan. Times are active seconds since Start (pauses excluded); the first
+/// block begins after the countdown.
+public struct GuidedRun: Sendable {
+    public static let countdownSeconds = 5.0
+    public static let countdownClicks = 3
+
+    public let blocks: [GuidedBlock]
+    public private(set) var index = 0
+    /// When the current block began.
+    public private(set) var blockStart: Double = GuidedRun.countdownSeconds
+    public private(set) var isFinished: Bool
+    /// Work blocks that ran out or got their Done.
+    public private(set) var completedWork = 0
+    public private(set) var skippedWork = 0
+    private var lastTick: Double?
+
+    public init(blocks: [GuidedBlock]) {
+        self.blocks = blocks
+        isFinished = blocks.isEmpty
+    }
+
+    public var current: GuidedBlock? { isFinished ? nil : blocks[index] }
+    public var next: GuidedBlock? { !isFinished && index + 1 < blocks.count ? blocks[index + 1] : nil }
+    public var totalWork: Int { blocks.filter { $0.kind == .work }.count }
+
+    public func isCountingDown(at now: Double) -> Bool { index == 0 && !isFinished && now < blockStart }
+
+    public func elapsed(at now: Double) -> Double { max(0, now - blockStart) }
+
+    /// Seconds left of a timed block; `nil` for a tap-to-finish one.
+    public func remaining(at now: Double) -> Double? {
+        guard let seconds = current?.seconds else { return nil }
+        if isCountingDown(at: now) { return Double(seconds) }
+        return max(0, Double(seconds) - elapsed(at: now))
+    }
+
+    /// Seconds to the first block while counting down.
+    public func countdownRemaining(at now: Double) -> Double { max(0, blockStart - now) }
+
+    /// Advances timed blocks that ran out and returns the cues for the haptics.
+    public mutating func tick(at now: Double) -> [GuidedEvent] {
+        defer { lastTick = now }
+        guard !isFinished else { return [] }
+        var events: [GuidedEvent] = []
+        let last = lastTick ?? -Double.infinity
+        if index == 0 && now < blockStart {
+            events += clicks(before: blockStart, from: last, to: now)
+            return events
+        }
+        if index == 0 && last < blockStart {
+            events.append(.started(blocks[0].kind))
+        }
+        while let block = current, let seconds = block.seconds, now >= blockStart + Double(seconds) {
+            events += advance(at: blockStart + Double(seconds), completed: true)
+        }
+        if let block = current, block.kind == .rest, let seconds = block.seconds, next?.kind == .work {
+            events += clicks(before: blockStart + Double(seconds), from: max(last, blockStart), to: now)
+        }
+        return events
+    }
+
+    /// Done on a tap-to-finish block, or the end of a timed one reached early.
+    public mutating func complete(at now: Double) -> [GuidedEvent] {
+        guard !isFinished, !isCountingDown(at: now) else { return [] }
+        return advance(at: now, completed: true)
+    }
+
+    /// Skips the countdown, a rest or a block of work.
+    public mutating func skip(at now: Double) -> [GuidedEvent] {
+        guard !isFinished else { return [] }
+        if isCountingDown(at: now) {
+            blockStart = now
+            lastTick = now
+            return [.started(blocks[0].kind)]
+        }
+        return advance(at: now, completed: false)
+    }
+
+    private mutating func advance(at time: Double, completed: Bool) -> [GuidedEvent] {
+        if blocks[index].kind == .work {
+            if completed { completedWork += 1 } else { skippedWork += 1 }
+        }
+        guard index + 1 < blocks.count else {
+            isFinished = true
+            return [.finished]
+        }
+        index += 1
+        blockStart = time
+        return [.started(blocks[index].kind)]
+    }
+
+    private func clicks(before start: Double, from last: Double, to now: Double) -> [GuidedEvent] {
+        (1...Self.countdownClicks).reversed().compactMap { n in
+            let at = start - Double(n)
+            return last < at && now >= at ? .countdown(n) : nil
+        }
+    }
+}
+
+public enum GuidedHeartStatus: Sendable, Equatable {
+    case noSignal, below, inRange, above
+}
+
+/// Heart rate and pace against the step's target.
+public enum GuidedGuide {
+    /// Off the band again after this long: another tap on the wrist.
+    public static let nudgeRepeatSeconds = 30.0
+
+    /// Heart rate lags: a bout of 3 min or more is judged in its last 2 min (WORKOUTS.md R3), a long
+    /// continuous run after 3 min. Shorter bouts get colour only, no haptics (app default).
+    public static func settleSeconds(blockSeconds: Int?) -> Double? {
+        guard let seconds = blockSeconds, seconds >= 180 else { return nil }
+        return seconds >= 600 ? 180 : 120
+    }
+
+    public static func heart(_ bpm: Double?, target: ClosedRange<Int>?) -> GuidedHeartStatus {
+        guard let bpm, let target else { return .noSignal }
+        if target.lowerBound > 0 && bpm < Double(target.lowerBound) { return .below }
+        if bpm > Double(target.upperBound) { return .above }
+        return .inRange
+    }
+
+    /// GPS speed over a few seconds is noisy, so the band is 5 % of the target, at least 0.5 km/h.
+    public static func pace(_ speedKmh: Double?, target: ClosedRange<Double>) -> PaceGuidance {
+        let tolerance = max(PaceGuide.toleranceKmh, target.upperBound * 0.05)
+        guard let speedKmh else { return .noSignal }
+        if speedKmh < target.lowerBound - tolerance { return .tooSlow }
+        if speedKmh > target.upperBound + tolerance { return .tooFast }
+        return .onPace
+    }
+
+    /// The speed window for a bout: half of it, 4–10 s.
+    public static func paceWindow(blockSeconds: Int?) -> Double {
+        min(PaceGuide.windowSeconds, max(4, Double(blockSeconds ?? 20) / 2))
+    }
+
+    /// Metres covered between two session times, from the GPS track.
+    public static func meters(_ samples: [LocationSample], from start: Double, to end: Double) -> Double? {
+        let inside = samples.filter { $0.time >= start - 1 && $0.time <= end + 1 }
+        let segments = MovementAnalyzer.segments(inside)
+        guard !segments.isEmpty else { return nil }
+        return segments.reduce(0) { total, segment in
+            let overlap = min(segment.end, end) - max(segment.start, start)
+            guard overlap > 0, segment.duration > 0 else { return total }
+            return total + segment.meters * overlap / segment.duration
+        }
+    }
+}
+
+/// Decides when the wrist gets a tap for a heart rate off the band.
+public struct GuidedNudger: Sendable {
+    private var lastNudge = -Double.infinity
+
+    public init() {}
+
+    public mutating func reset() { lastNudge = -Double.infinity }
+
+    /// The status to signal now, if any.
+    public mutating func check(_ status: GuidedHeartStatus, elapsedInBlock: Double, blockSeconds: Int?,
+                               now: Double) -> GuidedHeartStatus? {
+        guard status == .below || status == .above,
+              let settle = GuidedGuide.settleSeconds(blockSeconds: blockSeconds), elapsedInBlock >= settle,
+              now - lastNudge >= GuidedGuide.nudgeRepeatSeconds else { return nil }
+        lastNudge = now
+        return status
+    }
+}
+
+/// What the watch sends back: logged on the phone exactly like "Done" in the library.
+public struct GuidedResult: Codable, Sendable, Hashable {
+    public static let userInfoKey = "guidedResult"
+
+    public var planID: UUID
+    public var workout: WorkoutID
+    public var end: Date
+    public var minutes: Int
+    /// Session effort 1–10; `nil` when the player skipped the question.
+    public var effort: Int?
+    public var completedWork: Int
+    public var totalWork: Int
+
+    public init(planID: UUID, workout: WorkoutID, end: Date, minutes: Int, effort: Int?, completedWork: Int, totalWork: Int) {
+        self.planID = planID
+        self.workout = workout
+        self.end = end
+        self.minutes = minutes
+        self.effort = effort.map { min(10, max(1, $0)) }
+        self.completedWork = completedWork
+        self.totalWork = totalWork
+    }
+
+    /// Active seconds to whole minutes, at least one.
+    public static func minutes(activeSeconds: Double) -> Int { max(1, Int((activeSeconds / 60).rounded())) }
+
+    public var logEntry: ActivityLogEntry {
+        ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: workout, minutes: minutes, effort: effort)
+    }
+
+    /// The log with this result in it; a second delivery of the same result changes nothing.
+    public func adding(to log: [ActivityLogEntry]) -> [ActivityLogEntry] {
+        let entry = logEntry
+        guard !log.contains(where: { $0.workout == entry.workout && $0.day == entry.day }) else { return log }
+        return log + [entry]
+    }
+
+    public func userInfo() throws -> [String: Any] { [Self.userInfoKey: try JSONEncoder().encode(self)] }
+
+    public init?(userInfo: [String: Any]) {
+        guard let data = userInfo[Self.userInfoKey] as? Data,
+              let result = try? JSONDecoder().decode(GuidedResult.self, from: data) else { return nil }
+        self = result
+    }
+}
+
+/// Written while a guided workout runs, so a crash or a dead battery still logs what was done.
+public struct GuidedCheckpoint: Codable, Sendable, Hashable {
+    public var planID: UUID
+    public var workout: WorkoutID
+    public var activeSeconds: Double
+    public var completedWork: Int
+    public var totalWork: Int
+    public var savedAt: Date
+
+    public init(planID: UUID, workout: WorkoutID, activeSeconds: Double, completedWork: Int, totalWork: Int, savedAt: Date) {
+        self.planID = planID
+        self.workout = workout
+        self.activeSeconds = activeSeconds
+        self.completedWork = completedWork
+        self.totalWork = totalWork
+        self.savedAt = savedAt
+    }
+
+    /// Without an effort: the phone keeps it out of the load, as an unrated session.
+    public var result: GuidedResult {
+        GuidedResult(planID: planID, workout: workout, end: savedAt, minutes: GuidedResult.minutes(activeSeconds: activeSeconds),
+                     effort: nil, completedWork: completedWork, totalWork: totalWork)
+    }
+}
