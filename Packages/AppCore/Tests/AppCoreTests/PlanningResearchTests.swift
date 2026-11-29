@@ -413,6 +413,17 @@ struct PlanningResearchTests {
         #expect(harder.reasons.contains(L10n.planning(.en).reasonAddBack))
     }
 
+    @Test func morningLevelsCountAnIllDayAsRed() {
+        let wellness = [WellnessEntry(day: day(-1), fatigue: 3, sleepQuality: 3, soreness: 3, stress: 3, mood: 3, ill: true)]
+        let levels = ReadinessCalculator.levels(ReadinessInput(now: day(0, hour: 9), wellness: wellness), from: day(-2), calendar: calendar)
+        let ill = levels[day(-1)], before = levels[day(-2)]
+        let red: ReadinessLevel? = .red, unknown: ReadinessLevel? = .unknown
+        #expect(levels.count == 3)
+        #expect(ill == red)
+        #expect(before == unknown)
+        #expect(ReadinessTrend.from(levels, today: day(0, hour: 9), days: 3, calendar: calendar).mornings == [.unknown, .red, .unknown])
+    }
+
     @Test func theWeekPlanKeepsHardExtrasOutForThreeDays() {
         let build = TrainingPlanner.week(.preseason, index: 2, of: 5, teamPerWeek: 2).target
         let context = ActivityPlanContext(today: day(0, hour: 8), schedule: tueThu, fixtures: [], recordedMatches: [], manualNextMatch: nil,

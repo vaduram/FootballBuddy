@@ -372,18 +372,18 @@ public enum TrainingPlanner {
             let lastJudged = plan.kind == .preseason ? min(index, n - 1) : index
             var i = 1
             while i <= lastJudged {
-                let level = levels[i - 1]
-                let goal = template(i - 1, level: level).target
-                let gate = PlanProgress.judge(weekIndex: i - 1, weekStart: weekDate(i - 1), planned: goal.total,
-                                              done: counts(goal, i - 1).done,
-                                              target: PlanProgress.loadTarget(plan, anchor: anchor, index: i - 1, level: level),
-                                              anchor: anchor, history: history, extras: log, calendar: calendar)
-                if plan.kind == .comeback && ((level == maxLevel && gate.advances) || i >= n + PlanProgress.maximumExtraWeeks) {
+                let reached = levels[i - 1]
+                let goal = template(i - 1, level: reached).target
+                let verdict = PlanProgress.judge(weekIndex: i - 1, weekStart: weekDate(i - 1), planned: goal.total,
+                                                 done: counts(goal, i - 1).done,
+                                                 target: PlanProgress.loadTarget(plan, anchor: anchor, index: i - 1, level: reached),
+                                                 anchor: anchor, history: history, extras: log, calendar: calendar)
+                if plan.kind == .comeback && ((reached == maxLevel && verdict.advances) || i >= n + PlanProgress.maximumExtraWeeks) {
                     finishIndex = i
                     break
                 }
-                levels.append(min(maxLevel, gate.advances ? level + 1 : level))
-                gates.append(gate)
+                levels.append(min(maxLevel, verdict.advances ? reached + 1 : reached))
+                gates.append(verdict)
                 i += 1
             }
         } else if index > 0 {
@@ -511,14 +511,14 @@ public enum TrainingPlanner {
                           lastWeekLoad: Double?, gate: PlanGate?, language: AppLanguage) -> [String] {
         let p = L10n.planning(language)
         var lines: [String] = []
-        func round(_ value: Double) -> Int { Int((value / 10).rounded()) * 10 }
+        func tens(_ value: Double) -> Int { Int((value / 10).rounded()) * 10 }
         switch plan.kind {
         case .preseason, .comeback:
-            let b = round(anchor.baseline)
+            let b = tens(anchor.baseline)
             lines.append(anchor.isTypical ? p.baselineTypical(b) : p.baselineOwn(b, anchor.baselineWeeks))
             if let load {
-                let goal = p.weekGoal(round(load.low), round(load.high))
-                lines.append(lastWeekLoad.map { goal + " " + p.lastWeek(round($0)) } ?? goal)
+                let goal = p.weekGoal(tens(load.low), tens(load.high))
+                lines.append(lastWeekLoad.map { goal + " " + p.lastWeek(tens($0)) } ?? goal)
             }
             if let gate {
                 switch gate.reason {

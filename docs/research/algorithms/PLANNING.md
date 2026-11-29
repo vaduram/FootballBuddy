@@ -670,7 +670,7 @@ Branch `feature/planning-research`: R7–R13 as the product owner decided ("impl
 | `WarmUpCredit.swift` | R12: warm-up modes, team-led weekdays, level offer, adherence |
 | `DayPlanner.swift`, `TargetLoad.swift`, `Settings.swift`, `MetricGuide.swift` | wiring (small edits) |
 | `PlanningStrings*.swift` | all new texts in six languages, the "Training plans" explanation, the warm-up and day-advice changes |
-| Tests | `PlanningResearchTests.swift` (26 tests), updated `TrainingPlanTests.swift`, `LocalizationAuditTests.swift` |
+| Tests | `PlanningResearchTests.swift` (27 tests), updated `TrainingPlanTests.swift`, `LocalizationAuditTests.swift` |
 
 ### R7 Pre-match taper
 
@@ -700,7 +700,7 @@ Branch `feature/planning-research`: R7–R13 as the product owner decided ("impl
 
 ### R13 Readiness-driven adjustment
 
-- **Trend layer** (`ReadinessTrend`, each morning recomputed from the stored signs): red on 2 mornings in a row → recovery today; orange or red on **≥ 3 of the last 5** mornings → no main day, no gym or intervals in the week plan for 3 days.
+- **Trend layer** (`ReadinessTrend`; `ReadinessCalculator.levels` recomputes each morning from the stored signs as the Today light counts them, a day marked ill counts red): red on 2 mornings in a row → recovery today; orange or red on **≥ 3 of the last 5** mornings → no main day, no gym or intervals in the week plan for 3 days.
 - **Graded step** (`TrainingAdjustment`), used by the day advice, the week plan's caps (with or without a plan, via `PlanWeekTarget.unplanned`) and `TrainingPlanner.ease`: orange today → no intervals; red today, load well above or the 3-of-5 trend → also one conditioning session and a second strength session out, sessions × 0.85; two red mornings → strength 1 + mobility only, × 0.7. *Change:* red today used to remove upper body and keep strength; now it removes the harder second strength session and keeps the light upper-body one.
 - **Add work back:** the last 14 days below **0.7 × two usual weeks** with today green and no red in the last 3 mornings → the week's caps get one more conditioning session with intervals allowed, and a free "moderate" day ≥ 3 days from matches becomes a main day.
 - **Player sees:** "Several readiness signs off two mornings in a row: take a recovery day. This week's extras drop to one strength session and mobility." · "Your readiness was below usual on 3 of the last 5 mornings: a lighter week, so no main day and no hard extras for the next 3 days." · "Two weeks below your usual load and your readiness signs are normal: today can be a harder session again."
