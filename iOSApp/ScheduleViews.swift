@@ -52,6 +52,7 @@ struct TrainingWeekSection: View {
             NavigationLink(value: Route.week) {
                 Label("Week plan", systemImage: "calendar")
             }
+            PlanLinkRow()
         } header: {
             Text("Training week")
         } footer: {
@@ -286,6 +287,9 @@ struct WeekPlanView: View {
 
     var body: some View {
         List {
+            Section {
+                PlanLinkRow()
+            }
             if !model.settings.suggestExtraActivities || model.settings.extraActivities.isEmpty {
                 Section {
                     Text("Extra activities are off. Turn them on in Settings and pick what you like to get suggestions.")

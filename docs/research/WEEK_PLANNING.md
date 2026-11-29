@@ -43,8 +43,44 @@ Vše je **opt-in** (hráč zapne a vybere, k čemu má přístup) a každý náv
 - Aplikace třetí strany nemůže na Apple Watch spustit workout sama; automatická detekce tréninku je jen u Apple Workout a i ta pouze **připomíná** ([Apple Community](https://discussions.apple.com/thread/254354704), [MacRumors](https://www.macrumors.com/how-to/use-automatic-workout-detection-watchos-5/)). *Jistota: střední — oficiální dokument, který by to výslovně zakazoval, jsem nenašel; veřejné API pro automatický start ale neexistuje.*
 - Co jde: **lokální notifikace na hodinkách** s akcemi „Spustit trénink / Teď ne“, po klepnutí aplikace rovnou zahájí záznam; z iPhonu **`HKHealthStore.startWatchApp(with:)`**, které otevře naši aplikaci na hodinkách s konfigurací workoutu ([WWDC 2016 „Building Great Workout Apps“](https://nonstrict.eu/wwdcindex/wwdc2016/235/), [příklad 2025](https://sasq.ca/blog/2025/3/2/building-a-workout-app-for-apple-watch)) — i to ale potřebuje akci uživatele na iPhonu; a relevance widgetu ve Smart Stacku (zatím neimplementováno).
 
+## 6. Tréninkové plány podle fáze sezóny (`TrainingPlan`, #115)
+
+Stav k 28. 11. 2026. Plány mění jen **počty a délky doplňkových jednotek** v `ActivitySuggester`; pravidla kolem zápasů (MD-1, MD+1, MD+2, síla ≥ 3 dny od zápasu) platí dál.
+
+### Co říkají zdroje
+
+- **Délka přípravy:** profesionální i poloprofesionální studie popisují přípravu nejčastěji jako **4–6 týdnů**, typicky 6 ([Frontiers in Physiology 2019](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6474299/) — 2× 6 týdnů a citace Silva 2016 „4–6 týdnů“; [EPL, LJMU](https://researchonline.ljmu.ac.uk/id/eprint/3340/3/TrainingLoadStudy-IJSPPv1.7.pdf) — 6 týdnů; [poloprofesionálové 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC13692473)). Zátěž v nich **neroste lineárně**, týden od týdne kolísá. *Jistota: vysoká, že 4–6 týdnů je běžná praxe; nízká, že je to optimum. Studie na amatérech jsem téměř nenašel.*
+- **Poslední týden lehčí:** metaanalýza ladění formy (taper) — nejúčinnější byly **2 týdny s objemem sníženým o 41–60 %** při zachované intenzitě a frekvenci ([Bosquet 2007, MSSE](https://www.ovid.com/jnls/acsm-msse/abstract/10.1249/mss.0b013e31806010e0~effects-of-tapering-on-performance-a-meta-analysis)); data jsou z plavání, cyklistiky a běhu, ne z fotbalu. *Jistota: střední pro přenos na fotbal.*
+- **Pauza bez tréninku (zimní/letní přestávka):** metaanalýza 12 studií s pauzou 2–12 týdnů — bez tréninku roste tuk a klesá VO2max, Yo-Yo, výskok i opakované sprinty; většina testovaných off-season programů úbytku **nezabránila úplně** ([Clemente 2021, Sports Med](https://researchers.unab.cl/en/publications/detrimental-effects-of-the-off-season-in-soccer-players-a-systema/), počet studií z [Barça Innovation Hub](https://barcainnovationhub.fcbarcelona.com/blog/what-effects-can-holidays-have-on-football-players/)). Šest týdnů bez tréninku u profesionálů snížilo aerobní kapacitu i sprint ([Koundourakis 2014](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3929557/)). Krátkodobý detrénink (< 4 týdny) znamená rychlý pokles VO2max, dlouhodobý (> 4 týdny) ztrátu nedávno získaných zisků ([Mujika & Padilla 2000, Part I](https://link.springer.com/article/10.2165/00007256-200030020-00002), [Part II](https://link.springer.com/article/10.2165/00007256-200030030-00001)). *Jistota: vysoká.*
+- **Minimální dávka:** klíčová proměnná pro udržení výkonu je **intenzita**; síla vydrží s 1 jednotkou týdně, vytrvalost (u běžné populace až 15 týdnů) se 2 jednotkami týdně při zachované intenzitě ([Spiering 2021, JSCR](https://journals.lww.com/nsca-jscr/fulltext/2021/05000/maintaining_physical_performance__the_minimal_dose.35.aspx); údaj o 2 jednotkách přes citující přehled na [scite](https://scite.ai/reports/maintaining-physical-performance-the-minimal-xXbm1y0D)). Elitní hráči, kteří po sezóně 2 týdny dělali vysoce intenzivní aerobní trénink 3× týdně, si udrželi Yo-Yo IR2 i opakované sprinty; kdo 2 týdny nedělal nic, potřeboval 2 týdny tvrdého tréninku, aby se vrátil na výchozí úroveň ([Joo 2018, PLoS One](https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0196212)). *Jistota: střední až vysoká (malé vzorky).*
+- **Návrat po pauze:** po lockdownu 2020 doporučili Mohr a kol. **3–5 týdnů** přípravy s postupem od střední k vysoké intenzitě a vyhnout se vyčerpávající zátěži ([Mohr 2020, Managing Sport and Leisure](https://researchgate.net/publication/341460894_Return_to_elite_football_after_the_COVID-19_lockdown), shrnutí v tabulce [IJERPH 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7827025/)). Týdenní procenta progrese jsem v dostupných výňatcích nenašel. *Jistota: střední (doporučení expertů, ne studie).*
+- **Tempo navyšování:** „pravidlo 10 %“ nemá oporu — RCT s 532 začínajícími běžci nenašla rozdíl mezi postupným (10 %) a standardním programem (20,8 % vs. 20,3 % zranění, [Buist 2008, AJSM](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/); systematický přehled [PMC6253751](https://pmc.ncbi.nlm.nih.gov/articles/PMC6253751/)). Aplikace proto nenavyšuje o pevné procento, ale **po týdnech v krocích** (méně a kratší → více → plná intenzita) a o zraněních nic netvrdí.
+
+### Šablony v aplikaci (odvozeno, výchozí hodnoty)
+
+Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní polovina a střed, M = mobilita); „int.“ = jedna z K smí být intervaly; délka = násobek navržených minut.
+
+| Plán | Týden | Zaměření | S | K | H | M | int. | délka |
+|---|---|---|---|---|---|---|---|---|
+| Příprava (3–6 týdnů, podle prvního zápasu) | 1. | základ | 1 | 2 | 1 | 2 | ne | 0,8 |
+| | 2. (při ≥ 5 týdnech) | základ | 2 | 2 | 1 | 2 | ne | 1 |
+| | další | nabírání | 2 | 2 | 1 | 2 | ano | 1 |
+| | poslední | ladění | 1 | 1 | 0 | 2 | ano | 0,7 |
+| V sezóně (otevřený) | každý | udržování | 1 (2 při ≤ 1 týmovém) | 1 (0 při ≥ 3) | 1 | 2 | jen při ≤ 1 týmovém | 1 |
+| Přestávka (do 5 týdnů před dalším zápasem, nebo otevřená) | 1. | odpočinek | 0 | 1 | 0 | 2 | ne | 0,8 |
+| | další | udržet formu | 1 | 2 | 1 | 1 | ano | 1 |
+| Návrat po pauze (2–4 týdny) | 1. | pozvolný návrat | 1 | 1 | 0 | 2 | ne | 0,7 |
+| | prostřední | budování | 1 | 2 | 1 | 2 | ne | 0,85 |
+| | poslední | zpět k normálu | 1 | 1 | 1 | 2 | ano | 1 |
+
+- Při **≥ 3 týmových trénincích** týdně se K sníží o (počet − 2) a intervaly vypadnou (běhání a intenzitu nese tým). Během přestávky se týmový rozvrh ignoruje.
+- **Zmírnění:** zátěž týdne ≥ 130 % obvyklé → K − 1, S nejvýš 1, bez intervalů, délka × 0,85; připravenost dnes červená → K − 1, H 0, bez intervalů; oranžová → bez intervalů. Síla zůstává aspoň 1 (minimální dávka). Platí jen pro aktuální týden, minulé týdny se hodnotí podle šablony.
+- **Návrh z rozpisu:** zápas do 21 dní → v sezóně (nebo návrat, když hráč 14+ dní nic nezaznamenal; délka = dny/7, 2–4 týdny); první zápas za 22–49 dní → příprava (počet celých týdnů do týdne zápasu, 3–6); dál než 49 dní → přestávka do 5 týdnů před zápasem; žádný další zápas a poslední do 70 dní → otevřená přestávka; jinak nic. Běžící plán s pevnou délkou se nepřerušuje; zamítnutý návrh stejného typu se 14 dní neukáže. Vše je opt-in.
+- **Pokrok:** hotové jednotky za týden po slotech, nejvýš do cíle slotu; zamítnuté se počítají jako vynechané.
+
 ## Co jsem neověřil
 
 - Žádná studie na amatérech s 2–3 tréninky týdně k umístění síly a kondice.
 - Plné texty přehledů (čerpal jsem z abstraktů a výňatků); prahy 6 h a 3 h.
 - Oficiální stránku Apple, která by popisovala omezení startu workoutu třetí stranou.
+- Plné texty Clemente 2021, Mohr 2020 a Spiering 2021 (údaje z abstraktů a citujících zdrojů); čísla v šablonách plánů jsou odvozená, žádná studie je na amatérech netestovala.
