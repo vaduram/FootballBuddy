@@ -122,6 +122,14 @@ struct HardDaysScenarioTests {
                 #expect(usual >= 0 && usual <= 7)
                 #expect((usual * 2).rounded() == usual * 2)
             }
+            // Usual: the median count of the six 7-day windows before, those starting on or after the first session; four needed.
+            let first = days.keys.min() ?? 0
+            let counts = (1...6).compactMap { w -> Double? in
+                let start = -(7 * w + 6)
+                return start >= first ? Double((start...(-7 * w)).filter(hard).count) : nil
+            }
+            let usual = counts.count >= 4 ? Stats.median(counts) : nil
+            #expect(ledger.usualPerWeek == usual)
         }
     }
 
