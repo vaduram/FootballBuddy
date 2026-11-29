@@ -90,13 +90,27 @@ struct CommunityHubView: View {
                     }
                     .padding(.vertical, 6)
                 }
+                if community.hasEarlierSharing {
+                    Section {
+                        Button("Stop sharing and delete my shared data", role: .destructive) { confirmDelete = true }
+                    }
+                }
             }
-            if community.availability == .needsICloud {
+            switch community.availability {
+            case .notConfigured:
                 Section {
                     Text("Sharing with other players starts once the app has iCloud, which needs the paid Apple developer account. Until then your choices stay on this iPhone.")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }
+            case .notSignedIn:
+                Section {
+                    Text("Sharing starts once the app has iCloud. Your choices are saved on this iPhone.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            case .ready:
+                EmptyView()
             }
         }
         .scrollContentBackground(.hidden)

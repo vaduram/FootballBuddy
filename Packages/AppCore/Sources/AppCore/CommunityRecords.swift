@@ -55,7 +55,7 @@ public enum CommunityIdentity {
     /// Publishes the profile. When its ID belongs to another account, which only happens after a backup
     /// from another Apple ID was restored, that account's records cannot be changed from here: the
     /// player continues under a new ID, and the profile that was published is returned.
-    public static func publish(_ profile: PlayerShareProfile, to service: some CommunityService,
+    public static func publish(_ profile: PlayerShareProfile, to service: any CommunityService,
                                newID: () -> UUID = UUID.init) async throws -> PlayerShareProfile {
         do {
             try await service.publish(profile)
