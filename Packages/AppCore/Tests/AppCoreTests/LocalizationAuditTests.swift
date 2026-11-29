@@ -518,6 +518,7 @@ extension LocalizationAuditTests {
             "noMatchYet": probe(s.noMatchYet),
             "fewMatches": probe(s.fewMatches),
             "shortAppearances": probe(s.shortAppearances),
+            "per90Note": probe(s.per90Note),
             "trendPreviousSeason": probe(s.trendPreviousSeason),
             "trendFirstHalf": probe(s.trendFirstHalf),
             "versus": probe(s.versus),
