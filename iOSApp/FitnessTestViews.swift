@@ -40,6 +40,18 @@ struct FitnessTestsView: View {
                     Text(verbatim: s.conditionsHint).font(.footnote).foregroundStyle(Theme.secondary)
                     Text(verbatim: s.sources).font(.caption).foregroundStyle(Theme.secondary)
                 }
+                Card {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(verbatim: s.iftName).font(.headline)
+                        Spacer()
+                        Text(verbatim: s.courseTitle).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    IFTCourseDiagram()
+                    Text(verbatim: s.coursePenaltyArea).font(.subheadline)
+                    Text(verbatim: s.courseTape).font(.footnote).foregroundStyle(Theme.secondary)
+                    Text(verbatim: s.courseZones).font(.footnote).foregroundStyle(Theme.secondary)
+                    Text(verbatim: s.autoEndRule).font(.footnote).foregroundStyle(Theme.secondary)
+                }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -171,6 +183,13 @@ struct FitnessResultCard: View {
                     .foregroundStyle(Theme.accent)
                 Text(verbatim: s.viftNote).font(.footnote).foregroundStyle(Theme.secondary)
             }
+            Label {
+                Text(verbatim: outcome.effectiveHeartRateSource == .strap ? s.sourceStrap : s.sourceWatch)
+            } icon: {
+                Image(systemName: outcome.effectiveHeartRateSource == .strap ? "heart.circle" : "applewatch")
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.secondary)
             Divider()
             HStack {
                 Text(verbatim: s.timeOfDay(hour: Calendar.current.component(.hour, from: summary.startDate)))
@@ -199,6 +218,46 @@ struct FitnessResultCard: View {
                 model.updateDetails(summary.id, details: details)
             }
         )
+    }
+}
+
+/// The 40 m course along the penalty area's long line: start, middle and far line, each with its 3 m zone.
+struct IFTCourseDiagram: View {
+    var body: some View {
+        Canvas { context, size in
+            let inset: CGFloat = 10
+            let y = size.height / 2
+            let width = size.width - 2 * inset
+            let zone = width * CGFloat(IFT3015.zoneMeters / IFT3015.shuttleMeters)
+            var run = Path()
+            run.move(to: CGPoint(x: inset, y: y))
+            run.addLine(to: CGPoint(x: inset + width, y: y))
+            context.stroke(run, with: .color(Theme.secondary), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            for fraction in [0.0, 0.5, 1.0] {
+                let x = inset + width * fraction
+                context.fill(Path(roundedRect: CGRect(x: x - zone / 2, y: y - 12, width: zone, height: 24), cornerRadius: 3),
+                             with: .color(Theme.accent.opacity(0.25)))
+                var line = Path()
+                line.move(to: CGPoint(x: x, y: y - 15))
+                line.addLine(to: CGPoint(x: x, y: y + 15))
+                context.stroke(line, with: .color(Theme.accent), lineWidth: 2)
+            }
+        }
+        .frame(height: 40)
+        .overlay(alignment: .bottom) {
+            HStack {
+                Text(verbatim: "0 m")
+                Spacer()
+                Text(verbatim: "20 m")
+                Spacer()
+                Text(verbatim: "40 m")
+            }
+            .font(.caption2)
+            .foregroundStyle(Theme.secondary)
+            .offset(y: 14)
+        }
+        .padding(.bottom, 12)
+        .accessibilityHidden(true)
     }
 }
 

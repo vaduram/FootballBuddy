@@ -171,37 +171,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy records short bursts of wrist motion around kicks to learn kick detection, when you turn it on."
+            "value" : "Football Buddy reads your step rate during a fitness test to notice when you stop running, and, when you turn it on, records short bursts of wrist motion around kicks to learn kick detection."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Když to zapneš, Football Buddy zaznamenává krátké úseky pohybu zápěstí kolem kopů, aby se naučil kopy rozpoznávat."
+            "value" : "Football Buddy během kondičního testu čte tvoji kadenci kroků, aby poznal, kdy přestaneš běžet. Když to zapneš, zaznamenává také krátké úseky pohybu zápěstí kolem kopů, aby se naučil kopy rozpoznávat."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du es einschaltest, zeichnet Football Buddy kurze Handgelenkbewegungen rund um Schüsse auf, um die Schusserkennung zu lernen."
+            "value" : "Football Buddy liest während eines Fitnesstests deine Schrittfrequenz, um zu merken, wann du aufhörst zu laufen. Wenn du es einschaltest, zeichnet es außerdem kurze Handgelenkbewegungen rund um Schüsse auf, um die Schusserkennung zu lernen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si vous l’activez, Football Buddy enregistre de courts mouvements du poignet autour des frappes pour apprendre à les détecter."
+            "value" : "Football Buddy lit ta cadence de pas pendant un test physique pour savoir quand tu cesses de courir. Si tu l’actives, il enregistre aussi de courts mouvements du poignet autour des frappes pour apprendre à les détecter."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si lo activas, Football Buddy graba breves movimientos de muñeca alrededor de los golpeos para aprender a detectarlos."
+            "value" : "Football Buddy lee tu cadencia de pasos durante un test físico para notar cuándo dejas de correr. Si lo activas, también graba breves movimientos de muñeca alrededor de los golpeos para aprender a detectarlos."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jeśli to włączysz, Football Buddy nagrywa krótkie fragmenty ruchu nadgarstka wokół kopnięć, aby nauczyć się je wykrywać."
+            "value" : "Football Buddy odczytuje kadencję kroków podczas testu sprawności, by zauważyć, kiedy przestajesz biec. Jeśli to włączysz, nagrywa też krótkie fragmenty ruchu nadgarstka wokół kopnięć, aby nauczyć się je wykrywać."
           }
         }
       }

@@ -162,9 +162,19 @@ final class WorkoutController {
 
     var hasSavedStrap: Bool { strap.savedIdentifier != nil }
 
+    /// The fitness test listens to the same strap connection; one Bluetooth central owns the strap.
+    @ObservationIgnored var onStrapHeartRate: (@MainActor (Double, Date) -> Void)?
+
+    /// A fitness test starts: connect a strap the player used before, as a match does.
+    func prepareStrapForFitnessTest() {
+        if case .connected = strapStatus { return }
+        strap.connectKnownStrap()
+    }
+
     private func addStrapMeasurement(_ measurement: HeartRateMeasurement, at date: Date) {
         guard measurement.bpm > 0, measurement.sensorContact != false else { return }
         lastStrapSample = date
+        onStrapHeartRate?(Double(measurement.bpm), date)
         guard recorder?.isRecording == true else { return }
         let sample = HeartRateSample(time: date.timeIntervalSince(startDate), bpm: Double(measurement.bpm))
         recorder?.add(heartRate: sample)
