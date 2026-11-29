@@ -113,7 +113,7 @@ extension FitnessStrings {
         notNoted: "Nicht eingetragen",
         conditionsHint: "Vergleiche Gleiches mit Gleichem: gleiche Tageszeit, ähnliche Temperatur, ausgeruht und nicht direkt nach einem Spiel.",
         explanation: "Dein Puls bei festem Lauftempo sinkt, wenn deine aerobe Fitness steigt. Jeder Test wird auf das tatsächlich gelaufene Tempo korrigiert und bei 11 km/h abgelesen. Ein Test schwankt um etwa 3 %, daher zählt eine Änderung ab 4,5 %; 3–4,5 % ist eine wahrscheinliche Änderung.",
-        sources: "Protokoll: Shushan et al. 2022 (Sports Med), Buchheit 2014 (Front Physiol); Schwellen für eine Änderung: Altmann et al. (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
+        sources: "Protokoll: Shushan et al. 2022 (Sports Med), Buchheit 2014 (Front Physiol); Schwellen für eine Änderung: Altmann et al. 2021 (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
         empty: "Noch kein Fitnesstest. Starte ihn auf der Uhr: Fitnesstest → Submaximaler Lauf.",
         latest: "Letzter Test",
         history: "Alle Tests",

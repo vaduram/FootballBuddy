@@ -113,7 +113,7 @@ extension FitnessStrings {
         notNoted: "Non noté",
         conditionsHint: "Compare ce qui est comparable : même moment de la journée, température proche, après du repos et pas juste après un match.",
         explanation: "Ta fréquence cardiaque à vitesse fixe baisse quand ta forme aérobie progresse. Chaque test est corrigé de l'allure réellement courue et lu à 11 km/h. Un test varie d'environ 3 % : un changement compte à partir de 4,5 % ; entre 3 et 4,5 %, il est probable.",
-        sources: "Protocole : Shushan et al. 2022 (Sports Med), Buchheit 2014 (Front Physiol) ; seuils de changement : Altmann et al. (Int J Sports Physiol Perform) ; 30-15 IFT : Buchheit 2008 (J Strength Cond Res).",
+        sources: "Protocole : Shushan et al. 2022 (Sports Med), Buchheit 2014 (Front Physiol) ; seuils de changement : Altmann et al. 2021 (Int J Sports Physiol Perform) ; 30-15 IFT : Buchheit 2008 (J Strength Cond Res).",
         empty: "Aucun test physique pour l'instant. Lance-le sur ta montre : Test physique → Course sous-maximale.",
         latest: "Dernier test",
         history: "Tous les tests",

@@ -117,7 +117,7 @@ extension FitnessStrings {
         notNoted: "Nie wpisano",
         conditionsHint: "Porównuj podobne: ta sama pora dnia, podobna temperatura, po odpoczynku i nie zaraz po meczu.",
         explanation: "Tętno przy stałej prędkości biegu spada, gdy poprawia się wydolność tlenowa. Każdy test jest korygowany o faktycznie biegane tempo i odczytywany przy 11 km/h. Pojedynczy test zmienia się o ok. 3 %, więc zmiana liczy się od 4,5 %; 3–4,5 % to zmiana prawdopodobna.",
-        sources: "Protokół: Shushan i in. 2022 (Sports Med), Buchheit 2014 (Front Physiol); progi zmiany: Altmann i in. (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
+        sources: "Protokół: Shushan i in. 2022 (Sports Med), Buchheit 2014 (Front Physiol); progi zmiany: Altmann i in. 2021 (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
         empty: "Brak testu wydolności. Uruchom go na zegarku: Test wydolności → Bieg submaksymalny.",
         latest: "Ostatni test",
         history: "Wszystkie testy",

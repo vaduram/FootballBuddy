@@ -113,7 +113,7 @@ extension FitnessStrings {
         notNoted: "Sin anotar",
         conditionsHint: "Compara lo comparable: misma hora del día, temperatura parecida, tras descansar y no justo después de un partido.",
         explanation: "Tu pulso a una velocidad fija baja a medida que mejora tu forma aeróbica. Cada prueba se corrige según el ritmo que corriste de verdad y se lee a 11 km/h. Una prueba varía alrededor de un 3 %, así que un cambio cuenta a partir del 4,5 %; entre el 3 y el 4,5 % es un cambio probable.",
-        sources: "Protocolo: Shushan et al. 2022 (Sports Med), Buchheit 2014 (Front Physiol); umbrales de cambio: Altmann et al. (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
+        sources: "Protocolo: Shushan et al. 2022 (Sports Med), Buchheit 2014 (Front Physiol); umbrales de cambio: Altmann et al. 2021 (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
         empty: "Aún no hay test físico. Empiézalo en el reloj: Test físico → Carrera submáxima.",
         latest: "Último test",
         history: "Todos los tests",

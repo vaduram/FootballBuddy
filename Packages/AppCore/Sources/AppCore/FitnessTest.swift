@@ -472,7 +472,7 @@ public struct ScoredFitnessTest: Sendable, Equatable {
 /// The submax trend over every comparable test (docs/research/algorithms/FITNESS.md 2.1 B).
 /// HRex varies about 3 % between single tests (Buchheit 2014, typical error); in 225 test
 /// comparisons in professional players 4.5 % was the best threshold for a true change in
-/// fitness (Altmann et al., IJSPP). Chest strap and watch sensor are never compared.
+/// fitness (Altmann et al. 2021, IJSPP). Chest strap and watch sensor are never compared.
 public enum FitnessTestTrend {
     public static let changePercent = 4.5
     public static let probablePercent = 3.0

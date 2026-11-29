@@ -113,7 +113,7 @@ extension FitnessStrings {
         notNoted: "Not noted",
         conditionsHint: "Compare like with like: same time of day, similar temperature, rested and not right after a match.",
         explanation: "Your heart rate at a fixed running speed falls as your aerobic fitness improves. Each test is corrected for the pace you actually ran and read at 11 km/h. One test varies by about 3 %, so a change counts from 4.5 %; 3–4.5 % is a probable change.",
-        sources: "Protocol: Shushan et al. 2022 (Sports Med), Buchheit 2014 (Front Physiol); change thresholds: Altmann et al. (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
+        sources: "Protocol: Shushan et al. 2022 (Sports Med), Buchheit 2014 (Front Physiol); change thresholds: Altmann et al. 2021 (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
         empty: "No fitness test yet. Start one on your watch: Fitness test → Submax run.",
         latest: "Latest test",
         history: "All tests",

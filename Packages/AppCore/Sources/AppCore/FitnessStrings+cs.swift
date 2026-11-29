@@ -117,7 +117,7 @@ extension FitnessStrings {
         notNoted: "Nezadáno",
         conditionsHint: "Porovnávej srovnatelné: stejná denní doba, podobná teplota, po odpočinku a ne hned po zápase.",
         explanation: "Tep při stálé rychlosti běhu klesá, jak se zlepšuje aerobní kondice. Každý test se přepočte na skutečně uběhnuté tempo a odečte při 11 km/h. Jeden test kolísá asi o 3 %, za změnu se proto bere až 4,5 %; 3–4,5 % je pravděpodobná změna.",
-        sources: "Protokol: Shushan a kol. 2022 (Sports Med), Buchheit 2014 (Front Physiol); prahy změny: Altmann a kol. (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
+        sources: "Protokol: Shushan a kol. 2022 (Sports Med), Buchheit 2014 (Front Physiol); prahy změny: Altmann a kol. 2021 (Int J Sports Physiol Perform); 30-15 IFT: Buchheit 2008 (J Strength Cond Res).",
         empty: "Zatím žádný kondiční test. Spusť ho na hodinkách: Kondiční test → Submaximální běh.",
         latest: "Poslední test",
         history: "Všechny testy",
