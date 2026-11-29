@@ -106,6 +106,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var recordingSharingConsent: Date?
     /// The name printed on the player card; empty or `nil` prints none.
     public var cardName: String?
+    /// Opt-in body measurements from a smart scale (BodyComposition.swift).
+    public var body = BodySettings()
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -154,6 +156,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         learnedScheduleDismissed = try c.decodeIfPresent(Bool.self, forKey: .learnedScheduleDismissed) ?? d.learnedScheduleDismissed
         recordingSharingConsent = try c.decodeIfPresent(Date.self, forKey: .recordingSharingConsent)
         cardName = try c.decodeIfPresent(String.self, forKey: .cardName)
+        body = (try? c.decodeIfPresent(BodySettings.self, forKey: .body)) ?? d.body
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

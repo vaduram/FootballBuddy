@@ -18,6 +18,8 @@ public struct BackupContents: Sendable, Equatable {
     public var dismissedHalfTimeSplits: [String]
     /// The player card's photo.
     public var playerPhoto: PlayerPhoto?
+    /// Scale readings, only when the player asked for them (`BodyComposition.backupReadings`).
+    public var bodyReadings: [BodyReading] = []
 
     public init(createdAt: Date, appVersion: String, sessions: [SessionRecord] = [], settings: AppSettings? = nil,
                 wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = [],
@@ -76,6 +78,8 @@ public enum BackupArchive {
         case dismissedHalfTimeSplits = 9
         /// Also added in format version 1; raw bytes, not JSON.
         case playerPhoto = 10
+        /// Scale readings, written only when the player included them.
+        case bodyReadings = 20
     }
 
     public static func isBackup(_ data: Data) -> Bool {
@@ -102,6 +106,9 @@ public enum BackupArchive {
         }
         if let photo = contents.playerPhoto {
             section(.playerPhoto, photo.encoded(), to: &w)
+        }
+        if !contents.bodyReadings.isEmpty {
+            section(.bodyReadings, try json(contents.bodyReadings), to: &w)
         }
         for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
             section(.session, try CompactSessionCodec.encode(record), to: &w)
@@ -148,6 +155,7 @@ public enum BackupArchive {
             case .activityLog: contents.activityLog = try decodeJSON([ActivityLogEntry].self, payload)
             case .dismissedHalfTimeSplits: contents.dismissedHalfTimeSplits = try decodeJSON([String].self, payload)
             case .playerPhoto: contents.playerPhoto = PlayerPhoto.decode(payload)
+            case .bodyReadings: contents.bodyReadings = (try? decodeJSON([BodyReading].self, payload)) ?? []
             case nil: continue
             }
         }
