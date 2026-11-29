@@ -75,6 +75,13 @@ public enum WorkoutFormat {
         return low...high
     }
 
+    /// The card's metres for a percent range: the turns make shuttle metres uneven across percents, so every
+    /// percent counts, not only the ends. The watch plan uses the same range.
+    public static func meterRange(_ percent: ClosedRange<Int>, viftKmh: Double, seconds: Int, shuttle: Bool) -> ClosedRange<Int> {
+        let metres = percent.map { meters(percent: $0, viftKmh: viftKmh, seconds: seconds, shuttle: shuttle) }
+        return (metres.min() ?? 0)...(metres.max() ?? 0)
+    }
+
     /// Metres to cover in `seconds` at `percent` of VIFT; a 40-m shuttle loses 0.7 s per turn.
     public static func meters(percent: Int, viftKmh: Double, seconds: Int, shuttle: Bool) -> Int {
         let speed = Double(percent) / 100 * viftKmh / 3.6
@@ -115,8 +122,7 @@ public enum WorkoutFormat {
             return text + " (" + s.bpm("< \(Int((max * Double(percent) / 100).rounded()))") + ")"
         case .vift(let percent, let seconds, let shuttle):
             guard let vift = anchors.viftKmh else { return s.fastNotSprint }
-            let metres = (percent.lowerBound...percent.upperBound).map { meters(percent: $0, viftKmh: vift, seconds: seconds, shuttle: shuttle) }
-            let distance = range((metres.min() ?? 0)...(metres.max() ?? 0))
+            let distance = range(meterRange(percent, viftKmh: vift, seconds: seconds, shuttle: shuttle))
             return s.percentVIFT(range(percent)) + ": " + s.metersIn(distance, seconds) + (shuttle ? " " + s.shuttleNote : "")
         case .effort(let r): return s.effort(range(r))
         case .repsInReserve(let r): return s.repsInReserve(range(r))

@@ -447,9 +447,7 @@ public enum GuidedPlanner {
             step.rest = seconds
             step.restKind = .passive
             if let speed = anchors.viftKmh {
-                let low = WorkoutFormat.meters(percent: percent.lowerBound, viftKmh: speed, seconds: seconds, shuttle: shuttle)
-                let high = WorkoutFormat.meters(percent: percent.upperBound, viftKmh: speed, seconds: seconds, shuttle: shuttle)
-                step.meters = min(low, high)...max(low, high)
+                step.meters = WorkoutFormat.meterRange(percent, viftKmh: speed, seconds: seconds, shuttle: shuttle)
                 if !shuttle {
                     let pace = { (p: Int) in (Double(p) / 100 * speed * 10).rounded() / 10 }
                     step.paceKmh = pace(percent.lowerBound)...pace(percent.upperBound)
