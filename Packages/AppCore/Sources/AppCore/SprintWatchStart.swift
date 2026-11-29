@@ -150,9 +150,9 @@ public enum VideoSprintMSSRule {
             return .needsGPS(sessions: gpsTopSpeedsKmh.count)
         }
         let ratio = videoKmh / gps
-        let percent = Int((ratio * 100).rounded())
-        if ratio < lowerRatio { return .slowerThanGPS(percent: percent) }
-        if ratio > upperRatio { return .fasterThanGPS(percent: percent) }
+        // Rounded away from the 90–108 % the sentence beside it names: 89.6 % reads 89, not 90.
+        if ratio < lowerRatio { return .slowerThanGPS(percent: Int((ratio * 100).rounded(.down))) }
+        if ratio > upperRatio { return .fasterThanGPS(percent: Int((ratio * 100).rounded(.up))) }
         return .counts
     }
 }
