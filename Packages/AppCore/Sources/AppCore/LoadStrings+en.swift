@@ -70,7 +70,9 @@ extension LoadStrings {
         restingAssumed: "Resting heart rate is taken as 60 bpm until Health has two weeks of it.",
 
         metrics: { LoadStrings.englishMetrics() },
-        dayAdviceAddendum: "Two hard days in a row, or leftover fatigue close to the morning after a match, cap the day at light; three, or more fatigue than after a match, make it a recovery day. Without a match close by, the team's hardest training is the main day, other team days are normal sessions and free days are optional. On team days the suggestion says how hard to go; it never replaces the coach's session."
+        dayAdviceAddendum: "Two hard days in a row, or leftover fatigue close to the morning after a match, cap the day at light; three, or more fatigue than after a match, make it a recovery day. Without a match close by, the team's hardest training is the main day, other team days are normal sessions and free days are optional. On team days the suggestion says how hard to go; it never replaces the coach's session.",
+        extrasRestDay: "Rest day due after your hard days: mobility at most today.",
+        extrasNoHard: "No gym or intervals today and tomorrow: let the hard days settle first."
     )
 
     static func englishMetrics() -> [MetricExplanation] {

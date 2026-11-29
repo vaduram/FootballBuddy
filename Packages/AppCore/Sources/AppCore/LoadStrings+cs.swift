@@ -64,7 +64,9 @@ extension LoadStrings {
         restingAssumed: "Klidový tep počítám jako 60 tepů/min, dokud ho Zdraví nemá dva týdny.",
 
         metrics: { LoadStrings.czechMetrics() },
-        dayAdviceAddendum: "Dva těžké dny za sebou nebo zbývající únava blízko rána po zápase omezí den na lehký; tři, nebo víc únavy než po zápase, z něj udělají regenerační den. Bez blízkého zápasu je hlavním dnem nejtěžší týmový trénink, ostatní týmové tréninky jsou běžné jednotky a volné dny dobrovolné. V den týmového tréninku doporučení říká, jak tvrdě jít; trenérův trénink nikdy nenahrazuje."
+        dayAdviceAddendum: "Dva těžké dny za sebou nebo zbývající únava blízko rána po zápase omezí den na lehký; tři, nebo víc únavy než po zápase, z něj udělají regenerační den. Bez blízkého zápasu je hlavním dnem nejtěžší týmový trénink, ostatní týmové tréninky jsou běžné jednotky a volné dny dobrovolné. V den týmového tréninku doporučení říká, jak tvrdě jít; trenérův trénink nikdy nenahrazuje.",
+        extrasRestDay: "Po těžkých dnech je čas na volno: dnes nanejvýš protažení.",
+        extrasNoHard: "Dnes a zítra žádná posilovna ani intervaly: nech těžké dny nejdřív odeznít."
     )
 
     static func czechMetrics() -> [MetricExplanation] {

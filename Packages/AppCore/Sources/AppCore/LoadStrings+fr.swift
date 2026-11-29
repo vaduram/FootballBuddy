@@ -60,7 +60,9 @@ extension LoadStrings {
         restingAssumed: "La fréquence cardiaque au repos est prise à 60 bpm jusqu’à ce que Santé en ait deux semaines.",
 
         metrics: { LoadStrings.frenchMetrics() },
-        dayAdviceAddendum: "Deux jours durs d’affilée, ou une fatigue restante proche du lendemain d’un match, limitent la journée à léger ; trois, ou plus de fatigue qu’après un match, en font une journée de récupération. Sans match proche, l’entraînement d’équipe le plus dur est le jour principal, les autres sont des séances normales et les jours libres sont facultatifs. Les jours d’équipe, la suggestion dit avec quelle intensité y aller ; elle ne remplace jamais la séance de l’entraîneur."
+        dayAdviceAddendum: "Deux jours durs d’affilée, ou une fatigue restante proche du lendemain d’un match, limitent la journée à léger ; trois, ou plus de fatigue qu’après un match, en font une journée de récupération. Sans match proche, l’entraînement d’équipe le plus dur est le jour principal, les autres sont des séances normales et les jours libres sont facultatifs. Les jours d’équipe, la suggestion dit avec quelle intensité y aller ; elle ne remplace jamais la séance de l’entraîneur.",
+        extrasRestDay: "Un jour de repos s’impose après tes jours durs : au plus de la mobilité aujourd’hui.",
+        extrasNoHard: "Ni musculation ni fractionné aujourd’hui et demain : laisse d’abord passer les jours durs."
     )
 
     static func frenchMetrics() -> [MetricExplanation] {

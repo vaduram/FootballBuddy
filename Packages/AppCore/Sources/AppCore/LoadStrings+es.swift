@@ -60,7 +60,9 @@ extension LoadStrings {
         restingAssumed: "La frecuencia cardiaca en reposo se toma como 60 lpm hasta que Salud tenga dos semanas de datos.",
 
         metrics: { LoadStrings.spanishMetrics() },
-        dayAdviceAddendum: "Dos días duros seguidos, o un cansancio restante cercano a la mañana después de un partido, limitan el día a suave; tres, o más cansancio que tras un partido, lo convierten en día de recuperación. Sin un partido cerca, el entrenamiento de equipo más duro es el día principal, los demás son sesiones normales y los días libres son opcionales. En días de equipo la sugerencia dice con qué intensidad ir; nunca sustituye la sesión del entrenador."
+        dayAdviceAddendum: "Dos días duros seguidos, o un cansancio restante cercano a la mañana después de un partido, limitan el día a suave; tres, o más cansancio que tras un partido, lo convierten en día de recuperación. Sin un partido cerca, el entrenamiento de equipo más duro es el día principal, los demás son sesiones normales y los días libres son opcionales. En días de equipo la sugerencia dice con qué intensidad ir; nunca sustituye la sesión del entrenador.",
+        extrasRestDay: "Toca descanso tras tus días duros: como mucho, movilidad hoy.",
+        extrasNoHard: "Ni gimnasio ni intervalos hoy y mañana: deja que los días duros se asienten primero."
     )
 
     static func spanishMetrics() -> [MetricExplanation] {

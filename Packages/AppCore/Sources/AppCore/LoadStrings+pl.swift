@@ -64,7 +64,9 @@ extension LoadStrings {
         restingAssumed: "Tętno spoczynkowe przyjmuję jako 60 ud./min, dopóki Zdrowie nie ma go z dwóch tygodni.",
 
         metrics: { LoadStrings.polishMetrics() },
-        dayAdviceAddendum: "Dwa ciężkie dni z rzędu albo pozostałe zmęczenie bliskie porankowi po meczu ograniczają dzień do lekkiego; trzy, albo więcej zmęczenia niż po meczu, robią z niego dzień regeneracji. Bez bliskiego meczu najcięższy trening drużyny jest dniem głównym, pozostałe to zwykłe jednostki, a wolne dni są dobrowolne. W dni treningu drużyny propozycja mówi, jak mocno trenować; nigdy nie zastępuje treningu trenera."
+        dayAdviceAddendum: "Dwa ciężkie dni z rzędu albo pozostałe zmęczenie bliskie porankowi po meczu ograniczają dzień do lekkiego; trzy, albo więcej zmęczenia niż po meczu, robią z niego dzień regeneracji. Bez bliskiego meczu najcięższy trening drużyny jest dniem głównym, pozostałe to zwykłe jednostki, a wolne dni są dobrowolne. W dni treningu drużyny propozycja mówi, jak mocno trenować; nigdy nie zastępuje treningu trenera.",
+        extrasRestDay: "Po ciężkich dniach pora na odpoczynek: dziś najwyżej mobilność.",
+        extrasNoHard: "Dziś i jutro bez siłowni i interwałów: niech ciężkie dni najpierw odpuszczą."
     )
 
     static func polishMetrics() -> [MetricExplanation] {

@@ -439,14 +439,16 @@ final class AppModel {
     var weekPlan: [PlannedDay] {
         let calendar = Calendar.current
         let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
-        return ActivitySuggester.week(ActivityPlanContext(
+        var context = ActivityPlanContext(
             today: Date(), schedule: settings.schedule, fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
             available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
             readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
             log: activityLog, plan: activePlanTarget
-        ), calendar: calendar)
+        )
+        context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
+        return ActivitySuggester.week(context, calendar: calendar)
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {

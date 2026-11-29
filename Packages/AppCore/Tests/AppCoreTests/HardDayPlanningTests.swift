@@ -269,6 +269,34 @@ struct HardDayPlanningTests {
         #expect(WeeklyBudget.planFactor(nil) == 1)
     }
 
+    // MARK: Extras (LOAD.md 3.7)
+
+    @Test func extrasStayEasyAfterHardDays() throws {
+        let week = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        let monday = Date(timeIntervalSince1970: 1_795_996_800)
+        func at(_ days: Int, _ hours: Int) -> Date { monday.addingTimeInterval(TimeInterval(days * 86_400 + hours * 3600)) }
+        var context = ActivityPlanContext(today: at(0, 8), schedule: tueThu,
+                                          fixtures: [AppCore.Fixture(kickoff: at(5, 15), opponent: "FK Dubina", isHome: true)],
+                                          recordedMatches: [at(-2, 15)], manualNextMatch: nil, available: Set(ActivityKind.allCases),
+                                          readiness: .green, lastNightHours: 7.5, loadWellAbove: false, log: [])
+        let normal = ActivitySuggester.week(context, calendar: week, language: .en)
+        #expect(normal[1].suggestions.first?.kind == .gymStrength)
+
+        context.restDay = .light
+        let light = ActivitySuggester.week(context, calendar: week, language: .en)
+        let hardSoon = light.prefix(2).contains { day in day.suggestions.contains { $0.kind == .gymStrength || $0.kind == .intervals } }
+        #expect(!hardSoon)
+        #expect(light.dropFirst(2).contains { day in day.suggestions.contains { $0.kind == .gymStrength } })
+        let note = light[0].note ?? ""
+        #expect(note == "No gym or intervals today and tomorrow: let the hard days settle first.")
+
+        context.restDay = .recovery
+        let rest = ActivitySuggester.week(context, calendar: week, language: .en)
+        let today = try #require(rest[0].suggestions.first)
+        #expect(today.kind == .mobility)
+        #expect(today.reason == "Rest day due after your hard days: mobility at most today.")
+    }
+
     // MARK: Two ledgers and texts
 
     @Test func ledgerShowsHardDaysBesideTheLoad() {

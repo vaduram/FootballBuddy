@@ -97,6 +97,10 @@ public struct LoadStrings: Sendable {
     public let metrics: @Sendable () -> [MetricExplanation]
     /// Appended to the day suggestion's "how it works".
     public let dayAdviceAddendum: String
+
+    // Extras in the week plan
+    public let extrasRestDay: String
+    public let extrasNoHard: String
 }
 
 /// Formatting shared by the load texts.

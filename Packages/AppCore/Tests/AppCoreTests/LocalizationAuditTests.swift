@@ -778,6 +778,8 @@ extension LocalizationAuditTests {
             "restingAssumed": probe(s.restingAssumed),
             "metrics": probe(s.metrics),
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
+            "extrasRestDay": probe(s.extrasRestDay),
+            "extrasNoHard": probe(s.extrasNoHard),
         ]
     }
 }

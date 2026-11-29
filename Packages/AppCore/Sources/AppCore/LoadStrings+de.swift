@@ -60,7 +60,9 @@ extension LoadStrings {
         restingAssumed: "Als Ruhepuls gilt 60 Schläge/min, bis Health zwei Wochen davon hat.",
 
         metrics: { LoadStrings.germanMetrics() },
-        dayAdviceAddendum: "Zwei harte Tage in Folge oder eine Restmüdigkeit nahe dem Morgen nach einem Spiel begrenzen den Tag auf locker; drei, oder mehr Müdigkeit als nach einem Spiel, machen ihn zum Regenerationstag. Ohne nahes Spiel ist das härteste Teamtraining der Haupttag, andere Teamtrainings sind normale Einheiten und freie Tage freiwillig. An Teamtagen sagt der Vorschlag, wie hart du trainierst; er ersetzt nie das Training des Trainers."
+        dayAdviceAddendum: "Zwei harte Tage in Folge oder eine Restmüdigkeit nahe dem Morgen nach einem Spiel begrenzen den Tag auf locker; drei, oder mehr Müdigkeit als nach einem Spiel, machen ihn zum Regenerationstag. Ohne nahes Spiel ist das härteste Teamtraining der Haupttag, andere Teamtrainings sind normale Einheiten und freie Tage freiwillig. An Teamtagen sagt der Vorschlag, wie hart du trainierst; er ersetzt nie das Training des Trainers.",
+        extrasRestDay: "Nach deinen harten Tagen ist ein Ruhetag fällig: heute höchstens Mobilität.",
+        extrasNoHard: "Heute und morgen kein Krafttraining und keine Intervalle: Lass die harten Tage erst abklingen."
     )
 
     static func germanMetrics() -> [MetricExplanation] {
