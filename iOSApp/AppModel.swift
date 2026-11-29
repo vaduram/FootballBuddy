@@ -939,11 +939,12 @@ final class AppModel {
     }
 
     var personalTopSpeedKmh: Double? {
-        PlayerProfile(summaries).topSpeedKmh
+        PlayerProfile(summaries, now: Date()).topSpeedKmh
     }
 
     var measuredMaxHeartRate: Double? {
-        PlayerProfile(summaries).maxHeartRate
+        let estimate = settings.estimatedMaxHeartRate(currentYear: Calendar.current.component(.year, from: Date()))
+        return PlayerProfile(summaries, now: Date(), ageEstimate: estimate).maxHeartRate
     }
 
     var currentMaxHeartRate: Double {
@@ -1020,7 +1021,7 @@ final class AppModel {
             let fields: [String] = [
                 formatter.string(from: s.startDate), s.kind.rawValue, "\"\(s.name.replacingOccurrences(of: "\"", with: "\"\""))\"",
                 String(format: "%.0f", s.activeSeconds / 60), String(format: "%.2f", s.meters / 1000),
-                String(format: "%.2f", s.highSpeedMeters / 1000), "\(s.sprints)", String(format: "%.1f", s.topSpeed * 3.6),
+                String(format: "%.2f", s.highSpeedMeters / 1000), "\(s.sprints)", String(format: "%.1f", s.robustTopSpeed * 3.6),
                 s.averageHeartRate.map { String(format: "%.0f", $0) } ?? "", s.effort.map(String.init) ?? "",
                 s.load.map { String(format: "%.0f", $0) } ?? "",
             ]

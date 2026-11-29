@@ -58,7 +58,7 @@ extension Strings {
         reasonSeveralSignsOff: "Plusieurs signes de forme sont inhabituels : séance facile ou repos.",
         reasonNotEnoughData: "Pas encore assez de données sur ta forme.",
         reasonShortNight: { "Nuit courte (\($0)) : séance plus courte et plus facile." },
-        reasonLoadWellAbove: "La charge de la semaine est bien au-dessus de ta semaine habituelle : pas de séance dure en plus.",
+        reasonLoadWellAbove: "La charge des 7 derniers jours est bien au-dessus de ta semaine habituelle : pas de séance dure en plus.",
         warmUpTip: "Échauffe-toi avec le programme FIFA 11+ ; les ischios nordiques ont leur place dans ta semaine.",
 
         signCheckIn: "Questionnaire",
@@ -223,9 +223,9 @@ extension MetricGuide {
                 id: "load",
                 title: "Charge d’entraînement",
                 summary: "Effort × minutes : la quantité d’entraînement de ta semaine.",
-                what: "Après chaque séance, tu notes ton effort de 1 à 10. La charge de la séance est effort × minutes ; la charge de la semaine additionne tes séances depuis lundi.",
+                what: "Après chaque séance, tu notes ton effort de 1 à 10. La charge de la séance est effort × minutes ; la charge hebdomadaire additionne tes séances des 7 derniers jours, aujourd’hui compris. Les séances sans note ne comptent pas, et l’app te dit combien il y en a.",
                 why: "Effort × minutes est la méthode la mieux validée pour mesurer la charge d’entraînement. Elle fonctionne pour n’importe quelle séance, même sans montre, et montre comment une semaine se situe par rapport à ce dont ton corps a l’habitude.",
-                howItWorks: "Cette semaine est comparée à ta semaine habituelle, la moyenne des quatre semaines précédentes. Au-delà de \(percent(r.wellAboveUsualLoad)) de ta semaine habituelle, l’app te le dit et la suggestion du jour évite une séance dure de plus.",
+                howItWorks: "Les 7 derniers jours sont comparés à ta semaine habituelle, la semaine moyenne des quatre semaines précédentes. Au-delà de \(percent(r.wellAboveUsualLoad)) de ta semaine habituelle, l’app te le dit et la suggestion du jour évite une séance dure de plus.",
                 whatToDo: "Note la séance entière environ 30 minutes après la fin, pas seulement le dernier exercice. Augmente ta charge hebdomadaire progressivement plutôt que par grands sauts.",
                 limits: "Les ratios de charge ne prédisent pas les blessures d’un joueur, donc l’app se contente de décrire ta semaine. Ta semaine habituelle apparaît après quatre semaines de séances avec une note d’effort.",
                 evidence: "Solide pour effort × minutes comme mesure de charge ; faible pour tout seuil lié aux blessures."
@@ -236,7 +236,7 @@ extension MetricGuide {
                 summary: "Le type de séance adapté à aujourd’hui, planifié autour de tes matchs.",
                 what: "Un type de séance suggéré : jour de match, récupération, activation, séance légère, modérée ou grosse séance, avec toutes les raisons qui y ont mené.",
                 why: "Les matchs sont la charge la plus dure d’une semaine amateur, et la récupération prend 48 à 72 heures ou plus. Les équipes planifient donc la semaine autour des matchs : récupération juste après, la séance la plus dure trois à quatre jours avant le match suivant et seulement une courte activation la veille.",
-                howItWorks: "La suggestion part du nombre de jours depuis le dernier match et jusqu’au prochain (tes matchs se règlent dans l’onglet Aujourd’hui). Elle baisse d’un cran si un signe de forme est inhabituel, après une nuit de moins de \(hours(DayPlanner.veryShortNightHours)) heures, si la charge de la semaine est bien au-dessus de l’habitude ou si deux matchs sont espacés de \(congested) \(jours(congested)) ou moins.",
+                howItWorks: "La suggestion part du nombre de jours depuis le dernier match et jusqu’au prochain (tes matchs se règlent dans l’onglet Aujourd’hui). Elle baisse d’un cran si un signe de forme est inhabituel, après une nuit de moins de \(hours(DayPlanner.veryShortNightHours)) heures, si la charge des 7 derniers jours est bien au-dessus de l’habitude ou si deux matchs sont espacés de \(congested) \(jours(congested)) ou moins.",
                 whatToDo: "Prends-la comme un repère : le plan de ton coach et ton ressenti passent avant.",
                 limits: "Il n’existe pas de modèle validé pour les joueurs amateurs. Ce sont des règles transparentes tirées de la recherche sur les équipes professionnelles.",
                 evidence: "Faible à moyenne : la structure de la semaine de match est bien décrite ; les règles exactes sont celles de l’app."

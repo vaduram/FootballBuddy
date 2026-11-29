@@ -5,14 +5,14 @@ import Foundation
 public enum ComparisonMetric: String, Codable, Sendable, CaseIterable {
     case distance, highSpeed, sprints, topSpeed, accelerations
 
-    /// Per 90 minutes for everything that adds up; top speed is the best of the period.
+    /// Per 90 match minutes for everything that adds up; top speed is the best of the period.
     func value(_ stats: SharedPeriodStats) -> Double {
         switch self {
-        case .distance: stats.per90(stats.distanceMeters)
-        case .highSpeed: stats.per90(stats.highSpeedMeters)
-        case .sprints: stats.per90(Double(stats.sprints))
+        case .distance: stats.per90(stats.matches.distanceMeters)
+        case .highSpeed: stats.per90(stats.matches.highSpeedMeters)
+        case .sprints: stats.per90(Double(stats.matches.sprints))
         case .topSpeed: stats.topSpeed
-        case .accelerations: stats.per90(Double(stats.accelerations))
+        case .accelerations: stats.per90(Double(stats.matches.accelerations))
         }
     }
 
@@ -58,13 +58,14 @@ public enum PeerScope: Sendable, Hashable {
 
 public enum RankingStatus: Sendable, Hashable {
     case ranked
-    /// Minutes in the period, minutes needed.
+    /// Match minutes in the period, minutes needed.
     case notEnoughMinutes(Int, Int)
     case goalkeeper
 }
 
 public struct PlayerStanding: Sendable, Hashable, Identifiable {
     public var profile: PlayerShareProfile
+    /// Match minutes in the period, the basis of the per-90 values.
     public var minutes: Double
     public var sessions: Int
     public var status: RankingStatus
@@ -104,8 +105,9 @@ public struct LeagueTable: Sendable {
 }
 
 /// Ranks the players of one group. Rules, all visible to the player:
-/// - only players with at least `minimumMinutes` in the period are ranked (per-90 values from a
-///   few minutes are noise); goalkeepers are listed but not ranked on running metrics;
+/// - only players with at least `minimumMinutes` of matches in the period are ranked (per-90 values
+///   from a few minutes are noise, and training is not match play); goalkeepers are listed but not
+///   ranked on running metrics;
 /// - each metric becomes a percentile among the player's peers: same position when at least
 ///   `minimumPositionPeers` ranked players share it, otherwise everyone ranked;
 /// - the score is the weighted mean of those percentiles (equal weights by default).
@@ -124,14 +126,14 @@ public enum LeagueComparison {
 
         func status(_ p: PlayerShareProfile) -> RankingStatus {
             if p.position == .goalkeeper { return .goalkeeper }
-            let minutes = Int((periods[p.id]?.minutes ?? 0).rounded())
+            let minutes = Int((periods[p.id]?.matches.minutes ?? 0).rounded())
             return minutes >= minimumMinutes ? .ranked : .notEnoughMinutes(minutes, minimumMinutes)
         }
 
         let ranked = profiles.filter { status($0) == .ranked }
         var standings: [PlayerStanding] = profiles.map { p in
             let stats = periods[p.id] ?? SharedPeriodStats([])
-            return PlayerStanding(profile: p, minutes: stats.minutes, sessions: stats.sessions, status: status(p),
+            return PlayerStanding(profile: p, minutes: stats.matches.minutes, sessions: stats.sessions, status: status(p),
                                   metrics: ComparisonMetric.allCases.map {
                                       MetricStanding(metric: $0, value: $0.value(stats), percentile: nil, weight: weight($0))
                                   },

@@ -26,6 +26,8 @@ extension InsightStrings {
         labelMeasurementsWeek: "Messungen diese Woche",
         labelThisWeek: "Diese Woche",
         labelSessionsWeek: "Einheiten diese Woche",
+        labelLast7Days: "Letzte 7 Tage",
+        labelSessions7Days: "Einheiten, letzte 7 Tage",
         labelNoEffort: "Ohne Belastungsbewertung (4 Wochen)",
         labelSinceMatch: "Seit dem letzten Spiel",
         labelNextMatch: "Nächstes Spiel",
@@ -112,6 +114,7 @@ extension InsightStrings {
         ldTipEffort: { "\($0) deiner letzten \($1) Einheiten haben keine Belastungsbewertung: bewerte sie (1–10), damit deine Belastung zählt." },
         ldTipLearning: { "Deine übliche Woche erscheint nach 4 Wochen mit Bewertungen: noch \($0) \(simplePlural($0, "Woche", "Wochen"))." },
         ldPatternMatchShare: { "Spiele machen \($0) % deiner Belastung der letzten 4 Wochen aus." },
+        ldUnrated: { "\($0) \(simplePlural($0, "Einheit", "Einheiten")) ohne Belastungsbewertung nicht gezählt." },
 
         daHeadline: { "Heute: \($0)" },
         daTipWarmUp: { "FIFA 11+: \($0) von \($1) diese Woche – starte dein nächstes Training damit." },

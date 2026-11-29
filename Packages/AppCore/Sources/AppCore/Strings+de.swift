@@ -58,7 +58,7 @@ extension Strings {
         reasonSeveralSignsOff: "Mehrere Bereitschaftswerte sind auffällig: locker trainieren oder pausieren.",
         reasonNotEnoughData: "Für die Bereitschaft fehlen noch Daten.",
         reasonShortNight: { "Kurze Nacht (\($0)): kürzer und leichter trainieren." },
-        reasonLoadWellAbove: "Die Belastung dieser Woche liegt deutlich über deiner üblichen Woche: keine zusätzliche harte Einheit.",
+        reasonLoadWellAbove: "Die Belastung der letzten 7 Tage liegt deutlich über deiner üblichen Woche: keine zusätzliche harte Einheit.",
         warmUpTip: "Wärm dich mit dem FIFA 11+ auf; Nordic Hamstrings gehören in deine Woche.",
 
         signCheckIn: "Check-in",
@@ -223,9 +223,9 @@ extension MetricGuide {
                 id: "load",
                 title: "Trainingsbelastung",
                 summary: "Anstrengung × Minuten: wie viel Training deine Woche hatte.",
-                what: "Nach jeder Einheit bewertest du die Anstrengung von 1 bis 10. Die Belastung der Einheit ist Anstrengung × Minuten; die Belastung dieser Woche zählt deine Einheiten seit Montag zusammen.",
+                what: "Nach jeder Einheit bewertest du die Anstrengung von 1 bis 10. Die Belastung der Einheit ist Anstrengung × Minuten; die Wochenbelastung zählt deine Einheiten der letzten 7 Tage zusammen, heute eingeschlossen. Einheiten ohne Bewertung zählen nicht mit, und die App sagt, wie viele es sind.",
                 why: "Anstrengung × Minuten ist der am besten geprüfte Weg, Trainingsbelastung zu messen. Er funktioniert für jede Einheit, auch ohne Uhr, und zeigt, wie eine Woche im Vergleich zu dem steht, was dein Körper gewohnt ist.",
-                howItWorks: "Diese Woche wird mit deiner üblichen Woche verglichen, dem Durchschnitt der vier Wochen davor. Über \(percent(r.wellAboveUsualLoad)) deiner üblichen Woche sagt die App es dir und der heutige Vorschlag vermeidet eine weitere harte Einheit.",
+                howItWorks: "Die letzten 7 Tage werden mit deiner üblichen Woche verglichen, der durchschnittlichen Woche der vier Wochen davor. Über \(percent(r.wellAboveUsualLoad)) deiner üblichen Woche sagt die App es dir und der heutige Vorschlag vermeidet eine weitere harte Einheit.",
                 whatToDo: "Bewerte die ganze Einheit etwa 30 Minuten nach dem Ende, nicht nur die letzte Übung. Steigere deine Wochenbelastung Schritt für Schritt statt in großen Sprüngen.",
                 limits: "Belastungsverhältnisse sagen keine Verletzungen einzelner Spieler voraus, deshalb beschreibt die App deine Woche nur. Deine übliche Woche erscheint nach vier Wochen mit bewerteten Einheiten.",
                 evidence: "Stark für Anstrengung × Minuten als Maß der Belastung; schwach für jede Verletzungsschwelle."
@@ -236,7 +236,7 @@ extension MetricGuide {
                 summary: "Die Art von Einheit, die heute passt, geplant um deine Spiele herum.",
                 what: "Ein vorgeschlagener Einheitstyp: Spieltag, Regeneration, Aktivierung, leichtes, mittleres Training oder Haupttrainingstag, mit allen Gründen, die dazu geführt haben.",
                 why: "Spiele sind die härteste Belastung einer Amateurwoche, und die Erholung danach dauert 48–72 Stunden oder länger. Teams planen die Woche deshalb um die Spiele: Regeneration direkt danach, die härteste Einheit drei bis vier Tage vor dem nächsten Spiel und am Tag davor nur eine kurze Aktivierung.",
-                howItWorks: "Der Vorschlag geht von den Tagen seit dem letzten und bis zum nächsten Spiel aus (deine Spiele trägst du im Tab Heute ein). Er wird eine Stufe leichter, wenn ein Bereitschaftswert auffällig ist, nach einer Nacht unter \(hours(DayPlanner.veryShortNightHours)) Stunden, wenn die Wochenbelastung deutlich über dem Üblichen liegt oder wenn zwei Spiele höchstens \(congested) \(tage(congested)) auseinanderliegen.",
+                howItWorks: "Der Vorschlag geht von den Tagen seit dem letzten und bis zum nächsten Spiel aus (deine Spiele trägst du im Tab Heute ein). Er wird eine Stufe leichter, wenn ein Bereitschaftswert auffällig ist, nach einer Nacht unter \(hours(DayPlanner.veryShortNightHours)) Stunden, wenn die Belastung der letzten 7 Tage deutlich über dem Üblichen liegt oder wenn zwei Spiele höchstens \(congested) \(tage(congested)) auseinanderliegen.",
                 whatToDo: "Nimm ihn als Orientierung: Der Plan deines Trainers und dein Gefühl gehen vor.",
                 limits: "Für Amateurspieler gibt es kein geprüftes Modell. Das sind offene Regeln aus der Forschung mit Profiteams.",
                 evidence: "Niedrig bis mittel: Die Struktur der Spielwoche ist gut beschrieben; die genauen Regeln sind die der App."

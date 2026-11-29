@@ -24,6 +24,7 @@ struct AchievementsTests {
                                                                        context: AnalysisContext(currentYear: 2026)))
         s.meters = meters
         s.topSpeed = topSpeed
+        s.sustainedTopSpeed = topSpeed
         s.longestSprintMeters = sprint
         return s
     }

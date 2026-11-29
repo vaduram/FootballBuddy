@@ -55,11 +55,17 @@ public enum CommunityDemo {
                 let wobble = 1 + 0.04 * sin(Double(index * 7 + back * 3))
                 let minutes = s.5 * (1 + 0.06 * cos(Double(index + back)))
                 let factor = minutes / 90 * wobble
+                let matchMinutes = minutes > 60 ? 90 - 10 * Double(back % 2) : 0
+                let matchFactor = matchMinutes / 90 * wobble
+                let match = SharedMatchTotals(minutes: matchMinutes, distanceMeters: s.0 * 1000 * matchFactor,
+                                              highSpeedMeters: s.1 * matchFactor, sprints: Int((s.2 * matchFactor).rounded()),
+                                              accelerations: Int((s.4 * matchFactor).rounded()))
                 out.append(SharedWeekStats(
                     playerID: player.id, weekStart: start, minutes: minutes,
                     distanceMeters: s.0 * 1000 * factor, highSpeedMeters: s.1 * factor,
                     sprints: Int((s.2 * factor).rounded()), topSpeed: s.3 / 3.6 * (1 - 0.01 * Double(back)),
-                    accelerations: Int((s.4 * factor).rounded()), sessions: minutes > 60 ? 3 : 1, matches: minutes > 60 ? 1 : 0))
+                    accelerations: Int((s.4 * factor).rounded()), sessions: minutes > 60 ? 3 : 1, matches: minutes > 60 ? 1 : 0,
+                    matchTotals: match))
             }
         }
         return out

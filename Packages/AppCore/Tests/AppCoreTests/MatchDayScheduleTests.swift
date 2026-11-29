@@ -43,7 +43,7 @@ struct MatchDayScheduleTests {
 
     @Test func noTeamTrainingReasonAfterAMatchPlayedToday() {
         let readiness = Readiness(level: .green, components: [])
-        let load = LoadTrend(thisWeek: 0, usual: nil)
+        let load = LoadTrend(lastSevenDays: 0, usual: nil)
         let saturdayEvening = DayContext(today: day(5, hour: 19), fixtures: [saturdayMatch], recordedMatches: [day(5, hour: 15)],
                                          manualNextMatch: nil, readiness: readiness, lastNightHours: 7.5, load: load,
                                          calendar: calendar, schedule: tueSat)

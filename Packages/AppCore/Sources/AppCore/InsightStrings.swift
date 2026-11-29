@@ -43,6 +43,8 @@ public struct InsightStrings: Sendable {
     public let labelMeasurementsWeek: String
     public let labelThisWeek: String
     public let labelSessionsWeek: String
+    public let labelLast7Days: String
+    public let labelSessions7Days: String
     public let labelNoEffort: String
     public let labelSinceMatch: String
     public let labelNextMatch: String
@@ -141,6 +143,8 @@ public struct InsightStrings: Sendable {
     public let ldTipEffort: @Sendable (Int, Int) -> String
     public let ldTipLearning: @Sendable (Int) -> String
     public let ldPatternMatchShare: @Sendable (Int) -> String
+    /// Sessions of the last 7 days left out of the load because they have no effort rating.
+    public let ldUnrated: @Sendable (Int) -> String
 
     // Day suggestion
     public let daHeadline: @Sendable (String) -> String

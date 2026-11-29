@@ -26,6 +26,7 @@ struct SeasonTests {
         s.highSpeedMeters = highSpeed
         s.accelerations = accelerations
         s.topSpeed = 8
+        s.sustainedTopSpeed = 8
         s.diary = diary
         s.goalsFor = score?.0
         s.goalsAgainst = score?.1
@@ -58,9 +59,11 @@ struct SeasonTests {
         #expect(s.per90Basis == .matches)
         #expect(s.matches == 2)
         #expect(s.trainings == 1)
-        // 18 km in 135 minutes played (90 + the diary's 45) → 12 km per 90.
-        #expect(abs(per90.kilometres - 12) < 0.001)
-        #expect(abs(per90.sprints - 24) < 0.001)
+        // 18 km in 180 recorded minutes: the 8 km were run in all 90 recorded minutes, so the diary's
+        // 45 minutes played must not be the divisor (that read 12 km per 90).
+        #expect(abs(per90.kilometres - 9) < 0.001)
+        #expect(abs(per90.sprints - 18) < 0.001)
+        #expect(s.matchMinutes == 135)
         #expect(s.goals == 1)
         #expect(s.assists == 2)
         let average = try #require(s.ratingAverage)
