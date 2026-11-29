@@ -27,6 +27,7 @@ struct RootView: View {
             .sheet(item: $model.diaryEntry) { MatchDiarySheet(id: $0.id) }
             .sheet(item: $model.shareCard) { ShareCardSheet(target: $0) }
             .sheet(isPresented: $model.showCardEditor) { PlayerCardEditor() }
+            .sheet(item: $model.painSheet) { PainFlowSheet(start: $0) }
             .alert("Backup", isPresented: Binding(
                 get: { model.backupMessage != nil }, set: { if !$0 { model.backupMessage = nil } }
             )) {
@@ -79,6 +80,7 @@ struct RootView: View {
                     model.publishWidgetSnapshot()
                     model.flushPendingEfforts()
                     Task { await model.refreshFixtures() }
+                    Task { await model.fillPendingWeather() }
                     // Back from the background (the next morning): last night's sleep and resting
                     // heart rate. The first launch loads them from TodayView's task.
                     if oldPhase != phase {

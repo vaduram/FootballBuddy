@@ -96,6 +96,17 @@ struct SettingsView: View {
                         get: { model.settings.saveToHealth },
                         set: { value in model.update { $0.saveToHealth = value } }
                     ))
+                    Toggle(isOn: Binding(
+                        get: { model.settings.automaticWeather },
+                        set: { value in model.setAutomaticWeather(value) }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Fill in weather automatically")
+                            Text("Sends the session's rounded position and time to Open-Meteo, nothing about you.")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
+                        }
+                    }
                     NavigationLink {
                         HealthSourcesView()
                     } label: {
@@ -125,9 +136,11 @@ struct SettingsView: View {
                         .confirmationDialog("Delete all your data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
                             Button("Delete all", role: .destructive) { model.deleteAll() }
                         } message: {
-                            Text("Sessions, check-ins, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.")
+                            Text("Sessions, check-ins, the pain log, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.")
                         }
                 }
+
+                PainSettingsSection()
 
                 BackupSection()
 

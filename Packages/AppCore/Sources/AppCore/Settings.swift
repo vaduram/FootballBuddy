@@ -58,6 +58,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var pitches: [PitchCalibration] = []
     /// Look the pitch up on OpenStreetMap after a session (sends only the area around the track).
     public var automaticPitchLookup = true
+    /// Look the weather up on Open-Meteo after a session (sends only the rounded place and the hour).
+    public var automaticWeather = true
     /// The next match the player told the app about; drives the day advice.
     public var nextMatchDate: Date?
     /// Collect accelerometer windows for kick detection (beta, Series 8 and newer).
@@ -107,6 +109,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var recordingSharingConsent: Date?
     /// The name printed on the player card; empty or `nil` prints none.
     public var cardName: String?
+    /// When the player agreed to keep a pain log (health data, GDPR art. 9); `nil` = no consent, no log.
+    public var painLogConsent: Date?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -131,6 +135,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
         pitches = try c.decodeIfPresent([PitchCalibration].self, forKey: .pitches) ?? d.pitches
         automaticPitchLookup = try c.decodeIfPresent(Bool.self, forKey: .automaticPitchLookup) ?? d.automaticPitchLookup
+        automaticWeather = try c.decodeIfPresent(Bool.self, forKey: .automaticWeather) ?? d.automaticWeather
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
@@ -156,6 +161,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         learnedScheduleDismissed = try c.decodeIfPresent(Bool.self, forKey: .learnedScheduleDismissed) ?? d.learnedScheduleDismissed
         recordingSharingConsent = try c.decodeIfPresent(Date.self, forKey: .recordingSharingConsent)
         cardName = try c.decodeIfPresent(String.self, forKey: .cardName)
+        painLogConsent = try c.decodeIfPresent(Date.self, forKey: .painLogConsent)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

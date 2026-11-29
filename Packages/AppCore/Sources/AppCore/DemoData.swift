@@ -138,6 +138,7 @@ public enum DemoData {
                 }
                 record.details.pitchID = trainingPitch.id
             }
+            record.details.weather = weather(for: record, temperatureC: 8 + Double(entry.seed % 7), humidity: 62 + Double(entry.seed % 5) * 6)
             if let diary = diaryPlan[entry.daysAgo] {
                 record.details.opponent = diary.opponent
                 record.details.goalsFor = diary.goalsFor
