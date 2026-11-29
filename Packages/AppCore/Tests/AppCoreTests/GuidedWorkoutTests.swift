@@ -29,7 +29,8 @@ struct GuidedWorkoutTests {
         let step = try #require(main(plan).first)
         let expected = 171...181
         let jog = 124...143
-        #expect(step.sets == 4)
+        #expect(step.sets == 1)
+        #expect(step.bouts == 4)
         #expect(step.seconds == 240)
         #expect(step.heartRate == expected)
         #expect(step.rest == 180)
@@ -39,6 +40,8 @@ struct GuidedWorkoutTests {
         #expect(blocks.map(\.kind) == [.work, .rest, .work, .rest, .work, .rest, .work])
         #expect(blocks.allSatisfy { $0.seconds == ($0.kind == .work ? 240 : 180) })
         #expect(blocks.filter { $0.kind == .rest }.allSatisfy { $0.restHeartRate == jog })
+        #expect(GuidedFormat.counter(blocks[2], language: .en) == "Rep 2 of 4")
+        #expect(GuidedFormat.dose(step, language: .en) == "4 × 4 min")
         #expect(plan.level == 2)
         #expect(plan.usesGPS)
         // Warm-up: 9 min jog, 5 min drills, then the progressive runs on one Done.
@@ -145,8 +148,23 @@ struct GuidedWorkoutTests {
         #expect(GuidedFormat.manualDose(blocks[0], in: plan, language: .en) == "4")
         #expect(GuidedFormat.counter(blocks[2], language: .en) == "Set 2 of 4")
         #expect(GuidedFormat.next(after: 0, in: plan.blocks.filter { $0.part == .main }, plan: plan, language: .en) == "Next: Rest 3 min")
+        #expect(GuidedFormat.next(after: 1, in: plan.blocks.filter { $0.part == .main }, plan: plan, language: .en)
+                == "Next: Half or back squat, or trap-bar deadlift · Set 2 of 4")
+        let warmUpSets = try #require(plan.steps.first { $0.exercise == .warmUpSets })
+        #expect(GuidedFormat.dose(warmUpSets, language: .en) == "2 ×")
         #expect(plan.activity == .gym)
         #expect(!plan.usesGPS)
+    }
+
+    @Test func timedHoldsWithoutAStatedRestGetTheDefault() throws {
+        let knee = plan(.kneeStrength)
+        let wallSit = try #require(main(knee).first)
+        #expect(wallSit.bouts == 4)
+        #expect(wallSit.rest == GuidedPlanner.strengthSetRest)
+        let balance = plan(.ankleBalance)
+        let stance = try #require(main(balance).first)
+        #expect(stance.rest == GuidedPlanner.mobilitySetRest)
+        #expect(mainBlocks(balance).prefix(3).map { $0.side } == [1, 2, nil])
     }
 
     @Test func circuitsGoRoundByRound() throws {

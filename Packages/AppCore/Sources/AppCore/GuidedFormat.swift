@@ -96,6 +96,10 @@ public enum GuidedFormat {
             parts.append(time(seconds, language: language))
         }
         if let reps = step.reps { parts.append(WorkoutFormat.range(reps)) }
+        // Warm-up sets without a count of reps: "2 ×".
+        if parts.count == 1 && step.sets > 1 && step.reps == nil && step.seconds == nil && step.meters == nil {
+            return "\(step.sets) ×"
+        }
         var text = parts.joined(separator: " × ")
         if let side = step.side { text += (text.isEmpty ? "" : " ") + (side == .perLeg ? w.perLeg : w.perSide) }
         return text
@@ -125,7 +129,10 @@ public enum GuidedFormat {
                 }
             }
             var copy = step
-            if circuit { copy.sets = 1 }
+            if circuit {
+                copy.sets = 1
+                copy.bouts = 1
+            }
             return GuidedLine(part: step.part, title: w.exercise(step.exercise), dose: dose(copy, language: language),
                               details: details, index: index)
         }
@@ -178,9 +185,11 @@ public enum GuidedFormat {
         guard index + 1 < blocks.count else { return g.lastBlock }
         let block = blocks[index + 1]
         var parts = [name(block, in: plan, language: language)]
+        let step = plan.steps[block.step]
         if let seconds = block.seconds {
             parts[0] += " " + time(seconds, language: language)
-        } else if let dose = manualDose(block, in: plan, language: language) {
+        } else if step.meters != nil || step.grouped, let dose = manualDose(block, in: plan, language: language) {
+            // Strength reps are on the set's own screen; "8–10" alone would read as a duration.
             parts[0] += " " + dose
         }
         if block.kind == .work, let counter = counter(block, language: language) { parts.append(counter) }

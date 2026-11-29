@@ -474,18 +474,25 @@ public enum GuidedPlanner {
             step.reps = source.reps
         }
 
+        // "4 × 4 min" are four bouts of one step, not four sets: the watch counts "Rep 2 of 4".
+        if step.seconds != nil, step.bouts == 1, step.sets > 1, source.setRest == nil {
+            step.bouts = step.sets
+            step.sets = 1
+        }
         if part != .main && step.seconds == nil {
             step.grouped = true
         } else if part == .main, step.seconds == nil, step.meters != nil, step.sets == 1, step.bouts > 1,
                   step.rest == nil, step.setRest == nil {
             step.grouped = true
         }
-        if part == .main, !step.grouped, step.sets > 1, step.rest == nil, step.setRest == nil {
+        if part == .main, !step.grouped, step.rest == nil, step.setRest == nil, step.sets * step.bouts > 1 {
+            let rest: Int?
             switch activity {
-            case .gym, .core: step.setRest = strengthSetRest
-            case .mobility: step.setRest = mobilitySetRest
-            case .running, .swimming, .cycling: break
+            case .gym, .core: rest = strengthSetRest
+            case .mobility: rest = mobilitySetRest
+            case .running, .swimming, .cycling: rest = nil
             }
+            if step.bouts > 1 { step.rest = rest } else { step.setRest = rest }
         }
         return step
     }
