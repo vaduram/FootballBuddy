@@ -137,4 +137,25 @@ struct AccelerationTests {
         #expect(missing)
         #expect(old.sprints == summary.sprints)
     }
+
+    @Test func theUsualCountComesFromTheSameKindOfSession() throws {
+        let base = Date(timeIntervalSince1970: 1_795_000_000)
+        func summary(_ day: Int, _ kind: SessionKind, _ count: Int?, version: Int? = SessionSummary.currentAnalysisVersion) -> SessionSummary {
+            var record = SessionRecord(kind: kind, startDate: base.addingTimeInterval(Double(day) * 86_400))
+            record.intervals = [ActiveInterval(period: 0, start: 0, end: 3600)]
+            var summary = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                                  context: AnalysisContext(currentYear: 2026)))
+            summary.accelerations = count
+            summary.analysisVersion = version
+            return summary
+        }
+        let matches = [12, 20, 18, 25, 16].enumerated().map { summary($0.offset * 7, .match, $0.element) }
+        let trainings = (0..<6).map { summary($0 * 7 + 2, .training, 40) }
+        let latest = summary(40, .match, 30)
+        #expect(AccelerationHistory.usual(before: latest, in: matches + trainings + [latest]) == 18)
+        #expect(AccelerationHistory.usual(before: latest, in: Array(matches.prefix(4)) + trainings) == nil)
+        // Counted the old way: not comparable.
+        let old = summary(1, .match, 90, version: nil)
+        #expect(AccelerationHistory.usual(before: latest, in: Array(matches.prefix(4)) + [old]) == nil)
+    }
 }

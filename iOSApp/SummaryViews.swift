@@ -170,7 +170,7 @@ struct SessionSummaryView: View {
                     }
 
                     speedZones(movement)
-                    speedChanges(movement)
+                    speedChanges(movement, summary: summary)
                 } trailing: {
                     heartRate(record: record, analysis: analysis)
                     if analysis.periods.count >= 2 {
@@ -214,29 +214,31 @@ struct SessionSummaryView: View {
         }
     }
 
-    private func speedChanges(_ movement: MovementSummary) -> some View {
-        let threshold = Fmt.number(SpeedChangeRule().threshold, digits: 0)
+    /// Decelerations stay in the data only: 1 Hz GPS measures them even worse than accelerations.
+    private func speedChanges(_ movement: MovementSummary, summary: SessionSummary) -> some View {
+        let usual = AccelerationHistory.usual(before: summary, in: model.summaries).map { Int($0.rounded()) }
         return Card {
-            CardHeader(title: "Accelerations", trailing: "over \(threshold) m/s²")
-            HStack(spacing: 10) {
-                speedChangeCount("Accelerations", count: movement.accelerations.count, symbol: "arrow.up.right")
-                speedChangeCount("Decelerations", count: movement.decelerations.count, symbol: "arrow.down.right")
+            CardHeader(title: "Accelerations", trailing: "9+ km/h within 3 s")
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: "\(movement.accelerations.count)").font(.system(size: 28, weight: .bold)).monospacedDigit()
+                Group {
+                    if let usual, summary.kind == .match {
+                        Text("Your usual in matches: \(usual)")
+                    } else if let usual {
+                        Text("Your usual in training: \(usual)")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
             }
-            Text("Counted from watch GPS once a second. Compare your own sessions; football GPS vests count differently.")
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Text("Speed-ups of 9 km/h or more within 3 seconds, to at least 60 % of your top speed. Counted from watch GPS once a second, so compare only with your own sessions: football GPS vests count differently.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
         }
-    }
-
-    private func speedChangeCount(_ title: LocalizedStringKey, count: Int, symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(title, systemImage: symbol).font(.footnote).foregroundStyle(Theme.secondary)
-            Text("\(count)").font(.system(size: 28, weight: .bold)).monospacedDigit()
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func heartRate(record: SessionRecord, analysis: SessionAnalysis) -> some View {

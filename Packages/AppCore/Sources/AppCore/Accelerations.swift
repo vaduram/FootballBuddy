@@ -137,3 +137,22 @@ public enum AccelerationAnalyzer {
         return result
     }
 }
+
+/// Accelerations mean something only against the player's own sessions of the same kind.
+public enum AccelerationHistory {
+    public static let minSessions = 5
+    public static let recentSessions = 10
+
+    /// The median of the player's last 10 sessions of the same kind before this one, counted the
+    /// current way; `nil` until there are 5.
+    public static func usual(before summary: SessionSummary, in summaries: [SessionSummary]) -> Double? {
+        let earlier = summaries
+            .filter { $0.kind == summary.kind && $0.startDate < summary.startDate
+                && ($0.analysisVersion ?? 0) >= SessionSummary.currentAnalysisVersion }
+            .sorted { $0.startDate > $1.startDate }
+            .compactMap(\.accelerations)
+            .prefix(recentSessions)
+        guard earlier.count >= minSessions else { return nil }
+        return Stats.median(earlier.map(Double.init))
+    }
+}
