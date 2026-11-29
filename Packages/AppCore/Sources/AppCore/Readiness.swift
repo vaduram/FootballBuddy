@@ -39,6 +39,7 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
 /// Total sleep time of the night that ended on `day`.
 public struct SleepNight: Codable, Sendable, Hashable {
     public var day: Date
+    /// Everything slept in the 24 hours up to the wake-up: the night plus naps since the previous one.
     public var asleepSeconds: Double
     /// The device that recorded the night; `nil` for demo data.
     public var source: HealthSource?
