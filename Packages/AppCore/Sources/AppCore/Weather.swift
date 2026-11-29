@@ -157,7 +157,7 @@ public enum OpenMeteo {
     /// Times in UTC (the default `GMT` time zone) as Unix seconds, so the hour is found without
     /// any time-zone arithmetic.
     public static func url(for lookup: WeatherLookup, now: Date) -> URL {
-        let endpoint = endpoint(for: lookup.hour, now: now)
+        let choice = endpoint(for: lookup.hour, now: now)
         var items = [
             URLQueryItem(name: "latitude", value: WeatherLookup.text(lookup.latitude)),
             URLQueryItem(name: "longitude", value: WeatherLookup.text(lookup.longitude)),
@@ -165,7 +165,7 @@ public enum OpenMeteo {
             URLQueryItem(name: "timeformat", value: "unixtime"),
         ]
         let base: URL
-        switch endpoint {
+        switch choice {
         case .forecast(let pastDays):
             base = forecastURL
             // Two forecast days: the hour nearest a late session can fall on the next UTC day.

@@ -67,8 +67,8 @@ public struct WeatherStrings: Sendable {
 
     /// "10 °C · 70 % humidity · from Open-Meteo (weather data CC BY 4.0)".
     public func line(_ details: SessionDetails) -> String? {
-        guard let values = values(details) else { return nil }
-        return [values, attribution(details)].compactMap { $0 }.joined(separator: " · ")
+        guard let shown = values(details) else { return nil }
+        return [shown, attribution(details)].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
