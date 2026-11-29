@@ -104,6 +104,12 @@ označené „nenalezeno“ a nedopočítávám ho.
 Zjištěno čtením kódu, nic jsem neměnil. Problémy 3, 6 a 7 nejsou vázané na CloudKit: řešit se
 musí na jakémkoli backendu.
 
+**Stav 30. 11. 2026 (#256, větev `fix/community-dormant`):** body 1, 2, 3 a 7 opravené. Body 4 a 6
+částečně: klient smaže vše, co sám vytvořil, druhá strana po sobě uklidí a čtenář zahodí záznamy od cizího
+účtu i nemožné hodnoty; úplný okamžitý výmaz a kontrolu možných hodnot dá jen serverový job. Bod 5 čeká
+na rozhodnutí. Z kroku 0 v kap. 7.2 je hotové rozhraní v AppCore (bez výzev, které zatím nejsou),
+souhrny v rozhraní, trvalé UUID a `schemaVersion`. Podrobnosti v `docs/COMMUNITY.md`.
+
 | # | Problém | Proč vadí | Jistota |
 |---|---|---|---|
 | 1 | `graph(for:)` hledá `from == %@ OR to == %@` | CloudKit z logických spojek podporuje jen `AND` a `NOT`, `OR` není v seznamu podporovaných operátorů [A13]. Dotaz po zapnutí skončí chybou. Oprava: dva dotazy. | vysoká (oficiální tabulka operátorů) |
