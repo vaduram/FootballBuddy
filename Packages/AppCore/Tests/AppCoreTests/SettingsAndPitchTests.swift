@@ -64,8 +64,8 @@ struct SettingsTests {
         let zones = settings.speedZones(personalTopSpeedKmh: 30.4)
 
         #expect(zones.bands.map(\.id) == ["walk", "jog", "run", "hsr", "sprint"])
-        #expect(isClose(zones.bands[4].lowerBound, 25.84, tolerance: 0.001))
-        #expect(isClose(settings.sprintRule(personalTopSpeedKmh: 30.4).thresholdKmh, 25.84, tolerance: 0.001))
+        #expect(isClose(zones.bands[4].lowerBound, 24.32, tolerance: 0.001))
+        #expect(isClose(settings.sprintRule(personalTopSpeedKmh: 30.4).thresholdKmh, 24.32, tolerance: 0.001))
     }
 
     @Test func personalModeWithoutTopSpeedFallsBackToFixed() {

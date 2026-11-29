@@ -3,6 +3,8 @@ import Foundation
 // Personal reading of each metric from the player's own history: what today's numbers mean for
 // them, what to watch, what to improve and which patterns their data shows. Same baselines as
 // ReadinessCalculator; describes, never predicts injuries (docs/research/SPORTS_SCIENCE.md 3.4, 9.1).
+// Patterns need 5 cases per group and a difference of at least the signal's smallest worthwhile
+// change (docs/research/algorithms/READINESS.md 3.8).
 
 public enum InsightTone: String, Sendable, Hashable {
     case good, neutral, caution, learning
@@ -63,6 +65,8 @@ public struct PersonalInsightInput: Sendable {
     public var wellness: [WellnessEntry]
     public var sleep: [SleepNight]
     public var restingHeartRate: [DailyValue]
+    /// Mean heart rate of the strap's morning HRV recording.
+    public var morningHeartRate: [DailyValue]
     public var morningHRV: [DailyValue]
     public var sessions: [SessionSummary]
     public var fixtures: [Fixture]
@@ -76,11 +80,13 @@ public struct PersonalInsightInput: Sendable {
     public init(today: Date, wellness: [WellnessEntry] = [], sleep: [SleepNight] = [], restingHeartRate: [DailyValue] = [],
                 morningHRV: [DailyValue] = [], sessions: [SessionSummary] = [], fixtures: [Fixture] = [],
                 warmUps: [Date] = [], warmUpReminder: Bool = false, advice: TrainingAdvice? = nil,
+                morningHeartRate: [DailyValue] = [],
                 memory: TrainingMemory? = nil) {
         self.today = today
         self.wellness = wellness
         self.sleep = sleep
         self.restingHeartRate = restingHeartRate
+        self.morningHeartRate = morningHeartRate
         self.morningHRV = morningHRV
         self.sessions = sessions
         self.fixtures = fixtures
@@ -93,9 +99,11 @@ public struct PersonalInsightInput: Sendable {
 
 public enum PersonalInsights {
     /// Patterns need at least this many matches (or nights) on each side.
-    public static let minimumPatternSample = 3
-    public static let minimumSleepPatternNights = 4
+    public static let minimumPatternSample = PatternTest.minimumPerGroup
+    public static let minimumSleepPatternNights = PatternTest.minimumPerGroup
     static let patternLookbackDays = 90
+    /// Days after a match on the personal recovery curve.
+    static let curveDays = 4
 
     public static let ids = ["readiness", "checkIn", "sleep", "restingHeartRate", "hrv", "load", "dayAdvice", "warmUp"]
 
@@ -136,7 +144,10 @@ struct Engine {
     let language: AppLanguage
     let s: Strings
     let t: InsightStrings
+    let r: ReadinessStrings
     let day: Date
+    let readinessInput: ReadinessInput
+    let context: ReadinessContext
 
     init(input: PersonalInsightInput, calendar: Calendar, language: AppLanguage) {
         self.input = input
@@ -144,7 +155,14 @@ struct Engine {
         self.language = language
         s = L10n.strings(language)
         t = L10n.insights(language)
+        r = L10n.readiness(language)
         day = calendar.startOfDay(for: input.today)
+        readinessInput = ReadinessInput(
+            now: input.today, wellness: input.wellness, sleep: input.sleep, restingHeartRate: input.restingHeartRate,
+            morningHeartRate: input.morningHeartRate, morningHRV: input.morningHRV,
+            matches: PlayedMatch.from(sessions: input.sessions, fixtures: input.fixtures, now: input.today, calendar: calendar)
+        )
+        context = readinessInput.context(calendar: calendar)
     }
 
     func insight(_ id: String) -> PersonalInsight {
@@ -169,6 +187,7 @@ struct Engine {
             guard let worst = gaps.indices.max(by: { gaps[$0] < gaps[$1] }), gaps[worst] >= 1 else { return nil }
             return t.ciItemLine(capitalized(items[worst].name), items[worst].value, Int(usual[worst].rounded()))
         case "sleep":
+            if let habitual = habitualShortSleep { return habitual }
             let week = lastNights(7)
             let short = week.filter { $0.hours < ReadinessCalculator.shortNightHours }.count
             return week.count >= 4 && short >= 3 ? t.slHintShortNights(short, week.count) : nil
@@ -176,8 +195,8 @@ struct Engine {
             guard let change = restingChange(), change >= 3 else { return nil }
             return t.rhRising(change)
         case "hrv":
-            guard let streak = hrvLowStreak(), streak >= 3 else { return nil }
-            return t.hvStreak(streak)
+            let days = streak("hrv")
+            return days >= 3 ? t.hvStreak(days) : nil
         default:
             return nil
         }
@@ -195,18 +214,11 @@ struct Engine {
 
     /// Match days up to today: recorded match sessions and fixtures that are over.
     var matchDays: [Date] {
-        let recorded = input.sessions.filter { $0.kind == .match && $0.startDate <= input.today }.map(\.startDate)
-        let played = MatchSchedule.past(input.fixtures, now: input.today).map(\.kickoff)
-        let days = Set((recorded + played).map { calendar.startOfDay(for: $0) })
-        return days.sorted(by: >)
+        context.matchDays.sorted(by: >)
     }
 
     var lastMatchSession: SessionSummary? {
         input.sessions.filter { $0.kind == .match && $0.startDate <= input.today }.max { $0.startDate < $1.startDate }
-    }
-
-    var lastSession: SessionSummary? {
-        input.sessions.filter { $0.startDate <= input.today }.max { $0.startDate < $1.startDate }
     }
 
     var daysSinceLastMatch: Int? {
@@ -259,55 +271,79 @@ struct Engine {
         text.prefix(1).uppercased() + text.dropFirst()
     }
 
+    private func labelled(_ text: String, _ result: PatternTest.Result) -> String {
+        text + " " + PatternTest.label(result, language: language)
+    }
+
     // MARK: Readiness
 
-    var components: (wellness: ReadinessComponent, sleep: ReadinessComponent, resting: ReadinessComponent, hrv: ReadinessComponent?) {
-        (ReadinessCalculator.wellness(today: input.today, entries: input.wellness, calendar: calendar),
-         ReadinessCalculator.sleep(today: input.today, nights: input.sleep, calendar: calendar),
-         ReadinessCalculator.restingHeartRate(today: input.today, days: input.restingHeartRate, calendar: calendar),
-         ReadinessCalculator.hrv(today: input.today, values: input.morningHRV, calendar: calendar))
+    func component(_ id: String, on date: Date? = nil) -> ReadinessComponent? {
+        let moment: Date
+        if let date, !calendar.isDate(date, inSameDayAs: input.today) {
+            moment = calendar.date(byAdding: .minute, value: 24 * 60 - 1, to: calendar.startOfDay(for: date)) ?? date
+        } else {
+            moment = input.today
+        }
+        return ReadinessCalculator.component(id, input: readinessInput, at: moment, context: context, calendar: calendar,
+                                             language: language)
+    }
+
+    /// Consecutive days, today included, on which the sign was off.
+    func streak(_ id: String) -> Int {
+        ReadinessCalculator.deviationStreak(id, input: readinessInput, context: context, calendar: calendar)
+    }
+
+    var evaluated: Readiness {
+        ReadinessCalculator.evaluate(readinessInput, calendar: calendar, language: language)
     }
 
     func readiness() -> PersonalInsight {
-        let c = components
-        let parts: [(ReadinessComponent, String, PersonalInsight)] = [
-            (c.wellness, s.signCheckIn, checkIn()),
-            (c.sleep, s.signSleep, sleep()),
-            (c.resting, s.signRestingHeartRate, restingHeartRate()),
-        ] + (c.hrv.map { [($0, s.signHRV, hrv()!)] } ?? [])
-        let level = ReadinessCalculator.readiness(parts.map(\.0)).level
-        let off = parts.filter { $0.0.status == .deviation }.map(\.1)
+        let result = evaluated
+        let insights: [String: PersonalInsight] = ["wellness": checkIn(), "sleep": sleep(), "restingHR": restingHeartRate(),
+                                                   "hrv": hrv() ?? PersonalInsight(id: "hrv", headline: "", tone: .learning)]
+        let names: [String: String] = ["wellness": s.signCheckIn, "sleep": s.signSleep, "restingHR": s.signRestingHeartRate, "hrv": s.signHRV]
+        let parts = result.components
+        let off = parts.filter { $0.status == .deviation }.compactMap { names[$0.id] }
         let headline: String
         let tone: InsightTone
-        switch level {
-        case .green: headline = t.rdGreen; tone = .good
-        case .orange: headline = t.rdOneOff(off.first ?? ""); tone = .caution
-        case .red: headline = t.rdSeveralOff(off.count, off.joined(separator: ", ")); tone = .caution
-        case .unknown: headline = t.rdLearning; tone = .learning
+        if result.ill {
+            headline = r.illRest; tone = .caution
+        } else {
+            switch result.level {
+            case .green: headline = t.rdGreen; tone = .good
+            case .orange: headline = t.rdOneOff(off.first ?? ""); tone = .caution
+            case .red: headline = t.rdSeveralOff(off.count, off.joined(separator: ", ")); tone = .caution
+            case .unknown: headline = t.rdLearning; tone = .learning
+            }
         }
-        let numbers = parts.map { component, name, insight -> InsightNumber in
-            let first = insight.numbers.first
+        let numbers = parts.map { component -> InsightNumber in
+            let first = insights[component.id]?.numbers.first
             let tone: InsightTone = switch component.status {
             case .deviation: .caution
             case .normal: .good
+            case .expected: .neutral
             case .insufficientData: .learning
             }
-            return InsightNumber(id: component.id, label: name, value: first?.value ?? "–", usual: first?.usual, tone: tone)
+            return InsightNumber(id: component.id, label: names[component.id] ?? component.title, value: first?.value ?? "–",
+                                 usual: first?.usual, tone: tone)
         }
         var meaning: [String] = []
-        switch level {
-        case .green: meaning.append(t.rdMeaningGreen)
-        case .orange: meaning.append(t.rdMeaningOff)
-        case .red: meaning.append(t.rdMeaningRed)
-        case .unknown: break
+        if !result.ill {
+            switch result.level {
+            case .green: meaning.append(t.rdMeaningGreen)
+            case .orange: meaning.append(t.rdMeaningOff)
+            case .red: meaning.append(t.rdMeaningRed)
+            case .unknown: break
+            }
         }
+        meaning += result.notes.filter { $0 != r.illRest }
         if let line = recentMatchLine { meaning.append(line) }
-        let insights = parts.map(\.2) + [load()]
+        let all = parts.compactMap { insights[$0.id] } + [load()]
         return PersonalInsight(
             id: "readiness", headline: headline, tone: tone, numbers: numbers, meaning: meaning,
-            watchOut: Array(insights.compactMap(\.watchOut.first).prefix(3)),
-            improve: Array(insights.compactMap(\.improve.first).prefix(3)),
-            patterns: Array(insights.compactMap(\.patterns.first).prefix(2))
+            watchOut: Array(all.compactMap(\.watchOut.first).prefix(3)),
+            improve: Array(all.compactMap(\.improve.first).prefix(3)),
+            patterns: Array(all.compactMap(\.patterns.first).prefix(2))
         )
     }
 
@@ -322,16 +358,21 @@ struct Engine {
          (s.itemStress, e.stress), (s.itemMood, e.mood)]
     }
 
-    /// Mean and spread of the totals in the 28 days before `date`, once there are enough check-ins.
+    private func wellnessBaseline(before date: Date) -> [WellnessEntry] {
+        ReadinessCalculator.wellnessBaselineEntries(day: calendar.startOfDay(for: date), entries: input.wellness, context: context,
+                                                    calendar: calendar)
+    }
+
+    /// Mean and spread of the normal-day totals before `date`, once there are enough check-ins.
     private func wellnessStats(before date: Date) -> Stats? {
-        let baseline = ReadinessCalculator.wellnessBaseline(day: calendar.startOfDay(for: date), entries: input.wellness, calendar: calendar)
+        let baseline = wellnessBaseline(before: date)
         guard baseline.count >= ReadinessCalculator.wellnessMinEntries else { return nil }
-        return Stats(baseline)
+        return Stats(baseline.map { Double($0.total) })
     }
 
     /// The usual answer per item over the same window as the total.
     private func itemUsual() -> [Double]? {
-        let entries = ReadinessCalculator.wellnessBaselineEntries(day: day, entries: input.wellness, calendar: calendar)
+        let entries = wellnessBaseline(before: day)
         guard entries.count >= ReadinessCalculator.wellnessMinEntries else { return nil }
         return (0..<5).map { index in
             entries.map { Double(wellnessItems($0)[index].value) }.reduce(0, +) / Double(entries.count)
@@ -344,10 +385,7 @@ struct Engine {
 
     /// The readiness check-in sign's own rule, so the insight and the sign never disagree.
     private func isLow(_ entry: WellnessEntry) -> Bool {
-        let baseline = ReadinessCalculator.wellnessBaselineEntries(day: calendar.startOfDay(for: entry.day),
-                                                                    entries: input.wellness, calendar: calendar)
-        guard baseline.count >= ReadinessCalculator.wellnessMinEntries else { return false }
-        return ReadinessCalculator.wellnessDeviation(entry, baseline: baseline) != nil
+        component("wellness", on: entry.day)?.status == .deviation
     }
 
     func checkIn() -> PersonalInsight {
@@ -361,16 +399,18 @@ struct Engine {
             return PersonalInsight(id: "checkIn", headline: t.ciMissing, tone: .learning, improve: improve,
                                    patterns: checkInPatterns())
         }
-        let baselineCount = ReadinessCalculator.wellnessBaseline(day: day, entries: input.wellness, calendar: calendar).count
-        guard let stats = wellnessStats(before: day), let usual = itemUsual() else {
-            let missing = ReadinessCalculator.wellnessMinEntries - baselineCount
+        let verdict = component("wellness")
+        let baselineCount = wellnessBaseline(before: day).count
+        guard verdict?.hasVerdict == true, let stats = wellnessStats(before: day), let usual = itemUsual() else {
+            let missing = max(1, ReadinessCalculator.wellnessMinEntries - baselineCount)
             return PersonalInsight(id: "checkIn", headline: t.ciLearning(missing), tone: .learning,
                                    numbers: [InsightNumber(id: "total", label: t.labelToday, value: "\(today.total)/25", tone: .learning)])
         }
         let usualTotal = Int(stats.mean.rounded())
-        let low = isLow(today)
+        let low = verdict?.status == .deviation
+        let expected = verdict?.status == .expected
         var numbers = [InsightNumber(id: "total", label: t.labelTotal, value: "\(today.total)/25",
-                                     usual: t.usually("\(usualTotal)"), tone: low ? .caution : .good)]
+                                     usual: t.usually("\(usualTotal)"), tone: low ? .caution : expected ? .neutral : .good)]
         let items = wellnessItems(today)
         for (index, item) in items.enumerated() {
             let itemLow = Double(item.value) <= usual[index] - 1
@@ -388,6 +428,9 @@ struct Engine {
             } else {
                 meaning.append(t.ciNoReason)
             }
+        } else if expected {
+            meaning.append(t.ciAfterMatch)
+            if let line = recentMatchLine { meaning.append(line) }
         } else {
             meaning.append(t.ciInRange)
             if let line = recentMatchLine { meaning.append(line) }
@@ -418,8 +461,9 @@ struct Engine {
         }
         if skipped >= 3 { improve.append(t.ciSkipped(skipped)) }
 
+        let headline = low ? t.ciLow(today.total, usualTotal) : expected ? (verdict?.detail ?? t.ciOK(today.total)) : t.ciOK(today.total)
         return PersonalInsight(
-            id: "checkIn", headline: low ? t.ciLow(today.total, usualTotal) : t.ciOK(today.total), tone: low ? .caution : .good,
+            id: "checkIn", headline: headline, tone: low ? .caution : expected ? .neutral : .good,
             numbers: numbers, meaning: meaning, watchOut: watchOut, improve: improve, patterns: checkInPatterns()
         )
     }
@@ -430,9 +474,11 @@ struct Engine {
         var dips: [Double] = []
         var returns: [Int] = []
         for matchDay in matchDays where matchDay >= lookback && matchDay < day {
-            guard let stats = wellnessStats(before: matchDay), let after = entry(on: dayOffset(1, from: matchDay)) else { continue }
-            dips.append(stats.mean - Double(after.total))
-            let target = stats.mean - stats.sd / 2
+            guard let stats = wellnessStats(before: matchDay) else { continue }
+            if let after = entry(on: dayOffset(1, from: matchDay)), after.ill != true {
+                dips.append(stats.mean - Double(after.total))
+            }
+            let target = stats.mean - ReadinessCalculator.wellnessDropMargin(stats.sd) / 2
             for d in 1...6 {
                 let date = dayOffset(d, from: matchDay)
                 guard date <= day else { break }
@@ -447,12 +493,10 @@ struct Engine {
             patterns.append(InsightPattern(text: t.ciPatternReturn(Format.number(average, digits: 1, language: language), returns.count),
                                            sampleSize: returns.count))
         }
-        if dips.count >= PersonalInsights.minimumPatternSample {
-            let average = dips.reduce(0, +) / Double(dips.count)
-            if average >= 1 {
-                patterns.append(InsightPattern(text: t.ciPatternDip(Format.number(average, digits: 1, language: language), dips.count),
-                                               sampleSize: dips.count))
-            }
+        if let dip = PatternTest.shift(dips, swc: PatternTest.checkInSWC), dip.difference > 0 {
+            patterns.append(InsightPattern(text: labelled(t.ciPatternDip(Format.number(dip.difference, digits: 1, language: language),
+                                                                         dips.count), dip),
+                                           sampleSize: dips.count))
         }
         let windowStart = dayOffset(-27, from: day)
         let lowDays = input.wellness.filter { $0.day >= windowStart && $0.day <= input.today && isLow($0) }.map(\.day)
@@ -464,7 +508,62 @@ struct Engine {
                 patterns.append(InsightPattern(text: t.ciPatternLowAfterMatch(afterMatch, lowDays.count), sampleSize: lowDays.count))
             }
         }
+        if let line = loadToNextMorning() { patterns.append(line) }
         return patterns
+    }
+
+    /// The previous day's load against the next morning's check-in: hardest third of days against the easiest third.
+    func loadToNextMorning() -> InsightPattern? {
+        let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
+        var loadByDay: [Date: Double] = [:]
+        for session in input.sessions where session.startDate >= lookback && session.startDate <= input.today {
+            guard let load = session.load else { continue }
+            loadByDay[calendar.startOfDay(for: session.startDate), default: 0] += load
+        }
+        let pairs = loadByDay.compactMap { loadDay, load -> (load: Double, total: Double)? in
+            guard let morning = entry(on: dayOffset(1, from: loadDay)), morning.ill != true else { return nil }
+            return (load, Double(morning.total))
+        }.sorted { $0.load < $1.load }
+        let third = pairs.count / 3
+        guard third >= PatternTest.minimumPerGroup else { return nil }
+        let easy = pairs.prefix(third).map(\.total), hard = pairs.suffix(third).map(\.total)
+        guard let result = PatternTest.compare(easy, hard, swc: PatternTest.checkInSWC), result.difference > 0 else { return nil }
+        return InsightPattern(text: labelled(r.loadNextMorning(Format.number(result.difference, digits: 1, language: language),
+                                                               hard.count, easy.count), result),
+                              sampleSize: pairs.count)
+    }
+
+    // MARK: Recovery curve
+
+    /// Change from the usual on each of the days after the player's matches; `measure` gives the
+    /// value of a day and the usual before the match.
+    func recoveryCurve(_ measure: (_ date: Date, _ matchDay: Date) -> Double?) -> (deltas: [Int: [Double]], matches: Int) {
+        let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
+        var deltas: [Int: [Double]] = [:]
+        var matches = 0
+        for matchDay in matchDays where matchDay >= lookback && matchDay < day {
+            var counted = false
+            for offset in 1...PersonalInsights.curveDays {
+                let date = dayOffset(offset, from: matchDay)
+                // The next match starts its own curve.
+                guard date <= day, !context.isMatchDay(date, calendar: calendar), !context.isIll(date, calendar: calendar) else { break }
+                if let delta = measure(date, matchDay) {
+                    deltas[offset, default: []].append(delta)
+                    if offset == 1 { counted = true }
+                }
+            }
+            if counted { matches += 1 }
+        }
+        return (deltas, matches)
+    }
+
+    /// The first day after a match whose average change is smaller than `swc`; 5 when not within 4 days.
+    func backOnDay(_ deltas: [Int: [Double]], swc: Double, sign: Double) -> Int {
+        for offset in 1...PersonalInsights.curveDays {
+            guard let values = deltas[offset], let mean = Stats(values)?.mean else { continue }
+            if mean * sign < swc { return offset }
+        }
+        return PersonalInsights.curveDays + 1
     }
 
     // MARK: Sleep
@@ -474,34 +573,44 @@ struct Engine {
         return input.sleep.filter { $0.day >= start && $0.day <= input.today }
     }
 
+    /// The trend message that replaced the daily flag for habitual sleep under 7 hours.
+    var habitualShortSleep: String? {
+        let nights = lastNights(ReadinessCalculator.habitualNights)
+        guard nights.count >= ReadinessCalculator.habitualMinNights,
+              let average = Stats(nights.map(\.hours))?.mean, average < ReadinessCalculator.shortNightHours else { return nil }
+        return r.habitualShortSleep(hoursText(average), nights.count)
+    }
+
     func sleep() -> PersonalInsight {
         let short = ReadinessCalculator.shortNightHours
-        let median = ReadinessCalculator.sleepMedian(day: day, nights: input.sleep, calendar: calendar)
+        let median = ReadinessCalculator.sleepMedian(day: day, nights: input.sleep, context: context, calendar: calendar)
         let week = lastNights(7)
         let shortCount = week.filter { $0.hours < short }.count
         let average = week.isEmpty ? nil : week.map(\.hours).reduce(0, +) / Double(week.count)
+        let verdict = component("sleep")
         var numbers: [InsightNumber] = []
         var meaning: [String] = []
         var watchOut: [String] = []
         var improve: [String] = []
         let headline: String
         let tone: InsightTone
-        if let last = lastNightHours {
-            let isShort = last < short
-            let below = median.map { last < $0 - ReadinessCalculator.personalSleepMarginHours } ?? false
-            if isShort {
+        if let last = lastNightHours, let verdict {
+            let off = verdict.status == .deviation
+            if verdict.findings.contains(.shortNight) && off {
                 headline = t.slShort(hoursText(last)); tone = .caution
-            } else if below, let median {
+            } else if verdict.findings.contains(.belowUsual) && off, let median {
                 headline = t.slBelow(hoursText(last), hoursText(median)); tone = .caution
+            } else if off || verdict.status == .expected {
+                headline = verdict.detail; tone = off ? .caution : .neutral
             } else if median == nil {
                 let nights = input.sleep.filter { $0.day < day && $0.day >= dayOffset(-ReadinessCalculator.sleepWindowNights, from: day) }.count
-                headline = t.slLearning(ReadinessCalculator.sleepMinNights - nights); tone = .learning
+                headline = t.slLearning(max(1, ReadinessCalculator.sleepMinNights - nights)); tone = .learning
             } else {
                 headline = t.slOK(hoursText(last)); tone = .good
             }
             numbers.append(InsightNumber(id: "last", label: t.labelLastNight, value: hoursText(last),
-                                         usual: median.map { t.usually(hoursText($0)) }, tone: isShort || below ? .caution : .good))
-            meaning.append(isShort || below ? t.slMeaningShort : t.slMeaningOK)
+                                         usual: median.map { t.usually(hoursText($0)) }, tone: off ? .caution : .good))
+            meaning.append(off ? t.slMeaningShort : t.slMeaningOK)
         } else {
             headline = t.slMissing; tone = .learning
             improve.append(t.slTipWear)
@@ -516,29 +625,28 @@ struct Engine {
         }
         if let next = daysToNextMatch, next <= 2 { meaning.append(t.slMatchSoon(t.inDays(next))) }
 
-        var streak = 0
-        for offset in 0..<14 {
-            guard let night = input.sleep.first(where: { calendar.isDate($0.day, inSameDayAs: dayOffset(-offset, from: day)) }),
-                  night.hours < short || (median.map { night.hours < $0 - ReadinessCalculator.personalSleepMarginHours } ?? false) else { break }
-            streak += 1
-        }
-        if streak >= 2 { watchOut.append(t.slStreak(streak)) }
+        let offDays = streak("sleep")
+        if offDays >= 2 { watchOut.append(t.slStreak(offDays)) }
         if let average, let median, week.count >= 4, average < median - 0.5 {
             watchOut.append(t.slWeekBelow(hoursText(average), hoursText(median)))
         }
+        if let habitual = habitualShortSleep { watchOut.append(habitual) }
         if shortCount >= 3 { improve.insert(t.slTipEarlier, at: 0) }
 
         var patterns: [InsightPattern] = []
         let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
-        let matchSet = Set(matchDays)
-        let recent = input.sleep.filter { $0.day >= lookback && $0.day <= input.today }
-        let before = recent.filter { matchSet.contains(calendar.startOfDay(for: $0.day)) }
-        let others = recent.filter { !matchSet.contains(calendar.startOfDay(for: $0.day)) }
-        if before.count >= PersonalInsights.minimumSleepPatternNights, others.count >= PersonalInsights.minimumSleepPatternNights {
-            let a = before.map(\.hours).reduce(0, +) / Double(before.count)
-            let b = others.map(\.hours).reduce(0, +) / Double(others.count)
-            let text = abs(a - b) >= 20.0 / 60 ? t.slPatternBeforeMatch(hoursText(a), hoursText(b), before.count) : t.slPatternSame(before.count)
-            patterns.append(InsightPattern(text: text, sampleSize: before.count))
+        let matchSet = context.matchDays
+        let recent = input.sleep.filter { $0.day >= lookback && $0.day <= input.today && !context.isIll($0.day, calendar: calendar) }
+        let before = recent.filter { matchSet.contains(calendar.startOfDay(for: $0.day)) }.map(\.hours)
+        let others = recent.filter { !matchSet.contains(calendar.startOfDay(for: $0.day)) }.map(\.hours)
+        if before.count >= PersonalInsights.minimumSleepPatternNights, others.count >= PersonalInsights.minimumSleepPatternNights,
+           let a = Stats(before)?.mean, let b = Stats(others)?.mean {
+            if let result = PatternTest.compare(before, others, swc: PatternTest.sleepSWCHours) {
+                patterns.append(InsightPattern(text: labelled(t.slPatternBeforeMatch(hoursText(a), hoursText(b), before.count), result),
+                                               sampleSize: before.count))
+            } else {
+                patterns.append(InsightPattern(text: t.slPatternSame(before.count), sampleSize: before.count))
+            }
         }
         return PersonalInsight(id: "sleep", headline: headline, tone: tone, numbers: numbers, meaning: meaning,
                                watchOut: watchOut, improve: improve, patterns: patterns)
@@ -546,10 +654,16 @@ struct Engine {
 
     // MARK: Resting heart rate
 
+    /// The series today's verdict uses: the strap's morning heart rate or Apple's daily value up to yesterday.
+    var restingSeries: ReadinessCalculator.RestingSource {
+        ReadinessCalculator.restingSource(today: input.today, apple: input.restingHeartRate, strap: input.morningHeartRate,
+                                          context: context, calendar: calendar)
+    }
+
     /// Mean of the last three values minus mean of the first three in the 7-day window.
     func restingChange() -> Int? {
         let start = dayOffset(-6, from: day)
-        let values = input.restingHeartRate.filter { $0.day >= start && $0.day <= input.today }.sorted { $0.day < $1.day }.map(\.value)
+        let values = restingSeries.values.filter { $0.day >= start && $0.day <= input.today }.sorted { $0.day < $1.day }.map(\.value)
         guard values.count >= 6 else { return nil }
         let first = values.prefix(3).reduce(0, +) / 3
         let last = values.suffix(3).reduce(0, +) / 3
@@ -557,15 +671,16 @@ struct Engine {
     }
 
     func restingHeartRate() -> PersonalInsight {
-        let windows = ReadinessCalculator.restingWindows(day: day, days: input.restingHeartRate, calendar: calendar)
-        guard windows.recent.count >= ReadinessCalculator.restingRecentMin, windows.baseline.count >= ReadinessCalculator.restingBaselineMin,
-              let now = Stats(windows.recent), let usual = Stats(windows.baseline) else {
+        let series = restingSeries
+        guard let verdict = ReadinessCalculator.restingVerdict(day: day, values: series.values, context: context, calendar: calendar) else {
             return PersonalInsight(id: "restingHeartRate", headline: t.rhLearning, tone: .learning)
         }
-        let elevated = now.mean > usual.mean + ReadinessCalculator.restingBandSD * usual.sd
-        let nowValue = Int(now.mean.rounded()), usualValue = Int(usual.mean.rounded())
+        let elevated = !verdict.findings.isEmpty
+        let nowValue = Int(verdict.mean.rounded()), usualValue = Int(verdict.median.rounded())
         var numbers = [InsightNumber(id: "average", label: t.labelAverage7, value: "\(nowValue) \(t.bpm)",
-                                     usual: t.usually("\(usualValue) \(t.bpm)"), tone: elevated ? .caution : .good)]
+                                     usual: t.usually("\(usualValue) \(t.bpm)"), tone: elevated ? .caution : .good),
+                       InsightNumber(id: "range", label: t.labelUsualRange,
+                                     value: "\(Int(verdict.band.lowerBound.rounded()))–\(Int(verdict.band.upperBound.rounded())) \(t.bpm)")]
         let change = restingChange()
         if let change {
             numbers.append(InsightNumber(id: "change", label: t.labelChange7, value: "\(signed(change)) \(t.bpm)",
@@ -574,31 +689,33 @@ struct Engine {
         var meaning: [String] = []
         if elevated {
             meaning.append(t.rhMeaningHigh)
-            let lowCheckIn = todayEntry.map(isLow) ?? false
-            let shortNight = (lastNightHours ?? 24) < ReadinessCalculator.shortNightHours
+            let lowCheckIn = component("wellness")?.status == .deviation
+            let shortNight = component("sleep")?.status == .deviation
             if lowCheckIn || shortNight { meaning.append(t.rhMeaningTogether) }
         } else {
             meaning.append(t.rhMeaningOK)
         }
         let monthAgoStart = dayOffset(-37, from: day), monthAgoEnd = dayOffset(-30, from: day)
-        let monthAgo = input.restingHeartRate.filter { $0.day >= monthAgoStart && $0.day <= monthAgoEnd }.map(\.value)
+        let monthAgo = series.values.filter { $0.day >= monthAgoStart && $0.day <= monthAgoEnd }.map(\.value)
         if monthAgo.count >= 4, let past = Stats(monthAgo) {
-            let drop = Int((past.mean - now.mean).rounded())
-            if drop >= 2 { meaning.append(t.rhFalling(drop)) }
+            let drop = Int((past.mean - verdict.mean).rounded())
+            if drop >= Int(PatternTest.restingSWC) { meaning.append(t.rhFalling(drop)) }
         }
         var watchOut: [String] = []
         if let change, change >= 3 { watchOut.append(t.rhRising(change)) }
         let improve = elevated ? [t.rhTipHigh] : []
 
         var patterns: [InsightPattern] = []
-        let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
-        let deltas = matchDays.filter { $0 >= lookback && $0 < day }.compactMap { matchDay -> Double? in
-            let next = dayOffset(1, from: matchDay)
-            return input.restingHeartRate.first { calendar.isDate($0.day, inSameDayAs: next) }.map { $0.value - usual.mean }
+        let curve = recoveryCurve { date, matchDay in
+            guard let value = series.values.first(where: { calendar.isDate($0.day, inSameDayAs: date) })?.value,
+                  let median = Stats.median(ReadinessCalculator.restingWindows(day: matchDay, days: series.values, context: context,
+                                                                               calendar: calendar).baseline) else { return nil }
+            return value - median
         }
-        if deltas.count >= PersonalInsights.minimumPatternSample {
-            let average = Int((deltas.reduce(0, +) / Double(deltas.count)).rounded())
-            if average >= 1 { patterns.append(InsightPattern(text: t.rhPatternAfterMatch(average, deltas.count), sampleSize: deltas.count)) }
+        if let shift = PatternTest.shift(curve.deltas[1] ?? [], swc: PatternTest.restingSWC), shift.difference > 0 {
+            let back = backOnDay(curve.deltas, swc: PatternTest.restingSWC, sign: 1)
+            patterns.append(InsightPattern(text: labelled(r.restingAfterMatch(Int(shift.difference.rounded()), back, curve.matches), shift),
+                                           sampleSize: curve.matches))
         }
         return PersonalInsight(id: "restingHeartRate", headline: elevated ? t.rhHigh(nowValue, usualValue) : t.rhOK(nowValue),
                                tone: elevated ? .caution : .good, numbers: numbers, meaning: meaning,
@@ -607,56 +724,50 @@ struct Engine {
 
     // MARK: HRV
 
-    /// Consecutive latest measurements below the usual band.
-    func hrvLowStreak() -> Int? {
-        let windows = ReadinessCalculator.hrvWindows(day: day, values: input.morningHRV, calendar: calendar)
-        guard windows.baseline.count >= ReadinessCalculator.hrvBaselineMin, let usual = Stats(windows.baseline) else { return nil }
-        let lower = usual.mean - ReadinessCalculator.hrvBandSD * usual.sd
-        var streak = 0
-        for value in input.morningHRV.filter({ $0.day <= input.today }).sorted(by: { $0.day > $1.day }) {
-            guard value.value < lower else { break }
-            streak += 1
-        }
-        return streak
-    }
-
     func hrv() -> PersonalInsight? {
         guard !input.morningHRV.isEmpty else { return nil }
-        let windows = ReadinessCalculator.hrvWindows(day: day, values: input.morningHRV, calendar: calendar)
+        let windows = ReadinessCalculator.hrvWindows(day: day, values: input.morningHRV, context: context, calendar: calendar)
         let ms = { (ln: Double) in Int(exp(ln).rounded()) }
-        guard windows.recent.count >= ReadinessCalculator.hrvRecentMin, windows.baseline.count >= ReadinessCalculator.hrvBaselineMin,
-              let now = Stats(windows.recent), let usual = Stats(windows.baseline) else {
+        guard windows.recent.count >= ReadinessCalculator.hrvRecentMin,
+              let usual = ReadinessCalculator.hrvBaseline(windows.baseline, calendar: calendar),
+              let now = Stats(windows.recent.map(\.value)) else {
             let missing = max(0, ReadinessCalculator.hrvRecentMin - windows.recent.count)
                 + max(0, ReadinessCalculator.hrvBaselineMin - windows.baseline.count)
-            return PersonalInsight(id: "hrv", headline: t.hvLearning(missing), tone: .learning,
+            return PersonalInsight(id: "hrv", headline: t.hvLearning(max(1, missing)), tone: .learning,
                                    improve: windows.recent.count < ReadinessCalculator.hrvRecentMin ? [t.hvTipRegular(windows.recent.count)] : [])
         }
-        let band = ReadinessCalculator.hrvBandSD * usual.sd
-        let low = now.mean < usual.mean - band
+        let verdict = component("hrv")
+        let low = verdict?.status == .deviation
         let numbers = [
             InsightNumber(id: "average", label: t.labelAverage7, value: "\(ms(now.mean)) ms", usual: t.usually("\(ms(usual.mean)) ms"),
                           tone: low ? .caution : .good),
-            InsightNumber(id: "range", label: t.labelUsualRange, value: "\(ms(usual.mean - band))–\(ms(usual.mean + band)) ms"),
+            InsightNumber(id: "range", label: t.labelUsualRange, value: "\(ms(usual.band.lowerBound))–\(ms(usual.band.upperBound)) ms"),
             InsightNumber(id: "count", label: t.labelMeasurementsWeek, value: "\(windows.recent.count)",
-                          tone: windows.recent.count < 5 ? .neutral : .good),
+                          tone: windows.recent.count < ReadinessCalculator.hrvReliableMin ? .neutral : .good),
         ]
         var watchOut: [String] = []
-        if let streak = hrvLowStreak(), streak >= 3 { watchOut.append(t.hvStreak(streak)) }
+        let offDays = streak("hrv")
+        if offDays >= 3 { watchOut.append(t.hvStreak(offDays)) }
         var improve: [String] = []
-        if windows.recent.count < 5 { improve.append(t.hvTipRegular(windows.recent.count)) }
+        if windows.recent.count < ReadinessCalculator.hrvReliableMin { improve.append(t.hvTipRegular(windows.recent.count)) }
 
         var patterns: [InsightPattern] = []
-        let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
-        let deltas = matchDays.filter { $0 >= lookback && $0 < day }.compactMap { matchDay -> Double? in
-            let next = dayOffset(1, from: matchDay)
-            return input.morningHRV.first { calendar.isDate($0.day, inSameDayAs: next) }.map { exp($0.value) - exp(usual.mean) }
+        let swc = PatternTest.hrvSWC(baselineSD: usual.sd) * 100
+        let curve = recoveryCurve { date, matchDay in
+            guard let value = input.morningHRV.first(where: { calendar.isDate($0.day, inSameDayAs: date) })?.value,
+                  let before = ReadinessCalculator.hrvBaseline(
+                    ReadinessCalculator.hrvWindows(day: matchDay, values: input.morningHRV, context: context, calendar: calendar).baseline,
+                    calendar: calendar) else { return nil }
+            return (value - before.mean) * 100
         }
-        if deltas.count >= PersonalInsights.minimumPatternSample {
-            let average = Int((deltas.reduce(0, +) / Double(deltas.count)).rounded())
-            if average <= -2 { patterns.append(InsightPattern(text: t.hvPatternAfterMatch(-average, deltas.count), sampleSize: deltas.count)) }
+        if let shift = PatternTest.shift(curve.deltas[1] ?? [], swc: swc), shift.difference < 0 {
+            let back = backOnDay(curve.deltas, swc: swc, sign: -1)
+            patterns.append(InsightPattern(text: labelled(r.hrvAfterMatch(Int((-shift.difference).rounded()), back, curve.matches), shift),
+                                           sampleSize: curve.matches))
         }
         return PersonalInsight(id: "hrv", headline: low ? t.hvLow(ms(now.mean), ms(usual.mean)) : t.hvOK(ms(now.mean)),
-                               tone: low ? .caution : .good, numbers: numbers, meaning: [low ? t.hvMeaningLow : t.hvMeaningOK],
+                               tone: low ? .caution : .good, numbers: numbers,
+                               meaning: [low ? t.hvMeaningLow : t.hvMeaningOK] + (verdict.map { [$0.detail] } ?? []),
                                watchOut: watchOut, improve: improve, patterns: patterns)
     }
 
@@ -717,6 +828,7 @@ struct Engine {
             let share = Int((matches.compactMap(\.load).reduce(0, +) / total * 100).rounded())
             patterns.append(InsightPattern(text: t.ldPatternMatchShare(share), sampleSize: lastMonth.count))
         }
+        if let line = loadToNextMorning() { patterns.append(line) }
         return PersonalInsight(id: "load", headline: headline, tone: tone, numbers: numbers, meaning: meaning,
                                watchOut: watchOut, improve: improve, patterns: patterns)
     }
@@ -724,12 +836,10 @@ struct Engine {
     // MARK: Day suggestion
 
     func dayAdvice() -> PersonalInsight {
-        let c = components
-        let readiness = ReadinessCalculator.readiness([c.wellness, c.sleep, c.resting] + (c.hrv.map { [$0] } ?? []))
         let advice = input.advice ?? DayPlanner.advise(DayContext(
             today: input.today, fixtures: input.fixtures,
             recordedMatches: input.sessions.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: nil,
-            readiness: readiness, lastNightHours: lastNightHours, load: loadTrend, calendar: calendar
+            readiness: evaluated, lastNightHours: lastNightHours, load: loadTrend, calendar: calendar
         ).with(memory: input.memory), calendar: calendar)
         var numbers: [InsightNumber] = []
         if let since = daysSinceLastMatch, let matchDay = matchDays.first {

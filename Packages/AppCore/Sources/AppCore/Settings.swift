@@ -38,9 +38,9 @@ public enum MaxHeartRateSource: Codable, Sendable, Hashable {
 }
 
 public enum SpeedZoneMode: String, Codable, Sendable, CaseIterable {
-    /// Absolute thresholds used by most football GPS providers.
+    /// Absolute thresholds used by most football GPS providers (shown as "Standard").
     case fixed
-    /// Shares of the player's own top speed.
+    /// High-speed running from the player's aerobic speed, sprints from their top speed.
     case personal
 }
 
@@ -51,6 +51,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var foot: Foot?
     public var maxHeartRateSource: MaxHeartRateSource = .automatic
     public var speedZoneMode: SpeedZoneMode = .fixed
+    public var heartRateZoneMode: HeartRateZoneMode = .maximum
     public var sprintMinDuration: Double = SprintRule.minimumDuration
     public var saveToHealth = true
     public var defaultHalfMinutes = 45
@@ -131,6 +132,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         // Settings saved before `automatic` existed used the estimate unless the player chose otherwise.
         maxHeartRateSource = try c.decodeIfPresent(MaxHeartRateSource.self, forKey: .maxHeartRateSource) ?? .estimate
         speedZoneMode = try c.decodeIfPresent(SpeedZoneMode.self, forKey: .speedZoneMode) ?? d.speedZoneMode
+        heartRateZoneMode = (try? c.decodeIfPresent(HeartRateZoneMode.self, forKey: .heartRateZoneMode)) ?? d.heartRateZoneMode
         // Older versions allowed one-fix sprints (1 s), which a single GPS jump could make.
         sprintMinDuration = max(SprintRule.minimumDuration,
                                 try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration)
@@ -196,35 +198,19 @@ public struct AppSettings: Codable, Sendable, Hashable {
         return Self.estimatedMaxHeartRate(age: currentYear - birthYear)
     }
 
-    /// `personalTopSpeedKmh` is the player's best top speed; without one, personal mode falls back to fixed.
-    public func speedZones(personalTopSpeedKmh: Double?) -> ZoneScale {
-        guard speedZoneMode == .personal, let top = personalTopSpeedKmh, top > 0 else {
-            return .footballSpeedKmh
-        }
-        return .personalSpeed(topSpeedKmh: top)
+    /// `personalTopSpeedKmh` is the player's calibrated maximal sprint speed and `aerobicSpeedKmh`
+    /// their maximal aerobic speed; each personal threshold stays standard while its anchor is missing.
+    public func speedZones(personalTopSpeedKmh: Double?, aerobicSpeedKmh: Double? = nil) -> ZoneScale {
+        .speed(speedThresholds(personalTopSpeedKmh: personalTopSpeedKmh, aerobicSpeedKmh: aerobicSpeedKmh))
     }
 
-    public func sprintRule(personalTopSpeedKmh: Double?) -> SprintRule {
-        let zones = speedZones(personalTopSpeedKmh: personalTopSpeedKmh)
-        let threshold = zones.bands.last?.lowerBound ?? 25.2
-        return SprintRule(thresholdKmh: threshold, minDuration: sprintMinDuration)
+    public func sprintRule(personalTopSpeedKmh: Double?, aerobicSpeedKmh: Double? = nil) -> SprintRule {
+        SprintRule(thresholdKmh: speedThresholds(personalTopSpeedKmh: personalTopSpeedKmh, aerobicSpeedKmh: aerobicSpeedKmh).sprintKmh,
+                   minDuration: sprintMinDuration)
     }
 
     public func pitch(_ id: UUID?) -> PitchCalibration? {
         guard let id else { return nil }
         return pitches.first { $0.id == id }
-    }
-}
-
-extension ZoneScale {
-    /// Shares of the player's top speed. App defaults chosen so a 30 km/h player lands close
-    /// to the fixed thresholds; not an established standard.
-    public static let personalSpeedShares: [Double] = [0, 0.24, 0.47, 0.65, 0.85]
-
-    public static func personalSpeed(topSpeedKmh: Double) -> ZoneScale {
-        let fixed = footballSpeedKmh.bands
-        return ZoneScale(bands: zip(fixed, personalSpeedShares).map { band, share in
-            ZoneBand(id: band.id, title: band.title, lowerBound: share * topSpeedKmh)
-        })
     }
 }

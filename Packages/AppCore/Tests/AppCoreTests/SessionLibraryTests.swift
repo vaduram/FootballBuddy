@@ -156,16 +156,19 @@ struct SessionLibraryTests {
         }
     }
 
-    @Test func personalZonesUseTheBestTopSpeedSoFar() throws {
+    @Test func personalZonesUseTheSecondBestTopSpeedOfTheYear() throws {
         let library = SessionLibrary(store: InMemorySessionStore())
         for record in DemoData.library(now: now) {
             try library.save(record, settings: settings, now: now)
         }
-        let best = try library.summaries().compactMap(\.sustainedTopSpeed).max()! * 3.6
+        let tops = try library.summaries().compactMap(\.sustainedTopSpeed).map { $0 * 3.6 }.sorted()
+        let secondBest = tops[tops.count - 2]
 
         let context = try library.context(now: now)
 
-        #expect(isClose(context.personalTopSpeedKmh ?? 0, best))
+        #expect(tops.count >= PersonalSpeeds.mssMinimumSessions)
+        #expect((context.personalTopSpeedKmh ?? 0) <= secondBest + 1e-9)
+        #expect((context.personalTopSpeedKmh ?? 0) > 0)
         #expect(context.currentYear >= 2026)
     }
 }

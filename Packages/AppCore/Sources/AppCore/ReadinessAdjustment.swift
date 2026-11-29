@@ -153,6 +153,26 @@ public struct TrainingAdjustment: Sendable, Hashable {
     }
 }
 
+extension ReadinessCalculator {
+    /// Each morning's level from `start` to `input.now`, keyed by the start of the day: the signs as the Today
+    /// light counts them (past days with the whole day's data), red on a day marked ill. For the plan gate and
+    /// the readiness trend, so the notes `evaluate` adds are not computed.
+    public static func levels(_ input: ReadinessInput, from start: Date, calendar: Calendar) -> [Date: ReadinessLevel] {
+        let context = input.context(calendar: calendar)
+        let today = calendar.startOfDay(for: input.now)
+        var day = calendar.startOfDay(for: start)
+        var levels: [Date: ReadinessLevel] = [:]
+        while day <= today {
+            let date = day == today ? input.now : calendar.date(byAdding: .minute, value: 24 * 60 - 1, to: day) ?? day
+            let ill = input.wellness.contains { calendar.isDate($0.day, inSameDayAs: day) && $0.ill == true }
+            levels[day] = ill ? .red : readiness(components(input, at: date, context: context, calendar: calendar)).level
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return levels
+    }
+}
+
 extension ReadinessTrend {
     /// The week plan's days after the trend: no gym strength or intervals on the first `days` days.
     public static func withoutHardExtras(_ week: [PlannedDay], days: Int, note: String) -> [PlannedDay] {

@@ -87,7 +87,8 @@ public enum CommunityHandle {
 }
 
 /// One player's week, the only activity data that leaves the phone: totals, no heart rate,
-/// no sleep or check-in, no GPS track, no session names or notes.
+/// no sleep or check-in, no GPS track, no session names or notes. The comparison uses only
+/// `matchTotals` (matches of at least 30 minutes, standard bands, FITNESS.md §2.12).
 public struct SharedWeekStats: Codable, Sendable, Hashable {
     public var playerID: UUID
     /// Monday 00:00 of the week in the player's calendar.
@@ -96,13 +97,13 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
     public var distanceMeters: Double
     public var highSpeedMeters: Double
     public var sprints: Int
-    /// m/s, the best of the week.
+    /// m/s, the best 2-s value of the week.
     public var topSpeed: Double
     public var accelerations: Int
     public var sessions: Int
     public var matches: Int
-    /// The matches of the week alone, which the league's per-90 numbers come from. `nil` in weeks
-    /// shared by app versions before it existed.
+    /// The matches of the week of at least 30 minutes, which the league's per-90 numbers come from.
+    /// `nil` in weeks shared by app versions before it existed.
     public var matchTotals: SharedMatchTotals?
 
     public init(playerID: UUID, weekStart: Date, minutes: Double, distanceMeters: Double, highSpeedMeters: Double, sprints: Int,
@@ -137,7 +138,7 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
             accelerations: week.reduce(0) { $0 + ($1.accelerations ?? 0) },
             sessions: week.count,
             matches: matches.count,
-            matchTotals: SharedMatchTotals(matches)
+            matchTotals: SharedMatchTotals(SeasonCalculator.qualifyingMatches(matches))
         )
     }
 
@@ -153,28 +154,45 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
     }
 }
 
-/// Match play of one week: recorded active minutes and what was run in them.
+/// Match play of one week: recorded active minutes and what was run in them, on the standard
+/// bands (metres at or above 19.8 km/h, sprints at 25.2 km/h held 2 s) so players compare fairly.
 public struct SharedMatchTotals: Codable, Sendable, Hashable {
     public var minutes: Double
     public var distanceMeters: Double
     public var highSpeedMeters: Double
     public var sprints: Int
     public var accelerations: Int
+    /// m/s, the best 2-s value of the matches; 0 in weeks shared before it existed.
+    public var topSpeed: Double
 
-    public init(minutes: Double, distanceMeters: Double, highSpeedMeters: Double, sprints: Int, accelerations: Int) {
+    public init(minutes: Double, distanceMeters: Double, highSpeedMeters: Double, sprints: Int, accelerations: Int,
+                topSpeed: Double = 0) {
         self.minutes = minutes
         self.distanceMeters = distanceMeters
         self.highSpeedMeters = highSpeedMeters
         self.sprints = sprints
         self.accelerations = accelerations
+        self.topSpeed = topSpeed
     }
 
+    /// Pass `SeasonCalculator.qualifyingMatches`: appearances under 30 minutes inflate per-90 numbers.
     public init(_ matches: [SessionSummary]) {
-        self.init(minutes: matches.reduce(0) { $0 + $1.activeSeconds } / 60,
+        self.init(minutes: matches.reduce(0) { $0 + SeasonCalculator.playedMinutes(of: $1) },
                   distanceMeters: matches.reduce(0) { $0 + $1.meters },
-                  highSpeedMeters: matches.reduce(0) { $0 + $1.highSpeedMeters },
-                  sprints: matches.reduce(0) { $0 + $1.sprints },
-                  accelerations: matches.reduce(0) { $0 + ($1.accelerations ?? 0) })
+                  highSpeedMeters: matches.reduce(0) { $0 + SeasonCalculator.highSpeed($1) },
+                  sprints: matches.reduce(0) { $0 + Int(SeasonCalculator.sprints($1)) },
+                  accelerations: matches.reduce(0) { $0 + ($1.accelerations ?? 0) },
+                  topSpeed: matches.map(\.robustTopSpeed).max() ?? 0)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        minutes = try c.decode(Double.self, forKey: .minutes)
+        distanceMeters = try c.decode(Double.self, forKey: .distanceMeters)
+        highSpeedMeters = try c.decode(Double.self, forKey: .highSpeedMeters)
+        sprints = try c.decode(Int.self, forKey: .sprints)
+        accelerations = try c.decode(Int.self, forKey: .accelerations)
+        topSpeed = try c.decodeIfPresent(Double.self, forKey: .topSpeed) ?? 0
     }
 }
 
@@ -204,7 +222,8 @@ public struct SharedPeriodStats: Sendable, Hashable {
                                     distanceMeters: played.reduce(0) { $0 + $1.distanceMeters },
                                     highSpeedMeters: played.reduce(0) { $0 + $1.highSpeedMeters },
                                     sprints: played.reduce(0) { $0 + $1.sprints },
-                                    accelerations: played.reduce(0) { $0 + $1.accelerations })
+                                    accelerations: played.reduce(0) { $0 + $1.accelerations },
+                                    topSpeed: played.map(\.topSpeed).max() ?? 0)
     }
 
     func per90(_ matchTotal: Double) -> Double { matches.minutes > 0 ? matchTotal / matches.minutes * 90 : 0 }

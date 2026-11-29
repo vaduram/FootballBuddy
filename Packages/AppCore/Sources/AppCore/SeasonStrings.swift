@@ -3,10 +3,14 @@ import Foundation
 /// Sentences the season screen composes, in the six app languages. Kept apart from `Strings`
 /// so this work does not touch the shared tables.
 public struct SeasonStrings: Sendable {
-    /// The season's per-90 numbers come from training because no match has enough minutes yet.
+    /// No per-90 numbers yet: they come from matches of at least 30 minutes only.
     public let noMatchYet: String
-    /// "Only 2 matches so far: …".
+    /// "Only 2 matches so far: …" (shown as a range until 5).
     public let fewMatches: @Sendable (Int) -> String
+    /// Matches under 30 minutes that the per-90 numbers leave out.
+    public let shortAppearances: @Sendable (Int) -> String
+    /// How the per-90 numbers are made.
+    public let per90Note: String
     /// "+6 %" style change of distance and sprints per 90 against the basis.
     public let trendPreviousSeason: @Sendable (_ distance: String, _ sprints: String) -> String
     public let trendFirstHalf: @Sendable (_ distance: String, _ sprints: String) -> String
@@ -51,54 +55,72 @@ public struct SeasonStrings: Sendable {
     }
 
     static let en = SeasonStrings(
-        noMatchYet: "No match with enough minutes yet, so the per-90 numbers come from training.",
-        fewMatches: { n in "Only \(n) \(n == 1 ? "match" : "matches") so far: the per-90 numbers will settle after a few more." },
+        noMatchYet: "No match data yet: per-90 numbers come from matches of at least 30 minutes, not from training.",
+        fewMatches: { n in "Only \(n) \(n == 1 ? "match" : "matches") so far: each per-90 number shows its likely range (±) until 5 matches." },
+        shortAppearances: { n in "\(n) \(n == 1 ? "match" : "matches") under 30 minutes left out: short spells inflate per-minute numbers." },
+        per90Note: "Matches of at least 30 minutes: their totals divided by the minutes played, times 90. High-speed running counts from 19.8 km/h, sprints from 25.2 km/h held for 2 s, so the numbers compare with other players and with studies.",
         trendPreviousSeason: { d, s in "Per 90 against last season: distance \(d), sprints \(s)." },
         trendFirstHalf: { d, s in "Per 90 against the first half of the season: distance \(d), sprints \(s)." },
         versus: { "vs \($0)" }
     )
 
     static let cs = SeasonStrings(
-        noMatchYet: "Zatím žádný zápas s dost minutami, čísla na 90 minut jsou proto z tréninků.",
+        noMatchYet: "Zatím žádná data ze zápasů: čísla na 90 minut se počítají jen ze zápasů od 30 minut, ne z tréninků.",
         fewMatches: { n in
             let word = slavic(n, one: "zápas", few: "zápasy", many: "zápasů")
-            return "Zatím jen \(n) \(word): čísla na 90 minut se po dalších zápasech ustálí."
+            return "Zatím jen \(n) \(word): do 5 zápasů ukazuje každé číslo na 90 minut i pravděpodobné rozpětí (±)."
         },
+        shortAppearances: { n in
+            let word = slavic(n, one: "zápas kratší", few: "zápasy kratší", many: "zápasů kratších")
+            return "Vynecháno: \(n) \(word) než 30 minut. Krátké starty nafukují čísla na minutu."
+        },
+        per90Note: "Zápasy od 30 minut: jejich součty vydělené odehranými minutami, krát 90. Rychlý běh se počítá od 19,8 km/h, sprinty od 25,2 km/h držených 2 s, takže čísla jdou porovnat s ostatními hráči i se studiemi.",
         trendPreviousSeason: { d, s in "Na 90 minut proti minulé sezóně: vzdálenost \(d), sprinty \(s)." },
         trendFirstHalf: { d, s in "Na 90 minut proti první polovině sezóny: vzdálenost \(d), sprinty \(s)." },
         versus: { "proti \($0)" }
     )
 
     static let de = SeasonStrings(
-        noMatchYet: "Noch kein Spiel mit genug Minuten, die Werte pro 90 Minuten stammen daher aus dem Training.",
-        fewMatches: { n in "Erst \(n) \(n == 1 ? "Spiel" : "Spiele"): Die Werte pro 90 Minuten pendeln sich nach ein paar weiteren ein." },
+        noMatchYet: "Noch keine Spieldaten: Die Werte pro 90 Minuten stammen nur aus Spielen ab 30 Minuten, nicht aus dem Training.",
+        fewMatches: { n in "Erst \(n) \(n == 1 ? "Spiel" : "Spiele"): Bis 5 Spiele zeigt jeder Wert pro 90 Minuten seine wahrscheinliche Spanne (±)." },
+        shortAppearances: { n in "\(n) \(n == 1 ? "Spiel" : "Spiele") unter 30 Minuten nicht gezählt: Kurze Einsätze treiben die Werte pro Minute hoch." },
+        per90Note: "Spiele ab 30 Minuten: ihre Summen geteilt durch die gespielten Minuten, mal 90. Schnelles Laufen zählt ab 19,8 km/h, Sprints ab 25,2 km/h für 2 s, so lassen sich die Werte mit anderen Spielern und mit Studien vergleichen.",
         trendPreviousSeason: { d, s in "Pro 90 Minuten gegenüber der letzten Saison: Distanz \(d), Sprints \(s)." },
         trendFirstHalf: { d, s in "Pro 90 Minuten gegenüber der ersten Saisonhälfte: Distanz \(d), Sprints \(s)." },
         versus: { "gegen \($0)" }
     )
 
     static let fr = SeasonStrings(
-        noMatchYet: "Pas encore de match avec assez de minutes : les valeurs sur 90 minutes viennent donc des entraînements.",
-        fewMatches: { n in "Seulement \(n) match\(n == 1 ? "" : "s") pour l’instant : les valeurs sur 90 minutes se stabiliseront après quelques autres." },
+        noMatchYet: "Pas encore de données de match : les valeurs sur 90 minutes viennent uniquement des matchs d’au moins 30 minutes, pas des entraînements.",
+        fewMatches: { n in "Seulement \(n) match\(n == 1 ? "" : "s") pour l’instant : jusqu’à 5 matchs, chaque valeur sur 90 minutes affiche sa fourchette probable (±)." },
+        shortAppearances: { n in "\(n) match\(n == 1 ? "" : "s") de moins de 30 minutes non compté\(n == 1 ? "" : "s") : les entrées courtes gonflent les valeurs par minute." },
+        per90Note: "Matchs d’au moins 30 minutes : leurs totaux divisés par les minutes jouées, fois 90. La course rapide compte dès 19,8 km/h, les sprints dès 25,2 km/h tenus 2 s, pour comparer avec les autres joueurs et avec les études.",
         trendPreviousSeason: { d, s in "Sur 90 minutes par rapport à la saison dernière : distance \(d), sprints \(s)." },
         trendFirstHalf: { d, s in "Sur 90 minutes par rapport à la première moitié de saison : distance \(d), sprints \(s)." },
         versus: { "contre \($0)" }
     )
 
     static let es = SeasonStrings(
-        noMatchYet: "Aún no hay un partido con suficientes minutos, así que los valores por 90 minutos salen de los entrenamientos.",
-        fewMatches: { n in "Solo \(n) \(n == 1 ? "partido" : "partidos") por ahora: los valores por 90 minutos se estabilizarán con unos cuantos más." },
+        noMatchYet: "Aún no hay datos de partidos: los valores por 90 minutos salen solo de partidos de al menos 30 minutos, no de los entrenamientos.",
+        fewMatches: { n in "Solo \(n) \(n == 1 ? "partido" : "partidos") por ahora: hasta 5 partidos, cada valor por 90 minutos muestra su rango probable (±)." },
+        shortAppearances: { n in "\(n) \(n == 1 ? "partido" : "partidos") de menos de 30 minutos sin contar: las participaciones cortas inflan los valores por minuto." },
+        per90Note: "Partidos de al menos 30 minutos: sus totales divididos por los minutos jugados, por 90. La carrera rápida cuenta desde 19,8 km/h y los sprints desde 25,2 km/h mantenidos 2 s, así los números se comparan con otros jugadores y con los estudios.",
         trendPreviousSeason: { d, s in "Por 90 minutos frente a la temporada pasada: distancia \(d), sprints \(s)." },
         trendFirstHalf: { d, s in "Por 90 minutos frente a la primera mitad de la temporada: distancia \(d), sprints \(s)." },
         versus: { "contra \($0)" }
     )
 
     static let pl = SeasonStrings(
-        noMatchYet: "Nie ma jeszcze meczu z wystarczającą liczbą minut, więc wartości na 90 minut pochodzą z treningów.",
+        noMatchYet: "Brak jeszcze danych z meczów: wartości na 90 minut liczą się tylko z meczów od 30 minut, nie z treningów.",
         fewMatches: { n in
             let word = n == 1 ? "mecz" : slavic(n, one: "mecz", few: "mecze", many: "meczów")
-            return "Na razie tylko \(n) \(word): wartości na 90 minut ustabilizują się po kilku kolejnych."
+            return "Na razie tylko \(n) \(word): do 5 meczów każda wartość na 90 minut pokazuje prawdopodobny zakres (±)."
         },
+        shortAppearances: { n in
+            let word = slavic(n, one: "mecz krótszy", few: "mecze krótsze", many: "meczów krótszych")
+            return "Pominięto \(n) \(word) niż 30 minut: krótkie wejścia zawyżają wartości na minutę."
+        },
+        per90Note: "Mecze od 30 minut: ich sumy podzielone przez rozegrane minuty, razy 90. Szybki bieg liczy się od 19,8 km/h, sprinty od 25,2 km/h utrzymane 2 s, więc liczby można porównać z innymi zawodnikami i z badaniami.",
         trendPreviousSeason: { d, s in "Na 90 minut w porównaniu z poprzednim sezonem: dystans \(d), sprinty \(s)." },
         trendFirstHalf: { d, s in "Na 90 minut w porównaniu z pierwszą połową sezonu: dystans \(d), sprinty \(s)." },
         versus: { "z \($0)" }

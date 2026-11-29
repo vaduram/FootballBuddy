@@ -10,16 +10,7 @@ extension AppModel {
 
     /// Each morning's readiness level from `start` to today, keyed by the start of the day.
     func readinessLevels(from start: Date) -> [Date: ReadinessLevel] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        var day = calendar.startOfDay(for: start)
-        var levels: [Date: ReadinessLevel] = [:]
-        while day <= today {
-            levels[day] = readiness(at: day).level
-            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            day = next
-        }
-        return levels
+        ReadinessCalculator.levels(readinessInput, from: start, calendar: .current)
     }
 
     /// One graded step for today: the day advice, the week plan and the training plan all use it.
