@@ -61,6 +61,13 @@ enum SessionSim {
 
         var maxSpeed: Double { speed.max() ?? 0 }
 
+        /// Metres covered between two moments.
+        func distance(from start: Double, to end: Double) -> Double {
+            let a = max(0, Int((start / Self.step).rounded())), b = min(x.count - 1, Int((end / Self.step).rounded()))
+            guard a < b else { return 0 }
+            return (a..<b).reduce(0) { $0 + hypot(x[$1 + 1] - x[$1], y[$1 + 1] - y[$1]) }
+        }
+
         func position(at time: Double) -> (x: Double, y: Double) {
             guard x.count > 1 else { return (x[0], y[0]) }
             let f = min(max(time / Self.step, 0), Double(x.count - 1))
@@ -145,6 +152,13 @@ enum SessionSim {
                 path.speed.append(speed)
             }
         }
+    }
+
+    /// A 105 × 68 m pitch centred on the origin, its length along x (east).
+    static func pitch(length: Double = 105, width: Double = 68) -> PitchCalibration {
+        let (l, w) = (length / 2, width / 2)
+        return PitchCalibration(name: "Sim", corners: [coordinate(-l, -w), coordinate(l, -w), coordinate(l, w), coordinate(-l, w)],
+                                source: .manual)
     }
 
     enum Activity: CaseIterable {
