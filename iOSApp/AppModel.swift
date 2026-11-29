@@ -32,6 +32,10 @@ enum Route: Hashable {
     case habits
     case plans
     case healthSources
+    case addTraining
+    case trainingGoals(WorkoutActivity)
+    case trainingOptions(WorkoutGoal)
+    case workout(WorkoutID)
 }
 
 enum AppTab: Hashable {
@@ -168,7 +172,7 @@ final class AppModel {
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
                 }
-                if screen == "fitnesstest" {
+                if ["fitnesstest", "addtraining", "workout"].contains(screen) {
                     for record in DemoData.fitnessTests(now: now) {
                         try? library.save(record, settings: settings, now: now)
                     }
@@ -395,7 +399,7 @@ final class AppModel {
     }
 
     var loadTrend: LoadTrend {
-        ReadinessCalculator.loadTrend(summaries, now: Date())
+        WorkoutLoad.trend(ReadinessCalculator.loadTrend(summaries, now: Date()), log: activityLog, now: Date())
     }
 
     var advice: TrainingAdvice {
@@ -422,6 +426,7 @@ final class AppModel {
         let calendar = Calendar.current
         var hasher = Hasher()
         hasher.combine(summaries)
+        hasher.combine(activityLog)
         hasher.combine(wellness)
         hasher.combine(restingHeartRate)
         hasher.combine(currentMaxHeartRate)
@@ -433,7 +438,8 @@ final class AppModel {
         let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
                                                 maxHeartRate: currentMaxHeartRate, position: settings.position,
                                                 wellness: wellness, now: now, calendar: calendar)
-        let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar)
+        let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar,
+                                          extras: WorkoutLoad.sessionLoads(activityLog))
         loadCache = (key, calibration, memory)
         return (calibration, memory)
     }
@@ -487,6 +493,48 @@ final class AppModel {
     func markActivity(_ suggestion: ActivitySuggestion, done: Bool) {
         activityLog.removeAll { $0.kind == suggestion.kind && Calendar.current.isDate($0.day, inSameDayAs: suggestion.day) }
         activityLog.append(ActivityLogEntry(day: suggestion.day, kind: suggestion.kind, done: done))
+        saveActivityLog()
+    }
+
+    // MARK: Extra-workout library
+
+    /// The rules' view of today and the next two weeks (WorkoutRules.swift).
+    var workoutPlanner: WorkoutPlanner {
+        let calendar = Calendar.current
+        let now = Date()
+        let state = readiness
+        let memory = trainingMemory
+        let context = ActivityPlanContext(
+            today: now, schedule: settings.schedule, fixtures: fixtures,
+            recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: settings.nextMatchDate,
+            available: [], readiness: state.level, lastNightHours: nil, loadWellAbove: false, log: []
+        )
+        return WorkoutPlanner(
+            today: now, calendar: calendar, matchDays: WorkoutPlanner.matchDays(context, calendar: calendar),
+            schedule: settings.schedule, readiness: state.level,
+            lastNightHours: sleepNights.first { calendar.isDateInToday($0.day) }?.hours,
+            soreness: wellness.first { calendar.isDateInToday($0.day) }?.soreness,
+            restCeiling: RestDayCall.decide(memory, readiness: state)?.ceiling, fatigueLevel: memory.fatigue.level,
+            hardDayStreak: memory.hardDays.streak, loadRatio: loadTrend.ratio, lastMatch: memory.lastMatch,
+            pain: currentPainLevels, log: activityLog
+        )
+    }
+
+    /// Current pain per body region (0–10) from the pain log; it only keeps workouts off a sore area.
+    var currentPainLevels: [BodyRegion: Int] { painLog.extrasGate(now: Date(), calendar: .current) }
+
+    /// Max HR and the latest 30-15 IFT result, for the personal numbers in a workout.
+    var workoutAnchors: WorkoutAnchors {
+        let latestIFT = summaries.filter { $0.fitnessTest?.kind == .ift3015 && $0.fitnessTest?.viftKmh != nil }
+            .max { $0.startDate < $1.startDate }
+        return WorkoutAnchors(maxHeartRate: currentMaxHeartRate, maxHeartRateMeasured: measuredMaxHeartRate != nil,
+                              viftKmh: latestIFT?.fitnessTest?.viftKmh)
+    }
+
+    /// "Done" on a library workout: an extra in the activity log that counts in load and fatigue.
+    func logWorkout(_ id: WorkoutID, minutes: Int, effort: Int) {
+        activityLog.append(ActivityLogEntry(day: Date(), kind: id.workout.logKind, done: true, workout: id, minutes: minutes,
+                                            effort: effort))
         saveActivityLog()
     }
 
@@ -1293,7 +1341,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights"].contains(screen) && !Self.painDemoScreens.contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "addtraining", "workout"].contains(screen) && !Self.painDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -1314,6 +1362,8 @@ final class AppModel {
         case "consent": tab = .settings; showRecordingConsent = true
         case "trends": tab = .trends
         case "bedtime": todayPath = [.bedtime]
+        case "addtraining": todayPath = [.addTraining]
+        case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]

@@ -289,6 +289,9 @@ struct WeekPlanView: View {
         List {
             Section {
                 PlanLinkRow()
+                NavigationLink(value: Route.addTraining) {
+                    Label(L10n.workouts.addTraining, systemImage: "plus.circle")
+                }
             }
             if !model.settings.suggestExtraActivities || model.settings.extraActivities.isEmpty {
                 Section {
@@ -311,7 +314,7 @@ struct WeekPlanView: View {
                     }
                     ForEach(day.logged, id: \.self) { entry in
                         HStack {
-                            Label(entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
+                            Label(entry.workout?.title() ?? entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
                                 .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
                             Spacer()
                             Button("Undo") { model.undoActivity(entry) }
