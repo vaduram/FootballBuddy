@@ -40,8 +40,8 @@ struct RobustTopSpeedTests {
         let season = Season.containing(date(2026, 9, 1), calendar: calendar)
         let rating = PlayerRatingCalculator.rating(summaries: sessions, season: season, position: .forward,
                                                    now: date(2026, 9, 20), calendar: calendar)
-        let expected = PlayerRatingCalculator.score(.speed, 8.2 * 3.6)
-        #expect(rating.value(.speed) == expected)
+        // The mean of the matches' 2-s peaks: the 11.8 m/s jump counts nowhere.
+        #expect(isClose(rating.score(.speed)?.value ?? 0, (7.9 + 8.2) / 2 * 3.6))
     }
 
     @Test func sharedWeekUsesTheTwoSecondValue() {
@@ -49,6 +49,7 @@ struct RobustTopSpeedTests {
         let weekStart = weekCalendar.dateInterval(of: .weekOfYear, for: date(2026, 9, 5))!.start
         let week = SharedWeekStats.from(sessions, playerID: UUID(), weekStart: weekStart, calendar: weekCalendar)
         #expect(isClose(week.topSpeed, 7.9))
+        #expect(isClose(week.matchTotals?.topSpeed ?? 0, 7.9))
     }
 
     @Test func recordsAndComparisonUseTheTwoSecondValue() throws {

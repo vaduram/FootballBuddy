@@ -1,7 +1,9 @@
 # Karta hráče: celkové hodnocení a šest čísel
 
-Stav 29. 11. 2026. Kód: `Packages/AppCore/Sources/AppCore/PlayerRating.swift` (výpočet), `PlayerCardStrings.swift`
-(texty v 6 jazycích), `iOSApp/PlayerCardViews.swift` (karta, editor, fotka). Testy: `PlayerRatingTests`.
+Stav 29. 11. 2026 (T-skóre místo pevných kotev). Kód: `Packages/AppCore/Sources/AppCore/PlayerRating.swift`
+(výpočet), `CardReferences.swift` (reference ze studií), `PlayerCardStrings.swift` (texty v 6 jazycích),
+`iOSApp/PlayerCardViews.swift` (karta, editor, fotka). Testy: `PlayerRatingTests`. Rešerše:
+`docs/research/algorithms/FITNESS.md` §2.11.
 
 Martin chtěl kartu „jak mají fotbalisti“, s vlastní fotkou. Karta je vlastní návrh (pruhy posekaného
 trávníku, oblouk středového kruhu, barvy aplikace). Tvar, rámečky, barevné úrovně ani zkratky atributů
@@ -9,57 +11,77 @@ z EA Sports FC / FIFA Ultimate Team nepřebírá: to je jejich obchodní vzhled.
 
 ## Co karta ukazuje
 
-| Číslo | Z čeho | Poznámka |
+Vše ze zápasů sezóny, které trvaly aspoň 30 odehraných minut (kratší starty nafukují čísla na minutu).
+Na 90 minut = Σ hodnota / Σ odehrané minuty × 90, stejně jako na obrazovce Sezóna. Rychlý běh a sprinty
+ve standardních pásmech (19,8 a 25,2 km/h), aby šly porovnat se studiemi.
+
+| Číslo | Z čeho | Hodnotí se? |
 |---|---|---|
-| Rychlost | nejvyšší rychlost v sezóně držená 2 s (km/h) | z GPS 1 Hz, krátké špičky vycházejí níž; jeden skok GPS ji nenastaví |
-| Sprinty | sprinty na 90 minut (běh nad sprintovou zónou, výchozí 25,2 km/h, aspoň 2 s = dva po sobě jdoucí úseky) | |
-| Rychlý běh | metry nad 19,8 km/h na 90 minut | stejné pásmo jako „fast m / 90“ |
-| Starty | zrychlení ≥ 2 m/s² na 90 minut | práh aplikace, viz ACCELERATIONS.md |
-| Výdrž | kilometry na 90 minut | |
-| Pravidelnost | tréninky a zápasy za týden v posledních 6 týdnech | jediné číslo, které nezávisí na rychlosti |
+| Rychlost | průměr nejlepších 2s rychlostí ze zápasů (km/h) | ano |
+| Sprinty | metry nad 25,2 km/h na 90 minut | ano |
+| Rychlý běh | metry v 19,8–25,2 km/h na 90 minut | ano |
+| Starty | zrychlení na 90 minut | ne: ukazuje se jen hodnota „/90“ |
+| Výdrž | kilometry na 90 minut | ano |
+| Pravidelnost | tréninky a zápasy za týden v posledních 6 týdnech | ne: ukazuje se jen hodnota „/týd.“ |
 
-Na 90 minut se počítá stejně jako na obrazovce Sezóna: ze zápasů, když mají dohromady aspoň 90 minut,
-jinak ze všech záznamů. Vzdálenost, rychlý běh i sprinty se berou jen z odehraných úseků (bez poločasové
-přestávky a pauz) a dělí se zaznamenanými odehranými minutami, ne minutami z deníku.
+Vzdálenost, rychlý běh i sprinty se berou jen z odehraných úseků (bez poločasové přestávky a pauz)
+a dělí se zaznamenanými odehranými minutami, ne minutami z deníku.
 
-## Stupnice 1–99
+Sprinty a rychlý běh se nepřekrývají (dřív „rychlý běh“ zahrnoval i sprinty), takže sprintová vzdálenost
+se v celkovém hodnocení nepočítá dvakrát. Sprinty jsou metry, ne počet: studie uvádějí vzdálenost, počty
+sprintů amatérů jsme nenašli.
 
-Každé číslo se mapuje lineárně mezi pevnými body a mimo ně se ořízne na 1–99. Bod 72 je „běžný
-amatérský zápas“, vysoké devadesátky jsou profesionální úroveň.
+## Stupnice: T-skóre a číslo na kartě
 
-| Číslo | Body (hodnota → skóre) | Opora | Jistota |
+Pro každé hodnocené číslo (Turner 2019, „Total Score of Athleticism“; Efron & Morris 1975):
+
+1. z = (hodnota hráče − průměr reference) / SD reference.
+2. Smrštění pro málo zápasů (empirický Bayes): z_shrunk = (1 − B) · z, kde
+   B = (σw² / n) / (σw² / n + σb²); n = počet zápasů, σb = SD reference, σw = rozptyl jednoho hráče
+   mezi zápasy. Výchozí σw jako podíl průměru reference: výdrž 4 % [odvozeno, FITNESS.md], rychlý běh
+   20 % a sprinty 30 % (uvnitř a na horním okraji 16–30 %, Gregson 2010), rychlost 6 % (z rozptylu
+   5,8 % zápasových špiček kolem maxima, Gordon; odvozeno). Od 6 zápasů se použije hráčův vlastní rozptyl.
+3. T = 50 + 10 · z_shrunk (50 = průměr reference, 10 bodů = 1 SD).
+4. **Číslo na kartě = 72 + 12 · z_shrunk**, oříznuté na 1–99. Je to čisté přeškálování T-skóre
+   (72 + 1,2 · (T − 50)), které nenese žádnou informaci navíc: drží zvyk „kolem 72 = běžný amatér“,
+   84 = +1 SD (jasně nad průměrem), 96 = +2 SD (zhruba horní 2 %), 60 = −1 SD. Editor karty ukazuje
+   u každého čísla i T-skóre.
+
+**Proč 72 + 12 z a ne přímo T:** produktové rozhodnutí bylo zachovat vzhled karty a intuici „72-ish =
+běžný amatér“. T-skóre (50 ± 10) by bylo statisticky obvyklejší, ale na kartě by hráč s průměrnými
+čísly viděl 50 a četl by to jako „podprůměr“.
+
+Příklad smrštění (záložník, odvozeno z tabulky níže): B pro rychlý běh je 0,32 po 1 zápasu a 0,14
+po 3 zápasech; pro výdrž 0,16 a 0,06; pro rychlost 0,41 a 0,19.
+
+## Reference
+
+| Číslo | Reference (průměr ± SD) | Zdroj | Jistota |
 |---|---|---|---|
-| Rychlost | 18 → 20, 24 → 50, 28,5 → 72, 31 → 86, 33 → 94, 35 → 99 | amatéři ve špičce zápasu 29,1 ± 2,1 km/h [1], amatéři 28 vs. profesionálové 31 km/h [2], prvoligová sezónní špička 32,9 ± 1,4 km/h [3] | střední (studie měřily 10–20 Hz, hodinky 1 Hz) |
-| Výdrž | 6 → 25, 8 → 50, 10,3 → 72, 11,5 → 85, 13 → 97 | amatéři 10 265 ± 963 m za zápas [4], profesionálové 9–14 km [5] | střední |
-| Rychlý běh | 100 → 25, 350 → 50, 650 → 72, 900 → 85, 1300 → 97 | amatéři 503 ± 198 m (19,8–25,2 km/h) + 148 ± 111 m (> 25,2) ≈ 650 m [4]; profesionálové HSR 618–1 001 m + sprint 153–295 m [5] | nízká až střední (1 Hz podhodnocuje) |
-| Sprinty | 1 → 25, 4 → 50, 9 → 72, 14 → 85, 22 → 97 | odvozeno: amatérský sprint 148 ± 111 m [4] při ~15 m na sprint ≈ 9–10 sprintů | nízká (počty sprintů studie neuvádějí) |
-| Starty | 8 → 25, 18 → 50, 28 → 72, 38 → 85, 55 → 97 | vlastní data aplikace (ukázková data 17–20 za hodinu); publikované amatérské počty pro práh 2 m/s² při 1 Hz neexistují | nízká |
-| Pravidelnost | 0 → 1, 0,5 → 25, 1 → 45, 2 → 70, 3 → 87, 4 → 97 | odvozeno z běžného amatérského týdne (2 tréninky + zápas, WEEK_PLANNING.md) | nízká (naše volba) |
+| Rychlost | 29,1 ± 2,1 km/h, průměrná zápasová špička amatérů (89,4 ± 5,8 % jejich maxima) | Gordon et al. [1], vzorkovací frekvence v abstraktu neuvedena | nízká (hodinky měří 2s hodnotu z 1 Hz GPS) |
+| Výdrž | obránce 9,03 ± 0,66, záložník 9,77 ± 0,90, útočník 9,98 ± 0,84, bez pozice 9,41 ± 0,88 km/90 | Miguel 2022 [2], tabulka 1, m/min × 0,09 | střední (1 tým, 10 Hz; vzdálenost z 1 Hz je studii blíž než rychlé úseky) |
+| Rychlý běh | obránce 424 ± 216, záložník 496 ± 144, útočník 610 ± 145, bez pozice 461 ± 182 m/90 | Miguel 2022, 19,8–25,2 km/h (VHSRD) přepočtené na 90 min | nízká (1 Hz podhodnocuje) |
+| Sprinty | obránce 141 ± 116, záložník 123 ± 76, útočník 274 ± 88, bez pozice 136 ± 102 m/90 | Miguel 2022, nad 25,2 km/h (SpD) přepočtené na 90 min | nízká |
+| Starty | žádná | publikovaná čísla (10 Hz + akcelerometr, prahy 2–4 a > 4 m/s²) s hodinkami nesedí | – |
+| Pravidelnost | žádná | chování, ne běh | – |
 
-Body na horním konci (85, 97) jsou odvozené: leží mezi amatérským průměrem + 1 SD a profesionálními
-rozpětími. Žádná studie nedává stupnici 1–99, je to převod pro čitelnost.
+Pozice aplikace sdružují pozice studie podle počtu pozorování: obránce = 35 stoperů + 38 krajních obránců,
+záložník = 44 středních + 28 krajních záložníků, útočník = 10 útočníků, bez pozice a brankář = sloupec
+„tým“ (155 pozorování, bez brankářů). Sdružený průměr = vážený průměr; sdružený rozptyl = vážený
+rozptyl uvnitř pozic + rozptyl průměrů. Na 90 minut: hodnota × 90 / (vzdálenost / m/min) dané pozice
+(studie měřila celé zápasy, cca 98 min).
 
 ## Celkové hodnocení
 
-Vážený průměr známých čísel podle pozice (váhy dávají součet 1, chybějící čísla se vynechají a váhy se
-přepočtou). Potřebuje aspoň 4 známá čísla.
+- Prostý průměr z_shrunk hodnocených běžeckých čísel (rychlost, výdrž, rychlý běh, sprinty), převedený
+  stejně: 72 + 12 · průměr. Žádné váhy podle pozice: pozici už řeší reference podle pozice.
+- Potřebuje aspoň 3 hodnocená čísla a mezi nimi rychlost (nejblíž „kapacitě“, viz FITNESS.md §2.11).
+- Pravidelnost se do celkového hodnocení nepočítá nikdy (zůstává na kartě jako hodnota za týden).
+- Brankáři: čísla ano (proti všem hráčům v poli), celkové hodnocení ne (hodinky měří běh, ne zákroky).
 
-| Pozice | Rychlost | Sprinty | Rychlý běh | Starty | Výdrž | Pravidelnost |
-|---|---|---|---|---|---|---|
-| Útočník | 0,25 | 0,20 | 0,15 | 0,15 | 0,05 | 0,20 |
-| Záložník | 0,10 | 0,10 | 0,15 | 0,20 | 0,25 | 0,20 |
-| Obránce | 0,20 | 0,15 | 0,15 | 0,15 | 0,15 | 0,20 |
-| Bez pozice | stejně (1/6) | | | | | |
-| Brankář | bez celkového hodnocení | | | | | |
-
-Váhy jsou naše volba, opřená jen o to, jak se pozice liší v zápase: útočníci mají nejvíc sprintové
-vzdálenosti, záložníci nejvíc celkové vzdálenosti, stopeři nejméně [4]. Pravidelnost má u všech pětinu,
-aby karta odměňovala i docházku, ne jen rychlé nohy (stejná myšlenka jako u odznaků). Brankáři dostanou
-šest čísel, ale ne celkové: hodinky měří běh, ne zákroky (stejné pravidlo jako ve srovnání v soutěži).
-
-**Malý vzorek:** pod 90 minutami nejsou čísla na 90 minut vůbec (zobrazí se „—“), pod 270 minutami
-(3 zápasy) je karta označená „Předběžné“. Rychlost potřebuje aspoň jeden záznam, pravidelnost aspoň jeden
-záznam kdykoli (nový hráč nezačíná s jedničkou).
+**Malý vzorek:** bez 90 minut zápasů (od 30 minut) nejsou čísla na 90 minut vůbec. Karta je
+„Předběžná“, dokud nemá aspoň 3 zápasy nebo dokud je pásmo 68 % kteréhokoli T-skóre (10 · σw/√n / σb)
+širší než ±5 bodů. Smrštění navíc táhne čísla z málo zápasů k 72.
 
 ## Fotka
 
@@ -73,18 +95,33 @@ záznam kdykoli (nový hráč nezačíná s jedničkou).
   komunitou; na obrázku se objeví jen ve sdílecí kartě, kterou hráč pošle sám.
 - Demo nemá fotku skutečného člověka: místo fotky je silueta `figure.soccer`.
 
+## Co se změnilo proti první verzi (kotvy 72 = amatér)
+
+- Pevné po částech lineární kotvy nahradila T-skóre proti uvedeným referencím. Kotvy míchaly 10–20 Hz
+  literaturu s 1 Hz daty a horní body (85, 97) byly odvozené bez opory.
+- Váhy podle pozice (útočník: rychlost 0,25 …) zmizely; celkové = prostý průměr.
+- Pravidelnost (dřív 20 % celkového) je mimo celkové hodnocení.
+- Starty se nehodnotí: kotvy byly z ukázkových dat aplikace.
+- Rychlost byla jediný nejlepší 1s úsek sezóny (náchylný na skok GPS); teď průměr 2s špiček ze zápasů,
+  což odpovídá definici reference (průměrná zápasová špička).
+- Na 90 minut jen ze zápasů od 30 minut (dřív při málo zápasech ze všech záznamů).
+
 ## Zdroje
 
-1. Absolute and relative sprint demands of high-level amateur soccer matches. J Aust Strength Cond 30(5). https://strengthandconditioning.org/jasc-30-5/3632-original-scientific-research-study-absolute-and-relative-sprint-demands-of-high-level-amateur-soccer-matches-what-are-we-preparing-for [souhrn]
-2. Izzo R, et al. 2018. Data Comparison between Elite and Amateur Soccer Players by 20 Hz GPS Data Collection. https://www.researchgate.net/publication/324443025 [souhrn z vyhledávání, plný text nečten]
-3. Silva H, et al. 2024. Analyzing soccer match sprint distances: A comparison of GPS-based absolute and relative thresholds. Biol Sport 41(3). https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11167479/
-4. Miguel M, et al. 2022. External Match Load in Amateur Soccer. Healthcare 10(4):594. https://doi.org/10.3390/healthcare10040594 (viz SPORTS_SCIENCE.md R68)
-5. Gualtieri A, et al. 2023. High-speed running and sprinting in professional adult soccer. Front Sports Act Living 5:1116293. https://doi.org/10.3389/fspor.2023.1116293 (viz SPORTS_SCIENCE.md R67)
+1. Gordon D, Ali A, Simpkin AJ, Foskett A. Absolute and relative sprint demands of high-level amateur soccer matches: what are we preparing for? J Aust Strength Cond 30(5). https://strengthandconditioning.org/jasc-30-5/3632-original-scientific-research-study-absolute-and-relative-sprint-demands-of-high-level-amateur-soccer-matches-what-are-we-preparing-for [abstrakt, ověřeno 29. 11. 2026: „average peak sprint speed achieved was 29.1 ± 2.1 km·h-1 (89.4 ± 5.8% of MSS)“, 12 zápasů]
+2. Miguel M, Oliveira R, Brito JP, Loureiro N, García-Rubio J, Ibáñez SJ. 2022. External Match Load in Amateur Soccer: The Influence of Match Location and Championship Phase. Healthcare 10(4):594. https://doi.org/10.3390/healthcare10040594 [plný text, tabulka 1 čtena 29. 11. 2026: 20 hráčů jednoho portugalského regionálního týmu, 23 celých zápasů, 173 pozorování, PlayerTek 10 Hz]
+3. Turner AN, et al. 2019. Total score of athleticism: holistic athlete profiling to enhance decision-making. Strength Cond J 41(6):91–101. https://doi.org/10.1519/SSC.0000000000000506
+4. Efron B, Morris C. 1975. Data analysis using Stein's estimator and its generalizations. J Am Stat Assoc 70(350):311–319. https://doi.org/10.1080/01621459.1975.10479864
+5. Gregson W, Drust B, Atkinson G, Di Salvo V. 2010. Match-to-match variability of high-speed activities in premier league soccer. Int J Sports Med 31(4):237–242.
 6. Apple: VNGenerateForegroundInstanceMaskRequest. https://developer.apple.com/documentation/vision/vngenerateforegroundinstancemaskrequest
 7. Apple: generateMaskedImage(ofInstances:from:croppedToInstancesExtent:). https://developer.apple.com/documentation/vision/vninstancemaskobservation/generatemaskedimage(ofinstances:from:croppedtoinstancesextent:)
 
 ## Co není ověřené
 
-- Kalibrace na skutečných hodinkách: 1 Hz GPS čísla rychlého běhu a sprintů snižuje, takže reální hráči
-  mohou mít systematicky nižší skóre než by odpovídalo studiím. Po prvních reálných datech posunout body.
+- Žádné validované celkové hodnocení z dat ze zápasů neexistuje: karta je transparentní shrnutí, ne
+  skautská známka.
+- Reference je jeden amatérský tým (Miguel) a abstrakt jedné studie (Gordon). Hodinky (1 Hz) rychlý běh
+  a sprinty podhodnocují, takže reální hráči mohou mít tato čísla systematicky nižší. Až bude v komunitě
+  aspoň 50 hráčů na pozici, nahradit reference rozložením hráčů s hodinkami (a verzovat je).
+- Výchozí rozptyl jednoho hráče (σw) pro výdrž a rychlost je odvozený, ne změřený.
 - Vyříznutí pozadí na reálném zařízení (v simulátoru model nemusí běžet).

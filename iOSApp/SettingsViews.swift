@@ -33,10 +33,11 @@ struct SettingsView: View {
 
                 Section("Zones") {
                     NavigationLink(value: Route.speedZones) {
-                        LabeledContent("Speed zones", value: model.settings.speedZoneMode == .fixed ? String(localized: "Fixed") : String(localized: "Personal"))
+                        LabeledContent("Speed zones", value: model.settings.speedZoneMode == .fixed ? L10n.metrics.modeStandard : L10n.metrics.modePersonal)
                     }
                     NavigationLink(value: Route.heartRate) {
-                        LabeledContent("Heart rate zones", value: String(localized: "% of maximum"))
+                        LabeledContent("Heart rate zones", value: model.settings.heartRateZoneMode == .reserve && model.restingHeartRateBaseline != nil
+                                       ? L10n.metrics.hrModeReserve : L10n.metrics.hrModeMaximum)
                     }
                 }
 
@@ -230,36 +231,39 @@ struct SpeedZonesView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let zones = model.settings.speedZones(personalTopSpeedKmh: model.personalTopSpeedKmh)
+        let strings = L10n.metrics
+        let thresholds = model.speedThresholds
+        let zones = ZoneScale.speed(thresholds)
         List {
             Section {
                 Picker("Zones", selection: Binding(
                     get: { model.settings.speedZoneMode },
                     set: { value in model.update { $0.speedZoneMode = value } }
                 )) {
-                    Text("Fixed").tag(SpeedZoneMode.fixed)
-                    Text("Personal").tag(SpeedZoneMode.personal)
+                    Text(strings.modeStandard).tag(SpeedZoneMode.fixed)
+                    Text(strings.modePersonal).tag(SpeedZoneMode.personal)
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
             } footer: {
-                Text(explanation)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(explanation, id: \.self) { Text($0) }
+                }
             }
 
-            Section("Zones in km/h") {
+            Section {
                 ForEach(Array(zones.bands.enumerated()), id: \.offset) { index, band in
                     HStack {
                         RoundedRectangle(cornerRadius: 3).fill(Theme.speedZones[index % 5]).frame(width: 12, height: 12)
                         Text(band.title)
                         Spacer()
-                        VStack(alignment: .trailing) {
-                            Text(Fmt.range(zones.bands, index: index)).monospacedDigit()
-                            if model.settings.speedZoneMode == .personal, model.personalTopSpeedKmh != nil {
-                                Text(share(index)).font(.caption).foregroundStyle(Theme.secondary)
-                            }
-                        }
+                        Text(Fmt.range(zones.bands, index: index)).monospacedDigit()
                     }
                 }
+            } header: {
+                Text("Zones in km/h")
+            } footer: {
+                Text(strings.standardComparison)
             }
 
             Section {
@@ -279,24 +283,17 @@ struct SpeedZonesView: View {
         .navigationTitle("Speed zones")
     }
 
-    private var explanation: String {
+    private var explanation: [String] {
+        let strings = L10n.metrics
         switch model.settings.speedZoneMode {
         case .fixed:
-            return String(localized: "The thresholds most football GPS systems use. They come from professional football, so amateurs reach the top zones less often.")
+            return [strings.standardExplanation]
         case .personal:
-            guard let top = model.personalTopSpeedKmh else {
-                return String(localized: "Zones scale with your top speed. Record a session first; until then the fixed zones apply.")
-            }
-            return String(localized: "Zones scale with your top speed of \(Fmt.number(top, digits: 1)) km/h. The shares are app defaults, not a research standard.")
+            let speeds = model.personalSpeeds
+            return [strings.personalExplanation]
+                + strings.personalZoneLines(speeds: speeds, thresholds: model.speedThresholds,
+                                            testDate: speeds.viftDate.map(Fmt.day))
         }
-    }
-
-    private func share(_ index: Int) -> String {
-        let shares = ZoneScale.personalSpeedShares
-        let low = Int((shares[index] * 100).rounded())
-        if index == shares.count - 1 { return String(localized: "over \(low) % of top speed") }
-        let high = Int((shares[index + 1] * 100).rounded())
-        return index == 0 ? String(localized: "under \(high) %") : "\(low)–\(high) %"
     }
 }
 
@@ -307,9 +304,11 @@ struct HeartRateSettingsView: View {
 
     var body: some View {
         let maxHR = model.currentMaxHeartRate
-        let zones = ZoneScale.heartRate(maxHeartRate: maxHR)
+        let resting = model.restingHeartRateBaseline
+        let zones = model.settings.heartRateZones(maxHeartRate: maxHR, restingHeartRate: resting)
+        let strings = L10n.metrics
         List {
-            Section("Maximum heart rate") {
+            Section {
                 option(title: "Automatic", detail: automaticDetail, source: .automatic)
                 option(title: "Highest measured",
                        detail: model.measuredMaxHeartRate.map { String(localized: "\(Int($0.rounded())) bpm in your sessions of the last 12 months") }
@@ -333,6 +332,24 @@ struct HeartRateSettingsView: View {
                             .onSubmit(saveCustom)
                     }
                 }
+            } header: {
+                Text("Maximum heart rate")
+            } footer: {
+                if let note = strings.maxHeartRateNote(model.maxHeartRateBasis) { Text(note) }
+            }
+
+            Section {
+                Picker("Zones", selection: Binding(
+                    get: { model.settings.heartRateZoneMode },
+                    set: { value in model.update { $0.heartRateZoneMode = value } }
+                )) {
+                    Text(strings.hrModeMaximum).tag(HeartRateZoneMode.maximum)
+                    Text(strings.hrModeReserve).tag(HeartRateZoneMode.reserve)
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+            } footer: {
+                Text(zoneModeNote(resting: resting))
             }
 
             Section("Zones at \(Int(maxHR.rounded())) bpm") {
@@ -385,6 +402,15 @@ struct HeartRateSettingsView: View {
     private func saveBirthYear() {
         guard let year = Int(birthYear), (1930...2020).contains(year) else { return }
         model.update { $0.birthYear = year }
+    }
+
+    private func zoneModeNote(resting: Double?) -> String {
+        let strings = L10n.metrics
+        guard model.settings.heartRateZoneMode == .reserve else { return strings.hrMaximumNote }
+        if let resting { return strings.hrReserveNote(Int(resting.rounded())) }
+        let since = Date().addingTimeInterval(-Double(RestingHeartRateBaseline.windowDays) * 86_400)
+        let mornings = model.restingHeartRate.filter { $0.day > since }.count
+        return strings.hrReserveMissing(mornings, RestingHeartRateBaseline.minimumDays)
     }
 
     private var automaticDetail: String {

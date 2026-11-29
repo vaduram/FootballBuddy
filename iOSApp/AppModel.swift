@@ -169,6 +169,7 @@ final class AppModel {
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
                 sleepNights = DemoData.sleepNights(now: now)
                 restingHeartRate = DemoData.restingHeartRate(now: now)
+                library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
                 morningHRV = DemoData.morningHRV(now: now)
                 morningHeartRate = DemoData.morningHeartRate(now: now)
                 warmUps = DemoData.warmUps(now: now)
@@ -250,6 +251,7 @@ final class AppModel {
         sleepNights = HealthSourceSelector.sleepNights(healthSleepSamples, choice: settings.sleepSource, calendar: .current)
         restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
                                                                  calendar: .current)
+        library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: Date())
         publishWidgetSnapshot()
         refreshAchievements()
         rescheduleBedtimeReminders()
@@ -994,8 +996,31 @@ final class AppModel {
         Trends.weekly(summaries, weeks: weeks, now: Date(), value: value)
     }
 
+    /// Robust top speed (MSS) and aerobic speed (MAS) the personal zones come from.
+    var personalSpeeds: PersonalSpeeds {
+        PersonalSpeeds(summaries: summaries, now: Date())
+    }
+
+    /// The calibrated MSS: personal sprint zones need it.
     var personalTopSpeedKmh: Double? {
-        PlayerProfile(summaries, now: Date()).topSpeedKmh
+        personalSpeeds.calibratedMSSKmh
+    }
+
+    var aerobicSpeedKmh: Double? {
+        personalSpeeds.masKmh
+    }
+
+    var speedThresholds: SpeedThresholds {
+        settings.speedThresholds(personalTopSpeedKmh: personalTopSpeedKmh, aerobicSpeedKmh: aerobicSpeedKmh)
+    }
+
+    /// Resting heart rate for heart-rate-reserve zones; `nil` until 7 mornings in 30 days.
+    var restingHeartRateBaseline: Double? {
+        RestingHeartRateBaseline.value(restingHeartRate, now: Date())
+    }
+
+    var maxHeartRateBasis: MaxHeartRateBasis {
+        settings.maxHeartRateBasis(currentYear: Calendar.current.component(.year, from: Date()), measured: measuredMaxHeartRate)
     }
 
     var measuredMaxHeartRate: Double? {
