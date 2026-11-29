@@ -309,10 +309,13 @@ struct PlanningResearchTests {
         let snapshot = TrainingPlanner.snapshot(plan, today: day(1), teamPerWeek: 2, readiness: .green, loadWellAbove: false,
                                                 log: [], calendar: calendar, language: .en, history: PlanHistory(loads: []))
         #expect(snapshot.week.focus == .sharpen)
-        #expect(snapshot.weeks.map(\.repeated) == [false, true, true, true])
+        // The taper week comes with the calendar, so it never shows as repeated or says it repeats its level.
+        #expect(snapshot.weeks.map(\.repeated) == [false, true, true, false])
+        #expect(snapshot.gate == nil)
         let load = try #require(snapshot.load)
         #expect(Int(load.high.rounded()) == 672)
         #expect(snapshot.notes.contains(L10n.planning(.en).taperWeek))
+        #expect(!snapshot.notes.contains { $0.contains("repeats its level") })
         #expect(snapshot.totalWeeks == 4)
     }
 

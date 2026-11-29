@@ -383,7 +383,8 @@ public enum TrainingPlanner {
                     break
                 }
                 levels.append(min(maxLevel, verdict.advances ? reached + 1 : reached))
-                gates.append(verdict)
+                // The pre-season's last week tapers whatever the gate said, so it neither moves on nor repeats.
+                gates.append(plan.kind == .preseason && i == n - 1 ? nil : verdict)
                 i += 1
             }
         } else if index > 0 {
