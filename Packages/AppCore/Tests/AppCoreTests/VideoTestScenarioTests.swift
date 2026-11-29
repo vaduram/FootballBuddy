@@ -152,6 +152,32 @@ struct VideoTestScenarioTests {
         }
     }
 
+    /// The views print "verdict · signedPercent(change)": the same shown number never stands beside
+    /// two different verdicts, for the jump (2.8 / 5.6 %), the 30 m time (2 / 4 %) and top speed (2.9 / 5.8 %).
+    @Test func theShownChangeAgreesWithTheVerdictBesideIt() throws {
+        let rules: [(probable: Double, clear: Double, higherIsBetter: Bool)] = [
+            (JumpTrend.probablePercent, JumpTrend.clearPercent, true),
+            (SprintTrend.timeTypicalErrorPercent, 2 * SprintTrend.timeTypicalErrorPercent, false),
+            (SprintTrend.speedTypicalErrorPercent, 2 * SprintTrend.speedTypicalErrorPercent, true),
+        ]
+        var values = SeededValues(seed: 79)
+        let changes = (-900...900).map { Double($0) / 100 } + (0..<3000).map { _ in values.double(-9...9) }
+        for rule in rules {
+            var verdictsByShown: [String: VideoTrendVerdict] = [:]
+            for change in changes {
+                let verdict = JumpTrend.verdict(changePercent: change, higherIsBetter: rule.higherIsBetter,
+                                                probable: rule.probable, clear: rule.clear)
+                let shown = VideoTestStrings.signedPercent(change, language: .en)
+                if let other = verdictsByShown[shown] {
+                    #expect(other == verdict, "\(shown): \(other) and \(verdict) (\(change))")
+                }
+                verdictsByShown[shown] = verdict
+                let number = try #require(Double(shown.dropFirst().dropLast(2)))
+                #expect(number <= abs(change) + 1e-9 && number > abs(change) - 0.1, "\(change) → \(shown)")
+            }
+        }
+    }
+
     // MARK: Sprint
 
     func sprint(vmax: Double, tau: Double, start: Double = 1.0, watch: Bool = false, spacing: Double = 5,
