@@ -139,12 +139,12 @@ struct VideoSprintWatchTests {
     @Test func logMergesAndBacksUp() throws {
         let demo = DemoData.videoTests(now: sessionStart)
         #expect(demo.jumps.count == 3)
-        #expect(demo.sprints.count == 2)
+        #expect(demo.sprints.count == 3)
         var phone = VideoTestLog(jumps: [demo.jumps[0]])
         phone.add(demo.sprints[1])
         let merged = VideoTestLog.merged(phone: phone, other: demo)
         #expect(merged.jumps.count == 3)
-        #expect(merged.sprints.count == 2)
+        #expect(merged.sprints.count == 3)
         var contents = BackupContents(createdAt: sessionStart, appVersion: "1")
         contents.videoTests = demo
         let decoded = try BackupArchive.decode(BackupArchive.encode(contents)).contents
@@ -162,6 +162,27 @@ struct VideoSprintWatchTests {
         #expect(abs(profile.vmax - 8.55) < 0.01)
         let jump = try #require(JumpTrend.compare(demo.jumps))
         #expect(jump.verdict == .better || jump.verdict == .probablyBetter)
-        #expect(demo.guidedSprintSpeeds.count == 2)
+        #expect(demo.guidedSprintSpeeds.count == 3)
+    }
+
+    /// The `sprinttest` screen shows the finish-zone run's hint under the latest whole run.
+    @Test func demoShowsATechniqueHint() throws {
+        let demo = DemoData.videoTests(now: sessionStart)
+        let latest = try #require(demo.sprints.last)
+        #expect(latest.setup == .wholeRun)
+        #expect(latest.technique?.notice == .runnerTooSmall)
+        let shown = try #require(demo.techniqueTest)
+        #expect(shown.setup == .finishZone)
+        let technique = try #require(shown.technique)
+        #expect(technique.hints.count == 1)
+        let hint = try #require(technique.hints.first)
+        #expect(hint.value > TechniqueAnalyzer.shinThreshold)
+        let figure = try #require(hint.figure)
+        let knee = try #require(figure.point(.rightKnee)), ankle = try #require(figure.point(.rightAnkle))
+        #expect(ankle.x > knee.x)
+        let gate24 = try #require(shown.result?.splits.first { $0.distance == 25 }?.time)
+        let start = try #require(shown.start)
+        #expect(hint.frameTime - start < gate24)
+        #expect(shown.result?.profile == nil)
     }
 }
