@@ -1,0 +1,551 @@
+import AppCore
+import SwiftUI
+
+/// Texts come from AppCore (`GuidedStrings`, `GuidedFormat`, the library's `WorkoutStrings`), so the
+/// watch words a workout the way the phone does.
+struct GuidedRootView: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        @Bindable var guided = guided
+        Group {
+            switch guided.screen {
+            case .closed, .list: GuidedListView()
+            case .overview: GuidedOverviewView()
+            case .running: GuidedLiveView()
+            case .effort: GuidedEffortView()
+            case .finished: GuidedSummaryView()
+            }
+        }
+        .alert("Battery low", isPresented: $guided.batteryWarning) {
+            Button("OK") {}
+        } message: {
+            Text("The session is saved automatically before the watch switches off.")
+        }
+    }
+}
+
+struct GuidedListView: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let s = guided.strings
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: s.title)
+                    .font(.headline)
+                    .foregroundStyle(Theme.accent)
+                if guided.plans.isEmpty {
+                    Text(verbatim: s.emptyList).font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                ForEach(guided.plans) { plan in
+                    GuidedPlanTile(plan: plan, highlighted: plan.id == guided.freshPlan?.id) { guided.open(plan) }
+                }
+                Button("Cancel", role: .cancel) { guided.close() }
+                    .padding(.top, 4)
+            }
+        }
+    }
+}
+
+/// A plan in the list, and the newest one on the start screen.
+struct GuidedPlanTile: View {
+    let plan: GuidedPlan
+    var highlighted = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: plan.activity.watchSymbol)
+                    .font(.title3)
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    if highlighted {
+                        Text(verbatim: L10n.guided.newFromPhone).font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
+                    }
+                    Text(verbatim: plan.workout.title()).font(.headline).lineLimit(2)
+                    Text(verbatim: GuidedFormat.subtitle(plan)).font(.caption2).foregroundStyle(Theme.secondary)
+                    Text(plan.created, format: .relative(presentation: .named))
+                        .font(.caption2)
+                        .foregroundStyle(Theme.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+            .overlay {
+                if highlighted { RoundedRectangle(cornerRadius: 20).stroke(Theme.accent, lineWidth: 2) }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+extension WorkoutActivity {
+    var watchSymbol: String {
+        switch self {
+        case .running: "figure.run"
+        case .gym: "dumbbell"
+        case .core: "figure.core.training"
+        case .swimming: "figure.pool.swim"
+        case .cycling: "figure.outdoor.cycle"
+        case .mobility: "figure.yoga"
+        }
+    }
+}
+
+/// Warm-up, main set and cool-down with the personal numbers, then Start.
+struct GuidedOverviewView: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let s = guided.strings
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                if let plan = guided.plan {
+                    Text(verbatim: plan.workout.title()).font(.headline).foregroundStyle(Theme.accent)
+                    Text(verbatim: GuidedFormat.subtitle(plan)).font(.caption2).foregroundStyle(Theme.secondary)
+                    let lines = GuidedFormat.lines(plan)
+                    ForEach(GuidedPart.allCases, id: \.self) { part in
+                        let partLines = lines.filter { $0.part == part }
+                        if !partLines.isEmpty {
+                            Text(verbatim: header(part, plan: plan))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Theme.secondary)
+                                .padding(.top, 4)
+                            ForEach(partLines) { line in
+                                GuidedLineView(line: line)
+                            }
+                        }
+                    }
+                    Button {
+                        guided.start()
+                    } label: {
+                        Text(verbatim: s.start).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .foregroundStyle(Theme.onAccent)
+                    .doubleTapPrimaryAction()
+                    .padding(.top, 4)
+                }
+                Button("Cancel", role: .cancel) { guided.open() }
+            }
+        }
+    }
+
+    private func header(_ part: GuidedPart, plan: GuidedPlan) -> String {
+        let title = GuidedFormat.partTitle(part)
+        guard part == .main, let rounds = plan.rounds, rounds > 1 else { return title }
+        return "\(title) · \(rounds)×"
+    }
+}
+
+private struct GuidedLineView: View {
+    let line: GuidedLine
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: line.title).font(.caption2.weight(.semibold)).lineLimit(3)
+            if !line.dose.isEmpty {
+                Text(verbatim: line.dose).font(.caption.weight(.bold)).foregroundStyle(Theme.accent).monospacedDigit()
+            }
+            ForEach(line.details, id: \.self) { detail in
+                Text(verbatim: detail).font(.caption2).foregroundStyle(Theme.secondary)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// The running workout: the countdown, a timed block, a rest or a set that waits for Done.
+struct GuidedLiveView: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let run = guided.run
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                if run.isCountingDown(at: guided.now) {
+                    GuidedCountdown()
+                } else if let block = run.current {
+                    switch (block.kind, block.isManual) {
+                    case (.rest, _): GuidedRestContent(block: block)
+                    case (.work, true): GuidedManualContent(block: block)
+                    case (.work, false): GuidedTimedContent(block: block)
+                    }
+                } else {
+                    ProgressView()
+                }
+                GuidedControls()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+        }
+    }
+}
+
+private struct GuidedCountdown: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let s = guided.strings
+        Text(verbatim: s.getReady).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
+        GuidedBigNumber(text: "\(Int(ceil(guided.run.countdownRemaining(at: guided.now))))", color: Theme.accent)
+        if let plan = guided.plan, let first = guided.run.current {
+            Text(verbatim: GuidedFormat.name(first, in: plan)).font(.footnote).lineLimit(2)
+        }
+    }
+}
+
+/// The counter ("Set 2 of 4 · Rep 3 of 6") and the paused tag.
+private struct GuidedHeader: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+    let block: GuidedBlock
+    let color: Color
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(verbatim: GuidedFormat.counter(block) ?? GuidedFormat.partTitle(block.part))
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            if guided.isPaused {
+                Text(verbatim: guided.strings.paused).foregroundStyle(Theme.pause)
+            }
+        }
+        .font(.caption2.weight(.semibold))
+    }
+}
+
+/// A run, a hold or an interval on the clock: time left, the target and how it goes.
+private struct GuidedTimedContent: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+    let block: GuidedBlock
+
+    var body: some View {
+        if let plan = guided.plan {
+            let step = plan.steps[block.step]
+            GuidedHeader(block: block, color: Theme.accent)
+            Text(verbatim: GuidedFormat.name(block, in: plan)).font(.footnote.weight(.semibold)).lineLimit(2)
+            GuidedBigNumber(text: Format.duration(guided.run.remaining(at: guided.now) ?? 0),
+                            color: guided.isPaused ? Theme.pause : Theme.accent)
+            if let target = step.heartRate {
+                GuidedHeartRow(bpm: guided.heartRate, target: target,
+                               rising: GuidedGuide.settleSeconds(blockSeconds: block.seconds).map { guided.run.elapsed(at: guided.now) < $0 } ?? false)
+            } else {
+                GuidedHeartRow(bpm: guided.heartRate, target: nil, rising: false)
+            }
+            if let pace = step.paceKmh {
+                GuidedPaceRow(speedKmh: guided.speedKmh, target: pace)
+            }
+            // The rows above already show the heart rate and pace targets.
+            let shown = [step.heartRate.map { GuidedFormat.heartRate($0) }, step.paceKmh.map { GuidedFormat.pace($0) }]
+            ForEach(GuidedFormat.intensity(step).filter { !shown.contains($0) }, id: \.self) { line in
+                Text(verbatim: line).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
+            }
+            GuidedNextLine()
+        }
+    }
+}
+
+/// A set or a sprint: what to do, then Done (Double Tap works too).
+private struct GuidedManualContent: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+    let block: GuidedBlock
+
+    var body: some View {
+        if let plan = guided.plan {
+            let s = guided.strings
+            let step = plan.steps[block.step]
+            GuidedHeader(block: block, color: Theme.accent)
+            Text(verbatim: GuidedFormat.name(block, in: plan)).font(.footnote.weight(.semibold)).lineLimit(3)
+                .minimumScaleFactor(0.8)
+            if let dose = GuidedFormat.manualDose(block, in: plan) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(verbatim: dose)
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.accent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    if step.reps != nil && !step.grouped {
+                        Text(verbatim: s.repsLabel).font(.caption2).foregroundStyle(Theme.secondary)
+                    }
+                }
+            }
+            ForEach(GuidedFormat.intensity(step), id: \.self) { line in
+                Text(verbatim: line).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
+            }
+            Button {
+                guided.complete()
+            } label: {
+                Text(verbatim: s.done).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+            .foregroundStyle(Theme.onAccent)
+            .doubleTapPrimaryAction()
+            .padding(.top, 2)
+            Text(verbatim: step.meters != nil && !step.grouped ? s.goWhenReady : s.tapDone)
+                .font(.caption2)
+                .foregroundStyle(Theme.secondary)
+            GuidedNextLine()
+        }
+    }
+}
+
+/// Rest: time left, the heart rate coming down, what comes next.
+private struct GuidedRestContent: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+    let block: GuidedBlock
+
+    var body: some View {
+        let s = guided.strings
+        HStack(alignment: .firstTextBaseline) {
+            Text(verbatim: [s.rest, GuidedFormat.restKind(block)].compactMap { $0 }.joined(separator: " · "))
+                .foregroundStyle(Theme.pause)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            if guided.isPaused {
+                Text(verbatim: s.paused).foregroundStyle(Theme.pause)
+            }
+        }
+        .font(.caption.weight(.semibold))
+        GuidedBigNumber(text: Format.duration(guided.run.remaining(at: guided.now) ?? 0), color: Theme.pause)
+        GuidedHeartRow(bpm: guided.heartRate, target: block.restHeartRate, rising: false)
+        if let meters = guided.lastRepMeters {
+            Text(verbatim: s.lastRep(meters)).font(.caption2).foregroundStyle(Theme.secondary)
+        }
+        GuidedNextLine(prominent: true)
+        Button {
+            guided.skip()
+        } label: {
+            Text(verbatim: s.skip).frame(maxWidth: .infinity)
+        }
+        .padding(.top, 2)
+    }
+}
+
+private struct GuidedNextLine: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+    var prominent = false
+
+    var body: some View {
+        if let plan = guided.plan {
+            Text(verbatim: GuidedFormat.next(after: guided.run.index, in: guided.run.blocks, plan: plan))
+                .font(prominent ? .footnote.weight(.semibold) : .caption2)
+                .foregroundStyle(prominent ? Theme.text : Theme.secondary)
+                .lineLimit(2)
+                .padding(.top, 2)
+        }
+    }
+}
+
+/// Current heart rate, coloured against the target band.
+private struct GuidedHeartRow: View {
+    let bpm: Double?
+    let target: ClosedRange<Int>?
+    let rising: Bool
+
+    var body: some View {
+        let status = GuidedGuide.heart(bpm, target: target)
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Image(systemName: "heart.fill").foregroundStyle(Theme.heart).font(.caption)
+            Text(verbatim: bpm.map { "\(Int($0.rounded()))" } ?? "--")
+                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(color(status))
+            if let target {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let label = rising && status == .below ? L10n.guided.heartRising : GuidedFormat.heartStatus(status) {
+                        Text(verbatim: label).font(.caption2.bold()).foregroundStyle(color(status))
+                    }
+                    Text(verbatim: GuidedFormat.heartRate(target)).font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            }
+        }
+    }
+
+    private func color(_ status: GuidedHeartStatus) -> Color {
+        switch status {
+        case .noSignal: Theme.text
+        case .inRange: Theme.accent
+        case .below: rising ? Theme.text : Theme.seriesB
+        case .above: Theme.warningFill
+        }
+    }
+}
+
+/// GPS speed against the target pace of a straight-line run.
+private struct GuidedPaceRow: View {
+    let speedKmh: Double?
+    let target: ClosedRange<Double>
+
+    var body: some View {
+        let status = GuidedGuide.pace(speedKmh, target: target)
+        let s = L10n.fitness
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(verbatim: speedKmh.map { Format.number($0, digits: 1) } ?? "--")
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(status == .onPace ? Theme.accent : status == .noSignal ? Theme.text : Theme.warningFill)
+            Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary)
+            Spacer(minLength: 2)
+            Text(verbatim: label(status, s)).font(.caption2.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(status == .onPace ? Theme.accent : Theme.secondary)
+        }
+        Text(verbatim: L10n.guided.target(GuidedFormat.pace(target))).font(.caption2).foregroundStyle(Theme.secondary)
+    }
+
+    private func label(_ status: PaceGuidance, _ s: FitnessStrings) -> String {
+        switch status {
+        case .noSignal: s.paceNoGPS
+        case .tooSlow: s.paceSlow
+        case .onPace: s.paceOK
+        case .tooFast: s.paceFast
+        }
+    }
+}
+
+/// Pause, skip and end, under every running screen.
+private struct GuidedControls: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+    @State private var confirmEnd = false
+
+    var body: some View {
+        let s = guided.strings
+        HStack(spacing: 6) {
+            GuidedControlButton(symbol: guided.isPaused ? "play.fill" : "pause.fill",
+                                title: guided.isPaused ? s.resume : s.pause, color: Theme.pause) {
+                guided.togglePause()
+            }
+            GuidedControlButton(symbol: "forward.end.fill", title: s.skip, color: Theme.secondary) {
+                guided.skip()
+            }
+            GuidedControlButton(symbol: "xmark", title: s.end, color: Theme.heart) {
+                confirmEnd = true
+            }
+        }
+        .padding(.top, 6)
+        .confirmationDialog(Text(verbatim: s.endQuestion), isPresented: $confirmEnd) {
+            Button { guided.end(save: true) } label: { Text(verbatim: s.endAndSave) }
+            Button(role: .destructive) { guided.end(save: false) } label: { Text(verbatim: s.discard) }
+        }
+    }
+}
+
+private struct GuidedControlButton: View {
+    let symbol: String
+    let title: String
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: symbol)
+                    .font(.footnote)
+                    .foregroundStyle(color)
+                    .frame(width: 36, height: 36)
+                    .background(color.opacity(0.2), in: Circle())
+                Text(verbatim: title).font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
+    }
+}
+
+/// The match's effort question, for the guided workout.
+struct GuidedEffortView: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        @Bindable var guided = guided
+        EffortPicker(effort: $guided.effort, onSkip: { guided.saveEffort(nil) }, onSave: { guided.saveEffort($0) })
+    }
+}
+
+/// What was done and that it goes to the phone, where it counts in the load.
+struct GuidedSummaryView: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let s = guided.strings
+        let lowBattery = guided.savedOnLowBattery
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: lowBattery ? "battery.25" : "checkmark.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(lowBattery ? Theme.heart : Theme.accent)
+                    Text(verbatim: lowBattery ? s.batterySaved : s.saved).font(.headline)
+                }
+                if let plan = guided.plan {
+                    Text(verbatim: plan.workout.title()).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+                if let result = guided.result {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(verbatim: L10n.workouts.duration("\(result.minutes)"))
+                            .font(.system(.title3, design: .rounded).bold())
+                            .monospacedDigit()
+                        if let effort = result.effort {
+                            Text(verbatim: s.effortValue(effort)).font(.footnote.bold()).foregroundStyle(Theme.accent)
+                        }
+                    }
+                    Text(verbatim: s.blocksDone(result.completedWork, result.totalWork)).font(.caption2)
+                }
+                if let source = guided.heartRateSource {
+                    let f = L10n.fitness
+                    Label { Text(verbatim: source == .strap ? f.sourceStrap : f.sourceWatch) } icon: {
+                        Image(systemName: source == .strap ? "heart.circle" : "applewatch")
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Label { Text(verbatim: s.countsInLoad) } icon: { Image(systemName: "iphone") }
+                        .font(.caption2)
+                    Text(verbatim: s.waitsForPhone).font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                if let message = guided.errorMessage {
+                    Text(verbatim: message).font(.caption2).foregroundStyle(Theme.heart)
+                }
+                Button {
+                    guided.close()
+                } label: {
+                    Text(verbatim: s.done).frame(maxWidth: .infinity)
+                }
+                .doubleTapPrimaryAction()
+                .padding(.top, 4)
+            }
+        }
+    }
+}
+
+private struct GuidedBigNumber: View {
+    let text: String
+    let color: Color
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.system(size: 44, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(color)
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+    }
+}

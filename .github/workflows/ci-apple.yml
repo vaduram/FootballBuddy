@@ -141,7 +141,7 @@ jobs:
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
           ALL_IOS="today explain insights checkin painconsent pain painresult warmup hrv hrvauto sessions summary pitch pitchzones sprints details compare matchdiary share trends season achievements celebration records recovery fitnesstest bedtime habits plans routine settings speedzones heartrate healthsources consent welcome access empty fixtures club clubstep calendarsuggest backup pitchsetup pitchedit pitches schedule week addtraining workout community playercard league friends"
-          ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnesscourse fitnessgps fitnessrun fitnessift fitnessend fitnessdone"
+          ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnesscourse fitnessgps fitnessrun fitnessift fitnessend fitnessdone guidedplan guidedwork guidedrest guidedstrength guideddone"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

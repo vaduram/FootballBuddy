@@ -7,19 +7,26 @@ struct FootballBuddyWatchApp: App {
     @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
     @State private var controller = WorkoutController()
     @State private var fitnessTest = FitnessTestController()
+    @State private var guided = GuidedWorkoutController()
 
     var body: some Scene {
         WindowGroup {
             WatchRootView()
                 .environment(controller)
                 .environment(fitnessTest)
+                .environment(guided)
                 .tint(Theme.accent)
                 .task {
-                    // The strap belongs to the match controller; a fitness test borrows its readings.
+                    // The strap belongs to the match controller; a fitness test or a guided workout borrows its readings.
                     let test = fitnessTest
                     let workout = controller
-                    workout.onStrapHeartRate = { [weak test] bpm, date in test?.addStrapHeartRate(bpm, at: date) }
+                    let guidedWorkout = guided
+                    workout.onStrapHeartRate = { [weak test, weak guidedWorkout] bpm, date in
+                        test?.addStrapHeartRate(bpm, at: date)
+                        guidedWorkout?.addStrapHeartRate(bpm, at: date)
+                    }
                     test.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
+                    guidedWorkout.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
                 }
         }
     }
@@ -53,12 +60,15 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificatio
 struct WatchRootView: View {
     @Environment(WorkoutController.self) private var controller
     @Environment(FitnessTestController.self) private var fitnessTest
+    @Environment(GuidedWorkoutController.self) private var guided
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var controller = controller
         Group {
-            if fitnessTest.isActive {
+            if guided.isActive {
+                GuidedRootView()
+            } else if fitnessTest.isActive {
                 FitnessTestRootView()
             } else {
                 switch controller.screen {
@@ -74,7 +84,10 @@ struct WatchRootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { controller.appDidEnterBackground() }
+            if phase == .background {
+                controller.appDidEnterBackground()
+                guided.appDidEnterBackground()
+            }
         }
         .alert("Battery low", isPresented: $controller.batteryWarning) {
             Button("OK") {}
