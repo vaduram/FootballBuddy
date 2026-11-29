@@ -19,6 +19,7 @@ struct LocalizationAuditTests {
         Table(name: "ScheduleStrings", fields: { fields(of: L10n.schedule($0)) }, instance: { L10n.schedule($0) }),
         Table(name: "CommunityStrings", fields: { fields(of: L10n.communityStrings($0)) }, instance: { L10n.communityStrings($0) }),
         Table(name: "WidgetStrings", fields: { fields(of: WidgetStrings.strings($0)) }, instance: { WidgetStrings.strings($0) }),
+        Table(name: "PitchStrings", fields: { fields(of: PitchStrings.strings($0)) }, instance: { PitchStrings.strings($0) }),
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
         Table(name: "DayPlanStrings", fields: { fields(of: L10n.plan($0)) }, instance: { L10n.plan($0) }),
         Table(name: "FitnessStrings", fields: { fields(of: L10n.fitness($0)) }, instance: { L10n.fitness($0) }),
@@ -501,6 +502,13 @@ extension LocalizationAuditTests {
             "followErrorAlreadyRequested": probe(s.followErrorAlreadyRequested),
             "followErrorNotAccepting": probe(s.followErrorNotAccepting),
             "followErrorNotFound": probe(s.followErrorNotFound),
+        ]
+    }
+
+    static func fields(of s: PitchStrings) -> [String: [String]] {
+        [
+            "pitchAt": probe(s.pitchAt),
+            "numbered": probe(s.numbered),
         ]
     }
 

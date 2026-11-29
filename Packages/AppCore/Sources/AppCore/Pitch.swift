@@ -9,18 +9,27 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
     public var source: PitchSource
     /// The OpenStreetMap way or relation the outline came from, so the same ground is saved once.
     public var osmID: Int64?
+    /// When the outline was last saved or confirmed; `nil` for pitches saved before it existed.
+    public var savedAt: Date?
+    /// Pitches merged into this one: sessions that still point to them use this pitch.
+    public var mergedIDs: [UUID]?
+    /// The app chose the name (from OpenStreetMap, the address or a number); the player has not renamed it.
+    public var namedAutomatically: Bool?
 
-    public init(id: UUID = UUID(), name: String, corners: [GeoCoordinate], source: PitchSource = .watch, osmID: Int64? = nil) {
+    public init(id: UUID = UUID(), name: String, corners: [GeoCoordinate], source: PitchSource = .watch, osmID: Int64? = nil,
+                savedAt: Date? = nil, namedAutomatically: Bool? = nil) {
         precondition(corners.count == 4, "A pitch needs four corners")
         self.id = id
         self.name = name
         self.corners = corners
         self.source = source
         self.osmID = osmID
+        self.savedAt = savedAt
+        self.namedAutomatically = namedAutomatically
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, corners, source, osmID
+        case id, name, corners, source, osmID, savedAt, mergedIDs, namedAutomatically
     }
 
     /// Pitches saved before `source` existed were marked on the watch.
@@ -31,6 +40,14 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
         corners = try c.decode([GeoCoordinate].self, forKey: .corners)
         source = (try? c.decodeIfPresent(PitchSource.self, forKey: .source)) ?? .watch
         osmID = try c.decodeIfPresent(Int64.self, forKey: .osmID)
+        savedAt = try c.decodeIfPresent(Date.self, forKey: .savedAt)
+        mergedIDs = try c.decodeIfPresent([UUID].self, forKey: .mergedIDs)
+        namedAutomatically = try c.decodeIfPresent(Bool.self, forKey: .namedAutomatically)
+    }
+
+    /// This pitch, or one merged into it.
+    public func answers(to id: UUID) -> Bool {
+        self.id == id || mergedIDs?.contains(id) == true
     }
 
     /// The centre of the four corners.

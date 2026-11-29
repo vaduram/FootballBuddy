@@ -132,7 +132,7 @@ final class AppModel {
             settings.birthYear = 1992
             settings.position = .midfielder
             settings.foot = .right
-            settings.pitches = [DemoData.pitch]
+            settings.pitches = DemoData.pitches
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
             if screen != "routine" {
@@ -202,12 +202,7 @@ final class AppModel {
             Task { @MainActor in self?.ingest(data, transferID: transferID) }
         }
         receiver.onPitch = { [weak self] pitch in
-            Task { @MainActor in
-                self?.update { settings in
-                    settings.pitches.removeAll { $0.id == pitch.id }
-                    settings.pitches.append(pitch)
-                }
-            }
+            Task { @MainActor in self?.rememberMarkedPitch(pitch) }
         }
         receiver.watchSettings = currentWatchSettings(settings)
         receiver.activate()
@@ -510,7 +505,9 @@ final class AppModel {
            Calendar.current.component(.hour, from: manual) != 0 {
             matches = [WatchMatch(kickoff: manual, label: nil)]
         }
-        return WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches)
+        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches)
+        watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
+        return watch
     }
 
     // MARK: Personal insights
@@ -1479,32 +1476,40 @@ enum PitchEditorTarget: Hashable, Identifiable {
     }
 }
 
-/// What "Find automatically" came back with.
+//// What "Find automatically" came back with.
 struct PitchFinding {
     var corners: [GeoCoordinate]
     var name: String?
     var source: PitchSource
     var osmID: Int64?
+    /// The mapped pitch, for its names (operator, ground) when the outline becomes a saved pitch.
+    var osm: OSMPitch?
 }
 
 extension AppModel {
-    /// After a session arrives: a saved pitch that holds the track, else the mapped pitch on
-    /// OpenStreetMap; nothing to do for the player. Without either, the analysis keeps estimating
-    /// the outline from the track.
+    /// After a session arrives or is imported (`PitchMemory.check`): the player's own choice stays;
+    /// a saved pitch holding most of the track is assigned, also over the watch's choice; with none,
+    /// the mapped pitch on OpenStreetMap is remembered and assigned when automatic lookup is on.
+    /// Without either, the analysis keeps estimating the outline from the track.
     func autoAssignPitch(_ id: UUID) async {
-        guard !demo, settings.automaticPitchLookup,
-              let record = try? library.store.record(id),
-              record.details.pitchID == nil, record.details.pitchOverride == nil,
-              record.locations.count >= 60 else { return }
-        if let saved = PitchFinder.savedPitch(matching: record.locations, among: settings.pitches) {
-            assignPitch(saved.id, to: id)
+        guard !demo, let record = try? library.store.record(id) else { return }
+        switch PitchMemory.check(record.details, track: record.locations, pitches: settings.pitches) {
+        case .keep:
             return
+        case .assign(let pitchID):
+            assignPitch(pitchID, to: id)
+        case .lookUp:
+            if record.details.pitchID != nil {
+                assignPitch(nil, to: id)
+            }
+            guard settings.automaticPitchLookup,
+                  let box = PitchFinder.searchBox(for: record.locations),
+                  let mapped = await PitchLookup.shared.pitches(in: box),
+                  let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return }
+            let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
+                                                    confirmedByPlayer: false))
+            assignPitch(pitchID, to: id)
         }
-        guard let box = PitchFinder.searchBox(for: record.locations),
-              let mapped = await PitchLookup.shared.pitches(in: box),
-              let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return }
-        let pitch = rememberMapped(match)
-        assignPitch(pitch.id, to: id)
     }
 
     /// The editor button "Find automatically": the mapped pitch for this session or outline, else
@@ -1522,7 +1527,8 @@ extension AppModel {
             let match = track.isEmpty ? PitchFinder.bestMatch(mapped, covering: corners)
                                       : PitchFinder.bestMatch(mapped, track: track)
             if let match {
-                return PitchFinding(corners: match.corners, name: match.pitch.name, source: .openStreetMap, osmID: match.pitch.id)
+                return PitchFinding(corners: match.corners, name: PitchMemory.osmName(match.pitch), source: .openStreetMap,
+                                    osmID: match.pitch.id, osm: match.pitch)
             }
         }
         if let estimate = PitchFinder.estimatedCorners(from: track) {
@@ -1554,42 +1560,101 @@ extension AppModel {
                                 source: .manual)
     }
 
-    func savePitch(_ pitch: PitchCalibration) {
+    /// The editor on a saved pitch (Settings → Pitches): its outline, and the name when the player changed it.
+    func updateSavedPitch(_ id: UUID, corners: [GeoCoordinate], source: PitchSource, osmID: Int64?, name: String?) {
         update { settings in
-            if let index = settings.pitches.firstIndex(where: { $0.id == pitch.id }) {
-                settings.pitches[index] = pitch
-            } else {
-                settings.pitches.append(pitch)
+            guard let index = settings.pitches.firstIndex(where: { $0.id == id }) else { return }
+            settings.pitches[index].corners = corners
+            settings.pitches[index].source = source
+            settings.pitches[index].osmID = osmID
+            settings.pitches[index].savedAt = Date()
+            if let name, !name.isEmpty {
+                settings.pitches[index].name = name
+                settings.pitches[index].namedAutomatically = nil
             }
         }
     }
 
-    /// One session outline of its own; `alsoSave` keeps it as a pitch for later sessions too.
-    func saveSessionPitch(_ pitch: PitchCalibration, for id: UUID, alsoSave: Bool) {
+    /// The editor's Save for one session. Remembered (the default): the outline becomes or updates a
+    /// saved pitch and the session points to it. Not remembered: the session keeps it as its own outline.
+    func saveSessionPitch(_ outline: PitchCalibration, for id: UUID, remember keep: Bool, typedName: String?, osm: OSMPitch?) {
         guard let record = try? library.store.record(id) else { return }
         var details = record.details
-        if alsoSave {
-            savePitch(pitch)
-            details.pitchID = pitch.id
+        if keep {
+            details.pitchID = remember(ConfirmedOutline(corners: outline.corners, source: outline.source, osmID: outline.osmID, osm: osm,
+                                                        name: typedName, confirmedByPlayer: true))
             details.pitchOverride = nil
         } else {
-            details.pitchOverride = pitch
+            details.pitchOverride = outline
         }
+        details.pitchChoice = .player
         updateDetails(id, details: details)
     }
 
-    private func assignPitch(_ pitchID: UUID, to id: UUID) {
-        guard let record = try? library.store.record(id) else { return }
+    /// Corners marked on the watch: kept like any confirmed outline; the same ground updates its pitch.
+    func rememberMarkedPitch(_ pitch: PitchCalibration) {
+        remember(ConfirmedOutline(corners: pitch.corners, source: .watch, confirmedByPlayer: true, provisionalName: pitch.name),
+                 newID: pitch.id)
+    }
+
+    /// Adds or updates the saved pitch for an outline and returns its id. A new pitch the map has
+    /// no name for is named from its address once the geocoder answers.
+    @discardableResult
+    func remember(_ outline: ConfirmedOutline, newID: UUID = UUID()) -> UUID {
+        let result = PitchMemory.remember(outline, into: settings.pitches, now: Date(), newID: newID)
+        update { $0.pitches = result.pitches }
+        if result.needsPlaceName, let pitch = settings.pitch(result.pitchID) {
+            nameFromAddress(pitch)
+        }
+        return result.pitchID
+    }
+
+    /// Apple's geocoder gets the pitch's centre, so it is asked only with automatic lookup on.
+    private func nameFromAddress(_ pitch: PitchCalibration) {
+        guard !demo, settings.automaticPitchLookup else { return }
+        let provisional = pitch.name
+        Task {
+            guard let place = await PitchPlaces.place(at: pitch.center),
+                  let named = PitchMemory.applyingPlace(place, to: pitch.id, provisionalName: provisional, in: settings.pitches)
+            else { return }
+            updatePitchNames(named)
+        }
+    }
+
+    // MARK: Pitch list
+
+    /// Sessions per saved pitch and the latest of them.
+    var pitchUsage: [UUID: PitchUsage] {
+        PitchMemory.usage(of: settings.pitches, summaries: summaries)
+    }
+
+    func renamePitch(_ id: UUID, to name: String) {
+        updatePitchNames(PitchMemory.rename(id, to: name, in: settings.pitches))
+    }
+
+    /// Sessions on `source` use `target` from now on; the target keeps its outline and name.
+    func mergePitch(_ source: UUID, into target: UUID) {
+        update { $0.pitches = PitchMemory.merge(source, into: target, in: $0.pitches) }
+    }
+
+    /// Sessions on the pitch go back to the outline estimated from their track.
+    func deletePitch(_ id: UUID) {
+        update { $0.pitches = PitchMemory.delete(id, from: $0.pitches) }
+    }
+
+    /// A name changes nothing in the analysis: no reindex, but the watch shows the new name.
+    private func updatePitchNames(_ pitches: [PitchCalibration]) {
+        updateWithoutReindex { $0.pitches = pitches }
+        receiver.watchSettings = currentWatchSettings(settings)
+    }
+
+    /// An automatic choice; never over the player's own.
+    private func assignPitch(_ pitchID: UUID?, to id: UUID) {
+        guard let record = try? library.store.record(id), record.details.pitchChoice != .player,
+              record.details.pitchOverride == nil else { return }
         var details = record.details
         details.pitchID = pitchID
+        details.pitchChoice = pitchID == nil ? nil : .automatic
         updateDetails(id, details: details)
-    }
-
-    /// Saves a pitch found on OpenStreetMap once, however many sessions are played on it.
-    private func rememberMapped(_ match: PitchMatch) -> PitchCalibration {
-        if let known = settings.pitches.first(where: { $0.osmID == match.pitch.id }) { return known }
-        let pitch = PitchFinder.calibration(for: match, fallbackName: String(localized: "Pitch from the map"))
-        savePitch(pitch)
-        return pitch
     }
 }
