@@ -53,8 +53,9 @@ struct SettingsAuditTests {
         let personal = settings.speedZones(personalTopSpeedKmh: 30)
         #expect(none == .footballSpeedKmh)
         #expect(zero == .footballSpeedKmh)
-        #expect(personal.bands.map { ($0.lowerBound * 10).rounded() / 10 } == [0, 7.2, 14.1, 19.5, 25.5])
-        #expect(isClose(settings.sprintRule(personalTopSpeedKmh: 30).thresholdKmh, 25.5))
+        // Without a 30-15 IFT only the sprint entry is personal: 80 % of 30 km/h.
+        #expect(personal.bands.map { ($0.lowerBound * 10).rounded() / 10 } == [0, 7.2, 14.4, 19.8, 24])
+        #expect(isClose(settings.sprintRule(personalTopSpeedKmh: 30).thresholdKmh, 24))
     }
 
     @Test func zonesStayValidForEveryMaxHeartRateTheSettingsCanGive() {

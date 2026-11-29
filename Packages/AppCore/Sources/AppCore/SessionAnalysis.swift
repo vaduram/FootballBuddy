@@ -3,15 +3,22 @@ import Foundation
 /// Facts about the player that analysis needs but a single session does not carry.
 public struct AnalysisContext: Sendable, Hashable {
     public var currentYear: Int
-    /// Best top speed over all sessions, km/h.
+    /// The player's calibrated maximal sprint speed (`PersonalSpeeds.calibratedMSSKmh`), km/h.
     public var personalTopSpeedKmh: Double?
     /// Highest heart rate over all sessions.
     public var measuredMaxHeartRate: Double?
+    /// Maximal aerobic speed from a recent 30-15 IFT (`PersonalSpeeds.masKmh`), km/h.
+    public var aerobicSpeedKmh: Double?
+    /// Resting heart rate for heart-rate-reserve zones (`RestingHeartRateBaseline`).
+    public var restingHeartRate: Double?
 
-    public init(currentYear: Int, personalTopSpeedKmh: Double? = nil, measuredMaxHeartRate: Double? = nil) {
+    public init(currentYear: Int, personalTopSpeedKmh: Double? = nil, measuredMaxHeartRate: Double? = nil,
+                aerobicSpeedKmh: Double? = nil, restingHeartRate: Double? = nil) {
         self.currentYear = currentYear
         self.personalTopSpeedKmh = personalTopSpeedKmh
         self.measuredMaxHeartRate = measuredMaxHeartRate
+        self.aerobicSpeedKmh = aerobicSpeedKmh
+        self.restingHeartRate = restingHeartRate
     }
 }
 
@@ -41,24 +48,49 @@ public struct SessionAnalysis: Sendable {
     public var pitchZones: PitchZones?
     /// Session RPE × active minutes (Foster's sRPE), when the player entered an effort.
     public var load: Double?
+    /// Metres at or above the high-speed entry of the zones in use (personal or standard).
     public var highSpeedMeters: Double
     public var maxHeartRateUsed: Double
+    public var maxHeartRateBasis: MaxHeartRateBasis
+    public var heartRateZones: ZoneScale
+    /// The high-speed and sprint entries this analysis used.
+    public var thresholds: SpeedThresholds
+    /// Always on the standard bands, for comparisons with other players and with studies:
+    /// metres at or above 19.8 km/h, metres at or above 25.2 km/h, sprints at 25.2 km/h held 2 s.
+    public var standardHighSpeedMeters: Double
+    public var standardSprintMeters: Double
+    public var standardSprints: Int
+    /// Time at or above 85 % and 90 % of maximum heart rate; `nil` without heart rate.
+    public var secondsAbove85: Double?
+    public var secondsAbove90: Double?
+
+    /// A standard sprint must hold 25.2 km/h for at least this long (FITNESS.md §2.6).
+    public static let standardSprintMinDuration = 2.0
 
     public init(record: SessionRecord, settings: AppSettings, context: AnalysisContext) {
         let maxHeartRate = settings.maxHeartRate(currentYear: context.currentYear, measured: context.measuredMaxHeartRate)
-        let zones = settings.speedZones(personalTopSpeedKmh: context.personalTopSpeedKmh)
-        let sprintRule = settings.sprintRule(personalTopSpeedKmh: context.personalTopSpeedKmh)
+        let thresholds = settings.speedThresholds(personalTopSpeedKmh: context.personalTopSpeedKmh,
+                                                  aerobicSpeedKmh: context.aerobicSpeedKmh)
+        let zones = ZoneScale.speed(thresholds)
+        let sprintRule = SprintRule(thresholdKmh: thresholds.sprintKmh, minDuration: settings.sprintMinDuration)
+        let heartZones = settings.heartRateZones(maxHeartRate: maxHeartRate, restingHeartRate: context.restingHeartRate)
         let filter = TrackFilter()
 
         var report = SessionReport(
             locations: record.locations, heartRates: record.heartRates, maxHeartRate: maxHeartRate,
             filter: filter, speedZones: zones, sprintRule: sprintRule
         )
+        if heartZones != .heartRate(maxHeartRate: maxHeartRate) {
+            report.heartRate = HeartRateAnalyzer.summarize(record.heartRates, zones: heartZones)
+        }
         if !record.intervals.isEmpty {
             report.duration = record.activeSeconds
         }
         self.report = report
         maxHeartRateUsed = maxHeartRate
+        maxHeartRateBasis = settings.maxHeartRateBasis(currentYear: context.currentYear, measured: context.measuredMaxHeartRate)
+        heartRateZones = heartZones
+        self.thresholds = thresholds
 
         periods = (0..<record.periodCount).map { index in
             let intervals = record.intervals(inPeriod: index)
@@ -71,7 +103,7 @@ public struct SessionAnalysis: Sendable {
                 movement: MovementAnalyzer.summarize(
                     MovementAnalyzer.segments(locations, filter: filter), zones: zones, sprint: sprintRule
                 ),
-                heartRate: HeartRateAnalyzer.summarize(heartRates, zones: .heartRate(maxHeartRate: maxHeartRate))
+                heartRate: HeartRateAnalyzer.summarize(heartRates, zones: heartZones)
             )
         }
 
@@ -105,6 +137,25 @@ public struct SessionAnalysis: Sendable {
         highSpeedMeters = report.movement.zones
             .filter { $0.band.id == "hsr" || $0.band.id == "sprint" }
             .reduce(0) { $0 + $1.meters }
+
+        let standard = thresholds.isStandard && settings.sprintMinDuration >= Self.standardSprintMinDuration
+            ? report.movement
+            : MovementAnalyzer.summarize(MovementAnalyzer.segments(record.locations, filter: filter), zones: .footballSpeedKmh,
+                                         sprint: SprintRule(thresholdKmh: SpeedThresholds.standardSprintKmh,
+                                                            minDuration: Self.standardSprintMinDuration))
+        standardHighSpeedMeters = standard.zones
+            .filter { $0.band.id == "hsr" || $0.band.id == "sprint" }
+            .reduce(0) { $0 + $1.meters }
+        standardSprintMeters = standard.zones.filter { $0.band.id == "sprint" }.reduce(0) { $0 + $1.meters }
+        standardSprints = standard.sprints.filter { $0.duration >= Self.standardSprintMinDuration }.count
+
+        if record.heartRates.isEmpty {
+            secondsAbove85 = nil
+            secondsAbove90 = nil
+        } else {
+            secondsAbove85 = HeartRateAnalyzer.secondsAtOrAbove(record.heartRates, bpm: 0.85 * maxHeartRate)
+            secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(record.heartRates, bpm: 0.90 * maxHeartRate)
+        }
     }
 }
 
@@ -133,6 +184,16 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// Speed changes of at least 2 m/s² (optional: older indexes lack them).
     public var accelerations: Int?
     public var decelerations: Int?
+    /// Standard bands for comparisons (optional: older indexes lack them): metres at or above
+    /// 19.8 km/h, metres at or above 25.2 km/h and sprints at 25.2 km/h held for 2 s.
+    public var standardHighSpeedMeters: Double?
+    public var standardSprintMeters: Double?
+    public var standardSprints: Int?
+    /// The high-speed and sprint entries `highSpeedMeters` and `sprints` used.
+    public var speedThresholds: SpeedThresholds?
+    /// Time at or above 85 % and 90 % of the maximum heart rate used.
+    public var secondsAbove85: Double?
+    public var secondsAbove90: Double?
     /// From the details and the match diary, for the season (optional: older indexes lack them).
     public var opponent: String?
     public var goalsFor: Int?
@@ -161,6 +222,12 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         load = analysis.load
         accelerations = analysis.report.movement.accelerations.count
         decelerations = analysis.report.movement.decelerations.count
+        standardHighSpeedMeters = analysis.standardHighSpeedMeters
+        standardSprintMeters = analysis.standardSprintMeters
+        standardSprints = analysis.standardSprints
+        speedThresholds = analysis.thresholds
+        secondsAbove85 = analysis.secondsAbove85
+        secondsAbove90 = analysis.secondsAbove90
         opponent = record.details.opponent
         goalsFor = record.details.goalsFor
         goalsAgainst = record.details.goalsAgainst
