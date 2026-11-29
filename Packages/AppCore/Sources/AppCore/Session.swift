@@ -78,7 +78,10 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     /// sessions still decode.
     public var diary: MatchDiary?
     /// Air temperature the player noted, °C; fitness tests compare only under similar conditions.
+    /// Wins over `weather` (`effectiveTemperatureC`).
     public var temperatureC: Double?
+    /// Weather looked up for the session's place and hour. Optional, so older sessions still decode.
+    public var weather: WeatherSample?
 
     public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
                 effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil,

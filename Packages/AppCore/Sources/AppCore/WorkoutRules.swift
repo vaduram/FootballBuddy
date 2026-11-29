@@ -168,6 +168,9 @@ public struct WorkoutDayContext: Sendable, Hashable {
     /// Some region at 4/10 or more: recovery only, and "see a professional if it persists".
     public var painStop: Bool { pain.values.contains { $0 >= WorkoutRules.painStopLevel } }
 
+    /// Every area at the stop level: the pain log's way of saying "no suggestions at all" (emergency, head knock).
+    public var painBlocksAll: Bool { BodyRegion.allCases.allSatisfy { (pain[$0] ?? 0) >= WorkoutRules.painStopLevel } }
+
     public var soreRegions: [BodyRegion] { BodyRegion.allCases.filter { (pain[$0] ?? 0) >= 1 } }
 
     /// "MD-3", "MD+1" for the screens.
@@ -270,7 +273,9 @@ public enum WorkoutRules {
         // C. Sore regions first: safety wins over everything (§3.3).
         let sore = Set(c.soreRegions)
         if c.painStop {
-            guard painStopOptions.contains(workout.id), workout.regions.isDisjoint(with: sore) else { return .blocked(.painStop) }
+            guard !c.painBlocksAll, painStopOptions.contains(workout.id), workout.regions.isDisjoint(with: sore) else {
+                return .blocked(.painStop)
+            }
         } else if let region = BodyRegion.allCases.first(where: { sore.contains($0) && workout.regions.contains($0) }) {
             return .blocked(.sore(region))
         }
