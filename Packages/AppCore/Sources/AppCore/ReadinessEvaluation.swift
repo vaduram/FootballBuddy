@@ -1,0 +1,119 @@
+import Foundation
+
+/// Everything the Today light reads. Built by the app from Health, the strap and the check-ins.
+public struct ReadinessInput: Sendable {
+    public var now: Date
+    public var wellness: [WellnessEntry]
+    public var sleep: [SleepNight]
+    /// Apple Health's daily resting heart rate.
+    public var restingHeartRate: [DailyValue]
+    /// Mean heart rate of the strap's morning HRV recording.
+    public var morningHeartRate: [DailyValue]
+    public var morningHRV: [DailyValue]
+    public var matches: [PlayedMatch]
+
+    public init(now: Date, wellness: [WellnessEntry] = [], sleep: [SleepNight] = [], restingHeartRate: [DailyValue] = [],
+                morningHeartRate: [DailyValue] = [], morningHRV: [DailyValue] = [], matches: [PlayedMatch] = []) {
+        self.now = now
+        self.wellness = wellness
+        self.sleep = sleep
+        self.restingHeartRate = restingHeartRate
+        self.morningHeartRate = morningHeartRate
+        self.morningHRV = morningHRV
+        self.matches = matches
+    }
+
+    public func context(calendar: Calendar) -> ReadinessContext {
+        ReadinessContext(matches: matches, wellness: wellness, calendar: calendar)
+    }
+}
+
+extension ReadinessCalculator {
+    /// A sign off this many days in a row says so under the light; the colour stays (READINESS.md 3.5).
+    public static let persistentDays = 3
+
+    /// The four signs for `date`; HRV only for players who measure.
+    public static func components(_ input: ReadinessInput, at date: Date, context: ReadinessContext,
+                                  calendar: Calendar, language: AppLanguage = .current) -> [ReadinessComponent] {
+        var components = [
+            wellness(today: date, entries: input.wellness, context: context, calendar: calendar, language: language),
+            sleep(today: date, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar, language: language),
+            restingHeartRate(today: date, apple: input.restingHeartRate, strap: input.morningHeartRate, context: context,
+                             calendar: calendar, language: language),
+        ]
+        if let hrv = hrv(today: date, values: input.morningHRV, context: context, calendar: calendar, language: language) {
+            components.append(hrv)
+        }
+        return components
+    }
+
+    /// The Today light: the count of signs off, plus the lines that explain it. Ill days rest
+    /// whatever the signs say; without a check-in the colour is provisional.
+    public static func evaluate(_ input: ReadinessInput, calendar: Calendar, language: AppLanguage = .current) -> Readiness {
+        let context = input.context(calendar: calendar)
+        let day = calendar.startOfDay(for: input.now)
+        var result = readiness(components(input, at: input.now, context: context, calendar: calendar, language: language))
+        let r = L10n.readiness(language)
+        let entry = input.wellness.first { calendar.isDate($0.day, inSameDayAs: day) }
+        result.provisional = entry == nil
+        result.ill = entry?.ill == true
+
+        var notes: [String] = []
+        if result.ill {
+            result.level = .red
+            notes.append(r.illRest)
+        }
+        let off = result.components.filter { $0.status == .deviation }
+        if off.count >= 2, let cause = sharedCause(off, entry: entry, day: day, context: context, calendar: calendar) {
+            notes.append(r.sharedCause(r.joinAnd(off.map { r.signNames[$0.id] ?? $0.title }), r.causes[cause.rawValue] ?? ""))
+        }
+        for component in off {
+            let days = deviationStreak(component.id, input: input, context: context, calendar: calendar)
+            if days >= persistentDays { notes.append(r.offForDays(r.signNames[component.id] ?? component.title, days)) }
+        }
+        if result.provisional, result.level != .unknown { notes.append(r.provisional) }
+        if result.level != .unknown { notes.append(r.basedOn(result.judged, result.components.count)) }
+        result.notes = notes
+        return result
+    }
+
+    public enum SharedCause: String, Sendable, CaseIterable {
+        case alcohol, eveningMatch, match, shortNight
+    }
+
+    /// One likely reason for several signs at once, so the copy names one cause, not three problems.
+    static func sharedCause(_ off: [ReadinessComponent], entry: WellnessEntry?, day: Date, context: ReadinessContext,
+                            calendar: Calendar) -> SharedCause? {
+        if entry?.alcohol == .threeOrMore { return .alcohol }
+        if context.followsEveningMatch(day, calendar: calendar) { return .eveningMatch }
+        if context.daysAfterMatch(day, calendar: calendar) == 1 { return .match }
+        let shortNight = off.contains { $0.id == "sleep" && $0.findings.contains(.shortNight) }
+        return shortNight ? .shortNight : nil
+    }
+
+    /// Consecutive days, today included, on which the sign was off. Past days use the whole day's data.
+    static func deviationStreak(_ id: String, input: ReadinessInput, context: ReadinessContext, calendar: Calendar) -> Int {
+        let start = calendar.startOfDay(for: input.now)
+        var streak = 0
+        for back in 0..<14 {
+            guard let day = calendar.date(byAdding: .day, value: -back, to: start),
+                  let date = back == 0 ? input.now : calendar.date(byAdding: .minute, value: 24 * 60 - 1, to: day),
+                  component(id, input: input, at: date, context: context, calendar: calendar)?.status == .deviation else { break }
+            streak += 1
+        }
+        return streak
+    }
+
+    static func component(_ id: String, input: ReadinessInput, at date: Date, context: ReadinessContext,
+                          calendar: Calendar, language: AppLanguage = .current) -> ReadinessComponent? {
+        switch id {
+        case "wellness": wellness(today: date, entries: input.wellness, context: context, calendar: calendar, language: language)
+        case "sleep": sleep(today: date, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar,
+                            language: language)
+        case "restingHR": restingHeartRate(today: date, apple: input.restingHeartRate, strap: input.morningHeartRate,
+                                           context: context, calendar: calendar, language: language)
+        case "hrv": hrv(today: date, values: input.morningHRV, context: context, calendar: calendar, language: language)
+        default: nil
+        }
+    }
+}

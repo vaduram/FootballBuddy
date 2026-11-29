@@ -39,12 +39,12 @@ struct WellnessComponentTests {
     }
 
     @Test func lowCheckInIsADeviation() {
-        let c = ReadinessCalculator.wellness(today: now, entries: entries(baseline: 20, count: 12, today: 2), calendar: calendar)
+        let c = ReadinessCalculator.wellness(today: now, entries: entries(baseline: 20, count: 16, today: 2), calendar: calendar)
         #expect(c.status == .deviation)
     }
 
     @Test func usualCheckInIsNormal() {
-        let c = ReadinessCalculator.wellness(today: now, entries: entries(baseline: 20, count: 12, today: 4), calendar: calendar)
+        let c = ReadinessCalculator.wellness(today: now, entries: entries(baseline: 20, count: 16, today: 4), calendar: calendar)
         #expect(c.status == .normal)
     }
 }
@@ -56,13 +56,13 @@ struct SleepAndRestingTests {
         return result
     }
 
-    @Test func shortNightCountsEvenWithoutBaseline() {
-        let c = ReadinessCalculator.sleep(today: now, nights: nights(usualHours: 8, count: 3, lastNight: 6.5), calendar: calendar)
+    @Test func sixHoursOrLessCountsEvenWithoutBaseline() {
+        let c = ReadinessCalculator.sleep(today: now, nights: nights(usualHours: 8, count: 3, lastNight: 5.9), calendar: calendar)
         #expect(c.status == .deviation)
     }
 
     @Test func wellBelowPersonalMedian() {
-        let c = ReadinessCalculator.sleep(today: now, nights: nights(usualHours: 9, count: 20, lastNight: 7.5), calendar: calendar)
+        let c = ReadinessCalculator.sleep(today: now, nights: nights(usualHours: 8.5, count: 20, lastNight: 6.8), calendar: calendar)
         #expect(c.status == .deviation)
     }
 
@@ -86,7 +86,7 @@ struct SleepAndRestingTests {
 
     @Test func usualRestingHeartRate() {
         let base = (0..<20).map { 52 + Double($0 % 3) }
-        let c = ReadinessCalculator.restingHeartRate(today: now, days: resting(baseline: base, recent: [53, 52, 54]), calendar: calendar)
+        let c = ReadinessCalculator.restingHeartRate(today: now, days: resting(baseline: base, recent: [53, 52, 54, 53]), calendar: calendar)
         #expect(c.status == .normal)
     }
 

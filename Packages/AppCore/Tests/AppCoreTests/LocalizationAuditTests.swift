@@ -26,6 +26,7 @@ struct LocalizationAuditTests {
         Table(name: "PlanStrings", fields: { fields(of: L10n.plans($0)) }, instance: { L10n.plans($0) }),
         Table(name: "PlayerCardStrings", fields: { fields(of: PlayerCardStrings.strings($0)) },
               instance: { PlayerCardStrings.strings($0) }),
+        Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -89,12 +90,13 @@ extension LocalizationAuditTests {
         ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"),
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
         ("MotivationStrings", "streakNow"),
+        ("ReadinessStrings", "offForDays"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
     static let invariant: Set<String> = [
         "hvTipRegular en", "hvTipRegular de", "hvTipRegular fr", "hvTipRegular cs", "hvLearning cs",
-        "scopePosition cs", "scopePosition pl", "streakNow pl",
+        "scopePosition cs", "scopePosition pl", "streakNow pl", "offForDays pl",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.
@@ -162,6 +164,9 @@ private func probe(_ f: (String, String?, String?, Int?) -> String) -> [String] 
     [f(s1, s2, s3, i1), f(s1, nil, nil, nil)] + Probe.counts.map { f(s1, s2, s3, $0) }
 }
 private func probe(_ f: ([String], String) -> String) -> [String] { [f([s1, s2, s3], "qxd"), f([s1], s2)] }
+private func probe(_ f: ([String]) -> String) -> [String] { [f([s1, s2, s3]), f([s1])] }
+private func probe(_ f: (Int, Int, Int?) -> String) -> [String] { [f(i1, i2, i3), f(i1, i2, nil)] }
+private func probe(_ f: (String, Int, Int, Int) -> String) -> [String] { [f(s1, i1, i2, i3), f(s1, -i1, i2, i3)] }
 private func probe(_ v: [ActivityKind: String]) -> [String] { ActivityKind.allCases.map { v[$0] ?? "" } }
 private func probe(_ v: [String: String]) -> [String] { v.keys.sorted().map { v[$0] ?? "" } }
 private func probe(_ v: [[String]]) -> [String] { v.flatMap { $0 } }
@@ -717,6 +722,67 @@ extension LocalizationAuditTests {
             "overallNoteNoPosition": probe(s.overallNoteNoPosition),
             "photoPrivacy": probe(s.photoPrivacy),
             "photoNoPerson": probe(s.photoNoPerson),
+        ]
+    }
+
+    static func fields(of s: ReadinessStrings) -> [String: [String]] {
+        [
+            "checkInLearningSpan": probe(s.checkInLearningSpan),
+            "checkInExpectedAfterMatch": probe(s.checkInExpectedAfterMatch),
+            "checkInBelowPostMatch": probe(s.checkInBelowPostMatch),
+            "checkInLowestItem": probe(s.checkInLowestItem),
+            "checkInFocal": probe(s.checkInFocal),
+            "playedDaysAgo": probe(s.playedDaysAgo),
+            "sleepShortNight": probe(s.sleepShortNight),
+            "sleepDebt": probe(s.sleepDebt),
+            "sleepExpectedAfterEveningMatch": probe(s.sleepExpectedAfterEveningMatch),
+            "restingAcute": probe(s.restingAcute),
+            "restingSustained": probe(s.restingSustained),
+            "restingNormal": probe(s.restingNormal),
+            "restingFromStrap": probe(s.restingFromStrap),
+            "hrvLearningSpan": probe(s.hrvLearningSpan),
+            "hrvNotEnoughThisWeek": probe(s.hrvNotEnoughThisWeek),
+            "hrvLow": probe(s.hrvLow),
+            "hrvAlsoSharpDrop": probe(s.hrvAlsoSharpDrop),
+            "hrvSharpDrop": probe(s.hrvSharpDrop),
+            "hrvHigh": probe(s.hrvHigh),
+            "hrvNormal": probe(s.hrvNormal),
+            "hrvFewThisWeek": probe(s.hrvFewThisWeek),
+            "illRest": probe(s.illRest),
+            "reasonIll": probe(s.reasonIll),
+            "signNames": probe(s.signNames),
+            "causes": probe(s.causes),
+            "sharedCause": probe(s.sharedCause),
+            "joinAnd": probe(s.joinAnd),
+            "offForDays": probe(s.offForDays),
+            "provisional": probe(s.provisional),
+            "basedOn": probe(s.basedOn),
+            "needGoodRange": probe(s.needGoodRange),
+            "planBanking": probe(s.planBanking),
+            "planEveningMatchTonight": probe(s.planEveningMatchTonight),
+            "planAfterEveningMatch": probe(s.planAfterEveningMatch),
+            "planWeekDebt": probe(s.planWeekDebt),
+            "planEarlyKickoff": probe(s.planEarlyKickoff),
+            "recoveryNeed": probe(s.recoveryNeed),
+            "recoveryExpectedDays": probe(s.recoveryExpectedDays),
+            "lateMeasurement": probe(s.lateMeasurement),
+            "patternClear": probe(s.patternClear),
+            "patternHint": probe(s.patternHint),
+            "habitualShortSleep": probe(s.habitualShortSleep),
+            "hrvAfterMatch": probe(s.hrvAfterMatch),
+            "restingAfterMatch": probe(s.restingAfterMatch),
+            "loadNextMorning": probe(s.loadNextMorning),
+            "caffeineTitle": probe(s.caffeineTitle),
+            "condOneOrTwo": probe(s.condOneOrTwo),
+            "condThreeOrMore": probe(s.condThreeOrMore),
+            "metricCheckInWithoutStress": probe(s.metricCheckInWithoutStress),
+            "habitHRV": probe(s.habitHRV),
+            "habitHeartRate": probe(s.habitHeartRate),
+            "habitGroupMornings": probe(s.habitGroupMornings),
+            "habitWeekendOnly": probe(s.habitWeekendOnly),
+            "habitContextAlcohol": probe(s.habitContextAlcohol),
+            "habitNeedMore": probe(s.habitNeedMore),
+            "habitExcluded": probe(s.habitExcluded),
         ]
     }
 }
