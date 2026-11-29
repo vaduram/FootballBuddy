@@ -1,24 +1,32 @@
 public struct SessionReport: Sendable, Hashable {
-    /// Seconds from the first to the last recorded sample.
+    /// Active seconds of the intervals; without intervals, from the first to the last recorded sample.
     public var duration: Double
     public var movement: MovementSummary
     public var heartRate: HeartRateSummary?
 
+    /// With `intervals`, only what was recorded inside them counts, so half-time, pauses and a break
+    /// split off afterwards add neither distance nor minutes.
     public init(
         locations: [LocationSample],
         heartRates: [HeartRateSample],
+        intervals: [ActiveInterval] = [],
         maxHeartRate: Double,
         filter: TrackFilter = TrackFilter(),
         speedZones: ZoneScale = .footballSpeedKmh,
         sprintRule: SprintRule = SprintRule()
     ) {
-        let times = locations.map(\.time) + heartRates.map(\.time)
-        duration = (times.max() ?? 0) - (times.min() ?? 0)
+        let played = intervals.isEmpty ? heartRates : heartRates.filter { sample in intervals.contains { $0.contains(sample.time) } }
+        if intervals.isEmpty {
+            let times = locations.map(\.time) + heartRates.map(\.time)
+            duration = (times.max() ?? 0) - (times.min() ?? 0)
+        } else {
+            duration = intervals.reduce(0) { $0 + $1.duration }
+        }
         movement = MovementAnalyzer.summarize(
-            MovementAnalyzer.segments(locations, filter: filter),
+            MovementAnalyzer.segments(locations, within: intervals, filter: filter),
             zones: speedZones,
             sprint: sprintRule
         )
-        heartRate = HeartRateAnalyzer.summarize(heartRates, zones: .heartRate(maxHeartRate: maxHeartRate))
+        heartRate = HeartRateAnalyzer.summarize(played, zones: .heartRate(maxHeartRate: maxHeartRate))
     }
 }

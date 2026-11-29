@@ -58,7 +58,7 @@ extension Strings {
         reasonSeveralSignsOff: "Varios indicadores de estado están fuera de lo normal: sesión suave o descanso.",
         reasonNotEnoughData: "Aún no hay datos suficientes sobre tu estado.",
         reasonShortNight: { "Noche corta (\($0)): sesión más corta y suave." },
-        reasonLoadWellAbove: "La carga de esta semana está muy por encima de tu semana habitual: ninguna sesión dura extra.",
+        reasonLoadWellAbove: "La carga de los últimos 7 días está muy por encima de tu semana habitual: ninguna sesión dura extra.",
         warmUpTip: "Calienta con el programa FIFA 11+; los nórdicos de isquios deberían estar en tu semana.",
 
         signCheckIn: "Cuestionario",
@@ -223,9 +223,9 @@ extension MetricGuide {
                 id: "load",
                 title: "Carga de entrenamiento",
                 summary: "Esfuerzo × minutos: cuánto entrenamiento tuvo tu semana.",
-                what: "Después de cada sesión valoras tu esfuerzo del 1 al 10. La carga de la sesión es esfuerzo × minutos; la carga de esta semana suma tus sesiones desde el lunes.",
+                what: "Después de cada sesión valoras tu esfuerzo del 1 al 10. La carga de la sesión es esfuerzo × minutos; la carga semanal suma tus sesiones de los últimos 7 días, hoy incluido. Las sesiones sin valoración no cuentan, y la app te dice cuántas son.",
                 why: "Esfuerzo × minutos es la forma mejor validada de medir la carga de entrenamiento. Sirve para cualquier sesión, incluso sin reloj, y muestra cómo se compara una semana con lo que tu cuerpo está acostumbrado.",
-                howItWorks: "Esta semana se compara con tu semana habitual, la media de las cuatro semanas anteriores. Por encima del \(percent(r.wellAboveUsualLoad)) de tu semana habitual, la app te lo dice y la sugerencia de hoy evita otra sesión dura.",
+                howItWorks: "Los últimos 7 días se comparan con tu semana habitual, la semana media de las cuatro semanas anteriores. Por encima del \(percent(r.wellAboveUsualLoad)) de tu semana habitual, la app te lo dice y la sugerencia de hoy evita otra sesión dura.",
                 whatToDo: "Valora la sesión entera unos 30 minutos después de terminar, no solo el último ejercicio. Sube tu carga semanal poco a poco en lugar de a grandes saltos.",
                 limits: "Los cocientes de carga no predicen las lesiones de un jugador concreto, así que la app solo describe tu semana. Tu semana habitual aparece tras cuatro semanas de sesiones con valoración de esfuerzo.",
                 evidence: "Sólida para esfuerzo × minutos como medida de carga; débil para cualquier umbral de lesiones."
@@ -236,7 +236,7 @@ extension MetricGuide {
                 summary: "El tipo de sesión que encaja hoy, planificado en torno a tus partidos.",
                 what: "Un tipo de sesión sugerido: día de partido, recuperación, activación, sesión suave, moderada o día de entrenamiento fuerte, con todos los motivos que llevaron a ella.",
                 why: "Los partidos son la carga más dura de una semana de aficionado, y la recuperación lleva 48–72 horas o más. Por eso los equipos planifican la semana en torno a los partidos: recuperación justo después, la sesión más dura tres o cuatro días antes del siguiente partido y solo una activación corta el día anterior.",
-                howItWorks: "La sugerencia parte de los días desde el último partido y hasta el siguiente (tus partidos se configuran en la pestaña Hoy). Baja un paso si un indicador de estado está fuera de lo normal, tras una noche de menos de \(hours(DayPlanner.veryShortNightHours)) horas, si la carga semanal está muy por encima de lo habitual o si dos partidos están a \(congested) \(dias(congested)) o menos.",
+                howItWorks: "La sugerencia parte de los días desde el último partido y hasta el siguiente (tus partidos se configuran en la pestaña Hoy). Baja un paso si un indicador de estado está fuera de lo normal, tras una noche de menos de \(hours(DayPlanner.veryShortNightHours)) horas, si la carga de los últimos 7 días está muy por encima de lo habitual o si dos partidos están a \(congested) \(dias(congested)) o menos.",
                 whatToDo: "Tómala como una guía: el plan de tu entrenador y cómo te sientes van primero.",
                 limits: "No existe un modelo validado para jugadores aficionados. Son reglas abiertas sacadas de la investigación con equipos profesionales.",
                 evidence: "Baja a moderada: la estructura de la semana de partido está bien descrita; las reglas exactas son propias de la app."

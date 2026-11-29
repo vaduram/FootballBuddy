@@ -28,7 +28,8 @@ public struct TrackSegmenter: Sendable {
             return nil
         }
         last = sample
-        return TrackSegment(start: previous.time, end: sample.time, meters: meters)
+        let accuracy = [previous.horizontalAccuracy, sample.horizontalAccuracy].compactMap { $0 }.max()
+        return TrackSegment(start: previous.time, end: sample.time, meters: meters, accuracy: accuracy)
     }
 
     /// Forget the last fix, so the next one starts a new track (after a pause).

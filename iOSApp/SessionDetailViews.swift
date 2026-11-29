@@ -15,7 +15,7 @@ struct SprintsView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        StatTile(label: "Top speed", value: Fmt.kmh(movement.topSpeed), unit: "km/h")
+                        StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h")
                         StatTile(label: "Longest", value: "\(Int((sprints.map(\.meters).max() ?? 0).rounded()))", unit: "m")
                         StatTile(label: "Total", value: "\(Int(sprints.reduce(0) { $0 + $1.meters }.rounded()))", unit: "m")
                     }

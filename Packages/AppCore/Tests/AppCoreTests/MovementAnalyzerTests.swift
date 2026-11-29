@@ -87,7 +87,8 @@ struct MovementAnalyzerTests {
         let sprint = summary.sprints[0]
         #expect(sprint.start == 1 && sprint.end == 4)
         #expect(isClose(sprint.meters, 23))
-        #expect(isClose(sprint.topSpeed, 8))
+        // Held over two segments, like the session top speed: the single 8 m/s second does not count.
+        #expect(isClose(sprint.topSpeed, 7.5))
     }
 
     @Test func sprintShorterThanMinimumIsIgnored() {

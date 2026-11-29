@@ -492,7 +492,7 @@ struct HalftimeView: View {
                     Stat(value: ((half??.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km")
                     Stat(value: "\(half??.movement.sprints.count ?? 0)", label: "sprints")
                     Stat(value: half??.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm")
-                    Stat(value: ((half??.movement.topSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h")
+                    Stat(value: ((half??.movement.sustainedTopSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h")
                 }
                 Button("Start 2nd half") { controller.startNextHalf() }
                     .buttonStyle(.borderedProminent)

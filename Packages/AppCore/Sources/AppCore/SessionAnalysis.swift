@@ -3,9 +3,9 @@ import Foundation
 /// Facts about the player that analysis needs but a single session does not carry.
 public struct AnalysisContext: Sendable, Hashable {
     public var currentYear: Int
-    /// Best top speed over all sessions, km/h.
+    /// Best top speed of the last 12 months (`PlayerProfile`), km/h.
     public var personalTopSpeedKmh: Double?
-    /// Highest heart rate over all sessions.
+    /// Highest heart rate of the last 12 months that `PlayerProfile` accepts.
     public var measuredMaxHeartRate: Double?
 
     public init(currentYear: Int, personalTopSpeedKmh: Double? = nil, measuredMaxHeartRate: Double? = nil) {
@@ -52,26 +52,22 @@ public struct SessionAnalysis: Sendable {
         let sprintRule = settings.sprintRule(personalTopSpeedKmh: context.personalTopSpeedKmh)
         let filter = TrackFilter()
 
-        var report = SessionReport(
-            locations: record.locations, heartRates: record.heartRates, maxHeartRate: maxHeartRate,
-            filter: filter, speedZones: zones, sprintRule: sprintRule
+        let report = SessionReport(
+            locations: record.locations, heartRates: record.heartRates, intervals: record.intervals,
+            maxHeartRate: maxHeartRate, filter: filter, speedZones: zones, sprintRule: sprintRule
         )
-        if !record.intervals.isEmpty {
-            report.duration = record.activeSeconds
-        }
         self.report = report
         maxHeartRateUsed = maxHeartRate
 
         periods = (0..<record.periodCount).map { index in
             let intervals = record.intervals(inPeriod: index)
             let inPeriod: (Double) -> Bool = { time in intervals.contains { $0.contains(time) } }
-            let locations = record.locations.filter { inPeriod($0.time) }
             let heartRates = record.heartRates.filter { inPeriod($0.time) }
             return PeriodReport(
                 index: index,
                 activeSeconds: intervals.reduce(0) { $0 + $1.duration },
                 movement: MovementAnalyzer.summarize(
-                    MovementAnalyzer.segments(locations, filter: filter), zones: zones, sprint: sprintRule
+                    MovementAnalyzer.segments(record.locations, within: intervals, filter: filter), zones: zones, sprint: sprintRule
                 ),
                 heartRate: HeartRateAnalyzer.summarize(heartRates, zones: .heartRate(maxHeartRate: maxHeartRate))
             )
@@ -146,6 +142,10 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var fitnessTest: FitnessTestOutcome?
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
+
+    /// m/s, the top speed every record, season, card and league figure uses: held for 2 s, so one
+    /// GPS jump cannot set it. Indexes saved before the 2-s value existed fall back to the 1-s one.
+    public var robustTopSpeed: Double { sustainedTopSpeed ?? topSpeed }
 
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id

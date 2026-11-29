@@ -67,7 +67,7 @@ extension CommunityStrings {
         scopeEveryone: { $0 == 1 ? "Compared with 1 other player (too few in your position)"
                                  : "Compared with all \($0) other ranked players (too few in your position)" },
         scopeNobody: "No one to compare with yet.",
-        notEnoughMinutes: { "Not ranked yet: \($0) of \($1) minutes in the last 4 weeks." },
+        notEnoughMinutes: { "Not ranked yet: \($0) of \($1) match minutes in the last 4 weeks." },
         goalkeeperNotRanked: "Goalkeepers aren't ranked on running metrics.",
         youLead: "You lead your group.",
         improveStep: { "\(lowerFirst($0)) to \($1)" },
@@ -90,7 +90,7 @@ extension CommunityStrings {
         scopeEveryone: { $0 == 1 ? "Porovnání s 1 dalším hráčem (na tvé pozici je jich málo)"
                                  : "Porovnání se všemi \($0) hodnocenými hráči (na tvé pozici je jich málo)" },
         scopeNobody: "Zatím není s kým porovnávat.",
-        notEnoughMinutes: { "Zatím nehodnoceno: \($0) z \($1) minut za poslední 4 týdny." },
+        notEnoughMinutes: { "Zatím nehodnoceno: \($0) z \($1) minut v zápasech za poslední 4 týdny." },
         goalkeeperNotRanked: "Brankáři se v běžeckých metrikách nehodnotí.",
         youLead: "Ve skupině vedeš.",
         improveStep: { "\(lowerFirst($0)) na \($1)" },
@@ -113,7 +113,7 @@ extension CommunityStrings {
         scopeEveryone: { $0 == 1 ? "Verglichen mit 1 anderen Spieler (zu wenige auf deiner Position)"
                                  : "Verglichen mit allen \($0) gewerteten Spielern (zu wenige auf deiner Position)" },
         scopeNobody: "Noch niemand zum Vergleichen.",
-        notEnoughMinutes: { "Noch nicht gewertet: \($0) von \($1) Minuten in den letzten 4 Wochen." },
+        notEnoughMinutes: { "Noch nicht gewertet: \($0) von \($1) Spielminuten in den letzten 4 Wochen." },
         goalkeeperNotRanked: "Torhüter werden bei Laufwerten nicht gewertet.",
         youLead: "Du führst deine Gruppe an.",
         improveStep: { "\($0) auf \($1)" },
@@ -136,7 +136,7 @@ extension CommunityStrings {
         scopeEveryone: { $0 == 1 ? "Comparé à 1 autre joueur (trop peu à votre poste)"
                                  : "Comparé aux \($0) autres joueurs classés (trop peu à votre poste)" },
         scopeNobody: "Personne à qui vous comparer pour l’instant.",
-        notEnoughMinutes: { "Pas encore classé : \($0) sur \($1) minutes ces 4 dernières semaines." },
+        notEnoughMinutes: { "Pas encore classé : \($0) sur \($1) minutes de match ces 4 dernières semaines." },
         goalkeeperNotRanked: "Les gardiens ne sont pas classés sur les données de course.",
         youLead: "Vous êtes en tête de votre groupe.",
         improveStep: { "\(lowerFirst($0)) à \($1)" },
@@ -159,7 +159,7 @@ extension CommunityStrings {
         scopeEveryone: { $0 == 1 ? "Comparado con 1 jugador más (pocos en tu posición)"
                                  : "Comparado con los \($0) jugadores clasificados (pocos en tu posición)" },
         scopeNobody: "Todavía no hay con quién compararte.",
-        notEnoughMinutes: { "Aún sin clasificar: \($0) de \($1) minutos en las últimas 4 semanas." },
+        notEnoughMinutes: { "Aún sin clasificar: \($0) de \($1) minutos de partido en las últimas 4 semanas." },
         goalkeeperNotRanked: "Los porteros no se clasifican en métricas de carrera.",
         youLead: "Lideras tu grupo.",
         improveStep: { "\(lowerFirst($0)) a \($1)" },
@@ -182,7 +182,7 @@ extension CommunityStrings {
         scopeEveryone: { $0 == 1 ? "W porównaniu z 1 innym zawodnikiem (za mało na twojej pozycji)"
                                  : "W porównaniu ze wszystkimi \($0) sklasyfikowanymi zawodnikami (za mało na twojej pozycji)" },
         scopeNobody: "Na razie nie ma z kim się porównać.",
-        notEnoughMinutes: { "Jeszcze bez klasyfikacji: \($0) z \($1) minut w ostatnich 4 tygodniach." },
+        notEnoughMinutes: { "Jeszcze bez klasyfikacji: \($0) z \($1) minut meczowych w ostatnich 4 tygodniach." },
         goalkeeperNotRanked: "Bramkarze nie są klasyfikowani w metrykach biegowych.",
         youLead: "Prowadzisz w swojej grupie.",
         improveStep: { "\(lowerFirst($0)) do \($1)" },

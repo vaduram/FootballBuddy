@@ -197,14 +197,17 @@ struct TodayView: View {
     private var loadCard: some View {
         let trend = model.loadTrend
         return Card {
-            CardHeader(title: "This week's load", trailing: "effort × minutes", info: MetricGuide.load)
+            CardHeader(title: "Load, last 7 days", trailing: "effort × minutes", info: MetricGuide.load)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(Int(trend.thisWeek.rounded()))").font(.system(size: 32, weight: .bold)).monospacedDigit()
+                Text("\(Int(trend.lastSevenDays.rounded()))").font(.system(size: 32, weight: .bold)).monospacedDigit()
                 if let usual = trend.usual {
                     Text("usually \(Int(usual.rounded()))").font(.subheadline).foregroundStyle(Theme.secondary)
                 }
             }
             Text(loadSentence(trend)).font(.footnote).foregroundStyle(Theme.secondary)
+            if trend.unrated > 0 {
+                Text("\(trend.unrated) sessions without effort not counted").font(.footnote).foregroundStyle(Theme.secondary)
+            }
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {
                 Text(L10n.load.hardDaysTitle).font(.subheadline.weight(.semibold))
