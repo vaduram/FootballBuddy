@@ -7,7 +7,8 @@ Status: built on `feature/video-jump-sprint`, 2026-11-29 (plan slices 1 and 2 of
 sync. [Inferred] marks app defaults that no source gives.
 
 Code: AppCore `VideoTests.swift`, `JumpAnalysis.swift`, `SprintAnalysis.swift`, `SprintWatchStart.swift`,
-`VideoTestStrings*.swift`; iPhone `iOSApp/VideoTests/`, `AppModel+VideoTests.swift`. Results live in the app store
+`SprintTechnique.swift`, `VideoTestStrings*.swift`, `TechniqueStrings.swift`; iPhone `iOSApp/VideoTests/`,
+`AppModel+VideoTests.swift`. Results live in the app store
 (`SwiftDataStateStore`, key `videoTests`) and in backups (section 30). Entry points: Trends → Fitness test →
 Camera tests, and the workout library's *Top speed* and *Acceleration* goals. Demo screens: `jumptest`, `sprinttest`.
 
@@ -100,4 +101,121 @@ thresholds.
 - Detection thresholds were tuned on synthetic signals only; a small set of real clips with manual frame picks (or a
   contact mat / photocells) is needed to measure the real error.
 - Lens distortion and a phone that is not level move the marker lines; the app does not check the level.
-- Temperature for air resistance defaults to 20 °C (the weather lookup is not wired here).
+- Air resistance takes the temperature of a session that covers the test (the player's own value, else the
+  looked-up weather); without one it stays 20 °C. The profile card says which.
+
+## Technique hints (beta)
+
+Status: built on `feature/sprint-technique`, 2026-11-29 (plan slice 3 of
+[research/VIDEO_ANALYSIS.md](research/VIDEO_ANALYSIS.md)). **Verified:** AppCore with simulated side-on runners
+(`VideoTechniqueTests`: hint, no hint, both running directions, a tilted phone, 120 and 240 fps, 3 px keypoint noise,
+every notice). **Not verified:** Vision on real sprint clips, the touchdown frames it picks, and agreement with a coach
+scoring the same video. Sources were checked on 29 Nov 2026; [Inferred] marks app defaults no source gives.
+
+### What the app judges and shows
+
+| Item | Shown as | Rule |
+|---|---|---|
+| Foot lands in front of the knee (S-MAS "shin angle") | **Hint**, medium or high confidence | Touchdowns with the hip between 20 and 30 m. Shin angle = knee→ankle line against the picture's vertical; the hint when the median over ≥ 3 measured steps is over 5° with the ankle in front, in ≥ 60 % of them [Inferred]. |
+| Foot ahead of the hips at touchdown | Number in the hint (cm) | Hip centre to ankle along the lane. Not a trigger: the hip centre stands in for the centre of mass and the ankle for the contact point. |
+| Step rate, step length, trunk lean at touchdown | Numbers, "not judged" | Step rate from touchdown to touchdown, length = zone speed / rate, trunk = hip centre → Vision neck. |
+
+- At most three hints per video (`TechniqueAnalyzer.maxHints`); today one check can fire.
+- Confidence [Inferred]: **high** with ≥ 4 steps, ≥ 75 % showing it, median ≥ 10°, hip-to-ankle ≥ 140 px and ≥ 80 % of
+  zone frames with clear joints; otherwise **medium**. Anything weaker gives no hint.
+- No hint, with the reason shown, when: the analysed rate is under 100 fps; the 20–30 m part is not seen; hip-to-ankle
+  is under 100 px [Inferred; the whole-run picture at 1080p gives about 50 px, so technique needs the finish-zone setup];
+  under half the zone frames have hip, neck, a knee and an ankle at Vision confidence ≥ 0.5 [Inferred]; fewer than 3
+  touchdowns are found or measured.
+- Touchdown [Inferred]: the lower ankle (Vision's left and right swap from the side, so no labels) counts as planted
+  while it moves along the lane at under a quarter of the hip speed (±20 ms window); a planted run of 0.05–0.30 s is a
+  contact; touchdown is its first frame that is not more than 3 cm above the contact's median ankle height. The stance
+  knee is the knee nearest the planted ankle. Axes come from the tapped markers, so a tilted phone does not tilt the
+  angles. When filmed at 240 fps the app reads 20–30 m again at the full rate (the run pass reads every second frame).
+- Speed reasons shown in the app: Hunter et al. 2005 and Clark et al. 2025 (below). The cue ("step down under the hips",
+  the foot coming down and back just before landing) is coaching language for the "active touchdown" Hunter et al.
+  describe; no source tested it. Hints never talk about injuries (`TechniqueLocalizationTests`).
+- Only numbers are stored: the hint, the medians and a stick figure of the example touchdown (joint positions in metres
+  from the hip). The review screen opens the clip at that frame (frame scrubber); after saving, the clip is deleted as
+  before and the results screen draws the stick figure.
+
+### Research: S-MAS and 2D pose
+
+**S-MAS** ([Bramah et al. 2024, Am J Sports Med, PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC11064464/);
+[doi](https://doi.org/10.1177/03635465241235525)), read in full except the per-item kappa figure and the appendix.
+Twelve yes/no items (1 = present), total 0–12, scored from iPhone 13 Pro slow motion at 240 fps, tripod 0.8 m high and
+7 m from the lane, on the 25–30 m section of a 35 m sprint ("the end of the sprint transition phase"), i.e. **maximal
+velocity only**; it does not cover acceleration. Reliability: intra-rater ICC 0.828, inter-rater 0.799, inter-trial
+0.74, SEM 1 point; back kick, trunk rotation and trailing-leg extension had "poor to fair" inter-rater kappa. The paper
+is framed around hamstring injury and does **not** test any item against sprint speed.
+
+| # | Phase | S-MAS item (criterion) | Side camera + Vision joint centres | In the app |
+|---|---|---|---|---|
+| 1 | Contralateral toe-off | Trailing-limb extension: hip ≥ 45° from vertical with a fully extended knee | Measurable, often the far leg | No: poor-fair kappa; more thigh extension at lift-off went with *better* acceleration (Haugen 2018) |
+| 2 | Maximal vertical projection | Back kick: heel above the trailing calf | No heel point (ankle proxy) | No: poor-fair kappa, no speed evidence found |
+| 3 | MVP | Trunk and pelvic rotation | Out of plane | No |
+| 4 | Late swing | Thigh separation: trailing knee behind the gluteals | Needs the far thigh | No: occluded joints, no speed link (below) |
+| 5 | MVP–late swing | Lumbar extension / anterior pelvic tilt | No pelvis orientation | No |
+| 6 | Touchdown | Forward lean > 15° (trochanter–C7) | Yes (hip centre–neck) | Number only: no speed evidence; sources conflict |
+| 7 | Touchdown | Lumbar extension / APT | No | No |
+| 8 | Touchdown | Thigh separation > 20° or trailing knee behind the back | Needs the far thigh | No |
+| 9 | Touchdown | Foot contact far ahead of the CoM ("space for another foot") | Proxies (hip centre, ankle) | Number in the hint |
+| 10 | Touchdown | Shin angle: "ankle joint center in front of the knee" | **Yes**: both are Vision joints | **Hint** |
+| 11 | Touchdown | Foot inclination | No foot points | No |
+| 12 | Midstance | Vertical collapse | Knee-angle change near the pose error | No |
+
+**Why foot placement matters for speed.**
+- [Hunter, Marshall & McNair 2005, J Appl Biomech 21:31](https://www.bisp-surf.de/Record/PU200907003590) (abstract
+  only): 36 athletes at the 16 m mark; lower relative braking impulse went with a smaller touchdown distance (p < 0.01)
+  and a more active touchdown, i.e. low forward foot speed before landing (p < 0.001); braking explained 7 % and
+  propulsion 57 % of the variance in speed.
+- [Clark et al. 2025, Front Sports Act Living](https://pmc.ncbi.nlm.nih.gov/articles/PMC11994691/) (read in full; r
+  values only in figures): 98 male athletes (70 team sport incl. 18 soccer), iPhone 240 fps, one camera 10 m away,
+  30–40 m, manual 2D digitising (re-digitising error 1.73 %). Within team sport, the centre-of-mass–foot angle at
+  touchdown, the foot angle at touchdown and the swing-knee angle correlated with top speed; thigh angles did not.
+  COM–foot angle: fast team sport 16.1 ± 1.8°, slow 17.9 ± 2.1°, fast track 12.7 ± 2.4°. Team-sport athletes ran "with a
+  less front-side and more ground-based strategy".
+- [Haugen et al. 2019, Sports Med Open](https://pmc.ncbi.nlm.nih.gov/articles/PMC6872694/) (first half read): lists
+  "increased foot touchdown distance relative to center of mass" as a possible negative effect of assisted sprinting,
+  and warns that "no single variable is associated with better performance" and that very few studies show how better
+  mechanics are reached.
+
+**Left out on purpose.**
+- *Trunk lean.* At top speed no source tied it to speed; a secondary citation (Kunz & Kaufmann 1981, search snippet
+  only) points the other way. In acceleration the evidence conflicts for team sports:
+  [Calderbank et al. 2023, JSES](https://doi.org/10.36905/jses.2023.02.04) (full PDF text; 19 academy rugby players,
+  first three steps, 100 Hz) found a *more upright* trunk at take-off with higher step velocity (r = −0.489; 34 ± 4°
+  from vertical) and touchdown distance trivial, while
+  [Kugler & Janshen 2010, J Biomech](https://doi.org/10.1016/j.jbiomech.2009.07.041) (abstract only) tied whole-body
+  forward lean at toe-off to the force direction (r = 0.93) in PE students. So the app shows the trunk angle and does
+  not judge it.
+- *Acceleration in general.* Only the whole-run picture sees 0–10 m, where the runner is about 50 px from hip to ankle.
+- *Front-side mechanics, thigh at toe-off, heel recovery.* They need the far leg; within team-sport players thigh angles
+  did not relate to top speed (Clark 2025); "front-side mechanics did not predict maximal linear sprinting performance"
+  in sprinters ([Haugen et al. 2018, IJSPP](https://doi.org/10.1123/ijspp.2016-0812), search snippets only).
+- *Contact time.* Clark, Meng & Stearne 2020 ([Biol Open, read](https://pmc.ncbi.nlm.nih.gov/articles/PMC7595692/))
+  measured it from heel and ball markers at 200 Hz; Vision has no foot points, and an ankle-only contact has an unknown
+  bias, so the app does not show it.
+- *Pelvis drop, trunk rotation, knee valgus, arm crossing.* Not visible from the side.
+
+**2D pose accuracy.**
+- [VideoRun2D, Garrido-Lopez et al. 2024, arXiv 2409.10175](https://arxiv.org/html/2409.10175) (read in full): MoveNet
+  on side video at 100 fps (resized to 720p), 5 amateur football players, 40 sprints filmed at 5–15 m, against manual
+  labelling: mean absolute error trunk 3.4°, knee 3.2–3.8°, hip 5.3–5.5°, up to about 10° at the hip for some players;
+  left/right confusion and occlusion named; "may not be yet enough for highly demanding applications".
+- [Wade et al. 2023, PLOS ONE](https://pmc.ncbi.nlm.nih.gov/articles/PMC10635560/) (results read; OpenPose, walking):
+  the occluded side's SD of bias was 40 %, 69 % and 108 % larger at ankle, knee and hip; "occluded joints should be
+  discounted".
+- [Crespeau & Morin 2026](https://doi.org/10.1080/02640414.2025.2528439) (via VIDEO_ANALYSIS.md): even multi-camera
+  markerless capture disagrees most at top-speed touchdown for hip, pelvis and foot.
+- [Gao et al. 2026 meta-analysis](https://doi.org/10.3389/fbioe.2026.1915559) (read): multi-camera 3D systems only (2D
+  excluded); ≤ 60 Hz vs > 60 Hz showed no consistent difference. It says nothing about 2D at 120–240 fps.
+- Apple Vision: no peer-reviewed validation of its joint angles found (search, 29 Nov 2026).
+- Person size: keypoint accuracy falls as people get smaller in the picture
+  ([Neumann & Vedaldi, "Tiny People Pose"](https://www.robots.ox.ac.uk/~vedaldi/assets/pubs/neumann18tiny.pdf), search
+  snippet only); hence the pixel gate.
+- Frame rate: S-MAS and Clark 2025 used 240 fps. [Inferred] At touchdown the shin turns fast, so one 120 fps frame
+  moves it by several degrees, about the size of the 5° margin; hence the full-rate pass.
+
+**Still needed:** 20–30 real finish-zone clips (own and willing teammates, with consent), scored once by a coach or
+physio on S-MAS items 9 and 10, to set the 5° margin, the confidence levels and the touchdown rule on real Vision output.

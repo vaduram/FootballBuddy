@@ -8,6 +8,13 @@ import Vision
 /// One person's body joints in one frame, in pixels of the upright picture (y down).
 struct BodyPoints {
     var joints: [VNHumanBodyPoseObservation.JointName: CGPoint]
+    var confidence: [VNHumanBodyPoseObservation.JointName: Float] = [:]
+
+    private static let poseJoints: [(VNHumanBodyPoseObservation.JointName, PoseJoint)] = [
+        (.neck, .neck), (.root, .root), (.leftShoulder, .leftShoulder), (.rightShoulder, .rightShoulder),
+        (.leftHip, .leftHip), (.rightHip, .rightHip), (.leftKnee, .leftKnee), (.rightKnee, .rightKnee),
+        (.leftAnkle, .leftAnkle), (.rightAnkle, .rightAnkle),
+    ]
 
     private func mid(_ a: VNHumanBodyPoseObservation.JointName, _ b: VNHumanBodyPoseObservation.JointName) -> CGPoint? {
         switch (joints[a], joints[b]) {
@@ -26,6 +33,20 @@ struct BodyPoints {
     var wristGap: Double? {
         guard let l = joints[.leftWrist], let r = joints[.rightWrist] else { return nil }
         return Double(hypot(l.x - r.x, l.y - r.y))
+    }
+
+    /// The joints the technique hints use; the hip centre falls back to the middle of the hips.
+    func poseSample(time: Double) -> PoseSample {
+        var out: [PoseJoint: PosePoint] = [:]
+        for (name, joint) in Self.poseJoints {
+            guard let p = joints[name] else { continue }
+            out[joint] = PosePoint(x: Double(p.x), y: Double(p.y), confidence: Double(confidence[name] ?? 0))
+        }
+        if out[.root] == nil, let hips = mid(.leftHip, .rightHip) {
+            let score = [confidence[.leftHip], confidence[.rightHip]].compactMap { $0 }.min() ?? 0
+            out[.root] = PosePoint(x: Double(hips.x), y: Double(hips.y), confidence: Double(score))
+        }
+        return PoseSample(time: time, joints: out)
     }
 }
 
@@ -143,12 +164,14 @@ enum VideoPoseReader {
         return observations.compactMap { observation in
             guard let points = try? observation.recognizedPoints(.all) else { return nil }
             var joints: [VNHumanBodyPoseObservation.JointName: CGPoint] = [:]
+            var confidence: [VNHumanBodyPoseObservation.JointName: Float] = [:]
             for (name, point) in points where point.confidence >= minimumConfidence {
                 // Vision: normalised, origin bottom left.
                 joints[name] = CGPoint(x: frame.minX + point.location.x * frame.width,
                                        y: frame.minY + (1 - point.location.y) * frame.height)
+                confidence[name] = point.confidence
             }
-            return joints.isEmpty ? nil : BodyPoints(joints: joints)
+            return joints.isEmpty ? nil : BodyPoints(joints: joints, confidence: confidence)
         }
     }
 

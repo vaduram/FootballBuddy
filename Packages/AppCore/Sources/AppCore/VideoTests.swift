@@ -123,12 +123,15 @@ public struct SprintTest: Codable, Sendable, Hashable, Identifiable {
     public var watchNote: SprintWatchNote?
     public var bodyMassKg: Double
     public var heightM: Double
+    /// Air temperature for the drag term, from a session that covers the test; 20 °C without one.
     public var temperatureC: Double?
+    /// Technique hints (beta) from the same video.
+    public var technique: SprintTechnique?
 
     public init(id: UUID = UUID(), date: Date, setup: SprintSetup, spacing: Double, fps: Double, gates: [SprintGateTime],
                 videoStart: Double?, watchStart: Double? = nil, clapTime: Double? = nil, watchChecked: Bool = false,
                 watchNote: SprintWatchNote? = nil, bodyMassKg: Double = SprintTest.defaultBodyMassKg,
-                heightM: Double = SprintTest.defaultHeightM, temperatureC: Double? = nil) {
+                heightM: Double = SprintTest.defaultHeightM, temperatureC: Double? = nil, technique: SprintTechnique? = nil) {
         self.id = id
         self.date = date
         self.setup = setup
@@ -143,6 +146,7 @@ public struct SprintTest: Codable, Sendable, Hashable, Identifiable {
         self.bodyMassKg = bodyMassKg
         self.heightM = heightM
         self.temperatureC = temperatureC
+        self.technique = technique
     }
 
     public var startSource: SprintStartSource? {
@@ -160,6 +164,20 @@ public struct SprintTest: Codable, Sendable, Hashable, Identifiable {
         case .wholeRun: return all
         case .finishZone: return all.filter { $0 >= lengthMeters - 10 - 0.001 }
         }
+    }
+}
+
+extension SprintTest {
+    /// The temperature the air resistance uses.
+    public var airTemperatureC: Double { temperatureC ?? SprintModel.defaultTemperatureC }
+
+    /// Takes the temperature of a session that covers the test: the player's own value or the
+    /// looked-up weather. Unchanged when the session has neither or does not cover the test.
+    public func withAirTemperature(from session: SessionRecord) -> SprintTest {
+        guard SprintWatchStart.covers(session, test: self), let temperature = session.details.effectiveTemperatureC else { return self }
+        var out = self
+        out.temperatureC = temperature
+        return out
     }
 }
 

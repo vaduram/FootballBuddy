@@ -138,6 +138,8 @@ extension VideoTestStrings {
         cameraUnavailable: "Kamera tu není k dispozici.",
         filmedAt: { "Natočeno \($0) snímků/s" },
         lowFrameRate: { "Tahle kamera natáčí nejvýš \($0) snímků/s; pod 120 snímků/s je měření času méně přesné." },
-        deleteTest: "Smazat test"
+        deleteTest: "Smazat test",
+        airFromSession: { "Odpor vzduchu při \($0), teplota z tréninku nahraného v tu dobu." },
+        airAssumed: { "Odpor vzduchu při \($0), odhadem: žádný nahraný trénink nemá teplotu pro tento test." }
     )
 }

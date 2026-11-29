@@ -927,6 +927,7 @@ final class AppModel {
             let summary = try library.updateDetails(id, details: details, settings: settings, now: Date())
             cache[id] = nil
             reload()
+            updateSprintTemperatures(from: id)
             if details.effort != nil {
                 EffortReminder.cancel(id)
             }

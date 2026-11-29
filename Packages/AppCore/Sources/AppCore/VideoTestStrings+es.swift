@@ -137,6 +137,8 @@ extension VideoTestStrings {
         cameraUnavailable: "La cámara no está disponible aquí.",
         filmedAt: { "Grabado a \($0) fps" },
         lowFrameRate: { "Esta cámara graba como máximo a \($0) fps; por debajo de 120 fps el cronometraje es menos preciso." },
-        deleteTest: "Eliminar prueba"
+        deleteTest: "Eliminar prueba",
+        airFromSession: { "Resistencia del aire a \($0), la temperatura de la sesión grabada en ese momento." },
+        airAssumed: { "Resistencia del aire a \($0), supuesta: ninguna sesión grabada tiene la temperatura de esta prueba." }
     )
 }

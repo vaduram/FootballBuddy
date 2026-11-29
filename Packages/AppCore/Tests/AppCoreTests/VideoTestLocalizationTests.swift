@@ -56,7 +56,7 @@ extension LocalizationAuditTests {
             "privacy": probe(s.privacy), "saveToPhotos": probe(s.saveToPhotos), "savedToPhotos": probe(s.savedToPhotos),
             "cameraDenied": probe(s.cameraDenied), "openSettings": probe(s.openSettings),
             "cameraUnavailable": probe(s.cameraUnavailable), "filmedAt": probe(s.filmedAt), "lowFrameRate": probe(s.lowFrameRate),
-            "deleteTest": probe(s.deleteTest),
+            "deleteTest": probe(s.deleteTest), "airFromSession": probe(s.airFromSession), "airAssumed": probe(s.airAssumed),
         ]
     }
 }
