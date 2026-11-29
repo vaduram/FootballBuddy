@@ -85,7 +85,7 @@ extension FitnessStrings {
         trendBasisStrap: { "Base : \($0) \($0 <= 1 ? "test" : "tests") avec la ceinture cardio." },
         trendBasisWatch: { "Base : \($0) \($0 <= 1 ? "test" : "tests") avec le capteur de la montre." },
         trendLessPrecise: "Un test n'avait qu'un palier utilisable, sa valeur est donc moins précise.",
-        trendConditions: "Les conditions différaient (température ou heure), lis le changement avec prudence.",
+        trendConditions: "Les conditions différaient (température, humidité ou heure), lis le changement avec prudence.",
         trendNeedsMore: "Refais le test dans 3 à 6 semaines, à la même heure, pour voir une tendance.",
         period: { $0 < 14 ? "\($0) \($0 == 1 ? "jour" : "jours")" : "\($0 / 7) semaines" },
 
