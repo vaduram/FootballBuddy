@@ -93,18 +93,24 @@ final class WorkoutController {
         }
         sync.onSettings = { [weak self] settings in
             Task { @MainActor in
-                self?.maxHeartRate = settings.maxHeartRate
-                self?.halfMinutes = settings.halfMinutes
-                self?.collectMotion = settings.collectMotion ?? false
-                self?.upcomingMatches = settings.upcomingMatches ?? []
+                guard let self else { return }
+                self.maxHeartRate = settings.maxHeartRate
+                self.halfMinutes = settings.halfMinutes
+                self.collectMotion = settings.collectMotion ?? false
+                self.upcomingMatches = settings.upcomingMatches ?? []
+                let running = self.recorder.map { $0.state != .finished } ?? false
+                let sessionStart = self.startDate
+                await TrainingPromptScheduler.update(with: settings)
+                // New settings mid-session must not bring back the prompts the session withdrew.
+                if running {
+                    await TrainingPromptScheduler.withdrawPrompts(sessionStart: sessionStart)
+                }
             }
-            Task { await TrainingPromptScheduler.update(with: settings) }
         }
         sync.activate()
         NotificationCenter.default.addObserver(forName: PromptInbox.notification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.startFromPrompt() }
         }
-        startFromPrompt()
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
@@ -129,6 +135,8 @@ final class WorkoutController {
             }
         }
         recoverFromJournal()
+        // After the recovery: a session it restored wins over a prompt tap.
+        startFromPrompt()
     }
 
     private func startMotionIfWanted() {
@@ -330,7 +338,8 @@ final class WorkoutController {
     func startFromPrompt() {
         guard let kind = PromptInbox.pending else { return }
         PromptInbox.pending = nil
-        guard screen == .start, recorder == nil else { return }
+        // A fitness test runs its own workout session; a second one would end it.
+        guard screen == .start, recorder == nil, !FitnessTestController.isRunning else { return }
         self.kind = kind
         begin()
     }
@@ -378,6 +387,7 @@ final class WorkoutController {
         startFlushing()
         locations.requestAuthorization()
         locations.start()
+        Task { await TrainingPromptScheduler.withdrawPrompts(sessionStart: start) }
         Task {
             do {
                 try await health.requestAuthorization()
@@ -476,6 +486,14 @@ final class WorkoutController {
             return
         }
         complete(record)
+    }
+
+    /// The app went to the background with the effort question open (wrist down, back to the watch
+    /// face): send the session without effort instead of holding it until the app is opened again.
+    func appDidEnterBackground() {
+        if screen == .effort {
+            saveEffort(nil)
+        }
     }
 
     /// Hands the finished session to WatchConnectivity; only then is the journal dropped.

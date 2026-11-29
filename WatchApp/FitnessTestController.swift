@@ -32,6 +32,8 @@ final class FitnessTestController {
     /// Off pace: tap again this often until the player corrects.
     static let hapticRepeat = 8.0
     private static let activeKey = "fitnessTestActive"
+    /// A test's workout session is open (also while its result is being entered).
+    static var isRunning: Bool { UserDefaults.standard.bool(forKey: activeKey) }
 
     @ObservationIgnored private let demo: Bool
     @ObservationIgnored private let health = HealthWorkout()
@@ -46,6 +48,9 @@ final class FitnessTestController {
     @ObservationIgnored private var lastHaptic = -100.0
     @ObservationIgnored private var lastPhase: SubmaxPhase?
     @ObservationIgnored private var lastTick: Double?
+    /// Saves the likely stage if nobody confirms it, so a forgotten IFT does not keep its workout running.
+    @ObservationIgnored private var stageTimeout: Task<Void, Never>?
+    static let enterStageTimeout: Duration = .seconds(300)
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -225,6 +230,12 @@ final class FitnessTestController {
             ticker?.cancel()
             enteredStage = Self.likelyCompletedStage(at: elapsed)
             screen = .enterStage
+            stageTimeout?.cancel()
+            stageTimeout = Task { [weak self] in
+                try? await Task.sleep(for: Self.enterStageTimeout)
+                guard !Task.isCancelled, let self, self.screen == .enterStage else { return }
+                self.saveEnteredStage()
+            }
         }
     }
 
@@ -244,6 +255,8 @@ final class FitnessTestController {
     private func finish(completedStages: Int) {
         ticker?.cancel()
         ticker = nil
+        stageTimeout?.cancel()
+        stageTimeout = nil
         locationFeed.stop()
         UserDefaults.standard.set(false, forKey: Self.activeKey)
         let end = Date()

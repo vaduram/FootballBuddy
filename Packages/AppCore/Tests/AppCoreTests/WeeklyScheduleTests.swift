@@ -202,6 +202,19 @@ struct WeeklyScheduleTests {
         #expect(Set(prompts.map(\.id)).count == 3)
     }
 
+    @Test func startingASessionWithdrawsThePromptsOfTheNextHours() {
+        let start = day(1, hour: 17)
+        let pending: [(id: String, fireDate: Date?)] = [
+            ("prompt-training-1", day(1, hour: 18)),
+            ("prompt-match-2", day(1, hour: 21)),
+            ("prompt-training-3", day(3, hour: 18)),
+            ("other-reminder", day(1, hour: 18)),
+            ("prompt-unknown", nil),
+        ]
+        #expect(TrainingPrompts.idsToWithdraw(pending: pending, sessionStart: start) == ["prompt-training-1"])
+        #expect(TrainingPrompts.idsToWithdraw(pending: pending, sessionStart: day(1, hour: 18)) == ["prompt-training-1", "prompt-match-2"])
+    }
+
     @Test func noPromptWithoutTimeOrOnAMatchDay() {
         let sessions = [TeamSession(weekday: 3, startMinutes: nil), TeamSession(weekday: 7, startMinutes: 10 * 60)]
         let prompts = TrainingPrompts.plan(now: day(0, hour: 8), sessions: sessions,
