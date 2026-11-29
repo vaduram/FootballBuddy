@@ -1709,40 +1709,6 @@
         }
       }
     },
-    "At %lld:00 on the days you pick, until you have done the warm-up twice that week.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V %lld:00 ve vybrané dny, dokud v daném týdnu nemáš rozcvičku dvakrát."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um %lld:00 Uhr an den gewählten Tagen, bis du das Aufwärmen in der Woche zweimal gemacht hast."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À %lld h 00 les jours choisis, jusqu'à ce que vous ayez fait l'échauffement deux fois dans la semaine."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A las %lld:00 los días que elijas, hasta que hayas hecho el calentamiento dos veces esa semana."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O %lld:00 w wybrane dni, dopóki w danym tygodniu nie zrobisz rozgrzewki dwa razy."
-          }
-        }
-      }
-    },
     "Attacking ↑": {
       "localizations": {
         "cs": {
@@ -3069,40 +3035,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usuń wszystkie dane"
-          }
-        }
-      }
-    },
-    "Delete every session?": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smazat všechny tréninky?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Einheiten löschen?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer toutes les séances ?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Eliminar todas las sesiones?"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usunąć wszystkie treningi?"
           }
         }
       }
@@ -5399,40 +5331,6 @@
         }
       }
     },
-    "Import": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importar"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import"
-          }
-        }
-      }
-    },
     "Import from another watch": {
       "localizations": {
         "cs": {
@@ -6793,40 +6691,6 @@
         }
       }
     },
-    "No saved pitches. Until you add one, the heatmap uses an outline guessed from your track.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Žádná uložená hřiště. Dokud nějaké nepřidáš, heatmapa použije obrys odhadnutý z trasy."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine gespeicherten Plätze. Bis du einen hinzufügst, nutzt die Heatmap einen aus der Strecke geschätzten Umriss."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun terrain enregistré. En attendant, la carte de chaleur utilise un contour estimé d'après votre tracé."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No hay campos guardados. Hasta que añadas uno, el mapa de calor usa un contorno estimado a partir de tu recorrido."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brak zapisanych boisk. Dopóki jakiegoś nie dodasz, mapa ciepła użyje obrysu oszacowanego z trasy."
-          }
-        }
-      }
-    },
     "No sessions yet": {
       "localizations": {
         "cs": {
@@ -7537,74 +7401,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boisko"
-          }
-        }
-      }
-    },
-    "Pitch outline from four GPS corners": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obrys hřiště ze čtyř rohů podle GPS"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Platzumriss aus vier GPS-Ecken"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contour du terrain d'après quatre coins GPS"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contorno del campo a partir de cuatro esquinas GPS"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obrys boiska z czterech narożników GPS"
-          }
-        }
-      }
-    },
-    "Pitch outline guessed from your track": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obrys hřiště odhadnutý z trasy"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Platzumriss aus deiner Strecke geschätzt"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contour du terrain estimé d'après votre tracé"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contorno del campo estimado a partir de tu recorrido"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obrys boiska oszacowany z trasy"
           }
         }
       }
@@ -9760,40 +9556,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Godzina"
-          }
-        }
-      }
-    },
-    "To add a pitch, open Football Buddy on the watch, tap Mark a pitch and stand on each corner flag in turn.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hřiště přidáš tak, že na hodinkách otevřeš Football Buddy, klepneš na Mark a pitch a postupně se postavíš ke každému rohovému praporku."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um einen Platz hinzuzufügen, öffne Football Buddy auf der Watch, tippe auf „Mark a pitch“ und stell dich nacheinander an jede Eckfahne."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour ajouter un terrain, ouvrez Football Buddy sur la montre, touchez Mark a pitch et placez-vous à chaque drapeau de coin tour à tour."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para añadir un campo, abre Football Buddy en el reloj, toca Mark a pitch y colócate en cada banderín de córner por turnos."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aby dodać boisko, otwórz Football Buddy na zegarku, stuknij Mark a pitch i stań kolejno przy każdej chorągiewce narożnej."
           }
         }
       }
@@ -20523,7 +20285,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · %2$lld sprintů · %3$@ · %4$lld min"
+            "value": "%1$@ · %2$lld× sprint · %3$@ · %4$lld min"
           }
         },
         "de": {
@@ -20547,7 +20309,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · %2$lld sprintów · %3$@ · %4$lld min"
+            "value": "%1$@ · %2$lld× sprint · %3$@ · %4$lld min"
           }
         }
       }
@@ -23814,6 +23576,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Z twojego terminarza: %@"
+          }
+        }
+      }
+    },
+    "Strap": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pás"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gurt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceinture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banda"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas"
+          }
+        }
+      }
+    },
+    "Heart rate sensor": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snímač tepu"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulssensor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capteur cardio"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensor de pulso"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czujnik tętna"
+          }
+        }
+      }
+    },
+    "Delete all your data?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat všechna tvoje data?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle deine Daten löschen?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer toutes vos données ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar todos tus datos?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunąć wszystkie twoje dane?"
+          }
+        }
+      }
+    },
+    "Sessions, check-ins, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, ranní HRV, rozcvičky a odznaky. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheiten, Morgen-Check-ins, morgendliche HRV, Aufwärmprogramme und Erfolge werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les séances, les check-ins du matin, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et vos sauvegardes ne sont pas touchées."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, la VFC matutina, los calentamientos y los logros. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, poranne HRV, rozgrzewki i odznaki. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte."
+          }
+        }
+      }
+    },
+    "Pitch outline © OpenStreetMap contributors": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrys hřiště © přispěvatelé OpenStreetMap"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platzumriss © OpenStreetMap-Mitwirkende"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contour du terrain © contributeurs d'OpenStreetMap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contorno del campo © colaboradores de OpenStreetMap"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrys boiska © współtwórcy OpenStreetMap"
           }
         }
       }

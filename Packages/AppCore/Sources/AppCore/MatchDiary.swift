@@ -89,6 +89,18 @@ public enum MatchDiaryPrefill {
         return out
     }
 
+    /// The diary sheet's own fields from `entry` on top of the session as it is now. The sheet's
+    /// draft was taken when it opened; a pitch found on the map or another edit in the meantime stays.
+    public static func applyEntry(_ entry: SessionDetails, to current: SessionDetails) -> SessionDetails {
+        var out = current
+        out.opponent = entry.opponent
+        out.goalsFor = entry.goalsFor
+        out.goalsAgainst = entry.goalsAgainst
+        out.diary = entry.diary
+        out.notes = entry.notes
+        return out
+    }
+
     /// A match that still needs the player's few taps after it synced.
     public static func needsEntry(_ details: SessionDetails, kind: SessionKind) -> Bool {
         kind == .match && (details.diary == nil || details.diary?.rating == nil)

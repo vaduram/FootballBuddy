@@ -770,12 +770,30 @@ final class AppModel {
         reload()
     }
 
+    /// "Delete all data": sessions, check-ins, morning HRV, warm-ups, the activity log and badges.
+    /// Settings, pitches and fixtures stay; saved backups are not touched.
     func deleteAll() {
         for summary in summaries {
             try? library.delete(summary.id)
+            EffortReminder.cancel(summary.id)
         }
         cache.removeAll()
+        halfTimeSplits.removeAll()
+        wellness = []
+        morningHRV = []
+        warmUps = []
+        activityLog = []
+        state.saveWellness(wellness)
+        state.saveMorningHRV(morningHRV)
+        state.saveWarmUps(warmUps)
+        saveActivityLog()
+        dismissedSplits = []
+        if !demo { UserDefaults.standard.removeObject(forKey: Self.dismissedSplitsKey) }
+        updateWithoutReindex { $0.achievementDates = nil }
+        celebration = nil
         reload()
+        rescheduleWarmUpReminders()
+        rescheduleBedtimeReminders()
     }
 
     // MARK: Match diary and season
@@ -794,6 +812,13 @@ final class AppModel {
         return MatchDiaryPrefill.prefill(details, activeSeconds: summary.activeSeconds,
                                          fixture: MatchDiaryPrefill.fixture(for: summary.startDate, in: fixtures),
                                          position: settings.position)
+    }
+
+    /// Saves the diary sheet's fields onto the session as it is now, so a pitch found on the map
+    /// while the sheet was open stays assigned.
+    func saveDiary(_ id: UUID, entry: SessionDetails) {
+        guard let current = (try? library.store.record(id))?.details else { return }
+        updateDetails(id, details: MatchDiaryPrefill.applyEntry(entry, to: current))
     }
 
     /// Seasons with a recorded session, newest first; the current one when nothing is recorded yet.
@@ -1034,6 +1059,9 @@ final class AppModel {
         update { $0 = result.settings }
         reload()
         rescheduleWarmUpReminders()
+        rescheduleBedtimeReminders()
+        let checkInHour = settings.checkInReminderHour
+        Task { await Reminders.scheduleCheckIn(hour: checkInHour) }
     }
 
     /// Keeps the latest backup in the app's iCloud Drive folder. Without the iCloud entitlement
