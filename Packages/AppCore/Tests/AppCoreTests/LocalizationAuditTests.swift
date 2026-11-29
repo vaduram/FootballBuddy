@@ -19,6 +19,7 @@ struct LocalizationAuditTests {
         Table(name: "ScheduleStrings", fields: { fields(of: L10n.schedule($0)) }, instance: { L10n.schedule($0) }),
         Table(name: "CommunityStrings", fields: { fields(of: L10n.communityStrings($0)) }, instance: { L10n.communityStrings($0) }),
         Table(name: "WidgetStrings", fields: { fields(of: WidgetStrings.strings($0)) }, instance: { WidgetStrings.strings($0) }),
+        Table(name: "PitchStrings", fields: { fields(of: PitchStrings.strings($0)) }, instance: { PitchStrings.strings($0) }),
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
         Table(name: "DayPlanStrings", fields: { fields(of: L10n.plan($0)) }, instance: { L10n.plan($0) }),
         Table(name: "FitnessStrings", fields: { fields(of: L10n.fitness($0)) }, instance: { L10n.fitness($0) }),
@@ -29,6 +30,8 @@ struct LocalizationAuditTests {
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
+        Table(name: "PainStrings", fields: { fields(of: L10n.pain($0)) }, instance: { L10n.pain($0) }),
+        Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
         Table(name: "PlanningStrings", fields: { fields(of: L10n.planning($0)) }, instance: { L10n.planning($0) }),
     ]
 
@@ -504,6 +507,13 @@ extension LocalizationAuditTests {
         ]
     }
 
+    static func fields(of s: PitchStrings) -> [String: [String]] {
+        [
+            "pitchAt": probe(s.pitchAt),
+            "numbered": probe(s.numbered),
+        ]
+    }
+
     static func fields(of s: WidgetStrings) -> [String: [String]] {
         [
             "readiness": probe(s.readiness),
@@ -929,6 +939,25 @@ extension LocalizationAuditTests {
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
             "extrasRestDay": probe(s.extrasRestDay),
             "extrasNoHard": probe(s.extrasNoHard),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: WeatherStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "temperature": probe(s.temperature),
+            "notNoted": probe(s.notNoted),
+            "humidity": probe(s.humidity),
+            "from": probe(s.from),
+            "humidityFrom": probe(s.humidityFrom),
+            "enteredByYou": probe(s.enteredByYou),
+            "temperatureByYou": probe(s.temperatureByYou),
+            "openMeteo": probe(s.openMeteo),
+            "appleWeather": probe(s.appleWeather),
+            "automatic": probe(s.automatic),
+            "pending": probe(s.pending),
         ]
     }
 }

@@ -589,6 +589,16 @@ struct FinishedView: View {
                             .font(.caption2).foregroundStyle(Theme.secondary)
                     }
                 }
+                if let pitchName = controller.finishedPitchName {
+                    Label {
+                        Text(verbatim: pitchName).lineLimit(1)
+                    } icon: {
+                        Image(systemName: "sportscourt")
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityLabel(Text("Pitch: \(pitchName)"))
+                }
                 HStack {
                     Stat(value: ((analysis?.report.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km")
                     Stat(value: "\(analysis?.report.movement.sprints.count ?? 0)", label: "sprints")

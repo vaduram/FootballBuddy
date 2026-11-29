@@ -20,6 +20,7 @@ struct TodayView: View {
                         readinessCard
                     } trailing: {
                         checkInCard
+                        PainTodayCard()
                         loadCard
                         nextMatchCard
                         if let plan = model.bedtimePlan {
@@ -107,19 +108,22 @@ struct TodayView: View {
                 Divider().overlay(Theme.divider)
                 TargetLoadRow(target: target, outcome: model.loadOutcome(target))
             }
-            Divider().overlay(Theme.divider)
-            Button {
-                model.showWarmUp = true
-            } label: {
-                HStack {
-                    Label("FIFA 11+ warm-up", systemImage: "figure.cooldown")
-                    Spacer()
-                    Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
-                        .foregroundStyle(Theme.secondary)
+            // An emergency or a knock to the head in the pain log: no training suggestion of any kind.
+            if !model.painBlocksSuggestions {
+                Divider().overlay(Theme.divider)
+                Button {
+                    model.showWarmUp = true
+                } label: {
+                    HStack {
+                        Label("FIFA 11+ warm-up", systemImage: "figure.cooldown")
+                        Spacer()
+                        Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .font(.subheadline.weight(.semibold))
                 }
-                .font(.subheadline.weight(.semibold))
+                TeamWarmUpRow()
             }
-            TeamWarmUpRow()
             Text("A suggestion, not a rule: you know your body best.")
                 .font(.caption)
                 .foregroundStyle(Theme.secondary)
@@ -378,6 +382,7 @@ struct CheckInView: View {
     @State private var lateCaffeine: Bool?
     @State private var outsideStress: Int?
     @State private var ill = false
+    @State private var painSheet: PainSheet?
 
     private let items: [(title: String, low: String, high: String)] = [
         (String(localized: "Fatigue"), String(localized: "Very tired"), String(localized: "Fresh")),
@@ -435,10 +440,13 @@ struct CheckInView: View {
                         HabitQuestions(alcohol: $alcohol, lateCaffeine: $lateCaffeine, outsideStress: $outsideStress,
                                        caffeineCutoff: model.caffeineCutoffText)
                     }
+                    Divider().overlay(Theme.divider)
+                    PainCheckInSection { painSheet = $0 }
                 }
                 .padding(20)
             }
             .background(Theme.background)
+            .sheet(item: $painSheet) { PainFlowSheet(start: $0) }
             .navigationTitle("Check-in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

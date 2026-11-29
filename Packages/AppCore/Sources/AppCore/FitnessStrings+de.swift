@@ -85,7 +85,7 @@ extension FitnessStrings {
         trendBasisStrap: { "Grundlage: \($0) \($0 == 1 ? "Test" : "Tests") mit Brustgurt." },
         trendBasisWatch: { "Grundlage: \($0) \($0 == 1 ? "Test" : "Tests") mit dem Uhrsensor." },
         trendLessPrecise: "Ein Test hatte nur eine verwertbare Stufe, sein Wert ist daher weniger genau.",
-        trendConditions: "Die Bedingungen waren anders (Temperatur oder Tageszeit); die Änderung mit Vorsicht lesen.",
+        trendConditions: "Die Bedingungen waren anders (Temperatur, Luftfeuchte oder Tageszeit); die Änderung mit Vorsicht lesen.",
         trendNeedsMore: "Wiederhole den Test in 3–6 Wochen zur gleichen Tageszeit, um einen Trend zu sehen.",
         period: { $0 < 14 ? "\($0) \($0 == 1 ? "Tag" : "Tagen")" : "\($0 / 7) Wochen" },
 

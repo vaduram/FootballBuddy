@@ -167,6 +167,12 @@ struct PitchView: View {
                             HStack(spacing: 12) {
                                 Image(systemName: "map").foregroundStyle(Theme.secondary)
                                 VStack(alignment: .leading, spacing: 2) {
+                                    if session.record.details.pitchOverride == nil,
+                                       let saved = model.settings.pitch(session.record.details.pitchID) {
+                                        Text(saved.name)
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(Theme.text)
+                                    }
                                     PitchSourceText(pitch: session.record.details.pitch(in: model.settings))
                                         .font(.subheadline)
                                         .foregroundStyle(Theme.secondary)

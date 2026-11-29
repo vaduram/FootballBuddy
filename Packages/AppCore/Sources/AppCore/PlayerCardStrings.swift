@@ -54,7 +54,7 @@ public struct PlayerCardStrings: Sendable {
     }
 
     static let en = PlayerCardStrings(
-        names: [.speed: "Speed", .sprints: "Sprints", .fastRunning: "Fast running", .bursts: "Bursts",
+        names: [.speed: "Speed", .sprints: "Sprints", .fastRunning: "Fast running", .bursts: "Accelerations",
                 .stamina: "Stamina", .regularity: "Regularity"],
         explanations: [
             .speed: "Your typical top speed in a match: the average of your matches' best 2-second speeds.",
@@ -79,7 +79,7 @@ public struct PlayerCardStrings: Sendable {
     )
 
     static let cs = PlayerCardStrings(
-        names: [.speed: "Rychlost", .sprints: "Sprinty", .fastRunning: "Rychlý běh", .bursts: "Starty",
+        names: [.speed: "Rychlost", .sprints: "Sprinty", .fastRunning: "Rychlý běh", .bursts: "Zrychlení",
                 .stamina: "Výdrž", .regularity: "Pravidelnost"],
         explanations: [
             .speed: "Tvoje typická nejvyšší rychlost v zápase: průměr nejlepších dvousekundových rychlostí z tvých zápasů.",
@@ -104,7 +104,7 @@ public struct PlayerCardStrings: Sendable {
     )
 
     static let de = PlayerCardStrings(
-        names: [.speed: "Tempo", .sprints: "Sprints", .fastRunning: "Schnelle Läufe", .bursts: "Antritte",
+        names: [.speed: "Tempo", .sprints: "Sprints", .fastRunning: "Schnelle Läufe", .bursts: "Beschleunigungen",
                 .stamina: "Ausdauer", .regularity: "Regelmäßig"],
         explanations: [
             .speed: "Dein typisches Höchsttempo im Spiel: der Durchschnitt der besten 2-Sekunden-Werte deiner Spiele.",
@@ -129,7 +129,7 @@ public struct PlayerCardStrings: Sendable {
     )
 
     static let fr = PlayerCardStrings(
-        names: [.speed: "Vitesse", .sprints: "Sprints", .fastRunning: "Course rapide", .bursts: "Démarrages",
+        names: [.speed: "Vitesse", .sprints: "Sprints", .fastRunning: "Course rapide", .bursts: "Accélérations",
                 .stamina: "Endurance", .regularity: "Régularité"],
         explanations: [
             .speed: "Ta vitesse maximale typique en match : la moyenne des meilleures vitesses sur 2 secondes de tes matchs.",
@@ -154,7 +154,7 @@ public struct PlayerCardStrings: Sendable {
     )
 
     static let es = PlayerCardStrings(
-        names: [.speed: "Velocidad", .sprints: "Sprints", .fastRunning: "Carrera rápida", .bursts: "Arranques",
+        names: [.speed: "Velocidad", .sprints: "Sprints", .fastRunning: "Carrera rápida", .bursts: "Aceleraciones",
                 .stamina: "Resistencia", .regularity: "Constancia"],
         explanations: [
             .speed: "Tu velocidad máxima típica en un partido: la media de las mejores velocidades de 2 segundos de tus partidos.",
@@ -179,7 +179,7 @@ public struct PlayerCardStrings: Sendable {
     )
 
     static let pl = PlayerCardStrings(
-        names: [.speed: "Szybkość", .sprints: "Sprinty", .fastRunning: "Szybki bieg", .bursts: "Zrywy",
+        names: [.speed: "Szybkość", .sprints: "Sprinty", .fastRunning: "Szybki bieg", .bursts: "Przyspieszenia",
                 .stamina: "Wytrzymałość", .regularity: "Regularność"],
         explanations: [
             .speed: "Twoja typowa najwyższa prędkość w meczu: średnia najlepszych 2-sekundowych prędkości z Twoich meczów.",

@@ -1,0 +1,112 @@
+import AppCore
+import Foundation
+
+/// The pain log's sheet: the form (with consent first when needed) or the result of one entry.
+enum PainSheet: Identifiable, Hashable {
+    case entry(BodyRegion?)
+    case result(UUID)
+
+    var id: String {
+        switch self {
+        case .entry(let region): "entry-\(region?.rawValue ?? "")"
+        case .result(let id): "result-\(id.uuidString)"
+        }
+    }
+}
+
+/// The pain log on the iPhone (docs/PAIN_LOG.md). It only refers, lightens the day and guards training
+/// with pain; nothing here opens or suggests an exercise.
+extension AppModel {
+    static let painDemoScreens: Set<String> = ["pain", "painresult", "painconsent"]
+
+    var painConsented: Bool { settings.painLogConsent != nil }
+
+    var painAssessments: [PainAssessment] {
+        painLog.assessments(now: Date(), calendar: .current).filter { $0.rule != .painFree }
+    }
+
+    var stalePainEntries: [PainEntry] {
+        painLog.stale(now: Date(), calendar: .current)
+    }
+
+    /// Pain per sore area for the extras gate: missing areas are free, 10 means keep everything off it.
+    var painLevels: [BodyRegion: Int] {
+        painLog.extrasGate(now: Date(), calendar: .current)
+    }
+
+    var painBlocksSuggestions: Bool {
+        painLog.dayEffect(now: Date(), calendar: .current).blocksAllSuggestions
+    }
+
+    /// Areas the morning check asks about after the player trained with pain yesterday.
+    var painMorningChecksDue: [BodyRegion] {
+        let trained = summaries.map(\.startDate) + activityLog.filter(\.done).map(\.day) + warmUps
+        return painLog.morningChecksDue(trainedOn: trained, now: Date(), calendar: .current)
+    }
+
+    func agreeToPainLog() {
+        updateWithoutReindex { $0.painLogConsent = Date() }
+    }
+
+    /// Withdrawing the agreement deletes the whole log.
+    func withdrawPainLogConsent() {
+        deletePainLog()
+        updateWithoutReindex { $0.painLogConsent = nil }
+    }
+
+    func deletePainLog() {
+        savePainLog(PainLog())
+    }
+
+    /// Saves the entry (an update that skipped the questions keeps the earlier answers) and returns it as stored.
+    @discardableResult
+    func savePainEntry(_ entry: PainEntry) -> PainEntry {
+        let now = Date()
+        let prepared = painLog.prepared(entry, now: now, calendar: .current)
+        var log = painLog
+        log.add(prepared, now: now, calendar: .current)
+        savePainLog(log)
+        return prepared
+    }
+
+    func answerPainMorningCheck(_ region: BodyRegion, settled: Bool) {
+        var log = painLog
+        log.recordMorningCheck(region: region, settled: settled, now: Date(), calendar: .current)
+        savePainLog(log)
+    }
+
+    /// "A doctor or physio has checked it and said I may train."
+    func clearPainEntry(_ id: UUID) {
+        var log = painLog
+        log.clear(id, now: Date())
+        savePainLog(log)
+    }
+
+    /// The widgets get only today's suggestion type (e.g. "Recovery"), never the area or the level.
+    func savePainLog(_ log: PainLog) {
+        painLog = log
+        painStore.save(log)
+        publishWidgetSnapshot()
+    }
+
+    /// The player's own copy, for the share sheet.
+    func painLogCSVFile() -> URL? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Football Buddy pain log.csv")
+        do {
+            try painLog.csv().write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// The `painresult` demo screen: an ankle the player can't walk on, which the app refers.
+    static func demoPainLog(now: Date) -> PainLog {
+        let calendar = Calendar.current
+        let since = calendar.startOfDay(for: now.addingTimeInterval(-86_400))
+        var log = PainLog()
+        log.add(PainEntry(region: .ankle, level: 5, onset: .sudden, since: since, recordedAt: now, flags: [.cannotWalk], asked: true),
+                now: now, calendar: calendar)
+        return log
+    }
+}

@@ -72,13 +72,19 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     /// This session's own outline, adjusted on the map; wins over `pitchID`. Optional, so older
     /// sessions still decode.
     public var pitchOverride: PitchCalibration?
+    /// Who chose `pitchID`; `nil` for sessions from before the choice was recorded. Optional, so
+    /// older sessions still decode.
+    public var pitchChoice: PitchChoice?
     /// The player said the app shows the attacking direction the wrong way round for this session.
     public var attackingDirectionFlipped: Bool?
     /// What the player did in a match: minutes, goals, assists, own rating. Optional, so older
     /// sessions still decode.
     public var diary: MatchDiary?
     /// Air temperature the player noted, °C; fitness tests compare only under similar conditions.
+    /// Wins over `weather` (`effectiveTemperatureC`).
     public var temperatureC: Double?
+    /// Weather looked up for the session's place and hour. Optional, so older sessions still decode.
+    public var weather: WeatherSample?
 
     public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
                 effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil,

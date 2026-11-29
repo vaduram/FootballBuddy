@@ -174,7 +174,6 @@ func fitnessConditions(_ summary: SessionSummary, strings s: FitnessStrings) -> 
 
 /// One test's result: per-speed heart rate, recovery, VIFT, and the conditions it ran in.
 struct FitnessResultCard: View {
-    @Environment(AppModel.self) private var model
     let summary: SessionSummary
     let outcome: FitnessTestOutcome
     var title: String?
@@ -241,33 +240,8 @@ struct FitnessResultCard: View {
             .font(.footnote)
             .foregroundStyle(Theme.secondary)
             Divider()
-            HStack {
-                Text(verbatim: s.timeOfDay(hour: Calendar.current.component(.hour, from: summary.startDate)))
-                Spacer()
-                Picker(selection: temperature) {
-                    Text(verbatim: s.notNoted).tag(Int?.none)
-                    ForEach(-10...40, id: \.self) { value in
-                        Text(verbatim: "\(value) °C").tag(Int?.some(value))
-                    }
-                } label: {
-                    Text(verbatim: s.temperature)
-                }
-                .pickerStyle(.menu)
-            }
-            .font(.subheadline)
+            WeatherConditionsView(id: summary.id, leading: s.timeOfDay(hour: Calendar.current.component(.hour, from: summary.startDate)))
         }
-    }
-
-    /// Saved in the session details, so the summary and the trend pick it up at once.
-    private var temperature: Binding<Int?> {
-        Binding(
-            get: { outcome.temperatureC.map { Int($0.rounded()) } },
-            set: { value in
-                guard var details = model.session(summary.id)?.record.details else { return }
-                details.temperatureC = value.map { Double($0) }
-                model.updateDetails(summary.id, details: details)
-            }
-        )
     }
 }
 

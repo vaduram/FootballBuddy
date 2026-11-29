@@ -277,12 +277,15 @@ public struct FitnessTestOutcome: Codable, Sendable, Hashable {
     public var lastCompletedStage: Int?
     /// All stages of the protocol were run.
     public var complete: Bool
+    /// The player's own value, else the looked-up weather.
     public var temperatureC: Double?
     public var heartRateSource: FitnessHeartRateSource?
+    /// Relative humidity from the looked-up weather, %. Optional, so older summaries still decode.
+    public var humidityPercent: Double?
 
     public init(kind: FitnessTestKind, stages: [SubmaxStageResult] = [], recoveryDrop: Double? = nil, viftKmh: Double? = nil,
                 lastCompletedStage: Int? = nil, complete: Bool, temperatureC: Double? = nil,
-                heartRateSource: FitnessHeartRateSource? = nil) {
+                heartRateSource: FitnessHeartRateSource? = nil, humidityPercent: Double? = nil) {
         self.kind = kind
         self.stages = stages
         self.recoveryDrop = recoveryDrop
@@ -291,6 +294,7 @@ public struct FitnessTestOutcome: Codable, Sendable, Hashable {
         self.complete = complete
         self.temperatureC = temperatureC
         self.heartRateSource = heartRateSource
+        self.humidityPercent = humidityPercent
     }
 
     /// Old tests without a stored source all used the watch sensor.
@@ -358,13 +362,14 @@ public enum FitnessTestScorer {
 
     public static func outcome(_ record: SessionRecord, filter: TrackFilter = TrackFilter()) -> FitnessTestOutcome? {
         guard let test = record.fitnessTest else { return nil }
-        let temperature = record.details.temperatureC
+        let temperature = record.details.effectiveTemperatureC
+        let humidity = record.details.relativeHumidityPercent
         switch test.kind {
         case .ift3015:
             let stage = test.completedStages >= 1 ? min(test.completedStages, IFT3015.maxStage) : nil
             return FitnessTestOutcome(kind: .ift3015, viftKmh: stage.flatMap { IFT3015.vift(lastCompletedStage: $0) },
                                       lastCompletedStage: stage, complete: stage != nil, temperatureC: temperature,
-                                      heartRateSource: test.heartRateSource)
+                                      heartRateSource: test.heartRateSource, humidityPercent: humidity)
         case .submax:
             let plan = test.submax ?? .standard
             let heartRates = record.heartRates.sorted { $0.time < $1.time }
@@ -393,7 +398,7 @@ public enum FitnessTestScorer {
             }
             return FitnessTestOutcome(kind: .submax, stages: stages, recoveryDrop: drop,
                                       complete: done == plan.speedsKmh.count && done > 0, temperatureC: temperature,
-                                      heartRateSource: test.heartRateSource)
+                                      heartRateSource: test.heartRateSource, humidityPercent: humidity)
         }
     }
 
@@ -436,7 +441,7 @@ public struct FitnessTestComparison: Sendable, Equatable {
     public var laterBpm: Double
     public var days: Int
     public var verdict: FitnessTrendVerdict
-    /// Temperature or time of day differ enough to move the heart rate on their own.
+    /// Temperature, humidity or time of day differ enough to move the heart rate on their own.
     public var conditionsDiffer: Bool
     /// Tests in the comparison, all measured with `source`.
     public var tests: Int
@@ -483,6 +488,8 @@ public enum FitnessTestTrend {
     /// Tests older than this before the latest one are left out while newer ones span `minDays`.
     public static let windowDays = 84
     public static let maxTemperatureDifference = 8.0
+    /// Percentage points of relative humidity; our choice, like the 8 °C.
+    public static let maxHumidityDifference = 20.0
     public static let maxHourDifference = 4
 
     public static func verdict(changePercent change: Double) -> FitnessTrendVerdict {
@@ -545,6 +552,9 @@ public enum FitnessTestTrend {
 
     public static func conditionsDiffer(_ a: DatedFitnessTest, _ b: DatedFitnessTest, calendar: Calendar) -> Bool {
         if let ta = a.outcome.temperatureC, let tb = b.outcome.temperatureC, abs(ta - tb) >= maxTemperatureDifference {
+            return true
+        }
+        if let ra = a.outcome.humidityPercent, let rb = b.outcome.humidityPercent, abs(ra - rb) >= maxHumidityDifference {
             return true
         }
         let ha = calendar.component(.hour, from: a.date), hb = calendar.component(.hour, from: b.date)
