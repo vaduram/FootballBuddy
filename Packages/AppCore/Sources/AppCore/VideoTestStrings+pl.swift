@@ -135,6 +135,8 @@ extension VideoTestStrings {
         cameraUnavailable: "Kamera nie jest tu dostępna.",
         filmedAt: { "Nagrano z \($0) kl./s" },
         lowFrameRate: { "Ta kamera nagrywa najwyżej \($0) kl./s; poniżej 120 kl./s pomiar czasu jest mniej dokładny." },
-        deleteTest: "Usuń test"
+        deleteTest: "Usuń test",
+        airFromSession: { "Opór powietrza przy \($0), temperatura z treningu nagranego w tym czasie." },
+        airAssumed: { "Opór powietrza przy \($0), przyjęty: żaden nagrany trening nie ma temperatury dla tego testu." }
     )
 }

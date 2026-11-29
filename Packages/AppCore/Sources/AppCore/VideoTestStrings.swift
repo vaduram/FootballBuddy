@@ -161,6 +161,9 @@ public struct VideoTestStrings: Sendable {
     public let filmedAt: @Sendable (Int) -> String
     public let lowFrameRate: @Sendable (Int) -> String
     public let deleteTest: String
+    /// Formatted temperature such as "14 °C".
+    public let airFromSession: @Sendable (String) -> String
+    public let airAssumed: @Sendable (String) -> String
 }
 
 extension VideoTestStrings {
@@ -182,6 +185,12 @@ extension VideoTestStrings {
         case .slowerThanGPS(let percent): mssSlower(percent)
         case .fasterThanGPS(let percent): mssFaster(percent)
         }
+    }
+
+    /// Which temperature the air resistance used: a covering session's, or the 20 °C default.
+    public func air(_ test: SprintTest) -> String {
+        let degrees = WeatherStrings.degrees(test.airTemperatureC)
+        return test.temperatureC != nil ? airFromSession(degrees) : airAssumed(degrees)
     }
 
     /// "+3.1 %" with the language's decimal separator.

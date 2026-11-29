@@ -135,6 +135,8 @@ extension VideoTestStrings {
         cameraUnavailable: "The camera is not available here.",
         filmedAt: { "Filmed at \($0) fps" },
         lowFrameRate: { "This camera films at most \($0) fps; timing is less precise below 120 fps." },
-        deleteTest: "Delete test"
+        deleteTest: "Delete test",
+        airFromSession: { "Air resistance at \($0), the temperature of the session recorded at the time." },
+        airAssumed: { "Air resistance at \($0), assumed: no recorded session has the temperature for this test." }
     )
 }
