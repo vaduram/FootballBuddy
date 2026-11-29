@@ -4,6 +4,7 @@ import HealthKit
 import Observation
 import os
 import SwiftData
+import UIKit
 import WatchConnectivity
 
 enum Route: Hashable {
@@ -709,14 +710,19 @@ final class AppModel {
             if details.effort != nil {
                 EffortReminder.cancel(id)
             }
-            if !demo, settings.saveToHealth, let effort = details.effort, effort != previousEffort {
-                let start = summary.startDate
-                let end = start.addingTimeInterval(max(summary.activeSeconds, 60))
-                Task { await HealthWriter.saveEffort(effort, sessionStart: start, sessionEnd: end) }
+            if let effort = details.effort, effort != previousEffort {
+                queueEffortForHealth(summary, effort: effort)
             }
         } catch {
             errorMessage = String(localized: "The details could not be saved.")
         }
+    }
+
+    /// The Details sheet: only the fields changed in the sheet go onto the session as it is now, so
+    /// a pitch found on the map or an effort from the watch that arrived meanwhile stays.
+    func saveDetailsEdit(_ id: UUID, original: SessionDetails, edited: SessionDetails) {
+        guard let current = (try? library.store.record(id))?.details else { return }
+        updateDetails(id, details: SessionDetailsEdit.apply(original: original, edited: edited, to: current))
     }
 
     /// The player says the heatmap and zones show the attacking direction the wrong way round.
@@ -729,10 +735,54 @@ final class AppModel {
     /// Effort the player picked on the watch right after the session goes to Health like one
     /// entered on the phone; only on the first arrival, not on the watch's resends.
     private func saveWatchEffortToHealth(_ summary: SessionSummary) {
-        guard settings.saveToHealth, let effort = summary.effort else { return }
-        let start = summary.startDate
-        let end = start.addingTimeInterval(max(summary.activeSeconds, 60))
-        Task { await HealthWriter.saveEffort(effort, sessionStart: start, sessionEnd: end) }
+        guard let effort = summary.effort else { return }
+        queueEffortForHealth(summary, effort: effort)
+    }
+
+    // MARK: Effort to Health
+
+    private static let pendingEffortsKey = "pendingHealthEfforts"
+    /// Device-local retry list: it is about this phone's Health store, not the player's data.
+    @ObservationIgnored private var pendingEfforts: [PendingEffort] = UserDefaults.standard.data(forKey: AppModel.pendingEffortsKey)
+        .flatMap { try? JSONDecoder().decode([PendingEffort].self, from: $0) } ?? []
+    @ObservationIgnored private var flushingEfforts = false
+
+    private func queueEffortForHealth(_ summary: SessionSummary, effort: Int) {
+        guard !demo, settings.saveToHealth else { return }
+        let item = PendingEffort(sessionID: summary.id, effort: effort, start: summary.startDate,
+                                 end: summary.startDate.addingTimeInterval(max(summary.activeSeconds, 60)),
+                                 isFitnessTest: summary.fitnessTest != nil, addedAt: Date())
+        pendingEfforts = PendingEfforts.adding(item, to: pendingEfforts)
+        savePendingEfforts()
+        flushPendingEfforts()
+    }
+
+    /// Writes waiting ratings to Health. Permission is asked only while the app is in front, so a
+    /// rating that arrives from the watch in the background is written the next time the app opens.
+    func flushPendingEfforts() {
+        guard !demo, settings.saveToHealth, !flushingEfforts else { return }
+        pendingEfforts = PendingEfforts.pruned(pendingEfforts, now: Date())
+        guard !pendingEfforts.isEmpty else {
+            savePendingEfforts()
+            return
+        }
+        flushingEfforts = true
+        let mayAsk = UIApplication.shared.applicationState == .active
+        let waiting = pendingEfforts
+        Task {
+            for item in waiting {
+                let outcome = await HealthWriter.saveEffort(item.effort, sessionStart: item.start, sessionEnd: item.end,
+                                                            fitnessTest: item.isFitnessTest, mayAskPermission: mayAsk)
+                pendingEfforts = PendingEfforts.after(outcome, for: item.sessionID, in: pendingEfforts, now: Date())
+            }
+            savePendingEfforts()
+            flushingEfforts = false
+        }
+    }
+
+    private func savePendingEfforts() {
+        guard let data = try? JSONEncoder().encode(pendingEfforts) else { return }
+        UserDefaults.standard.set(data, forKey: Self.pendingEffortsKey)
     }
 
     /// A match planned in halves but recorded as one, with a long stillness in the middle.
@@ -764,6 +814,8 @@ final class AppModel {
     func delete(_ id: UUID) {
         try? library.delete(id)
         EffortReminder.cancel(id)
+        pendingEfforts = PendingEfforts.removing(id, from: pendingEfforts)
+        savePendingEfforts()
         cache[id] = nil
         sessionsPath.removeAll()
         reload()
@@ -778,6 +830,8 @@ final class AppModel {
         }
         cache.removeAll()
         halfTimeSplits.removeAll()
+        pendingEfforts = []
+        savePendingEfforts()
         wellness = []
         morningHRV = []
         warmUps = []

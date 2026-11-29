@@ -83,6 +83,8 @@ struct DetailsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var draft: SessionDetails?
+    /// The session's details when the sheet opened, to tell which fields the player changed.
+    @State private var original: SessionDetails?
     @State private var confirmDelete = false
 
     var body: some View {
@@ -97,14 +99,17 @@ struct DetailsView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    if let draft { model.updateDetails(id, details: draft) }
+                    if let draft, let original { model.saveDetailsEdit(id, original: original, edited: draft) }
                     dismiss()
                 }
                 .bold()
             }
         }
         .onAppear {
-            if draft == nil { draft = model.session(id)?.record.details }
+            if draft == nil {
+                draft = model.session(id)?.record.details
+                original = draft
+            }
         }
     }
 
