@@ -83,7 +83,7 @@ public enum FollowRecords {
             if older.from == player { staleRequests.append(older.id) }
         }
 
-        let live = Dictionary(uniqueKeysWithValues: newest.values.map { ($0.id, $0) })
+        let live = Dictionary(newest.values.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var answerFor: [UUID: FollowAnswer] = [:]
         var staleAnswers: [UUID] = []
         for record in answers {

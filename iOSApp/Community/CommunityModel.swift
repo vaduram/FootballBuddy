@@ -156,7 +156,7 @@ final class CommunityModel {
             self.graph = follows.graph
             for p in follows.players { self.known[p.id] = p }
             let following = self.graph.following(profile.id)
-            var weeks = Dictionary(uniqueKeysWithValues: following.map { ($0, [SharedWeekStats]()) })
+            var weeks = Dictionary(following.map { ($0, [SharedWeekStats]()) }, uniquingKeysWith: { first, _ in first })
             if !following.isEmpty {
                 for week in try await self.service.weeks(of: following, since: self.since) {
                     weeks[week.playerID, default: []].append(week)
@@ -252,7 +252,7 @@ final class CommunityModel {
         let theirs = graph.requests.first { $0.from == player && $0.to == me && $0.status == .accepted }
         graph.block(player, by: me)
         friendWeeks[player] = nil
-        app?.updateWithoutReindex { $0.communityBlocked.insert(player) }
+        app?.updateWithoutReindex { _ = $0.communityBlocked.insert(player) }
         await run {
             if let mine { try await self.service.withdraw(mine) }
             if let theirs { try await self.service.answer(theirs, accept: false) }
