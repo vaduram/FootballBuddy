@@ -36,16 +36,17 @@ Na 90 minut přepočítáváme všechno, co se sčítá (vzdálenost, rychlý b�
   - Nižší soutěž s 10 Hz GPS ([Frontiers 2026](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2026.1890629/xml)).
   - Rozdíly mezi úrovněmi mizí po přepočtu na efektivní čas hry ([PMC11167472](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11167472/)).
   - Rychlostní pásma se mezi systémy liší, absolutní čísla se proto nedají srovnávat napříč zdroji.
-- **Malé vzorky zkreslují:** pár minut dá na 90 minut nesmyslné hodnoty. Analytici používají minimum minut, typicky 450–900, ale pevný standard neexistuje ([FBPlot](https://fbplot.com/blog/small-samples-football-analytics), [Sportmonks](https://www.sportmonks.com/blogs/building-player-comparison-pages/)). Amatér má za 4 týdny řádově 400–800 minut, proto volíme 180 minut za 4 týdny. Je to vědomý kompromis pro malé skupiny, aplikace ho hráči ukazuje.
-- **Percentily v rámci pozice** doporučuje i praxe ([Sportmonks](https://www.sportmonks.com/blogs/building-player-comparison-pages/)). Zobrazujeme, s kým se hráč srovnává a kolik jich je.
+- **Malé vzorky zkreslují:** pár minut dá na 90 minut nesmyslné hodnoty. Analytici používají minimum minut, typicky 450–900, ale pevný standard neexistuje ([FBPlot](https://fbplot.com/blog/small-samples-football-analytics), [Sportmonks](https://www.sportmonks.com/blogs/building-player-comparison-pages/)). Volíme 180 minut zápasů za 6 týdnů (většina hráčů tak má aspoň 3 zápasy) a k tomu smrštění podle minut. Je to vědomý kompromis pro malé skupiny, aplikace ho hráči ukazuje.
+- **Srovnání v rámci pozice** doporučuje i praxe ([Sportmonks](https://www.sportmonks.com/blogs/building-player-comparison-pages/)). Percentily ale při 3–10 hráčích skáčou o 10–33 bodů a zahazují velikost rozdílů, proto robustní z (docs/research/algorithms/FITNESS.md §2.12). Zobrazujeme, s kým se hráč srovnává a kolik jich je.
 
 ### Souhrnné skóre (jedno číslo)
 
-1. **Kdo se hodnotí:** jen hráči s alespoň 180 minutami zápasů za poslední 4 týdny. Brankáři jsou v seznamu, ale v běžeckých metrikách se nehodnotí.
-2. **Percentil metriky:** podíl srovnávaných hráčů pod hráčem, shody se počítají napůl, výsledek je 0–100.
-3. **S kým se srovnává:** se stejnou pozicí, pokud jsou na ní aspoň 3 hodnocení hráči. Jinak se všemi hodnocenými, a aplikace to napíše.
-4. **Skóre:** vážený průměr pěti percentilů, výchozí váhy jsou stejné. Rozpad ukazuje každou metriku s hodnotou na 90 minut a percentilem.
-5. **„Co zlepšit“:** postupně zvedá vždy tu metriku, kde stačí relativně nejmenší krok, dokud by hráč předběhl hráče nad sebou (srovnává se s jeho současným skóre).
+1. **Data:** jen zápasy od 30 odehraných minut za posledních 6 týdnů (`matchTotals`), rychlý běh a sprinty ve standardních pásmech (19,8 / 25,2 km/h, sprint držený 2 s), nejvyšší rychlost jako 2s hodnota.
+2. **Kdo se hodnotí:** hráči s alespoň 180 minutami takových zápasů. Brankáři jsou v seznamu, ale v běžeckých metrikách se nehodnotí. Pod 4 hodnocenými hráči tabulka není, hráč vidí jen svá čísla.
+3. **S kým se srovnává:** se stejnou pozicí, pokud je na ní aspoň 5 hodnocených hráčů. Jinak se všemi hodnocenými a hodnoty se vydělí průměrem pozice: ze studie Miguel 2022 (vzdálenost, rychlý běh), jinak mediánem pozice ve skupině (od 3 hráčů).
+4. **z metriky:** (hodnota − medián) / (1,4826 · MAD), pod 5 hráči průměr a SD; smrštěné podle minut jako na kartě hráče (n = minuty / 90).
+5. **Skóre:** 50 + 10 × vážený průměr z (výchozí váhy stejné), oříznuté na 1–99. Hráči do 3 bodů od sebe sdílí místo („2=“). Rozpad ukazuje u každé metriky hodnotu na 90 minut a slovy, jak je daleko od skupiny („jasně nad skupinou, +0,9 SO“).
+6. **„Co zlepšit“:** nejmenší zvýšení jedné metriky (po půl SD skupiny, nejvýš 2 SD), které hráče posune před nejbližšího hráče jasně před ním.
 
 Je to **srovnání běžeckého výkonu, ne zdraví ani kondice**. Žádný text netvrdí nic o zranění nebo zdraví, hlídá to test `communityTextMakesNoHealthClaims`.
 
@@ -76,7 +77,7 @@ Je to **srovnání běžeckého výkonu, ne zdraví ani kondice**. Žádný text
 |---|---|
 | `PlayerShareProfile` | náhodné stabilní UUID, `#přezdívka`, krátké ID `FB-XXXXXX` (Crockford base32 z celého UUID), země, soutěž, klub, pozice, volby sdílení, čas souhlasu |
 | `SharedWeekStats` | týden hráče: minuty, vzdálenost, rychlý běh, sprinty, nejvyšší rychlost, zrychlení, počet tréninků a zápasů, zvlášť součty zápasů (`matchTotals`). Bez tepu. |
-| `LeagueComparison` | tabulka, percentily, skóre, pořadí, `improvement` |
+| `LeagueComparison` | tabulka, robustní z se smrštěním, skóre, pořadí se shodami, `improvement` |
 | `FollowGraph` | žádosti (čeká / přijato / odmítnuto), jednosměrné sledování, vzájemné jen při dvou přijatých žádostech, blokování, `forget` |
 | `CommunityStrings` | texty v 6 jazycích (oddělené od `Strings`, aby se tabulky nebily s jinými větvemi) |
 
