@@ -45,7 +45,7 @@ enum HealthReader {
         return (try? store.dateOfBirthComponents())?.year
     }
 
-    private static func source(of sample: HKSample) -> HealthSource {
+    static func source(of sample: HKSample) -> HealthSource {
         let revision = sample.sourceRevision
         return HealthSource(id: revision.source.bundleIdentifier, name: revision.source.name,
                             isAppleWatch: revision.productType?.hasPrefix("Watch") == true)

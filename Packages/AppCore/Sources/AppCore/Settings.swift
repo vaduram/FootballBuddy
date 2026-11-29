@@ -109,6 +109,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var recordingSharingConsent: Date?
     /// The name printed on the player card; empty or `nil` prints none.
     public var cardName: String?
+    /// Opt-in body measurements from a smart scale (BodyComposition.swift).
+    public var body = BodySettings()
     /// When the player agreed to keep a pain log (health data, GDPR art. 9); `nil` = no consent, no log.
     public var painLogConsent: Date?
     /// Matches the player marked as important (start of day): the 7 days before them taper (PLANNING.md R7).
@@ -170,6 +172,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         learnedScheduleDismissed = try c.decodeIfPresent(Bool.self, forKey: .learnedScheduleDismissed) ?? d.learnedScheduleDismissed
         recordingSharingConsent = try c.decodeIfPresent(Date.self, forKey: .recordingSharingConsent)
         cardName = try c.decodeIfPresent(String.self, forKey: .cardName)
+        body = (try? c.decodeIfPresent(BodySettings.self, forKey: .body)) ?? d.body
         painLogConsent = try c.decodeIfPresent(Date.self, forKey: .painLogConsent)
         importantMatchDays = (try? c.decodeIfPresent([Date].self, forKey: .importantMatchDays)) ?? d.importantMatchDays
         teamWarmUpDays = (try? c.decodeIfPresent([Date].self, forKey: .teamWarmUpDays)) ?? d.teamWarmUpDays

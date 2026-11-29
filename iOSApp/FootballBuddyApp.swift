@@ -107,6 +107,7 @@ struct RouteView: View {
         case .compare(let id): CompareView(id: id)
         case .records: RecordsView()
         case .recovery: RecoveryView()
+        case .body: BodyView()
         case .fitnessTests: FitnessTestsView()
         case .speedZones: SpeedZonesView()
         case .heartRate: HeartRateSettingsView()

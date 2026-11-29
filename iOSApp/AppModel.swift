@@ -15,6 +15,7 @@ enum Route: Hashable {
     case compare(UUID)
     case records
     case recovery
+    case body
     case fitnessTests
     case speedZones
     case heartRate
@@ -90,6 +91,8 @@ final class AppModel {
     var communityPath: [Route] = []
     var settingsPath: [Route] = []
     var errorMessage: String?
+    /// Scale readings from Health and restored backups; empty while body measurements are off.
+    var bodyReadings: [BodyReading] = []
     let demo: Bool
     /// Comparison with other players and friends; nothing is shared before the player opts in.
     @ObservationIgnored let community: CommunityModel
@@ -159,6 +162,7 @@ final class AppModel {
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.cardName = "Martin V."
+            if ["body", "trends"].contains(screen) { settings.body = BodySettings.demo }
             if screen == "pain" || screen == "painresult" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
@@ -184,6 +188,7 @@ final class AppModel {
                 morningHRV = DemoData.morningHRV(now: now)
                 morningHeartRate = DemoData.morningHeartRate(now: now)
                 warmUps = DemoData.warmUps(now: now)
+                bodyReadings = DemoData.bodyReadings(now: now)
             }
         } else {
             settings = stores.state.loadSettings() ?? AppSettings()
@@ -241,6 +246,7 @@ final class AppModel {
         healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
         applyHealthSources()
         _ = fillBirthYearFromHealth()
+        await refreshBody()
     }
 
     /// Takes the birth year from the Health app when the player hasn't entered one; returns it
@@ -975,6 +981,7 @@ final class AppModel {
         dismissedSplits = []
         if !demo { state.saveDismissedHalfTimeSplits([]) }
         updateWithoutReindex { $0.achievementDates = nil }
+        clearBodyData()
         celebration = nil
         reload()
         rescheduleWarmUpReminders()
@@ -1209,7 +1216,7 @@ final class AppModel {
 
     func requestHealthAccess() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        let read: Set<HKObjectType> = [
+        var read: Set<HKObjectType> = [
             HKObjectType.workoutType(),
             HKQuantityType(.heartRate),
             HKQuantityType(.restingHeartRate),
@@ -1217,6 +1224,7 @@ final class AppModel {
             HKCategoryType(.sleepAnalysis),
             HKCharacteristicType(.dateOfBirth),
         ]
+        read.formUnion(BodyHealthReader.readTypes(BodyComposition.readMetrics(settings, now: Date(), calendar: .current)))
         let store = HKHealthStore()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             store.requestAuthorization(toShare: nil, read: read) { _, _ in continuation.resume() }
@@ -1244,6 +1252,7 @@ final class AppModel {
                                       wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
                                       activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted(),
                                       playerPhoto: playerPhoto, morningHeartRate: morningHeartRate)
+            .including(bodyReadings: BodyComposition.backupReadings(settings: settings.body, readings: bodyReadings))
         contents.painLog = painLog
         return contents
     }
@@ -1277,6 +1286,7 @@ final class AppModel {
             let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings)
             result.settings.painLogConsent = pain.consent
             apply(result)
+            restoreBody(contents.bodyReadings)
             savePainLog(pain.log)
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
@@ -1367,6 +1377,7 @@ final class AppModel {
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
+        case "body": tab = .trends; trendsPath = [.body]
         case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
         case "achievements": tab = .trends; trendsPath = [.achievements]
         case "celebration": celebration = achievements.first { $0.kind == .checkIn30 && $0.isEarned }

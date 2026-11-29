@@ -20,6 +20,8 @@ public struct BackupContents: Sendable, Equatable {
     public var dismissedHalfTimeSplits: [String]
     /// The player card's photo.
     public var playerPhoto: PlayerPhoto?
+    /// Scale readings, only when the player asked for them (`BodyComposition.backupReadings`).
+    public var bodyReadings: [BodyReading] = []
     /// Health data the player agreed to keep; only in files the player makes (`AppModel` leaves it out of
     /// the automatic iCloud copy).
     public var painLog = PainLog()
@@ -85,6 +87,8 @@ public enum BackupArchive {
         case playerPhoto = 10
         /// Added later in format version 1.
         case morningHeartRate = 11
+        /// Scale readings, written only when the player included them.
+        case bodyReadings = 20
         /// Added in format version 1 too; only written when the log has entries.
         case painLog = 12
     }
@@ -116,6 +120,9 @@ public enum BackupArchive {
         }
         if let photo = contents.playerPhoto {
             section(.playerPhoto, photo.encoded(), to: &w)
+        }
+        if !contents.bodyReadings.isEmpty {
+            section(.bodyReadings, try json(contents.bodyReadings), to: &w)
         }
         if !contents.painLog.isEmpty {
             section(.painLog, try json(contents.painLog), to: &w)
@@ -166,6 +173,7 @@ public enum BackupArchive {
             case .activityLog: contents.activityLog = try decodeJSON([ActivityLogEntry].self, payload)
             case .dismissedHalfTimeSplits: contents.dismissedHalfTimeSplits = try decodeJSON([String].self, payload)
             case .playerPhoto: contents.playerPhoto = PlayerPhoto.decode(payload)
+            case .bodyReadings: contents.bodyReadings = (try? decodeJSON([BodyReading].self, payload)) ?? []
             case .painLog: contents.painLog = try decodeJSON(PainLog.self, payload)
             case nil: continue
             }

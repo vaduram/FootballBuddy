@@ -24,6 +24,7 @@ struct TodayView: View {
                         PainTodayCard()
                         loadCard
                         nextMatchCard
+                        TodayBodyNote()
                         if let plan = model.bedtimePlan {
                             BedtimeCard(plan: plan)
                         }
