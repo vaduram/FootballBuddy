@@ -21,12 +21,15 @@ public struct HealthSleepSample: Sendable, Hashable {
     public var end: Date
     /// Any asleep stage. "In bed" and "awake" samples are not sleep.
     public var isAsleep: Bool
+    /// `nil` for "in bed" and for sleep without a stage (older watches, rings that write only "asleep").
+    public var stage: SleepStage?
 
-    public init(source: HealthSource, start: Date, end: Date, isAsleep: Bool) {
+    public init(source: HealthSource, start: Date, end: Date, isAsleep: Bool, stage: SleepStage? = nil) {
         self.source = source
         self.start = start
         self.end = end
         self.isAsleep = isAsleep
+        self.stage = stage
     }
 }
 
@@ -75,11 +78,16 @@ public enum HealthSourceSelector {
 
     /// One night per day: the user's chosen source when it has that night, else the source with the
     /// most complete night (longest main sleep), Apple Watch winning a tie. The night's sleep is that
-    /// source's whole sleep in the 24 hours up to the wake-up, naps included (`nightsBySource`).
+    /// source's whole sleep in the 24 hours up to the wake-up, naps included (`nightsBySource`); its
+    /// stages are those of the main sleep only.
     public static func sleepNights(_ samples: [HealthSleepSample], choice: HealthSourceChoice,
                                    calendar: Calendar) -> [SleepNight] {
-        nightsBySource(samples, calendar: calendar).compactMap { day, candidates in
-            pick(candidates, choice: choice).map { SleepNight(day: day, asleepSeconds: $0.total, source: $0.source, endedAt: $0.end) }
+        let bySource = Dictionary(grouping: samples, by: \.source.id)
+        return nightsBySource(samples, calendar: calendar).compactMap { day, candidates in
+            pick(candidates, choice: choice).map {
+                SleepNight(day: day, asleepSeconds: $0.total, source: $0.source, endedAt: $0.end,
+                           stages: SleepStageBreakdown(samples: bySource[$0.source.id] ?? [], from: $0.start, to: $0.end))
+            }
         }
         .sorted { $0.day < $1.day }
     }
@@ -95,9 +103,9 @@ public enum HealthSourceSelector {
         return ordered(Array(counts.values))
     }
 
-    /// `seconds` is the main sleep, which picks the source; `total` is all of that source's sleep that
-    /// belongs to the night (see `nightsBySource`).
-    typealias Night = (source: HealthSource, seconds: TimeInterval, end: Date, total: TimeInterval)
+    /// `seconds` is the main sleep (from `start` to `end`), which picks the source; `total` is all of
+    /// that source's sleep that belongs to the night (see `nightsBySource`).
+    typealias Night = (source: HealthSource, seconds: TimeInterval, start: Date, end: Date, total: TimeInterval)
 
     /// Per day and source, that source's main sleep episode ending on that day (asleep time, wake-up)
     /// and the sleep of the 24 hours up to that wake-up. Every episode counts towards one night: the
@@ -110,7 +118,7 @@ public enum HealthSourceSelector {
         for sourceSamples in bySource.values {
             let source = sourceSamples[0].source
             let all = episodes(merged(sourceSamples.map { ($0.start, $0.end) }))
-            var main: [Date: (end: Date, asleep: TimeInterval)] = [:]
+            var main: [Date: (start: Date, end: Date, asleep: TimeInterval)] = [:]
             for episode in all {
                 let day = calendar.startOfDay(for: episode.end)
                 if (main[day]?.asleep ?? 0) < episode.asleep { main[day] = episode }
@@ -127,7 +135,7 @@ public enum HealthSourceSelector {
                 }
             }
             for (day, night) in main {
-                result[day, default: [:]][source.id] = (source, night.asleep, night.end, totals[day] ?? night.asleep)
+                result[day, default: [:]][source.id] = (source, night.asleep, night.start, night.end, totals[day] ?? night.asleep)
             }
         }
         return result
@@ -147,8 +155,8 @@ public enum HealthSourceSelector {
     }
 
     /// Intervals with short wake gaps grouped into sleep episodes; the gaps don't count as sleep.
-    static func episodes(_ intervals: [(start: Date, end: Date)]) -> [(end: Date, asleep: TimeInterval)] {
-        var out: [(end: Date, asleep: TimeInterval)] = []
+    static func episodes(_ intervals: [(start: Date, end: Date)]) -> [(start: Date, end: Date, asleep: TimeInterval)] {
+        var out: [(start: Date, end: Date, asleep: TimeInterval)] = []
         var lastEnd: Date?
         for interval in intervals {
             let duration = interval.end.timeIntervalSince(interval.start)
@@ -156,7 +164,7 @@ public enum HealthSourceSelector {
                 out[out.count - 1].end = interval.end
                 out[out.count - 1].asleep += duration
             } else {
-                out.append((interval.end, duration))
+                out.append((interval.start, interval.end, duration))
             }
             lastEnd = interval.end
         }

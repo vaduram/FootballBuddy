@@ -82,6 +82,8 @@ final class AppModel {
     var celebration: Achievement?
     /// Set by the `pitchzones` demo screen: the Pitch screen scrolls down to the zones once.
     var scrollToZones = false
+    /// Set by the `sleepstages` demo screen: the Sleep sheet scrolls down to the stages once.
+    var scrollToSleepStages = false
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
     var tab: AppTab = .today
@@ -586,6 +588,12 @@ final class AppModel {
 
     func personalHint(component id: String) -> String? {
         PersonalInsights.rowHint(component: id, insightInput, calendar: .current)
+    }
+
+    /// Last night's sleep stages against the player's usual range, for the Sleep sheet.
+    var sleepStageReport: SleepStageReport {
+        SleepStages.report(PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, sessions: summaries,
+                                                fixtures: fixtures), calendar: .current)
     }
 
     // MARK: Achievements
@@ -1351,7 +1359,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "addtraining", "workout"].contains(screen) && !Self.painDemoScreens.contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout"].contains(screen) && !Self.painDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -1406,6 +1414,9 @@ final class AppModel {
         case "plans": tab = .settings; settingsPath = [.plans]
         case "healthsources": tab = .settings; settingsPath = [.healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
+        case "sleepstages":
+            shownExplanation = MetricGuide.sleep
+            scrollToSleepStages = true
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
         case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
         case "pitchzones":

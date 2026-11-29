@@ -45,29 +45,50 @@ struct MetricInfoView: View {
     @State private var showsGeneral = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                if let insight = model.personalInsight(explanation.id) {
-                    PersonalInsightSection(insight: insight)
-                    DisclosureGroup(isExpanded: $showsGeneral) {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if let insight = model.personalInsight(explanation.id) {
+                        PersonalInsightSection(insight: insight)
+                        if explanation.id == "sleep" {
+                            sleepStages
+                        }
+                        DisclosureGroup(isExpanded: $showsGeneral) {
+                            general
+                                .padding(.top, 10)
+                        } label: {
+                            Label("How it works", systemImage: "book")
+                                .font(.headline)
+                                .foregroundStyle(Theme.accent)
+                        }
+                        .tint(Theme.accent)
+                    } else {
                         general
-                            .padding(.top, 10)
-                    } label: {
-                        Label("How it works", systemImage: "book")
-                            .font(.headline)
-                            .foregroundStyle(Theme.accent)
                     }
-                    .tint(Theme.accent)
-                } else {
-                    general
                 }
+                .padding(20)
+                .readableWidth()
             }
-            .padding(20)
-            .readableWidth()
+            .task {
+                guard explanation.id == "sleep", model.scrollToSleepStages else { return }
+                model.scrollToSleepStages = false
+                try? await Task.sleep(for: .milliseconds(400))
+                withAnimation { proxy.scrollTo("sleepStages", anchor: .top) }
+            }
         }
         .background(Theme.background)
         .navigationTitle(explanation.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private var sleepStages: some View {
+        let report = model.sleepStageReport
+        if report.status != .noNight {
+            Divider().overlay(Theme.divider)
+            SleepStagesSection(report: report)
+                .id("sleepStages")
+        }
     }
 
     private var general: some View {
