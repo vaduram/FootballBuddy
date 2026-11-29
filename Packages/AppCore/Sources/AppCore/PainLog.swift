@@ -377,8 +377,12 @@ public struct PainLog: Codable, Sendable, Equatable {
 
     public func assess(_ entry: PainEntry, now: Date, calendar: Calendar) -> PainAssessment {
         let before = history(entry.region).filter { $0.recordedAt < entry.recordedAt && $0.id != entry.id }
-        let previous = before.last
-        let previousTwo = before.dropLast().last
+        // The trend stays inside the episode: an earlier entry counts while it was still ongoing when the next came.
+        func sameEpisode(_ earlier: PainEntry?, as later: PainEntry) -> PainEntry? {
+            earlier.flatMap { isCurrent($0, now: later.recordedAt, calendar: calendar) ? $0 : nil }
+        }
+        let previous = sameEpisode(before.last, as: entry)
+        let previousTwo = previous.flatMap { sameEpisode(before.dropLast().last, as: $0) }
         let trend: PainTrend
         if let previous, previous.level > 0 {
             let change = entry.level - previous.level
