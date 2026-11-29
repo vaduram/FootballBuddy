@@ -190,7 +190,7 @@ extension MetricGuide {
                 id: "sleep",
                 title: "Spánek",
                 summary: "Celková délka spánku za poslední noc: hlavní doba, kdy se tělo zotavuje.",
-                what: "Délka spánku za poslední noc z Apple Watch nebo jiného zařízení, které zapisuje spánek do Apple Zdraví (například chytrý prsten).",
+                what: "Délka spánku za 24 hodin do probuzení včetně šlofíků z Apple Watch nebo jiného zařízení, které zapisuje spánek do Apple Zdraví (například chytrý prsten).",
                 why: "Ve spánku se tělo opravuje a mozek zotavuje. Ve velké analýze studií spánek 6 hodin a méně zhoršil sportovní výkon v průměru asi o 7,6 %, nejvíc u odpoledních a večerních tréninků.",
                 howItWorks: "Ukazatel je mimo po spánku \(hours(r.acuteShortNightHours)) hodin a méně, kde studie zjistily nižší výkon; nebo pod \(hours(r.shortNightHours)) hodin, pokud je to zároveň o víc než \(hours(r.personalSleepMarginHours)) hodinu méně než tvoje obvyklá noc (prostřední hodnota z posledních \(r.sleepWindowNights) nocí; potřeba aspoň \(r.sleepMinNights)); nebo když ti za poslední \(r.debtNights) noci dohromady chyběly aspoň \(hours(r.debtHours)) hodiny do potřeby spánku. Kratší noc po večerním zápase se počítá jako očekávaná, když je v tvém obvyklém rozmezí pro takové noci. Spánek pod 7 hodin jako zvyk se ukáže jako zpráva o trendu, ne jako denní varování. Po noci kratší než \(hours(DayPlanner.veryShortNightHours)) hodin je i dnešní doporučení kratší a lehčí.",
                 whatToDo: "Jedna krátká noc není důvod vynechat trénink: dej si kratší a méně intenzivní. Po několika krátkých nocích chraň spánek dřív, než přidáš trénink. Nos hodinky v noci se zapnutým režimem Spánek, jinak noci chybí.",

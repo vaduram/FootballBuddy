@@ -39,7 +39,7 @@ Player sees, e.g.: "Today 15/25. Your usual the day after a match is 13–17: as
 | Evening match | the morning after an evening match: expected when TST ≥ mean − max(SD, 20 min) of ≥ 3 earlier post-evening-match nights | [35] + inferred |
 | Habitual < 7 h | 14-night average < 7 h (≥ 10 nights): trend message in the sleep insight and under the Today row, never a daily flag | [21] |
 
-TST is `SleepNight.hours`; naps in the 24 h total come from phase A's selector change, not from this branch.
+TST is `SleepNight.hours`, which since phase A (merged here) holds all sleep of the 24 h up to the wake-up, naps included.
 
 ### Resting heart rate (3.2)
 
