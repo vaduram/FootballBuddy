@@ -188,6 +188,10 @@ struct WorkoutLibraryTests {
         sore.soreness = 2
         #expect(block(.heavyLegs, sore) == .notReadyAfterMatch)
         #expect(permit(.upperBody, sore) != nil)
+        // WORKOUTS.md 3.2 A: hard work on MD+3 only with readiness green; unknown is not green.
+        let unknown = context(to: 5, since: 3, readiness: .unknown)
+        #expect(block(.fourByFour, unknown) == .notReadyAfterMatch)
+        #expect(permit(.easyRun, unknown) != nil)
     }
 
     @Test func congestedWeekKeepsOnlyRecoveryAndLowLeg() {

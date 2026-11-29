@@ -323,8 +323,10 @@ public enum WorkoutRules {
                 permit.minutesCap = matchMinus2EasyMinutes
             }
         }
-        if since == 3 && cls.isHard
-            && ([.orange, .red].contains(c.readiness) || (c.soreness ?? 5) <= soreLegsItem) {
+        // §3.2 A: MD+3 takes hard work only with readiness green; unknown today is not green. Later days are not
+        // known yet, so "the nearest day it fits" counts them as fitting if that morning turns out green.
+        let notGreen = c.offset == 0 ? c.readiness != .green : [.orange, .red].contains(c.readiness)
+        if since == 3 && cls.isHard && (notGreen || (c.soreness ?? 5) <= soreLegsItem) {
             return .blocked(.notReadyAfterMatch)
         }
         if let to, to < window.before, !speedLite { return .blocked(.beforeMatch(needed: window.before)) }
