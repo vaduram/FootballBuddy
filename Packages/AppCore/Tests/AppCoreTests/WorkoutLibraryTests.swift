@@ -1,0 +1,607 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// The extra-workout library (WORKOUTS.md §3–§6): catalogue, decision table, anchors, progression,
+/// load and wording.
+struct WorkoutLibraryTests {
+    let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+
+    /// Tuesday 2026-12-01 plus `offset` days, at `hour` UTC.
+    func day(_ offset: Int, hour: Int = 0) -> Date {
+        let tuesday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1))!
+        return calendar.date(byAdding: .hour, value: 24 * offset + hour, to: tuesday)!
+    }
+
+    func w(_ id: WorkoutID) -> Workout { WorkoutCatalog.workout(id) }
+
+    func context(to: Int?, since: Int?, team: Bool = false, perWeek: Int = 2, readiness: ReadinessLevel = .green,
+                 offset: Int = 0) -> WorkoutDayContext {
+        WorkoutDayContext(day: day(0), offset: offset, daysToMatch: to, daysSinceMatch: since, teamSession: team,
+                          teamSessionsPerWeek: perWeek, readiness: readiness)
+    }
+
+    func block(_ id: WorkoutID, _ c: WorkoutDayContext, progress: WorkoutProgress? = nil,
+               history: WorkoutHistory = WorkoutHistory()) -> WorkoutBlock? {
+        WorkoutRules.evaluate(w(id), on: c, progress: progress ?? habituated(id), history: history).block
+    }
+
+    func permit(_ id: WorkoutID, _ c: WorkoutDayContext, history: WorkoutHistory = WorkoutHistory()) -> WorkoutPermit? {
+        WorkoutRules.evaluate(w(id), on: c, progress: habituated(id), history: history).permit
+    }
+
+    /// A player who has done the workout for a while, so novelty and build-up rules stay out of the way.
+    func habituated(_ id: WorkoutID) -> WorkoutProgress {
+        WorkoutProgress(level: 0, levels: w(id).levels.count, exposures: 6, lastDone: day(-7), step: .repeatLevel,
+                        phase: [.nordic, .copenhagen].contains(id) ? .maintenance : .standard, deloadWeek: false)
+    }
+
+    func done(_ id: WorkoutID, _ offset: Int, effort: Int? = nil, minutes: Int? = nil) -> ActivityLogEntry {
+        ActivityLogEntry(day: day(offset, hour: 18), kind: w(id).logKind, done: true, workout: id, minutes: minutes,
+                         effort: effort ?? w(id).targetEffort.upperBound)
+    }
+
+    // MARK: Catalogue
+
+    @Test func catalogueHasAllTwentySevenResearchWorkoutsAndTheBodyAreaProgrammes() {
+        let codes = Set(WorkoutCatalog.all.filter { !$0.id.code.hasPrefix("B") }.map(\.id.code))
+        let expected = Set((1...10).map { "R\($0)" } + (1...8).map { "S\($0)" } + ["C1", "C2"] + (1...6).map { "X\($0)" } + ["M1"])
+        #expect(expected.count == 27)
+        #expect(codes == expected)
+        #expect(WorkoutCatalog.bodyAreas == [.ankleBalance, .copenhagen, .nordic, .calfStrength, .kneeStrength, .backTrunk])
+        for id in WorkoutCatalog.bodyAreas { #expect(w(id).isBodyArea, "\(id.code)") }
+    }
+
+    @Test func everyWorkoutHasStepsDoseSourcesAndAWindow() {
+        for workout in WorkoutCatalog.all {
+            let code = workout.id.code
+            #expect(!workout.levels.isEmpty && workout.levels.allSatisfy { !$0.isEmpty }, "\(code) has no main set")
+            #expect(!workout.sources.isEmpty, "\(code) has no source")
+            #expect((0...10).contains(workout.targetEffort.lowerBound) && (0...10).contains(workout.targetEffort.upperBound))
+            #expect(workout.weeklyMax >= 1, "\(code)")
+            #expect(workout.minutes.lowerBound >= 5 && workout.minutes.upperBound <= 60, "\(code) \(workout.minutes)")
+            #expect(workout.window.before >= 1 && workout.window.after >= 1, "\(code) may sit on match day")
+            for step in workout.levels.joined() {
+                #expect(step.sets != nil || step.reps != nil || step.work != nil, "\(code) \(step.exercise) has no dose")
+            }
+            for language in AppLanguage.allCases {
+                let text = L10n.workouts(language).workout(workout.id)
+                #expect(text.all.allSatisfy { !$0.isEmpty }, "\(code) \(language)")
+            }
+        }
+    }
+
+    @Test func everyWorkoutButTheBodyAreaOnesSitsInAGoalMenu() {
+        let inMenus = Set(WorkoutGoal.allCases.flatMap(\.workouts))
+        for workout in WorkoutCatalog.all where !workout.isBodyArea || workout.id == .nordic || workout.id == .copenhagen {
+            #expect(inMenus.contains(workout.id), "\(workout.id.code) is unreachable")
+        }
+        for activity in WorkoutActivity.allCases { #expect(!activity.goals.isEmpty, "\(activity)") }
+        #expect(WorkoutGoal.acceleration.workouts.first == .acceleration)
+    }
+
+    /// X6 lists MD-2/MD+2 as its own window; the class row of the table still keeps it 3 days away. R7-lite and
+    /// NHE maintenance (low leg cost) are the two exceptions, tested with MD-2.
+    @Test func hardWorkoutsKeepThreeDaysFromBothMatches() {
+        for workout in WorkoutCatalog.all where workout.workoutClass.isHard && ![.acceleration, .nordic].contains(workout.id) {
+            for c in [context(to: 2, since: nil), context(to: 6, since: 2)] {
+                #expect(!WorkoutRules.evaluate(workout, on: c, progress: habituated(workout.id)).isAllowed, "\(workout.id.code)")
+            }
+        }
+    }
+
+    // MARK: Decision table A: match calendar
+
+    @Test func matchDayAllowsNothing() {
+        for workout in WorkoutCatalog.all {
+            #expect(block(workout.id, context(to: 0, since: nil)) == .matchDay)
+            #expect(block(workout.id, context(to: 6, since: 0)) == .matchDay)
+        }
+    }
+
+    @Test func matchMinusOneAllowsOnlyShortMobility() {
+        let c = context(to: 1, since: nil)
+        #expect(permit(.mobility, c)?.minutesCap == 15)
+        #expect(permit(.mobility, c)?.minutes(for: w(.mobility)) == 10...15)
+        for workout in WorkoutCatalog.all where workout.id != .mobility {
+            #expect(block(workout.id, c) == .matchTomorrow, "\(workout.id.code)")
+        }
+    }
+
+    @Test func matchMinusTwoAllowsEasyLowLegAndTheSpeedLite() {
+        let c = context(to: 2, since: nil)
+        #expect(block(.fourByFour, c) == .beforeMatch(needed: 3))
+        #expect(block(.heavyLegs, c) == .beforeMatch(needed: 3))
+        #expect(permit(.easyRun, c)?.minutesCap == 30)
+        #expect(permit(.easyRun, c)?.minutes(for: w(.easyRun)) == 30...30)
+        #expect(permit(.upperBody, c) != nil)
+        #expect(permit(.coreCircuit, c) != nil)
+        #expect(permit(.easySpin, c) != nil)
+        // NHE maintenance is low-leg; its build-up and Copenhagen's first weeks are not (§4.1).
+        #expect(permit(.nordic, c) != nil)
+        let buildUp = WorkoutProgress(level: 0, levels: 4, exposures: 3, lastDone: day(-3), step: .repeatLevel, phase: .buildUp,
+                                      deloadWeek: false)
+        #expect(block(.nordic, c, progress: buildUp) == .beforeMatch(needed: 3))
+        #expect(block(.copenhagen, c, progress: buildUp) == .beforeMatch(needed: 3))
+        // Product decision: R7-lite on MD-2 with green readiness and 3 days since the last match.
+        #expect(permit(.acceleration, c)?.variant == .speedLite)
+        #expect(permit(.acceleration, context(to: 2, since: 4))?.variant == .speedLite)
+        #expect(block(.acceleration, context(to: 2, since: nil, readiness: .orange)) == .speedLiteNeedsGreen)
+        #expect(block(.acceleration, context(to: 2, since: nil, readiness: .unknown)) == .speedLiteNeedsGreen)
+        #expect(block(.maxSpeed, c) == .beforeMatch(needed: 3))
+    }
+
+    @Test func speedLiteIsShortAndSaysItIsInferred() {
+        let workout = w(.acceleration)
+        var permit = WorkoutPermit()
+        permit.variant = .speedLite
+        let detail = WorkoutFormat.detail(workout, permit: permit, progress: habituated(.acceleration),
+                                          anchors: WorkoutAnchors(maxHeartRate: 190), language: .en)
+        #expect(detail.main.count == 1)
+        #expect(detail.main[0].dose == "4–6 × 10–20 m")
+        #expect(detail.whyNotes.first?.contains("inferred") == true)
+        #expect(detail.evidence == L10n.workouts(.en).evidence(.d))
+    }
+
+    @Test func matchMinusThreeAllowsOneHardExtra() {
+        let c = context(to: 3, since: nil)
+        #expect(permit(.fourByFour, c) != nil)
+        #expect(permit(.heavyLegs, c) != nil)
+        let history = WorkoutHistory(week: [done(.heavyLegs, 0)], today: [done(.heavyLegs, 0)])
+        #expect(block(.fourByFour, c, history: history) == .oneHardPerDay)
+        #expect(permit(.coreCircuit, c, history: history) != nil)
+        #expect(permit(.fourByFour, context(to: 4, since: nil), history: history) != nil)
+    }
+
+    @Test func dayAfterMatchIsRecoveryAndTheTopUpForSubstitutes() {
+        var c = context(to: 6, since: 1)
+        #expect(block(.easyRun, c) == .dayAfterMatch)
+        #expect(block(.coreCircuit, c) == .dayAfterMatch)
+        #expect(permit(.easySpin, c)?.minutesCap == 25)
+        #expect(permit(.easySwim, c) != nil)
+        #expect(block(.topUp, c) == .notShortAppearance)
+        c.shortAppearance = true
+        #expect(permit(.topUp, c) != nil)
+        // X5 still needs four days to the next match.
+        var close = context(to: 3, since: 1)
+        close.shortAppearance = true
+        #expect(block(.topUp, close) == .congested || block(.topUp, close) == .beforeMatch(needed: 4))
+    }
+
+    @Test func twoDaysAfterMatchAllowsRecoveryAndLowLegUnlessTheTeamTrains() {
+        let c = context(to: 5, since: 2)
+        #expect(permit(.upperBody, c) != nil)
+        #expect(permit(.coreCircuit, c) != nil)
+        #expect(block(.fourByFour, c) == .afterMatch(needed: 3))
+        #expect(block(.easyRun, c) == .afterMatch(needed: 3))
+        #expect(block(.upperBody, context(to: 5, since: 2, team: true)) == .teamAfterMatch)
+    }
+
+    @Test func threeDaysAfterMatchNeedsNormalReadinessAndLegs() {
+        #expect(permit(.fourByFour, context(to: 5, since: 3)) != nil)
+        #expect(block(.fourByFour, context(to: 5, since: 3, readiness: .orange)) == .notReadyAfterMatch)
+        var sore = context(to: 5, since: 3)
+        sore.soreness = 2
+        #expect(block(.heavyLegs, sore) == .notReadyAfterMatch)
+        #expect(permit(.upperBody, sore) != nil)
+    }
+
+    @Test func congestedWeekKeepsOnlyRecoveryAndLowLeg() {
+        let c = context(to: 3, since: 1)
+        #expect(block(.fourByFour, c) == .congested)
+        #expect(block(.easyRun, c) == .congested)
+        #expect(permit(.easySpin, c) != nil)
+    }
+
+    @Test func farFromMatchesEverythingFits() {
+        let c = context(to: 5, since: 4)
+        for id in [WorkoutID.fourByFour, .fifteenFifteen, .heavyLegs, .plyometrics, .maxSpeed, .acceleration, .easyRun,
+                   .bikeFourByFour, .bikeSprints, .upperBody, .coreCircuit, .mobility, .ankleBalance, .kneeStrength] {
+            #expect(permit(id, c) != nil, "\(id.code): \(String(describing: block(id, c)))")
+        }
+    }
+
+    // MARK: Decision table B: state overlays
+
+    @Test func readinessGatesHardWork() {
+        let red = context(to: 6, since: nil, readiness: .red)
+        #expect(block(.easyRun, red) == .readinessRed)
+        #expect(block(.coreCircuit, red) == .readinessRed)
+        #expect(permit(.easySpin, red) != nil)
+        let orange = context(to: 6, since: nil, readiness: .orange)
+        #expect(block(.heavyLegs, orange) == .readinessOrange)
+        #expect(block(.fourByFour, orange) == .readinessOrange)
+        #expect(permit(.easyRun, orange) != nil)
+        var short = context(to: 6, since: nil)
+        short.lastNightHours = 5
+        #expect(block(.fourByFour, short) == .shortNight)
+        var sore = context(to: 6, since: nil)
+        sore.soreness = 2
+        #expect(block(.plyometrics, sore) == .soreLegs)
+        #expect(permit(.easySpin, sore) != nil)
+    }
+
+    @Test func residualFatigueAndHardStreakKeepHardExtrasOut() {
+        var light = context(to: 6, since: nil)
+        light.restCeiling = .light
+        #expect(block(.fourByFour, light) == .restDay(.light))
+        #expect(permit(.easyRun, light)?.minutesScale == WorkoutRules.lightFatigueScale)
+        light.offset = 1
+        #expect(block(.heavyLegs, light) == .restDay(.light))
+        light.offset = 2
+        light.restCeiling = nil
+        #expect(permit(.heavyLegs, light) != nil)
+
+        var recovery = context(to: 6, since: nil)
+        recovery.restCeiling = .recovery
+        #expect(block(.coreCircuit, recovery) == .restDay(.recovery))
+        #expect(permit(.easySpin, recovery) != nil)
+        var week = context(to: 6, since: nil, offset: 3)
+        week.fatigueRecoveryThisWeek = true
+        #expect(block(.fourByFour, week) == .restDay(.recovery))
+        #expect(permit(.heavyLegs, week) != nil)
+
+        var streak = context(to: 6, since: nil)
+        streak.hardDayStreak = 2
+        #expect(block(.fourByFour, streak) == .hardStreak(2))
+        #expect(permit(.easySpin, streak) != nil)
+    }
+
+    @Test func weekWellAboveUsualKeepsOnlyTheWeeklyStrength() {
+        var c = context(to: 6, since: nil)
+        c.loadRatio = 1.4
+        #expect(block(.fourByFour, c) == .loadHigh)
+        #expect(block(.plyometrics, c) == .loadHigh)
+        #expect(permit(.heavyLegs, c)?.minutesScale == WorkoutRules.highLoadScale)
+        let history = WorkoutHistory(week: [done(.minimalLegs, -1)])
+        #expect(block(.heavyLegs, c, history: history) == .loadHigh)
+        #expect(permit(.easyRun, c) != nil)
+    }
+
+    // MARK: Team days and weekly caps
+
+    @Test func hardIntervalsOnTeamDaysOnlyForSingleSessionWeeks() {
+        let single = context(to: 4, since: nil, team: true, perWeek: 1)
+        #expect(permit(.fourByFour, single)?.timing == .afterTeam)
+        #expect(permit(.bikeFourByFour, single)?.timing == .afterTeam)
+        #expect(block(.fourByFour, context(to: 4, since: nil, team: true, perWeek: 2)) == .teamDay)
+        #expect(block(.fourByFour, context(to: 4, since: nil, team: true, perWeek: 3)) == .teamCarriesIntervals(teamSessions: 3))
+        // Three days from both matches: MD+2 and MD-2 stay closed even for single-session weeks.
+        #expect(block(.fourByFour, context(to: 2, since: nil, team: true, perWeek: 1)) == .beforeMatch(needed: 3))
+        #expect(block(.fourByFour, context(to: 5, since: 2, team: true, perWeek: 1)) == .teamAfterMatch)
+        #expect(block(.easyRun, single) == .teamDay)
+        #expect(block(.smallSidedGame, single) == .teamDay)
+        #expect(permit(.heavyLegs, context(to: 4, since: nil, team: true))?.timing == .afterTeamOrApart)
+        #expect(permit(.maxSpeed, context(to: 4, since: nil, team: true))?.timing == .afterTeamWithoutSprints)
+        #expect(permit(.coreCircuit, context(to: 4, since: nil, team: true))?.timing == nil)
+    }
+
+    @Test func weeklyCapsFollowTheTeamSessions() {
+        let three = context(to: 5, since: nil, perWeek: 3)
+        #expect(block(.fourByFour, three) == .teamCarriesIntervals(teamSessions: 3))
+        let two = context(to: 5, since: nil, perWeek: 2)
+        let oneHard = WorkoutHistory(week: [done(.bikeSprints, -1)])
+        #expect(block(.fourByFour, two, history: oneHard) == .weeklyLimit(1))
+        #expect(permit(.fourByFour, context(to: 5, since: nil, perWeek: 1), history: oneHard) != nil)
+        let strength = WorkoutHistory(week: [done(.heavyLegs, -2)])
+        #expect(block(.singleLeg, two, history: strength) == .weeklyLimit(1))
+        #expect(WorkoutRules.evaluate(w(.singleLeg), on: two, goal: .legStrength, progress: habituated(.singleLeg),
+                                      history: strength).isAllowed)
+        var low = two
+        low.lowLoadTwoWeeks = true
+        #expect(permit(.fourByFour, low, history: oneHard) != nil)
+    }
+
+    @Test func newEccentricWorkNeedsFourDaysToTheMatch() {
+        let fresh = WorkoutProgress.fresh
+        #expect(WorkoutRules.evaluate(w(.heavyLegs), on: context(to: 3, since: nil), progress: fresh).block == .newExercise)
+        let allowed = WorkoutRules.evaluate(w(.heavyLegs), on: context(to: 4, since: nil), progress: fresh).permit
+        #expect(allowed?.notes.contains(.firstSessions) == true)
+        #expect(WorkoutRules.evaluate(w(.fourByFour), on: context(to: 3, since: nil), progress: fresh).isAllowed)
+    }
+
+    // MARK: Decision table C: sore regions
+
+    @Test func soreRegionExcludesTheWorkoutsThatLoadIt() {
+        var c = context(to: 6, since: nil)
+        c.pain = [.hamstring: 2]
+        #expect(block(.fourByFour, c) == .sore(.hamstring))
+        #expect(block(.nordic, c) == .sore(.hamstring))
+        #expect(block(.maxSpeed, c) == .sore(.hamstring))
+        #expect(block(.topUp, c) == .sore(.ankle) || block(.topUp, c) == .sore(.hamstring))
+        #expect(permit(.bikeFourByFour, c) != nil)
+        #expect(permit(.coreCircuit, c) != nil)
+        #expect(permit(.ankleBalance, c) != nil)
+        c.pain = [.groin: 1]
+        #expect(permit(.easySwim, c)?.notes.contains(.avoidBreaststrokeKick) == true)
+        #expect(block(.copenhagen, c) == .sore(.groin))
+        c.pain = [.ankle: 3]
+        #expect(block(.easyRun, c) == .sore(.ankle))
+        #expect(block(.ankleBalance, c) == .sore(.ankle))
+        #expect(permit(.easySpin, c) != nil)
+        c.pain = [.knee: 0]
+        #expect(permit(.plyometrics, c) != nil)
+    }
+
+    @Test func painAtFourOrMoreLeavesOnlyRecoveryAndAskForAProfessional() {
+        var c = context(to: 6, since: nil)
+        c.pain = [.ankle: 5]
+        #expect(c.painStop)
+        #expect(block(.easyRun, c) == .painStop)
+        #expect(block(.coreCircuit, c) == .painStop)
+        #expect(block(.ankleBalance, c) == .painStop)
+        #expect(block(.recoveryJog, c) == .painStop)
+        #expect(permit(.easySpin, c) != nil)
+        #expect(permit(.easySwim, c) != nil)
+        #expect(permit(.mobility, c) != nil)
+        c.pain = [.knee: 4]
+        #expect(block(.easySpin, c) == .painStop)
+        for language in AppLanguage.allCases {
+            #expect(WorkoutFormat.block(.painStop, language: language) == L10n.workouts(language).painStopMessage)
+        }
+        #expect(L10n.workouts(.en).painStopMessage.contains("See a professional if it persists"))
+    }
+
+    // MARK: Planner: nearest day, goals, activities
+
+    func planner(matches: [Int], schedule: WeeklySchedule = WeeklySchedule(sessions: []), readiness: ReadinessLevel = .green,
+                 log: [ActivityLogEntry] = [], pain: [BodyRegion: Int] = [:]) -> WorkoutPlanner {
+        WorkoutPlanner(today: day(0, hour: 9), calendar: calendar, matchDays: Set(matches.map { day($0) }), schedule: schedule,
+                       readiness: readiness, pain: pain, log: log)
+    }
+
+    @Test func tuesdayBeforeASundayMatchOffersRunningAndStrength() {
+        let p = planner(matches: [5])
+        #expect(p.context(0).daysToMatch == 5)
+        #expect(p.availability(.fourByFour).isAllowed)
+        #expect(p.availability(.heavyLegs).isAllowed)
+        #expect(p.status(.running) == .open)
+        #expect(p.status(.gym) == .open)
+        #expect(WorkoutFormat.headline(p.context(0), calendar: calendar, language: .en) == "Match on Sunday, in 5 days.")
+        #expect(WorkoutFormat.headline(p.context(0), calendar: calendar, language: .cs) == "Zápas v neděli, za 5 dní.")
+    }
+
+    @Test func blockedGoalSaysWhyAndTheNearestDay() {
+        // Match on Thursday: Tuesday is MD-2, intervals next fit on Sunday (MD+3).
+        let p = planner(matches: [2], readiness: .unknown)
+        let status = p.status(.vo2max)
+        #expect(!status.isAllowed)
+        #expect(status.block == .beforeMatch(needed: 3))
+        #expect(status.nextDay == day(5))
+        #expect(status.alternatives.contains(.easyRun))
+        #expect(WorkoutFormat.next(status.nextDay, today: day(0), calendar: calendar, language: .en) == "Next possible: on Sunday.")
+        #expect(WorkoutFormat.next(nil, today: day(0), calendar: calendar, language: .en) == "Not in the next two weeks.")
+        #expect(p.status(.running) == .easyOnly)
+        #expect(p.hardBlockToday == .beforeMatch(needed: 3))
+        #expect(WorkoutFormat.summary(p, language: .en) == "Only easy sessions today. Needs 3 days before the match.")
+        #expect(WorkoutFormat.summary(planner(matches: [5]), language: .en) == "Easy and hard sessions fit today.")
+        #expect(WorkoutFormat.summary(planner(matches: [1]), language: .en) == nil)
+        #expect(WorkoutFormat.summary(planner(matches: [5], pain: [.knee: 6]), language: .en) == L10n.workouts(.en).painStopMessage)
+        #expect(p.status(.aerobicBase).isAllowed)
+    }
+
+    @Test func weeklyCapMovesTheNearestDayToNextWeek() {
+        let p = planner(matches: [12], schedule: WeeklySchedule(sessions: [TeamSession(weekday: 4, startMinutes: 1080),
+                                                                           TeamSession(weekday: 5, startMinutes: 1080)]),
+                        log: [done(.fourByFour, -1)])
+        #expect(p.availability(.fifteenFifteen) == .blocked(.weeklyLimit(1)))
+        // Next Monday starts a new week (the week calendar starts on Monday).
+        #expect(p.nextDay(.fifteenFifteen) == day(6))
+    }
+
+    @Test func plannerCarriesSoreRegionsAndNoDayWhileSore() {
+        let p = planner(matches: [9], pain: [.hamstring: 2])
+        #expect(p.availability(.nordic) == .blocked(.sore(.hamstring)))
+        #expect(p.nextDay(.nordic) == nil)
+    }
+
+    @Test func shortAppearanceOpensTheTopUpTheDayAfter() {
+        var p = planner(matches: [-1, 6])
+        p.lastMatch = MatchExposure(day: day(-1), minutes: 30, load: nil, typicalLoad: 720)
+        #expect(p.availability(.topUp).isAllowed)
+        p.lastMatch = MatchExposure(day: day(-1), minutes: 80, load: nil, typicalLoad: 720)
+        #expect(p.availability(.topUp) == .blocked(.notShortAppearance))
+    }
+
+    // MARK: Anchors
+
+    @Test func viftDistancesUseVIFTNotMAS() {
+        #expect(WorkoutFormat.meters(percent: 95, viftKmh: 19, seconds: 15, shuttle: false) == 75)
+        #expect(WorkoutFormat.meters(percent: 100, viftKmh: 19, seconds: 15, shuttle: false) == 79)
+        // 40-m shuttle: three turns at 0.7 s in 30 s at 92 % of 19 km/h.
+        #expect(WorkoutFormat.meters(percent: 92, viftKmh: 19, seconds: 30, shuttle: true) == 135)
+        let lines = WorkoutFormat.lines(w(.fifteenFifteen).levels[0], anchors: WorkoutAnchors(maxHeartRate: 190, viftKmh: 19),
+                                        language: .en)
+        #expect(lines[0].dose == "2 × 6 min")
+        #expect(lines[0].intensity.first == "95 % of VIFT: 75 m in 15 s")
+        #expect(lines[0].rest == ["Between sets: 3 min, walking"])
+    }
+
+    @Test func withoutVIFTTheRunsGoByEffortAndSuggestTheTest() {
+        let detail = WorkoutFormat.detail(w(.fifteenFifteen), permit: WorkoutPermit(), progress: .fresh,
+                                          anchors: WorkoutAnchors(maxHeartRate: 190), language: .en)
+        #expect(detail.suggestsFitnessTest)
+        #expect(detail.main[0].intensity.first == "fast but relaxed, not a sprint")
+        #expect(detail.anchorNotes.contains(L10n.workouts(.en).noVIFT))
+        let tested = WorkoutFormat.detail(w(.fifteenFifteen), permit: WorkoutPermit(), progress: .fresh,
+                                          anchors: WorkoutAnchors(maxHeartRate: 190, viftKmh: 19), language: .en)
+        #expect(!tested.suggestsFitnessTest)
+        #expect(tested.anchorNotes.first == "Distances from your VIFT of 19 km/h (30-15 IFT).")
+    }
+
+    @Test func heartRateRangesComeFromMaxHeartRate() {
+        #expect(WorkoutFormat.beats(90...95, max: 190) == 171...181)
+        let lines = WorkoutFormat.lines(w(.fourByFour).levels[1], anchors: WorkoutAnchors(maxHeartRate: 190), language: .en)
+        #expect(lines[0].dose == "4 × 4 min")
+        #expect(lines[0].intensity == ["90–95 % of max HR (171–181 bpm)", "effort 8/10"])
+        #expect(lines[0].rest == ["Rest 3 min, easy jog (70 % of max HR (133 bpm))"])
+        let spin = WorkoutFormat.lines(w(.easySpin).levels[0], anchors: WorkoutAnchors(maxHeartRate: 190), language: .en)
+        #expect(spin[0].intensity.first == "below 70 % of max HR (< 133 bpm)")
+        let estimated = WorkoutFormat.detail(w(.fourByFour), permit: nil, progress: .fresh,
+                                             anchors: WorkoutAnchors(maxHeartRate: 190), language: .en)
+        #expect(estimated.anchorNotes.contains { $0.contains("estimated from your age") })
+        let unknown = WorkoutFormat.lines(w(.fourByFour).levels[0], anchors: WorkoutAnchors(maxHeartRate: nil), language: .en)
+        #expect(unknown[0].intensity.first == "90–95 % of max HR")
+    }
+
+    @Test func stepsReadInEveryLanguage() {
+        for language in AppLanguage.allCases {
+            let lines = WorkoutFormat.lines(w(.copenhagen).levels[2], anchors: WorkoutAnchors(maxHeartRate: 190), language: language)
+            #expect(lines[0].dose.hasPrefix("2 × 8–10 "), "\(language): \(lines[0].dose)")
+            #expect(lines[0].intensity.first?.contains("3") == true)
+        }
+        let plyo = WorkoutFormat.detail(w(.plyometrics), permit: nil, progress: .fresh, anchors: WorkoutAnchors(maxHeartRate: nil),
+                                        language: .en)
+        #expect(plyo.mainNotes.first == "About 49 foot contacts in total.")
+    }
+
+    // MARK: Progression
+
+    func progress(_ id: WorkoutID, _ log: [ActivityLogEntry], pain: [BodyRegion: Int] = [:],
+                  red: Set<Date> = []) -> WorkoutProgress {
+        WorkoutProgression.progress(w(id), log: log, on: day(0, hour: 9), pain: pain, redMornings: red, calendar: calendar)
+    }
+
+    @Test func levelGoesUpAfterTwoSessionsAtTarget() {
+        let start = progress(.fourByFour, [])
+        #expect(start.level == 0 && start.step == .start)
+        let two = progress(.fourByFour, [done(.fourByFour, -9, effort: 8), done(.fourByFour, -4, effort: 8)])
+        #expect(two.level == 1 && two.step == .advance)
+        let hard = progress(.fourByFour, [done(.fourByFour, -9, effort: 8), done(.fourByFour, -4, effort: 10)])
+        #expect(hard.level == 0 && hard.step == .repeatLevel)
+        let red = progress(.fourByFour, [done(.fourByFour, -9, effort: 8), done(.fourByFour, -4, effort: 8)], red: [day(-3)])
+        #expect(red.level == 0)
+        let sore = progress(.nordic, [done(.nordic, -9, effort: 5), done(.nordic, -4, effort: 5)], pain: [.hamstring: 2])
+        #expect(sore.level == 0 && sore.step == .repeatLevel)
+    }
+
+    @Test func breakOfTwoWeeksStepsBack() {
+        let log = (0..<4).map { done(.fifteenFifteen, -12 + 3 * $0, effort: 8) }
+        #expect(progress(.fifteenFifteen, log).level == 2)
+        let back = WorkoutProgression.progress(w(.fifteenFifteen), log: log, on: day(17), calendar: calendar)
+        #expect(back.step == .restart(toFirst: false))
+        #expect(back.level == 1)
+        let nordic = (0..<4).map { done(.nordic, -12 + 3 * $0, effort: 5) }
+        let nordicBack = WorkoutProgression.progress(w(.nordic), log: nordic, on: day(17), calendar: calendar)
+        #expect(nordicBack.step == .restart(toFirst: true) && nordicBack.level == 0 && nordicBack.phase == .buildUp)
+    }
+
+    @Test func nordicMovesToMaintenanceAfterFourWeeks() {
+        let log = stride(from: -35, through: -2, by: 4).map { done(.nordic, $0, effort: 5) }
+        let p = progress(.nordic, log)
+        #expect(p.phase == .maintenance)
+        #expect(WorkoutProgression.mainSet(w(.nordic), progress: p, variant: .maintenance) == WorkoutCatalog.nordicMaintenance)
+        let first = progress(.nordic, [done(.nordic, -3, effort: 5)])
+        #expect(first.phase == .buildUp)
+    }
+
+    @Test func everyFourthWeekIsLighter() {
+        let log = [done(.fourByFour, -24, effort: 9), done(.fourByFour, -17, effort: 9), done(.fourByFour, -10, effort: 9),
+                   done(.fourByFour, -3, effort: 9)]
+        let p = progress(.fourByFour, log)
+        #expect(p.deloadWeek)
+        let set = WorkoutProgression.mainSet(w(.fourByFour), progress: p)
+        #expect(set[0].sets == 2...2)
+        #expect(set[0].anchors == w(.fourByFour).levels[0][0].anchors)
+    }
+
+    // MARK: Load
+
+    @Test func loggedExtrasCountInLoadAndFatigue() {
+        let entry = done(.fourByFour, -1, effort: 8, minutes: 40)
+        let loads = WorkoutLoad.sessionLoads([entry, ActivityLogEntry(day: day(-1), kind: .swimming, done: true)])
+        #expect(loads.count == 1)
+        #expect(loads[0].load == 320)
+        #expect(loads[0].intensity == .hard)
+        #expect(loads[0].end == entry.day)
+        #expect(WorkoutLoad.sessionLoads([entry]) == loads)
+
+        let trend = WorkoutLoad.trend(LoadTrend(lastSevenDays: 1000, usual: 1000), log: [entry], now: day(0, hour: 9),
+                                      calendar: calendar)
+        #expect(trend.lastSevenDays == 1320)
+        #expect(trend.usual == 1000)
+
+        let calibration = LoadCalibration(restingHeartRate: 60, restingIsDefault: false, maxHeartRate: 190)
+        let memory = TrainingMemory.build(sessions: [], calibration: calibration, now: day(0, hour: 9), calendar: calendar,
+                                          extras: loads)
+        #expect(memory.hardDays.streak == 1)
+        #expect(memory.fatigue.index > 0)
+    }
+
+    @Test func oldLogEntriesStillDecode() throws {
+        let json = #"[{"day":786240000,"kind":"gymStrength","done":true}]"#
+        let entries = try JSONDecoder().decode([ActivityLogEntry].self, from: Data(json.utf8))
+        #expect(entries.first?.workout == nil)
+        #expect(entries.first?.effort == nil)
+        let logged = done(.copenhagen, 0, minutes: 5)
+        let back = try JSONDecoder().decode(ActivityLogEntry.self, from: JSONEncoder().encode(logged))
+        #expect(back == logged)
+    }
+
+    // MARK: Wording (WORKOUTS.md §6, PAIN.md §4.4)
+
+    /// Treatment words and promises, per language; matched at the start of a word.
+    static let banned: [AppLanguage: [String]] = [
+        .en: ["treat", "heal ", "heals", "healing", "healed", "rehab", "therap", "relieve", "relief", "cure", "diagnos",
+              "for your pain", "prevents injur", "prevent injur"],
+        .cs: ["léč", "vyléč", "rehabilit", "terapi", "úlev", "na tvou bolest", "na bolest", "diagnó", "diagnos",
+              "zabrání zraněn", "předejde zraněn"],
+        .de: ["behandl", "heil", "reha", "therapie", "linder", "gegen deine schmerz", "diagnos", "verhindert verletzung"],
+        .fr: ["trait", "guéri", "rééduc", "thérap", "soulag", "pour ta douleur", "diagnos", "évite les blessures"],
+        .es: ["trat", "cura ", "curar", "cure", "rehabilit", "terapi", "alivi", "para tu dolor", "diagnós", "diagnos",
+              "evita lesiones"],
+        .pl: ["leczen", "leczy", "leczni", "wylecz", "rehabilit", "terapi", "uśmierz", "łagodz", "na twój ból", "diagnoz", "zapobiega uraz"],
+    ]
+
+    static func lower(_ text: String) -> String { " " + text.lowercased().map { $0.isLetter ? String($0) : " " }.joined() + " " }
+
+    @Test func noTreatmentWordsInAnyLanguage() {
+        let table = LocalizationAuditTests.tables.first { $0.name == "WorkoutStrings" }!
+        for language in AppLanguage.allCases {
+            let texts = LocalizationAuditTests.texts(table, language)
+            #expect(texts.count > 300)
+            for (key, text) in texts {
+                let words = Self.lower(text)
+                for stem in Self.banned[language]! where words.contains(" " + stem) {
+                    Issue.record("\(language) \(key) uses “\(stem)”: \(text)")
+                }
+            }
+        }
+    }
+
+    /// The body-area programmes are general fitness: their name, purpose and "why" never mention pain.
+    @Test func bodyAreaProgrammesAreNotFramedAroundPain() {
+        let pain: [AppLanguage: [String]] = [
+            .en: ["pain", "hurt", "sore", "injured"], .cs: ["bol"], .de: ["schmerz", "verletzt"],
+            .fr: ["douleur", "mal ", "blessé"], .es: ["dolor", "lesionad"], .pl: ["ból", "bol", "kontuzj"],
+        ]
+        for language in AppLanguage.allCases {
+            let s = L10n.workouts(language)
+            let framing = WorkoutCatalog.bodyAreas.flatMap { id in [s.workout(id).title, s.workout(id).purpose, s.workout(id).why] }
+                + [s.bodyAreasTitle, s.bodyAreasIntro]
+            for text in framing {
+                let words = Self.lower(text)
+                for stem in pain[language]! where words.contains(" " + stem) {
+                    Issue.record("\(language): “\(stem)” in \(text)")
+                }
+            }
+        }
+    }
+
+    @Test func injuryClaimsUseMayReduceWording() {
+        #expect(L10n.workouts(.en).workout(.nordic).why.hasPrefix("May reduce the risk"))
+        #expect(L10n.workouts(.en).workout(.copenhagen).why.hasPrefix("Reduced groin problems in a semi-professional trial"))
+        #expect(L10n.workouts(.en).workout(.mobility).why.contains("doesn't claim"))
+        #expect(L10n.workouts(.en).recoveryOptional == "Optional. Studies don't show that easy movement beats rest.")
+        let swim = WorkoutFormat.detail(w(.easySwim), permit: nil, progress: .fresh, anchors: WorkoutAnchors(maxHeartRate: 190),
+                                        language: .en)
+        #expect(swim.whyNotes.contains(L10n.workouts(.en).swimmingNote))
+        let pro = WorkoutFormat.detail(w(.heavyLegs), permit: nil, progress: .fresh, anchors: WorkoutAnchors(maxHeartRate: 190),
+                                       language: .en)
+        #expect(pro.whyNotes.contains("Study in professional players."))
+    }
+}
