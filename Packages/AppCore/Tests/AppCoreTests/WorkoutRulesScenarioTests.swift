@@ -241,6 +241,82 @@ struct WorkoutRulesScenarioTests {
         }
     }
 
+    // MARK: Progression and weekly limits
+
+    /// A red morning after a session, an effort above the target, a partial session or a sore area never gives a
+    /// higher level; one more session moves at most one level; 14 days off take the level down.
+    @Test func progressionNeverRewardsRedMorningsHardEffortOrPain() {
+        let calendar = AdviceWorld.calendar
+        var rng = AdviceRNG(seed: 0x9A0)
+        var failures: [String] = []
+        let multiLevel = WorkoutCatalog.all.filter { $0.levels.count > 1 }
+        for _ in 0..<150 {
+            let workout = rng.pick(multiLevel)
+            var log: [ActivityLogEntry] = []
+            var day = -rng.int(20...60)
+            while day < 0 {
+                let effort = rng.pick([nil, workout.targetEffort.lowerBound, workout.targetEffort.upperBound, workout.targetEffort.upperBound + 1])
+                log.append(ActivityLogEntry(day: AdviceWorld.day(day, hour: 18), kind: workout.logKind, done: true, workout: workout.id,
+                                            minutes: 30, effort: effort, partial: rng.int(0...9) == 0 ? true : nil))
+                day += rng.pick([1, 2, 3, 4, 7, 15])
+            }
+            let now = AdviceWorld.now
+            let base = WorkoutProgression.progress(workout, log: log, on: now, calendar: calendar)
+            let label = "\(workout.id.code) \(log.count) sessions"
+            if !(0..<workout.levels.count).contains(base.level) { failures.append("\(label): level \(base.level)") }
+            // Each change on its own may only keep or lower the level.
+            if !log.isEmpty {
+                let i = rng.int(0...(log.count - 1))
+                let morning = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: log[i].day))!
+                let red = WorkoutProgression.progress(workout, log: log, on: now, redMornings: [morning], calendar: calendar)
+                var harder = log
+                harder[i].effort = workout.targetEffort.upperBound + 2
+                let hard = WorkoutProgression.progress(workout, log: harder, on: now, calendar: calendar)
+                var cut = log
+                cut[i].partial = true
+                let partial = WorkoutProgression.progress(workout, log: cut, on: now, calendar: calendar)
+                let sore = WorkoutProgression.progress(workout, log: log, on: now,
+                                                       pain: Dictionary(uniqueKeysWithValues: workout.regions.map { ($0, 2) }), calendar: calendar)
+                for (name, other) in [("red morning", red), ("effort above target", hard), ("partial", partial), ("sore area", sore)]
+                    where other.level > base.level {
+                    failures.append("\(label): \(name) raised the level \(base.level) → \(other.level)")
+                }
+            }
+            var plusOne = log
+            plusOne.append(ActivityLogEntry(day: AdviceWorld.day(0, hour: 8), kind: workout.logKind, done: true, workout: workout.id, minutes: 30,
+                                            effort: workout.targetEffort.lowerBound))
+            let next = WorkoutProgression.progress(workout, log: plusOne, on: now, calendar: calendar)
+            if next.level > base.level + 1 { failures.append("\(label): one session moved \(next.level - base.level) levels") }
+            let later = WorkoutProgression.progress(workout, log: log, on: AdviceWorld.day(WorkoutProgression.restartGapDays + 1), calendar: calendar)
+            if later.level > base.level || (base.level > 0 && later.level == base.level) {
+                failures.append("\(label): 14 days off kept level \(base.level) → \(later.level)")
+            }
+        }
+        #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+    }
+
+    /// Recovery extras: three a week in total (mobility, easy spin, easy swim, recovery jog), each within its own
+    /// maximum; the block quotes how many were done.
+    @Test func recoveryExtrasStopAtThreeAWeek() {
+        let c = WorkoutDayContext(day: AdviceWorld.now, daysToMatch: nil, daysSinceMatch: nil)
+        let recovery = WorkoutCatalog.all.filter { $0.category == .recovery }
+        for count in 0...5 {
+            for done in recovery {
+                let entries = (0..<count).map { ActivityLogEntry(day: AdviceWorld.day(-($0 % 2)), kind: done.logKind, done: true, workout: done.id) }
+                let history = WorkoutHistory(week: entries, today: [], lastDay: [])
+                for workout in recovery {
+                    let result = WorkoutRules.evaluate(workout, on: c, progress: Self.seasoned, history: history)
+                    let ownCount = workout.id == done.id ? count : 0
+                    let expectedOpen = count < WorkoutRules.recoveryWeeklyMax && ownCount < workout.weeklyMax
+                    #expect(result.isAllowed == expectedOpen, "\(workout.id.code) after \(count) × \(done.id.code)")
+                    if case .weeklyLimit(let n)? = result.block {
+                        #expect(n == (count >= WorkoutRules.recoveryWeeklyMax ? count : ownCount))
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: The planner over the calendar
 
     /// Today's state applies to today only; the planner's later days follow the calendar, and the nearest day it

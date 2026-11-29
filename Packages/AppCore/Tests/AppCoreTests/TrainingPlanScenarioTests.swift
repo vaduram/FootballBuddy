@@ -201,6 +201,103 @@ struct TrainingPlanScenarioTests {
         }
     }
 
+    // MARK: Baseline week and taper (R7, R8)
+
+    /// B is the median of the last four normal weeks (≥ 2 sessions) in the half year before the start, with three
+    /// needed; otherwise the typical amateur week. Ten empty days before the start move week 1 to 0.5 × B.
+    @Test func baselineWeekComesFromTheLastNormalWeeks() {
+        var rng = AdviceRNG(seed: 0xB4)
+        var failures: [String] = []
+        let start = Self.monday
+        for _ in 0..<60 {
+            var loads: [SessionLoad] = []
+            var weekly: [Double] = []
+            for back in 1...30 {
+                let sessions = rng.pick([0, 1, 2, 2, 3])
+                var sum = 0.0
+                for k in 0..<sessions {
+                    let value = rng.double(100...900)
+                    sum += value
+                    loads.append(Self.load(-7 * back + k * 2, value, effort: rng.pick([4, 5, 6, 7])))
+                }
+                weekly.append(sessions >= 2 ? sum : -1)
+            }
+            if rng.bool() {
+                loads.removeAll { $0.start >= AdviceWorld.day(-12, from: start) }
+                weekly[0] = -1
+                weekly[1] = loads.filter { $0.start >= AdviceWorld.day(-14, from: start) }.count >= 2
+                    ? loads.filter { $0.start >= AdviceWorld.day(-14, from: start) }.reduce(0) { $0 + $1.load } : -1
+            }
+            let anchor = PlanProgress.anchor(start: start, loads: loads, extras: [], usualWeek: 1200, calendar: Self.calendar)
+            let normal = Array(weekly.prefix(PlanProgress.lookbackWeeks).filter { $0 >= 0 }.prefix(4))
+            let median: Double
+            if normal.count >= 3 {
+                let sorted = normal.sorted()
+                median = sorted.count % 2 == 1 ? sorted[sorted.count / 2] : (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
+            } else {
+                median = PlanProgress.typicalWeek
+            }
+            if abs(anchor.baseline - median) > 1e-6 || anchor.isTypical != (normal.count < 3) {
+                failures.append("B \(anchor.baseline) vs \(median) from \(normal.map { Int($0) })")
+            }
+            let gap = PlanProgress.longestGap(before: start, loads: loads, extras: [], calendar: Self.calendar)
+            let expectedShare = !anchor.isTypical && gap >= PlanProgress.driftDays ? PlanProgress.driftWeekOneShare : PlanProgress.weekOneShare
+            if anchor.weekOneShare != expectedShare { failures.append("week 1 share \(anchor.weekOneShare) with a \(gap)-day gap") }
+        }
+        #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+    }
+
+    /// The important-match budget: 0.8 × the usual week over the 7 days before the match, the team trainings still
+    /// to come counted at the usual session, match days left out; trimmed exactly when the projection is over it.
+    @Test func taperBudgetCountsTheWeekBeforeTheMatch() {
+        var rng = AdviceRNG(seed: 0x7A9)
+        let schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60), TeamSession(weekday: 5, startMinutes: 18 * 60)])
+        for _ in 0..<80 {
+            let toMatch = rng.int(-1...9)
+            let match = AdviceWorld.day(toMatch, hour: 15)
+            var loads: [SessionLoad] = []
+            for _ in 0..<rng.int(0...6) {
+                var load = Self.load(0, rng.double(100...800))
+                load.start = AdviceWorld.day(-rng.int(1...9), hour: 18)
+                loads.append(load)
+            }
+            var memory = AdviceWorld.memory(streak: 0, fatigueIndex: 0.3)
+            memory.loads = loads
+            let usualWeek = rng.pick([0, 900, 1500, 2400.0])
+            // TargetLoad passes the start of the match day, as here.
+            let matchDay = Self.calendar.startOfDay(for: match)
+            let budget = MatchTaper.budget(memory: memory, schedule: schedule, usualWeek: usualWeek, usualLoad: 450, high: 400, match: matchDay,
+                                           matchDays: [matchDay], now: AdviceWorld.now, calendar: Self.calendar)
+            guard (1...MatchTaper.windowDays).contains(toMatch) else {
+                let none = budget == nil
+                #expect(none, "\(toMatch) days before the match")
+                continue
+            }
+            guard let budget else {
+                Issue.record("no budget \(toMatch) days before")
+                continue
+            }
+            let windowStart = AdviceWorld.day(toMatch - MatchTaper.windowDays)
+            let done = loads.filter { $0.start >= windowStart && $0.start < AdviceWorld.day(0) }.reduce(0) { $0 + $1.load }
+            let teamDays = (1..<max(1, toMatch)).filter { !schedule.sessions(on: AdviceWorld.day($0), calendar: Self.calendar).isEmpty }.count
+            #expect(abs(budget.done - done) < 1e-6)
+            #expect(budget.planned == Double(teamDays) * 450)
+            #expect(budget.limit == MatchTaper.weekShare * usualWeek)
+            #expect(budget.trimmed == (budget.projected > budget.limit))
+        }
+        for language in AppLanguage.allCases {
+            for (to, share) in [(2, MatchTaper.mdMinus2Share), (1, MatchTaper.mdMinus1Share)] {
+                let percent = Int((share * 100).rounded())
+                let text = L10n.planning(language).reasonTeamCeiling(to, percent)
+                #expect(AdviceWorld.numbers(text) == [to, percent], "\(language): \(text)")
+            }
+            #expect(AdviceWorld.numbers(L10n.planning(language).reasonTaper(5, "")).sorted() == [5, 80], "\(language)")
+        }
+        let notOnMD3 = MatchTaper.teamCeilingShare(toMatch: 3) == nil
+        let notOnMD = MatchTaper.teamCeilingShare(toMatch: 0) == nil
+        #expect(notOnMD3 && notOnMD)
+    }
+
     // MARK: The gate and what it says (R8, R11)
 
     static let gateAnchor = PlanAnchor(baseline: 1500, baselineWeeks: 4, effortByWeekday: [3: 7, 5: 3, 7: 6], effortOverall: 5)
