@@ -66,4 +66,61 @@ enum Reminders {
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
     }
+
+    static let weeklyReviewPrefix = "weekly-review-"
+
+    /// One-off Sunday reminders with a fixed text: no numbers that could be stale by Sunday, nothing from the
+    /// pain log. The reminder is on by default, so until the player allows notifications it is delivered
+    /// quietly (provisional) instead of asking at launch; `ask` (turned on in Settings) shows the prompt.
+    static func scheduleWeeklyReview(at dates: [Date], ask: Bool) async {
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(weeklyReviewPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        guard !dates.isEmpty else { return }
+        let status = await center.notificationSettings().authorizationStatus
+        guard status != .denied else { return }
+        if status == .notDetermined || (ask && status == .provisional) {
+            let options: UNAuthorizationOptions = ask ? [.alert, .sound] : [.alert, .sound, .provisional]
+            let granted = (try? await center.requestAuthorization(options: options)) ?? false
+            guard granted else { return }
+        }
+
+        let strings = L10n.weekReview
+        for date in dates {
+            let content = UNMutableNotificationContent()
+            content.title = strings.title
+            content.body = strings.notificationBody
+            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            let id = weeklyReviewPrefix + String(Int(date.timeIntervalSince1970))
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
+}
+
+/// Opens the screen a tapped reminder belongs to. Set as the delegate at launch, so a tap that started
+/// the app is not lost; it waits until the model is there.
+final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationRouter()
+
+    @MainActor private var pending: String?
+    @MainActor var onOpen: ((String) -> Void)? {
+        didSet { flush() }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        let identifier = response.notification.request.identifier
+        Task { @MainActor in
+            self.pending = identifier
+            self.flush()
+            completionHandler()
+        }
+    }
+
+    @MainActor private func flush() {
+        guard let pending, let onOpen else { return }
+        self.pending = nil
+        onOpen(pending)
+    }
 }

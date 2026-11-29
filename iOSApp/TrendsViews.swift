@@ -21,6 +21,8 @@ struct TrendsView: View {
                     AdaptiveColumns {
                         SeasonCompactCard()
                         TrainingStatusCard(status: model.trainingStatus)
+                        TrendsLink(route: .weekReview, symbol: "calendar.badge.checkmark", title: LocalizedStringKey(L10n.weekReview.title),
+                                   subtitle: model.weeklyReviewTeaser)
                         TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
                                    subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
                                        String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
