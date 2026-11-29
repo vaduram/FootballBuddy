@@ -23,7 +23,7 @@ extension WorkoutStrings {
         youNeed: "Necesitas",
         coolDownNote: "Opcional. La vuelta a la calma no acelera la recuperación ni reduce las agujetas.",
         safetyNote: "Si algo duele, sáltate la sesión que carga esa zona. Dolor agudo, hinchazón o cojera: ve al fisio o al médico.",
-        painStopMessage: "Algo duele a 4/10 o más: hoy solo recuperación suave. Si continúa, consulta a un profesional.",
+        painStopMessage: "Registro de dolor: hoy solo recuperación suave. Si continúa, consulta a un profesional.",
         recoveryOptional: "Opcional. Los estudios no muestran que moverse suave sea mejor que descansar.",
         swimmingNote: "Bueno para moverse suave y para la forma general, pero apenas mejora la forma para correr.",
 
@@ -203,7 +203,7 @@ extension WorkoutStrings {
         noteFirstSessions: "Ejercicio nuevo: las dos primeras sesiones se quedan en el nivel 1.",
         minutesToday: { "Hoy \($0) min." },
 
-        blockPainStop: "Algo duele a 4/10 o más: hoy solo recuperación suave. Si continúa, consulta a un profesional.",
+        blockPainStop: "Registro de dolor: hoy solo recuperación suave. Si continúa, consulta a un profesional.",
         blockSore: { "\($0): marcado como dolorido y esta sesión carga esa zona, así que ahora no." },
         blockMatchDay: "Día de partido: nada extra.",
         blockMatchTomorrow: "Partido mañana: solo hasta 15 minutos de movilidad.",

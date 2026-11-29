@@ -24,7 +24,7 @@ extension WorkoutStrings {
         youNeed: "Du brauchst",
         coolDownNote: "Freiwillig. Auslaufen beschleunigt die Erholung nicht und mindert keinen Muskelkater.",
         safetyNote: "Wenn etwas wehtut, lass die Einheit aus, die diese Stelle belastet. Stechender Schmerz, Schwellung oder Hinken: geh zu Physio oder Arzt.",
-        painStopMessage: "Etwas schmerzt mit 4/10 oder mehr: heute nur leichte Erholung. Wenn es anhält, lass es von Fachleuten ansehen.",
+        painStopMessage: "Schmerztagebuch: heute nur leichte Erholung. Wenn es anhält, lass es von Fachleuten ansehen.",
         recoveryOptional: "Freiwillig. Studien zeigen nicht, dass leichte Bewegung besser ist als Ruhe.",
         swimmingNote: "Gut für leichte Bewegung und allgemeine Fitness, für die Laufform bringt es aber wenig.",
 
@@ -204,7 +204,7 @@ extension WorkoutStrings {
         noteFirstSessions: "Neue Übung: die ersten zwei Einheiten bleiben auf Stufe 1.",
         minutesToday: { "Heute \($0) Min." },
 
-        blockPainStop: "Etwas schmerzt mit 4/10 oder mehr: heute nur leichte Erholung. Wenn es anhält, lass es von Fachleuten ansehen.",
+        blockPainStop: "Schmerztagebuch: heute nur leichte Erholung. Wenn es anhält, lass es von Fachleuten ansehen.",
         blockSore: { "\($0) ist als schmerzend markiert und diese Einheit belastet die Stelle, also jetzt nicht." },
         blockMatchDay: "Spieltag: nichts zusätzlich.",
         blockMatchTomorrow: "Morgen Spiel: nur bis zu 15 Minuten Mobilität.",

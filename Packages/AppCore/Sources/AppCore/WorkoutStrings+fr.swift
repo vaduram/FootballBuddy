@@ -24,7 +24,7 @@ extension WorkoutStrings {
         youNeed: "Il te faut",
         coolDownNote: "Facultatif. Le retour au calme n’accélère pas la récupération et ne réduit pas les courbatures.",
         safetyNote: "Si quelque chose fait mal, saute la séance qui sollicite cette zone. Douleur vive, gonflement ou boiterie : consulte un kiné ou un médecin.",
-        painStopMessage: "Une douleur à 4/10 ou plus : seulement de la récupération légère aujourd’hui. Si ça persiste, consulte un professionnel.",
+        painStopMessage: "Journal des douleurs : seulement de la récupération légère aujourd’hui. Si ça persiste, consulte un professionnel.",
         recoveryOptional: "Facultatif. Les études ne montrent pas que bouger doucement vaut mieux que le repos.",
         swimmingNote: "Bien pour bouger doucement et pour la forme générale, mais ça développe peu la forme en course.",
 
@@ -204,7 +204,7 @@ extension WorkoutStrings {
         noteFirstSessions: "Nouvel exercice : les deux premières séances restent au niveau 1.",
         minutesToday: { "Aujourd’hui \($0) min." },
 
-        blockPainStop: "Une douleur à 4/10 ou plus : seulement de la récupération légère aujourd’hui. Si ça persiste, consulte un professionnel.",
+        blockPainStop: "Journal des douleurs : seulement de la récupération légère aujourd’hui. Si ça persiste, consulte un professionnel.",
         blockSore: { "\($0) : marqué comme douloureux, et cette séance sollicite cette zone, donc pas maintenant." },
         blockMatchDay: "Jour de match : rien de plus.",
         blockMatchTomorrow: "Match demain : seulement jusqu’à 15 minutes de mobilité.",

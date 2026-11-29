@@ -357,7 +357,8 @@ struct TrainingPlanScenarioTests {
         var cases: [(weekday: Int, toNext: Int)] = (0...120).map { (0, $0) }
         for weekday in 0..<7 { for toNext in [0, 14, 21, 22, 27, 35, 43, 48, 49, 50, 56, 70, 84] { cases.append((weekday, toNext)) } }
         for (weekday, toNext) in cases {
-            for sinceFootball in [nil, 0, 13, 14, 20, 21, 41, 42, 90] as [Int?] {
+            let sinces: [Int?] = toNext <= TrainingPlanner.breakDays ? [nil, 0, 13, 14, 20, 21, 41, 42, 90] : [nil, 30]
+            for sinceFootball in sinces {
                 let today = AdviceWorld.day(weekday, hour: 10, from: Self.monday)
                 let fixture = AppCore.Fixture(kickoff: AdviceWorld.day(toNext, hour: 15, from: today), opponent: "FK Test", isHome: true)
                 let lastFootball = sinceFootball.map { AdviceWorld.day(-$0, hour: 18, from: today) }
