@@ -17,7 +17,7 @@ struct WarmUpView: View {
                         Text(p.warmUpModeMatch(FIFA11Plus.minutes(mode: .beforeMatch))).tag(WarmUpMode.beforeMatch)
                         Text(p.warmUpModeAfter(FIFA11Plus.minutes(mode: .afterTraining))).tag(WarmUpMode.afterTraining)
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                     if mode != .beforeMatch {
                         Picker("Level for part 2", selection: $level) {
                             ForEach(1...3, id: \.self) { Text("Level \($0)").tag($0) }
