@@ -18,7 +18,7 @@ extension LoadStrings {
         reasonStreakRecovery: { "Rest day due: \(hardDays($0)) in a row (\($1)). Easy movement is fine." },
         reasonFatigueLight: { "Your recent sessions still leave about \($0) % of the fatigue of the morning after a typical match: keep today light." },
         reasonFatigueRecovery: { "Rest day due: your recent sessions leave you about as tired as the morning after a match, or more (\($0) %)." },
-        reasonLegsLight: { "Your legs still carry about \($0) % of a typical match's fast running and accelerations: keep today light." },
+        reasonLegsLight: { "Your legs still carry about \($0) % of the fast running and accelerations left the morning after a typical match: keep today light." },
         reasonLegsRecovery: { "Rest day due: your legs carry as much fast running as the morning after a match, or more (\($0) %)." },
         reasonCoping: "Your readiness signs are all normal, so a light session is fine instead of rest.",
         reasonSignOff: "With a readiness sign off as well, take a recovery day.",

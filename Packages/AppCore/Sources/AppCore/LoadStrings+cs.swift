@@ -8,7 +8,7 @@ extension LoadStrings {
         reasonStreakRecovery: { "Je čas na den volna: \(hardDays($0)) za sebou (\($1)). Lehký pohyb nevadí." },
         reasonFatigueLight: { "Poslední tréninky v tobě nechaly zhruba \($0) % únavy z rána po běžném zápase: dnes jen lehce." },
         reasonFatigueRecovery: { "Je čas na den volna: po posledních trénincích jsi unavený jako ráno po zápase nebo víc (\($0) %)." },
-        reasonLegsLight: { "Nohy ještě nesou zhruba \($0) % rychlého běhu a zrychlení z běžného zápasu: dnes jen lehce." },
+        reasonLegsLight: { "Nohy ještě nesou zhruba \($0) % rychlého běhu a zrychlení z rána po běžném zápase: dnes jen lehce." },
         reasonLegsRecovery: { "Je čas na den volna: nohy nesou tolik rychlého běhu jako ráno po zápase nebo víc (\($0) %)." },
         reasonCoping: "Všechny ukazatele připravenosti jsou v normálu, takže místo volna stačí lehký trénink.",
         reasonSignOff: "K tomu je jeden ukazatel připravenosti mimo normál, dej si regenerační den.",

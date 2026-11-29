@@ -8,7 +8,7 @@ extension LoadStrings {
         reasonStreakRecovery: { "Ein Ruhetag ist fällig: \(hardDays($0)) in Folge (\($1)). Lockere Bewegung ist in Ordnung." },
         reasonFatigueLight: { "Deine letzten Einheiten hinterlassen noch etwa \($0) % der Müdigkeit vom Morgen nach einem typischen Spiel: heute nur locker." },
         reasonFatigueRecovery: { "Ein Ruhetag ist fällig: Nach deinen letzten Einheiten bist du so müde wie am Morgen nach einem Spiel oder mehr (\($0) %)." },
-        reasonLegsLight: { "Deine Beine tragen noch etwa \($0) % der schnellen Läufe und Antritte eines typischen Spiels: heute nur locker." },
+        reasonLegsLight: { "Deine Beine tragen noch etwa \($0) % der schnellen Läufe und Antritte vom Morgen nach einem typischen Spiel: heute nur locker." },
         reasonLegsRecovery: { "Ein Ruhetag ist fällig: Deine Beine tragen so viele schnelle Läufe wie am Morgen nach einem Spiel oder mehr (\($0) %)." },
         reasonCoping: "Alle deine Bereitschaftszeichen sind normal, daher reicht statt Pause ein lockeres Training.",
         reasonSignOff: "Dazu weicht ein Bereitschaftszeichen ab: Mach einen Regenerationstag.",

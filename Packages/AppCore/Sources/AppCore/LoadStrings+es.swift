@@ -8,7 +8,7 @@ extension LoadStrings {
         reasonStreakRecovery: { "Toca un día de descanso: \(hardDays($0)) seguidos (\($1)). Moverse con calma está bien." },
         reasonFatigueLight: { "Tus últimas sesiones aún dejan cerca del \($0) % del cansancio de la mañana después de un partido típico: hoy, solo suave." },
         reasonFatigueRecovery: { "Toca un día de descanso: tras tus últimas sesiones estás tan cansado como la mañana después de un partido, o más (\($0) %)." },
-        reasonLegsLight: { "Tus piernas aún cargan cerca del \($0) % de la carrera rápida y las aceleraciones de un partido típico: hoy, solo suave." },
+        reasonLegsLight: { "Tus piernas aún cargan cerca del \($0) % de la carrera rápida y las aceleraciones de la mañana después de un partido típico: hoy, solo suave." },
         reasonLegsRecovery: { "Toca un día de descanso: tus piernas cargan tanta carrera rápida como la mañana después de un partido, o más (\($0) %)." },
         reasonCoping: "Todas tus señales de disposición están normales, así que basta una sesión suave en lugar de descansar.",
         reasonSignOff: "Con una señal de disposición fuera de lo normal además, tómate un día de recuperación.",

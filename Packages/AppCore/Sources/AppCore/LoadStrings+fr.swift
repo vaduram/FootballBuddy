@@ -8,7 +8,7 @@ extension LoadStrings {
         reasonStreakRecovery: { "Un jour de repos s’impose : \(hardDays($0)) d’affilée (\($1)). Bouger tranquillement reste possible." },
         reasonFatigueLight: { "Tes dernières séances laissent encore environ \($0) % de la fatigue du lendemain matin d’un match type : aujourd’hui, reste léger." },
         reasonFatigueRecovery: { "Un jour de repos s’impose : après tes dernières séances, tu es aussi fatigué qu’au lendemain d’un match, voire plus (\($0) %)." },
-        reasonLegsLight: { "Tes jambes portent encore environ \($0) % des courses rapides et accélérations d’un match type : aujourd’hui, reste léger." },
+        reasonLegsLight: { "Tes jambes portent encore environ \($0) % des courses rapides et accélérations du lendemain matin d’un match type : aujourd’hui, reste léger." },
         reasonLegsRecovery: { "Un jour de repos s’impose : tes jambes portent autant de courses rapides qu’au lendemain d’un match, voire plus (\($0) %)." },
         reasonCoping: "Tous tes signes de forme sont normaux, donc une séance légère suffit à la place du repos.",
         reasonSignOff: "Avec en plus un signe de forme hors normale, prends une journée de récupération.",
