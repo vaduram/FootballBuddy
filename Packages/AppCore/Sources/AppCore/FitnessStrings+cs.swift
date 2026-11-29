@@ -56,7 +56,7 @@ extension FitnessStrings {
         courseTooLong: "O dost delší než 40 m. Zkontroluj kužely.",
         courseWeakGPS: "GPS je tady na ověření trati příliš nepřesná.",
         autoEndQuestion: { "Test skončil na stupni \($0) (\($1))?" },
-        autoEndReason: "Běh se zastavil.",
+        autoEndReason: "Přestal jsi běžet.",
         save: "Uložit",
         change: "Změnit",
         doubleTapHint: "Na Apple Watch Series 9, Ultra 2 a novějších uložíš dvojitým klepnutím.",
