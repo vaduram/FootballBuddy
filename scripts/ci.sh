@@ -73,7 +73,7 @@ latest)
 wait)
     id=${1:?run id}
     while :; do
-        state=$(api "$API/actions/runs/$id" | json "print(d['status'], d['conclusion'] or '')")
+        state=$(api "$API/actions/runs/$id" | json "print(d['status'], d['conclusion'] or '')") || { sleep 20; continue; }
         case $state in completed*) echo "$state"; break ;; esac
         sleep 20
     done
