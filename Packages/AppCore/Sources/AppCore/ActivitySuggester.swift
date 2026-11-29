@@ -84,6 +84,9 @@ public struct ActivityPlanContext: Sendable {
     public var log: [ActivityLogEntry]
     /// The active training plan's week; replaces the default weekly caps.
     public var plan: PlanWeekTarget?
+    /// Today's ceiling from the hard-day streak and leftover fatigue (`RestDayCall`): light keeps gym and
+    /// intervals out today and tomorrow, recovery leaves only mobility today (LOAD.md 3.7).
+    public var restDay: TrainingType?
 
     public init(today: Date, schedule: WeeklySchedule, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
                 available: Set<ActivityKind>, readiness: ReadinessLevel, lastNightHours: Double?, loadWellAbove: Bool,
@@ -161,13 +164,14 @@ public enum ActivitySuggester {
         var assigned: [Int: ActivitySuggestion] = [:]
         var strengthDays: [Date] = c.log.filter { $0.done && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day) }
 
+        let restToday = c.restDay == .recovery
         func allowed(_ kind: ActivityKind, _ i: Int) -> Bool {
             let info = infos[i]
             guard c.available.contains(kind), !info.isMatch, assigned[i] == nil,
                   !logged(info.day).contains(where: { $0.kind == kind }), capLeft(kind, info.day) else { return false }
-            if i == 0 && todayRed && kind != .mobility { return false }
+            if i == 0 && (todayRed || restToday) && kind != .mobility { return false }
             let hard = kind == .gymStrength || kind == .intervals
-            if hard && (c.loadWellAbove || (i == 0 && todayEasyOnly)) { return false }
+            if hard && (c.loadWellAbove || (i == 0 && todayEasyOnly) || (i <= 1 && c.restDay != nil)) { return false }
             if i == 0 && todayEasyOnly && (kind == .easyRun || kind == .gymUpperCore) { return false }
             return true
         }
@@ -243,6 +247,8 @@ public enum ActivitySuggester {
                 if info.team.isEmpty { assign(.mobility, i, minutes: 15, reason: s.reasonMobilityDayBefore) }
             } else if i == 0 && todayRed {
                 assign(.mobility, i, minutes: 15, reason: s.reasonTodayRed)
+            } else if i == 0 && restToday {
+                assign(.mobility, i, minutes: 15, reason: L10n.load(language).extrasRestDay)
             } else if info.team.isEmpty && info.since != 2 {
                 assign(.mobility, i, reason: s.reasonMobilityFree)
             }
@@ -255,6 +261,8 @@ public enum ActivitySuggester {
             } else if assigned[i] == nil {
                 if i == 0 && todayRed {
                     note = s.reasonTodayRed
+                } else if i == 0 && c.restDay != nil {
+                    note = restToday ? L10n.load(language).extrasRestDay : L10n.load(language).extrasNoHard
                 } else if info.since == 2 && info.team.isEmpty {
                     note = s.noteDayOff
                 } else if info.team.isEmpty {

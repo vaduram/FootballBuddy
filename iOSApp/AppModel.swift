@@ -103,6 +103,7 @@ final class AppModel {
     @ObservationIgnored private let container: ModelContainer?
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
+    @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
     private(set) var dismissedSplits: Set<String> = []
 
@@ -178,6 +179,10 @@ final class AppModel {
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
             playerPhoto = PlayerPhotoStore.load()
+            // Summaries from before the heart-rate load existed get their heart-rate profile once.
+            if (try? library.summaries())?.contains(where: \.needsHeartRateProfile) == true {
+                try? library.reindex(settings: settings, now: Date())
+            }
         }
         reload()
         open(screen: screen)
@@ -387,7 +392,45 @@ final class AppModel {
             manualNextMatch: settings.nextMatchDate,
             readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
             schedule: settings.schedule
-        ), calendar: calendar)
+        ).with(memory: trainingMemory), calendar: calendar)
+    }
+
+    // MARK: Load channels, hard days, leftover fatigue
+
+    /// Learned once per change of the history; SwiftUI reads it many times per screen.
+    private var loadState: (calibration: LoadCalibration, memory: TrainingMemory) {
+        let now = Date()
+        let calendar = Calendar.current
+        var hasher = Hasher()
+        hasher.combine(summaries)
+        hasher.combine(wellness)
+        hasher.combine(restingHeartRate)
+        hasher.combine(currentMaxHeartRate)
+        hasher.combine(settings.position)
+        hasher.combine(calendar.component(.hour, from: now))
+        hasher.combine(calendar.startOfDay(for: now))
+        let key = hasher.finalize()
+        if let loadCache, loadCache.key == key { return (loadCache.calibration, loadCache.memory) }
+        let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
+                                                maxHeartRate: currentMaxHeartRate, position: settings.position,
+                                                wellness: wellness, now: now, calendar: calendar)
+        let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar)
+        loadCache = (key, calibration, memory)
+        return (calibration, memory)
+    }
+
+    var loadCalibration: LoadCalibration { loadState.calibration }
+    var trainingMemory: TrainingMemory { loadState.memory }
+
+    /// How a session's load was found, its hard minutes and high-speed running.
+    func sessionLoadLines(_ id: UUID) -> [String] {
+        guard let summary = summaries.first(where: { $0.id == id }) else { return [] }
+        let calibration = loadCalibration
+        let load = calibration.load(summary)
+        var lines = load.lines(calibration: calibration)
+        // The rated load is already the number next to the effort buttons.
+        if load.source == .rated, !lines.isEmpty { lines.removeFirst() }
+        return lines
     }
 
     // MARK: Training week
@@ -396,14 +439,16 @@ final class AppModel {
     var weekPlan: [PlannedDay] {
         let calendar = Calendar.current
         let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
-        return ActivitySuggester.week(ActivityPlanContext(
+        var context = ActivityPlanContext(
             today: Date(), schedule: settings.schedule, fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
             available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
             readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
             log: activityLog, plan: activePlanTarget
-        ), calendar: calendar)
+        )
+        context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
+        return ActivitySuggester.week(context, calendar: calendar)
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {
@@ -449,7 +494,7 @@ final class AppModel {
     var insightInput: PersonalInsightInput {
         PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
                              morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
-                             warmUpReminder: settings.warmUpReminder, advice: advice)
+                             warmUpReminder: settings.warmUpReminder, advice: advice, memory: trainingMemory)
     }
 
     func personalInsight(_ id: String) -> PersonalInsight? {

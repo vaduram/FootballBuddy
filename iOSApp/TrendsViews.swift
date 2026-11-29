@@ -82,6 +82,13 @@ struct TrendsView: View {
             .chartForegroundStyleScale(["Training": Theme.seriesA, "Match": Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
             .frame(height: 160)
+            HStack(spacing: 0) {
+                Text(model.trainingMemory.ledgerLines().first ?? "").font(.subheadline.weight(.semibold))
+                MetricInfoButton(explanation: MetricGuide.hardDays)
+                    .padding(.vertical, -12)
+                Spacer()
+            }
+            Text(L10n.load.ledgerNote).font(.caption).foregroundStyle(Theme.secondary)
         }
     }
 
