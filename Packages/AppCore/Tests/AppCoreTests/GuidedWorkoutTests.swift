@@ -201,6 +201,16 @@ struct GuidedWorkoutTests {
         #expect(main(free).first?.seconds == 30 * 60)
     }
 
+    /// Without a cap or a shorter day the watch runs the level the phone shows (R1 progresses to 45 min).
+    @Test func aDayWithoutALimitKeepsTheLevelsLength() {
+        let run = plan(.easyRun, level: 4, permit: WorkoutPermit())
+        #expect(main(run).first?.seconds == 45 * 60)
+        var shorter = WorkoutPermit()
+        shorter.minutesScale = 0.8
+        let scaled = plan(.easyRun, level: 4, permit: shorter)
+        #expect(scaled.plannedMinutes <= 40)
+    }
+
     @Test func speedLiteUsesTheShortSprintSetAndNoLevel() throws {
         var permit = WorkoutPermit()
         permit.variant = .speedLite
