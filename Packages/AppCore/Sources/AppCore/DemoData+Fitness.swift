@@ -14,7 +14,8 @@ extension DemoData {
         }
         var records = fitnessPlan.compactMap { entry in
             start(entry.daysAgo, hour: 18).map {
-                submaxTest(startDate: $0, stageBpm: entry.stageBpm, temperatureC: entry.temperature, seed: entry.seed)
+                withLookedUpWeather(submaxTest(startDate: $0, stageBpm: entry.stageBpm, temperatureC: entry.temperature, seed: entry.seed),
+                                    daysAgo: entry.daysAgo)
             }
         }
         if let date = start(31, hour: 18) {

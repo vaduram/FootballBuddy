@@ -111,6 +111,7 @@ public enum DemoData {
             guard let day = calendar.date(byAdding: .day, value: -entry.daysAgo, to: today),
                   let start = calendar.date(byAdding: .hour, value: entry.kind == .match ? 10 : 18, to: day) else { return nil }
             var record = session(kind: entry.kind, startDate: start, effort: entry.effort, seed: entry.seed)
+            record.details.weather = weather(for: record, temperatureC: 8 + Double(entry.seed % 7), humidity: 62 + Double(entry.seed % 5) * 6)
             if let diary = diaryPlan[entry.daysAgo] {
                 record.details.opponent = diary.opponent
                 record.details.goalsFor = diary.goalsFor
