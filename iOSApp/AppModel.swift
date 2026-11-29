@@ -283,7 +283,8 @@ final class AppModel {
         guard !demo else { return }
         let dates = settings.warmUpReminder
             ? FIFA11Plus.reminderDates(now: Date(), schedule: settings.schedule,
-                                       defaultHour: Self.warmUpReminderHour, completions: warmUps)
+                                       defaultHour: Self.warmUpReminderHour, completions: warmUps,
+                                       matchDays: fixtures.map(\.kickoff))
             : []
         Task { await Reminders.scheduleWarmUps(at: dates) }
     }
@@ -540,6 +541,7 @@ final class AppModel {
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
         rescheduleBedtimeReminders()
+        rescheduleWarmUpReminders()
         if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
             reload()
         }

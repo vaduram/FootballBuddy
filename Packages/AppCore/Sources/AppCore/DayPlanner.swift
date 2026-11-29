@@ -164,7 +164,7 @@ public enum DayPlanner {
             reasons.append(s.reasonLoadWellAbove)
         }
 
-        if let session = c.teamSession {
+        if let session = c.teamSession, sinceMatch != 0 {
             reasons.append(L10n.schedule(language).reasonTeamTrainingToday(session.timeText(in: language)))
         }
 

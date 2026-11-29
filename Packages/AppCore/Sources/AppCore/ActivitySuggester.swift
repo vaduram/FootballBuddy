@@ -129,10 +129,10 @@ public enum ActivitySuggester {
         let infos: [Info] = dates.map { day in
             let next = matchDays.filter { $0 >= day }.min()
             let last = matchDays.filter { $0 < day }.max()
-            return Info(day: day,
-                        to: next.flatMap { gap(from: day, to: $0, calendar) },
-                        since: last.flatMap { gap(from: $0, to: day, calendar) },
-                        team: schedule.sessions(on: day, calendar: calendar))
+            let to = next.flatMap { gap(from: day, to: $0, calendar) }
+            // A match replaces the team training scheduled for that day.
+            return Info(day: day, to: to, since: last.flatMap { gap(from: $0, to: day, calendar) },
+                        team: to == 0 ? [] : schedule.sessions(on: day, calendar: calendar))
         }
 
         let weekCalendar = Trends.weekCalendar(timeZone: calendar.timeZone)
