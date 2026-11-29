@@ -568,6 +568,7 @@ extension LocalizationAuditTests {
             "studyStep": probe(s.studyStep),
             "studyNoDifference": probe(s.studyNoDifference),
             "sprintsNoStudies": probe(s.sprintsNoStudies),
+            "consentMedians": probe(s.consentMedians),
         ]
     }
 

@@ -25,6 +25,7 @@ enum Route: Hashable {
     case achievements
     case community
     case league
+    case levels
     case friends
     case schedule
     case week
@@ -1370,6 +1371,7 @@ final class AppModel {
         case "explain": shownExplanation = MetricGuide.readiness
         case "community": tab = .community
         case "league": tab = .community; communityPath = [.league]
+        case "levels": tab = .community; communityPath = [.levels]
         case "friends": tab = .community; communityPath = [.friends]
         case "playercard": tab = .community; showCardEditor = true
         case "backup":

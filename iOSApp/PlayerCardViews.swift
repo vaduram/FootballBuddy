@@ -244,6 +244,13 @@ struct PlayerCardEditor: View {
                     }
                 }
                 Section {
+                    NavigationLink {
+                        LevelsView()
+                    } label: {
+                        Label(LevelStrings.current.openLevels, systemImage: "chart.bar.xaxis")
+                    }
+                }
+                Section {
                     TextField("Name on card", text: $name)
                         .textInputAutocapitalization(.words)
                         .onSubmit(saveName)

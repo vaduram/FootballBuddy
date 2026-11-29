@@ -49,6 +49,8 @@ public struct LevelStrings: Sendable {
     public let studyStep: @Sendable (String, Int) -> String
     public let studyNoDifference: String
     public let sprintsNoStudies: String
+    /// A "Shared" line on the consent screen: players a median needs.
+    public let consentMedians: @Sendable (Int) -> String
 
     public static var current: LevelStrings { strings(.current) }
 
@@ -122,7 +124,8 @@ extension LevelStrings {
         gapSameLevel: { "The median of \($0) is within its uncertainty of your value: about the same level." },
         studyStep: { "No more demanding competition in the app yet. In studies one level up meant up to \($1) % more of this, sometimes none: for you up to \($0). Approximate." },
         studyNoDifference: "No more demanding competition in the app yet, and studies found no clear difference in match top speed between levels.",
-        sprintsNoStudies: "Studies report sprint distance, not counts comparable with the watch, so there are no study values for sprints."
+        sprintsNoStudies: "Studies report sprint distance, not counts comparable with the watch, so there are no study values for sprints.",
+        consentMedians: { "Your competition's medians, from at least \($0) players and without names, for players of other competitions" }
     )
 
     static let cs = LevelStrings(
@@ -172,7 +175,8 @@ extension LevelStrings {
         gapSameLevel: { "Medián soutěže \($0) je od tvé hodnoty blíž, než je jeho nejistota: zhruba stejná úroveň." },
         studyStep: { "V aplikaci zatím náročnější soutěž není. Ve studiích znamenala úroveň výš až o \($1) % víc, někdy nic: pro tebe až \($0). Orientačně." },
         studyNoDifference: "V aplikaci zatím náročnější soutěž není a studie mezi úrovněmi nenašly jasný rozdíl v nejvyšší rychlosti v zápase.",
-        sprintsNoStudies: "Studie uvádějí vzdálenost sprintů, ne počty srovnatelné s hodinkami, proto tu u sprintů hodnoty ze studií nejsou."
+        sprintsNoStudies: "Studie uvádějí vzdálenost sprintů, ne počty srovnatelné s hodinkami, proto tu u sprintů hodnoty ze studií nejsou.",
+        consentMedians: { "Mediány tvé soutěže, z aspoň \($0) hráčů a bez jmen, pro hráče jiných soutěží" }
     )
 
     static let de = LevelStrings(
@@ -222,7 +226,8 @@ extension LevelStrings {
         gapSameLevel: { "Der Median von \($0) liegt innerhalb seiner Unsicherheit bei deinem Wert: etwa dieselbe Stufe." },
         studyStep: { "In der App gibt es noch keine forderndere Liga. In Studien bedeutete eine Stufe höher bis zu \($1) % mehr davon, manchmal nichts: für dich bis zu \($0). Ungefähr." },
         studyNoDifference: "In der App gibt es noch keine forderndere Liga, und Studien fanden beim Höchsttempo im Spiel keinen klaren Unterschied zwischen den Spielklassen.",
-        sprintsNoStudies: "Studien geben die Sprintdistanz an, keine mit der Uhr vergleichbaren Anzahlen, daher gibt es hier für Sprints keine Studienwerte."
+        sprintsNoStudies: "Studien geben die Sprintdistanz an, keine mit der Uhr vergleichbaren Anzahlen, daher gibt es hier für Sprints keine Studienwerte.",
+        consentMedians: { "Mediane deiner Liga, aus mindestens \($0) Spielern und ohne Namen, für Spieler anderer Ligen" }
     )
 
     static let fr = LevelStrings(
@@ -272,7 +277,8 @@ extension LevelStrings {
         gapSameLevel: { "La médiane de \($0) est à moins de son incertitude de votre valeur : à peu près le même niveau." },
         studyStep: { "Pas encore de compétition plus exigeante dans l’app. Dans les études, un niveau au-dessus signifiait jusqu’à \($1) % de plus, parfois rien : pour vous jusqu’à \($0). Approximatif." },
         studyNoDifference: "Pas encore de compétition plus exigeante dans l’app, et les études n’ont pas trouvé de différence nette de vitesse maximale en match entre les niveaux.",
-        sprintsNoStudies: "Les études donnent la distance de sprint, pas des nombres comparables à la montre : il n’y a donc pas de valeurs d’études pour les sprints."
+        sprintsNoStudies: "Les études donnent la distance de sprint, pas des nombres comparables à la montre : il n’y a donc pas de valeurs d’études pour les sprints.",
+        consentMedians: { "Les médianes de votre compétition, d’au moins \($0) joueurs et sans noms, pour les joueurs d’autres compétitions" }
     )
 
     static let es = LevelStrings(
@@ -322,7 +328,8 @@ extension LevelStrings {
         gapSameLevel: { "La mediana de \($0) está dentro de su incertidumbre respecto a tu valor: más o menos el mismo nivel." },
         studyStep: { "Aún no hay una competición más exigente en la app. En los estudios, un nivel más arriba suponía hasta un \($1) % más, a veces nada: para ti hasta \($0). Aproximado." },
         studyNoDifference: "Aún no hay una competición más exigente en la app, y los estudios no hallaron una diferencia clara de velocidad máxima en partido entre niveles.",
-        sprintsNoStudies: "Los estudios dan la distancia de sprint, no cifras comparables con el reloj, así que aquí no hay valores de estudios para los sprints."
+        sprintsNoStudies: "Los estudios dan la distancia de sprint, no cifras comparables con el reloj, así que aquí no hay valores de estudios para los sprints.",
+        consentMedians: { "Las medianas de tu competición, de al menos \($0) jugadores y sin nombres, para jugadores de otras competiciones" }
     )
 
     static let pl = LevelStrings(
@@ -372,7 +379,8 @@ extension LevelStrings {
         gapSameLevel: { "Mediana rozgrywek \($0) mieści się w swojej niepewności od twojej wartości: mniej więcej ten sam poziom." },
         studyStep: { "W aplikacji nie ma jeszcze bardziej wymagających rozgrywek. W badaniach poziom wyżej oznaczał do \($1) % więcej, czasem nic: dla ciebie do \($0). Orientacyjnie." },
         studyNoDifference: "W aplikacji nie ma jeszcze bardziej wymagających rozgrywek, a badania nie wykazały wyraźnej różnicy prędkości maksymalnej w meczu między poziomami.",
-        sprintsNoStudies: "Badania podają dystans sprintów, a nie liczby porównywalne z zegarkiem, dlatego nie ma tu wartości z badań dla sprintów."
+        sprintsNoStudies: "Badania podają dystans sprintów, a nie liczby porównywalne z zegarkiem, dlatego nie ma tu wartości z badań dla sprintów.",
+        consentMedians: { "Mediany twoich rozgrywek, z co najmniej \($0) zawodników i bez nazw, dla zawodników innych rozgrywek" }
     )
 }
 
