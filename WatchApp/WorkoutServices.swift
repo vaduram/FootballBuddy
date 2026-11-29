@@ -27,10 +27,11 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         }
     }
 
-    func start(at date: Date, activity: HKWorkoutActivityType = .soccer) async throws {
+    func start(at date: Date, activity: HKWorkoutActivityType = .soccer,
+               location: HKWorkoutSessionLocationType = .outdoor) async throws {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = activity
-        configuration.locationType = .outdoor
+        configuration.locationType = location
         let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
         let builder = session.associatedWorkoutBuilder()
         builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
@@ -88,6 +89,21 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
                 routeBuilder.finishRoute(with: workout, metadata: nil) { _, _ in
                     continuation.resume()
                 }
+            }
+        }
+        self.session = nil
+        self.builder = nil
+        routeBuilder = nil
+    }
+
+    /// Ends the session without saving a workout to Health.
+    func discard() async {
+        guard let session, let builder else { return }
+        session.end()
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            builder.endCollection(withEnd: Date()) { _, _ in
+                builder.discardWorkout()
+                continuation.resume()
             }
         }
         self.session = nil
@@ -268,6 +284,19 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     func sendPitch(_ pitch: PitchCalibration) {
         guard WCSession.isSupported(), let info = try? PitchMarking.userInfo(pitch) else { return }
         WCSession.default.transferUserInfo(info)
+    }
+
+    /// A finished guided workout, logged on the phone as an extra; queued like a pitch.
+    func sendGuidedResult(_ result: GuidedResult) throws {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.transferUserInfo(try result.userInfo())
+    }
+
+    /// A plan from "Start on watch" on the phone.
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        if let plan = GuidedPlan(userInfo: userInfo) {
+            GuidedPlanStore.receive(plan)
+        }
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {

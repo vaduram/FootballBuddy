@@ -4,6 +4,7 @@ import SwiftUI
 struct StartView: View {
     @Environment(WorkoutController.self) private var controller
     @Environment(FitnessTestController.self) private var fitnessTest
+    @Environment(GuidedWorkoutController.self) private var guided
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -28,6 +29,9 @@ struct StartView: View {
                 }
                 StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run") {
                     controller.choose(.training)
+                }
+                if let plan = guided.freshPlan {
+                    GuidedPlanTile(plan: plan, highlighted: true) { guided.open(plan) }
                 }
                 HStack(spacing: 10) {
                     StatusDot(title: "GPS", on: controller.capabilities.gps)
@@ -59,6 +63,16 @@ struct StartView: View {
                     fitnessTest.open()
                 } label: {
                     Label("Fitness test", systemImage: "stopwatch")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+                Button {
+                    guided.open()
+                } label: {
+                    Label { Text(verbatim: L10n.guided.title) } icon: { Image(systemName: "list.bullet.clipboard") }
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                         .frame(maxWidth: .infinity)
@@ -507,11 +521,22 @@ struct HalftimeView: View {
 /// it to the phone.
 struct EffortView: View {
     @Environment(WorkoutController.self) private var controller
+
+    var body: some View {
+        @Bindable var controller = controller
+        EffortPicker(effort: $controller.effort, onSkip: { controller.saveEffort(nil) }, onSave: { controller.saveEffort($0) })
+    }
+}
+
+/// The effort question after a match, a training or a guided workout.
+struct EffortPicker: View {
+    @Binding var effort: Int
+    let onSkip: () -> Void
+    let onSave: (Int) -> Void
     @State private var crown = 5.0
     @FocusState private var crownFocused: Bool
 
     var body: some View {
-        let effort = controller.effort
         VStack(spacing: 4) {
             Text("How hard was it?").font(.headline).foregroundStyle(Theme.accent)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
@@ -537,8 +562,8 @@ struct EffortView: View {
             }
             .accessibilityHidden(true)
             HStack {
-                Button("Skip") { controller.saveEffort(nil) }
-                Button("Save") { controller.saveEffort(effort) }
+                Button("Skip") { onSkip() }
+                Button("Save") { onSave(effort) }
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(Theme.onAccent)
                     .doubleTapPrimaryAction()
@@ -548,9 +573,9 @@ struct EffortView: View {
         .focused($crownFocused)
         .digitalCrownRotation($crown, from: 1, through: 10, by: 1, sensitivity: .low,
                               isContinuous: false, isHapticFeedbackEnabled: true)
-        .onChange(of: crown) { controller.effort = min(10, max(1, Int(crown.rounded()))) }
+        .onChange(of: crown) { effort = min(10, max(1, Int(crown.rounded()))) }
         .onAppear {
-            crown = Double(controller.effort)
+            crown = Double(effort)
             crownFocused = true
         }
         .accessibilityElement(children: .contain)

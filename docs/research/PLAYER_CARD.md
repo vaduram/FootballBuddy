@@ -83,6 +83,14 @@ rozptyl uvnitř pozic + rozptyl průměrů. Na 90 minut: hodnota × 90 / (vzdál
 „Předběžná“, dokud nemá aspoň 3 zápasy nebo dokud je pásmo 68 % kteréhokoli T-skóre (10 · σw/√n / σb)
 širší než ±5 bodů. Smrštění navíc táhne čísla z málo zápasů k 72.
 
+## Soutěž na kartě
+
+Pod klubem je soutěž z Nastavení → Klub a zápasy (`AppSettings.competition`), menším a slabším
+písmem; bez soutěže řádek chybí. Je i na obrázku sezóny ke sdílení (`SeasonShareCard` kreslí tutéž
+kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání soutěží
+(`docs/research/LEAGUE_LEVELS.md`). Karta je kvůli tomu 300 × 460 bodů (dřív 420, kdy se už spodní
+řádek popisků a patička s počtem zápasů ořezávaly).
+
 ## Fotka
 
 - PhotosPicker, fotka je volitelná, dá se změnit i odebrat.

@@ -13,6 +13,8 @@ final class CommunityModel {
     private(set) var graph = FollowGraph()
     private(set) var known: [UUID: PlayerShareProfile] = [:]
     private(set) var friendWeeks: [UUID: [SharedWeekStats]] = [:]
+    /// Medians of the competitions in the app with enough players; the players behind them are not kept.
+    private(set) var competitionMedians: [CompetitionMedians] = []
     var message: String?
     @ObservationIgnored let service: CommunityService
     @ObservationIgnored private let calendar = Trends.weekCalendar()
@@ -26,7 +28,8 @@ final class CommunityModel {
         self.demo = demo
         if demo {
             let date = now()
-            service = InMemoryCommunityService(profiles: CommunityDemo.profiles, weeks: CommunityDemo.weeks(now: date),
+            service = InMemoryCommunityService(profiles: CommunityDemo.profiles + CommunityDemo.otherProfiles,
+                                               weeks: CommunityDemo.weeks(now: date) + CommunityDemo.otherWeeks(now: date),
                                                graph: CommunityDemo.graph(now: date))
             profile = CommunityDemo.me
         } else {
@@ -38,6 +41,8 @@ final class CommunityModel {
 
     var availability: CommunityAvailability { service.availability }
     var isSharing: Bool { profile?.sharing.sharesAnything == true && profile?.consentedAt != nil }
+    /// Medians of competitions are for players who share in their own: nothing is seen without giving.
+    var sharesInCompetition: Bool { isSharing && profile?.sharing.appearInCompetition == true }
 
     /// Monday of the first week in the comparison window.
     var since: Date {
@@ -55,6 +60,24 @@ final class CommunityModel {
     var improvement: ImprovementHint? {
         guard let profile, let table else { return nil }
         return LeagueComparison.improvement(for: profile.id, in: table, profiles: groupProfiles, weeks: groupWeeks, since: since)
+    }
+
+    /// The levels comparison for the player's competition from settings. The player's own values come
+    /// from their shared weeks, or from their sessions on the same rules when they don't share.
+    func levels(summaries: [SessionSummary], settings: AppSettings) -> LevelsReport {
+        let ownKey = PlayerShareProfile(handle: "", country: settings.country, competition: settings.competition).groupKey
+        let shared = profile.map { p in groupWeeks.filter { $0.playerID == p.id } } ?? []
+        let mine = shared.isEmpty
+            ? SharedWeekStats.recentWeeks(summaries, playerID: UUID(), now: now(), count: LeagueComparison.defaultWeeks, calendar: calendar)
+            : shared
+        var medians = sharesInCompetition ? competitionMedians : []
+        let ownGroup = ownKey != nil && ownKey == profile?.groupKey
+        if sharesInCompetition, ownGroup, let ownKey, !medians.contains(where: { $0.key == ownKey }) {
+            medians += LeagueLevels.competitions(profiles: groupProfiles, weeks: groupWeeks, since: since).filter { $0.key == ownKey }
+        }
+        let ownPlayers = ownGroup ? LeagueLevels.rankedPlayers(profiles: groupProfiles, weeks: groupWeeks, since: since) : 0
+        return LeagueLevels.report(you: mine, since: since, ownKey: ownKey, ownPlayers: ownPlayers, country: settings.country,
+                                   competitions: medians)
     }
 
     func handle(_ id: UUID) -> String { known[id]?.handle ?? groupProfiles.first { $0.id == id }?.handle ?? "#?" }
@@ -92,6 +115,8 @@ final class CommunityModel {
                 let group = try await self.service.group(key, since: self.since)
                 self.groupProfiles = group.profiles
                 self.groupWeeks = group.weeks
+                let all = try await self.service.competitions(since: self.since)
+                self.competitionMedians = LeagueLevels.competitions(profiles: all.profiles, weeks: all.weeks, since: self.since)
             }
             self.graph = try await self.service.graph(for: profile.id)
             let ids = Set(self.graph.requests.flatMap { [$0.from, $0.to] }).subtracting([profile.id])
@@ -109,6 +134,7 @@ final class CommunityModel {
         graph.forget(profile.id)
         groupProfiles = []
         groupWeeks = []
+        competitionMedians = []
         friendWeeks = [:]
         var cleared = profile
         cleared.sharing = SharingOptions()

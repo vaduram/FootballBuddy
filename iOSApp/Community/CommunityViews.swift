@@ -34,6 +34,9 @@ struct CommunityHubView: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Edit card"))
                 .listRowBackground(Color.clear)
+                NavigationLink(value: Route.levels) {
+                    Label(LevelStrings.current.openLevels, systemImage: "chart.bar.xaxis")
+                }
             } header: {
                 Text("Your card")
             } footer: {
@@ -145,6 +148,7 @@ struct CommunityConsentView: View {
                 Section("Shared") {
                     Label("Handle, club, competition and position", systemImage: "checkmark.circle")
                     Label("Weekly minutes, distance, high-speed running, sprints, top speed and accelerations", systemImage: "checkmark.circle")
+                    Label(LevelStrings.current.consentMedians(LeagueLevels.minimumPlayers), systemImage: "checkmark.circle")
                 }
                 Section("Never shared") {
                     Label("Heart rate, HRV, sleep and check-ins", systemImage: "xmark.circle")

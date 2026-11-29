@@ -36,6 +36,8 @@ struct LocalizationAuditTests {
         Table(name: "PainStrings", fields: { fields(of: L10n.pain($0)) }, instance: { L10n.pain($0) }),
         Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
         Table(name: "PlanningStrings", fields: { fields(of: L10n.planning($0)) }, instance: { L10n.planning($0) }),
+        Table(name: "LevelStrings", fields: { fields(of: LevelStrings.strings($0)) }, instance: { LevelStrings.strings($0) }),
+        Table(name: "GuidedStrings", fields: { fields(of: L10n.guided($0)) }, instance: { L10n.guided($0) }),
         Table(name: "VideoTestStrings", fields: { fields(of: L10n.video($0)) }, instance: { L10n.video($0) }),
     ]
 
@@ -110,6 +112,7 @@ extension LocalizationAuditTests {
         ("WorkoutStrings", "matchIn"), ("WorkoutStrings", "inDays"), ("WorkoutStrings", "blockBeforeMatch"),
         ("WorkoutStrings", "blockAfterMatch"), ("WorkoutStrings", "blockTeamCarries"), ("WorkoutStrings", "blockHardStreak"),
         ("WorkoutStrings", "blockWeeklyLimit"),
+        ("LevelStrings", "players"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -119,6 +122,8 @@ extension LocalizationAuditTests {
         // "dni" for 2 and 5 days, "treningach" for 2 and 5 sessions; "2-mal", "2 fois".
         "matchIn pl", "inDays pl", "blockBeforeMatch pl", "blockAfterMatch pl", "blockTeamCarries pl",
         "blockWeeklyLimit de", "blockWeeklyLimit fr",
+        // "Spieler" for 1 and 7, "zawodników" for 2 and 5.
+        "players de", "players pl",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.
@@ -225,6 +230,7 @@ private func probe(_ f: (WorkoutClass) -> String) -> [String] { WorkoutClass.all
 private func probe(_ f: (WorkoutEquipment) -> String) -> [String] { WorkoutEquipment.allCases.map(f) }
 private func probe(_ f: (EvidenceLevel) -> String) -> [String] { EvidenceLevel.allCases.map(f) }
 private func probe(_ f: (StudyPopulation) -> String) -> [String] { StudyPopulation.allCases.map(f) }
+private func probe(_ f: (StudyLevel) -> String) -> [String] { StudyLevel.allCases.map(f) }
 private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
@@ -526,6 +532,45 @@ extension LocalizationAuditTests {
             "followErrorAlreadyRequested": probe(s.followErrorAlreadyRequested),
             "followErrorNotAccepting": probe(s.followErrorNotAccepting),
             "followErrorNotFound": probe(s.followErrorNotFound),
+        ]
+    }
+
+    static func fields(of s: LevelStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "openLevels": probe(s.openLevels),
+            "shortDistance": probe(s.shortDistance),
+            "shortHighSpeed": probe(s.shortHighSpeed),
+            "shortSprints": probe(s.shortSprints),
+            "shortTopSpeed": probe(s.shortTopSpeed),
+            "demandHeader": probe(s.demandHeader),
+            "yourCompetition": probe(s.yourCompetition),
+            "demandPlace": probe(s.demandPlace),
+            "demandPlaceCountry": probe(s.demandPlaceCountry),
+            "demandIndex": probe(s.demandIndex),
+            "onlyCompetition": probe(s.onlyCompetition),
+            "ownTooFew": probe(s.ownTooFew),
+            "noCompetition": probe(s.noCompetition),
+            "notSharing": probe(s.notSharing),
+            "yourValue": probe(s.yourValue),
+            "notEnoughMinutes": probe(s.notEnoughMinutes),
+            "players": probe(s.players),
+            "yours": probe(s.yours),
+            "youDiff": probe(s.youDiff),
+            "nextLevelHeader": probe(s.nextLevelHeader),
+            "inAppHeader": probe(s.inAppHeader),
+            "inAppFooter": probe(s.inAppFooter),
+            "studiesHeader": probe(s.studiesHeader),
+            "studiesFooter": probe(s.studiesFooter),
+            "levelName": probe(s.levelName),
+            "levelSample": probe(s.levelSample),
+            "gapCompetition": probe(s.gapCompetition),
+            "gapUncertainty": probe(s.gapUncertainty),
+            "gapSameLevel": probe(s.gapSameLevel),
+            "studyStep": probe(s.studyStep),
+            "studyNoDifference": probe(s.studyNoDifference),
+            "sprintsNoStudies": probe(s.sprintsNoStudies),
+            "consentMedians": probe(s.consentMedians),
         ]
     }
 
@@ -1168,6 +1213,56 @@ extension LocalizationAuditTests {
             "appleWeather": probe(s.appleWeather),
             "automatic": probe(s.automatic),
             "pending": probe(s.pending),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: GuidedStrings) -> [String: [String]] {
+        [
+            "startOnWatch": probe(s.startOnWatch),
+            "sentToWatch": probe(s.sentToWatch),
+            "watchAppMissing": probe(s.watchAppMissing),
+            "title": probe(s.title),
+            "newFromPhone": probe(s.newFromPhone),
+            "emptyList": probe(s.emptyList),
+            "aboutMinutes": probe(s.aboutMinutes),
+            "start": probe(s.start),
+            "getReady": probe(s.getReady),
+            "setOf": probe(s.setOf),
+            "repOf": probe(s.repOf),
+            "roundOf": probe(s.roundOf),
+            "sideOf": probe(s.sideOf),
+            "rest": probe(s.rest),
+            "next": probe(s.next),
+            "lastBlock": probe(s.lastBlock),
+            "run": probe(s.run),
+            "shuttleRun": probe(s.shuttleRun),
+            "sprint": probe(s.sprint),
+            "repsLabel": probe(s.repsLabel),
+            "tapDone": probe(s.tapDone),
+            "goWhenReady": probe(s.goWhenReady),
+            "done": probe(s.done),
+            "skip": probe(s.skip),
+            "pause": probe(s.pause),
+            "resume": probe(s.resume),
+            "end": probe(s.end),
+            "endQuestion": probe(s.endQuestion),
+            "endAndSave": probe(s.endAndSave),
+            "discard": probe(s.discard),
+            "paused": probe(s.paused),
+            "heartBelow": probe(s.heartBelow),
+            "heartInRange": probe(s.heartInRange),
+            "heartAbove": probe(s.heartAbove),
+            "heartRising": probe(s.heartRising),
+            "target": probe(s.target),
+            "lastRep": probe(s.lastRep),
+            "saved": probe(s.saved),
+            "batterySaved": probe(s.batterySaved),
+            "effortValue": probe(s.effortValue),
+            "blocksDone": probe(s.blocksDone),
+            "countsInLoad": probe(s.countsInLoad),
+            "waitsForPhone": probe(s.waitsForPhone),
         ]
     }
 }

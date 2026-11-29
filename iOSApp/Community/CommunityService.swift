@@ -22,6 +22,9 @@ protocol CommunityService: AnyObject {
     func publish(_ weeks: [SharedWeekStats]) async throws
     /// Everyone who appears in the competition `groupKey`, with their weeks since `since`.
     func group(_ groupKey: String, since: Date) async throws -> (profiles: [PlayerShareProfile], weeks: [SharedWeekStats])
+    /// Everyone who appears in any competition, with their weeks since `since`: only for medians,
+    /// which the caller computes and keeps instead of the players (`LeagueLevels.competitions`).
+    func competitions(since: Date) async throws -> (profiles: [PlayerShareProfile], weeks: [SharedWeekStats])
     func search(_ query: String, excluding me: UUID) async throws -> [PlayerShareProfile]
     func profiles(_ ids: [UUID]) async throws -> [PlayerShareProfile]
     func weeks(of player: UUID, since: Date) async throws -> [SharedWeekStats]
@@ -60,6 +63,11 @@ final class InMemoryCommunityService: CommunityService {
         let members = profilesByID.values.filter { $0.groupKey == groupKey && $0.sharing.appearInCompetition }
         let weeks = members.flatMap { weeksByPlayer[$0.id, default: []] }.filter { $0.weekStart >= since }
         return (members.sorted { $0.handle < $1.handle }, weeks)
+    }
+
+    func competitions(since: Date) async throws -> (profiles: [PlayerShareProfile], weeks: [SharedWeekStats]) {
+        let members = profilesByID.values.filter { $0.groupKey != nil && $0.sharing.appearInCompetition }
+        return (Array(members), members.flatMap { weeksByPlayer[$0.id, default: []] }.filter { $0.weekStart >= since })
     }
 
     func search(_ query: String, excluding me: UUID) async throws -> [PlayerShareProfile] {
@@ -154,6 +162,16 @@ final class CloudKitCommunityService: CommunityService {
         let query = CKQuery(recordType: RecordType.player,
                             predicate: NSPredicate(format: "groupKey == %@ AND inCompetition == 1", groupKey))
         let profiles = try await records(query).compactMap(Self.profile)
+        var weeks: [SharedWeekStats] = []
+        for profile in profiles { weeks += try await self.weeks(of: profile.id, since: since) }
+        return (profiles, weeks)
+    }
+
+    /// One query per player: fine while few share; with many players this wants per-competition
+    /// aggregate records instead (docs/COMMUNITY.md).
+    func competitions(since: Date) async throws -> (profiles: [PlayerShareProfile], weeks: [SharedWeekStats]) {
+        let query = CKQuery(recordType: RecordType.player, predicate: NSPredicate(format: "inCompetition == 1"))
+        let profiles = try await records(query).compactMap(Self.profile).filter { $0.groupKey != nil }
         var weeks: [SharedWeekStats] = []
         for profile in profiles { weeks += try await self.weeks(of: profile.id, since: since) }
         return (profiles, weeks)

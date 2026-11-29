@@ -1,0 +1,79 @@
+import Foundation
+
+extension L10n {
+    /// Text of the guided workouts on the watch and "Start on watch" on the phone, in the current language.
+    public static var guided: GuidedStrings { guided(.current) }
+
+    public static func guided(_ language: AppLanguage) -> GuidedStrings {
+        switch language {
+        case .en: .en
+        case .cs: .cs
+        case .de: .de
+        case .fr: .fr
+        case .es: .es
+        case .pl: .pl
+        }
+    }
+}
+
+/// Every text of the guided workouts; exercise names, rest kinds and intensity cues come from
+/// `WorkoutStrings`. No promises about injuries (WORKOUTS.md §6). Adding a field forces every
+/// language to fill it in.
+public struct GuidedStrings: Sendable {
+    // iPhone
+    public let startOnWatch: String
+    public let sentToWatch: String
+    public let watchAppMissing: String
+
+    // Watch: the plans from the phone
+    public let title: String
+    public let newFromPhone: String
+    public let emptyList: String
+    public let aboutMinutes: @Sendable (Int) -> String
+    public let start: String
+    public let getReady: String
+
+    // Live
+    public let setOf: @Sendable (Int, Int) -> String
+    /// A bout: a run, a sprint, a hold.
+    public let repOf: @Sendable (Int, Int) -> String
+    public let roundOf: @Sendable (Int, Int) -> String
+    public let sideOf: @Sendable (Int, Int) -> String
+    public let rest: String
+    /// What comes next: "Next: Rest 3:00".
+    public let next: @Sendable (String) -> String
+    public let lastBlock: String
+    public let run: String
+    public let shuttleRun: String
+    public let sprint: String
+    /// The caption under the big number of a strength set.
+    public let repsLabel: String
+    public let tapDone: String
+    public let goWhenReady: String
+    public let done: String
+    public let skip: String
+    public let pause: String
+    public let resume: String
+    public let end: String
+    public let endQuestion: String
+    public let endAndSave: String
+    public let discard: String
+    public let paused: String
+    public let heartBelow: String
+    public let heartInRange: String
+    public let heartAbove: String
+    public let heartRising: String
+    /// "Target 171–181 bpm".
+    public let target: @Sendable (String) -> String
+    /// GPS metres of the bout just run.
+    public let lastRep: @Sendable (Int) -> String
+
+    // End
+    public let saved: String
+    public let batterySaved: String
+    public let effortValue: @Sendable (Int) -> String
+    /// Work blocks done, all of them.
+    public let blocksDone: @Sendable (Int, Int) -> String
+    public let countsInLoad: String
+    public let waitsForPhone: String
+}
