@@ -13,14 +13,24 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
     public var soreness: Int
     public var stress: Int
     public var mood: Int
+    /// Optional habit questions (Settings, off by default). They stay on the device and in backups.
+    public var alcohol: AlcoholAmount?
+    /// Coffee, energy drink or cola after 14:00 the day before.
+    public var lateCaffeine: Bool?
+    /// Stress outside football (work, school, home), 1...5 where 5 is calm like the other items.
+    public var outsideStress: Int?
 
-    public init(day: Date, fatigue: Int, sleepQuality: Int, soreness: Int, stress: Int, mood: Int) {
+    public init(day: Date, fatigue: Int, sleepQuality: Int, soreness: Int, stress: Int, mood: Int,
+                alcohol: AlcoholAmount? = nil, lateCaffeine: Bool? = nil, outsideStress: Int? = nil) {
         self.day = day
         self.fatigue = fatigue
         self.sleepQuality = sleepQuality
         self.soreness = soreness
         self.stress = stress
         self.mood = mood
+        self.alcohol = alcohol
+        self.lateCaffeine = lateCaffeine
+        self.outsideStress = outsideStress
     }
 
     public var total: Int { fatigue + sleepQuality + soreness + stress + mood }
@@ -30,10 +40,13 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
 public struct SleepNight: Codable, Sendable, Hashable {
     public var day: Date
     public var asleepSeconds: Double
+    /// When the last sleep interval of the night ended: the usual wake-up time comes from it.
+    public var endedAt: Date?
 
-    public init(day: Date, asleepSeconds: Double) {
+    public init(day: Date, asleepSeconds: Double, endedAt: Date? = nil) {
         self.day = day
         self.asleepSeconds = asleepSeconds
+        self.endedAt = endedAt
     }
 
     public var hours: Double { asleepSeconds / 3600 }

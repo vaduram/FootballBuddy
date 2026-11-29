@@ -192,32 +192,53 @@ public enum DemoData {
 extension DemoData {
     /// Five weeks of morning check-ins; today's is a bit below the player's usual, and the mornings
     /// after matches dip and recover over two days, so the personal insights have patterns to find.
+    /// The optional habit answers: a drink or two after matches and on two other evenings.
     public static func wellness(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [WellnessEntry] {
         var random = DemoRandom(seed: 99)
+        var habits = DemoRandom(seed: 95)
         let today = calendar.startOfDay(for: now)
         let matches = matchDaysAgo
         return (0..<35).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             func item() -> Int { offset == 0 ? 3 : 3 + Int(random.next() * 2.2) }
+            var entry: WellnessEntry
             if matches.contains(offset + 1) {
-                return WellnessEntry(day: day, fatigue: 2, sleepQuality: 3, soreness: 2, stress: item(), mood: 3)
+                entry = WellnessEntry(day: day, fatigue: 2, sleepQuality: 3, soreness: 2, stress: item(), mood: 3)
+            } else if matches.contains(offset + 2) {
+                entry = WellnessEntry(day: day, fatigue: 3, sleepQuality: item(), soreness: 3, stress: item(), mood: item())
+            } else {
+                entry = WellnessEntry(day: day, fatigue: offset == 0 ? 2 : item(), sleepQuality: item(), soreness: item(),
+                                      stress: item(), mood: item())
             }
-            if matches.contains(offset + 2) {
-                return WellnessEntry(day: day, fatigue: 3, sleepQuality: item(), soreness: 3, stress: item(), mood: item())
-            }
-            return WellnessEntry(day: day, fatigue: offset == 0 ? 2 : item(), sleepQuality: item(), soreness: item(),
-                                 stress: item(), mood: item())
+            entry.alcohol = matches.contains(offset + 1) ? (offset == 16 ? .threeOrMore : .oneOrTwo)
+                : demoDrinkEvenings.contains(offset) ? .oneOrTwo : .zero
+            entry.lateCaffeine = habits.next() < 0.3
+            entry.outsideStress = 1 + Int(habits.next() * 4.99)
+            return entry
         }
+    }
+
+    /// Evenings with a drink that are not after a match; their nights are not shorter.
+    static let demoDrinkEvenings: Set<Int> = [10, 26]
+
+    /// Work-day mornings around 6:50, weekend mornings around 8:15.
+    static func demoWakeMinutes(weekend: Bool, _ random: inout DemoRandom) -> Int {
+        weekend ? 480 + Int(random.next() * 30) : 400 + Int(random.next() * 20)
     }
 
     public static func sleepNights(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [SleepNight] {
         var random = DemoRandom(seed: 98)
+        var wakes = DemoRandom(seed: 94)
         let today = calendar.startOfDay(for: now)
         return (0..<35).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let beforeMatch = matchDaysAgo.contains(offset) && offset != 0
-            let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + random.next() * 0.4 : 7.2 + random.next() * 1.3
-            return SleepNight(day: day, asleepSeconds: hours * 3600)
+            let afterMatch = matchDaysAgo.contains(offset + 1)
+            let draw = offset == 0 ? 0 : random.next()
+            let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + draw * 0.4 : afterMatch ? 6.9 + draw * 0.4 : 7.2 + draw * 1.3
+            let wake = demoWakeMinutes(weekend: calendar.isDateInWeekend(day), &wakes)
+            return SleepNight(day: day, asleepSeconds: hours * 3600,
+                              endedAt: calendar.date(byAdding: .minute, value: wake, to: day))
         }
     }
 

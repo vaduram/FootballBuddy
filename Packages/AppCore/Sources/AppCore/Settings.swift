@@ -73,6 +73,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var fixtureCalendarURL: String?
     /// EventKit calendar identifier, for `.deviceCalendar`.
     public var fixtureCalendarID: String?
+    /// Evening reminder before the suggested bedtime; off by default.
+    public var bedtimeReminder = false
+    /// Three optional extra check-in questions (alcohol, late caffeine, stress outside football).
+    public var habitQuestions = false
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -104,6 +108,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
+        bedtimeReminder = try c.decodeIfPresent(Bool.self, forKey: .bedtimeReminder) ?? d.bedtimeReminder
+        habitQuestions = try c.decodeIfPresent(Bool.self, forKey: .habitQuestions) ?? d.habitQuestions
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {
