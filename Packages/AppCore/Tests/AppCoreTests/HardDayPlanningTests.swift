@@ -56,7 +56,7 @@ struct HardDayPlanningTests {
                 language: AppLanguage = .en) -> TrainingAdvice {
         let day = today ?? now
         var context = DayContext(today: day, lastMatch: last, nextMatch: next, readiness: readiness, lastNightHours: 8,
-                                 load: LoadTrend(thisWeek: 0, usual: nil))
+                                 load: ReadinessCalculator.loadTrend([], now: day))
         if let schedule {
             context.schedule = schedule
             context.teamSession = schedule.sessions(on: day, calendar: calendar).first
@@ -305,7 +305,7 @@ struct HardDayPlanningTests {
         #expect(lines.first == "2 hard days in the last 7 days")
         #expect(lines.contains("2 in a row up to yesterday"))
         #expect(lines.contains { $0.hasPrefix("Leftover fatigue: about") })
-        #expect(lines.contains("1 session has an estimated load: rate the effort for accuracy."))
+        #expect(m.hardDays.estimatedSessions == 1)
         #expect(m.fatigueBasis(language: .en).hasPrefix("Based on typical recovery times"))
     }
 

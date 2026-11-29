@@ -77,7 +77,6 @@ public struct LoadStrings: Sendable {
     public let freshnessLow: String
     public let freshnessTypical: String
     public let freshnessPersonal: @Sendable (Int) -> String
-    public let estimatedSessions: @Sendable (Int) -> String
 
     // One session
     /// Load, effort, minutes.
@@ -166,7 +165,6 @@ extension TrainingMemory {
             lines.append(l.noHardDays)
         }
         lines.append(fatigue.level == .none && fatigue.index < 0.5 ? l.freshnessLow : l.freshnessLine(fatigue.percent))
-        if hardDays.estimatedSessions > 0 { lines.append(l.estimatedSessions(hardDays.estimatedSessions)) }
         return lines
     }
 

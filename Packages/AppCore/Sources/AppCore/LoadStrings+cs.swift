@@ -49,9 +49,6 @@ extension LoadStrings {
         freshnessLow: "Zbývající únava: nízká, jsi odpočatý.",
         freshnessTypical: "Podle běžných časů zotavení, dokud se aplikace z ranních dotazníků nenaučí ty tvoje.",
         freshnessPersonal: { "Časy zotavení podle tvých ranních dotazníků po tréninku (\($0))." },
-        estimatedSessions: { n in
-            "\(n) \(czechPlural(n, one: "jednotka má", few: "jednotky mají", many: "jednotek má")) odhadnutou zátěž: ohodnoť námahu, bude to přesnější."
-        },
 
         sessionRated: { "Zátěž \($0): námaha \($1) × \($2) min." },
         sessionFromHeartRate: { "Zátěž asi \($0), odhad z tepu: ohodnoť námahu, bude to přesnější." },

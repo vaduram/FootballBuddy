@@ -47,7 +47,6 @@ extension LoadStrings {
         freshnessLow: "Cansancio restante: bajo, estás fresco.",
         freshnessTypical: "Según tiempos de recuperación típicos, hasta que la app aprenda los tuyos con los check-ins de la mañana.",
         freshnessPersonal: { "Tiempos de recuperación ajustados a tus \($0) check-ins tras días de entrenamiento." },
-        estimatedSessions: { "\($0) \(simplePlural($0, "sesión tiene", "sesiones tienen")) una carga estimada: valora el esfuerzo para más precisión." },
 
         sessionRated: { "Carga \($0): esfuerzo \($1) × \($2) min." },
         sessionFromHeartRate: { "Carga de unos \($0), estimada por la frecuencia cardiaca: valora el esfuerzo para más precisión." },

@@ -49,9 +49,6 @@ extension LoadStrings {
         freshnessLow: "Pozostałe zmęczenie: niskie, jesteś wypoczęty.",
         freshnessTypical: "Według typowych czasów regeneracji, dopóki aplikacja nie pozna twoich z porannych ankiet.",
         freshnessPersonal: { "Czasy regeneracji dopasowane do twoich porannych ankiet po treningu (\($0))." },
-        estimatedSessions: { n in
-            "\(n) \(slavicPlural(n, one: "jednostka ma", few: "jednostki mają", many: "jednostek ma")) szacowane obciążenie: oceń wysiłek, będzie dokładniej."
-        },
 
         sessionRated: { "Obciążenie \($0): wysiłek \($1) × \($2) min." },
         sessionFromHeartRate: { "Obciążenie około \($0), oszacowane z tętna: oceń wysiłek, będzie dokładniej." },

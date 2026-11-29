@@ -47,7 +47,6 @@ extension LoadStrings {
         freshnessLow: "Fatigue restante : faible, tu es frais.",
         freshnessTypical: "Selon des temps de récupération types, jusqu’à ce que l’appli apprenne les tiens grâce aux check-ins du matin.",
         freshnessPersonal: { "Temps de récupération ajustés à tes \($0) check-ins après un jour d’entraînement." },
-        estimatedSessions: { "\($0) \(simplePlural($0, "séance a", "séances ont")) une charge estimée : note l’effort pour plus de précision." },
 
         sessionRated: { "Charge \($0) : effort \($1) × \($2) min." },
         sessionFromHeartRate: { "Charge d’environ \($0), estimée d’après la fréquence cardiaque : note l’effort pour plus de précision." },

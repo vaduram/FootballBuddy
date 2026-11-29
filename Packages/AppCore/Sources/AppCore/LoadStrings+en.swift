@@ -57,7 +57,6 @@ extension LoadStrings {
         freshnessLow: "Leftover fatigue: low, you are fresh.",
         freshnessTypical: "Based on typical recovery times until the app has learned yours from your check-ins.",
         freshnessPersonal: { "Recovery times fitted to your \($0) check-ins after training days." },
-        estimatedSessions: { "\($0) \(simplePlural($0, "session has", "sessions have")) an estimated load: rate the effort for accuracy." },
 
         sessionRated: { "Load \($0): effort \($1) × \($2) min." },
         sessionFromHeartRate: { "Load about \($0), estimated from heart rate: rate the effort for accuracy." },

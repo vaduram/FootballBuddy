@@ -90,7 +90,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 
 ## 6. Two ledgers (PLANNING.md R4)
 
-- Today's load card: the weekly load as before, then **hard days** ("2 hard days in the last 7 days · usually 2"), the streak when ≥ 2, "more hard days than usual" (≥ usual + 2) or "nothing hard in the last 7 days", leftover fatigue, the number of estimated sessions, and one sentence: "Load counts how much you trained, hard days how hard. Four easy sessions can add up to the load of two hard ones, but they don't tire you or keep your speed the same way."
+- Today's load card: the weekly load as before, then **hard days** ("2 hard days in the last 7 days · usually 2"), the streak when ≥ 2, "more hard days than usual" (≥ usual + 2) or "nothing hard in the last 7 days", leftover fatigue, and one sentence: "Load counts how much you trained, hard days how hard. Four easy sessions can add up to the load of two hard ones, but they don't tire you or keep your speed the same way."
 - Trends' weekly load card: the hard-day line and the same sentence. The load insight (PersonalInsights) shows hard days as a number.
 - Usual hard days = median count per 7 days over the six weeks before (needs four complete windows).
 - Test: 4 × 225 (900 AU) vs 2 × 455 (910 AU) — equal load, 0 vs 2 hard days, fatigue ≈ 2.65× (LOAD.md: 2.9× at 15 h).

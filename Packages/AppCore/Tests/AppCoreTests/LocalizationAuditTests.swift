@@ -90,7 +90,7 @@ extension LocalizationAuditTests {
         ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"),
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
         ("MotivationStrings", "streakNow"),
-        ("LoadStrings", "hardDaysWeek"), ("LoadStrings", "estimatedSessions"),
+        ("LoadStrings", "hardDaysWeek"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -766,7 +766,6 @@ extension LocalizationAuditTests {
             "freshnessLow": probe(s.freshnessLow),
             "freshnessTypical": probe(s.freshnessTypical),
             "freshnessPersonal": probe(s.freshnessPersonal),
-            "estimatedSessions": probe(s.estimatedSessions),
             "sessionRated": probe(s.sessionRated),
             "sessionFromHeartRate": probe(s.sessionFromHeartRate),
             "sessionFromDuration": probe(s.sessionFromDuration),

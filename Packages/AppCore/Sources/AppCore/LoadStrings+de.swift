@@ -47,7 +47,6 @@ extension LoadStrings {
         freshnessLow: "Restmüdigkeit: gering, du bist frisch.",
         freshnessTypical: "Nach typischen Erholungszeiten, bis die App deine aus den Morgen-Check-ins gelernt hat.",
         freshnessPersonal: { "Erholungszeiten aus deinen \($0) Check-ins nach Trainingstagen." },
-        estimatedSessions: { "\($0) \(simplePlural($0, "Einheit hat", "Einheiten haben")) eine geschätzte Belastung: Bewerte die Anstrengung, dann wird es genauer." },
 
         sessionRated: { "Belastung \($0): Anstrengung \($1) × \($2) min." },
         sessionFromHeartRate: { "Belastung etwa \($0), aus der Herzfrequenz geschätzt: Bewerte die Anstrengung, dann wird es genauer." },
