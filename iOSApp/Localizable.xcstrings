@@ -24441,6 +24441,142 @@
           }
         }
       }
+    },
+    "%lld bpm in your sessions of the last 12 months": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tepů/min ve tvých trénincích za posledních 12 měsíců"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm in deinen Einheiten der letzten 12 Monate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm dans vos séances des 12 derniers mois"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ppm en tus sesiones de los últimos 12 meses"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm w Twoich treningach z ostatnich 12 miesięcy"
+          }
+        }
+      }
+    },
+    "Not confirmed by two sessions yet": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím nepotvrdily dva tréninky"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht von zwei Einheiten bestätigt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore confirmé par deux séances"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no confirmado por dos sesiones"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze niepotwierdzone przez dwa treningi"
+          }
+        }
+      }
+    },
+    "%lld bpm measured in two sessions, above the age estimate of %lld bpm": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld tepů/min naměřeno ve dvou trénincích, víc než odhad podle věku %2$lld tepů/min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bpm in zwei Einheiten gemessen, über der Altersschätzung von %2$lld bpm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bpm mesurés lors de deux séances, au-dessus de l’estimation selon l’âge de %2$lld bpm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld ppm medidas en dos sesiones, por encima de la estimación por edad de %2$lld ppm"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bpm zmierzone podczas dwóch sesji, powyżej szacunku dla wieku %2$lld bpm"
+          }
+        }
+      }
+    },
+    "Age estimate of %lld bpm, raised when two sessions measure more": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odhad podle věku %lld tepů/min, zvýší se, když dva tréninky naměří víc"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altersschätzung von %lld bpm, steigt, wenn zwei Einheiten mehr messen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimation selon l’âge de %lld bpm, relevée si deux séances mesurent plus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación por edad de %lld ppm, sube si dos sesiones miden más"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szacunek dla wieku %lld bpm, rośnie, gdy dwie sesje zmierzą więcej"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

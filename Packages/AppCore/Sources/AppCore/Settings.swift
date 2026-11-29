@@ -26,10 +26,11 @@ public enum Foot: String, Codable, Sendable, CaseIterable {
 }
 
 public enum MaxHeartRateSource: Codable, Sendable, Hashable {
-    /// The age estimate, raised whenever a session measures a higher maximum. Never lowered by
-    /// easy sessions, which don't reach the true maximum.
+    /// The age estimate, raised when two sessions of the last 12 months measure a higher maximum
+    /// within 3 bpm of each other (`PlayerProfile`). Never lowered by easy sessions, which don't
+    /// reach the true maximum.
     case automatic
-    /// Highest heart rate seen in recorded sessions.
+    /// Highest heart rate seen in the sessions of the last 12 months (`PlayerProfile`).
     case measured
     /// Tanaka et al. (2001): 208 − 0.7 × age.
     case estimate
@@ -159,7 +160,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         208 - 0.7 * Double(age)
     }
 
-    /// The maximum heart rate the zones use. `measured` is the highest heart rate in any session.
+    /// The maximum heart rate the zones use. `measured` is `PlayerProfile.maxHeartRate`.
     /// Never zero: zones built on it must have strictly increasing bounds.
     public func maxHeartRate(currentYear: Int, measured: Double?) -> Double {
         switch maxHeartRateSource {

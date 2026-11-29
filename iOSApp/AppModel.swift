@@ -939,11 +939,12 @@ final class AppModel {
     }
 
     var personalTopSpeedKmh: Double? {
-        PlayerProfile(summaries).topSpeedKmh
+        PlayerProfile(summaries, now: Date()).topSpeedKmh
     }
 
     var measuredMaxHeartRate: Double? {
-        PlayerProfile(summaries).maxHeartRate
+        let estimate = settings.estimatedMaxHeartRate(currentYear: Calendar.current.component(.year, from: Date()))
+        return PlayerProfile(summaries, now: Date(), ageEstimate: estimate).maxHeartRate
     }
 
     var currentMaxHeartRate: Double {

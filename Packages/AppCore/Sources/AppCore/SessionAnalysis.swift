@@ -3,9 +3,9 @@ import Foundation
 /// Facts about the player that analysis needs but a single session does not carry.
 public struct AnalysisContext: Sendable, Hashable {
     public var currentYear: Int
-    /// Best top speed over all sessions, km/h.
+    /// Best top speed of the last 12 months (`PlayerProfile`), km/h.
     public var personalTopSpeedKmh: Double?
-    /// Highest heart rate over all sessions.
+    /// Highest heart rate of the last 12 months that `PlayerProfile` accepts.
     public var measuredMaxHeartRate: Double?
 
     public init(currentYear: Int, personalTopSpeedKmh: Double? = nil, measuredMaxHeartRate: Double? = nil) {
