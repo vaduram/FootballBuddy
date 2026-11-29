@@ -73,7 +73,7 @@ All paths are in `D:/OSOBNI/FootballBuddy/Packages/AppCore/Sources/AppCore/`.
   - Resting HR deviates when the 7-day average is more than 1 SD above the 30-day baseline.
   - HRV (chest strap, lnRMSSD) deviates when the 7-day mean is below the baseline mean − 1 SD.
 - **Level:** green (0 deviations), orange (1), red (≥ 2).
-- **`loadTrend`:** `thisWeek` = load of the **current calendar week so far**, `usual` = mean of the 4 previous calendar weeks. `isWellAbove` = ratio > 1.3.
+- **`loadTrend`:** `thisWeek` = load of the **current calendar week so far**, `usual` = mean of the 4 previous calendar weeks. `isWellAbove` = ratio > 1.3. *Phase (a), 29 Nov 2026: now the rolling last 7 days vs the mean 7-day load of days 8–35 back (`lastSevenDays`, `usual`), unrated sessions excluded on both sides; 1.3 unchanged.*
 - **Weaknesses:**
   - Week-to-date against full weeks makes the ratio rise through the week and reset every Monday.
   - Readiness counts only today's deviations. It does not notice a run of orange days.
@@ -614,6 +614,8 @@ Each item uses the same structure: Current → Proposed algorithm → What the p
 ### R14. Weekly load signal (fix the calendar artefact)
 
 **Current.** Calendar week-to-date vs the mean of the 4 previous full weeks. "Well above" when the ratio > 1.3.
+
+*Phase (a), 29 Nov 2026: replaced by the rolling 7 days vs the usual 7 days of days 8–35 back (the mean of four weeks, not B4's median of rolling sums), with the unrated sessions of the last 7 days shown.*
 
 **Proposed algorithm.**
 - Replace it with the rolling A7 vs U7 (B4).
