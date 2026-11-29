@@ -6,10 +6,15 @@ struct WarmUpView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var beforeMatch = false
     @State private var level = 1
+    @State private var painUpdate: PainSheet?
 
     var body: some View {
         NavigationStack {
             List {
+                if let sore = model.painAssessments.first {
+                    // Stopping does not count the warm-up; the pain form opens to log the new level.
+                    PainRoutineGuard { painUpdate = .entry(model.painAssessments.count == 1 ? sore.region : nil) }
+                }
                 Section {
                     Picker("When", selection: $beforeMatch) {
                         Text("Training · \(FIFA11Plus.minutes(beforeMatch: false)) min").tag(false)
@@ -54,6 +59,7 @@ struct WarmUpView: View {
                     .bold()
                 }
             }
+            .sheet(item: $painUpdate, onDismiss: { dismiss() }) { PainFlowSheet(start: $0) }
         }
     }
 }

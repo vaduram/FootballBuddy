@@ -124,9 +124,11 @@ struct SettingsView: View {
                         .confirmationDialog("Delete all your data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
                             Button("Delete all", role: .destructive) { model.deleteAll() }
                         } message: {
-                            Text("Sessions, check-ins, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.")
+                            Text("Sessions, check-ins, the pain log, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.")
                         }
                 }
+
+                PainSettingsSection()
 
                 BackupSection()
 
