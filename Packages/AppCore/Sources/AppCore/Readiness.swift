@@ -454,7 +454,7 @@ public enum ReadinessCalculator {
         let low = Int(band.lowerBound.rounded()), high = Int(band.upperBound.rounded())
         var detail: String
         if verdict.findings.contains(.acuteRise) {
-            detail = r.restingAcute(Int(verdict.latest.rounded()), verdict.acuteHits, low, high)
+            detail = r.restingAcute(Int((verdict.acutePeak ?? verdict.latest).rounded()), verdict.acuteHits, low, high)
         } else if verdict.findings.contains(.sustainedRise) {
             detail = r.restingSustained(Int(verdict.mean.rounded()), low, high)
         } else {
@@ -493,6 +493,8 @@ public enum ReadinessCalculator {
         var latest: Double
         var acuteHits: Int
         var findings: [SignFinding]
+        /// The highest of the days above the acute line.
+        var acutePeak: Double?
 
         /// The sustained rule's band: median ± max(1 spread, 3 bpm).
         var band: ClosedRange<Double> {
@@ -515,7 +517,9 @@ public enum ReadinessCalculator {
         var verdict = RestingVerdict(mean: mean, median: median, spread: spread, latest: latest.value, acuteHits: 0, findings: [])
         let end = calendar.startOfDay(for: latest.day)
         let acuteStart = calendar.date(byAdding: .day, value: -(restingAcuteDays - 1), to: end) ?? end
-        verdict.acuteHits = windows.recent.filter { $0.day >= acuteStart && $0.value > verdict.acuteLine }.count
+        let acute = windows.recent.filter { $0.day >= acuteStart && $0.value > verdict.acuteLine }
+        verdict.acuteHits = acute.count
+        verdict.acutePeak = acute.map(\.value).max()
         if verdict.acuteHits >= restingAcuteHits { verdict.findings.append(.acuteRise) }
         if mean > verdict.band.upperBound { verdict.findings.append(.sustainedRise) }
         return verdict
