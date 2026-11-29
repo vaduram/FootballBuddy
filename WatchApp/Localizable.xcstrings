@@ -1583,40 +1583,6 @@
     "KM" : {
       "shouldTranslate" : false
     },
-    "Mark" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Značka"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Markieren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repère"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marcar"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Znacznik"
-          }
-        }
-      }
-    },
     "Mark a pitch" : {
       "localizations" : {
         "cs" : {
@@ -1681,40 +1647,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaznacz narożnik"
-          }
-        }
-      }
-    },
-    "Marks show on the timeline and teach kick detection." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Značky uvidíš na časové ose a učí se z nich rozpoznávání kopů."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Markierungen erscheinen in der Zeitleiste und trainieren die Schusserkennung."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les repères apparaissent sur la chronologie et entraînent la détection des frappes."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las marcas aparecen en la línea de tiempo y entrenan la detección de golpeos."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Znaczniki widać na osi czasu i uczą wykrywanie kopnięć."
           }
         }
       }

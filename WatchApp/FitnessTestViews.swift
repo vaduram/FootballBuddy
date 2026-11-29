@@ -294,6 +294,9 @@ private struct PaceRow: View {
             Label { Text(verbatim: label) } icon: { Image(systemName: symbol) }
                 .font(.caption.bold())
                 .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .layoutPriority(1)
         }
     }
 
