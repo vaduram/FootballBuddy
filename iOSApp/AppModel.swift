@@ -14,6 +14,7 @@ enum Route: Hashable {
     case compare(UUID)
     case records
     case recovery
+    case fitnessTests
     case speedZones
     case heartRate
     case pitches
@@ -95,6 +96,11 @@ final class AppModel {
             if screen != "empty" {
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
+                }
+                if screen == "fitnesstest" {
+                    for record in DemoData.fitnessTests(now: now) {
+                        try? library.save(record, settings: settings, now: now)
+                    }
                 }
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
                 sleepNights = DemoData.sleepNights(now: now)
@@ -626,6 +632,7 @@ final class AppModel {
         case "trends": tab = .trends
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
+        case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
         case "settings": tab = .settings
         case "speedzones": tab = .settings; settingsPath = [.speedZones]
         case "heartrate": tab = .settings; settingsPath = [.heartRate]

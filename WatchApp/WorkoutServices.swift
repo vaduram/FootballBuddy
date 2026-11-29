@@ -26,9 +26,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         }
     }
 
-    func start(at date: Date) async throws {
+    func start(at date: Date, activity: HKWorkoutActivityType = .soccer) async throws {
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .soccer
+        configuration.activityType = activity
         configuration.locationType = .outdoor
         let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
         let builder = session.associatedWorkoutBuilder()

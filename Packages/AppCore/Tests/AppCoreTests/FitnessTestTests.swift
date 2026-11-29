@@ -248,6 +248,20 @@ struct FitnessTestTests {
         #expect(comparison.laterBpm == 160)
     }
 
+    @Test func demoTestsShowAFitterTrend() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let tests = DemoData.fitnessTests(now: now).compactMap { record in
+            FitnessTestScorer.outcome(record).map { DatedFitnessTest(date: record.startDate, outcome: $0) }
+        }
+        #expect(tests.count == 4)
+        for test in tests where test.outcome.kind == .submax {
+            #expect(test.outcome.stages.allSatisfy(\.comparable))
+        }
+        let comparison = try #require(FitnessTestTrend.sinceFirst(tests))
+        #expect(comparison.speedKmh == 12)
+        #expect(comparison.verdict == .fitter)
+    }
+
     // MARK: Text
 
     @Test func trendTextInEveryLanguage() throws {

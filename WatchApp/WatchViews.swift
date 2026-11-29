@@ -3,6 +3,7 @@ import SwiftUI
 
 struct StartView: View {
     @Environment(WorkoutController.self) private var controller
+    @Environment(FitnessTestController.self) private var fitnessTest
 
     var body: some View {
         ScrollView {
@@ -36,6 +37,16 @@ struct StartView: View {
                     controller.startMarking()
                 } label: {
                     Label("Mark a pitch", systemImage: "mappin.and.ellipse")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+                Button {
+                    fitnessTest.open()
+                } label: {
+                    Label("Fitness test", systemImage: "stopwatch")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                         .frame(maxWidth: .infinity)

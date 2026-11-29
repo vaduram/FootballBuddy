@@ -5,11 +5,13 @@ import WatchKit
 struct FootballBuddyWatchApp: App {
     @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
     @State private var controller = WorkoutController()
+    @State private var fitnessTest = FitnessTestController()
 
     var body: some Scene {
         WindowGroup {
             WatchRootView()
                 .environment(controller)
+                .environment(fitnessTest)
                 .tint(Theme.accent)
         }
     }
@@ -23,8 +25,17 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
 
 struct WatchRootView: View {
     @Environment(WorkoutController.self) private var controller
+    @Environment(FitnessTestController.self) private var fitnessTest
 
     var body: some View {
+        if fitnessTest.isActive {
+            FitnessTestRootView()
+        } else {
+            screen
+        }
+    }
+
+    @ViewBuilder private var screen: some View {
         switch controller.screen {
         case .start: StartView()
         case .setup: SetupView()
