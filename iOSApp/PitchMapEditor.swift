@@ -14,10 +14,15 @@ struct PitchMapEditor: View {
     @State private var name = ""
     @State private var source: PitchSource = .manual
     @State private var osmID: Int64?
+    /// The mapped pitch "Find automatically" returned, for its names; dropped once the outline is moved.
+    @State private var osmPitch: OSMPitch?
+    /// The name as the editor opened, so only a name the player typed renames or names a pitch.
+    @State private var loadedName = ""
     @State private var camera: MapCameraPosition = .automatic
     @State private var finding = false
     @State private var note: String?
-    @State private var alsoSave = false
+    /// Off by default: a session's outline is remembered as a pitch for the next time.
+    @State private var dontRemember = false
     @State private var moveStart: (corners: [CLLocationCoordinate2D], point: CLLocationCoordinate2D)?
     @State private var turnStart: (corners: [CLLocationCoordinate2D], angle: Double)?
     @State private var loaded = false
@@ -236,13 +241,18 @@ struct PitchMapEditor: View {
                 }
                 .buttonStyle(.plain)
             }
-            if case .session = target {
-                Toggle("Also save as a pitch for later", isOn: $alsoSave)
-                    .font(.subheadline)
-            }
-            if !isSession || alsoSave {
+            if !dontRemember {
                 TextField("Pitch name", text: $name)
                     .textFieldStyle(.roundedBorder)
+            }
+            if isSession {
+                Toggle("Don't remember this pitch", isOn: $dontRemember)
+                    .font(.subheadline)
+                (dontRemember
+                    ? Text("Only this session uses this outline.")
+                    : Text("Football Buddy remembers this pitch and picks it by itself next time you play here. Without a name, it takes one from the map or the address."))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
             }
             Text("Drag the corners onto the pitch lines. Drag the middle to move the outline, the arrows to turn it.")
                 .font(.footnote)
@@ -304,7 +314,13 @@ struct PitchMapEditor: View {
         let start = model.startingPitch(for: target)
         pitchID = start.id
         corners = start.corners.map(clCoordinate)
-        name = start.name
+        // A saved pitch shows its name; a new outline starts empty and gets one automatically.
+        if case .newPitch = target {
+            name = ""
+        } else {
+            name = model.settings.pitch(start.id) == nil ? "" : start.name
+        }
+        loadedName = name
         source = start.source
         osmID = start.osmID
         frame()
@@ -320,6 +336,7 @@ struct PitchMapEditor: View {
     private func markEdited() {
         source = .manual
         osmID = nil
+        osmPitch = nil
         note = nil
     }
 
@@ -343,8 +360,15 @@ struct PitchMapEditor: View {
             corners = found.corners.map(clCoordinate)
             source = found.source
             osmID = found.osmID
-            if let mappedName = found.name, !mappedName.isEmpty, name.isEmpty || !isSession {
-                name = mappedName
+            osmPitch = found.osm
+            if case .saved = target {
+                if let mappedName = found.name, !mappedName.isEmpty {
+                    name = mappedName
+                }
+            } else if name == loadedName {
+                // Not typed by the player: show the name the map gives, still counted as automatic.
+                name = found.name ?? ""
+                loadedName = name
             }
             note = found.source == .openStreetMap
                 ? String(localized: "Found on OpenStreetMap.")
@@ -356,15 +380,20 @@ struct PitchMapEditor: View {
     private func save() {
         guard corners.count == 4 else { return }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        let finalName = trimmed.isEmpty ? String(localized: "Pitch from the map") : trimmed
+        let typedName = trimmed.isEmpty || trimmed == loadedName ? nil : trimmed
+        let outline = corners.map(geo)
         switch target {
-        case .saved, .newPitch:
-            model.savePitch(PitchCalibration(id: pitchID, name: finalName, corners: corners.map(geo), source: source, osmID: osmID))
+        case .saved(let id):
+            model.updateSavedPitch(id, corners: outline, source: source, osmID: osmID, name: typedName)
+        case .newPitch:
+            model.remember(ConfirmedOutline(corners: outline, source: source, osmID: osmID, osm: osmPitch, name: typedName,
+                                            confirmedByPlayer: true))
         case .session(let id):
-            // A session outline saved for later gets its own id, so editing it never changes another pitch.
-            let id2 = alsoSave ? UUID() : pitchID
-            model.saveSessionPitch(PitchCalibration(id: id2, name: finalName, corners: corners.map(geo), source: source, osmID: osmID),
-                                   for: id, alsoSave: alsoSave)
+            // The session's own outline never shares an id with a saved pitch, so editing one leaves the other.
+            let ownID = model.settings.pitch(pitchID) == nil ? pitchID : UUID()
+            let own = PitchCalibration(id: ownID, name: trimmed.isEmpty ? String(localized: "This match") : trimmed, corners: outline,
+                                       source: source, osmID: osmID)
+            model.saveSessionPitch(own, for: id, remember: !dontRemember, typedName: typedName, osm: osmPitch)
         }
         close()
     }
