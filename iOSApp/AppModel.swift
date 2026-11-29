@@ -87,6 +87,8 @@ final class AppModel {
     var scrollToSleepStages = false
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
+    /// When each workout last went to the watch; the watch logs it when the player finishes it there.
+    private(set) var sentToWatch: [WorkoutID: Date] = [:]
     var tab: AppTab = .today
     var todayPath: [Route] = []
     var sessionsPath: [Route] = []
@@ -584,13 +586,21 @@ final class AppModel {
         let workout = id.workout
         let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout), permit: planner.availability(id).permit,
                                       anchors: workoutAnchors)
-        guard !demo else { return true }
-        return receiver.send(plan)
+        let sent = demo || receiver.send(plan)
+        if sent { sentToWatch[id] = Date() }
+        return sent
     }
 
-    /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue.
+    /// The phone never hears when the player discards the workout on the watch, so after "Start on watch" its
+    /// page keeps Done for the rest of the day only with a note that the watch logs it.
+    func sentToWatchToday(_ id: WorkoutID) -> Bool {
+        sentToWatch[id].map { Calendar.current.isDateInToday($0) } ?? false
+    }
+
+    /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue. A workout the
+    /// player already logged with Done that day is not logged again.
     func logGuidedResult(_ result: GuidedResult) {
-        let updated = result.adding(to: activityLog)
+        let updated = result.adding(to: activityLog, calendar: .current)
         guard updated != activityLog else { return }
         activityLog = updated
         saveActivityLog()

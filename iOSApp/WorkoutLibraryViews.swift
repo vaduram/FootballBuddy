@@ -270,6 +270,7 @@ struct WorkoutDetailView: View {
         let availability = planner.availability(id)
         let detail = WorkoutFormat.detail(workout, permit: availability.permit, progress: planner.progress(workout),
                                           anchors: model.workoutAnchors)
+        let onWatch = model.sentToWatchToday(id)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card {
@@ -334,12 +335,26 @@ struct WorkoutDetailView: View {
                     Text(verbatim: detail.safety).font(.footnote)
                 }
                 if availability.isAllowed && !logged && GuidedPlan.supports(workout) {
-                    StartOnWatchButton(sent: sentToWatch) { sentToWatch = model.sendToWatch(id) }
+                    StartOnWatchButton(sent: onWatch ? true : sentToWatch) { sentToWatch = model.sendToWatch(id) }
                 }
                 if logged {
                     Label(s.logged, systemImage: "checkmark.circle.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
+                } else if availability.isAllowed && onWatch {
+                    // The watch logs it. A discard on the watch never reaches the phone, so Done stays, second and explained.
+                    Text(verbatim: L10n.guided.doneAfterWatch)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                    Button {
+                        logging = true
+                    } label: {
+                        Text(verbatim: s.done)
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Theme.accent)
                 } else if availability.isAllowed {
                     Button {
                         logging = true
