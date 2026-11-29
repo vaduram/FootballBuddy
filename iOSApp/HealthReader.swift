@@ -38,6 +38,13 @@ enum HealthReader {
         }
     }
 
+    /// The year from the date of birth in the Health app. `nil` both when it isn't filled in and
+    /// when reading it isn't allowed: HealthKit doesn't tell the two apart.
+    static func birthYear() -> Int? {
+        guard HKHealthStore.isHealthDataAvailable() else { return nil }
+        return (try? store.dateOfBirthComponents())?.year
+    }
+
     private static func source(of sample: HKSample) -> HealthSource {
         let revision = sample.sourceRevision
         return HealthSource(id: revision.source.bundleIdentifier, name: revision.source.name,

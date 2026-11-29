@@ -41,6 +41,7 @@ struct SessionSummaryView: View {
     @Environment(AppModel.self) private var model
     @State private var exportURL: URL?
     @State private var gpxURL: URL?
+    @State private var askConsent = false
 
     var body: some View {
         Group {
@@ -61,11 +62,14 @@ struct SessionSummaryView: View {
                     ShareLink("GPX for other apps", item: gpxURL)
                 }
                 if let exportURL {
-                    ShareLink("Full recording for analysis", item: exportURL)
+                    RecordingShareEntry(file: exportURL, askConsent: $askConsent)
                 }
             } label: {
                 Label("Export", systemImage: "square.and.arrow.up")
             }
+        }
+        .sheet(isPresented: $askConsent) {
+            RecordingConsentSheet(files: exportURL.map { [$0] } ?? [])
         }
         .task(id: id) {
             exportURL = model.exportFile(id)
