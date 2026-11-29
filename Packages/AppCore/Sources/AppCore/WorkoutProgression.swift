@@ -1,0 +1,156 @@
+import Foundation
+
+// Progression over weeks (docs/research/algorithms/WORKOUTS.md §3.6, app defaults unless cited): a level
+// goes up only after two completed sessions at or under the target effort with no red readiness the
+// next morning and no sore region the workout loads; after 14 days without it, one level lower (NHE,
+// Copenhagen and plyometrics back to level 1); every fourth week of a block is lighter.
+
+public enum WorkoutPhase: String, Sendable, Hashable {
+    case standard
+    /// NHE's first 4 weeks and Copenhagen's first 2 (again after 14 days off): kept 3 days from matches.
+    case buildUp
+    case maintenance
+}
+
+/// What changed for the next session.
+public enum ProgressStep: Sendable, Hashable {
+    case start
+    case advance
+    case repeatLevel
+    /// After 14 days or more without it; `toFirst` for NHE, Copenhagen and plyometrics.
+    case restart(toFirst: Bool)
+    case top
+}
+
+public struct WorkoutProgress: Sendable, Hashable {
+    /// Index into `Workout.levels` for the next session.
+    public var level: Int
+    public var levels: Int
+    /// Sessions since the last break of 14 days or more.
+    public var exposures: Int
+    public var lastDone: Date?
+    public var step: ProgressStep
+    public var phase: WorkoutPhase
+    /// Week 4 of a 4-week block: about a third less volume, same intensity.
+    public var deloadWeek: Bool
+
+    public init(level: Int, levels: Int, exposures: Int, lastDone: Date?, step: ProgressStep, phase: WorkoutPhase,
+                deloadWeek: Bool) {
+        self.level = level
+        self.levels = levels
+        self.exposures = exposures
+        self.lastDone = lastDone
+        self.step = step
+        self.phase = phase
+        self.deloadWeek = deloadWeek
+    }
+
+    public static let fresh = WorkoutProgress(level: 0, levels: 1, exposures: 0, lastDone: nil, step: .start,
+                                              phase: .standard, deloadWeek: false)
+}
+
+public enum WorkoutProgression {
+    public static let restartGapDays = 14
+    public static let sessionsToAdvance = 2
+    public static let blockWeeks = 4
+    public static let nordicBuildUpDays = 28
+    public static let copenhagenBuildUpDays = 14
+    /// Volume kept in the lighter fourth week (30–40 % less).
+    public static let deloadShare = 0.65
+
+    public static func progress(_ workout: Workout, log: [ActivityLogEntry], on day: Date, pain: [BodyRegion: Int] = [:],
+                                redMornings: Set<Date> = [], calendar: Calendar) -> WorkoutProgress {
+        let today = calendar.startOfDay(for: day)
+        let mornings = Set(redMornings.map { calendar.startOfDay(for: $0) })
+        let done = log.filter { $0.done && $0.workout == workout.id && calendar.startOfDay(for: $0.day) <= today }
+            .sorted { $0.day < $1.day }
+        let top = max(0, workout.levels.count - 1)
+        func days(_ a: Date, _ b: Date) -> Int {
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: a), to: calendar.startOfDay(for: b)).day ?? 0
+        }
+        func lower(_ level: Int) -> Int { workout.restartsAtFirstLevel ? 0 : max(0, level - 1) }
+
+        var level = 0, streak = 0, exposures = 0
+        var runStart: Date?, last: Date?
+        var advancedLast = false
+        for entry in done {
+            let date = calendar.startOfDay(for: entry.day)
+            if let last, days(last, date) >= restartGapDays {
+                level = lower(level)
+                streak = 0
+                exposures = 0
+                runStart = nil
+            }
+            runStart = runStart ?? date
+            exposures += 1
+            let nextMorning = calendar.date(byAdding: .day, value: 1, to: date) ?? date
+            let withinTarget = entry.effort.map { $0 <= workout.targetEffort.upperBound } ?? true
+            streak = withinTarget && !mornings.contains(nextMorning) ? streak + 1 : 0
+            advancedLast = false
+            if streak >= sessionsToAdvance && level < top {
+                level += 1
+                streak = 0
+                advancedLast = true
+            }
+            last = date
+        }
+
+        var step: ProgressStep
+        if let lastDone = last, days(lastDone, today) >= restartGapDays {
+            level = lower(level)
+            exposures = 0
+            runStart = nil
+            step = .restart(toFirst: workout.restartsAtFirstLevel)
+        } else if last == nil {
+            step = .start
+        } else if advancedLast && workout.regions.contains(where: { (pain[$0] ?? 0) >= 1 }) {
+            level -= 1
+            step = .repeatLevel
+        } else if advancedLast {
+            step = .advance
+        } else {
+            step = level == top ? .top : .repeatLevel
+        }
+
+        let runDays = runStart.map { days($0, today) }
+        var phase = WorkoutPhase.standard
+        switch workout.id {
+        case .nordic: phase = (runDays ?? 0) >= nordicBuildUpDays && exposures > 0 ? .maintenance : .buildUp
+        case .copenhagen: phase = (runDays ?? 0) >= copenhagenBuildUpDays && exposures > 0 ? .maintenance : .buildUp
+        default: break
+        }
+        let isDeload = runDays.map { ($0 / 7) % blockWeeks == blockWeeks - 1 } ?? false
+        return WorkoutProgress(level: level, levels: workout.levels.count, exposures: exposures, lastDone: last, step: step,
+                               phase: phase, deloadWeek: isDeload)
+    }
+
+    /// The main set for the next session: its level, the NHE maintenance dose, or R7-lite.
+    public static func mainSet(_ workout: Workout, progress: WorkoutProgress, variant: WorkoutVariant = .standard) -> [WorkoutStep] {
+        switch variant {
+        case .speedLite: return WorkoutCatalog.speedLite
+        case .maintenance where workout.id == .nordic: return WorkoutCatalog.nordicMaintenance
+        default: break
+        }
+        let level = min(max(0, progress.level), workout.levels.count - 1)
+        let steps = workout.levels[level]
+        return progress.deloadWeek ? steps.map(deload) : steps
+    }
+
+    /// The lighter week: fewer sets (or reps when there is one set), same intensity.
+    static func deload(_ step: WorkoutStep) -> WorkoutStep {
+        var step = step
+        func cut(_ range: ClosedRange<Int>) -> ClosedRange<Int> {
+            let low = max(1, Int((Double(range.lowerBound) * deloadShare).rounded()))
+            let high = max(low, Int((Double(range.upperBound) * deloadShare).rounded()))
+            return low...high
+        }
+        if let sets = step.sets, sets.upperBound > 1 {
+            step.sets = cut(sets)
+        } else if let reps = step.reps, reps.upperBound > 2 {
+            step.reps = cut(reps)
+        } else if case .minutes(let minutes) = step.work, step.sets == nil {
+            step.work = .minutes(cut(minutes))
+        }
+        return step
+    }
+}

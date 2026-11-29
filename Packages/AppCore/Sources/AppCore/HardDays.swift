@@ -157,11 +157,13 @@ public struct TrainingMemory: Sendable, Hashable {
 
     static let windowDays = 60
 
+    /// `extras` are library workouts logged with effort and minutes (WorkoutLoad.swift).
     public static func build(sessions: [SessionSummary], calibration: LoadCalibration, now: Date,
-                             calendar: Calendar) -> TrainingMemory {
+                             calendar: Calendar, extras: [SessionLoad] = []) -> TrainingMemory {
         let start = now.addingTimeInterval(-Double(windowDays) * 86_400)
         let recent = sessions.filter { $0.startDate >= start && $0.startDate <= now }
-        let loads = recent.map(calibration.load).sorted { $0.start < $1.start }
+        let sessionLoads = recent.map(calibration.load)
+        let loads = (sessionLoads + extras.filter { $0.start >= start && $0.start <= now }).sorted { $0.start < $1.start }
         let matchLoad = calibration.match.load
         let morning = ResidualFatigue.morning(of: now, calendar: calendar)
         let fatigue = ResidualFatigue.state(loads, at: morning, parameters: calibration.fatigue, matchLoad: matchLoad,
@@ -175,7 +177,7 @@ public struct TrainingMemory: Sendable, Hashable {
         return TrainingMemory(
             hardDays: HardDays.ledger(loads, matchLoad: matchLoad, now: now, calendar: calendar),
             fatigue: fatigue, limits: HardDays.limits(calibration.fatigue), lastMatch: lastMatch,
-            hardWeekday: hardWeekday(loads.filter { $0.start >= historyStart && $0.kind == .training }, calendar: calendar),
+            hardWeekday: hardWeekday(sessionLoads.filter { $0.start >= historyStart && $0.kind == .training }, calendar: calendar),
             loads: loads, hasHeartRate: loads.contains { $0.start >= historyStart && $0.heartRate != nil },
             hasMatchReference: calibration.match.highSpeedMatches >= MatchReference.minimumMatches
         )

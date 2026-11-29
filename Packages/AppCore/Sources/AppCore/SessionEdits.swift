@@ -16,6 +16,7 @@ public enum SessionDetailsEdit {
         if edited.pitchID != original.pitchID || edited.pitchOverride != original.pitchOverride {
             out.pitchID = edited.pitchID
             out.pitchOverride = edited.pitchOverride
+            out.pitchChoice = edited.pitchChoice
         }
         return out
     }

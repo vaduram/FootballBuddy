@@ -196,11 +196,13 @@ struct DetailsView: View {
 
                 field("Pitch") {
                     // Picking a pitch here replaces this session's own outline from the map.
+                    // A merged or deleted pitch shows as the pitch it went into, or as the guess.
                     Picker("Pitch", selection: Binding(
-                        get: { details.wrappedValue.pitchID },
+                        get: { model.settings.pitch(details.wrappedValue.pitchID)?.id },
                         set: {
                             details.wrappedValue.pitchID = $0
                             details.wrappedValue.pitchOverride = nil
+                            details.wrappedValue.pitchChoice = .player
                         }
                     )) {
                         Text("Guess from track").tag(UUID?.none)

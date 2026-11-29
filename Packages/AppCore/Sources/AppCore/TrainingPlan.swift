@@ -65,13 +65,15 @@ public struct PlanWeekTarget: Sendable, Hashable {
     public var mobility: Int
     /// An interval session may fill a conditioning slot.
     public var intervals: Bool
+    /// Short high-intensity sessions the week asks for (intervals or a small-sided game); 0 without intervals.
+    public var hardSessions: Int
     /// Suggested minutes are multiplied by this (0.7 = 30 % shorter).
     public var minutesScale: Double
     /// The team does not train (a break), so its weekly sessions are left out of the plan.
     public var teamPaused: Bool
 
     public init(strength: Int, conditioning: Int, upperCore: Int, mobility: Int, intervals: Bool,
-                minutesScale: Double = 1, teamPaused: Bool = false) {
+                minutesScale: Double = 1, teamPaused: Bool = false, hardSessions: Int? = nil) {
         self.strength = strength
         self.conditioning = conditioning
         self.upperCore = upperCore
@@ -79,6 +81,14 @@ public struct PlanWeekTarget: Sendable, Hashable {
         self.intervals = intervals
         self.minutesScale = minutesScale
         self.teamPaused = teamPaused
+        self.hardSessions = hardSessions ?? (intervals ? 1 : 0)
+    }
+
+    /// The week plan's own caps when no plan runs (ActivitySuggester's defaults), so readiness and a taper
+    /// can ease them the same way as a plan's week.
+    public static func unplanned(teamPerWeek: Int) -> PlanWeekTarget {
+        PlanWeekTarget(strength: teamPerWeek >= 2 ? 1 : 2, conditioning: teamPerWeek >= 3 ? 0 : 1, upperCore: 1, mobility: 3,
+                       intervals: teamPerWeek <= 1)
     }
 
     public func count(_ slot: ActivitySlot) -> Int {
@@ -111,11 +121,15 @@ public struct TrainingPlan: Codable, Sendable, Hashable {
     public var start: Date
     /// `nil` for an open-ended plan.
     public var weeks: Int?
+    /// The player's pre-break week and the rest of what the plan is sized from; plans saved before it
+    /// existed get it the first time they are opened (`TrainingPlanner.anchored`).
+    public var anchor: PlanAnchor?
 
-    public init(kind: TrainingPlanKind, start: Date, weeks: Int?) {
+    public init(kind: TrainingPlanKind, start: Date, weeks: Int?, anchor: PlanAnchor? = nil) {
         self.kind = kind
         self.start = start
         self.weeks = weeks
+        self.anchor = anchor
     }
 }
 
@@ -137,13 +151,23 @@ public enum PlanEase: String, Sendable {
     case readinessRed
     /// This week's load is well above the player's usual.
     case load
+    /// Orange or red on three or more of the last five mornings.
+    case offMornings
+    /// Red two mornings in a row.
+    case redTwoMornings
+    /// Two weeks clearly under the usual load with every sign normal: work comes back.
+    case addBack
 
     public func message(in language: AppLanguage = .current) -> String {
         let s = L10n.plans(language)
+        let p = L10n.planning(language)
         switch self {
         case .readinessOrange: return s.easeOrange
         case .readinessRed: return s.easeRed
         case .load: return s.easeLoad
+        case .offMornings: return p.easeOffMornings
+        case .redTwoMornings: return p.easeRedTwoMornings
+        case .addBack: return p.easeAddBack
         }
     }
 }
@@ -158,6 +182,8 @@ public struct PlanWeekProgress: Sendable, Hashable, Identifiable {
     public var done: Int
     public var skipped: Int
     public var state: State
+    /// The week repeats the previous week's level because the gate held it back (PLANNING.md R8, R11).
+    public var repeated = false
 
     public var id: Int { index }
 }
@@ -174,11 +200,25 @@ public struct PlanSnapshot: Sendable {
     public var ease: PlanEase?
     public var isFinished: Bool
     public var weeks: [PlanWeekProgress]
+    /// The plan's length so far: a comeback grows by the weeks it repeats; `nil` when open-ended.
+    public var totalWeeks: Int?
+    /// This week's load goal in effort × minutes (pre-season, comeback); `nil` otherwise.
+    public var load: PlanLoadTarget? = nil
+    /// Last week's load, sessions and logged extras.
+    public var lastWeekLoad: Double? = nil
+    /// The verdict on last week, when the plan advances by it.
+    public var gate: PlanGate? = nil
+    public var anchor: PlanAnchor? = nil
+    /// Plain lines under the week's focus: the baseline, the load goal, why the plan moved on or stayed.
+    public var notes: [String] = []
+
+    /// This week repeats last week's level.
+    public var isRepeating: Bool { gate.map { !$0.advances } ?? false }
 
     /// "Week 2 of 5", or "Week 3" for an open-ended plan.
     public func weekText(in language: AppLanguage = .current) -> String {
         let s = L10n.plans(language)
-        return plan.weeks.map { s.weekOf(min(weekIndex, $0 - 1) + 1, $0) } ?? s.week(weekIndex + 1)
+        return totalWeeks.map { s.weekOf(min(weekIndex, $0 - 1) + 1, $0) } ?? s.week(weekIndex + 1)
     }
 
     /// "Pre-season build-up · Week 2 of 5" for Today.
@@ -223,9 +263,10 @@ public enum TrainingPlanner {
                 focus = .sharpen
                 target = t.init(strength: 1, conditioning: 1, upperCore: 0, mobility: 2, intervals: true, minutesScale: 0.7)
             } else if index == 0 {
+                // PLANNING.md R8: weeks 1–2 are an aerobic base with two strength sessions to re-introduce it.
                 focus = .base
-                target = t.init(strength: 1, conditioning: 2, upperCore: 1, mobility: 2, intervals: false, minutesScale: 0.8)
-            } else if index == 1 && n >= 5 {
+                target = t.init(strength: 2, conditioning: 2, upperCore: 1, mobility: 2, intervals: false, minutesScale: 0.8)
+            } else if index == 1 && n >= 4 {
                 focus = .base
                 target = t.init(strength: 2, conditioning: 2, upperCore: 1, mobility: 2, intervals: false)
             } else {
@@ -237,13 +278,16 @@ public enum TrainingPlanner {
             target = t.init(strength: teamPerWeek >= 2 ? 1 : 2, conditioning: teamPerWeek >= 3 ? 0 : 1, upperCore: 1,
                             mobility: 2, intervals: teamPerWeek <= 1)
         case .seasonBreak:
-            if index == 0 {
+            // PLANNING.md R10: one week off before a break of up to 3 weeks, two before a longer one; then two
+            // short high-intensity sessions and one or two strength sessions a week (Spiering 2021; Joo 2018).
+            if index < Self.rechargeWeeks(total) {
                 focus = .recharge
-                target = t.init(strength: 0, conditioning: 1, upperCore: 0, mobility: 2, intervals: false, minutesScale: 0.8,
+                target = t.init(strength: 0, conditioning: 0, upperCore: 0, mobility: 2, intervals: false, minutesScale: 0.8,
                                 teamPaused: true)
             } else {
                 focus = .keepFit
-                target = t.init(strength: 1, conditioning: 2, upperCore: 1, mobility: 1, intervals: true, teamPaused: true)
+                target = t.init(strength: 2, conditioning: 2, upperCore: 1, mobility: 1, intervals: true, teamPaused: true,
+                                hardSessions: 2)
             }
         case .comeback:
             let n = max(total ?? kind.defaultWeeks ?? 3, 2)
@@ -266,58 +310,124 @@ public enum TrainingPlanner {
         return PlanWeek(index: index, focus: focus, target: target)
     }
 
-    /// Fewer and easier sessions while readiness is off or the load is well above usual. Strength keeps
-    /// one session: once a week is the smallest dose that holds it.
+    /// Weeks off at the start of a break of `total` weeks (open-ended: one).
+    static func rechargeWeeks(_ total: Int?) -> Int {
+        guard let total else { return 1 }
+        return total <= 3 ? 1 : 2
+    }
+
+    /// Fewer and easier sessions while readiness is off or the load is well above usual, graded the same way
+    /// as the day advice and the week plan (`TrainingAdjustment`).
     public static func ease(_ target: PlanWeekTarget, readiness: ReadinessLevel, loadWellAbove: Bool) -> (PlanWeekTarget, PlanEase?) {
-        var t = target
-        var ease: PlanEase?
-        if loadWellAbove {
-            t.conditioning = max(0, t.conditioning - 1)
-            t.strength = min(t.strength, 1)
-            t.intervals = false
-            t.minutesScale *= 0.85
-            ease = .load
-        }
-        switch readiness {
-        case .red:
-            t.conditioning = max(0, t.conditioning - (ease == nil ? 1 : 0))
-            t.upperCore = 0
-            t.intervals = false
-            ease = .readinessRed
-        case .orange:
-            t.intervals = false
-            if ease == nil { ease = .readinessOrange }
-        case .green, .unknown:
-            break
-        }
-        return (t, ease)
+        ease(target, adjustment: TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove))
+    }
+
+    public static func ease(_ target: PlanWeekTarget, adjustment: TrainingAdjustment) -> (PlanWeekTarget, PlanEase?) {
+        (adjustment.apply(target), adjustment.planEase)
     }
 
     // MARK: Progress
 
+    /// `history` turns on the load-anchored plan (PLANNING.md R8–R11): the week's load goal, the gate that
+    /// repeats a week that went badly, and the in-season week shape. Without it the weeks follow the calendar.
     public static func snapshot(_ plan: TrainingPlan, today: Date, teamPerWeek: Int, readiness: ReadinessLevel,
                                 loadWellAbove: Bool, log: [ActivityLogEntry], calendar: Calendar = Trends.weekCalendar(),
-                                language: AppLanguage = .current) -> PlanSnapshot {
+                                language: AppLanguage = .current, history: PlanHistory? = nil,
+                                adjustment: TrainingAdjustment? = nil) -> PlanSnapshot {
         let start = weekStart(plan.start, calendar)
-        let current = weeksBetween(start, weekStart(today, calendar), calendar)
-        let index = max(0, current)
-        let finished = plan.weeks.map { index >= $0 } ?? false
-        let week = Self.week(plan.kind, index: plan.weeks.map { min(index, $0 - 1) } ?? index, of: plan.weeks,
-                             teamPerWeek: teamPerWeek)
-        let (target, ease) = finished ? (week.target, nil) : Self.ease(week.target, readiness: readiness, loadWellAbove: loadWellAbove)
+        let index = max(0, weeksBetween(start, weekStart(today, calendar), calendar))
+        func weekDate(_ i: Int) -> Date { calendar.date(byAdding: .weekOfYear, value: i, to: start) ?? start }
+        let anchor: PlanAnchor? = history.map { h in
+            plan.anchor ?? PlanProgress.anchor(start: plan.start, loads: h.loads, extras: log, usualWeek: nil, calendar: calendar)
+        }
+        let n = max(plan.weeks ?? plan.kind.defaultWeeks ?? 3, 2)
+        let progresses = anchor != nil && (plan.kind == .preseason || plan.kind == .comeback)
+        let maxLevel = plan.kind == .preseason ? max(0, n - 2) : n - 1
 
-        let last = plan.weeks.map { $0 - 1 } ?? index + 1
-        let first = plan.weeks == nil ? max(0, index - 7) : 0
-        let weeks: [PlanWeekProgress] = first > last ? [] : (first...last).compactMap { i in
-            guard let weekDay = calendar.date(byAdding: .weekOfYear, value: i, to: start) else { return nil }
-            let template = Self.week(plan.kind, index: i, of: plan.weeks, teamPerWeek: teamPerWeek)
-            let goal = i == index ? target : template.target
-            let entries = log.filter { weekStart($0.day, calendar) == weekDay }
+        func template(_ i: Int, level: Int) -> PlanWeek {
+            switch plan.kind {
+            case .preseason:
+                return Self.week(.preseason, index: i >= n - 1 ? n - 1 : min(level, maxLevel), of: n, teamPerWeek: teamPerWeek)
+            case .comeback:
+                return Self.week(.comeback, index: min(level, n - 1), of: n, teamPerWeek: teamPerWeek)
+            case .inSeason, .seasonBreak:
+                return Self.week(plan.kind, index: plan.weeks.map { min(i, $0 - 1) } ?? i, of: plan.weeks, teamPerWeek: teamPerWeek)
+            }
+        }
+        func counts(_ goal: PlanWeekTarget, _ i: Int) -> (done: Int, skipped: Int) {
+            let entries = log.filter { weekStart($0.day, calendar) == weekDate(i) }
             var done = 0
             for slot in ActivitySlot.allCases {
                 done += min(goal.count(slot), entries.filter { $0.done && $0.kind.slot == slot }.count)
             }
-            let skipped = min(max(0, goal.total - done), entries.filter { !$0.done }.count)
+            return (done, min(max(0, goal.total - done), entries.filter { !$0.done }.count))
+        }
+
+        // Levels: the calendar week, or one step only after a week that passed the gate.
+        var levels = [0]
+        var gates: [PlanGate?] = [nil]
+        var finishIndex: Int? = plan.weeks
+        if progresses, let history, let anchor {
+            finishIndex = plan.kind == .preseason ? n : nil
+            let lastJudged = plan.kind == .preseason ? min(index, n - 1) : index
+            var i = 1
+            while i <= lastJudged {
+                let reached = levels[i - 1]
+                let goal = template(i - 1, level: reached).target
+                let verdict = PlanProgress.judge(weekIndex: i - 1, weekStart: weekDate(i - 1), planned: goal.total,
+                                                 done: counts(goal, i - 1).done,
+                                                 target: PlanProgress.loadTarget(plan, anchor: anchor, index: i - 1, level: reached),
+                                                 anchor: anchor, history: history, extras: log, calendar: calendar)
+                if plan.kind == .comeback && ((reached == maxLevel && verdict.advances) || i >= n + PlanProgress.maximumExtraWeeks) {
+                    finishIndex = i
+                    break
+                }
+                levels.append(min(maxLevel, verdict.advances ? reached + 1 : reached))
+                gates.append(verdict)
+                i += 1
+            }
+        } else if index > 0 {
+            levels = Array(0...index)
+            gates = Array(repeating: nil, count: index + 1)
+        }
+        func level(_ i: Int) -> Int {
+            if i < levels.count { return levels[i] }
+            let projected = (levels.last ?? 0) + (i - levels.count + 1)
+            return progresses ? min(maxLevel, projected) : projected
+        }
+        let repeats = gates.compactMap { $0 }.filter { !$0.advances }.count
+        let total: Int? = finishIndex ?? (plan.kind == .comeback && progresses ? n + repeats : plan.weeks)
+        let finished = total.map { index >= $0 } ?? false
+        let shownIndex = total.map { min(index, $0 - 1) } ?? index
+        let currentLevel = level(shownIndex)
+        let week = template(shownIndex, level: currentLevel)
+
+        var base = week.target
+        var notes: [String] = []
+        if !finished, plan.kind == .inSeason, let history {
+            let shaped = inSeasonShape(base, history: history, teamPerWeek: teamPerWeek, today: today, calendar: calendar)
+            base = shaped.target
+            if let note = shaped.note { notes.append(note.text(language, calendar: calendar)) }
+        }
+        let adjustment = adjustment ?? TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove)
+        let (target, ease) = finished ? (week.target, nil) : Self.ease(base, adjustment: adjustment)
+
+        var load: PlanLoadTarget?
+        var lastWeekLoad: Double?
+        let gate = index < gates.count ? gates[index] : nil
+        if let anchor, let history, !finished {
+            if progresses { load = PlanProgress.loadTarget(plan, anchor: anchor, index: index, level: currentLevel) }
+            if index >= 1 { lastWeekLoad = PlanProgress.weekLoad(weekDate(index - 1), loads: history.loads, extras: log, calendar: calendar) }
+            notes = planNotes(plan, anchor: anchor, history: history, index: index, n: n, load: load, lastWeekLoad: lastWeekLoad,
+                              gate: gate, language: language) + notes
+        }
+
+        let last = total.map { $0 - 1 } ?? index + 1
+        let first = total == nil ? max(0, index - 7) : 0
+        let weeks: [PlanWeekProgress] = first > last ? [] : (first...last).map { i in
+            let weekTemplate = template(i, level: level(i))
+            let goal = i == index ? target : weekTemplate.target
+            let (done, skipped) = counts(goal, i)
             let state: PlanWeekProgress.State
             if i == index && !finished {
                 state = .current
@@ -328,11 +438,116 @@ public enum TrainingPlanner {
             } else {
                 state = done > 0 ? .partial : .missed
             }
-            return PlanWeekProgress(index: i, start: weekDay, focus: template.focus, planned: goal.total, done: done,
-                                    skipped: skipped, state: state)
+            let repeated = i < gates.count && gates[i].map { !$0.advances } == true
+            return PlanWeekProgress(index: i, start: weekDate(i), focus: weekTemplate.focus, planned: goal.total, done: done,
+                                    skipped: skipped, state: state, repeated: repeated)
         }
-        return PlanSnapshot(plan: plan, title: title(plan, calendar: calendar, language: language), weekIndex: index,
-                            week: week, target: target, ease: ease, isFinished: finished, weeks: weeks)
+        var snapshot = PlanSnapshot(plan: plan, title: title(plan, calendar: calendar, language: language), weekIndex: index,
+                                    week: week, target: target, ease: ease, isFinished: finished, weeks: weeks, totalWeeks: total)
+        snapshot.load = load
+        snapshot.lastWeekLoad = lastWeekLoad
+        snapshot.gate = finished ? nil : gate
+        snapshot.anchor = progresses ? anchor : nil
+        snapshot.notes = finished ? [] : notes
+        return snapshot
+    }
+
+    /// The plan with its anchor; a plan saved before anchors existed gets one from the history before its start.
+    public static func anchored(_ plan: TrainingPlan, loads: [SessionLoad], extras: [ActivityLogEntry], usualWeek: Double?,
+                                fitness: HeartRateAtSpeed? = nil, calendar: Calendar = Trends.weekCalendar()) -> TrainingPlan {
+        guard plan.anchor == nil else { return plan }
+        var copy = plan
+        copy.anchor = PlanProgress.anchor(start: plan.start, loads: loads, extras: extras, usualWeek: usualWeek, fitness: fitness,
+                                          calendar: calendar)
+        return copy
+    }
+
+    /// PLANNING.md R9: no extra running in a week with two matches; one hard session in a week without a match
+    /// and with at most one team training, or after three weeks with at most one hard day and no match.
+    static func inSeasonShape(_ target: PlanWeekTarget, history: PlanHistory, teamPerWeek: Int, today: Date,
+                              calendar: Calendar) -> (target: PlanWeekTarget, note: InSeasonNote?) {
+        let thisWeek = weekStart(today, calendar)
+        let next = calendar.date(byAdding: .day, value: 7, to: thisWeek) ?? thisWeek
+        let matchDays = Set(history.matchDays.map { calendar.startOfDay(for: $0) })
+        let thisWeeksMatches = matchDays.filter { $0 >= thisWeek && $0 < next }.sorted()
+        var t = target
+        if thisWeeksMatches.count >= 2 {
+            t.conditioning = 0
+            t.intervals = false
+            t.hardSessions = 0
+            return (t, .twoMatches(thisWeeksMatches))
+        }
+        let threeWeeksAgo = calendar.date(byAdding: .day, value: -21, to: thisWeek) ?? thisWeek
+        let quiet = history.loads.contains { $0.start < threeWeeksAgo }
+            && !matchDays.contains { $0 >= threeWeeksAgo && $0 < thisWeek }
+            && PlanProgress.hardDaysPerWeek(history.loads, matchLoad: history.matchLoad, now: today, weeks: 3, calendar: calendar)
+                .allSatisfy { $0 <= 1 }
+        if thisWeeksMatches.isEmpty && (teamPerWeek <= 1 || quiet) {
+            t.conditioning = max(1, t.conditioning)
+            t.intervals = true
+            t.hardSessions = max(1, t.hardSessions)
+            return (t, .lowExposure)
+        }
+        return (t, nil)
+    }
+
+    enum InSeasonNote: Equatable {
+        case twoMatches([Date])
+        case lowExposure
+
+        func text(_ language: AppLanguage, calendar: Calendar) -> String {
+            let p = L10n.planning(language)
+            switch self {
+            case .twoMatches(let days):
+                let names = days.map { L10n.load(language).weekdays[calendar.component(.weekday, from: $0) - 1] }
+                return p.twoMatchWeek(names.joined(separator: ", "))
+            case .lowExposure:
+                return p.lowExposureWeek
+            }
+        }
+    }
+
+    static func planNotes(_ plan: TrainingPlan, anchor: PlanAnchor, history: PlanHistory, index: Int, n: Int, load: PlanLoadTarget?,
+                          lastWeekLoad: Double?, gate: PlanGate?, language: AppLanguage) -> [String] {
+        let p = L10n.planning(language)
+        var lines: [String] = []
+        func tens(_ value: Double) -> Int { Int((value / 10).rounded()) * 10 }
+        switch plan.kind {
+        case .preseason, .comeback:
+            let b = tens(anchor.baseline)
+            lines.append(anchor.isTypical ? p.baselineTypical(b) : p.baselineOwn(b, anchor.baselineWeeks))
+            if let load {
+                let goal = p.weekGoal(tens(load.low), tens(load.high))
+                lines.append(lastWeekLoad.map { goal + " " + p.lastWeek(tens($0)) } ?? goal)
+            }
+            if let gate {
+                switch gate.reason {
+                case .completed:
+                    lines.append(p.gateMovesOn(Int((min(gate.completedShare, 1) * 100).rounded())))
+                case .tooLittle:
+                    lines.append(p.gateTooLittle(Int((gate.completedShare * 100).rounded())))
+                case .redDays:
+                    lines.append(p.gateRedDays(gate.redDays))
+                case .effort:
+                    lines.append(p.gateEffort(Int((gate.effort ?? 0).rounded()), Int((gate.usualEffort ?? 0).rounded())))
+                }
+            }
+            if plan.kind == .preseason {
+                if index >= n - 1 { lines.append(p.taperWeek) }
+                if index == 0 && anchor.weekOneShare < PlanProgress.weekOneShare { lines.append(p.driftStart(anchor.longestGapDays)) }
+                if n <= 3 && index == 0 { lines.append(p.compressed) }
+            } else if index == 0 {
+                lines.append(p.comebackWeekOne)
+            }
+            if let before = anchor.fitnessAtStart, let now = history.fitnessNow, let speed = anchor.fitnessSpeedKmh {
+                lines.append(p.fitnessMarker(Format.number(speed, digits: 1, language: language), Int(before.rounded()), Int(now.rounded())))
+            }
+        case .seasonBreak:
+            lines.append(index < rechargeWeeks(plan.weeks) ? p.rechargeWeek : p.keepFitWeek)
+        case .inSeason:
+            break
+        }
+        return lines
     }
 
     public static func title(_ plan: TrainingPlan, calendar: Calendar = .current, language: AppLanguage = .current) -> String {
@@ -369,7 +584,7 @@ public enum TrainingPlanner {
         let reason: String
         if let toNext, toNext <= breakDays {
             if let sinceFootball, sinceFootball >= comebackDays {
-                let weeks = min(max(sinceFootball / 7, TrainingPlanKind.comebackWeeks.lowerBound), TrainingPlanKind.comebackWeeks.upperBound)
+                let weeks = comebackWeeks(daysOff: sinceFootball)
                 plan = TrainingPlan(kind: .comeback, start: thisWeek, weeks: weeks)
                 reason = s.reasonComeback(sinceFootball, weeks)
             } else {
@@ -403,6 +618,16 @@ public enum TrainingPlanner {
             return nil
         }
         return PlanSuggestion(plan: plan, title: title(plan, calendar: calendar, language: language), reason: reason)
+    }
+
+    /// PLANNING.md R11: 14–20 days off → 2 weeks, 21–41 → 3, 42 or more → 4 (Mohr 2020's 3–5 weeks after about
+    /// eight weeks off, scaled down for shorter breaks; app default).
+    public static func comebackWeeks(daysOff: Int) -> Int {
+        switch daysOff {
+        case ..<21: 2
+        case ..<42: 3
+        default: 4
+        }
     }
 
     // MARK: Calendar helpers

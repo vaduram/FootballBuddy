@@ -33,6 +33,10 @@ enum Route: Hashable {
     case habits
     case plans
     case healthSources
+    case addTraining
+    case trainingGoals(WorkoutActivity)
+    case trainingOptions(WorkoutGoal)
+    case workout(WorkoutID)
 }
 
 enum AppTab: Hashable {
@@ -101,6 +105,10 @@ final class AppModel {
     /// The player card's photo; on this phone and in backups only.
     private(set) var playerPhoto: PlayerPhoto?
     var showCardEditor = false
+    /// Pain entries (PainModel.swift); health data in its own on-device store.
+    var painLog = PainLog()
+    var painSheet: PainSheet?
+    @ObservationIgnored let painStore: PainLogStore
 
     @ObservationIgnored let library: SessionLibrary
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
@@ -123,6 +131,7 @@ final class AppModel {
         library = SessionLibrary(store: stores.sessions)
         state = stores.state
         container = stores.container
+        painStore = PainLogStore(inMemory: demo)
 
         if demo {
             var settings = AppSettings()
@@ -130,7 +139,7 @@ final class AppModel {
             settings.birthYear = 1992
             settings.position = .midfielder
             settings.foot = .right
-            settings.pitches = [DemoData.pitch]
+            settings.pitches = DemoData.pitches
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
             if screen != "routine" {
@@ -154,6 +163,7 @@ final class AppModel {
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.cardName = "Martin V."
             if ["body", "trends"].contains(screen) { settings.body = BodySettings.demo }
+            if screen == "pain" || screen == "painresult" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
                                                   (5, .mobility)]
@@ -161,11 +171,12 @@ final class AppModel {
                 weekCalendar.date(byAdding: .day, value: offset, to: lastWeek).map { ActivityLogEntry(day: $0, kind: kind, done: true) }
             }
             fixtures = DemoData.fixtures(now: now)
+            if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen != "empty" {
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
                 }
-                if screen == "fitnesstest" {
+                if ["fitnesstest", "addtraining", "workout"].contains(screen) {
                     for record in DemoData.fitnessTests(now: now) {
                         try? library.save(record, settings: settings, now: now)
                     }
@@ -189,22 +200,19 @@ final class AppModel {
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
             playerPhoto = PlayerPhotoStore.load()
+            painLog = painStore.load()
             // Summaries from an older analysis (or without the heart-rate profile) are recomputed once.
             try? library.reindexIfOutdated(settings: settings, now: Date())
         }
         reload()
+        migrateTrainingPlan()
         open(screen: screen)
 
         receiver.onSessionData = { [weak self] data, transferID in
             Task { @MainActor in self?.ingest(data, transferID: transferID) }
         }
         receiver.onPitch = { [weak self] pitch in
-            Task { @MainActor in
-                self?.update { settings in
-                    settings.pitches.removeAll { $0.id == pitch.id }
-                    settings.pitches.append(pitch)
-                }
-            }
+            Task { @MainActor in self?.rememberMarkedPitch(pitch) }
         }
         receiver.watchSettings = currentWatchSettings(settings)
         receiver.activate()
@@ -375,7 +383,7 @@ final class AppModel {
         let dates = settings.warmUpReminder
             ? FIFA11Plus.reminderDates(now: Date(), schedule: settings.schedule,
                                        defaultHour: Self.warmUpReminderHour, completions: warmUps,
-                                       matchDays: fixtures.map(\.kickoff))
+                                       matchDays: fixtures.map(\.kickoff), teamDays: settings.teamWarmUpDays)
             : []
         Task { await Reminders.scheduleWarmUps(at: dates) }
     }
@@ -397,19 +405,23 @@ final class AppModel {
     }
 
     var loadTrend: LoadTrend {
-        ReadinessCalculator.loadTrend(summaries, now: Date())
+        WorkoutLoad.trend(ReadinessCalculator.loadTrend(summaries, now: Date()), log: activityLog, now: Date())
     }
 
     var advice: TrainingAdvice {
         let calendar = Calendar.current
         let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
-        return DayPlanner.advise(DayContext(
+        var context = DayContext(
             today: Date(), fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
             readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
             schedule: settings.schedule
-        ).with(memory: trainingMemory), calendar: calendar)
+        ).with(memory: trainingMemory)
+        context.nextMatchImportant = nextMatchImportant
+        context.adjustment = trainingAdjustment
+        let planned = DayPlanner.advise(context, calendar: calendar)
+        return painLog.adjust(planned, now: Date(), calendar: calendar)
     }
 
     // MARK: Load channels, hard days, leftover fatigue
@@ -420,6 +432,7 @@ final class AppModel {
         let calendar = Calendar.current
         var hasher = Hasher()
         hasher.combine(summaries)
+        hasher.combine(activityLog)
         hasher.combine(wellness)
         hasher.combine(restingHeartRate)
         hasher.combine(currentMaxHeartRate)
@@ -431,7 +444,8 @@ final class AppModel {
         let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
                                                 maxHeartRate: currentMaxHeartRate, position: settings.position,
                                                 wellness: wellness, now: now, calendar: calendar)
-        let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar)
+        let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar,
+                                          extras: WorkoutLoad.sessionLoads(activityLog))
         loadCache = (key, calibration, memory)
         return (calibration, memory)
     }
@@ -462,10 +476,18 @@ final class AppModel {
             manualNextMatch: settings.nextMatchDate,
             available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
             readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
-            log: activityLog, plan: activePlanTarget
+            log: activityLog, plan: weekPlanTarget
         )
         context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
-        return ActivitySuggester.week(context, calendar: calendar)
+        let pain = painLog.dayEffect(now: Date(), calendar: calendar)
+        if let ceiling = pain.ceiling { context.restDay = ceiling }
+        // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
+        let adjustment = trainingAdjustment
+        var week = ReadinessTrend.withoutHardExtras(
+            unplannedReasons(ActivitySuggester.week(context, calendar: calendar), adjustment: adjustment),
+            days: adjustment.hardExtrasOffDays, note: L10n.planning().extrasTrend)
+        if pain.blocksAllSuggestions, !week.isEmpty { week[0].suggestions = [] }
+        return week
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {
@@ -477,6 +499,48 @@ final class AppModel {
     func markActivity(_ suggestion: ActivitySuggestion, done: Bool) {
         activityLog.removeAll { $0.kind == suggestion.kind && Calendar.current.isDate($0.day, inSameDayAs: suggestion.day) }
         activityLog.append(ActivityLogEntry(day: suggestion.day, kind: suggestion.kind, done: done))
+        saveActivityLog()
+    }
+
+    // MARK: Extra-workout library
+
+    /// The rules' view of today and the next two weeks (WorkoutRules.swift).
+    var workoutPlanner: WorkoutPlanner {
+        let calendar = Calendar.current
+        let now = Date()
+        let state = readiness
+        let memory = trainingMemory
+        let context = ActivityPlanContext(
+            today: now, schedule: settings.schedule, fixtures: fixtures,
+            recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: settings.nextMatchDate,
+            available: [], readiness: state.level, lastNightHours: nil, loadWellAbove: false, log: []
+        )
+        return WorkoutPlanner(
+            today: now, calendar: calendar, matchDays: WorkoutPlanner.matchDays(context, calendar: calendar),
+            schedule: settings.schedule, readiness: state.level,
+            lastNightHours: sleepNights.first { calendar.isDateInToday($0.day) }?.hours,
+            soreness: wellness.first { calendar.isDateInToday($0.day) }?.soreness,
+            restCeiling: RestDayCall.decide(memory, readiness: state)?.ceiling, fatigueLevel: memory.fatigue.level,
+            hardDayStreak: memory.hardDays.streak, loadRatio: loadTrend.ratio, lastMatch: memory.lastMatch,
+            pain: currentPainLevels, log: activityLog
+        )
+    }
+
+    /// Current pain per body region (0–10) from the pain log; it only keeps workouts off a sore area.
+    var currentPainLevels: [BodyRegion: Int] { painLog.extrasGate(now: Date(), calendar: .current) }
+
+    /// Max HR and the latest 30-15 IFT result, for the personal numbers in a workout.
+    var workoutAnchors: WorkoutAnchors {
+        let latestIFT = summaries.filter { $0.fitnessTest?.kind == .ift3015 && $0.fitnessTest?.viftKmh != nil }
+            .max { $0.startDate < $1.startDate }
+        return WorkoutAnchors(maxHeartRate: currentMaxHeartRate, maxHeartRateMeasured: measuredMaxHeartRate != nil,
+                              viftKmh: latestIFT?.fitnessTest?.viftKmh)
+    }
+
+    /// "Done" on a library workout: an extra in the activity log that counts in load and fatigue.
+    func logWorkout(_ id: WorkoutID, minutes: Int, effort: Int) {
+        activityLog.append(ActivityLogEntry(day: Date(), kind: id.workout.logKind, done: true, workout: id, minutes: minutes,
+                                            effort: effort))
         saveActivityLog()
     }
 
@@ -503,7 +567,9 @@ final class AppModel {
            Calendar.current.component(.hour, from: manual) != 0 {
             matches = [WatchMatch(kickoff: manual, label: nil)]
         }
-        return WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches)
+        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches)
+        watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
+        return watch
     }
 
     // MARK: Personal insights
@@ -738,6 +804,7 @@ final class AppModel {
                 }
             }
             Task { await autoAssignPitch(summary.id) }
+            queueWeather(summary.id)
             if failedTransfers.contains(key) {
                 failedTransfers.removeAll { $0 == key }
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
@@ -889,9 +956,10 @@ final class AppModel {
         reload()
     }
 
-    /// "Delete all data": sessions, check-ins, morning HRV, warm-ups, the activity log and badges.
-    /// Settings, pitches and fixtures stay; saved backups are not touched.
+    /// "Delete all data": sessions, check-ins, the pain log, morning HRV, warm-ups, the activity log and
+    /// badges. Settings, pitches and fixtures stay; saved backups are not touched.
     func deleteAll() {
+        deletePainLog()
         for summary in summaries {
             try? library.delete(summary.id)
             EffortReminder.cancel(summary.id)
@@ -1096,6 +1164,7 @@ final class AppModel {
             sessionsPath = [.summary(record.id)]
             let id = record.id
             Task { await autoAssignPitch(id) }
+            queueWeather(id)
         } catch {
             errorMessage = String(localized: "This file has no GPS track Football Buddy can read.")
         }
@@ -1179,11 +1248,13 @@ final class AppModel {
     /// so backups keep working whatever the storage underneath is.
     func backupContents() -> BackupContents {
         let records = summaries.compactMap { try? library.store.record($0.id) }
-        return BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
-                              wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
-                              activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted(),
-                              playerPhoto: playerPhoto, morningHeartRate: morningHeartRate)
+        var contents = BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
+                                      wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
+                                      activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted(),
+                                      playerPhoto: playerPhoto, morningHeartRate: morningHeartRate)
             .including(bodyReadings: BodyComposition.backupReadings(settings: settings.body, readings: bodyReadings))
+        contents.painLog = painLog
+        return contents
     }
 
     func noteBackup(at date: Date = Date()) {
@@ -1207,13 +1278,16 @@ final class AppModel {
         pendingRestore = nil
         do {
             let (contents, skipped) = try BackupFile.contents(pending.data)
-            let result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
+            var result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
                                            warmUps: warmUps, activityLog: activityLog,
                                            dismissedHalfTimeSplits: dismissedSplits.sorted(), playerPhoto: playerPhoto,
                                            morningHeartRate: morningHeartRate, settingsChoice: settingsChoice)
+            let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings)
+            result.settings.painLogConsent = pain.consent
             apply(result)
             restoreBody(contents.bodyReadings)
+            savePainLog(pain.log)
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
                 message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
@@ -1264,7 +1338,10 @@ final class AppModel {
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
-            if await CloudBackup.save(self.backupContents()) {
+            // The pain log stays on this iPhone (its consent says so); only files the player makes carry it.
+            var contents = self.backupContents()
+            contents.painLog = PainLog()
+            if await CloudBackup.save(contents) {
                 self.noteBackup()
             }
         }
@@ -1274,10 +1351,13 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "addtraining", "workout"].contains(screen) && !Self.painDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
+        case "pain": painSheet = .entry(.ankle)
+        case "painconsent": painSheet = .entry(nil)
+        case "painresult": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
         case "community": tab = .community
         case "league": tab = .community; communityPath = [.league]
@@ -1292,6 +1372,8 @@ final class AppModel {
         case "consent": tab = .settings; showRecordingConsent = true
         case "trends": tab = .trends
         case "bedtime": todayPath = [.bedtime]
+        case "addtraining": todayPath = [.addTraining]
+        case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
@@ -1463,32 +1545,40 @@ enum PitchEditorTarget: Hashable, Identifiable {
     }
 }
 
-/// What "Find automatically" came back with.
+//// What "Find automatically" came back with.
 struct PitchFinding {
     var corners: [GeoCoordinate]
     var name: String?
     var source: PitchSource
     var osmID: Int64?
+    /// The mapped pitch, for its names (operator, ground) when the outline becomes a saved pitch.
+    var osm: OSMPitch?
 }
 
 extension AppModel {
-    /// After a session arrives: a saved pitch that holds the track, else the mapped pitch on
-    /// OpenStreetMap; nothing to do for the player. Without either, the analysis keeps estimating
-    /// the outline from the track.
+    /// After a session arrives or is imported (`PitchMemory.check`): the player's own choice stays;
+    /// a saved pitch holding most of the track is assigned, also over the watch's choice; with none,
+    /// the mapped pitch on OpenStreetMap is remembered and assigned when automatic lookup is on.
+    /// Without either, the analysis keeps estimating the outline from the track.
     func autoAssignPitch(_ id: UUID) async {
-        guard !demo, settings.automaticPitchLookup,
-              let record = try? library.store.record(id),
-              record.details.pitchID == nil, record.details.pitchOverride == nil,
-              record.locations.count >= 60 else { return }
-        if let saved = PitchFinder.savedPitch(matching: record.locations, among: settings.pitches) {
-            assignPitch(saved.id, to: id)
+        guard !demo, let record = try? library.store.record(id) else { return }
+        switch PitchMemory.check(record.details, track: record.locations, pitches: settings.pitches) {
+        case .keep:
             return
+        case .assign(let pitchID):
+            assignPitch(pitchID, to: id)
+        case .lookUp:
+            if record.details.pitchID != nil {
+                assignPitch(nil, to: id)
+            }
+            guard settings.automaticPitchLookup,
+                  let box = PitchFinder.searchBox(for: record.locations),
+                  let mapped = await PitchLookup.shared.pitches(in: box),
+                  let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return }
+            let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
+                                                    confirmedByPlayer: false))
+            assignPitch(pitchID, to: id)
         }
-        guard let box = PitchFinder.searchBox(for: record.locations),
-              let mapped = await PitchLookup.shared.pitches(in: box),
-              let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return }
-        let pitch = rememberMapped(match)
-        assignPitch(pitch.id, to: id)
     }
 
     /// The editor button "Find automatically": the mapped pitch for this session or outline, else
@@ -1506,7 +1596,8 @@ extension AppModel {
             let match = track.isEmpty ? PitchFinder.bestMatch(mapped, covering: corners)
                                       : PitchFinder.bestMatch(mapped, track: track)
             if let match {
-                return PitchFinding(corners: match.corners, name: match.pitch.name, source: .openStreetMap, osmID: match.pitch.id)
+                return PitchFinding(corners: match.corners, name: PitchMemory.osmName(match.pitch), source: .openStreetMap,
+                                    osmID: match.pitch.id, osm: match.pitch)
             }
         }
         if let estimate = PitchFinder.estimatedCorners(from: track) {
@@ -1538,42 +1629,101 @@ extension AppModel {
                                 source: .manual)
     }
 
-    func savePitch(_ pitch: PitchCalibration) {
+    /// The editor on a saved pitch (Settings → Pitches): its outline, and the name when the player changed it.
+    func updateSavedPitch(_ id: UUID, corners: [GeoCoordinate], source: PitchSource, osmID: Int64?, name: String?) {
         update { settings in
-            if let index = settings.pitches.firstIndex(where: { $0.id == pitch.id }) {
-                settings.pitches[index] = pitch
-            } else {
-                settings.pitches.append(pitch)
+            guard let index = settings.pitches.firstIndex(where: { $0.id == id }) else { return }
+            settings.pitches[index].corners = corners
+            settings.pitches[index].source = source
+            settings.pitches[index].osmID = osmID
+            settings.pitches[index].savedAt = Date()
+            if let name, !name.isEmpty {
+                settings.pitches[index].name = name
+                settings.pitches[index].namedAutomatically = nil
             }
         }
     }
 
-    /// One session outline of its own; `alsoSave` keeps it as a pitch for later sessions too.
-    func saveSessionPitch(_ pitch: PitchCalibration, for id: UUID, alsoSave: Bool) {
+    /// The editor's Save for one session. Remembered (the default): the outline becomes or updates a
+    /// saved pitch and the session points to it. Not remembered: the session keeps it as its own outline.
+    func saveSessionPitch(_ outline: PitchCalibration, for id: UUID, remember keep: Bool, typedName: String?, osm: OSMPitch?) {
         guard let record = try? library.store.record(id) else { return }
         var details = record.details
-        if alsoSave {
-            savePitch(pitch)
-            details.pitchID = pitch.id
+        if keep {
+            details.pitchID = remember(ConfirmedOutline(corners: outline.corners, source: outline.source, osmID: outline.osmID, osm: osm,
+                                                        name: typedName, confirmedByPlayer: true))
             details.pitchOverride = nil
         } else {
-            details.pitchOverride = pitch
+            details.pitchOverride = outline
         }
+        details.pitchChoice = .player
         updateDetails(id, details: details)
     }
 
-    private func assignPitch(_ pitchID: UUID, to id: UUID) {
-        guard let record = try? library.store.record(id) else { return }
+    /// Corners marked on the watch: kept like any confirmed outline; the same ground updates its pitch.
+    func rememberMarkedPitch(_ pitch: PitchCalibration) {
+        remember(ConfirmedOutline(corners: pitch.corners, source: .watch, confirmedByPlayer: true, provisionalName: pitch.name),
+                 newID: pitch.id)
+    }
+
+    /// Adds or updates the saved pitch for an outline and returns its id. A new pitch the map has
+    /// no name for is named from its address once the geocoder answers.
+    @discardableResult
+    func remember(_ outline: ConfirmedOutline, newID: UUID = UUID()) -> UUID {
+        let result = PitchMemory.remember(outline, into: settings.pitches, now: Date(), newID: newID)
+        update { $0.pitches = result.pitches }
+        if result.needsPlaceName, let pitch = settings.pitch(result.pitchID) {
+            nameFromAddress(pitch)
+        }
+        return result.pitchID
+    }
+
+    /// Apple's geocoder gets the pitch's centre, so it is asked only with automatic lookup on.
+    private func nameFromAddress(_ pitch: PitchCalibration) {
+        guard !demo, settings.automaticPitchLookup else { return }
+        let provisional = pitch.name
+        Task {
+            guard let place = await PitchPlaces.place(at: pitch.center),
+                  let named = PitchMemory.applyingPlace(place, to: pitch.id, provisionalName: provisional, in: settings.pitches)
+            else { return }
+            updatePitchNames(named)
+        }
+    }
+
+    // MARK: Pitch list
+
+    /// Sessions per saved pitch and the latest of them.
+    var pitchUsage: [UUID: PitchUsage] {
+        PitchMemory.usage(of: settings.pitches, summaries: summaries)
+    }
+
+    func renamePitch(_ id: UUID, to name: String) {
+        updatePitchNames(PitchMemory.rename(id, to: name, in: settings.pitches))
+    }
+
+    /// Sessions on `source` use `target` from now on; the target keeps its outline and name.
+    func mergePitch(_ source: UUID, into target: UUID) {
+        update { $0.pitches = PitchMemory.merge(source, into: target, in: $0.pitches) }
+    }
+
+    /// Sessions on the pitch go back to the outline estimated from their track.
+    func deletePitch(_ id: UUID) {
+        update { $0.pitches = PitchMemory.delete(id, from: $0.pitches) }
+    }
+
+    /// A name changes nothing in the analysis: no reindex, but the watch shows the new name.
+    private func updatePitchNames(_ pitches: [PitchCalibration]) {
+        updateWithoutReindex { $0.pitches = pitches }
+        receiver.watchSettings = currentWatchSettings(settings)
+    }
+
+    /// An automatic choice; never over the player's own.
+    private func assignPitch(_ pitchID: UUID?, to id: UUID) {
+        guard let record = try? library.store.record(id), record.details.pitchChoice != .player,
+              record.details.pitchOverride == nil else { return }
         var details = record.details
         details.pitchID = pitchID
+        details.pitchChoice = pitchID == nil ? nil : .automatic
         updateDetails(id, details: details)
-    }
-
-    /// Saves a pitch found on OpenStreetMap once, however many sessions are played on it.
-    private func rememberMapped(_ match: PitchMatch) -> PitchCalibration {
-        if let known = settings.pitches.first(where: { $0.osmID == match.pitch.id }) { return known }
-        let pitch = PitchFinder.calibration(for: match, fallbackName: String(localized: "Pitch from the map"))
-        savePitch(pitch)
-        return pitch
     }
 }

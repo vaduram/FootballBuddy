@@ -4,9 +4,11 @@ import SwiftUI
 extension AppModel {
     /// The running training plan for today, or `nil` when the player has none.
     var planSnapshot: PlanSnapshot? {
-        guard let plan = settings.trainingPlan else { return nil }
+        guard let stored = settings.trainingPlan else { return nil }
+        let plan = anchoredPlan(stored)
         return TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek, readiness: readiness.level,
-                                        loadWellAbove: loadTrend.isWellAbove, log: activityLog)
+                                        loadWellAbove: loadTrend.isWellAbove, log: activityLog, history: planHistory(plan),
+                                        adjustment: trainingAdjustment)
     }
 
     /// This week's target for the week plan; `nil` without a plan or after it ended.
@@ -23,8 +25,9 @@ extension AppModel {
     }
 
     func startPlan(_ plan: TrainingPlan) {
+        let anchored = anchoredPlan(plan)
         updateClub { settings in
-            settings.trainingPlan = plan
+            settings.trainingPlan = anchored
             settings.dismissedPlanSuggestion = nil
             settings.suggestExtraActivities = true
             if settings.extraActivities.isEmpty {
@@ -138,9 +141,11 @@ struct PlansView: View {
                 if !snapshot.isFinished {
                     Text(snapshot.week.focus.title()).font(.headline)
                     Text(snapshot.week.focus.detail()).font(.subheadline).foregroundStyle(Theme.secondary)
+                    PlanNoteRows(notes: snapshot.notes)
                 }
             }
             .padding(.vertical, 4)
+            MetricInfoButton(explanation: MetricGuide.trainingPlan, label: LocalizedStringKey(MetricGuide.trainingPlan.title))
             if let ease = snapshot.ease {
                 Label(ease.message(), systemImage: "arrow.down.right.circle")
                     .font(.footnote)
@@ -212,7 +217,8 @@ struct PlansView: View {
                         .foregroundStyle(week.state.tint)
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "\(L10n.plans().week(week.index + 1)) · \(week.focus.title())")
+                        Text(verbatim: "\(L10n.plans().week(week.index + 1)) · \(week.focus.title())"
+                             + (week.repeated ? " · \(L10n.planning().repeatedWeek)" : ""))
                             .font(.subheadline.weight(.semibold))
                         Text(week.start.formatted(.dateTime.day().month(.abbreviated)))
                             .font(.footnote)
@@ -267,6 +273,9 @@ struct PlanTargetRows: View {
         }
         if target.teamPaused {
             Text(s.teamPaused).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+        if target.hardSessions >= 2 {
+            Text(L10n.planning().hardSessions(target.hardSessions)).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }
 }

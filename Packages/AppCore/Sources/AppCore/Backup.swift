@@ -22,6 +22,9 @@ public struct BackupContents: Sendable, Equatable {
     public var playerPhoto: PlayerPhoto?
     /// Scale readings, only when the player asked for them (`BodyComposition.backupReadings`).
     public var bodyReadings: [BodyReading] = []
+    /// Health data the player agreed to keep; only in files the player makes (`AppModel` leaves it out of
+    /// the automatic iCloud copy).
+    public var painLog = PainLog()
 
     public init(createdAt: Date, appVersion: String, sessions: [SessionRecord] = [], settings: AppSettings? = nil,
                 wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = [],
@@ -86,6 +89,8 @@ public enum BackupArchive {
         case morningHeartRate = 11
         /// Scale readings, written only when the player included them.
         case bodyReadings = 20
+        /// Added in format version 1 too; only written when the log has entries.
+        case painLog = 12
     }
 
     public static func isBackup(_ data: Data) -> Bool {
@@ -118,6 +123,9 @@ public enum BackupArchive {
         }
         if !contents.bodyReadings.isEmpty {
             section(.bodyReadings, try json(contents.bodyReadings), to: &w)
+        }
+        if !contents.painLog.isEmpty {
+            section(.painLog, try json(contents.painLog), to: &w)
         }
         for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
             section(.session, try CompactSessionCodec.encode(record), to: &w)
@@ -166,6 +174,7 @@ public enum BackupArchive {
             case .dismissedHalfTimeSplits: contents.dismissedHalfTimeSplits = try decodeJSON([String].self, payload)
             case .playerPhoto: contents.playerPhoto = PlayerPhoto.decode(payload)
             case .bodyReadings: contents.bodyReadings = (try? decodeJSON([BodyReading].self, payload)) ?? []
+            case .painLog: contents.painLog = try decodeJSON(PainLog.self, payload)
             case nil: continue
             }
         }
@@ -291,14 +300,14 @@ public enum BackupMerge {
         )
     }
 
-    /// One entry per activity and day; the phone's entry wins over the other list's.
+    /// One entry per activity, library workout and day; the phone's entry wins over the other list's.
     /// Also merges the old UserDefaults log into the SwiftData store.
     public static func mergeActivityLog(phone: [ActivityLogEntry], other: [ActivityLogEntry],
                                         calendar: Calendar = Calendar(identifier: .gregorian)) -> [ActivityLogEntry] {
-        struct Key: Hashable { let day: Date; let kind: ActivityKind }
-        var seen = Set(phone.map { Key(day: calendar.startOfDay(for: $0.day), kind: $0.kind) })
+        struct Key: Hashable { let day: Date; let kind: ActivityKind; let workout: WorkoutID? }
+        var seen = Set(phone.map { Key(day: calendar.startOfDay(for: $0.day), kind: $0.kind, workout: $0.workout) })
         var merged = phone
-        for entry in other where seen.insert(Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind)).inserted {
+        for entry in other where seen.insert(Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind, workout: entry.workout)).inserted {
             merged.append(entry)
         }
         return merged.sorted { $0.day < $1.day }

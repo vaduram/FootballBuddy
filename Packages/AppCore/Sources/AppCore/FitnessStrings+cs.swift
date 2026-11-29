@@ -85,7 +85,7 @@ extension FitnessStrings {
         trendBasisStrap: { "Podklad: \($0) " + czechPlural($0, one: "test", few: "testy", many: "testů") + " s hrudním pásem." },
         trendBasisWatch: { "Podklad: \($0) " + czechPlural($0, one: "test", few: "testy", many: "testů") + " se snímačem hodinek." },
         trendLessPrecise: "Jeden test měl jen jeden použitelný úsek, jeho hodnota je proto méně přesná.",
-        trendConditions: "Podmínky se lišily (teplota nebo denní doba), změnu ber s rezervou.",
+        trendConditions: "Podmínky se lišily (teplota, vlhkost nebo denní doba), změnu ber s rezervou.",
         trendNeedsMore: "Zopakuj test za 3–6 týdnů ve stejnou denní dobu a uvidíš trend.",
         period: {
             $0 < 14
