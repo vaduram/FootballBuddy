@@ -116,11 +116,15 @@ public struct Homography: Sendable {
     }
 }
 
-/// Maps coordinates onto the pitch: u along the length (0 own goal line, 1 the other),
-/// v across the width, both 0...1 inside the pitch.
+/// Maps coordinates onto the pitch: u along the length (0 own goal line, 1 the other), v across
+/// the width from the left touchline to the right one as seen attacking towards u = 1; both 0...1
+/// inside the pitch.
 public struct PitchProjector: Sendable {
     private let projection: LocalProjection
     private let homography: Homography
+    /// Whether the corners run so that the raw width coordinate grows to the left of a player
+    /// facing increasing u (outlines come clockwise or anticlockwise); `project` turns it round.
+    let widthRunsLeft: Bool
 
     public init?(calibration: PitchCalibration) {
         var corners = calibration.corners
@@ -136,6 +140,10 @@ public struct PitchProjector: Sendable {
         ) else { return nil }
         self.projection = projection
         self.homography = homography
+        // x east, y north: D lies left of A→B when A→B then A→D turns anticlockwise.
+        let ab = (source[1].x - source[0].x, source[1].y - source[0].y)
+        let ad = (source[3].x - source[0].x, source[3].y - source[0].y)
+        widthRunsLeft = ab.0 * ad.1 - ab.1 * ad.0 > 0
     }
 
     /// Without a calibrated pitch: the rectangle around the track, aligned with its main direction.
@@ -149,7 +157,7 @@ public struct PitchProjector: Sendable {
     public func project(_ coordinate: GeoCoordinate) -> (u: Double, v: Double) {
         let p = projection.meters(coordinate)
         let (u, v) = homography.apply(p.x, p.y)
-        return (u, v)
+        return (u, widthRunsLeft ? 1 - v : v)
     }
 }
 

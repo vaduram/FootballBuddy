@@ -73,6 +73,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var fixtureCalendarURL: String?
     /// EventKit calendar identifier, for `.deviceCalendar`.
     public var fixtureCalendarID: String?
+    /// When each achievement was earned (personal bests: the latest record), by `AchievementKind`
+    /// raw value. Kept because check-ins, HRV and Health sleep are trimmed to a window; `nil` until
+    /// the first evaluation, which saves what the history already shows without celebrating it.
+    public var achievementDates: [String: Date]?
     /// The team's weekly trainings; read through `schedule`, which falls back to `trainingDays`.
     public var teamSessions: [TeamSession] = []
     /// Opt-in suggestions for gym, swimming and other activities around the team's week.
@@ -82,6 +86,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Which Health writer (watch, ring …) sleep and resting heart rate come from.
     public var sleepSource: HealthSourceChoice = .automatic
     public var restingHeartRateSource: HealthSourceChoice = .automatic
+    /// The training plan the player started; `nil` when none runs.
+    public var trainingPlan: TrainingPlan?
+    /// The last plan suggestion the player turned down.
+    public var dismissedPlanSuggestion: PlanDismissal?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -113,11 +121,14 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
+        achievementDates = try c.decodeIfPresent([String: Date].self, forKey: .achievementDates)
         teamSessions = try c.decodeIfPresent([TeamSession].self, forKey: .teamSessions) ?? d.teamSessions
         suggestExtraActivities = try c.decodeIfPresent(Bool.self, forKey: .suggestExtraActivities) ?? d.suggestExtraActivities
         extraActivities = Set((try? c.decodeIfPresent([String].self, forKey: .extraActivities))?.compactMap(ActivityKind.init(rawValue:)) ?? [])
         sleepSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .sleepSource)) ?? d.sleepSource
         restingHeartRateSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .restingHeartRateSource)) ?? d.restingHeartRateSource
+        trainingPlan = try? c.decodeIfPresent(TrainingPlan.self, forKey: .trainingPlan)
+        dismissedPlanSuggestion = try? c.decodeIfPresent(PlanDismissal.self, forKey: .dismissedPlanSuggestion)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

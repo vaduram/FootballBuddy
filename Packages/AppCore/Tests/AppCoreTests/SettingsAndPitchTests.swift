@@ -167,8 +167,9 @@ struct PitchTests {
         let plain = Heatmap.build(samples: samples, projector: projector, columns: 10, rows: 5)
         let mirrored = Heatmap.build(samples: samples, projector: projector, columns: 10, rows: 5) { _ in true }
 
-        #expect(plain.value(column: 0, row: 0) == 1)
+        // Attacking east from the south-west corner, the south touchline is on the right: the last row.
+        #expect(plain.value(column: 0, row: 4) == 1)
         #expect(plain.values.filter { $0 > 0 }.count == 1)
-        #expect(mirrored.value(column: 9, row: 4) == 1)
+        #expect(mirrored.value(column: 9, row: 0) == 1)
     }
 }
