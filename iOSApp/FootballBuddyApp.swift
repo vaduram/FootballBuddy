@@ -98,6 +98,7 @@ struct RouteView: View {
         case .schedule: TrainingScheduleView()
         case .week: WeekPlanView()
         case .season: SeasonView()
+        case .plans: PlansView()
         }
     }
 }
