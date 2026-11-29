@@ -29,6 +29,6 @@ public struct SessionReport: Sendable, Hashable {
             sprint: sprintRule,
             speedChange: speedChangeRule
         )
-        heartRate = HeartRateAnalyzer.summarize(played, zones: .heartRate(maxHeartRate: maxHeartRate))
+        heartRate = HeartRateAnalyzer.summarize(played, zones: .heartRate(maxHeartRate: maxHeartRate), intervals: intervals)
     }
 }

@@ -64,6 +64,7 @@ struct SessionMatchScenarioTests {
         // Heart rate: only the halves, held at most 30 s per reading.
         let heart = try #require(analysis.report.heartRate)
         let zoneSeconds = heart.zones.reduce(0) { $0 + $1.seconds }
+        #expect(zoneSeconds <= 5400)
         #expect(heart.average >= 70 && heart.average <= heart.maximum)
         #expect((heart.sustainedMaximum ?? 0) <= heart.maximum)
         let above85 = try #require(analysis.secondsAbove85), above90 = try #require(analysis.secondsAbove90)
@@ -287,6 +288,25 @@ struct SessionMatchScenarioTests {
             let above90 = HeartRateAnalyzer.secondsAtOrAbove(samples, bpm: 0.9 * maxHeartRate)
             #expect(above90 <= above85 && above85 <= zoneSeconds + 1e-6)
         }
+    }
+
+    /// The last reading before half-time holds to the whistle, not 30 s into the break: zone time and
+    /// time above 85 % never exceed the minutes played.
+    @Test func heartRateZonesStopAtTheEndOfEachHalf() throws {
+        var record = SessionRecord(kind: .match, startDate: Self.start, plannedPeriods: 2, plannedPeriodMinutes: 45)
+        record.intervals = [ActiveInterval(period: 0, start: 0, end: 2700), ActiveInterval(period: 1, start: 3600, end: 6300)]
+        // Readings every 7 s at 180 bpm in both halves (the last one of the first half at 2695 s), 100 bpm in the break.
+        record.heartRates = stride(from: 0.0, through: 6300, by: 7).map { HeartRateSample(time: $0, bpm: $0 > 2700 && $0 < 3600 ? 100 : 180) }
+        var settings = AppSettings()
+        settings.maxHeartRateSource = .custom(190)
+        let analysis = SessionAnalysis(record: record, settings: settings, context: AnalysisContext(currentYear: 2026))
+        let heart = try #require(analysis.report.heartRate)
+        #expect(heart.zones.reduce(0) { $0 + $1.seconds } <= 5400)
+        #expect(try #require(analysis.secondsAbove85) <= 5400)
+        #expect(analysis.periods.compactMap(\.heartRate).allSatisfy { $0.zones.reduce(0) { $0 + $1.seconds } <= 2700 })
+        // Without intervals a reading still holds up to 30 s.
+        let loose = try #require(HeartRateAnalyzer.summarize(record.heartRates, zones: .heartRate(maxHeartRate: 190)))
+        #expect(isClose(loose.zones.reduce(0) { $0 + $1.seconds }, 6300 - 6300.truncatingRemainder(dividingBy: 7)))
     }
 
     // MARK: Kick candidates

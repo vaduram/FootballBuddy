@@ -24,12 +24,22 @@ public enum HeartRateAnalyzer {
     }
 
     /// Seconds at or above `bpm`, with the same holding rule as the zones.
-    public static func secondsAtOrAbove(_ samples: [HeartRateSample], bpm: Double, maxHold: Double = 30) -> Double {
+    public static func secondsAtOrAbove(_ samples: [HeartRateSample], bpm: Double, maxHold: Double = 30,
+                                        intervals: [ActiveInterval] = []) -> Double {
         let sorted = samples.sorted { $0.time < $1.time }
         return zip(sorted, sorted.dropFirst()).reduce(0) { total, pair in
-            let held = min(pair.1.time - pair.0.time, maxHold)
+            let held = held(pair.0, until: pair.1, maxHold: maxHold, intervals: intervals)
             return held > 0 && pair.0.bpm >= bpm ? total + held : total
         }
+    }
+
+    /// Until the next reading, at most `maxHold`, and never past the end of the active interval the
+    /// reading lies in, so the last reading before half-time or a pause does not count break time.
+    static func held(_ sample: HeartRateSample, until next: HeartRateSample, maxHold: Double,
+                     intervals: [ActiveInterval]) -> Double {
+        let held = min(next.time - sample.time, maxHold)
+        guard let end = intervals.first(where: { $0.contains(sample.time) })?.end else { return held }
+        return min(held, end - sample.time)
     }
 
     /// Each sample holds until the next one, but at most `maxHold` seconds,
@@ -37,7 +47,8 @@ public enum HeartRateAnalyzer {
     public static func summarize(
         _ samples: [HeartRateSample],
         zones: ZoneScale,
-        maxHold: Double = 30
+        maxHold: Double = 30,
+        intervals: [ActiveInterval] = []
     ) -> HeartRateSummary? {
         let sorted = samples.sorted { $0.time < $1.time }
         guard let first = sorted.first else { return nil }
@@ -46,7 +57,7 @@ public enum HeartRateAnalyzer {
         var weightedSum = 0.0
         var heldSeconds = 0.0
         for (sample, next) in zip(sorted, sorted.dropFirst()) {
-            let held = min(next.time - sample.time, maxHold)
+            let held = held(sample, until: next, maxHold: maxHold, intervals: intervals)
             guard held > 0 else { continue }
             weightedSum += sample.bpm * held
             heldSeconds += held
