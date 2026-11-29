@@ -242,3 +242,58 @@ struct PersonalInsightSweepTests {
         }
     }
 }
+
+// MARK: - Habits diary
+
+struct HabitSweepTests {
+    /// The alcohol and caffeine lines quote the two groups' typical sleep with their counts, "no clear
+    /// difference" appears exactly when the gap is under 20 minutes, and a gap called clear points the same
+    /// way as the numbers shown (READINESS.md 3.9).
+    @Test func everyHabitLineAgreesWithItsNumbers() {
+        var random = ReadinessSweepRandom(seed: 205)
+        var compared = 0
+        for run in 0..<20 {
+            let effect = random.pick([0.0, -0.2, -0.5, -0.9, 0.3])
+            let skew = random.chance(0.3)
+            var wellness: [WellnessEntry] = []
+            var nights: [SleepNight] = []
+            for k in 0..<80 {
+                let drink: AlcoholAmount? = random.chance(0.8) ? random.pick([.zero, .zero, .oneOrTwo, .threeOrMore]) : nil
+                let coffee: Bool? = random.chance(0.7) ? random.chance(0.3) : nil
+                wellness.append(WellnessEntry(day: S.day(-k), fatigue: 3, sleepQuality: random.int(2...5), soreness: 3, stress: 3, mood: 3,
+                                              alcohol: drink, lateCaffeine: coffee))
+                var hours = 7.4 + random.double(-0.8...0.8)
+                if let drink, drink != .zero { hours += effect }
+                // A few very short nights pull a mean but not a median.
+                if skew, drink == .zero || drink == nil, random.chance(0.1) { hours -= 3 }
+                nights.append(SleepNight(day: S.day(-k), asleepSeconds: hours * 3600))
+            }
+            let patterns = HabitPatterns.all(wellness: wellness, nights: nights, today: S.now, calendar: S.utc, language: .en)
+            for pattern in patterns where pattern.metric == .sleepHours {
+                guard let with = pattern.valueWith, let without = pattern.valueWithout else { continue }
+                compared += 1
+                let label = "run \(run) \(pattern.kind): \(pattern.text)"
+                let q = S.numbers(pattern.text)   // Sleep: after alcohol h m (N nights), without h m (M nights).
+                #expect(q == [Double(R.minutes(with) / 60), Double(R.minutes(with) % 60), Double(pattern.nightsWith),
+                              Double(R.minutes(without) / 60), Double(R.minutes(without) % 60), Double(pattern.nightsWithout)], "\(label)")
+                let same = pattern.text.contains("No clear difference")
+                #expect(same == (abs(with - without) < ReadinessCalculator.sleepSWCHours - 1e-9), "\(label)")
+                if !same && !pattern.text.contains("A hint") {
+                    let means = ReadinessSweep.mean(Self.hours(pattern.kind, true, wellness, nights))
+                        - ReadinessSweep.mean(Self.hours(pattern.kind, false, wellness, nights))
+                    #expect((means > 0) == (with > without), "\(label): the means go the other way (\(means * 60) min)")
+                }
+            }
+        }
+        #expect(compared > 15)
+    }
+
+    static func hours(_ kind: HabitPattern.Kind, _ with: Bool, _ wellness: [WellnessEntry], _ nights: [SleepNight]) -> [Double] {
+        wellness.filter { $0.day > S.day(-90) && HabitPatterns.group(kind, $0) == with }
+            .compactMap { e in nights.first { $0.day == e.day }?.hours }
+    }
+}
+
+private extension ReadinessCalculator {
+    static func minutes(_ hours: Double) -> Int { Int((hours * 60).rounded()) }
+}
