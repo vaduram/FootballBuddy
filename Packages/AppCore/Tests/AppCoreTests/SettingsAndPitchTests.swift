@@ -6,6 +6,7 @@ struct SettingsTests {
     @Test func estimatedMaxHeartRateFromAge() {
         var settings = AppSettings()
         settings.birthYear = 1992
+        settings.maxHeartRateSource = .estimate
 
         #expect(isClose(settings.maxHeartRate(currentYear: 2026, measured: 189), 208 - 0.7 * 34))
     }

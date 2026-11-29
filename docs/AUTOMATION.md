@@ -49,10 +49,12 @@ Legenda: náročnost **S** = do dne, **M** = pár dní, **L** = týden a víc. P
    Náčrt: v `SessionRecorder` detektor nečinnosti (rychlost < 1 km/h a pokles tepu > 5 min) → na hodinkách haptická nabídka „Poločas?“; na iPhonu po přijetí dodatečně rozdělit periody podle nejdelší pauzy uprostřed zápasu, když hráč poločas neoznačil. Testy na syntetických zápasech.
 4. **Kratší onboarding (S).** Co ubere: 4–5 otázek při prvním spuštění.
    Náčrt: rok narození ze Zdraví (`dateOfBirthComponents()`, pole jen když chybí); otázku na max. tep vypustit (výchozí odhad, pak naměřené); pozici a nohu přesunout do nastavení; země rozpisu z `Locale`.
+   **Stav (#98):** hotovo. Úvod má 3 kroky místo 4: Přístup (rok narození ze Zdraví, pole jen když tam chybí) → Kde hraješ (země podle telefonu) → Hodinky. Max. tep: nový zdroj `automatic` = odhad podle věku, zvýší se, když trénink naměří víc (nikdy se nesníží). Pozice a noha jen v Nastavení. Jednotky aplikace nemá (vše metricky), takže z telefonu není co brát.
 5. **RPE jedním klepnutím na hodinkách (S–M).** Co ubere: otevírání iPhonu po tréninku a dohledávání tréninku.
    Náčrt: na `FinishedView` řada 1–10 (digital crown), hodnota jde s přenosem; když chybí, iPhone za 30 min pošle notifikaci s rychlou volbou. Na iOS 18+ přečíst k našemu workoutu `estimatedWorkoutEffortScore` a ukázat jako nápovědu, nikoli předvyplnit (aby se nezkreslilo hodnocení).
 6. **Tréninkové dny a časy připomínek se naučí samy (S).** Co ubere: nastavování dnů a hodin.
    Náčrt: AppCore funkce nad historií (dny v týdnu s tréninkem ve ≥ 50 % z 6 týdnů); čas dotazníku = medián probuzení ze spánku + 15 min; nabídnout jednou k potvrzení, pak udržovat.
+   **Stav (#100):** hotovo (`RoutineLearner`). Bez nastaveného rozvrhu nabídne Dnes kartu „Vypadá to, že trénuješ …“ (den a začátek tréninku ve ≥ 3 různých týdnech z 6, začátky do 90 min = jeden termín, zaokrouhleno na 15 min). Připomínka dotazníku jde podle mediánu probuzení za 14 dní + 15 min, dokud hráč čas sám nezmění.
 7. **Rozpis najde aplikace sama (M).** Co ubere: hledání odkazu a psaní názvu klubu, ruční zadávání skóre.
    Náčrt: po povolení kalendáře projít kalendáře, spočítat události s fotbalovým názvem (`FixtureTitle`), nabídnout ten nejlepší a nejčastější název týmu jako klub; skóre převzít z aktualizovaného názvu události.
    **Stav (#101):** hotovo. Když je kalendář povolený a rozpis není nastavený, Klub a zápasy nabídne nalezený kalendář i s klubem (`FixtureCalendarDetector`). Klub se doplní i z ICS odkazu. Skóre z názvu události se po obnovení rozpisu propíše do zápasu, pokud ho hráč nezadal.
@@ -60,6 +62,7 @@ Legenda: náročnost **S** = do dne, **M** = pár dní, **L** = týden a víc. P
    Náčrt: automatickou detekci dělá jiný agent; doplnit přiřazení nejbližšího uloženého hřiště podle polohy při příjmu záznamu.
 9. **Pás a ranní HRV bez ovládání (S).** Co ubere: párování v šatně a spouštění měření.
    Náčrt: když skenování najde právě jeden pás, připojit; obrazovka HRV spustí odpočet sama, jakmile je pás připojený a je ranní okno (do 2 h po probuzení).
+   **Stav (#103):** hodinky v PR #137. Telefon: obrazovka Ranní HRV po připojení pásu odpočítá 10 s (zrušit / spustit hned, haptika) a měření spustí sama; jen s otevřenou obrazovkou, jednou za otevření a ne, když je dnešní hodnota uložená. Ranní okno se nehlídá: obrazovku hráč otevírá sám.
 10. **Automatické zálohy a jednotky (S).** Co ubere: myslet na zálohu a nastavovat jednotky.
     Náčrt: týdenní automatická záloha do souborů aplikace (+ iCloud po zakoupení vývojářského účtu); jednotky podle `Locale.measurementSystem`.
 
