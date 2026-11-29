@@ -84,17 +84,17 @@ extension BodyStrings {
     }
 
     /// "78.4 kg", "17,2 %".
-    public func value(_ metric: BodyMetric, _ value: Double, language: AppLanguage = .current) -> String {
-        let number = Format.number(value, digits: 1, language: language)
+    public func value(_ metric: BodyMetric, _ amount: Double, language: AppLanguage = .current) -> String {
+        let number = Format.number(amount, digits: 1, language: language)
         return metric == .fatPercentage ? percent(number) : kg(number)
     }
 
     /// The trend line under a card's value, or what is missing for one.
     public func change(_ trend: BodyTrend, language: AppLanguage = .current) -> String {
-        guard let change = trend.change, let direction = trend.direction else { return needsMore(trend.weeks) }
+        guard let delta = trend.change, let direction = trend.direction else { return needsMore(trend.weeks) }
         switch direction {
-        case .up: return up(value(trend.metric, abs(change), language: language), trend.weeks)
-        case .down: return down(value(trend.metric, abs(change), language: language), trend.weeks)
+        case .up: return up(value(trend.metric, abs(delta), language: language), trend.weeks)
+        case .down: return down(value(trend.metric, abs(delta), language: language), trend.weeks)
         case .aboutTheSame:
             return aboutTheSame(value(trend.metric, BodyTrends.steadyBand(trend.metric), language: language), trend.weeks)
         }

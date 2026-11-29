@@ -190,11 +190,11 @@ public enum BodyTrends {
         let inPeriod = readings.filter { $0.date >= periodStart && $0.date < periodEnd }
         let points = inPeriod.map { reading in
             BodyTrendPoint(day: calendar.startOfDay(for: reading.date), value: reading.value,
-                           average: average(readings, endingOn: reading.date, calendar: calendar))
+                           average: Self.average(readings, endingOn: reading.date, calendar: calendar))
         }
         return BodyTrend(metric: metric, weeks: weeks, points: points, latest: readings.last { $0.date < periodEnd },
-                         weekAverage: average(readings, endingOn: todayStart, calendar: calendar),
-                         change: change(inPeriod, from: periodStart, days: periodDays, calendar: calendar))
+                         weekAverage: Self.average(readings, endingOn: todayStart, calendar: calendar),
+                         change: Self.change(inPeriod, from: periodStart, days: periodDays, calendar: calendar))
     }
 
     static func average(_ readings: [BodyReading], endingOn date: Date, calendar: Calendar) -> Double? {
@@ -278,7 +278,7 @@ public enum Hydration {
     public static func sweatLosses(_ sessions: [BodySessionWindow], readings: [BodyReading], choice: HealthSourceChoice,
                                    calendar: Calendar) -> [SweatLoss] {
         sessions.sorted { $0.start > $1.start }
-            .compactMap { sweatLoss($0, readings: readings, choice: choice, calendar: calendar) }
+            .compactMap { Self.sweatLoss($0, readings: readings, choice: choice, calendar: calendar) }
     }
 
     public static func isMorning(_ date: Date, calendar: Calendar) -> Bool {
