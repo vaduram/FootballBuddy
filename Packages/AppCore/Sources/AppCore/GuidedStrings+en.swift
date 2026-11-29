@@ -46,7 +46,7 @@ extension GuidedStrings {
         batterySaved: "Battery low: workout saved",
         effortValue: { "Effort \($0)/10" },
         blocksDone: { "Done: \($0) of \($1)" },
-        countsInLoad: "On your iPhone it counts in load and fatigue like any extra.",
+        countsInLoad: "On your iPhone it counts in load and fatigue like any extra workout.",
         waitsForPhone: "It goes to your iPhone when it's near."
     )
 }
