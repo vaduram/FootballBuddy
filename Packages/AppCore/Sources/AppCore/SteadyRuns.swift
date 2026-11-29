@@ -204,10 +204,11 @@ public enum HeartRateAtSpeedTrend {
             return runs.filter { $0.date > recentStart }.count >= minRunsPerWindow
                 && runs.filter { $0.date > previousStart && $0.date <= recentStart }.count >= minRunsPerWindow
         }
-        // Strap and watch sensor are never mixed; the strap wins when both have enough.
-        let recentBySource = Dictionary(grouping: all.filter { $0.date > historyStart }, by: \.run.source)
-        guard let source = [FitnessHeartRateSource.strap, .watch].first(where: qualifies)
-            ?? recentBySource.max(by: { $0.value.count < $1.value.count })?.key else { return nil }
+        // Strap and watch sensor are never mixed; the strap wins when both have enough, and on a tie.
+        let sources: [FitnessHeartRateSource] = [.strap, .watch]
+        let recentCounts = sources.map { source in all.filter { $0.run.source == source && $0.date > historyStart }.count }
+        let busiest = recentCounts.max().flatMap { most in most > 0 ? sources[recentCounts.firstIndex(of: most) ?? 0] : nil }
+        guard let source = sources.first(where: qualifies) ?? busiest else { return nil }
 
         let runs = all.filter { $0.run.source == source }
         let history = runs.filter { $0.date > historyStart }
