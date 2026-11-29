@@ -1,0 +1,687 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// The pain log in the wellness scope (docs/PAIN_LOG.md): referral, load management and the 3/10 guard,
+/// never an exercise for the pain, never a diagnosis.
+struct PainLogTests {
+    let now = Date(timeIntervalSince1970: 1_795_870_800)
+    let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+
+    private func day(_ offset: Int) -> Date { now.addingTimeInterval(Double(offset) * 86_400) }
+
+    private func entry(_ region: BodyRegion = .ankle, level: Int, onset: PainOnset = .gradual, daysAgo: Int = 0,
+                       sinceDaysAgo: Int? = nil, flags: Set<PainQuestion> = [], asked: Bool = true) -> PainEntry {
+        PainEntry(region: region, level: level, onset: onset, since: day(-(sinceDaysAgo ?? daysAgo)), recordedAt: day(-daysAgo),
+                  flags: flags, asked: asked)
+    }
+
+    private func log(_ entries: PainEntry...) -> PainLog {
+        var log = PainLog()
+        for e in entries { log.add(e, now: now, calendar: calendar) }
+        return log
+    }
+
+    private func rule(_ e: PainEntry, in log: PainLog? = nil) -> PainRule {
+        (log ?? self.log(e)).assess(e, now: now, calendar: calendar).rule
+    }
+
+    private func advice(_ type: TrainingType) -> TrainingAdvice {
+        TrainingAdvice(type: type, reasons: ["schedule reason"], tip: L10n.s.warmUpTip)
+    }
+
+    // MARK: Red flags, one by one (PAIN.md 1.2)
+
+    /// A region where the question is asked, so each flag is tested where the screen shows it.
+    private func region(asking question: PainQuestion) -> BodyRegion {
+        BodyRegion.allCases.first { PainQuestion.questions(for: $0).contains(question) }!
+    }
+
+    @Test func everyQuestionIsAskedSomewhereAndAreaSpecificOnesOnlyThere() {
+        for question in PainQuestion.allCases {
+            #expect(BodyRegion.allCases.contains { PainQuestion.questions(for: $0).contains(question) }, "\(question)")
+        }
+        let asking: (PainQuestion) -> Set<BodyRegion> = { q in Set(BodyRegion.allCases.filter { PainQuestion.questions(for: $0).contains(q) }) }
+        #expect(asking(.bonyTenderness) == [.ankle, .knee])
+        #expect(asking(.kneeBend) == [.knee])
+        #expect(asking(.saddleNumbness) == [.lowerBack])
+        #expect(asking(.calfKick) == [.calf])
+        #expect(asking(.chestPain) == Set(BodyRegion.allCases))
+        #expect(asking(.headKnock) == Set(BodyRegion.allCases))
+        #expect(asking(.cannotWalk) == Set(BodyRegion.allCases))
+        let codes = Set(PainQuestion.allCases.map(\.code))
+        #expect(codes == ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R10"])
+    }
+
+    @Test func emergencyItemsR5AndR8CallForHelpNow() {
+        for question in [PainQuestion.saddleNumbness, .chestPain] {
+            let e = entry(region(asking: question), level: 3, flags: [question])
+            let result = log(e).result(for: e, now: now, calendar: calendar)
+            #expect(result.rule == .emergency, "\(question)")
+            #expect(result.showsEmergencyCall)
+            #expect(result.offersClearance)
+            #expect(result.lines.joined().contains("112"))
+        }
+    }
+
+    @Test func referralItemsSendToADoctorOrPhysio() {
+        let referral: [PainQuestion] = [.cannotWalk, .bonyTenderness, .kneeBend, .popSwelling, .lockingGivingWay, .numbness,
+                                        .systemic, .calfKick]
+        for question in referral {
+            let e = entry(region(asking: question), level: 2, flags: [question])
+            let result = log(e).result(for: e, now: now, calendar: calendar)
+            #expect(result.rule == .referral, "\(question)")
+            #expect(!result.showsEmergencyCall)
+            #expect(result.offersClearance)
+            #expect(result.lines.first?.contains(question.label(in: .en)) == true, "\(question)")
+        }
+    }
+
+    @Test func todayItemsAskForACheckToday() {
+        for question in PainQuestion.allCases where !question.isEmergency && question != .headKnock && question != .hardImpact {
+            let e = entry(region(asking: question), level: 5, flags: [question])
+            let lines = log(e).result(for: e, now: now, calendar: calendar).lines
+            #expect(lines.contains(L10n.pain(.en).referralToday) == question.isToday, "\(question)")
+        }
+    }
+
+    @Test func hardFallOrCollisionRefersFromFourOutOfTen() {
+        let light = entry(.knee, level: 3, flags: [.hardImpact])
+        let hard = entry(.knee, level: 4, flags: [.hardImpact])
+        #expect(rule(light) == .mild)
+        #expect(rule(hard) == .referral)
+    }
+
+    @Test func aKnockToTheHeadStopsEverySuggestion() {
+        let e = entry(.hamstring, level: 1, flags: [.headKnock])
+        let log = log(e)
+        let a = log.assess(e, now: now, calendar: calendar)
+        #expect(a.rule == .headKnock)
+        #expect(a.blocksAllSuggestions)
+        let gate = log.extrasGate(now: now, calendar: calendar)
+        #expect(gate.count == BodyRegion.allCases.count)
+        #expect(gate.values.allSatisfy { $0 == 10 })
+        let result = log.result(for: e, now: now, calendar: calendar)
+        #expect(result.lines == [L10n.pain(.en).headKnockBody])
+    }
+
+    @Test func sevenOutOfTenIsAReferralR9() {
+        let e = entry(.groin, level: 7)
+        let result = log(e).result(for: e, now: now, calendar: calendar)
+        #expect(result.rule == .referral)
+        #expect(result.lines.first?.contains(L10n.pain(.en).flagSevere) == true)
+    }
+
+    @Test func painRisingTwoEntriesRunningIsAReferralR9() {
+        let first = entry(.calf, level: 1, daysAgo: 4)
+        let second = entry(.calf, level: 3, daysAgo: 2, sinceDaysAgo: 4)
+        let third = entry(.calf, level: 5, daysAgo: 0, sinceDaysAgo: 4)
+        let log = log(first, second, third)
+        let a = log.assess(third, now: now, calendar: calendar)
+        #expect(a.rising)
+        #expect(a.rule == .referral)
+        #expect(log.assess(second, now: now, calendar: calendar).rule == .restArea)
+    }
+
+    @Test func aNegativeScreenNeverReassuresAfterAYes() {
+        let reassurance = ["nothing on the safety list", "it's fine", "nothing serious", "don't worry", "probably", "usual plan"]
+        for question in PainQuestion.allCases where question != .hardImpact {
+            let e = entry(region(asking: question), level: 4, flags: [question])
+            let text = log(e).result(for: e, now: now, calendar: calendar).lines.joined(separator: " ").lowercased()
+            for phrase in reassurance {
+                #expect(!text.contains(phrase), "\(question): \(phrase)")
+            }
+        }
+        let clean = entry(.ankle, level: 2)
+        let lines = log(clean).result(for: clean, now: now, calendar: calendar).lines
+        #expect(lines.last == L10n.pain(.en).negativeScreen)
+    }
+
+    // MARK: Decision table (PAIN.md 5.2)
+
+    @Test func decisionTableRows() {
+        #expect(rule(entry(.lowerBack, level: 2, flags: [.saddleNumbness, .numbness])) == .emergency, "row 1 wins over row 2")
+        #expect(rule(entry(.knee, level: 2, flags: [.kneeBend])) == .referral, "row 2")
+        #expect(rule(entry(.knee, level: 2, flags: [.headKnock, .numbness])) == .referral, "row 2 before row 3")
+        #expect(rule(entry(.hip, level: 2, flags: [.headKnock])) == .headKnock, "row 3")
+        #expect(rule(entry(.hamstring, level: 5, onset: .sudden, daysAgo: 0, sinceDaysAgo: 1)) == .suddenRecent, "row 4")
+        #expect(rule(entry(.hamstring, level: 5, onset: .sudden, daysAgo: 0, sinceDaysAgo: 6)) == .restArea, "row 4 only 72 h")
+        #expect(rule(entry(.hamstring, level: 3, onset: .sudden, daysAgo: 0, sinceDaysAgo: 1)) == .mild, "row 4 needs 4/10")
+        #expect(rule(entry(.groin, level: 8)) == .referral, "row 5 = R9")
+        #expect(rule(entry(.groin, level: 5)) == .restArea, "row 6, 4-6/10")
+        #expect(rule(entry(.groin, level: 2)) == .mild, "row 7")
+        #expect(rule(entry(.groin, level: 0)) == .painFree, "row 10")
+    }
+
+    @Test func worseTrendAndAMorningThatDidNotSettleAreRow6() {
+        let before = entry(.knee, level: 1, daysAgo: 2)
+        let worse = entry(.knee, level: 3, daysAgo: 0, sinceDaysAgo: 2)
+        #expect(rule(worse, in: log(before, worse)) == .restArea)
+
+        let mild = entry(.knee, level: 2, daysAgo: 1)
+        var unsettled = log(mild)
+        unsettled.recordMorningCheck(region: .knee, settled: false, now: now, calendar: calendar)
+        #expect(rule(mild, in: unsettled) == .restArea)
+        var settled = log(mild)
+        settled.recordMorningCheck(region: .knee, settled: true, now: now, calendar: calendar)
+        #expect(rule(mild, in: settled) == .mild)
+    }
+
+    @Test func row9PersistentPainSuggestsAPhysioWithoutBlocking() {
+        let long = entry(.lowerBack, level: 2, daysAgo: 0, sinceDaysAgo: 15)
+        let a = log(long).assess(long, now: now, calendar: calendar)
+        #expect(a.persistent)
+        #expect(a.rule == .mild)
+
+        let episodes = [entry(.calf, level: 2, daysAgo: 40), entry(.calf, level: 0, daysAgo: 35, sinceDaysAgo: 40),
+                        entry(.calf, level: 2, daysAgo: 20), entry(.calf, level: 0, daysAgo: 15, sinceDaysAgo: 20),
+                        entry(.calf, level: 1, daysAgo: 0)]
+        var repeated = PainLog()
+        for e in episodes { repeated.add(e, now: now, calendar: calendar) }
+        let third = repeated.assess(episodes[4], now: now, calendar: calendar)
+        #expect(third.persistent)
+        let lines = PainLog.result(third, language: .en).lines
+        #expect(lines.contains(L10n.pain(.en).persistentLine(BodyRegion.calf.title(in: .en))))
+    }
+
+    // MARK: Load management
+
+    @Test func mildPainMakesTheDayOneStepLighter() {
+        let log = log(entry(.ankle, level: 2))
+        let adjusted = log.adjust(advice(.main), now: now, calendar: calendar, language: .en)
+        #expect(adjusted.type == .moderate)
+        #expect(adjusted.reasons.first == L10n.pain(.en).dayMild("Ankle", 2))
+        #expect(adjusted.reasons.contains("schedule reason"))
+        #expect(adjusted.tip == L10n.pain(.en).footer)
+        #expect(log.extrasGate(now: now, calendar: calendar) == [.ankle: 2])
+    }
+
+    @Test func fourOutOfTenAnywhereLeavesRecoveryOnly() {
+        for level in 4...6 {
+            let log = log(entry(.hip, level: level))
+            let adjusted = log.adjust(advice(.main), now: now, calendar: calendar, language: .en)
+            #expect(adjusted.type == .recovery)
+            #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Hip", level)])
+            #expect(adjusted.reasons.first?.contains("professional") == true)
+            #expect(log.extrasGate(now: now, calendar: calendar) == [.hip: level])
+        }
+    }
+
+    @Test func referralAndEmergencyLeaveRecoveryOnly() {
+        let referral = log(entry(.knee, level: 1, flags: [.popSwelling]))
+        let effect = referral.dayEffect(now: now, calendar: calendar, language: .en)
+        #expect(effect.ceiling == .recovery)
+        #expect(!effect.blocksAllSuggestions)
+        #expect(referral.extrasGate(now: now, calendar: calendar) == [.knee: 10])
+
+        let emergency = log(entry(.other, level: 1, flags: [.chestPain]))
+        let urgent = emergency.dayEffect(now: now, calendar: calendar, language: .en)
+        #expect(urgent.ceiling == .recovery)
+        #expect(urgent.blocksAllSuggestions)
+        #expect(urgent.reasons == [L10n.pain(.en).dayEmergency])
+    }
+
+    @Test func matchDayWithPain() {
+        let sore = log(entry(.ankle, level: 5))
+        let adjusted = sore.adjust(advice(.matchDay), now: now, calendar: calendar, language: .en)
+        #expect(adjusted.type == .recovery)
+        #expect(adjusted.reasons.last == L10n.pain(.en).dayMatch)
+
+        let mild = log(entry(.ankle, level: 2))
+        #expect(mild.adjust(advice(.matchDay), now: now, calendar: calendar, language: .en).type == .matchDay)
+    }
+
+    @Test func theWorstAreaDecidesTheDayAndEveryAreaIsNamed() {
+        let log = log(entry(.ankle, level: 2), entry(.lowerBack, level: 5))
+        let adjusted = log.adjust(advice(.moderate), now: now, calendar: calendar, language: .en)
+        #expect(adjusted.type == .recovery)
+        #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Lower back", 5), L10n.pain(.en).dayMild("Ankle", 2)])
+        #expect(log.extrasGate(now: now, calendar: calendar) == [.ankle: 2, .lowerBack: 5])
+    }
+
+    @Test func nothingLoggedChangesNothing() {
+        let empty = PainLog()
+        #expect(empty.adjust(advice(.main), now: now, calendar: calendar) == advice(.main))
+        #expect(empty.extrasGate(now: now, calendar: calendar).isEmpty)
+        let gone = log(entry(.ankle, level: 3, daysAgo: 2), entry(.ankle, level: 0, daysAgo: 0, sinceDaysAgo: 2))
+        #expect(gone.adjust(advice(.main), now: now, calendar: calendar) == advice(.main))
+        #expect(gone.extrasGate(now: now, calendar: calendar).isEmpty)
+    }
+
+    @Test func plainPainGoesStaleButAYesAnswerWaitsForAProfessional() {
+        let stale = log(entry(.ankle, level: 3, daysAgo: PainLog.staleAfterDays))
+        #expect(stale.assessments(now: now, calendar: calendar).isEmpty)
+        #expect(stale.stale(now: now, calendar: calendar).map(\.region) == [.ankle])
+
+        let flagged = entry(.ankle, level: 3, daysAgo: 30, flags: [.cannotWalk])
+        var waiting = log(flagged)
+        #expect(waiting.assessments(now: now, calendar: calendar).map(\.rule) == [.referral])
+        waiting.clear(flagged.id, now: now)
+        #expect(waiting.assessments(now: now, calendar: calendar).isEmpty)
+    }
+
+    @Test func clearanceLiftsTheReferralButNotTheLoadManagement() {
+        let e = entry(.knee, level: 5, flags: [.numbness])
+        var log = log(e)
+        log.clear(e.id, now: now)
+        let cleared = log.assess(log.latest(.knee)!, now: now, calendar: calendar)
+        #expect(cleared.rule == .restArea)
+        #expect(log.extrasGate(now: now, calendar: calendar) == [.knee: 5])
+        let lines = PainLog.result(cleared, language: .en).lines
+        #expect(lines.last == L10n.pain(.en).clearedLine)
+    }
+
+    // MARK: Asking the questions again
+
+    @Test func questionsComeForANewEpisodeAndEveryRise() {
+        var log = PainLog()
+        #expect(log.needsQuestions(region: .ankle, level: 2, now: now, calendar: calendar))
+        #expect(!log.needsQuestions(region: .ankle, level: 0, now: now, calendar: calendar))
+        log.add(entry(.ankle, level: 3, daysAgo: 1, flags: [.bonyTenderness]), now: now, calendar: calendar)
+        #expect(log.needsQuestions(region: .ankle, level: 4, now: now, calendar: calendar))
+        #expect(!log.needsQuestions(region: .ankle, level: 3, now: now, calendar: calendar))
+        #expect(!log.needsQuestions(region: .ankle, level: 1, now: now, calendar: calendar))
+
+        let update = log.prepared(entry(.ankle, level: 1, sinceDaysAgo: 1, asked: false), now: now, calendar: calendar)
+        #expect(update.flags == [.bonyTenderness])
+        log.add(update, now: now, calendar: calendar)
+        #expect(log.assess(update, now: now, calendar: calendar).rule == .referral)
+
+        let draft = log.draft(region: .ankle, now: now, calendar: calendar)
+        #expect(draft.since == day(-1))
+        #expect(draft.level == 1)
+    }
+
+    // MARK: The 3/10 guard and the next-morning check
+
+    @Test func guidedRoutinesStopAboveThreeOutOfTen() {
+        #expect(PainGuard.stopAbove == 3)
+        #expect((0...3).allSatisfy { PainGuard.mayContinue(painNow: $0) })
+        #expect((4...10).allSatisfy { !PainGuard.mayContinue(painNow: $0) })
+    }
+
+    @Test func theMorningAfterTrainingWithPainAsksWhetherItSettled() {
+        let sore = entry(.calf, level: 2, daysAgo: 2)
+        let trainedYesterday = [day(-1).addingTimeInterval(3600)]
+        var log = log(sore)
+        #expect(log.morningChecksDue(trainedOn: trainedYesterday, now: now, calendar: calendar) == [.calf])
+        #expect(log.morningChecksDue(trainedOn: [day(-3)], now: now, calendar: calendar).isEmpty)
+        #expect(self.log(entry(.calf, level: 2, daysAgo: 0)).morningChecksDue(trainedOn: trainedYesterday, now: now,
+                                                                                calendar: calendar).isEmpty)
+        log.recordMorningCheck(region: .calf, settled: false, now: now, calendar: calendar)
+        #expect(log.morningChecksDue(trainedOn: trainedYesterday, now: now, calendar: calendar).isEmpty)
+        let adjusted = log.adjust(advice(.main), now: now, calendar: calendar, language: .en)
+        #expect(adjusted.type == .recovery)
+        #expect(PainLog.result(log.assess(sore, now: now, calendar: calendar), language: .en).lines.first
+                == L10n.pain(.en).restNotSettled("Calf or Achilles"))
+    }
+
+    // MARK: Storage, retention, backup
+
+    @Test func entriesOlderThanAYearAreDropped() {
+        var log = PainLog()
+        log.add(entry(.knee, level: 2, daysAgo: 400), now: now, calendar: calendar)
+        log.add(entry(.knee, level: 1, daysAgo: 10), now: now, calendar: calendar)
+        #expect(log.entries.count == 1)
+    }
+
+    @Test func notesAreTrimmedAndCappedAndLevelsClamped() {
+        let long = PainEntry(region: .other, level: 14, onset: .gradual, since: now, recordedAt: now,
+                             note: "  " + String(repeating: "a", count: 300) + " ")
+        #expect(long.level == 10)
+        #expect(long.note?.count == PainEntry.noteLimit)
+        #expect(PainEntry(region: .other, level: -2, onset: .gradual, since: now, recordedAt: now, note: "   ").note == nil)
+    }
+
+    @Test func aQuestionFromALaterVersionDoesNotLoseTheEntry() throws {
+        let json = """
+        {"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","region":"knee","level":3,"onset":"sudden","since":0,"recordedAt":0,
+         "flags":["numbness","somethingNew"],"asked":true}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let e = try decoder.decode(PainEntry.self, from: Data(json.utf8))
+        #expect(e.flags == [.numbness])
+    }
+
+    private func backup(pain: PainLog, consent: Date?) -> BackupContents {
+        var settings = AppSettings()
+        settings.onboardingDone = true
+        settings.painLogConsent = consent
+        var contents = BackupContents(createdAt: now, appVersion: "0.1.0", sessions: [], settings: settings,
+                                      wellness: DemoData.wellness(now: now))
+        contents.painLog = pain
+        return contents
+    }
+
+    private func tags(_ data: Data) throws -> [UInt64] {
+        var r = ByteReader(data.dropFirst(4))
+        _ = try r.varint()
+        var tags: [UInt64] = []
+        while !r.isAtEnd {
+            tags.append(try r.varint())
+            _ = try r.bytes()
+        }
+        return tags
+    }
+
+    @Test func backupRoundTripWithThePainLog() throws {
+        var pain = log(entry(.ankle, level: 3, daysAgo: 1, flags: [.bonyTenderness]), entry(.knee, level: 2))
+        pain.recordMorningCheck(region: .ankle, settled: true, now: now, calendar: calendar)
+        let data = try BackupArchive.encode(backup(pain: pain, consent: now))
+        #expect(try tags(data).contains(BackupArchive.Tag.painLog.rawValue))
+        let (restored, _) = try BackupArchive.decode(data)
+        #expect(restored.painLog == pain)
+        #expect(restored.settings?.painLogConsent == now)
+    }
+
+    @Test func backupWithoutThePainLogHasNoSectionAndStillRestores() throws {
+        let data = try BackupArchive.encode(backup(pain: PainLog(), consent: nil))
+        #expect(try !tags(data).contains(BackupArchive.Tag.painLog.rawValue))
+        let (restored, _) = try BackupArchive.decode(data)
+        #expect(restored.painLog.isEmpty)
+        #expect(restored.wellness == DemoData.wellness(now: now))
+        #expect(BackupArchive.Tag.painLog.rawValue == 11)
+    }
+
+    @Test func restoreTakesPainEntriesOnlyWithAnAgreement() {
+        let phone = log(entry(.knee, level: 2))
+        let other = log(entry(.ankle, level: 4, daysAgo: 3))
+        var noConsent = AppSettings()
+        noConsent.painLogConsent = nil
+
+        let withBackupConsent = BackupMerge.mergePainLog(backup(pain: other, consent: day(-30)), phone: phone, settings: noConsent)
+        #expect(withBackupConsent.consent == day(-30))
+        #expect(withBackupConsent.log.entries.count == 2)
+
+        let none = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: noConsent)
+        #expect(none.consent == nil)
+        #expect(none.log == phone)
+
+        var agreed = AppSettings()
+        agreed.painLogConsent = day(-2)
+        let merged = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: agreed)
+        #expect(merged.consent == day(-2))
+        #expect(Set(merged.log.entries.map(\.id)) == Set((phone.entries + other.entries).map(\.id)))
+        let again = merged.log.merged(with: other)
+        #expect(again == merged.log)
+    }
+
+    @Test func csvExportHasEveryEntryAndEscapesNotes() {
+        var e = entry(.ankle, level: 3, flags: [.numbness])
+        e.note = "kick \"from\" behind"
+        let csv = log(e).csv()
+        let lines = csv.split(separator: "\n")
+        #expect(lines.count == 2)
+        #expect(lines[1].contains(",ankle,3,gradual,"))
+        #expect(lines[1].contains("numbness"))
+        #expect(lines[1].contains("\"kick \"\"from\"\" behind\""))
+    }
+
+    // MARK: Community never sees it
+
+    @Test func nothingSharedWithTheCommunityCarriesPainData() throws {
+        let profile = PlayerShareProfile(handle: "#Test")
+        let week = SharedWeekStats.from([], playerID: profile.id, weekStart: now)
+        for value in [try JSONEncoder().encode(profile), try JSONEncoder().encode(week)] {
+            let text = String(decoding: value, as: UTF8.self).lowercased()
+            for word in ["pain", "region", "flag", "sore", "level"] {
+                #expect(!text.contains(word), "\(word) in \(text)")
+            }
+        }
+    }
+
+    // MARK: Words (PAIN.md 1.2 and 4.4)
+
+    /// Word starts that must not appear in any pain text: treatment, healing, rehab, therapy, cure,
+    /// relief of pain, diagnosis, and diagnosis names. "physio" words start differently on purpose.
+    static let bannedStarts: [AppLanguage: [String]] = [
+        .en: ["treat", "heal", "rehab", "therap", "cure", "curing", "relie", "diagnos", "sprain", "tear", "fracture", "broken",
+              "tendin", "strain", "concussion", "inflamm", "injur"],
+        .cs: ["léč", "léčb", "vyléč", "hoj", "zahoj", "rehab", "terap", "úlev", "ulev", "uzdrav", "diagnó", "diagno", "podvrt",
+              "výron", "natrž", "zlomen", "otřes", "zánět", "zraněn"],
+        .de: ["behandl", "heil", "reha", "therap", "linder", "diagnos", "kurier", "verstauch", "zerrung", "riss", "bruch",
+              "gehirnerschütter", "entzünd", "verletz"],
+        .fr: ["trait", "guér", "rééduc", "rehab", "thérap", "soulag", "diagnos", "entorse", "déchir", "fracture",
+              "commotion", "tendinite", "inflamm", "bless"],
+        .es: ["trat", "curar", "cura", "curación", "rehabilit", "terap", "alivi", "sanar", "diagnós", "diagnos", "esguince",
+              "desgarr", "fractur", "conmoción", "tendinitis", "inflamac", "lesión", "lesion"],
+        .pl: ["lecz", "wylecz", "rehabilit", "terap", "łagodz", "złagodz", "uśmierz", "diagnoz", "goj", "wyzdrow", "skręcen",
+              "naderwa", "złaman", "wstrząś", "zapaleni", "kontuzj", "uraz"],
+    ]
+
+    /// Words that share a banned start: "health" is not "heal".
+    static let allowedStarts = ["health"]
+
+    /// Phrases checked as substrings.
+    static let bannedPhrases: [AppLanguage: [String]] = [
+        .en: ["relieve pain", "pain relief", "you have a", "recover from injury", "prevent injury"],
+        .cs: ["ulevit od bolesti", "tlumit bolest", "máš výron", "máš natržen"],
+        .de: ["schmerzen lindern", "du hast eine"],
+        .fr: ["soulager la douleur", "tu as une"],
+        .es: ["aliviar el dolor", "tienes un esguince"],
+        .pl: ["złagodzić ból", "masz skręcenie"],
+    ]
+
+    private static func words(_ text: String) -> [String] {
+        text.lowercased().split { !$0.isLetter }.map(String.init)
+    }
+
+    /// Every pain text a language can show: all fields, every question for every area, the area names
+    /// and what the log writes for each rule.
+    private func everyText(_ language: AppLanguage) -> [String] {
+        var texts = LocalizationAuditTests.fields(of: L10n.pain(language)).values.flatMap { $0 }
+        texts += BodyRegion.allCases.map { $0.title(in: language) }
+        for e in sampleEntries() {
+            let log = sampleLog(e)
+            texts += log.result(for: e, now: now, calendar: calendar, language: language).lines
+            texts.append(log.result(for: e, now: now, calendar: calendar, language: language).title)
+            let adjusted = log.adjust(TrainingAdvice(type: .main, reasons: [], tip: ""), now: now, calendar: calendar,
+                                      language: language)
+            texts += adjusted.reasons + [adjusted.tip]
+            texts += PainRule.allCases.map { PainLog.status($0, language: language) }
+        }
+        return texts
+    }
+
+    /// One entry for every rule and every yes answer.
+    private func sampleEntries() -> [PainEntry] {
+        var entries = PainQuestion.allCases.map { entry(region(asking: $0), level: 5, flags: [$0]) }
+        entries += [entry(.groin, level: 8), entry(.hip, level: 5), entry(.hip, level: 2), entry(.hip, level: 0),
+                    entry(.hamstring, level: 5, onset: .sudden, sinceDaysAgo: 1), entry(.lowerBack, level: 2, sinceDaysAgo: 20)]
+        return entries
+    }
+
+    private func sampleLog(_ e: PainEntry) -> PainLog {
+        log(e)
+    }
+
+    @Test func noBannedOrDiagnosisWordsInAnyLanguage() {
+        for language in AppLanguage.allCases {
+            let texts = everyText(language)
+            #expect(texts.count > 150)
+            let starts = (Self.bannedStarts[language] ?? []) + (Self.bannedStarts[.en] ?? []).filter { language != .en && $0.count > 5 }
+            for text in texts {
+                for word in Self.words(text) where !Self.allowedStarts.contains(where: { word.hasPrefix($0) }) {
+                    for banned in starts where word.hasPrefix(banned) {
+                        Issue.record("\(language): \"\(word)\" in: \(text)")
+                    }
+                }
+                let lower = text.lowercased()
+                for phrase in (Self.bannedPhrases[language] ?? []) + (forbiddenClaimPhrases[language] ?? []) where lower.contains(phrase) {
+                    Issue.record("\(language): \"\(phrase)\" in: \(text)")
+                }
+            }
+        }
+    }
+
+    @Test func everyLanguageHasEveryQuestionForEveryArea() {
+        for language in AppLanguage.allCases {
+            for region in BodyRegion.allCases {
+                for question in PainQuestion.questions(for: region) {
+                    let text = question.text(for: region, in: language)
+                    #expect(text.count > 10 && text != question.text(for: region, in: language == .en ? .cs : .en),
+                            "\(language) \(region) \(question)")
+                }
+            }
+        }
+    }
+
+    // MARK: No exercise for a pain entry
+
+    @Test func noPainAPIReturnsAnExercise() {
+        // Nothing the pain log returns can hold an activity, a warm-up or a routine.
+        let e = entry(.ankle, level: 2)
+        let log = log(e)
+        let outputs: [Any] = [log, e, log.assess(e, now: now, calendar: calendar), log.result(for: e, now: now, calendar: calendar),
+                              log.dayEffect(now: now, calendar: calendar), log.extrasGate(now: now, calendar: calendar)]
+        for output in outputs {
+            for type in Self.types(in: output) {
+                for word in ["Activity", "WarmUp", "FIFA", "Exercise", "Routine", "Workout", "Plan"] {
+                    #expect(!type.contains(word), "\(type)")
+                }
+            }
+        }
+
+        // And no text it writes names one.
+        for language in AppLanguage.allCases {
+            var names = ActivityKind.allCases.map { $0.title(in: language).lowercased() }
+            names += L10n.strings(language).warmUpExercises.flatMap { $0 }.map { $0.lowercased() }
+            names += ["fifa", "11+", "nordic", "nordick", "nordisch", "nordiq", "nórdic", "nordyck", "copenhag", "kodaň",
+                      "kopenhag", "routine", "rutin", "programme", "program"]
+            for e in sampleEntries() {
+                let log = sampleLog(e)
+                var texts = log.result(for: e, now: now, calendar: calendar, language: language).lines
+                let adjusted = log.adjust(TrainingAdvice(type: .main, reasons: [], tip: ""), now: now, calendar: calendar,
+                                          language: language)
+                texts += adjusted.reasons + [adjusted.tip]
+                let text = texts.joined(separator: " ").lowercased()
+                for name in names where name.count > 3 && text.contains(name) {
+                    Issue.record("\(language) \(e.region) \(e.level): names \"\(name)\"")
+                }
+            }
+        }
+    }
+
+    private static func types(in value: Any) -> [String] {
+        let mirror = Mirror(reflecting: value)
+        var result = [String(describing: mirror.subjectType)]
+        for child in mirror.children {
+            result += types(in: child.value)
+        }
+        return result
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: PainStrings) -> [String: [String]] {
+        [
+            "logTitle": painProbe(s.logTitle),
+            "anythingHurting": painProbe(s.anythingHurting),
+            "anythingHurtingDetail": painProbe(s.anythingHurtingDetail),
+            "logPain": painProbe(s.logPain),
+            "update": painProbe(s.update),
+            "gone": painProbe(s.gone),
+            "cardNothing": painProbe(s.cardNothing),
+            "cardRow": painProbe(s.cardRow),
+            "cardStale": painProbe(s.cardStale),
+            "footer": painProbe(s.footer),
+            "historyTitle": painProbe(s.historyTitle),
+            "whereQuestion": painProbe(s.whereQuestion),
+            "levelQuestion": painProbe(s.levelQuestion),
+            "level": painProbe(s.level),
+            "levelNone": painProbe(s.levelNone),
+            "levelWorst": painProbe(s.levelWorst),
+            "onsetQuestion": painProbe(s.onsetQuestion),
+            "onsetSudden": painProbe(s.onsetSudden),
+            "onsetGradual": painProbe(s.onsetGradual),
+            "onsetHint": painProbe(s.onsetHint),
+            "sinceQuestion": painProbe(s.sinceQuestion),
+            "noteTitle": painProbe(s.noteTitle),
+            "notePlaceholder": painProbe(s.notePlaceholder),
+            "questionsTitle": painProbe(s.questionsTitle),
+            "questionsIntro": painProbe(s.questionsIntro),
+            "yes": painProbe(s.yes),
+            "no": painProbe(s.no),
+            "answerAll": painProbe(s.answerAll),
+            "question": painProbe(s.question),
+            "flagLabel": painProbe(s.flagLabel),
+            "flagSevere": painProbe(s.flagSevere),
+            "flagRising": painProbe(s.flagRising),
+            "list": painProbe(s.list),
+            "emergencyTitle": painProbe(s.emergencyTitle),
+            "emergencyBack": painProbe(s.emergencyBack),
+            "emergencyChest": painProbe(s.emergencyChest),
+            "call112": painProbe(s.call112),
+            "referralTitle": painProbe(s.referralTitle),
+            "referralBody": painProbe(s.referralBody),
+            "referralToday": painProbe(s.referralToday),
+            "headKnockTitle": painProbe(s.headKnockTitle),
+            "headKnockBody": painProbe(s.headKnockBody),
+            "clearButton": painProbe(s.clearButton),
+            "clearNote": painProbe(s.clearNote),
+            "restTitle": painProbe(s.restTitle),
+            "restLevel": painProbe(s.restLevel),
+            "restWorse": painProbe(s.restWorse),
+            "restNotSettled": painProbe(s.restNotSettled),
+            "restSudden": painProbe(s.restSudden),
+            "restCommon": painProbe(s.restCommon),
+            "mildTitle": painProbe(s.mildTitle),
+            "mildBody": painProbe(s.mildBody),
+            "guardLine": painProbe(s.guardLine),
+            "painFreeTitle": painProbe(s.painFreeTitle),
+            "painFreeBody": painProbe(s.painFreeBody),
+            "clearedLine": painProbe(s.clearedLine),
+            "negativeScreen": painProbe(s.negativeScreen),
+            "persistentLine": painProbe(s.persistentLine),
+            "dayEmergency": painProbe(s.dayEmergency),
+            "dayHeadKnock": painProbe(s.dayHeadKnock),
+            "dayReferral": painProbe(s.dayReferral),
+            "dayRest": painProbe(s.dayRest),
+            "dayMild": painProbe(s.dayMild),
+            "dayMatch": painProbe(s.dayMatch),
+            "statusEmergency": painProbe(s.statusEmergency),
+            "statusReferral": painProbe(s.statusReferral),
+            "statusHeadKnock": painProbe(s.statusHeadKnock),
+            "statusRest": painProbe(s.statusRest),
+            "statusMild": painProbe(s.statusMild),
+            "morningQuestion": painProbe(s.morningQuestion),
+            "morningSettled": painProbe(s.morningSettled),
+            "morningWorse": painProbe(s.morningWorse),
+            "routineGuard": painProbe(s.routineGuard),
+            "routineStop": painProbe(s.routineStop),
+            "consentIntro": painProbe(s.consentIntro),
+            "consentWhat": painProbe(s.consentWhat),
+            "consentWhy": painProbe(s.consentWhy),
+            "consentWhere": painProbe(s.consentWhere),
+            "consentBackup": painProbe(s.consentBackup),
+            "consentDelete": painProbe(s.consentDelete),
+            "consentNotMedical": painProbe(s.consentNotMedical),
+            "consentAgree": painProbe(s.consentAgree),
+            "consentDecline": painProbe(s.consentDecline),
+            "settingsOn": painProbe(s.settingsOn),
+            "settingsOff": painProbe(s.settingsOff),
+            "settingsStart": painProbe(s.settingsStart),
+            "settingsEntries": painProbe(s.settingsEntries),
+            "settingsExport": painProbe(s.settingsExport),
+            "settingsDelete": painProbe(s.settingsDelete),
+            "settingsWithdraw": painProbe(s.settingsWithdraw),
+            "settingsFooter": painProbe(s.settingsFooter),
+            "settingsDeleteConfirm": painProbe(s.settingsDeleteConfirm),
+        ]
+    }
+}
+
+private func painProbe(_ v: String) -> [String] { [v] }
+private func painProbe(_ f: (Int) -> String) -> [String] { [f(Probe.ints[0])] + Probe.counts.map(f) }
+private func painProbe(_ f: (String) -> String) -> [String] { [f(Probe.texts[0])] }
+private func painProbe(_ f: (String, Int) -> String) -> [String] { [f(Probe.texts[0], Probe.ints[0])] }
+private func painProbe(_ f: ([String]) -> String) -> [String] { [f(Array(Probe.texts.prefix(3))), f([Probe.texts[0]])] }
+private func painProbe(_ f: (PainQuestion) -> String) -> [String] { PainQuestion.allCases.map(f) }
+private func painProbe(_ f: (PainQuestion, BodyRegion) -> String) -> [String] {
+    BodyRegion.allCases.flatMap { region in PainQuestion.allCases.map { f($0, region) } }
+}

@@ -1,0 +1,585 @@
+import Foundation
+
+// The pain log in the wellness scope (docs/PAIN_LOG.md; docs/research/algorithms/PAIN.md, option A).
+// It does three things only: refers to a doctor or physio when a safety question is answered yes,
+// lightens the day and keeps extras off a sore area, and guards training with pain at 3/10. It never
+// picks, names or links an exercise for the pain and never says what the problem is. Thresholds that
+// PAIN.md marks as inferred are app defaults, not validated values.
+
+public enum PainOnset: String, Codable, CaseIterable, Sendable {
+    case sudden, gradual
+}
+
+/// The safety questions of PAIN.md 1.2, answered yes or no. R9 (7/10 or more, or rising entry after
+/// entry) is worked out from the levels, not asked.
+public enum PainQuestion: String, Codable, CaseIterable, Sendable {
+    case cannotWalk
+    case bonyTenderness
+    case kneeBend
+    case popSwelling
+    case lockingGivingWay
+    case numbness
+    case saddleNumbness
+    case systemic
+    case hardImpact
+    case headKnock
+    case chestPain
+    case calfKick
+
+    /// The item in PAIN.md 1.2.
+    public var code: String {
+        switch self {
+        case .cannotWalk: "R1"
+        case .bonyTenderness: "R2"
+        case .kneeBend, .popSwelling, .lockingGivingWay: "R3"
+        case .numbness: "R4"
+        case .saddleNumbness: "R5"
+        case .systemic: "R6"
+        case .hardImpact, .headKnock: "R7"
+        case .chestPain: "R8"
+        case .calfKick: "R10"
+        }
+    }
+
+    /// Call 112: back pain with saddle numbness or bladder or bowel problems (R5), chest pain or
+    /// fainting during exercise (R8).
+    public var isEmergency: Bool { self == .saddleNumbness || self == .chestPain }
+
+    /// PAIN.md asks for a check "today" for these, otherwise "before you train it".
+    public var isToday: Bool { self == .cannotWalk || self == .bonyTenderness || self == .calfKick }
+
+    /// The questions for one area, the general ones for every area.
+    public static func questions(for region: BodyRegion) -> [PainQuestion] {
+        let specific: [PainQuestion] = switch region {
+        case .ankle: [.bonyTenderness, .popSwelling]
+        case .knee: [.bonyTenderness, .kneeBend, .popSwelling, .lockingGivingWay]
+        case .calf: [.calfKick]
+        case .hip: [.lockingGivingWay]
+        case .lowerBack: [.saddleNumbness]
+        case .groin, .hamstring, .other: []
+        }
+        return [.cannotWalk] + specific + [.numbness, .systemic, .hardImpact, .headKnock, .chestPain]
+    }
+
+    public func text(for region: BodyRegion, in language: AppLanguage = .current) -> String {
+        L10n.pain(language).question(self, region)
+    }
+
+    public func label(in language: AppLanguage = .current) -> String {
+        L10n.pain(language).flagLabel(self)
+    }
+}
+
+public struct PainEntry: Codable, Sendable, Hashable, Identifiable {
+    public var id: UUID
+    public var region: BodyRegion
+    /// Worst pain in the last 24 hours, 0 (none) to 10.
+    public var level: Int
+    public var onset: PainOnset
+    /// The day it started.
+    public var since: Date
+    public var recordedAt: Date
+    /// Shown back only to the player, at most `noteLimit` characters.
+    public var note: String?
+    /// The safety questions answered yes.
+    public var flags: Set<PainQuestion>
+    /// Whether the questions were asked for this entry. An update at the same or a lower level skips
+    /// them and keeps the earlier answers (`PainLog.prepared`).
+    public var asked: Bool
+    /// Self-declared: a doctor or physio has checked it and the player may train. Nothing about the
+    /// visit is stored.
+    public var clearedAt: Date?
+
+    public static let noteLimit = 140
+
+    public init(id: UUID = UUID(), region: BodyRegion, level: Int, onset: PainOnset, since: Date, recordedAt: Date,
+                note: String? = nil, flags: Set<PainQuestion> = [], asked: Bool = false, clearedAt: Date? = nil) {
+        self.id = id
+        self.region = region
+        self.level = min(10, max(0, level))
+        self.onset = onset
+        self.since = min(since, recordedAt)
+        self.recordedAt = recordedAt
+        let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        self.note = trimmed.isEmpty ? nil : String(trimmed.prefix(Self.noteLimit))
+        self.flags = flags
+        self.asked = asked
+        self.clearedAt = clearedAt
+    }
+
+    /// A question a later app version added is skipped rather than failing the whole log.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        region = (try? c.decode(BodyRegion.self, forKey: .region)) ?? .other
+        level = min(10, max(0, try c.decode(Int.self, forKey: .level)))
+        onset = (try? c.decode(PainOnset.self, forKey: .onset)) ?? .gradual
+        since = try c.decode(Date.self, forKey: .since)
+        recordedAt = try c.decode(Date.self, forKey: .recordedAt)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        flags = Set((try c.decodeIfPresent([String].self, forKey: .flags) ?? []).compactMap(PainQuestion.init(rawValue:)))
+        asked = try c.decodeIfPresent(Bool.self, forKey: .asked) ?? false
+        clearedAt = try c.decodeIfPresent(Date.self, forKey: .clearedAt)
+    }
+
+    /// The yes answers that still count: cleared entries have none, and a hard fall or collision counts
+    /// only at 4/10 or more (PAIN.md 5.2 row 2).
+    public var openFlags: [PainQuestion] {
+        guard clearedAt == nil else { return [] }
+        return PainQuestion.allCases.filter { flags.contains($0) && ($0 != .hardImpact || level >= 4) }
+    }
+}
+
+/// The next-morning answer after training with pain.
+public struct PainMorningCheck: Codable, Sendable, Hashable {
+    public var region: BodyRegion
+    public var answeredAt: Date
+    /// Back to how it was before the training.
+    public var settled: Bool
+
+    public init(region: BodyRegion, answeredAt: Date, settled: Bool) {
+        self.region = region
+        self.answeredAt = answeredAt
+        self.settled = settled
+    }
+}
+
+/// PAIN.md 5.2, evaluated in this order; the first that applies wins for the area. Row 5 (7/10 or
+/// more) is R9 and so part of `referral`; row 8 (soreness after unusual exercise) needs inputs the log
+/// doesn't ask for and is not used; row 9 is the separate `persistent` hint.
+public enum PainRule: Int, Sendable, Comparable, CaseIterable {
+    case emergency = 1
+    case referral = 2
+    case headKnock = 3
+    case suddenRecent = 4
+    case restArea = 6
+    case mild = 7
+    case painFree = 10
+
+    public static func < (a: PainRule, b: PainRule) -> Bool { a.rawValue < b.rawValue }
+
+    /// Rules 1–6 leave recovery only for the day (variant A: pain 4/10 or more anywhere).
+    public var limitsToRecovery: Bool { self < .mild }
+}
+
+public enum PainTrend: Sendable, Equatable {
+    case first, better, same, worse
+}
+
+public struct PainAssessment: Sendable, Equatable {
+    public var entry: PainEntry
+    public var rule: PainRule
+    /// The yes answers behind a referral, an emergency or a head knock.
+    public var flags: [PainQuestion]
+    /// R9: 7/10 or more.
+    public var severe: Bool
+    /// R9: clearly worse than the entry before, two entries running.
+    public var rising: Bool
+    public var trend: PainTrend
+    /// The morning after training with it, the player said it had not settled.
+    public var notSettled: Bool
+    /// Row 9: sore for two weeks or more, or the third episode in eight weeks.
+    public var persistent: Bool
+
+    public var region: BodyRegion { entry.region }
+    public var level: Int { entry.level }
+    /// Emergency or a knock to the head: no training suggestion of any kind (PAIN.md 5.2 rows 1 and 3).
+    public var blocksAllSuggestions: Bool { rule == .emergency || flags.contains(.headKnock) }
+    public var refersToday: Bool { flags.contains { $0.isToday } }
+}
+
+/// What the pain log changes about today.
+public struct PainDayEffect: Sendable, Equatable {
+    /// `.recovery` for rules 1–6, `nil` when the pain only lightens the day or nothing is logged.
+    public var ceiling: TrainingType?
+    /// Pain 1–3/10 with nothing else: one step lighter.
+    public var stepDown: Bool
+    public var reasons: [String]
+    public var blocksAllSuggestions: Bool
+
+    public static let none = PainDayEffect(ceiling: nil, stepDown: false, reasons: [], blocksAllSuggestions: false)
+}
+
+/// What the result screen shows after an entry. Only referral, load management and the guard;
+/// never an exercise and never a reassurance after a yes answer.
+public struct PainResult: Sendable, Equatable {
+    public var rule: PainRule
+    public var title: String
+    public var lines: [String]
+    public var showsEmergencyCall: Bool
+    /// "A doctor or physio has checked it": offered while a referral, emergency or head knock stands.
+    public var offersClearance: Bool
+}
+
+/// PAIN.md 2.3 (app default): anything guided stops when pain goes above 3/10, stricter than the 5/10
+/// of Silbernagel 2007 because no clinician is in the loop. The next morning the check-in asks whether
+/// the pain settled (`PainLog.morningChecksDue`).
+public enum PainGuard {
+    public static let stopAbove = 3
+
+    public static func mayContinue(painNow level: Int) -> Bool {
+        level <= stopAbove
+    }
+}
+
+/// Every pain entry and next-morning answer, on the phone only (GDPR art. 9, PAIN.md 4.6).
+public struct PainLog: Codable, Sendable, Equatable {
+    public var entries: [PainEntry]
+    public var morningChecks: [PainMorningCheck]
+
+    /// App default (PAIN.md 4.6 item 5): entries older than a year are dropped when the log is saved.
+    public static let retentionDays = 365
+    /// App default: an entry without an open yes answer stops counting when it has not been updated for
+    /// two weeks; Today then asks how it is.
+    public static let staleAfterDays = 14
+    /// PAIN.md 5.1 (inferred): a change of 2 points is "clearly" better or worse.
+    public static let trendPoints = 2
+    /// PAIN.md 5.2 row 4: sudden pain of the last 72 hours.
+    public static let recentDays = 3
+    /// PAIN.md 5.2 row 9: sore for 14 days, or 3 episodes in 8 weeks.
+    public static let persistentDays = 14
+    public static let episodeWindowDays = 56
+    public static let episodeCount = 3
+    /// Variant A: 4/10 or more anywhere leaves recovery only.
+    public static let recoveryLevel = 4
+    /// R9: 7/10 or more is a reason to have it checked.
+    public static let severeLevel = 7
+
+    public init(entries: [PainEntry] = [], morningChecks: [PainMorningCheck] = []) {
+        self.entries = entries
+        self.morningChecks = morningChecks
+    }
+
+    public var isEmpty: Bool { entries.isEmpty && morningChecks.isEmpty }
+
+    // MARK: Changes
+
+    public mutating func add(_ entry: PainEntry, now: Date, calendar: Calendar) {
+        entries.removeAll { $0.id == entry.id }
+        entries.append(entry)
+        entries.sort { $0.recordedAt < $1.recordedAt }
+        trim(now: now, calendar: calendar)
+    }
+
+    public mutating func recordMorningCheck(region: BodyRegion, settled: Bool, now: Date, calendar: Calendar) {
+        morningChecks.removeAll { $0.region == region && calendar.isDate($0.answeredAt, inSameDayAs: now) }
+        morningChecks.append(PainMorningCheck(region: region, answeredAt: now, settled: settled))
+        trim(now: now, calendar: calendar)
+    }
+
+    /// The player says a doctor or physio has checked it and they may train.
+    public mutating func clear(_ id: UUID, now: Date) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[index].clearedAt = now
+    }
+
+    public mutating func trim(now: Date, calendar: Calendar) {
+        guard let cutoff = calendar.date(byAdding: .day, value: -Self.retentionDays, to: now) else { return }
+        entries.removeAll { $0.recordedAt < cutoff }
+        morningChecks.removeAll { $0.answeredAt < cutoff }
+    }
+
+    /// Restoring a backup: the phone's entries win, the backup adds what the phone lacks.
+    public func merged(with other: PainLog) -> PainLog {
+        var ids = Set(entries.map(\.id))
+        let addedEntries = other.entries.filter { ids.insert($0.id).inserted }
+        struct Key: Hashable { let region: BodyRegion; let at: Date }
+        var keys = Set(morningChecks.map { Key(region: $0.region, at: $0.answeredAt) })
+        let addedChecks = other.morningChecks.filter { keys.insert(Key(region: $0.region, at: $0.answeredAt)).inserted }
+        return PainLog(entries: (entries + addedEntries).sorted { $0.recordedAt < $1.recordedAt },
+                       morningChecks: (morningChecks + addedChecks).sorted { $0.answeredAt < $1.answeredAt })
+    }
+
+    // MARK: Entering pain
+
+    public func latest(_ region: BodyRegion) -> PainEntry? {
+        history(region).last
+    }
+
+    func history(_ region: BodyRegion) -> [PainEntry] {
+        entries.filter { $0.region == region }.sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    /// The previous entry still describes the same episode: it had pain or an open yes answer and is
+    /// not stale.
+    func ongoing(_ region: BodyRegion, now: Date, calendar: Calendar) -> PainEntry? {
+        guard let previous = latest(region), isCurrent(previous, now: now, calendar: calendar) else { return nil }
+        return previous
+    }
+
+    /// The form's starting values: the ongoing episode's, or a new one that started today.
+    public func draft(region: BodyRegion, now: Date, calendar: Calendar) -> PainEntry {
+        if let previous = ongoing(region, now: now, calendar: calendar) {
+            return PainEntry(region: region, level: previous.level, onset: previous.onset, since: previous.since, recordedAt: now)
+        }
+        return PainEntry(region: region, level: 2, onset: .gradual, since: calendar.startOfDay(for: now), recordedAt: now)
+    }
+
+    /// The safety questions come every time a new episode is logged and every time the level rises
+    /// (PAIN.md 1.2).
+    public func needsQuestions(region: BodyRegion, level: Int, now: Date, calendar: Calendar) -> Bool {
+        guard let previous = ongoing(region, now: now, calendar: calendar) else { return level > 0 }
+        return level > previous.level || (previous.level == 0 && level > 0)
+    }
+
+    /// An update that skipped the questions keeps the earlier answers and clearance, so a yes answer
+    /// is lifted only by the player's "checked by a professional" or by answering the questions again.
+    public func prepared(_ entry: PainEntry, now: Date, calendar: Calendar) -> PainEntry {
+        guard !entry.asked, let previous = ongoing(entry.region, now: now, calendar: calendar) else { return entry }
+        var carried = entry
+        carried.flags = previous.flags
+        carried.clearedAt = previous.clearedAt
+        return carried
+    }
+
+    // MARK: Assessment
+
+    func isCurrent(_ entry: PainEntry, now: Date, calendar: Calendar) -> Bool {
+        if !entry.openFlags.isEmpty { return true }
+        guard entry.level > 0, let age = Self.days(from: entry.recordedAt, to: now, calendar) else { return false }
+        return age < Self.staleAfterDays
+    }
+
+    /// The latest entry of each area that still counts, most serious first.
+    public func assessments(now: Date, calendar: Calendar) -> [PainAssessment] {
+        BodyRegion.allCases
+            .compactMap { latest($0) }
+            .filter { isCurrent($0, now: now, calendar: calendar) }
+            .map { assess($0, now: now, calendar: calendar) }
+            .sorted { ($0.rule, -$0.level) < ($1.rule, -$1.level) }
+    }
+
+    /// Latest entries that stopped counting because nobody updated them: Today asks how they are now.
+    public func stale(now: Date, calendar: Calendar) -> [PainEntry] {
+        BodyRegion.allCases.compactMap { latest($0) }
+            .filter { $0.level > 0 && !isCurrent($0, now: now, calendar: calendar) }
+            .filter { (Self.days(from: $0.recordedAt, to: now, calendar) ?? 0) < Self.retentionDays }
+    }
+
+    public func assess(_ entry: PainEntry, now: Date, calendar: Calendar) -> PainAssessment {
+        let before = history(entry.region).filter { $0.recordedAt < entry.recordedAt && $0.id != entry.id }
+        let previous = before.last
+        let previousTwo = before.dropLast().last
+        let trend: PainTrend
+        if let previous, previous.level > 0 {
+            let change = entry.level - previous.level
+            trend = change >= Self.trendPoints ? .worse : change <= -Self.trendPoints ? .better : .same
+        } else {
+            trend = .first
+        }
+        let rising = trend == .worse && previous.map { previous in
+            guard let previousTwo, previousTwo.level > 0 else { return false }
+            return previous.level - previousTwo.level >= Self.trendPoints
+        } == true
+        let cleared = entry.clearedAt != nil
+        let severe = !cleared && entry.level >= Self.severeLevel
+        let notSettled = morningChecks.contains { $0.region == entry.region && !$0.settled && $0.answeredAt > entry.recordedAt }
+        let flags = entry.openFlags
+        let sinceDays = Self.days(from: entry.since, to: now, calendar) ?? 0
+
+        let rule: PainRule
+        if flags.contains(where: \.isEmergency) {
+            rule = .emergency
+        } else if flags.contains(where: { $0 != .headKnock }) || severe || (rising && !cleared) {
+            rule = .referral
+        } else if flags.contains(.headKnock) {
+            rule = .headKnock
+        } else if entry.onset == .sudden, sinceDays <= Self.recentDays, entry.level >= Self.recoveryLevel {
+            rule = .suddenRecent
+        } else if entry.level >= Self.recoveryLevel || (entry.level > 0 && (trend == .worse || notSettled)) {
+            rule = .restArea
+        } else if entry.level > 0 {
+            rule = .mild
+        } else {
+            rule = .painFree
+        }
+
+        let persistent: Bool = {
+            guard entry.level > 0 else { return false }
+            if sinceDays >= Self.persistentDays { return true }
+            guard let windowStart = calendar.date(byAdding: .day, value: -Self.episodeWindowDays, to: now) else { return false }
+            let episodes = Set(history(entry.region)
+                .filter { $0.level > 0 && $0.recordedAt >= windowStart }
+                .map { calendar.startOfDay(for: $0.since) })
+            return episodes.count >= Self.episodeCount
+        }()
+
+        return PainAssessment(entry: entry, rule: rule, flags: flags, severe: severe, rising: rising && !cleared, trend: trend,
+                              notSettled: notSettled, persistent: persistent)
+    }
+
+    // MARK: What it changes
+
+    /// Pain level per area for the extras gate: an area that is not in the map is free. Areas with an open
+    /// yes answer report 10, and an emergency or a knock to the head reports 10 for every area.
+    public func extrasGate(now: Date, calendar: Calendar) -> [BodyRegion: Int] {
+        let current = assessments(now: now, calendar: calendar)
+        if current.contains(where: \.blocksAllSuggestions) {
+            return Dictionary(uniqueKeysWithValues: BodyRegion.allCases.map { ($0, 10) })
+        }
+        var levels: [BodyRegion: Int] = [:]
+        for assessment in current where assessment.rule != .painFree {
+            levels[assessment.region] = assessment.rule <= .headKnock ? 10 : assessment.level
+        }
+        return levels
+    }
+
+    public func dayEffect(now: Date, calendar: Calendar, language: AppLanguage = .current) -> PainDayEffect {
+        let current = assessments(now: now, calendar: calendar).filter { $0.rule != .painFree }
+        guard let worst = current.first else { return .none }
+        let s = L10n.pain(language)
+        var reasons: [String] = []
+        for a in current {
+            let region = a.region.title(in: language)
+            switch a.rule {
+            case .emergency: reasons.append(s.dayEmergency)
+            case .referral: reasons.append(s.dayReferral(region))
+            case .headKnock: reasons.append(s.dayHeadKnock)
+            case .suddenRecent, .restArea: reasons.append(s.dayRest(region, a.level))
+            case .mild: reasons.append(s.dayMild(region, a.level))
+            case .painFree: break
+            }
+            if a.persistent && a.rule >= .suddenRecent {
+                reasons.append(s.persistentLine(region))
+            }
+        }
+        var unique: [String] = []
+        for reason in reasons where !unique.contains(reason) { unique.append(reason) }
+        return PainDayEffect(ceiling: worst.rule.limitsToRecovery ? .recovery : nil, stepDown: worst.rule == .mild,
+                             reasons: unique, blocksAllSuggestions: current.contains(where: \.blocksAllSuggestions))
+    }
+
+    /// Today's suggestion with the pain log applied: recovery only for rules 1–6 (their reasons replace
+    /// the schedule's, which no longer apply), one step lighter for 1–3/10. The tip becomes the
+    /// "not medical advice" line, so nothing next to a pain entry names an exercise.
+    public func adjust(_ advice: TrainingAdvice, now: Date, calendar: Calendar, language: AppLanguage = .current) -> TrainingAdvice {
+        let effect = dayEffect(now: now, calendar: calendar, language: language)
+        guard !effect.reasons.isEmpty else { return advice }
+        let s = L10n.pain(language)
+        var result = advice
+        result.tip = s.footer
+        if let ceiling = effect.ceiling {
+            result.type = advice.type.intensity > ceiling.intensity ? ceiling : advice.type
+            result.reasons = effect.reasons + (advice.type == .matchDay ? [s.dayMatch] : [])
+        } else {
+            if effect.stepDown { result.type = advice.type.oneStepDown }
+            result.reasons = effect.reasons + advice.reasons
+        }
+        return result
+    }
+
+    /// Areas the morning check asks about: pain logged before yesterday's training (the player trained
+    /// with it) and no answer yet today.
+    public func morningChecksDue(trainedOn days: [Date], now: Date, calendar: Calendar) -> [BodyRegion] {
+        let today = calendar.startOfDay(for: now)
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
+              days.contains(where: { calendar.isDate($0, inSameDayAs: yesterday) }) else { return [] }
+        return assessments(now: now, calendar: calendar)
+            .filter { $0.level > 0 && calendar.startOfDay(for: $0.entry.recordedAt) <= yesterday }
+            .filter { a in !morningChecks.contains { $0.region == a.region && $0.answeredAt >= today } }
+            .map(\.region)
+    }
+
+    // MARK: Result screen
+
+    public func result(for entry: PainEntry, now: Date, calendar: Calendar, language: AppLanguage = .current) -> PainResult {
+        Self.result(assess(entry, now: now, calendar: calendar), language: language)
+    }
+
+    public static func result(_ a: PainAssessment, language: AppLanguage = .current) -> PainResult {
+        let s = L10n.pain(language)
+        let region = a.region.title(in: language)
+        var lines: [String] = []
+        switch a.rule {
+        case .emergency:
+            if a.flags.contains(.saddleNumbness) { lines.append(s.emergencyBack) }
+            if a.flags.contains(.chestPain) { lines.append(s.emergencyChest) }
+            return PainResult(rule: .emergency, title: s.emergencyTitle, lines: lines, showsEmergencyCall: true, offersClearance: true)
+        case .referral:
+            var reasons = a.flags.filter { $0 != .headKnock }.map { $0.label(in: language) }
+            if a.severe { reasons.append(s.flagSevere) }
+            if a.rising { reasons.append(s.flagRising) }
+            lines.append(s.referralBody(s.list(reasons)))
+            if a.refersToday { lines.append(s.referralToday) }
+            if a.flags.contains(.headKnock) { lines.append(s.headKnockBody) }
+            return PainResult(rule: .referral, title: s.referralTitle, lines: lines, showsEmergencyCall: false, offersClearance: true)
+        case .headKnock:
+            return PainResult(rule: .headKnock, title: s.headKnockTitle, lines: [s.headKnockBody], showsEmergencyCall: false,
+                              offersClearance: true)
+        case .suddenRecent, .restArea:
+            if a.level >= Self.recoveryLevel {
+                lines.append(s.restLevel(region, a.level))
+            } else if a.notSettled {
+                lines.append(s.restNotSettled(region))
+            } else {
+                lines.append(s.restWorse(region))
+            }
+            if a.rule == .suddenRecent { lines.append(s.restSudden) }
+            lines.append(s.restCommon)
+        case .mild:
+            lines.append(s.mildBody(region, a.level))
+            lines.append(s.guardLine)
+        case .painFree:
+            lines.append(s.painFreeBody)
+        }
+        if a.persistent { lines.append(s.persistentLine(region)) }
+        if a.entry.clearedAt != nil {
+            lines.append(s.clearedLine)
+        } else if a.entry.asked && a.level > 0 {
+            lines.append(s.negativeScreen)
+        }
+        let title = switch a.rule {
+        case .suddenRecent, .restArea: s.restTitle
+        case .mild: s.mildTitle
+        default: s.painFreeTitle
+        }
+        return PainResult(rule: a.rule, title: title, lines: lines, showsEmergencyCall: false, offersClearance: false)
+    }
+
+    /// One short status for the Today card.
+    public static func status(_ rule: PainRule, language: AppLanguage = .current) -> String {
+        let s = L10n.pain(language)
+        return switch rule {
+        case .emergency: s.statusEmergency
+        case .referral: s.statusReferral
+        case .headKnock: s.statusHeadKnock
+        case .suddenRecent, .restArea: s.statusRest
+        case .mild: s.statusMild
+        case .painFree: s.painFreeTitle
+        }
+    }
+
+    // MARK: Export
+
+    /// The player's own copy of the log (Settings → Pain log). Notes are theirs, so they are included.
+    public func csv() -> String {
+        let formatter = ISO8601DateFormatter()
+        var lines = ["recorded,area,level,onset,since,yes_answers,checked_by_professional,note"]
+        for e in entries.sorted(by: { $0.recordedAt < $1.recordedAt }) {
+            let flags = PainQuestion.allCases.filter { e.flags.contains($0) }.map(\.rawValue).joined(separator: " ")
+            let note = (e.note ?? "").replacingOccurrences(of: "\"", with: "\"\"")
+            lines.append([formatter.string(from: e.recordedAt), e.region.rawValue, "\(e.level)", e.onset.rawValue,
+                          formatter.string(from: e.since), flags, e.clearedAt.map { formatter.string(from: $0) } ?? "",
+                          "\"\(note)\""].joined(separator: ","))
+        }
+        for c in morningChecks.sorted(by: { $0.answeredAt < $1.answeredAt }) {
+            lines.append([formatter.string(from: c.answeredAt), c.region.rawValue, "", c.settled ? "settled" : "not_settled",
+                          "", "", "", "\"\""].joined(separator: ","))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    static func days(from start: Date, to end: Date, _ calendar: Calendar) -> Int? {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day
+    }
+}
+
+extension BackupMerge {
+    /// A backup's pain entries come in only with an agreement: the phone's (in `settings`, after the
+    /// settings choice), or the one the backup was made under. Without either the phone's log stays as it is.
+    public static func mergePainLog(_ backup: BackupContents, phone: PainLog, settings: AppSettings) -> (log: PainLog, consent: Date?) {
+        let consent = settings.painLogConsent ?? (backup.painLog.isEmpty ? nil : backup.settings?.painLogConsent)
+        guard consent != nil else { return (phone, nil) }
+        return (phone.merged(with: backup.painLog), consent)
+    }
+}
