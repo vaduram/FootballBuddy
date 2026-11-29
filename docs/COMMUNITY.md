@@ -14,7 +14,9 @@ hráče (docs/research/PLAYER_CARD.md), pod ní souhlas se sdílením, soutěž 
 jen řádek, který do záložky přepne. Karta ani fotka se nesdílí.
 
 **Bez placeného účtu:** v demo režimu a v paměti funguje všechno:
-- 7 vymyšlených hráčů z „I. A třída, skupina B“, obrazovky `league` a `friends`,
+- 7 vymyšlených hráčů z „I. A třída, skupina B“, obrazovky `league`, `levels` a `friends`,
+- dalších 7 vymyšlených soutěží pro „Úrovně“ (Divize D, Krajský přebor, I. B třída, Okresní přebor,
+  ČFL se 3 hráči, která se kvůli soukromí neukáže, Kreisliga A a Klasa okręgowa),
 - souhlas se sdílením, přezdívka a ID,
 - žebříček se skóre a rozpadem,
 - „co zlepšit“,
@@ -49,6 +51,26 @@ Na 90 minut přepočítáváme všechno, co se sčítá (vzdálenost, rychlý b�
 6. **„Co zlepšit“:** nejmenší zvýšení jedné metriky (po půl SD skupiny, nejvýš 2 SD), které hráče posune před nejbližšího hráče jasně před ním.
 
 Je to **srovnání běžeckého výkonu, ne zdraví ani kondice**. Žádný text netvrdí nic o zranění nebo zdraví, hlídá to test `communityTextMakesNoHealthClaims`.
+
+### Úrovně: jak náročná je soutěž (29. 11. 2026)
+
+Martin chtěl na kartě vidět soutěž a srovnání mediánů mezi soutěžemi („o kolik bych se musel zlepšit,
+abych postoupil“). Rešerše a pravidla: `docs/research/LEAGUE_LEVELS.md`, kód `LeagueLevels.swift`,
+obrazovka `iOSApp/Community/LevelsView.swift` (z karty, z editoru karty, demo `levels`).
+
+- **Mediány soutěží** jen ze zápasů a podle pravidel srovnání výše (6 týdnů, zápasy od 30 minut,
+  hráči od 180 minut, bez brankářů). Soutěž dostane medián až od **5 takových hráčů**; jinak se
+  neukáže vůbec (ani počet). U cizích soutěží aplikace ukazuje jen název, zemi, počet hráčů a mediány,
+  nikdy přezdívky; profily a týdny hráčů z cizích soutěží si model po výpočtu mediánů nenechává.
+- **Kdo je vidí:** jen hráč, který sám sdílí ve své soutěži (bez sdílení vidí jen studie). Souhlas
+  nově vyjmenovává i „mediány tvé soutěže (z aspoň 5 hráčů, bez jmen) pro hráče jiných soutěží“.
+- **Žádné nové osobní pole:** soutěž a země už jsou v profilu (`PlayerShareProfile.competition`,
+  `country`, `groupKey`), mediány se počítají ze sdílených `matchTotals`.
+- **Náročnost:** pořadí soutěží podle mediánu každé metriky (nejdřív stejná země) a index
+  100 × průměr poměrů medián / střed všech soutěží. **Další úroveň:** nejbližší soutěž nad hodnotou
+  hráče i nad mediánem jeho soutěže, s nejistotou mediánu; bez ní krok o úroveň výš ze studií
+  v procentech (rychlý běh až +30 %, vzdálenost až +3 %, sprinty až +25 %, rychlost bez rozdílu).
+- **Studie** jsou zvlášť a označené „jiné přístroje, orientačně“; sprinty (počty) ze studií nejsou.
 
 ### CloudKit veřejná databáze
 
@@ -99,4 +121,9 @@ Je to **srovnání běžeckého výkonu, ne zdraví ani kondice**. Žádný text
 3. **Odpověď na žádost:** veřejný záznam smí měnit jen jeho autor, takže cíl nemůže přepsat `status` v žádosti. Doplnit typ `FollowAnswer` (vytváří ho cíl). Klient přijme odpověď jen tehdy, když `creatorUserRecordID` odpovědi patří cílovému hráči.
 4. **Data jen pro kamarády:** `WeekStats` posílat do veřejné databáze jen při `appearInCompetition`. Pro hráče, kteří sdílejí jen s kamarády, použít sdílenou zónu (`CKShare`) a schválené sledující přidávat jako účastníky.
 5. Přezdívky nejsou ve veřejné databázi unikátní (CloudKit nemá unikátní omezení). Hledání proto ukazuje i krátké ID a klub.
-6. Nastavit `CloudKitCommunityService.isEnabled = true` a otestovat se dvěma Apple ID: souhlas, srovnání, žádost, schválení, odmítnutí, blokování, smazání.
+6. **Mediány soutěží:** `competitions(since:)` teď čte všechny hráče s `inCompetition == 1` a jejich
+   týdny (jeden dotaz na hráče). Data jsou ve veřejné databázi stejně čitelná, ale stahovat je kvůli
+   mediánům je zbytečné a s více hráči pomalé: před větším spuštěním přejít na souhrnné záznamy
+   (např. `CompetitionMedians` po soutěžích, které zapisuje a podepisuje jediný zdroj), nebo aspoň
+   filtrovat podle země.
+7. Nastavit `CloudKitCommunityService.isEnabled = true` a otestovat se dvěma Apple ID: souhlas, srovnání, žádost, schválení, odmítnutí, blokování, smazání.

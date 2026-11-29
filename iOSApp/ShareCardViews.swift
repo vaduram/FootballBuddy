@@ -293,8 +293,8 @@ struct SeasonShareCard: View {
             } else {
                 VStack(spacing: 8) {
                     PlayerCard(data: card)
-                        .scaleEffect(0.72)
-                        .frame(width: PlayerCard.size.width * 0.72, height: PlayerCard.size.height * 0.72)
+                        .scaleEffect(0.64)
+                        .frame(width: PlayerCard.size.width * 0.64, height: PlayerCard.size.height * 0.64)
                     ShareWordmark()
                 }
                 .padding(16)
