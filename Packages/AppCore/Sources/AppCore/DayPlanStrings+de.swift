@@ -46,7 +46,7 @@ extension DayPlanStrings {
         fragFitnessHigher: { "Puls bei \($0) km/h höher" },
         fragFitnessSame: { "Puls bei \($0) km/h unverändert" },
         fragSessions: { "\($0) Einheiten pro Woche" },
-        fragLearning: "der Trend erscheint nach 8 Wochen mit Einheiten",
+        fragLearning: "der Trend erscheint nach 8 Trainingswochen",
         detailLoad: { "Belastung pro Woche \($0), die 4 Wochen davor \($1)." },
         detailLoadNoHistory: { "Belastung pro Woche \($0)." },
         detailFitness: { "Puls bei \($0) km/h: \($1) → \($2) bpm. Niedriger bei gleichem Tempo heißt meist fitter." },

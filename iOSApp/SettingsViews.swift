@@ -309,15 +309,21 @@ struct HeartRateSettingsView: View {
                        source: .measured)
                 option(title: "Estimate from age", detail: String(localized: "208 − 0.7 × age (Tanaka et al. 2001)"), source: .estimate)
                 if model.settings.maxHeartRateSource == .estimate || model.settings.maxHeartRateSource == .automatic {
-                    TextField("Year of birth", text: $birthYear)
-                        .keyboardType(.numberPad)
-                        .onSubmit(saveBirthYear)
+                    LabeledContent("Year of birth") {
+                        TextField("Year of birth", text: $birthYear)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .onSubmit(saveBirthYear)
+                    }
                 }
                 option(title: "Custom", detail: String(localized: "From a lab or field test"), source: .custom(Double(custom) ?? maxHR))
                 if case .custom = model.settings.maxHeartRateSource {
-                    TextField("bpm", text: $custom)
-                        .keyboardType(.numberPad)
-                        .onSubmit(saveCustom)
+                    LabeledContent("Maximum heart rate") {
+                        TextField("bpm", text: $custom)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .onSubmit(saveCustom)
+                    }
                 }
             }
 

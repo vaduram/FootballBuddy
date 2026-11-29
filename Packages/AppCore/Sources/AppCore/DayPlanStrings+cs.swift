@@ -46,7 +46,7 @@ extension DayPlanStrings {
         fragFitnessHigher: { "tep při \($0) km/h vyšší" },
         fragFitnessSame: { "tep při \($0) km/h beze změny" },
         fragSessions: { "\($0) jednotky týdně" },
-        fragLearning: "trend se ukáže po 8 týdnech jednotek",
+        fragLearning: "trend se ukáže po 8 týdnech tréninků",
         detailLoad: { "Zátěž za týden \($0), 4 týdny předtím \($1)." },
         detailLoadNoHistory: { "Zátěž za týden \($0)." },
         detailFitness: { "Tep při \($0) km/h: \($1) → \($2) tepů/min. Nižší tep při stejné rychlosti obvykle znamená lepší kondici." },
