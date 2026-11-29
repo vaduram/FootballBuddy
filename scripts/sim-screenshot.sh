@@ -37,7 +37,17 @@ for screen in "$@"; do
             xcrun simctl io "$UDID" screenshot --display="$display" "$PREFIX-$screen-d$display.png" >/dev/null 2>&1 || stamp "no display $display"
         done
     else
-        xcrun simctl io "$UDID" screenshot "$PREFIX-$screen.png" >/dev/null 2>&1
+        shot="$PREFIX-$screen.png"
+        xcrun simctl io "$UDID" screenshot "$shot" >/dev/null 2>&1
+        # An all-black iPhone frame compresses to about 70 KB, a real screen to 170 KB or more; a slow runner
+        # sometimes captures before the first frame. Watch screens are legitimately small, so only iPhones retry.
+        for _ in 1 2; do
+            [[ "$KIND" != iPhone* ]] && break
+            [ "$(wc -c < "$shot")" -ge 100000 ] && break
+            sleep 3
+            xcrun simctl io "$UDID" screenshot "$shot" >/dev/null 2>&1
+            stamp "$screen: retook a blank screenshot"
+        done
     fi
     stamp "$screen"
 done
