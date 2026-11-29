@@ -28,6 +28,19 @@ struct MatchDayScheduleTests {
         #expect(tuesday.teamSessions.count == 1)
     }
 
+    @Test func noDayOffNoteOnADayWithTeamTraining() throws {
+        // Match Saturday, the next one Thursday: Monday is MD+2 and has team training in this schedule.
+        let monTue = WeeklySchedule(sessions: [TeamSession(weekday: 2, startMinutes: 18 * 60)])
+        let context = ActivityPlanContext(today: day(0, hour: 8), schedule: monTue,
+                                          fixtures: [AppCore.Fixture(kickoff: day(3, hour: 15), opponent: "FK Dubina", isHome: true)],
+                                          recordedMatches: [day(-2, hour: 15)], manualNextMatch: nil, available: [],
+                                          readiness: .green, lastNightHours: 7.5, loadWellAbove: false, log: [])
+        let plan = ActivitySuggester.week(context, calendar: calendar, language: .en)
+        let monday = try #require(plan.first)
+        #expect(monday.teamSessions.count == 1)
+        #expect(monday.note != L10n.schedule(.en).noteDayOff)
+    }
+
     @Test func noTeamTrainingReasonAfterAMatchPlayedToday() {
         let readiness = Readiness(level: .green, components: [])
         let load = LoadTrend(thisWeek: 0, usual: nil)

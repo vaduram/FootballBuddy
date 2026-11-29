@@ -35,7 +35,7 @@ public enum CommunityDemo {
     /// Martin covers the most ground and accelerates most among the midfielders but runs fast the least,
     /// so the demo breakdown shows where points are won and lost.
     private static let shape: [UUID: (Double, Double, Double, Double, Double, Double)] = [
-        meID: (10.6, 400, 9, 28.2, 23, 185),
+        meID: (10.6, 400, 12, 28.2, 23, 185),
         petrID: (10.2, 520, 11, 30.4, 21, 190),
         ondraID: (9.1, 430, 8, 28.6, 17, 170),
         tomasID: (8.7, 610, 14, 31.5, 23, 175),

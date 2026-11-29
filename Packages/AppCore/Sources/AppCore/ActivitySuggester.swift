@@ -255,7 +255,7 @@ public enum ActivitySuggester {
             } else if assigned[i] == nil {
                 if i == 0 && todayRed {
                     note = s.reasonTodayRed
-                } else if info.since == 2 {
+                } else if info.since == 2 && info.team.isEmpty {
                     note = s.noteDayOff
                 } else if info.team.isEmpty {
                     note = i == 0 && todayEasyOnly ? (c.readiness == .orange ? s.reasonTodayOrange : s.reasonShortNight)
