@@ -63,6 +63,9 @@ final class WorkoutController {
     var collectMotion = false
     /// The next two weeks of matches from the phone; the start screen offers the one kicking off now.
     var upcomingMatches: [WatchMatch] = []
+    /// Saved pitches near where the player played last, sent by the phone; a session that starts
+    /// on one (or within 100 m) goes to the phone with it.
+    var pitches: [WatchPitch] = []
     /// While the strap delivers, its 1 Hz heart rate replaces the watch sensor's.
     @ObservationIgnored private var lastStrapSample: Date?
     /// Samples are written to flash in batches; transitions and marks go out at once.
@@ -98,6 +101,7 @@ final class WorkoutController {
                 self.halfMinutes = settings.halfMinutes
                 self.collectMotion = settings.collectMotion ?? false
                 self.upcomingMatches = settings.upcomingMatches ?? []
+                self.pitches = settings.pitches ?? []
                 let running = self.recorder.map { $0.state != .finished } ?? false
                 let sessionStart = self.startDate
                 await TrainingPromptScheduler.update(with: settings)
@@ -507,9 +511,10 @@ final class WorkoutController {
     }
 
     /// Hands the finished session to WatchConnectivity; only then is the journal dropped.
-    private func complete(_ record: SessionRecord, keepJournal: Bool = false) {
+    private func complete(_ finished: SessionRecord, keepJournal: Bool = false) {
         flushTask?.cancel()
         flushTask = nil
+        let record = PitchMemory.preselected(finished, among: pitches)
         finishedRecord = record
         screen = .finished
         do {
@@ -522,6 +527,11 @@ final class WorkoutController {
         } catch {
             errorMessage = String(localized: "The session is kept on the watch and will be sent next time.")
         }
+    }
+
+    /// The saved pitch the finished session was recognized on.
+    var finishedPitchName: String? {
+        finishedRecord?.details.pitchID.flatMap { id in pitches.first { $0.id == id }?.name }
     }
 
     func done() {
@@ -622,6 +632,7 @@ final class WorkoutController {
         }
         kind = .match
         frozenTime = cut
+        pitches = DemoData.pitches.map(WatchPitch.init)
         switch name {
         case "setup":
             screen = .setup

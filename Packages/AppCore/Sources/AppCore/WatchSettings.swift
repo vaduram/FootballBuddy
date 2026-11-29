@@ -14,6 +14,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     public var teamSessions: [TeamSession]?
     /// Upcoming matches, for the start prompt before kick-off.
     public var upcomingMatches: [WatchMatch]?
+    /// The saved pitches nearest to where the player played last (`PitchMemory.forWatch`), so a
+    /// session started on one gets it without asking. Optional: older phones do not send it.
+    public var pitches: [WatchPitch]?
 
     public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate

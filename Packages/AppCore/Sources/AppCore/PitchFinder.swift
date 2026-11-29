@@ -49,11 +49,17 @@ public struct OSMPitch: Codable, Sendable, Hashable, Identifiable {
     public var name: String?
     /// The outer ring, not closed (the first point is not repeated at the end).
     public var outline: [GeoCoordinate]
+    /// The pitch's `operator` tag: who runs it, often the club.
+    public var operatorName: String?
+    /// The named sports ground or stadium the pitch lies in (`leisure=sports_centre|stadium`).
+    public var groundName: String?
 
-    public init(id: Int64, name: String?, outline: [GeoCoordinate]) {
+    public init(id: Int64, name: String?, outline: [GeoCoordinate], operatorName: String? = nil, groundName: String? = nil) {
         self.id = id
         self.name = name
         self.outline = outline
+        self.operatorName = operatorName
+        self.groundName = groundName
     }
 }
 
@@ -62,11 +68,16 @@ public struct OSMPitch: Codable, Sendable, Hashable, Identifiable {
 public enum OverpassPitchQuery {
     public static let endpoint = URL(string: "https://overpass-api.de/api/interpreter")!
 
+    /// Pitches, plus the named grounds around them: an unnamed pitch takes the ground's name.
     public static func query(for box: GeoBox) -> String {
         let bbox = String(format: "%.6f,%.6f,%.6f,%.6f", box.south, box.west, box.north, box.east)
         let filter = "[\"leisure\"~\"^(pitch|practice_pitch)$\"][\"sport\"~\"(^|;)soccer(;|$)\"]"
-        return "[out:json][timeout:25];(way\(filter)(\(bbox));relation\(filter)(\(bbox)););out geom;"
+        let ground = "[\"leisure\"~\"^(sports_centre|stadium)$\"][\"name\"]"
+        return "[out:json][timeout:25];(way\(filter)(\(bbox));relation\(filter)(\(bbox));"
+            + "way\(ground)(\(bbox));relation\(ground)(\(bbox)););out geom;"
     }
+
+    static let groundKinds: Set<String> = ["sports_centre", "stadium"]
 
     private struct Response: Decodable {
         let elements: [Element]
@@ -93,7 +104,9 @@ public enum OverpassPitchQuery {
 
     public static func parse(_ data: Data) throws -> [OSMPitch] {
         let response = try JSONDecoder().decode(Response.self, from: data)
-        return response.elements.compactMap { element in
+        var pitches: [OSMPitch] = []
+        var grounds: [(name: String, outline: [GeoCoordinate])] = []
+        for element in response.elements {
             let ring: [GeoCoordinate]?
             switch element.type {
             case "way":
@@ -106,12 +119,36 @@ public enum OverpassPitchQuery {
             default:
                 ring = nil
             }
-            guard var outline = ring else { return nil }
+            guard var outline = ring else { continue }
             if outline.count > 1, outline.first == outline.last { outline.removeLast() }
-            guard Set(outline).count >= 3 else { return nil }
+            guard Set(outline).count >= 3 else { continue }
+            if let kind = element.tags?["leisure"], groundKinds.contains(kind) {
+                if let name = cleaned(element.tags?["name"]) { grounds.append((name, outline)) }
+                continue
+            }
             let id = element.type == "relation" ? -element.id : element.id
-            return OSMPitch(id: id, name: element.tags?["name"], outline: outline)
+            pitches.append(OSMPitch(id: id, name: element.tags?["name"], outline: outline,
+                                    operatorName: cleaned(element.tags?["operator"])))
         }
+        guard !grounds.isEmpty else { return pitches }
+        return pitches.map { pitch in
+            var named = pitch
+            let projection = LocalProjection(origin: pitch.outline[0])
+            let center = pitch.outline.map { projection.meters($0) }.reduce((x: 0.0, y: 0.0)) {
+                (x: $0.x + $1.x / Double(pitch.outline.count), y: $0.y + $1.y / Double(pitch.outline.count))
+            }
+            // The smallest ground holding the pitch: a sports centre inside a bigger park, say.
+            named.groundName = grounds
+                .map { (name: $0.name, polygon: $0.outline.map { PitchGeometry.Point(x: projection.meters($0).x, y: projection.meters($0).y) }) }
+                .filter { PitchGeometry.contains($0.polygon, PitchGeometry.Point(x: center.x, y: center.y)) }
+                .min { PitchGeometry.area($0.polygon) < PitchGeometry.area($1.polygon) }?.name
+            return named
+        }
+    }
+
+    private static func cleaned(_ text: String?) -> String? {
+        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return trimmed
     }
 
     /// Multipolygon outer rings may be split over several ways; chains them end to end, or falls
