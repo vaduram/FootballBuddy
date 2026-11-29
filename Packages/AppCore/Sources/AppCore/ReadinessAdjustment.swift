@@ -1,0 +1,171 @@
+import Foundation
+
+// Readiness-driven adjustment (docs/research/algorithms/PLANNING.md R13): today's traffic light stays the
+// daily rule, a trend layer looks at the last mornings, and one graded step eases the day advice, the week
+// plan and the training plan alike. The check-in is the most sensitive marker (Saw 2016) and perceived
+// fatigue follows daily high-intensity load (Thorpe 2015); the trend thresholds are app defaults.
+
+/// The last mornings' readiness, oldest first, today last.
+public struct ReadinessTrend: Sendable, Hashable {
+    public var mornings: [ReadinessLevel]
+
+    public init(mornings: [ReadinessLevel]) {
+        self.mornings = mornings
+    }
+
+    /// R13 (app defaults): red on two mornings in a row; orange or red on ≥ 3 of the last 5.
+    public static let offMorningsWindow = 5
+    public static let offMorningsLimit = 3
+
+    public var redTwoMornings: Bool {
+        mornings.count >= 2 && mornings.suffix(2).allSatisfy { $0 == .red }
+    }
+
+    public var offMornings: Int {
+        mornings.suffix(Self.offMorningsWindow).filter { $0 == .orange || $0 == .red }.count
+    }
+
+    public var lighterWeek: Bool { offMornings >= Self.offMorningsLimit }
+
+    /// Levels for the `days` mornings up to `today`, from the per-day map the app builds; missing days are unknown.
+    public static func from(_ levels: [Date: ReadinessLevel], today: Date, days: Int = offMorningsWindow,
+                            calendar: Calendar) -> ReadinessTrend {
+        let day = calendar.startOfDay(for: today)
+        return ReadinessTrend(mornings: (0..<days).reversed().map { back in
+            calendar.date(byAdding: .day, value: -back, to: day).flatMap { levels[$0] } ?? .unknown
+        })
+    }
+}
+
+/// One graded step for today, shared by the day advice, the week plan's extras and the training plan.
+public struct TrainingAdjustment: Sendable, Hashable {
+    /// Each step keeps everything the previous one removed (PLANNING.md R13, "remove the hardest extras first,
+    /// then shorten").
+    public enum Step: Int, Sendable, Comparable {
+        case none
+        /// Intervals out.
+        case noIntervals
+        /// Also a conditioning session and a second strength session out, sessions 15 % shorter.
+        case fewer
+        /// Strength once and mobility only, sessions 30 % shorter.
+        case minimal
+
+        public static func < (a: Step, b: Step) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    public enum Cause: Sendable, Hashable {
+        case orangeToday
+        case redToday
+        case loadWellAbove
+        /// Orange or red on this many of the last five mornings.
+        case offMornings(Int)
+        case redTwoMornings
+
+        var isOffMornings: Bool {
+            if case .offMornings = self { return true }
+            return false
+        }
+
+        var step: Step {
+            switch self {
+            case .orangeToday: .noIntervals
+            case .redToday, .loadWellAbove, .offMornings: .fewer
+            case .redTwoMornings: .minimal
+            }
+        }
+    }
+
+    public var step: Step
+    /// Strongest first.
+    public var causes: [Cause]
+    /// Two weeks clearly under the usual load with nothing off: add work back (R13).
+    public var addBack: Bool
+
+    public static let none = TrainingAdjustment(step: .none, causes: [], addBack: false)
+
+    /// R13 under-load (app defaults): the last 14 days below 0.7 × two usual weeks.
+    public static let underLoadDays = 14
+    public static let underLoadShare = 0.7
+
+    public static func decide(readiness: ReadinessLevel, trend: ReadinessTrend? = nil, loadWellAbove: Bool,
+                              underLoaded: Bool = false) -> TrainingAdjustment {
+        var causes: [Cause] = []
+        if trend?.redTwoMornings == true { causes.append(.redTwoMornings) }
+        switch readiness {
+        case .red: causes.append(.redToday)
+        case .orange: causes.append(.orangeToday)
+        case .green, .unknown: break
+        }
+        if loadWellAbove { causes.append(.loadWellAbove) }
+        if let trend, trend.lighterWeek { causes.append(.offMornings(trend.offMornings)) }
+        causes.sort { $0.step > $1.step }
+        let step = causes.first?.step ?? .none
+        let quiet = (trend?.mornings.suffix(3).allSatisfy { $0 != .red } ?? true) && readiness != .orange && readiness != .red
+        return TrainingAdjustment(step: step, causes: causes, addBack: step == .none && underLoaded && quiet)
+    }
+
+    /// The last 14 days (today included) under 0.7 × two usual weeks; `false` while the usual week is unknown.
+    public static func underLoaded(_ loads: [SessionLoad], usualWeek: Double?, now: Date, calendar: Calendar) -> Bool {
+        guard let usualWeek, usualWeek > 0,
+              let start = calendar.date(byAdding: .day, value: -(underLoadDays - 1), to: calendar.startOfDay(for: now)) else { return false }
+        let sum = loads.filter { $0.start >= start && $0.start <= now }.reduce(0) { $0 + $1.load }
+        return sum < underLoadShare * usualWeek * Double(underLoadDays) / 7
+    }
+
+    /// The week's extras after this step. Strength keeps one session: once a week is the smallest dose that holds it.
+    public func apply(_ target: PlanWeekTarget) -> PlanWeekTarget {
+        var t = target
+        if addBack {
+            t.conditioning = min(2, t.conditioning + 1)
+            t.intervals = true
+            return t
+        }
+        if step >= .noIntervals { t.intervals = false }
+        if step >= .fewer {
+            t.conditioning = max(0, t.conditioning - 1)
+            t.strength = min(t.strength, 1)
+            t.minutesScale *= 0.85
+        }
+        if step >= .minimal {
+            t.conditioning = 0
+            t.upperCore = 0
+            t.minutesScale = target.minutesScale * 0.7
+        }
+        return t
+    }
+
+    /// The message the plan shows; `nil` when nothing changed.
+    public var planEase: PlanEase? {
+        if addBack { return .addBack }
+        switch causes.first {
+        case .redTwoMornings?: return .redTwoMornings
+        case .offMornings?: return .offMornings
+        case .redToday?: return .readinessRed
+        case .loadWellAbove?: return .load
+        case .orangeToday?: return .readinessOrange
+        case nil: return nil
+        }
+    }
+
+    /// Hard extras (gym strength, intervals) stay out of the week plan for this many days from today.
+    public var hardExtrasOffDays: Int {
+        causes.contains { $0 == .redTwoMornings || $0.isOffMornings } ? 3 : 0
+    }
+}
+
+extension ReadinessTrend {
+    /// The week plan's days after the trend: no gym strength or intervals on the first `days` days.
+    public static func withoutHardExtras(_ week: [PlannedDay], days: Int, note: String) -> [PlannedDay] {
+        guard days > 0 else { return week }
+        return week.enumerated().map { i, planned in
+            guard i < days else { return planned }
+            var copy = planned
+            let kept = planned.suggestions.filter { $0.kind != .gymStrength && $0.kind != .intervals }
+            if kept.count != planned.suggestions.count {
+                copy.suggestions = kept
+                if kept.isEmpty && !planned.isMatchDay { copy.note = note }
+            }
+            return copy
+        }
+    }
+}
