@@ -1,0 +1,118 @@
+# Plán dne: cílová zátěž, potřeba spánku, stav tréninku, deník návyků
+
+Podklad pro story #110, #111, #113 a #112. Stav k 28. 11. 2026. Navazuje na [SPORTS_SCIENCE.md](SPORTS_SCIENCE.md), značky [Rn] odkazují do jeho seznamu literatury, nové zdroje mají značky [D1]–[D3] na konci tohoto dokumentu.
+
+Konvence jsou stejné jako v SPORTS_SCIENCE.md:
+
+- **Jistota** je *vysoká*, *střední* nebo *nízká*.
+- **Ověřeno** znamená, že to stojí ve zdroji, který jsem otevřel. Četl jsem jen abstrakty.
+- **Odvozeno** je náš návrh. Všechny prahy a koeficienty níže jsou odvozené, pokud není uvedeno jinak. Pro amatéry validované hodnoty neexistují.
+
+---
+
+## 1. Cílová zátěž na dnešek (#110)
+
+### Co říká evidence
+
+- **sRPE:** zátěž jednotky = námaha (CR-10) × minuty [R1]. Ve fotbale koreluje s tepovými metodami [R3]. *Jistota: vysoká.*
+- **Tvar týdne u profesionálů:** zátěž klesá k zápasu. Vůči zápasu je to přibližně 71–72 % zrychlení a zpomalení na MD-4, 62–69 % na MD-3 a 56–61 % na MD-2 [R61]. MD-1 je den s nejnižší zátěží [R62]. *Jistota: střední (profesionálové).*
+- Pevná čísla pro cílovou zátěž amatéra jsem nenašel. *Jistota: střední (absence důkazu).*
+
+### Metoda (odvozeno, jistota nízká až střední)
+
+Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu promítá už tam: oranžová ho sníží o stupeň, červená omezí na lehký trénink. Cíl je pak rozsah vztažený k **hráčově obvyklé jednotce**, tedy mediánu zátěže ohodnocených tréninků za 6 týdnů (aspoň 3):
+
+| Typ dne | Podíl obvyklé jednotky | Námaha (RPE) |
+|---|---|---|
+| Hlavní trénink | 1,0–1,25 | 7–8 |
+| Střední | 0,75–1,0 | 5–6 |
+| Lehký | 0,45–0,7 | 3–4 |
+| Aktivace (MD-1) | 0,3–0,5 | 4–5 |
+| Regenerace | 0–0,15, nejvýš 30 min | 1–2 |
+| Zápas | bez cíle | – |
+
+- **Personalizace podle typu dne:** předchozí jednotky roztřídíme stejnými pravidly rozpisu (MD+1, MD-1, MD+2, MD-2, ostatní). Pokud jich má hráč v daném typu dne aspoň 3, použije se jeho medián ± 15 %, ale jen uvnitř pásma z tabulky. Když by průnik byl užší než 10 % obvyklé jednotky, zůstane pásmo. Tím se respektuje, jak hráč obvykle trénuje, a zároveň se drží tvar týdne.
+- **Červená připravenost** navíc ponechá jen spodní polovinu rozsahu.
+- **Dokud nejsou 3 ohodnocené jednotky,** obvyklá jednotka je 450 (námaha 6 × 75 min, běžný amatérský trénink). *Odvozeno.*
+- **Nápověda k délce:** minuty = střed rozsahu / střed RPE, zaokrouhleno na 5 min. Například „asi 70 min při námaze 7–8“. Hráč může délku vyměnit za intenzitu, cílem je rozsah zátěže.
+- **Po tréninku:** součet dnešních ohodnocených tréninků se porovná s rozsahem: „v cíli“, „nad cílem“ nebo „pod cílem“. Zápas se do porovnání nepočítá. Když jednotka nemá hodnocení námahy, aplikace o něj požádá.
+
+---
+
+## 2. Potřeba spánku a čas do postele (#111)
+
+### Co říká evidence
+
+- **Konsenzus (Walsh et al. 2021):** nedostatečný spánek je obvykle méně než 7 h za noc. Jednotný cíl „7–9 h“ autoři nedoporučují a spánek doporučují individualizovat [R54]. *Jistota: vysoká.*
+- **Akutní nedostatek spánku** (≤ 6 h) zhoršuje výkon v průměru o 7,56 %. Nejvíc škodí dřívější probuzení, méně pozdní usnutí [R55]. *Jistota: vysoká.* Pro nás z toho plyne, že vstávání před ranním výkopem je potřeba plánovat od večera.
+- **Prodloužení spánku (Mah et al. 2011):** 11 basketbalistů se 5–7 týdnů snažilo trávit v posteli aspoň 10 h. Sprint se zrychlil z 16,2 na 15,5 s, úspěšnost trestných hodů i trojek vzrostla o 9 %, zlepšila se nálada i ospalost během dne [D1]. *Jistota: nízká až střední (malá studie bez kontrolní skupiny), ale směr je konzistentní s konsenzem.*
+
+### Metoda (odvozeno)
+
+- **Osobní potřeba:** medián délky spánku za 60 dní z nocí, po kterých měl hráč v ranním dotazníku kvalitu spánku 4 nebo 5 (aspoň 5 takových nocí).
+  - Jinak se použije medián všech nocí (aspoň 7).
+  - Jinak 8 h.
+  - Hodnota nikdy neklesne pod **7 h** (hranice z [R54]) a nepřekročí 10 h.
+  - Noci kratší než 3 h jsou chybný záznam a nepočítají se.
+- **Vstávání:** medián konců spánku za 28 dní, zvlášť pro pracovní dny a víkendy (aspoň 3 rána daného druhu, jinak všechna). Bez dat se počítá s 7:00.
+  - Pokud je zítra zápas se známým výkopem, vstávání je nejpozději 3 h před výkopem. *Odvozeno.*
+- **Čas do postele** = vstávání − potřeba − 15 min na usnutí, zaokrouhleno dolů na 5 min.
+  - Před zápasem navíc **o 30 min dřív**. Opírá se o [D1] a [R55], konkrétní hodnota 30 min je naše volba.
+- **Spánkový dluh:** pokud poslední 3 noci chyběla do potřeby v součtu aspoň 1,5 h, karta to popíše a doporučí dřívější večer. Bez hodnocení a bez varování.
+- **Připomínka:** volitelná, ve výchozím stavu vypnutá. Přijde 30 min před časem do postele, plánuje se na 7 večerů dopředu a přepočítá se při každém obnovení dat.
+
+---
+
+## 3. Stav tréninku: trend 4 týdnů (#113)
+
+### Co říká evidence
+
+- **ACWR nepoužívat** jako predikci ani jako „zóny rizika“: má statistické artefakty a neprokázanou prediktivní hodnotu [R32, R33]. Obhajitelné je jen popisné srovnání [SPORTS_SCIENCE.md, shrnutí bod 2]. *Jistota: vysoká.*
+- **Tep při submaximální rychlosti** je nejspolehlivější tepový ukazatel aerobní kondice (CV 1–3,5 %) a lépe zachytí dlouhodobé zlepšení než krátkodobou únavu [R28]. Náš odhad tepu při 8 km/h z běžných tréninků šumí víc. *Jistota: nízká (odvozeno).*
+
+### Metoda (odvozeno)
+
+- **Zátěž:** průměrná týdenní zátěž za posledních 28 dní proti 28 dnům předtím.
+  - Poměr nad 1,2 znamená „roste“, pod 0,8 „klesá“, jinak „drží“.
+  - Srovnání se ukáže, až historie sahá k začátku předchozího okna, prakticky po 8 týdnech.
+  - Jde o dvě po sobě jdoucí okna stejné délky, ne o akutní a chronický průměr, a nemá žádné „zóny“.
+- **Kondice:** medián tepu při 8 km/h v obou oknech (aspoň 2 hodnoty v každém).
+  - Změnu bereme vážně až od 3 tepů/min, což jsou zhruba 2 % tepu při běhu [R28].
+- **Počet jednotek** za týden v posledních 4 týdnech.
+- **Výstup:** jedna věta, například „Poslední 4 týdny: zátěž drží, tep při 8 km/h nižší, 2,5 jednotky týdně.“
+  - Pod ní dva řádky s čísly a poznámka „popis, ne varování ani předpověď“.
+  - Texty neobsahují slova o riziku. Hlídá to test ve všech jazycích.
+
+---
+
+## 4. Deník návyků: alkohol, kofein, stres (#112)
+
+### Co říká evidence
+
+- **Alkohol (Ebrahim et al. 2013, přehled 27 studií):** u zdravých lidí alkohol v každé dávce zkracuje usínání. Ve vyšších dávkách prohlubuje spánek první poloviny noci, potlačuje REM spánek v první polovině a ve druhé polovině noci spánek narušuje [D2]. *Jistota: střední až vysoká (přehled laboratorních studií).*
+- **Kofein (Drake et al. 2013):** 400 mg kofeinu 0, 3 i 6 h před spaním narušilo spánek. I 6 h před spaním zkrátilo celkový spánek o víc než hodinu (objektivně měřeno doma). Subjektivně to účastníci často nepoznali [D3]. *Jistota: střední (12 lidí, vysoká dávka).*
+  - Hranice „po 14:00“ je naše praktická volba: při obvyklém usínání kolem 22–23 h je to 8 h před spaním. *Odvozeno.*
+- **Stres mimo fotbal:** subjektivní stres patří mezi rušivé vlivy tepových ukazatelů [R28] a je položkou wellness dotazníků [R20]. Pro vztah ke spánku amatérských hráčů jsem studii nehledal. Proto jen popis v datech hráče.
+
+### Metoda (odvozeno)
+
+- **Otázky:** tři volitelné otázky k rannímu dotazníku, ve výchozím stavu vypnuté:
+  - alkohol včera: žádný / 1–2 / 3 a víc,
+  - kofein (káva, energetický nápoj, kola) včera po 14:00: ano / ne,
+  - stres mimo fotbal 1–5, kde 5 = klid, stejně jako ostatní položky.
+- **Ukládání:** odpovědi se ukládají jen do záznamu ranního dotazníku. Jsou tedy v telefonu a ve hráčových zálohách. Nikam se neposílají, nejdou do Zdraví, do hodinek ani do widgetu.
+- **Vzorce:** pro každý návyk se porovná spánek noci, která skončila ráno dotazníku, ve dvou skupinách:
+  - po alkoholu proti bez alkoholu,
+  - po pozdním kofeinu proti bez něj,
+  - stres 1–2 proti 4–5; trojky se nepočítají.
+- **Metrika:** medián délky spánku z hodinek. Bez hodinek průměr hodnocení kvality spánku.
+- **Podmínky zobrazení:** aspoň **4 noci v každé skupině**, za posledních 90 dní. Vždy se uvádějí počty nocí.
+- **Formulace:** rozdíl pod 15 min (nebo pod 0,3 bodu) se označí „zatím žádný jasný rozdíl“. Texty jsou neutrální: žádné „měl bys“, „špatné“, „vyhni se“. Hlídá to test ve všech jazycích. Pod kartou je poznámka, že jde o vzorce, ne o důkaz příčiny.
+
+---
+
+## Zdroje (nové)
+
+- [D1] Mah CD, Mah KE, Kezirian EJ, Dement WC. 2011. The effects of sleep extension on the athletic performance of collegiate basketball players. Sleep 34(7):943–950. https://doi.org/10.5665/SLEEP.1132 [abstrakt]
+- [D2] Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB. 2013. Alcohol and sleep I: effects on normal sleep. Alcohol Clin Exp Res 37(4):539–549. https://doi.org/10.1111/acer.12006 [abstrakt]
+- [D3] Drake C, Roehrs T, Shambroom J, Roth T. 2013. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. J Clin Sleep Med 9(11):1195–1200. https://doi.org/10.5664/jcsm.3170 [abstrakt]

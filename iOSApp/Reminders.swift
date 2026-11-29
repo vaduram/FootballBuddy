@@ -1,3 +1,4 @@
+import AppCore
 import Foundation
 import UserNotifications
 
@@ -40,6 +41,28 @@ enum Reminders {
             let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
             let id = warmUpPrefix + String(Int(date.timeIntervalSince1970))
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
+
+    private static let bedtimePrefix = "bedtime-"
+
+    /// One-off evening reminders, rebuilt whenever sleep, check-ins or fixtures change the bedtime.
+    static func scheduleBedtimes(_ items: [(date: Date, body: String)]) async {
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(bedtimePrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        guard !items.isEmpty else { return }
+        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        guard granted else { return }
+
+        for item in items {
+            let content = UNMutableNotificationContent()
+            content.title = L10n.plan.reminderTitle
+            content.body = item.body
+            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: item.date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            let id = bedtimePrefix + String(Int(item.date.timeIntervalSince1970))
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
     }

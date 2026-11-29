@@ -14,6 +14,7 @@ enum Route: Hashable {
     case compare(UUID)
     case records
     case recovery
+    case fitnessTests
     case speedZones
     case heartRate
     case pitches
@@ -26,6 +27,8 @@ enum Route: Hashable {
     case schedule
     case week
     case season
+    case bedtime
+    case habits
     case plans
 }
 
@@ -73,6 +76,7 @@ final class AppModel {
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
     var tab: AppTab = .today
+    var todayPath: [Route] = []
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
     var settingsPath: [Route] = []
@@ -117,6 +121,8 @@ final class AppModel {
                                                           TeamSession(weekday: 5, startMinutes: 18 * 60)])
             settings.suggestExtraActivities = true
             settings.extraActivities = [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
+            settings.bedtimeReminder = true
+            settings.habitQuestions = true
             let now = Date()
             settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
             settings.country = "CZ"
@@ -138,6 +144,11 @@ final class AppModel {
             if screen != "empty" {
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
+                }
+                if screen == "fitnesstest" {
+                    for record in DemoData.fitnessTests(now: now) {
+                        try? library.save(record, settings: settings, now: now)
+                    }
                 }
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
                 sleepNights = DemoData.sleepNights(now: now)
@@ -190,6 +201,7 @@ final class AppModel {
         state.saveWellness(wellness)
         publishWidgetSnapshot()
         refreshAchievements()
+        rescheduleBedtimeReminders()
     }
 
     func refreshHealth() async {
@@ -208,6 +220,7 @@ final class AppModel {
                                                                  calendar: .current)
         publishWidgetSnapshot()
         refreshAchievements()
+        rescheduleBedtimeReminders()
     }
 
     static let healthSourceWindowDays = 30
@@ -526,6 +539,7 @@ final class AppModel {
         state.saveFixtures(fixtures)
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
+        rescheduleBedtimeReminders()
         if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
             reload()
         }
@@ -847,6 +861,15 @@ final class AppModel {
         receiver.watchSettings = currentWatchSettings(next)
     }
 
+    /// Day-plan settings change nothing in the session analysis, so they skip the reindex.
+    func updateWithoutReindex(_ change: (inout AppSettings) -> Void) {
+        var next = settings
+        change(&next)
+        guard next != settings else { return }
+        settings = next
+        state.saveSettings(next)
+    }
+
     var watchStatus: (paired: Bool, installed: Bool) {
         (receiver.isPaired, receiver.isWatchAppInstalled)
     }
@@ -961,7 +984,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime"].contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -975,8 +998,11 @@ final class AppModel {
         case "warmup": showWarmUp = true
         case "hrv": showHRV = true
         case "trends": tab = .trends
+        case "bedtime": todayPath = [.bedtime]
+        case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
+        case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
         case "achievements": tab = .trends; trendsPath = [.achievements]
         case "celebration": celebration = achievements.first { $0.kind == .checkIn30 && $0.isEarned }
         case "settings": tab = .settings

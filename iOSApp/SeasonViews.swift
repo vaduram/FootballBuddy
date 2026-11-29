@@ -51,6 +51,10 @@ struct SeasonView: View {
                     }
                 } trailing: {
                     bestMatches(summary)
+                    if let line = LiteratureBenchmarks.seasonContext(position: model.settings.position,
+                                                                     matches: model.summaries.filter { season.contains($0.startDate) }) {
+                        LiteratureContextCard(line: line)
+                    }
                 }
             }
             .padding(.horizontal, 20)
