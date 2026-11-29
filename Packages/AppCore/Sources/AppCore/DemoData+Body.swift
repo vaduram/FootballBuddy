@@ -1,5 +1,15 @@
 import Foundation
 
+extension BodySettings {
+    /// Both levels on, for the body and trends demo screens.
+    public static var demo: BodySettings {
+        var settings = BodySettings()
+        settings.enabled = true
+        settings.composition = true
+        return settings
+    }
+}
+
 extension DemoData {
     public static let demoScale = HealthSource(id: "com.example.scale", name: "Smart Scale", isAppleWatch: false)
 

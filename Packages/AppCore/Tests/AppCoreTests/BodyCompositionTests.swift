@@ -28,6 +28,13 @@ struct BodyCompositionTests {
         return settings
     }
 
+    private func app(_ body: BodySettings, birthYear: Int? = 1992) -> AppSettings {
+        var settings = AppSettings()
+        settings.body = body
+        settings.birthYear = birthYear
+        return settings
+    }
+
     // MARK: Trend smoothing
 
     @Test func weekAverageNeedsThreeReadingsInTheLastSevenDays() {
@@ -93,13 +100,29 @@ struct BodyCompositionTests {
 
     @Test func smallChangesReadAsAboutTheSame() {
         let mass = stride(from: -27, through: 0, by: 3).map { reading(80 + Double($0 + 27) / 27 * 0.3, day: $0) }
-        let fat = stride(from: -27, through: 0, by: 3).map { reading(18 - Double($0 + 27) / 27 * 0.8, .fatPercentage, day: $0) }
 
-        let massDirection = BodyTrends.trend(mass, metric: .mass, weeks: 4, today: at(12), calendar: calendar).direction
-        let fatDirection = BodyTrends.trend(fat, metric: .fatPercentage, weeks: 4, today: at(12), calendar: calendar).direction
+        let trend = BodyTrends.trend(mass, metric: .mass, weeks: 4, today: at(12), calendar: calendar)
 
-        #expect(massDirection == .aboutTheSame)
-        #expect(fatDirection == .aboutTheSame)
+        let direction = trend.direction
+        #expect(direction == .aboutTheSame)
+        #expect(L10n.body(.en).change(trend, language: .en) == "About the same over 4 weeks (within 0.5 kg)")
+    }
+
+    /// The individual error of a bioimpedance scale (about 2 %BF for change) is larger than a
+    /// season's change, so body fat and lean mass show the line without a change figure.
+    @Test func bodyFatAndLeanMassGetNoChangeFigure() {
+        let fat = stride(from: -27, through: 0, by: 3).map { reading(18 - Double($0 + 27) / 27 * 3, .fatPercentage, day: $0) }
+        let lean = stride(from: -27, through: 0, by: 3).map { reading(64 + Double($0 + 27) / 27 * 2, .leanMass, day: $0) }
+
+        let fatTrend = BodyTrends.trend(fat, metric: .fatPercentage, weeks: 4, today: at(12), calendar: calendar)
+        let leanTrend = BodyTrends.trend(lean, metric: .leanMass, weeks: 4, today: at(12), calendar: calendar)
+
+        let s = L10n.body(.en)
+        #expect(fatTrend.change == nil)
+        #expect(leanTrend.direction == nil)
+        #expect(fatTrend.points.count == 10)
+        #expect(s.change(fatTrend, language: .en) == s.estimateNote)
+        #expect(s.change(leanTrend, language: .en) == s.estimateNote)
     }
 
     @Test func twelveWeeksLookFurtherBackThanFour() throws {
@@ -214,7 +237,7 @@ struct BodyCompositionTests {
     }
 
     @Test func noLossGivesNoDrinkAdviceAndBigLossesAreFlagged() throws {
-        let none = [reading(80, day: 0, hour: 9), reading(80.05, day: 0, hour: 12)]
+        let none = [reading(80, day: 0, hour: 9), reading(79.85, day: 0, hour: 12)]
         let big = [reading(80, day: 0, hour: 9), reading(78.2, day: 0, hour: 12)]
 
         let flat = try #require(Hydration.sweatLoss(match, readings: none, choice: .automatic, calendar: calendar))
@@ -222,13 +245,16 @@ struct BodyCompositionTests {
 
         #expect(!flat.isLoss)
         #expect(flat.fluidLitres == nil)
-        #expect(L10n.body(.en).fluidLines(flat, language: .en) == ["No difference between the two weigh-ins."])
+        #expect(L10n.body(.en).fluidLines(flat, language: .en) == ["Less than 0.2 kg between the two weigh-ins: no measurable loss."])
         #expect(heavy.isAboveTwoPercent)
         #expect(L10n.body(.en).fluidLines(heavy, language: .en) == [
             "1.8 kg lighter after the session (2.2% of body mass)",
-            "Drink about 2.2–2.7 L over the next few hours, with a meal or a salty snack.",
-            "That is more than 2% of body mass, where performance can start to drop: next time drink a little during breaks.",
+            "To recover fully before your next session, drink about 2.2–2.7 L over the next few hours, ideally with a meal or a salty snack.",
+            "That is more than 2% of body mass. Above this, endurance often drops in lab studies; on hot days, try drinking a bit more during sessions.",
         ])
+        let percentOnly = L10n.body(.en).fluidLines(heavy, showsKilograms: false, language: .en).first
+        let expectedShare = "2.2% lighter after the session"
+        #expect(percentOnly == expectedShare)
     }
 
     @Test func sessionsWithoutWeighInsAreSkippedNewestFirst() {
@@ -311,19 +337,58 @@ struct BodyCompositionTests {
         let readings = mornings([80, 80, 80]) + [reading(78, day: 0), reading(80, day: 0, hour: 9.5), reading(78.8, day: 0, hour: 12)]
         let off = BodySettings()
 
-        let overview = BodyComposition.overview(settings: off, readings: readings, sessions: [match], weeks: 4, now: at(13),
+        let overview = BodyComposition.overview(settings: app(off), readings: readings, sessions: [match], weeks: 4, now: at(13),
                                                 calendar: calendar)
         let loss = BodyComposition.sweatLoss(settings: off, session: match, readings: readings, calendar: calendar)
         let note = BodyComposition.morningNote(settings: off, readings: readings, now: at(13), calendar: calendar)
-        let onOverview = BodyComposition.overview(settings: enabled, readings: readings, sessions: [match], weeks: 4, now: at(13),
-                                                  calendar: calendar)
+        let read = BodyComposition.readMetrics(app(off), now: at(13), calendar: calendar)
+        let onOverview = BodyComposition.overview(settings: app(enabled), readings: readings, sessions: [match], weeks: 4,
+                                                  now: at(13), calendar: calendar)
 
         #expect(overview == nil)
         #expect(loss == nil)
         #expect(note == nil)
+        #expect(read.isEmpty)
         #expect(onOverview?.trends.map(\.metric) == [.mass])
         #expect(onOverview?.sweatLosses.count == 1)
         #expect(onOverview?.morningNote != nil)
+    }
+
+    @Test func bodyFatAndLeanMassNeedTheirOwnSwitch() throws {
+        let readings = [reading(80, day: 0), reading(18, .fatPercentage, day: 0), reading(65.6, .leanMass, day: 0)]
+        var composition = enabled
+        composition.composition = true
+
+        let massOnly = try #require(BodyComposition.overview(settings: app(enabled), readings: readings, sessions: [], weeks: 4,
+                                                             now: at(9), calendar: calendar))
+        let all = try #require(BodyComposition.overview(settings: app(composition), readings: readings, sessions: [], weeks: 4,
+                                                        now: at(9), calendar: calendar))
+
+        #expect(massOnly.trends.map(\.metric) == [.mass])
+        #expect(BodyComposition.readMetrics(app(enabled), now: at(9), calendar: calendar) == [.mass])
+        #expect(all.trends.map(\.metric) == BodyMetric.allCases)
+    }
+
+    /// IOC REDs consensus: body composition assessment under 18 only for medical reasons.
+    @Test func underEighteenOnlyFluidAndTheMorningNoteAsPercentages() throws {
+        var composition = enabled
+        composition.composition = true
+        let readings = mornings([80, 80, 80]) + [reading(78, day: 0), reading(18, .fatPercentage, day: 0),
+                                                reading(80, day: 0, hour: 9.5), reading(78.8, day: 0, hour: 12)]
+        let minor = app(composition, birthYear: 2009)
+
+        let overview = try #require(BodyComposition.overview(settings: minor, readings: readings, sessions: [match], weeks: 4,
+                                                             now: at(13), calendar: calendar))
+
+        #expect(overview.isMinor)
+        #expect(overview.trends.isEmpty)
+        #expect(overview.hasReadings)
+        #expect(overview.sweatLosses.count == 1)
+        #expect(overview.morningNote != nil)
+        #expect(BodyComposition.readMetrics(minor, now: at(13), calendar: calendar) == [.mass])
+        #expect(BodyComposition.isMinor(birthYear: 2008, now: at(13), calendar: calendar))
+        #expect(!BodyComposition.isMinor(birthYear: 2007, now: at(13), calendar: calendar))
+        #expect(!BodyComposition.isMinor(birthYear: nil, now: at(13), calendar: calendar))
     }
 
     @Test func backupsCarryReadingsOnlyWhenThePlayerIncludesThem() {
@@ -374,11 +439,15 @@ struct BodyCompositionTests {
         let readings = DemoData.bodyReadings(now: now, calendar: calendar)
         let sessions = DemoData.library(now: now, calendar: calendar).map(\.bodySessionWindow)
 
-        let overview = try #require(BodyComposition.overview(settings: enabled, readings: readings, sessions: sessions,
+        var composition = enabled
+        composition.composition = true
+
+        let overview = try #require(BodyComposition.overview(settings: app(composition), readings: readings, sessions: sessions,
                                                              weeks: 12, now: now, calendar: calendar))
 
         #expect(overview.trends.map(\.metric) == BodyMetric.allCases)
-        #expect(overview.trends.allSatisfy { $0.change != nil && $0.weekAverage != nil })
+        #expect(overview.trends.allSatisfy { $0.weekAverage != nil })
+        #expect(overview.trends.first?.change != nil)
         #expect(overview.morningNote != nil)
         #expect(overview.sweatLosses.count == 3)
         #expect(overview.sweatLosses.contains { $0.isAboveTwoPercent })

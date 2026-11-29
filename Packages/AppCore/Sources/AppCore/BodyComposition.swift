@@ -29,6 +29,8 @@ public struct BodySettings: Codable, Sendable, Hashable {
     public var enabled = false
     /// Which scale the trends use when several write to Health.
     public var source: HealthSourceChoice = .automatic
+    /// Body fat and lean mass: a second, separate switch (never offered under 18).
+    public var composition = false
     /// Measurements go into backup files only when the player asks for it.
     public var includeInBackups = false
 
@@ -39,6 +41,7 @@ public struct BodySettings: Codable, Sendable, Hashable {
         let d = BodySettings()
         enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? d.enabled
         source = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .source)) ?? d.source
+        composition = try c.decodeIfPresent(Bool.self, forKey: .composition) ?? d.composition
         includeInBackups = try c.decodeIfPresent(Bool.self, forKey: .includeInBackups) ?? d.includeInBackups
     }
 }
@@ -148,7 +151,8 @@ public struct BodyTrend: Sendable, Hashable, Identifiable {
     /// Mean of the last 7 days (today included), with at least 3 readings.
     public var weekAverage: Double?
     /// Change over the period from a line through the readings that one odd reading cannot tip;
-    /// `nil` until enough readings spread over the period.
+    /// `nil` until enough readings spread over the period, and always for body fat and lean mass,
+    /// whose individual error is larger than a season's change.
     public var change: Double?
     public var id: BodyMetric { metric }
 
@@ -194,7 +198,7 @@ public enum BodyTrends {
         }
         return BodyTrend(metric: metric, weeks: weeks, points: points, latest: readings.last { $0.date < periodEnd },
                          weekAverage: Self.average(readings, endingOn: todayStart, calendar: calendar),
-                         change: Self.change(inPeriod, from: periodStart, days: periodDays, calendar: calendar))
+                         change: metric == .mass ? Self.change(inPeriod, from: periodStart, days: periodDays, calendar: calendar) : nil)
     }
 
     static func average(_ readings: [BodyReading], endingOn date: Date, calendar: Calendar) -> Double? {
@@ -250,7 +254,8 @@ public enum Hydration {
     public static let weighInWindow: TimeInterval = 2 * 3600
     /// Litres per kilogram of body mass lost (sports nutrition position statements, see the research).
     public static let replacementPerKg: ClosedRange<Double> = 1.25...1.5
-    public static let minimumLossKg = 0.1
+    /// Scale resolution plus noise (app default).
+    public static let minimumLossKg = 0.2
     public static let performanceLossPercent = 2.0
     /// Local hours that count as a morning weigh-in (app default).
     public static let morningHours = 4..<11
@@ -306,27 +311,50 @@ public enum Hydration {
 // MARK: - The opt-in gate
 
 public struct BodyOverview: Sendable, Hashable {
-    /// Body mass, body fat and lean mass, each only when the scale writes it.
+    /// Body mass, then body fat and lean mass when switched on, each only when the scale writes it;
+    /// none under 18.
     public var trends: [BodyTrend]
     public var morningNote: MorningWeightNote?
     public var sweatLosses: [SweatLoss]
-    public var hasReadings: Bool { !trends.isEmpty }
+    public var hasReadings: Bool
+    /// Under 18 only percentages are shown: no trends and no kilograms.
+    public var isMinor: Bool
 }
 
 public enum BodyComposition {
+    /// The IOC REDs consensus recommends body composition assessment under 18 only for medical
+    /// reasons. With only a birth year, a player who turns 18 this year may still be 17.
+    public static func isMinor(birthYear: Int?, now: Date, calendar: Calendar) -> Bool {
+        guard let birthYear else { return false }
+        return calendar.component(.year, from: now) - birthYear <= 18
+    }
+
+    /// What is read from Health: nothing while off, body mass once on, body fat and lean mass only
+    /// with their own switch and never under 18.
+    public static func readMetrics(_ settings: AppSettings, now: Date, calendar: Calendar) -> [BodyMetric] {
+        guard settings.body.enabled else { return [] }
+        let composition = settings.body.composition && !isMinor(birthYear: settings.birthYear, now: now, calendar: calendar)
+        return composition ? BodyMetric.allCases : [.mass]
+    }
+
     /// `nil` while body measurements are off: nothing is computed or shown.
-    public static func overview(settings: BodySettings, readings: [BodyReading], sessions: [BodySessionWindow],
+    public static func overview(settings: AppSettings, readings: [BodyReading], sessions: [BodySessionWindow],
                                 weeks: Int, now: Date, calendar: Calendar) -> BodyOverview? {
-        guard settings.enabled else { return nil }
-        let trends = BodyMetric.allCases.compactMap { metric -> BodyTrend? in
-            let daily = BodySourceSelector.daily(readings, metric: metric, choice: settings.source, calendar: calendar)
+        guard settings.body.enabled else { return nil }
+        let minor = isMinor(birthYear: settings.birthYear, now: now, calendar: calendar)
+        let metrics = readMetrics(settings, now: now, calendar: calendar)
+        let choice = settings.body.source
+        let trends = minor ? [] : metrics.compactMap { metric -> BodyTrend? in
+            let daily = BodySourceSelector.daily(readings, metric: metric, choice: choice, calendar: calendar)
             guard !daily.isEmpty else { return nil }
             return BodyTrends.trend(daily, metric: metric, weeks: weeks, today: now, calendar: calendar)
         }
         return BodyOverview(
             trends: trends,
-            morningNote: Hydration.morningNote(readings: readings, choice: settings.source, now: now, calendar: calendar),
-            sweatLosses: Hydration.sweatLosses(sessions, readings: readings, choice: settings.source, calendar: calendar)
+            morningNote: Hydration.morningNote(readings: readings, choice: choice, now: now, calendar: calendar),
+            sweatLosses: Hydration.sweatLosses(sessions, readings: readings, choice: choice, calendar: calendar),
+            hasReadings: readings.contains { $0.metric == .mass },
+            isMinor: minor
         )
     }
 

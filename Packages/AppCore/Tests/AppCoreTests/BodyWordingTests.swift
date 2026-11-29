@@ -9,7 +9,7 @@ struct BodyWordingTests {
     /// Whole words, lowercased.
     static let bannedWords: [AppLanguage: Set<String>] = [
         .en: ["ideal", "target", "targets", "goal", "goals", "overweight", "underweight", "obese", "obesity", "healthy",
-              "unhealthy", "normal", "good", "bad", "better", "worse", "should", "perfect", "slim", "skinny", "fit", "excess"],
+              "unhealthy", "normal", "good", "bad", "better", "worse", "should", "perfect", "slim", "skinny", "fit", "excess", "diet", "diets", "dieting"],
         .cs: ["ideál", "ideální", "cíl", "cílová", "cílový", "nadváha", "podváha", "obézní", "obezita", "zdravá", "zdravý",
               "normální", "dobrý", "dobrá", "dobré", "dobře", "špatný", "špatná", "špatné", "lepší", "horší", "měl", "měla",
               "musíš", "štíhlý", "přebytečný"],
@@ -26,12 +26,12 @@ struct BodyWordingTests {
 
     /// Word beginnings that turn into weight advice or weight classes in any form.
     static let bannedStems: [AppLanguage: [String]] = [
-        .en: ["overweigh", "underweigh", "obes", "diet"],
-        .cs: ["nadváh", "podváh", "obez", "obéz", "zhubn", "hubnu", "přibr", "dieta", "diet"],
+        .en: ["overweigh", "underweigh", "obes"],
+        .cs: ["nadváh", "podváh", "obez", "obéz", "zhubn", "hubnu", "přibr", "dietu", "dieta", "diety"],
         .de: ["übergewicht", "untergewicht", "abnehm", "zunehm", "diät"],
         .fr: ["surpoids", "obés", "maigrir", "mincir", "grossir", "régime"],
         .es: ["sobrepeso", "obes", "adelgaz", "engord", "dieta"],
-        .pl: ["nadwag", "otył", "niedowag", "schud", "przyty", "diet"],
+        .pl: ["nadwag", "otył", "niedowag", "schud", "przyty", "dieta", "diety", "dietę"],
     ]
 
     /// Phrases, lowercased.
@@ -123,13 +123,13 @@ extension LocalizationAuditTests {
             "aboutTheSame": textCount(s.aboutTheSame), "needsMore": count(s.needsMore), "legendReadings": [s.legendReadings],
             "legendAverage": [s.legendAverage], "estimateNote": [s.estimateNote], "accuracyTitle": [s.accuracyTitle], "accuracyNote": [s.accuracyNote],
             "tipsTitle": [s.tipsTitle], "tips": s.tips, "noReadings": [s.noReadings], "massOnly": [s.massOnly],
-            "fluidTitle": [s.fluidTitle], "fluidHowTo": [s.fluidHowTo], "fluidLoss": texts(s.fluidLoss),
+            "fluidTitle": [s.fluidTitle], "fluidHowTo": [s.fluidHowTo], "fluidLoss": texts(s.fluidLoss), "fluidLossShare": text(s.fluidLossShare),
             "fluidNoLoss": [s.fluidNoLoss], "fluidDrink": text(s.fluidDrink), "fluidAboveTwoPercent": [s.fluidAboveTwoPercent],
             "fluidSource": [s.fluidSource], "morningTitle": [s.morningTitle], "morningDrop": text(s.morningDrop),
-            "morningInfoOnly": [s.morningInfoOnly], "settingsToggle": [s.settingsToggle], "settingsFooter": [s.settingsFooter],
+            "morningInfoOnly": [s.morningInfoOnly], "settingsToggle": [s.settingsToggle], "settingsFooter": [s.settingsFooter], "compositionToggle": [s.compositionToggle], "compositionFooter": [s.compositionFooter],
             "backupToggle": [s.backupToggle], "backupFooter": [s.backupFooter], "sourceTitle": [s.sourceTitle],
             "sourceAutomatic": [s.sourceAutomatic], "sourceFooter": [s.sourceFooter], "turnOff": [s.turnOff],
-            "trendsNoReadings": [s.trendsNoReadings],
+            "trendsNoReadings": [s.trendsNoReadings], "minorNote": [s.minorNote],
         ]
     }
 }
