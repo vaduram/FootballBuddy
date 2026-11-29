@@ -719,6 +719,7 @@ final class AppModel {
                 }
             }
             Task { await autoAssignPitch(summary.id) }
+            queueWeather(summary.id)
             if failedTransfers.contains(key) {
                 failedTransfers.removeAll { $0 == key }
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
@@ -1051,6 +1052,7 @@ final class AppModel {
             sessionsPath = [.summary(record.id)]
             let id = record.id
             Task { await autoAssignPitch(id) }
+            queueWeather(id)
         } catch {
             errorMessage = String(localized: "This file has no GPS track Football Buddy can read.")
         }
