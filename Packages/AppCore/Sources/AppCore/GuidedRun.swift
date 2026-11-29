@@ -205,7 +205,8 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public static func minutes(activeSeconds: Double) -> Int { max(1, Int((activeSeconds / 60).rounded())) }
 
     public var logEntry: ActivityLogEntry {
-        ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: workout, minutes: minutes, effort: effort)
+        ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: workout, minutes: minutes, effort: effort,
+                         partial: completedWork < totalWork ? true : nil)
     }
 
     /// The log with this result in it; a second delivery of the same result changes nothing.

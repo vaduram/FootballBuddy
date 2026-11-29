@@ -54,8 +54,10 @@ extension AppModel {
         updateWithoutReindex { $0.painLogConsent = nil }
     }
 
+    /// The CSV made for the share sheet goes too, so no copy of the log stays in the app's files.
     func deletePainLog() {
         savePainLog(PainLog())
+        try? FileManager.default.removeItem(at: Self.painLogCSVURL)
     }
 
     /// Saves the entry (an update that skipped the questions keeps the earlier answers) and returns it as stored.
@@ -89,9 +91,13 @@ extension AppModel {
         publishWidgetSnapshot()
     }
 
+    static var painLogCSVURL: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("Football Buddy pain log.csv")
+    }
+
     /// The player's own copy, for the share sheet.
     func painLogCSVFile() -> URL? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Football Buddy pain log.csv")
+        let url = Self.painLogCSVURL
         do {
             try painLog.csv().write(to: url, atomically: true, encoding: .utf8)
             return url

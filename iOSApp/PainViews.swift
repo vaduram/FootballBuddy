@@ -594,6 +594,8 @@ struct PainSettingsSection: View {
         } footer: {
             Text(s.settingsFooter)
         }
+        // A CSV made earlier would share the log as it was then.
+        .onChange(of: model.painLog) { exportURL = nil }
     }
 }
 

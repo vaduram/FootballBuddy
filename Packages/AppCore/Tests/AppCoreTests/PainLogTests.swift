@@ -444,6 +444,28 @@ struct PainLogTests {
         #expect(again == merged.log)
     }
 
+    @Test func backupSettingsKeepThisPhonesPainAgreement() {
+        let phone = makeLog(entry(.knee, level: 2))
+        var phoneSettings = AppSettings()
+        phoneSettings.onboardingDone = true
+        phoneSettings.painLogConsent = day(-5)
+        let older = backup(pain: PainLog(), consent: nil)
+
+        let replaced = BackupMerge.merge(older, existingSessionIDs: [], settings: phoneSettings, wellness: [], morningHRV: [],
+                                         fixtures: [], warmUps: [], settingsChoice: .replace)
+        #expect(replaced.settings.painLogConsent == day(-5))
+        let pain = BackupMerge.mergePainLog(older, phone: phone, settings: replaced.settings)
+        #expect(pain.consent == day(-5))
+        #expect(pain.log == phone)
+
+        var fresh = AppSettings()
+        fresh.painLogConsent = nil
+        let withEntries = backup(pain: makeLog(entry(.ankle, level: 3)), consent: day(-30))
+        let fromBackup = BackupMerge.merge(withEntries, existingSessionIDs: [], settings: fresh, wellness: [], morningHRV: [],
+                                           fixtures: [], warmUps: [], settingsChoice: .replace)
+        #expect(fromBackup.settings.painLogConsent == day(-30))
+    }
+
     @Test func csvExportHasEveryEntryAndEscapesNotes() {
         var e = entry(.ankle, level: 3, flags: [.numbness])
         e.note = "kick \"from\" behind"

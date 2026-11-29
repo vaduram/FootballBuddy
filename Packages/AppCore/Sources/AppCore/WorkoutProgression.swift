@@ -85,7 +85,8 @@ public enum WorkoutProgression {
             exposures += 1
             let nextMorning = calendar.date(byAdding: .day, value: 1, to: date) ?? date
             let withinTarget = entry.effort.map { $0 <= workout.targetEffort.upperBound } ?? true
-            streak = withinTarget && !mornings.contains(nextMorning) ? streak + 1 : 0
+            let completed = entry.partial != true
+            streak = withinTarget && completed && !mornings.contains(nextMorning) ? streak + 1 : 0
             advancedLast = false
             if streak >= sessionsToAdvance && level < top {
                 level += 1
