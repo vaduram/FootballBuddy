@@ -41,6 +41,7 @@ struct SessionSummaryView: View {
     @Environment(AppModel.self) private var model
     @State private var exportURL: URL?
     @State private var gpxURL: URL?
+    @State private var askConsent = false
 
     var body: some View {
         Group {
@@ -61,11 +62,14 @@ struct SessionSummaryView: View {
                     ShareLink("GPX for other apps", item: gpxURL)
                 }
                 if let exportURL {
-                    ShareLink("Full recording for analysis", item: exportURL)
+                    RecordingShareEntry(file: exportURL, askConsent: $askConsent)
                 }
             } label: {
                 Label("Export", systemImage: "square.and.arrow.up")
             }
+        }
+        .sheet(isPresented: $askConsent) {
+            RecordingConsentSheet(files: exportURL.map { [$0] } ?? [])
         }
         .task(id: id) {
             exportURL = model.exportFile(id)
@@ -137,6 +141,15 @@ struct SessionSummaryView: View {
                     .buttonStyle(.plain)
                     StatTile(label: "Avg heart rate",
                              value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm")
+                }
+
+                if let outcome = summary.fitnessTest {
+                    FitnessResultCard(summary: summary, outcome: outcome)
+                }
+                if record.kind == .match,
+                   let line = LiteratureBenchmarks.matchContext(position: model.settings.position, meters: movement.meters,
+                                                                activeSeconds: summary.activeSeconds) {
+                    LiteratureContextCard(line: line)
                 }
 
                 AdaptiveColumns(spacing: 16) {

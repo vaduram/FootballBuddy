@@ -82,10 +82,12 @@ public struct ActivityPlanContext: Sendable {
     public var lastNightHours: Double?
     public var loadWellAbove: Bool
     public var log: [ActivityLogEntry]
+    /// The active training plan's week; replaces the default weekly caps.
+    public var plan: PlanWeekTarget?
 
     public init(today: Date, schedule: WeeklySchedule, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
                 available: Set<ActivityKind>, readiness: ReadinessLevel, lastNightHours: Double?, loadWellAbove: Bool,
-                log: [ActivityLogEntry]) {
+                log: [ActivityLogEntry], plan: PlanWeekTarget? = nil) {
         self.today = today
         self.schedule = schedule
         self.fixtures = fixtures
@@ -96,6 +98,7 @@ public struct ActivityPlanContext: Sendable {
         self.lastNightHours = lastNightHours
         self.loadWellAbove = loadWellAbove
         self.log = log
+        self.plan = plan
     }
 }
 
@@ -113,7 +116,8 @@ public enum ActivitySuggester {
         let today = calendar.startOfDay(for: c.today)
         let dates = (0..<days).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
         let matchDays = matchDays(c, calendar: calendar)
-        let teamPerWeek = c.schedule.perWeek
+        let schedule = c.plan?.teamPaused == true ? WeeklySchedule(sessions: []) : c.schedule
+        let teamPerWeek = schedule.perWeek
 
         struct Info {
             var day: Date
@@ -125,37 +129,28 @@ public enum ActivitySuggester {
         let infos: [Info] = dates.map { day in
             let next = matchDays.filter { $0 >= day }.min()
             let last = matchDays.filter { $0 < day }.max()
-            return Info(day: day,
-                        to: next.flatMap { gap(from: day, to: $0, calendar) },
-                        since: last.flatMap { gap(from: $0, to: day, calendar) },
-                        team: c.schedule.sessions(on: day, calendar: calendar))
+            let to = next.flatMap { gap(from: day, to: $0, calendar) }
+            // A match replaces the team training scheduled for that day.
+            return Info(day: day, to: to, since: last.flatMap { gap(from: $0, to: day, calendar) },
+                        team: to == 0 ? [] : schedule.sessions(on: day, calendar: calendar))
         }
 
         let weekCalendar = Trends.weekCalendar(timeZone: calendar.timeZone)
         func weekKey(_ day: Date) -> Date { weekCalendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day }
-        enum Slot: Hashable { case strength, conditioning, upperCore, mobility }
-        func slot(_ kind: ActivityKind) -> Slot? {
-            switch kind {
-            case .gymStrength: .strength
-            case .intervals, .easyRun: .conditioning
-            case .swimming, .cycling: .conditioning
-            case .gymUpperCore: .upperCore
-            case .mobility: .mobility
-            }
-        }
-        let caps: [Slot: Int] = [
+        let caps: [ActivitySlot: Int] = c.plan.map { plan in
+            Dictionary(uniqueKeysWithValues: ActivitySlot.allCases.map { ($0, plan.count($0)) })
+        } ?? [
             .strength: teamPerWeek >= 2 ? 1 : 2,
             .conditioning: teamPerWeek >= 3 ? 0 : 1,
             .upperCore: 1,
             .mobility: 3,
         ]
-        var used: [Date: [Slot: Int]] = [:]
+        var used: [Date: [ActivitySlot: Int]] = [:]
         for entry in c.log where entry.done {
-            if let sl = slot(entry.kind) { used[weekKey(entry.day), default: [:]][sl, default: 0] += 1 }
+            used[weekKey(entry.day), default: [:]][entry.kind.slot, default: 0] += 1
         }
         func capLeft(_ kind: ActivityKind, _ day: Date) -> Bool {
-            guard let sl = slot(kind) else { return true }
-            return used[weekKey(day)]?[sl, default: 0] ?? 0 < caps[sl] ?? 0
+            used[weekKey(day)]?[kind.slot, default: 0] ?? 0 < caps[kind.slot] ?? 0
         }
         func logged(_ day: Date) -> [ActivityLogEntry] {
             c.log.filter { calendar.isDate($0.day, inSameDayAs: day) }
@@ -178,9 +173,10 @@ public enum ActivitySuggester {
         }
         func assign(_ kind: ActivityKind, _ i: Int, minutes: Int? = nil, reason: String, timing: String? = nil) {
             let info = infos[i]
-            assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: minutes ?? kind.defaultMinutes,
+            let length = minutes ?? kind.defaultMinutes
+            assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: c.plan?.scaled(length) ?? length,
                                              reason: reason, timing: timing)
-            if let sl = slot(kind) { used[weekKey(info.day), default: [:]][sl, default: 0] += 1 }
+            used[weekKey(info.day), default: [:]][kind.slot, default: 0] += 1
             if kind == .gymStrength { strengthDays.append(info.day) }
         }
 
@@ -209,9 +205,11 @@ public enum ActivitySuggester {
             assign(.gymStrength, i, reason: reason, timing: info.team.isEmpty ? nil : s.timingAfterTeamTraining)
         }
 
-        // Extra conditioning only for players with at most two team sessions a week.
-        let conditioningKinds: [ActivityKind] = teamPerWeek <= 1
+        // Extra conditioning only for players with at most two team sessions a week, unless a plan says otherwise.
+        let intervalsAllowed = c.plan?.intervals ?? (teamPerWeek <= 1)
+        let conditioningKinds: [ActivityKind] = intervalsAllowed
             ? [.intervals, .easyRun, .cycling, .swimming] : [.easyRun, .cycling, .swimming]
+        var conditioningLeft = c.plan?.conditioning ?? 1
         let conditioningDays = infos.indices.filter { i in
             let info = infos[i]
             return info.team.isEmpty && (info.to ?? 99) >= 2 && (info.since ?? 99) >= 3
@@ -219,12 +217,16 @@ public enum ActivitySuggester {
             let ga = min(infos[a].to ?? 9, infos[a].since ?? 9), gb = min(infos[b].to ?? 9, infos[b].since ?? 9)
             return ga != gb ? ga > gb : a < b
         }
-        conditioning: for i in conditioningDays {
+        var intervalsPlaced = false
+        conditioning: for i in conditioningDays where conditioningLeft > 0 {
             for kind in conditioningKinds where allowed(kind, i) {
                 let info = infos[i]
-                if kind == .intervals && ((info.to ?? 99) < 3 || (info.since ?? 99) < 3) { continue }
-                assign(kind, i, reason: kind == .intervals ? s.reasonIntervals : s.reasonEasyAerobic)
-                break conditioning
+                if kind == .intervals && (intervalsPlaced || (info.to ?? 99) < 3 || (info.since ?? 99) < 3) { continue }
+                assign(kind, i, reason: kind == .intervals ? (c.plan == nil ? s.reasonIntervals : L10n.plans(language).reasonIntervals)
+                    : s.reasonEasyAerobic)
+                intervalsPlaced = intervalsPlaced || kind == .intervals
+                conditioningLeft -= 1
+                continue conditioning
             }
         }
 

@@ -14,17 +14,23 @@ enum Route: Hashable {
     case compare(UUID)
     case records
     case recovery
+    case fitnessTests
     case speedZones
     case heartRate
     case pitches
     case club
     case fixtures
+    case achievements
     case community
     case league
     case friends
     case schedule
     case week
     case season
+    case bedtime
+    case habits
+    case plans
+    case healthSources
 }
 
 enum AppTab: Hashable {
@@ -48,6 +54,9 @@ final class AppModel {
     /// Why the last fixture refresh found nothing or failed; `nil` when it went fine.
     private(set) var fixtureMessage: String?
     @ObservationIgnored private var lastFixtureRefresh: Date?
+    /// A calendar on the iPhone that looks like the player's match schedule, offered in Club & fixtures.
+    private(set) var calendarSuggestion: FixtureCalendarSuggestion?
+    @ObservationIgnored private var lastCalendarScan: Date?
     var showCheckIn = false
     var showHRV = false
     var showWarmUp = false
@@ -60,9 +69,15 @@ final class AppModel {
     /// The story or square image being prepared for sharing.
     var shareCard: ShareCardTarget?
     private(set) var warmUps: [Date] = []
+    private(set) var achievements: [Achievement] = []
+    /// A fresh unlock for the toast on Today; cleared when the toast goes.
+    var celebration: Achievement?
+    /// Set by the `pitchzones` demo screen: the Pitch screen scrolls down to the zones once.
+    var scrollToZones = false
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
     var tab: AppTab = .today
+    var todayPath: [Route] = []
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
     var settingsPath: [Route] = []
@@ -70,8 +85,12 @@ final class AppModel {
     let demo: Bool
     /// Comparison with other players and friends; nothing is shared before the player opts in.
     @ObservationIgnored let community: CommunityModel
-    /// The onboarding step to open; the `clubstep` demo screen starts at the club step.
+    /// The onboarding step to open; the `access` and `clubstep` demo screens start further in.
     let onboardingStartStep: Int
+    /// The `-screen` a demo run opens, for views that stage a moment (the HRV countdown).
+    let demoScreen: String?
+    /// The consent sheet before full recordings are shared.
+    var showRecordingConsent = false
 
     @ObservationIgnored let library: SessionLibrary
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
@@ -87,7 +106,8 @@ final class AppModel {
         demo = arguments.contains("-demo")
         community = CommunityModel(demo: arguments.contains("-demo"))
         let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
-        onboardingStartStep = demo && screen == "clubstep" ? 3 : 0
+        onboardingStartStep = !demo ? 0 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
+        demoScreen = demo ? screen : nil
 
         let stores = demo ? Persistence.makeDemo() : Persistence.make()
         library = SessionLibrary(store: stores.sessions)
@@ -96,34 +116,53 @@ final class AppModel {
 
         if demo {
             var settings = AppSettings()
-            settings.onboardingDone = screen != "welcome" && screen != "clubstep"
+            settings.onboardingDone = !["welcome", "clubstep", "access"].contains(screen)
             settings.birthYear = 1992
             settings.position = .midfielder
             settings.foot = .right
             settings.pitches = [DemoData.pitch]
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
-            settings.schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60),
-                                                          TeamSession(weekday: 5, startMinutes: 18 * 60)])
+            if screen != "routine" {
+                settings.schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60),
+                                                              TeamSession(weekday: 5, startMinutes: 18 * 60)])
+            }
             settings.suggestExtraActivities = true
             settings.extraActivities = [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
+            settings.bedtimeReminder = true
+            settings.habitQuestions = true
             let now = Date()
             settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
             settings.country = "CZ"
             settings.competition = DemoData.competition
             settings.club = DemoData.club
-            settings.fixtureSource = .calendarLink
+            settings.fixtureSource = screen == "calendarsuggest" ? nil : .calendarLink
             settings.fixtureCalendarURL = "https://example.com/sokol-lipova.ics"
+            let weekCalendar = Trends.weekCalendar()
+            let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+            let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
+            settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             self.settings = settings
+            let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
+                                                  (5, .mobility)]
+            activityLog = demoLog.compactMap { offset, kind in
+                weekCalendar.date(byAdding: .day, value: offset, to: lastWeek).map { ActivityLogEntry(day: $0, kind: kind, done: true) }
+            }
             fixtures = DemoData.fixtures(now: now)
             if screen != "empty" {
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
                 }
+                if screen == "fitnesstest" {
+                    for record in DemoData.fitnessTests(now: now) {
+                        try? library.save(record, settings: settings, now: now)
+                    }
+                }
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
                 sleepNights = DemoData.sleepNights(now: now)
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 morningHRV = DemoData.morningHRV(now: now)
+                warmUps = DemoData.warmUps(now: now)
             }
         } else {
             settings = stores.state.loadSettings() ?? AppSettings()
@@ -169,6 +208,8 @@ final class AppModel {
         }
         state.saveWellness(wellness)
         publishWidgetSnapshot()
+        refreshAchievements()
+        rescheduleBedtimeReminders()
     }
 
     func refreshHealth() async {
@@ -177,6 +218,17 @@ final class AppModel {
         healthSleepSamples = await HealthReader.sleepSamples(days: 60)
         healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
         applyHealthSources()
+        _ = fillBirthYearFromHealth()
+    }
+
+    /// Takes the birth year from the Health app when the player hasn't entered one; returns it
+    /// only when it came from Health.
+    func fillBirthYearFromHealth() -> Int? {
+        guard settings.birthYear == nil else { return nil }
+        let currentYear = Calendar.current.component(.year, from: Date())
+        guard let year = AppSettings.birthYear(fromHealthYear: HealthReader.birthYear(), currentYear: currentYear) else { return nil }
+        update { $0.birthYear = year }
+        return year
     }
 
     /// Recomputes nights and resting heart rate after new samples or a changed source choice.
@@ -186,6 +238,56 @@ final class AppModel {
         restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
                                                                  calendar: .current)
         publishWidgetSnapshot()
+        refreshAchievements()
+        rescheduleBedtimeReminders()
+        followWakeUpWithCheckIn()
+    }
+
+    // MARK: Learned from history
+
+    private var wakeTimes: [Date] {
+        sleepNights.compactMap(\.endedAt)
+    }
+
+    /// The usual wake-up of the last two weeks, minutes after midnight.
+    var usualWakeMinutes: Int? {
+        demo ? 6 * 60 + 50 : RoutineLearner.usualWakeMinutes(wakeTimes: wakeTimes, now: Date(), calendar: .current)
+    }
+
+    /// The check-in reminder hour that fits the usual wake-up.
+    var learnedCheckInHour: Int? {
+        demo ? 7 : RoutineLearner.checkInHour(wakeTimes: wakeTimes, now: Date(), calendar: .current)
+    }
+
+    /// Until the player sets the hour by hand, the reminder follows when they usually wake up.
+    private func followWakeUpWithCheckIn() {
+        guard !settings.checkInHourChosen, let current = settings.checkInReminderHour,
+              let learned = learnedCheckInHour, learned != current else { return }
+        updateClub { $0.checkInReminderHour = learned }
+        Task { await Reminders.scheduleCheckIn(hour: learned) }
+    }
+
+    /// The team week the player's trainings suggest, while no schedule is set and the player
+    /// hasn't declined it.
+    var scheduleSuggestion: WeeklySchedule? {
+        guard settings.schedule.sessions.isEmpty, !settings.learnedScheduleDismissed else { return nil }
+        let sessions = summaries.map { RoutineSession(start: $0.startDate, kind: $0.kind, durationMinutes: $0.activeSeconds / 60) }
+        let learned = RoutineLearner.teamSessions(from: sessions, now: Date(), calendar: .current)
+        return learned.isEmpty ? nil : WeeklySchedule(sessions: learned)
+    }
+
+    func acceptScheduleSuggestion() {
+        guard let suggestion = scheduleSuggestion else { return }
+        updateSchedule(suggestion)
+    }
+
+    func dismissScheduleSuggestion() {
+        updateClub { $0.learnedScheduleDismissed = true }
+    }
+
+    /// Consent to share full recordings (GPS track and heart rate); withdrawing clears the date.
+    func setRecordingSharingConsent(_ given: Bool) {
+        updateClub { $0.recordingSharingConsent = given ? Date() : nil }
     }
 
     static let healthSourceWindowDays = 30
@@ -239,6 +341,7 @@ final class AppModel {
         warmUps = Array(warmUps.suffix(200))
         state.saveWarmUps(warmUps)
         rescheduleWarmUpReminders()
+        refreshAchievements()
     }
 
     static let warmUpReminderHour = 9
@@ -247,7 +350,8 @@ final class AppModel {
         guard !demo else { return }
         let dates = settings.warmUpReminder
             ? FIFA11Plus.reminderDates(now: Date(), schedule: settings.schedule,
-                                       defaultHour: Self.warmUpReminderHour, completions: warmUps)
+                                       defaultHour: Self.warmUpReminderHour, completions: warmUps,
+                                       matchDays: fixtures.map(\.kickoff))
             : []
         Task { await Reminders.scheduleWarmUps(at: dates) }
     }
@@ -261,6 +365,7 @@ final class AppModel {
         }
         state.saveMorningHRV(morningHRV)
         publishWidgetSnapshot()
+        refreshAchievements()
     }
 
     var loadTrend: LoadTrend {
@@ -291,9 +396,9 @@ final class AppModel {
             today: Date(), schedule: settings.schedule, fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
-            available: settings.suggestExtraActivities ? settings.extraActivities : [],
+            available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
             readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
-            log: activityLog
+            log: activityLog, plan: activePlanTarget
         ), calendar: calendar)
     }
 
@@ -351,6 +456,32 @@ final class AppModel {
         PersonalInsights.rowHint(component: id, insightInput, calendar: .current)
     }
 
+    // MARK: Achievements
+
+    /// Re-evaluates from the history, saves new unlock dates without reindexing the library and
+    /// queues the newest fresh unlock for the toast.
+    func refreshAchievements() {
+        let report = Achievements.evaluate(AchievementInput(
+            today: Date(), sessions: summaries, wellness: wellness, sleep: sleepNights, morningHRV: morningHRV,
+            warmUps: warmUps, hasPitch: settings.pitches.contains { $0.source != .estimated },
+            saved: settings.achievementDates
+        ), calendar: .current)
+        achievements = report.achievements
+        if settings.achievementDates != report.saved {
+            settings.achievementDates = report.saved
+            state.saveSettings(settings)
+        }
+        if let fresh = report.fresh.last {
+            celebration = fresh
+        }
+    }
+
+    func openAchievements() {
+        celebration = nil
+        tab = .trends
+        trendsPath = [.achievements]
+    }
+
     // MARK: Fixtures
 
     var nextFixture: Fixture? {
@@ -362,12 +493,61 @@ final class AppModel {
         var next = settings
         change(&next)
         guard next != settings else { return }
+        let sourceChanged = next.fixtureSource != settings.fixtureSource || next.fixtureCalendarID != settings.fixtureCalendarID
         settings = next
         state.saveSettings(next)
+        if sourceChanged {
+            Task { await findFixtureCalendar(force: true) }
+        }
     }
+
+    /// Looks through the iPhone's calendars for the one with the matches, while none is set up. Only
+    /// with calendar access the player already granted; titles and times stay on the phone.
+    func findFixtureCalendar(force: Bool = false) async {
+        guard !demo else { return }
+        let needed: Bool
+        switch settings.fixtureSource {
+        case nil: needed = true
+        case .deviceCalendar?: needed = settings.fixtureCalendarID == nil
+        default: needed = false
+        }
+        guard needed, FixtureSync.hasCalendarAccess else {
+            calendarSuggestion = nil
+            return
+        }
+        if !force, let last = lastCalendarScan, Date().timeIntervalSince(last) < 30 * 60 { return }
+        lastCalendarScan = Date()
+        let now = Date()
+        let dismissed = Set(UserDefaults.standard.stringArray(forKey: Self.dismissedCalendarsKey) ?? [])
+        let candidates = await Task.detached(priority: .utility) {
+            FixtureCalendarDetector.candidates(FixtureSync.scanCalendars(around: now))
+        }.value
+        calendarSuggestion = candidates.first { !dismissed.contains($0.calendarID) }
+    }
+
+    func useSuggestedCalendar(_ suggestion: FixtureCalendarSuggestion) {
+        calendarSuggestion = nil
+        updateClub { settings in
+            settings.fixtureSource = .deviceCalendar
+            settings.fixtureCalendarID = suggestion.calendarID
+            if settings.club?.isEmpty ?? true { settings.club = suggestion.club }
+        }
+        Task { await refreshFixtures(force: true) }
+    }
+
+    func dismissCalendarSuggestion() {
+        guard let suggestion = calendarSuggestion else { return }
+        calendarSuggestion = nil
+        guard !demo else { return }
+        let dismissed = (UserDefaults.standard.stringArray(forKey: Self.dismissedCalendarsKey) ?? []) + [suggestion.calendarID]
+        UserDefaults.standard.set(Array(dismissed.suffix(20)), forKey: Self.dismissedCalendarsKey)
+    }
+
+    private static let dismissedCalendarsKey = "dismissedFixtureCalendars"
 
     /// Downloads the calendar link or reads the iPhone calendar. `force` skips the half-hour throttle.
     func refreshFixtures(force: Bool = false) async {
+        await findFixtureCalendar()
         guard !demo, let source = settings.fixtureSource else { return }
         if !force, let last = lastFixtureRefresh, Date().timeIntervalSince(last) < 30 * 60 { return }
         let kept = fixtures.filter { $0.source == .manual || $0.source == source }
@@ -393,6 +573,9 @@ final class AppModel {
                 events = FixtureSync.events(calendarID: id, around: Date())
             case .manual:
                 return
+            }
+            if settings.club?.isEmpty ?? true, let club = FixtureCalendarDetector.club(in: events.map(\.summary)) {
+                updateClub { $0.club = club }
             }
             let incoming = Fixtures.fixtures(from: events, club: settings.club ?? "", competition: settings.competition, source: source)
             saveFixtures(Fixtures.replacing(source, in: kept, with: incoming))
@@ -424,6 +607,34 @@ final class AppModel {
         state.saveFixtures(fixtures)
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
+        rescheduleBedtimeReminders()
+        rescheduleWarmUpReminders()
+        if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
+            reload()
+        }
+    }
+
+    /// Matches get what the fixtures know: opponent, name, home/away and competition once, the score as
+    /// soon as the calendar title carries it. Runs when a match arrives and whenever the fixtures change.
+    /// Returns whether a session changed; the caller reloads.
+    private func fillFromFixtures(_ ids: [UUID]) -> Bool {
+        guard !demo, !fixtures.isEmpty else { return false }
+        var changed = false
+        for id in ids {
+            guard var record = try? library.store.record(id), record.kind == .match else { continue }
+            let original = record.details
+            if let filled = FixtureAutofill.fill(record, fixtures: fixtures, calendar: .current) {
+                record.details = filled
+            }
+            if let scored = FixtureAutofill.laterScore(record, fixtures: fixtures, calendar: .current) {
+                record.details = scored
+            }
+            guard record.details != original,
+                  (try? library.updateDetails(id, details: record.details, settings: settings, now: Date())) != nil else { continue }
+            cache[id] = nil
+            changed = true
+        }
+        return changed
     }
 
     func setNextMatch(_ date: Date?) {
@@ -436,6 +647,7 @@ final class AppModel {
         summaries = (try? library.summaries()) ?? []
         scheduleCloudBackup()
         publishWidgetSnapshot()
+        refreshAchievements()
     }
 
     private static let failedTransfersKey = "failedTransfers"
@@ -463,6 +675,7 @@ final class AppModel {
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
             }
             let isNew = !summaries.contains(where: { $0.id == summary.id })
+            _ = fillFromFixtures([summary.id])
             reload()
             if isNew { offerDiary(for: summary.id) }
         } catch {
@@ -505,6 +718,13 @@ final class AppModel {
         } catch {
             errorMessage = String(localized: "The details could not be saved.")
         }
+    }
+
+    /// The player says the heatmap and zones show the attacking direction the wrong way round.
+    func swapAttackingDirection(_ id: UUID) {
+        guard var details = session(id)?.record.details else { return }
+        details.attackingDirectionFlipped = details.attackingDirectionFlipped == true ? nil : true
+        updateDetails(id, details: details)
     }
 
     /// Effort the player picked on the watch right after the session goes to Health like one
@@ -646,16 +866,29 @@ final class AppModel {
     }
 
     /// A session recorded by another watch, exported as GPX or TCX.
-    func importActivity(from url: URL, kind: SessionKind) {
+    /// Without a `kind` the fixtures and the training week decide match or training; returns `false`
+    /// when they cannot tell and the player has to say.
+    @discardableResult
+    func importActivity(from url: URL, kind: SessionKind?) -> Bool {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            var record = try ActivityFile.importSession(Data(contentsOf: url), kind: kind)
+            let data = try Data(contentsOf: url)
+            var record = try ActivityFile.importSession(data, kind: kind ?? .training)
+            let guess = FixtureAutofill.importKind(start: record.startDate, fixtures: fixtures, schedule: settings.schedule,
+                                                   calendar: .current)
+            guard let chosen = kind ?? guess?.kind else { return false }
+            if chosen != record.kind {
+                record = try ActivityFile.importSession(data, kind: chosen)
+            }
             if summaries.contains(where: { abs($0.startDate.timeIntervalSince(record.startDate)) < 60 }) {
                 errorMessage = String(localized: "A session starting at the same time is already in the app.")
-                return
+                return true
             }
             record.details.pitchID = nil
+            if chosen == .match, let fixture = guess?.fixture {
+                record.details = FixtureAutofill.fill(record.details, from: fixture)
+            }
             try library.save(record, settings: settings, now: Date())
             reload()
             sessionsPath = [.summary(record.id)]
@@ -664,6 +897,7 @@ final class AppModel {
         } catch {
             errorMessage = String(localized: "This file has no GPS track Football Buddy can read.")
         }
+        return true
     }
 
     func csvExport() -> String {
@@ -696,6 +930,15 @@ final class AppModel {
         receiver.watchSettings = currentWatchSettings(next)
     }
 
+    /// Day-plan settings change nothing in the session analysis, so they skip the reindex.
+    func updateWithoutReindex(_ change: (inout AppSettings) -> Void) {
+        var next = settings
+        change(&next)
+        guard next != settings else { return }
+        settings = next
+        state.saveSettings(next)
+    }
+
     var watchStatus: (paired: Bool, installed: Bool) {
         (receiver.isPaired, receiver.isWatchAppInstalled)
     }
@@ -708,6 +951,7 @@ final class AppModel {
             HKQuantityType(.restingHeartRate),
             HKQuantityType(.heartRateVariabilitySDNN),
             HKCategoryType(.sleepAnalysis),
+            HKCharacteristicType(.dateOfBirth),
         ]
         let store = HKHealthStore()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -810,7 +1054,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights"].contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -822,10 +1066,16 @@ final class AppModel {
             if let data = try? BackupFile.data(backupContents()) { prepareRestore(data) }
         case "checkin": showCheckIn = true
         case "warmup": showWarmUp = true
-        case "hrv": showHRV = true
+        case "hrv", "hrvauto": showHRV = true
+        case "consent": tab = .settings; showRecordingConsent = true
         case "trends": tab = .trends
+        case "bedtime": todayPath = [.bedtime]
+        case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
+        case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
+        case "achievements": tab = .trends; trendsPath = [.achievements]
+        case "celebration": celebration = achievements.first { $0.kind == .checkIn30 && $0.isEarned }
         case "settings": tab = .settings
         case "speedzones": tab = .settings; settingsPath = [.speedZones]
         case "heartrate": tab = .settings; settingsPath = [.heartRate]
@@ -841,10 +1091,23 @@ final class AppModel {
             }
         case "fixtures": tab = .settings; settingsPath = [.fixtures]
         case "club": tab = .settings; settingsPath = [.club]
+        case "calendarsuggest":
+            tab = .settings
+            settingsPath = [.club]
+            calendarSuggestion = FixtureCalendarSuggestion(calendarID: "demo-calendar", calendarTitle: "Sokol Lipová – muži",
+                                                           club: DemoData.club, matchCount: 14)
         case "schedule": tab = .settings; settingsPath = [.schedule]
         case "week": tab = .settings; settingsPath = [.week]
+        case "plans": tab = .settings; settingsPath = [.plans]
+        case "healthsources": tab = .settings; settingsPath = [.healthSources]
+        case "insights": shownExplanation = MetricGuide.sleep
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
         case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
+        case "pitchzones":
+            if let latest {
+                sessionsPath = [.summary(latest), .pitch(latest)]
+                scrollToZones = true
+            }
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }
         case "details": if let latest { sessionsPath = [.summary(latest), .details(latest)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }

@@ -221,6 +221,7 @@ public enum BackupMerge {
             mergedSettings = restored
             mergedSettings.onboardingDone = true
         }
+        mergedSettings.achievementDates = mergeAchievementDates(settings.achievementDates, backup.settings?.achievementDates)
 
         return Result(
             newSessions: newSessions,
@@ -231,5 +232,20 @@ public enum BackupMerge {
             fixtures: mergedFixtures,
             warmUps: Array(mergedWarmUps)
         )
+    }
+
+    /// Unlocks survive whichever settings are kept: the earliest date of a badge, the latest record.
+    static func mergeAchievementDates(_ phone: [String: Date]?, _ backup: [String: Date]?) -> [String: Date]? {
+        guard let backup else { return phone }
+        var merged = phone ?? [:]
+        for (key, date) in backup {
+            guard let existing = merged[key] else {
+                merged[key] = date
+                continue
+            }
+            let isRecord = AchievementKind(rawValue: key)?.category == .personalBest
+            merged[key] = isRecord ? max(existing, date) : min(existing, date)
+        }
+        return merged
     }
 }

@@ -101,14 +101,16 @@ extension FIFA11Plus {
     /// `defaultHour` when the time is unknown), leaving out the rest of a week that already has
     /// `sessionsPerWeek` warm-ups.
     public static func reminderDates(now: Date, schedule: WeeklySchedule, defaultHour: Int, completions: [Date],
+                                     matchDays: [Date] = [],
                                      calendar: Calendar = Trends.weekCalendar(), horizonDays: Int = 14) -> [Date] {
         guard !schedule.sessions.isEmpty else { return [] }
         let weekDone = completionsThisWeek(completions, now: now, calendar: calendar) >= sessionsPerWeek
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)
         let today = calendar.startOfDay(for: now)
+        let skipped = Set(matchDays.map { calendar.startOfDay(for: $0) })
         var dates: [Date] = []
         for offset in 0..<horizonDays {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today), !skipped.contains(day) else { continue }
             guard let session = schedule.sessions(on: day, calendar: calendar).first else { continue }
             let minutes = session.startMinutes.map { max($0 - 120, 7 * 60) } ?? defaultHour * 60
             guard let date = calendar.clockTime(minutes, on: day), date > now else { continue }

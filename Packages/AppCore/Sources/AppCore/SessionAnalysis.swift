@@ -37,6 +37,8 @@ public struct SessionAnalysis: Sendable {
     public var periods: [PeriodReport]
     public var sprints: [SprintDetail]
     public var heatmap: Heatmap?
+    /// Time and distance by third and channel; `nil` without any outline.
+    public var pitchZones: PitchZones?
     /// Session RPE × active minutes (Foster's sRPE), when the player entered an effort.
     public var load: Double?
     public var highSpeedMeters: Double
@@ -83,15 +85,20 @@ public struct SessionAnalysis: Sendable {
             )
         }
 
-        let projector = record.details.pitch(in: settings).flatMap { PitchProjector(calibration: $0) }
+        let pitch = record.details.pitch(in: settings)
+        let projector = pitch.flatMap { PitchProjector(calibration: $0) }
             ?? PitchProjector(fitting: record.locations)
         if let projector {
             let swapsEnds = record.kind == .match
+            let flipped = record.details.attackingDirectionFlipped == true
             heatmap = Heatmap.build(samples: record.locations, projector: projector) { time in
-                swapsEnds && (record.period(at: time) ?? 0) % 2 == 1
+                (swapsEnds && (record.period(at: time) ?? 0) % 2 == 1) != flipped
             }
+            let estimated = pitch == nil || pitch?.source == .estimated
+            pitchZones = PitchZones.build(record: record, projector: projector, estimatedPitch: estimated, flipped: flipped)
         } else {
             heatmap = nil
+            pitchZones = nil
         }
 
         load = record.details.effort.map { Double($0) * record.activeSeconds / 60 }
@@ -131,6 +138,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var goalsFor: Int?
     public var goalsAgainst: Int?
     public var diary: MatchDiary?
+    /// Guided fitness tests only.
+    public var fitnessTest: FitnessTestOutcome?
 
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id
@@ -156,5 +165,6 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         goalsFor = record.details.goalsFor
         goalsAgainst = record.details.goalsAgainst
         diary = record.details.diary
+        fitnessTest = FitnessTestScorer.outcome(record)
     }
 }

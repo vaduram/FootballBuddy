@@ -62,7 +62,8 @@ jobs:
     # macOS minutes are free only on a public repository; a private one needs an explicit opt-in.
     if: ${{ !github.event.repository.private || inputs.paid_run }}
     runs-on: ${{ inputs.device == 'duo' && 'xcode-27' || 'macos-26' }}
-    timeout-minutes: 20
+    # The full screenshot set (all) is about 65 screens; core/ios/watch subsets finish well before this.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
 
@@ -139,8 +140,8 @@ jobs:
           esac
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
-          ALL_IOS="today explain checkin warmup hrv sessions summary pitch sprints details compare trends records recovery settings speedzones heartrate welcome empty fixtures club clubstep backup pitchsetup pitchedit schedule week league friends"
-          ALL_WATCH="start setup live zones controls halftime finished pitch strap breakprompt effort batterysaved"
+          ALL_IOS="today explain insights checkin warmup hrv hrvauto sessions summary pitch pitchzones sprints details compare matchdiary share trends season achievements celebration records recovery fitnesstest bedtime habits plans routine settings speedzones heartrate healthsources consent welcome access empty fixtures club clubstep calendarsuggest backup pitchsetup pitchedit pitches schedule week league friends"
+          ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnessrun fitnessift fitnessdone"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

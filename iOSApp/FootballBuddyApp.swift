@@ -87,17 +87,23 @@ struct RouteView: View {
         case .compare(let id): CompareView(id: id)
         case .records: RecordsView()
         case .recovery: RecoveryView()
+        case .fitnessTests: FitnessTestsView()
         case .speedZones: SpeedZonesView()
         case .heartRate: HeartRateSettingsView()
         case .pitches: PitchesView()
         case .club: ClubSettingsView()
         case .fixtures: FixturesView()
+        case .achievements: AchievementsView()
         case .community: CommunityHubView()
         case .league: LeagueView()
         case .friends: FriendsView()
         case .schedule: TrainingScheduleView()
         case .week: WeekPlanView()
         case .season: SeasonView()
+        case .bedtime: BedtimeView()
+        case .habits: HabitPatternsView()
+        case .plans: PlansView()
+        case .healthSources: HealthSourcesView()
         }
     }
 }
@@ -123,7 +129,9 @@ struct SessionsView: View {
             UTType(filenameExtension: "gpx") ?? .xml, UTType(filenameExtension: "tcx") ?? .xml,
             UTType(filenameExtension: "fit", conformingTo: .data) ?? .data,
         ]) { result in
-            pickedFile = try? result.get()
+            // The fixtures and the training week usually tell; the question comes only when they don't.
+            guard let url = try? result.get(), !model.importActivity(from: url, kind: nil) else { return }
+            pickedFile = url
         }
         .confirmationDialog("What was it?", isPresented: Binding(
             get: { pickedFile != nil }, set: { if !$0 { pickedFile = nil } }

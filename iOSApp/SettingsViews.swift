@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmDeleteAll = false
     @State private var exportURLs: [URL] = []
+    @State private var consentFiles: [URL] = []
 
     var body: some View {
         @Bindable var model = model
@@ -95,9 +96,15 @@ struct SettingsView: View {
                     ShareLink(item: model.csvExport(), preview: SharePreview("Football Buddy sessions.csv")) {
                         Text("Export sessions (CSV)")
                     }
-                    if exportURLs.isEmpty {
+                    if exportURLs.isEmpty || model.settings.recordingSharingConsent == nil {
                         Button("Prepare all recordings for sharing") {
-                            exportURLs = model.summaries.compactMap { model.exportFile($0.id) }
+                            let files = model.summaries.compactMap { model.exportFile($0.id) }
+                            if model.settings.recordingSharingConsent == nil {
+                                consentFiles = files
+                                model.showRecordingConsent = true
+                            } else {
+                                exportURLs = files
+                            }
                         }
                         .disabled(model.summaries.isEmpty)
                     } else {
@@ -105,6 +112,7 @@ struct SettingsView: View {
                             Text("Share \(exportURLs.count) recordings (JSON)")
                         }
                     }
+                    RecordingConsentRow()
                     Button("Delete all data", role: .destructive) { confirmDeleteAll = true }
                         .confirmationDialog("Delete every session?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
                             Button("Delete all", role: .destructive) { model.deleteAll() }
@@ -116,11 +124,19 @@ struct SettingsView: View {
                 Section {
                     Toggle("Morning check-in", isOn: Binding(
                         get: { model.settings.checkInReminderHour != nil },
-                        set: { on in setReminder(on ? 8 : nil) }
+                        set: { on in setReminder(on ? model.learnedCheckInHour ?? 8 : nil) }
                     ))
                     if let hour = model.settings.checkInReminderHour {
-                        Stepper(value: Binding(get: { hour }, set: { setReminder($0) }), in: 5...11) {
+                        Stepper(value: Binding(get: { hour }, set: { value in
+                            model.updateClub { $0.checkInHourChosen = true }
+                            setReminder(value)
+                        }), in: RoutineLearner.checkInHours) {
                             LabeledContent("Time", value: "\(hour):00")
+                        }
+                        if !model.settings.checkInHourChosen, let wake = model.usualWakeMinutes {
+                            Text("Follows when you usually wake up (\(ScheduleFormat.time(minutes: wake, language: .current))). Change the time to set it yourself.")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
                         }
                     }
                     Toggle("FIFA 11+ on training days", isOn: Binding(
@@ -136,12 +152,35 @@ struct SettingsView: View {
                                            ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule))
                         }
                     }
+                    Toggle("Bedtime", isOn: Binding(
+                        get: { model.settings.bedtimeReminder },
+                        set: { value in
+                            model.updateWithoutReindex { $0.bedtimeReminder = value }
+                            model.rescheduleBedtimeReminders()
+                        }
+                    ))
                 } header: {
                     Text("Reminders")
                 } footer: {
-                    if model.settings.warmUpReminder {
-                        Text("Two hours before each team training, until you have done the warm-up twice that week.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if model.settings.warmUpReminder {
+                            Text("Two hours before each team training, until you have done the warm-up twice that week.")
+                        }
+                        if model.settings.bedtimeReminder {
+                            Text("30 minutes before the suggested bedtime, worked out from your sleep need and tomorrow's kickoff.")
+                        }
                     }
+                }
+
+                Section {
+                    Toggle("Habit questions", isOn: Binding(
+                        get: { model.settings.habitQuestions },
+                        set: { value in model.updateWithoutReindex { $0.habitQuestions = value } }
+                    ))
+                } header: {
+                    Text("Check-in")
+                } footer: {
+                    Text("Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Trends then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.")
                 }
 
                 Section {
@@ -164,6 +203,11 @@ struct SettingsView: View {
             .background(Theme.background)
             .navigationTitle("Settings")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
+            .sheet(isPresented: $model.showRecordingConsent, onDismiss: {
+                if model.settings.recordingSharingConsent != nil { exportURLs = consentFiles }
+            }) {
+                RecordingConsentSheet(files: consentFiles.isEmpty ? model.summaries.compactMap { model.exportFile($0.id) } : consentFiles)
+            }
         }
     }
 
@@ -257,11 +301,12 @@ struct HeartRateSettingsView: View {
         let zones = ZoneScale.heartRate(maxHeartRate: maxHR)
         List {
             Section("Maximum heart rate") {
+                option(title: "Automatic", detail: automaticDetail, source: .automatic)
                 option(title: "Highest measured",
                        detail: model.measuredMaxHeartRate.map { String(localized: "\(Int($0.rounded())) bpm in your sessions") } ?? String(localized: "No sessions yet"),
                        source: .measured)
                 option(title: "Estimate from age", detail: String(localized: "208 − 0.7 × age (Tanaka et al. 2001)"), source: .estimate)
-                if model.settings.maxHeartRateSource == .estimate {
+                if model.settings.maxHeartRateSource == .estimate || model.settings.maxHeartRateSource == .automatic {
                     TextField("Year of birth", text: $birthYear)
                         .keyboardType(.numberPad)
                         .onSubmit(saveBirthYear)
@@ -302,7 +347,7 @@ struct HeartRateSettingsView: View {
     private func option(title: LocalizedStringKey, detail: String, source: MaxHeartRateSource) -> some View {
         let selected: Bool = {
             switch (model.settings.maxHeartRateSource, source) {
-            case (.measured, .measured), (.estimate, .estimate), (.custom, .custom): return true
+            case (.automatic, .automatic), (.measured, .measured), (.estimate, .estimate), (.custom, .custom): return true
             default: return false
             }
         }()
@@ -324,6 +369,14 @@ struct HeartRateSettingsView: View {
     private func saveBirthYear() {
         guard let year = Int(birthYear), (1930...2020).contains(year) else { return }
         model.update { $0.birthYear = year }
+    }
+
+    private var automaticDetail: String {
+        let estimate = Int(model.settings.estimatedMaxHeartRate(currentYear: Calendar.current.component(.year, from: Date())).rounded())
+        if let measured = model.measuredMaxHeartRate, Int(measured.rounded()) > estimate {
+            return String(localized: "\(Int(measured.rounded())) bpm measured in a session, above the age estimate of \(estimate) bpm")
+        }
+        return String(localized: "Age estimate of \(estimate) bpm, raised when a session measures more")
     }
 
     private func saveCustom() {

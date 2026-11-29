@@ -6,28 +6,27 @@ struct OnboardingView: View {
     @State private var step = 0
     @State private var healthAsked = false
     @State private var birthYear = ""
-    @State private var knowsMax = false
-    @State private var maxHeartRate = ""
-    @State private var position: PlayingPosition?
-    @State private var foot: Foot?
+    @State private var birthYearFromHealth = false
+    @State private var editingBirthYear = false
+
+    private static let steps = 3
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             if step > 0 {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
-                        ForEach(1...4, id: \.self) { index in
+                        ForEach(1...Self.steps, id: \.self) { index in
                             Capsule().fill(index <= step ? Theme.accent : Theme.divider).frame(height: 4)
                         }
                     }
-                    Text("Step \(step) of 4").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("Step \(step) of \(Self.steps)").font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
             switch step {
             case 0: welcome
             case 1: permissions
-            case 2: profile
-            case 3: club
+            case 2: club
             default: watch
             }
         }
@@ -36,7 +35,22 @@ struct OnboardingView: View {
         .readableWidth(640)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.background)
-        .onAppear { step = max(step, model.onboardingStartStep) }
+        .onAppear(perform: prepare)
+    }
+
+    /// The country defaults to the one the phone is set to. The demo `access` screen shows the
+    /// state after Health was allowed.
+    private func prepare() {
+        step = max(step, model.onboardingStartStep)
+        if model.settings.country == nil,
+           let country = AppSettings.defaultCountry(regionIdentifier: Locale.current.region?.identifier) {
+            model.updateClub { $0.country = country }
+        }
+        if model.demoScreen == "access" {
+            healthAsked = true
+            birthYear = "1992"
+            birthYearFromHealth = true
+        }
     }
 
     private func primary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -70,61 +84,74 @@ struct OnboardingView: View {
     }
 
     private var permissions: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Allow access").font(.largeTitle.bold())
-            Text("Football Buddy keeps your data on your devices.").foregroundStyle(Theme.secondary)
-            PermissionRow(symbol: "heart.fill", color: Theme.heart, title: "Health",
-                          detail: "Heart rate, resting heart rate, HRV and sleep for recovery insights.",
-                          done: healthAsked) {
-                Task {
-                    await model.requestHealthAccess()
-                    healthAsked = true
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Allow access").font(.largeTitle.bold())
+                Text("Football Buddy keeps your data on your devices.").foregroundStyle(Theme.secondary)
+                PermissionRow(symbol: "heart.fill", color: Theme.heart, title: "Health",
+                              detail: "Heart rate, resting heart rate, HRV, sleep and your date of birth for heart rate zones and recovery insights.",
+                              done: healthAsked) {
+                    Task {
+                        await model.requestHealthAccess()
+                        healthAsked = true
+                        if let year = model.fillBirthYearFromHealth() {
+                            birthYear = String(year)
+                            birthYearFromHealth = true
+                        } else if let known = model.settings.birthYear {
+                            birthYear = String(known)
+                        }
+                    }
+                }
+                if healthAsked {
+                    birthYearRow
+                }
+                PermissionRow(symbol: "location.fill", color: Theme.accent, title: "Location",
+                              detail: "GPS on the watch for distance, speed, sprints and the heatmap. The watch asks when you start a session.",
+                              done: false, action: nil)
+                Text("Heart rate zones start from an estimate for your age and move up by themselves when a session measures a higher maximum. Position and stronger foot are optional, in Settings.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                primary("Continue") {
+                    saveBirthYear()
+                    step = 2
                 }
             }
-            PermissionRow(symbol: "location.fill", color: Theme.accent, title: "Location",
-                          detail: "GPS on the watch for distance, speed, sprints and the heatmap. The watch asks when you start a session.",
-                          done: false, action: nil)
-            Spacer()
-            primary("Continue") { step = 2 }
         }
     }
 
-    private var profile: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("About you").font(.largeTitle.bold())
-                Text("Used for heart rate zones and to compare you with yourself.").foregroundStyle(Theme.secondary)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Year of birth").font(.subheadline.weight(.semibold))
-                    TextField("1995", text: $birthYear)
-                        .keyboardType(.numberPad)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 48)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+    @ViewBuilder
+    private var birthYearRow: some View {
+        if birthYearFromHealth && !editingBirthYear {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Year of birth \(birthYear)").font(.headline)
+                    Text("From Apple Health").font(.subheadline).foregroundStyle(Theme.secondary)
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Maximum heart rate").font(.subheadline.weight(.semibold))
-                    Picker("Maximum heart rate", selection: $knowsMax) {
-                        Text("Estimate").tag(false)
-                        Text("I know it").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    if knowsMax {
-                        TextField("bpm", text: $maxHeartRate)
-                            .keyboardType(.numberPad)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 48)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    } else {
-                        Text("208 − 0.7 × age, updated from your hardest sessions if you choose so later.")
-                            .font(.footnote).foregroundStyle(Theme.secondary)
-                    }
+                Spacer()
+                Button("Change") { editingBirthYear = true }.font(.subheadline.weight(.semibold))
+            }
+            .padding(16)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Year of birth").font(.subheadline.weight(.semibold))
+                TextField("1995", text: $birthYear)
+                    .keyboardType(.numberPad)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                if !birthYearFromHealth && model.settings.birthYear == nil {
+                    Text("Not in Apple Health. Optional: it fits the heart rate zones to your age.")
+                        .font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                ChipPicker(title: "Position", options: PlayingPosition.allCases, selection: $position) { $0.title }
-                ChipPicker(title: "Stronger foot", options: Foot.allCases, selection: $foot) { $0.title }
-                primary("Continue") { step = 3 }
             }
         }
+    }
+
+    private func saveBirthYear() {
+        let currentYear = Calendar.current.component(.year, from: Date())
+        guard let year = AppSettings.birthYear(fromHealthYear: Int(birthYear), currentYear: currentYear) else { return }
+        model.update { $0.birthYear = year }
     }
 
     private var club: some View {
@@ -140,10 +167,10 @@ struct OnboardingView: View {
             .listStyle(.insetGrouped)
             .padding(.horizontal, -20)
             primary("Continue") {
-                step = 4
+                step = 3
                 Task { await model.refreshFixtures(force: true) }
             }
-            Button("Skip for now") { step = 4 }
+            Button("Skip for now") { step = 3 }
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondary)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -168,19 +195,9 @@ struct OnboardingView: View {
             Text("Leave your iPhone in the locker room. The watch records on its own and sends the session when the phone is near again.")
                 .foregroundStyle(Theme.secondary)
             Spacer()
-            primary("Done", action: finish)
-        }
-    }
-
-    private func finish() {
-        model.update { settings in
-            settings.birthYear = Int(birthYear)
-            if knowsMax, let value = Double(maxHeartRate), (120...230).contains(value) {
-                settings.maxHeartRateSource = .custom(value)
+            primary("Done") {
+                model.update { $0.onboardingDone = true }
             }
-            settings.position = position
-            settings.foot = foot
-            settings.onboardingDone = true
         }
     }
 }
@@ -215,30 +232,5 @@ private struct PermissionRow: View {
         }
         .padding(16)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
-    }
-}
-
-private struct ChipPicker<Option: Hashable>: View {
-    let title: LocalizedStringKey
-    let options: [Option]
-    @Binding var selection: Option?
-    let label: (Option) -> String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.subheadline.weight(.semibold))
-            HStack(spacing: 8) {
-                ForEach(options, id: \.self) { option in
-                    Button(label(option)) { selection = option }
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 38)
-                        .background(selection == option ? Theme.text : Theme.surface, in: Capsule())
-                        .foregroundStyle(selection == option ? Theme.background : Theme.text)
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selection == option ? .isSelected : [])
-                }
-            }
-        }
     }
 }

@@ -26,6 +26,9 @@ public enum Foot: String, Codable, Sendable, CaseIterable {
 }
 
 public enum MaxHeartRateSource: Codable, Sendable, Hashable {
+    /// The age estimate, raised whenever a session measures a higher maximum. Never lowered by
+    /// easy sessions, which don't reach the true maximum.
+    case automatic
     /// Highest heart rate seen in recorded sessions.
     case measured
     /// Tanaka et al. (2001): 208 − 0.7 × age.
@@ -45,7 +48,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var birthYear: Int?
     public var position: PlayingPosition?
     public var foot: Foot?
-    public var maxHeartRateSource: MaxHeartRateSource = .estimate
+    public var maxHeartRateSource: MaxHeartRateSource = .automatic
     public var speedZoneMode: SpeedZoneMode = .fixed
     public var sprintMinDuration: Double = 1
     public var saveToHealth = true
@@ -73,6 +76,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var fixtureCalendarURL: String?
     /// EventKit calendar identifier, for `.deviceCalendar`.
     public var fixtureCalendarID: String?
+    /// When each achievement was earned (personal bests: the latest record), by `AchievementKind`
+    /// raw value. Kept because check-ins, HRV and Health sleep are trimmed to a window; `nil` until
+    /// the first evaluation, which saves what the history already shows without celebrating it.
+    public var achievementDates: [String: Date]?
     /// The team's weekly trainings; read through `schedule`, which falls back to `trainingDays`.
     public var teamSessions: [TeamSession] = []
     /// Opt-in suggestions for gym, swimming and other activities around the team's week.
@@ -82,6 +89,20 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Which Health writer (watch, ring …) sleep and resting heart rate come from.
     public var sleepSource: HealthSourceChoice = .automatic
     public var restingHeartRateSource: HealthSourceChoice = .automatic
+    /// Evening reminder before the suggested bedtime; off by default.
+    public var bedtimeReminder = false
+    /// Three optional extra check-in questions (alcohol, late caffeine, stress outside football).
+    public var habitQuestions = false
+    /// The training plan the player started; `nil` when none runs.
+    public var trainingPlan: TrainingPlan?
+    /// The last plan suggestion the player turned down.
+    public var dismissedPlanSuggestion: PlanDismissal?
+    /// The player set the check-in reminder hour by hand; until then it follows the usual wake-up.
+    public var checkInHourChosen = false
+    /// The player declined the team schedule learned from their sessions.
+    public var learnedScheduleDismissed = false
+    /// When the player agreed to share full recordings (GPS track and heart rate); `nil` = no consent.
+    public var recordingSharingConsent: Date?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -95,7 +116,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         birthYear = try c.decodeIfPresent(Int.self, forKey: .birthYear)
         position = try c.decodeIfPresent(PlayingPosition.self, forKey: .position)
         foot = try c.decodeIfPresent(Foot.self, forKey: .foot)
-        maxHeartRateSource = try c.decodeIfPresent(MaxHeartRateSource.self, forKey: .maxHeartRateSource) ?? d.maxHeartRateSource
+        // Settings saved before `automatic` existed used the estimate unless the player chose otherwise.
+        maxHeartRateSource = try c.decodeIfPresent(MaxHeartRateSource.self, forKey: .maxHeartRateSource) ?? .estimate
         speedZoneMode = try c.decodeIfPresent(SpeedZoneMode.self, forKey: .speedZoneMode) ?? d.speedZoneMode
         sprintMinDuration = try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
@@ -113,11 +135,19 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
+        achievementDates = try c.decodeIfPresent([String: Date].self, forKey: .achievementDates)
         teamSessions = try c.decodeIfPresent([TeamSession].self, forKey: .teamSessions) ?? d.teamSessions
         suggestExtraActivities = try c.decodeIfPresent(Bool.self, forKey: .suggestExtraActivities) ?? d.suggestExtraActivities
         extraActivities = Set((try? c.decodeIfPresent([String].self, forKey: .extraActivities))?.compactMap(ActivityKind.init(rawValue:)) ?? [])
         sleepSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .sleepSource)) ?? d.sleepSource
         restingHeartRateSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .restingHeartRateSource)) ?? d.restingHeartRateSource
+        bedtimeReminder = try c.decodeIfPresent(Bool.self, forKey: .bedtimeReminder) ?? d.bedtimeReminder
+        habitQuestions = try c.decodeIfPresent(Bool.self, forKey: .habitQuestions) ?? d.habitQuestions
+        trainingPlan = try? c.decodeIfPresent(TrainingPlan.self, forKey: .trainingPlan)
+        dismissedPlanSuggestion = try? c.decodeIfPresent(PlanDismissal.self, forKey: .dismissedPlanSuggestion)
+        checkInHourChosen = try c.decodeIfPresent(Bool.self, forKey: .checkInHourChosen) ?? d.checkInHourChosen
+        learnedScheduleDismissed = try c.decodeIfPresent(Bool.self, forKey: .learnedScheduleDismissed) ?? d.learnedScheduleDismissed
+        recordingSharingConsent = try c.decodeIfPresent(Date.self, forKey: .recordingSharingConsent)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {
@@ -132,9 +162,16 @@ public struct AppSettings: Codable, Sendable, Hashable {
             if value > 0 { return value }
         case .measured:
             if let measured, measured > 0 { return measured }
+        case .automatic:
+            return max(estimatedMaxHeartRate(currentYear: currentYear), measured ?? 0)
         case .estimate:
             break
         }
+        return estimatedMaxHeartRate(currentYear: currentYear)
+    }
+
+    /// 208 − 0.7 × age, or 190 bpm without a birth year.
+    public func estimatedMaxHeartRate(currentYear: Int) -> Double {
         guard let birthYear, currentYear > birthYear else { return Self.fallbackMaxHeartRate }
         return Self.estimatedMaxHeartRate(age: currentYear - birthYear)
     }

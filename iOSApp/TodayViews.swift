@@ -6,7 +6,7 @@ struct TodayView: View {
 
     var body: some View {
         @Bindable var model = model
-        NavigationStack {
+        NavigationStack(path: $model.todayPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
@@ -15,11 +15,16 @@ struct TodayView: View {
                     AdaptiveColumns {
                         adviceCard
                         TeamWeekCard()
+                        PlanTodayCard()
+                        ScheduleSuggestionCard()
                         readinessCard
                     } trailing: {
                         checkInCard
                         loadCard
                         nextMatchCard
+                        if let plan = model.bedtimePlan {
+                            BedtimeCard(plan: plan)
+                        }
                     }
                     NavigationLink {
                         MetricGuideView()
@@ -62,6 +67,22 @@ struct TodayView: View {
                         }
                 }
             }
+            .overlay(alignment: .top) {
+                if let celebration = model.celebration {
+                    AchievementToast(achievement: celebration) { model.openAchievements() }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 6)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .task(id: celebration.id) {
+                            // The demo screen keeps it for the screenshot.
+                            guard !model.demo else { return }
+                            try? await Task.sleep(for: .seconds(6))
+                            withAnimation { model.celebration = nil }
+                        }
+                }
+            }
+            .animation(.spring(duration: 0.45), value: model.celebration?.id)
+            .sensoryFeedback(.success, trigger: model.celebration?.id) { _, new in new != nil }
         }
     }
 
@@ -81,6 +102,10 @@ struct TodayView: View {
                     Label(reason, systemImage: "arrow.turn.down.right")
                         .font(.subheadline)
                 }
+            }
+            if let target = model.loadTarget {
+                Divider().overlay(Theme.divider)
+                TargetLoadRow(target: target, outcome: model.loadOutcome(target))
             }
             Divider().overlay(Theme.divider)
             Button {
@@ -317,6 +342,9 @@ struct CheckInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var values: [Int] = [3, 3, 3, 3, 3]
+    @State private var alcohol: AlcoholAmount?
+    @State private var lateCaffeine: Bool?
+    @State private var outsideStress: Int?
 
     private let items: [(title: String, low: String, high: String)] = [
         (String(localized: "Fatigue"), String(localized: "Very tired"), String(localized: "Fresh")),
@@ -361,6 +389,10 @@ struct CheckInView: View {
                             .foregroundStyle(Theme.secondary)
                         }
                     }
+                    if model.settings.habitQuestions {
+                        Divider().overlay(Theme.divider)
+                        HabitQuestions(alcohol: $alcohol, lateCaffeine: $lateCaffeine, outsideStress: $outsideStress)
+                    }
                 }
                 .padding(20)
             }
@@ -375,7 +407,8 @@ struct CheckInView: View {
                     Button("Save") {
                         model.saveCheckIn(WellnessEntry(
                             day: Calendar.current.startOfDay(for: Date()),
-                            fatigue: values[0], sleepQuality: values[1], soreness: values[2], stress: values[3], mood: values[4]
+                            fatigue: values[0], sleepQuality: values[1], soreness: values[2], stress: values[3], mood: values[4],
+                            alcohol: alcohol, lateCaffeine: lateCaffeine, outsideStress: outsideStress
                         ))
                         dismiss()
                     }
@@ -385,6 +418,9 @@ struct CheckInView: View {
             .onAppear {
                 if let entry = model.todayCheckIn {
                     values = [entry.fatigue, entry.sleepQuality, entry.soreness, entry.stress, entry.mood]
+                    alcohol = entry.alcohol
+                    lateCaffeine = entry.lateCaffeine
+                    outsideStress = entry.outsideStress
                 }
             }
         }

@@ -61,6 +61,8 @@ final class WorkoutController {
     @ObservationIgnored private var flushCount = 0
     /// Sent by the phone: record accelerometer windows for kick detection.
     var collectMotion = false
+    /// The next two weeks of matches from the phone; the start screen offers the one kicking off now.
+    var upcomingMatches: [WatchMatch] = []
     /// While the strap delivers, its 1 Hz heart rate replaces the watch sensor's.
     @ObservationIgnored private var lastStrapSample: Date?
     /// Samples are written to flash in batches; transitions and marks go out at once.
@@ -94,6 +96,7 @@ final class WorkoutController {
                 self?.maxHeartRate = settings.maxHeartRate
                 self?.halfMinutes = settings.halfMinutes
                 self?.collectMotion = settings.collectMotion ?? false
+                self?.upcomingMatches = settings.upcomingMatches ?? []
             }
             Task { await TrainingPromptScheduler.update(with: settings) }
         }
@@ -635,6 +638,9 @@ final class WorkoutController {
             }
             self.marking = marking
             screen = .pitchMarking
+        case "startmatch":
+            upcomingMatches = [WatchMatch(kickoff: Date().addingTimeInterval(40 * 60), label: L10n.s.fixtureHome("FK Dubina"))]
+            screen = .start
         default:
             screen = .start
         }

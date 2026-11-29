@@ -1,0 +1,478 @@
+import AppCore
+import SwiftUI
+
+extension AppModel {
+    /// The running training plan for today, or `nil` when the player has none.
+    var planSnapshot: PlanSnapshot? {
+        guard let plan = settings.trainingPlan else { return nil }
+        return TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek, readiness: readiness.level,
+                                        loadWellAbove: loadTrend.isWellAbove, log: activityLog)
+    }
+
+    /// This week's target for the week plan; `nil` without a plan or after it ended.
+    var activePlanTarget: PlanWeekTarget? {
+        planSnapshot.flatMap { $0.isFinished ? nil : $0.target }
+    }
+
+    /// The plan the fixture calendar points to, unless it already runs or was turned down lately.
+    var planSuggestion: PlanSuggestion? {
+        TrainingPlanner.suggest(today: Date(), fixtures: fixtures,
+                                recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
+                                lastFootball: summaries.first?.startDate, current: settings.trainingPlan,
+                                dismissed: settings.dismissedPlanSuggestion)
+    }
+
+    func startPlan(_ plan: TrainingPlan) {
+        updateClub { settings in
+            settings.trainingPlan = plan
+            settings.dismissedPlanSuggestion = nil
+            settings.suggestExtraActivities = true
+            if settings.extraActivities.isEmpty {
+                settings.extraActivities = [.gymStrength, .easyRun, .mobility]
+            }
+        }
+    }
+
+    func stopPlan() {
+        updateClub { $0.trainingPlan = nil }
+    }
+
+    func dismissPlanSuggestion(_ suggestion: PlanSuggestion) {
+        updateClub { $0.dismissedPlanSuggestion = PlanDismissal(kind: suggestion.plan.kind, day: Date()) }
+    }
+}
+
+extension ActivitySlot {
+    var symbol: String {
+        switch self {
+        case .strength: "dumbbell"
+        case .conditioning: "figure.run"
+        case .upperCore: "figure.strengthtraining.traditional"
+        case .mobility: "figure.yoga"
+        }
+    }
+}
+
+extension PlanWeekProgress.State {
+    var symbol: String {
+        switch self {
+        case .done: "checkmark.circle.fill"
+        case .partial: "circle.lefthalf.filled"
+        case .missed: "circle"
+        case .current: "play.circle.fill"
+        case .upcoming: "circle.dotted"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .done, .partial, .current: Theme.accent
+        case .missed, .upcoming: Theme.secondary
+        }
+    }
+}
+
+/// Choose a plan, see this week's goal and the weeks so far.
+struct PlansView: View {
+    @Environment(AppModel.self) private var model
+    @State private var choosing: TrainingPlanKind?
+    @State private var confirmStop = false
+
+    var body: some View {
+        let snapshot = model.planSnapshot
+        let suggestion = model.planSuggestion
+        List {
+            if let suggestion {
+                PlanSuggestionSection(suggestion: suggestion)
+            }
+            if let snapshot {
+                currentSection(snapshot)
+                if !snapshot.isFinished {
+                    thisWeekSection
+                }
+                weeksSection(snapshot)
+                Section {
+                    Button("Stop plan", role: .destructive) { confirmStop = true }
+                } footer: {
+                    Text(snapshot.plan.kind.basis())
+                }
+            }
+            Section {
+                ForEach(TrainingPlanKind.allCases) { kind in
+                    Button {
+                        choosing = kind
+                    } label: {
+                        PlanKindRow(kind: kind, active: snapshot.map { $0.plan.kind == kind && !$0.isFinished } ?? false)
+                    }
+                    .buttonStyle(.plain)
+                }
+            } header: {
+                if snapshot == nil { Text("Choose a plan") } else { Text("Other plans") }
+            } footer: {
+                Text("Plans only change the extra activities you picked; team training and matches stay as they are. Start or stop any time.")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle("Training plan")
+        .sheet(item: $choosing) { kind in
+            PlanStartSheet(kind: kind, suggested: suggestion?.plan.kind == kind ? suggestion?.plan : nil)
+        }
+        .confirmationDialog("Stop the plan?", isPresented: $confirmStop, titleVisibility: .visible) {
+            Button("Stop plan", role: .destructive) { model.stopPlan() }
+        } message: {
+            Text("Your done and skipped activities stay in the week plan.")
+        }
+    }
+
+    private func currentSection(_ snapshot: PlanSnapshot) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(snapshot.title).font(.title3.weight(.bold))
+                    Spacer()
+                    Text(snapshot.isFinished ? L10n.plans().finished : snapshot.weekText())
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
+                if !snapshot.isFinished {
+                    Text(snapshot.week.focus.title()).font(.headline)
+                    Text(snapshot.week.focus.detail()).font(.subheadline).foregroundStyle(Theme.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+            if let ease = snapshot.ease {
+                Label(ease.message(), systemImage: "arrow.down.right.circle")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.heart)
+            }
+            if !snapshot.isFinished {
+                PlanTargetRows(target: snapshot.target)
+                if let current = snapshot.weeks.first(where: { $0.state == .current }) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ProgressView(value: Double(current.done), total: Double(max(current.planned, 1)))
+                            .tint(Theme.accent)
+                        Text(L10n.plans().doneOf(current.done, current.planned))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                            .monospacedDigit()
+                    }
+                }
+            }
+        } header: {
+            Text("Your plan")
+        }
+    }
+
+    private var thisWeekSection: some View {
+        let calendar = Trends.weekCalendar()
+        let week = calendar.dateInterval(of: .weekOfYear, for: Date())
+        let upcoming = model.weekPlan.filter { week?.contains($0.day) ?? false }.flatMap(\.suggestions)
+        let logged = model.activityLog.filter { week?.contains($0.day) ?? false }.sorted { $0.day < $1.day }
+        return Section {
+            if upcoming.isEmpty && logged.isEmpty {
+                Text("Nothing left this week. The week plan shows the next days.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            }
+            ForEach(logged, id: \.self) { entry in
+                HStack {
+                    Label(entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
+                        .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
+                    Spacer()
+                    Text(entry.day.formatted(.dateTime.weekday(.abbreviated)))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                    Button("Undo") { model.undoActivity(entry) }
+                        .font(.footnote)
+                        .buttonStyle(.borderless)
+                }
+            }
+            ForEach(upcoming) { suggestion in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(suggestion.day.formatted(.dateTime.weekday(.wide)))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.secondary)
+                    SuggestionRow(suggestion: suggestion)
+                }
+            }
+            NavigationLink(value: Route.week) {
+                Label("Week plan", systemImage: "calendar")
+            }
+        } header: {
+            Text("This week")
+        }
+    }
+
+    private func weeksSection(_ snapshot: PlanSnapshot) -> some View {
+        Section {
+            ForEach(snapshot.weeks) { week in
+                HStack(spacing: 12) {
+                    Image(systemName: week.state.symbol)
+                        .foregroundStyle(week.state.tint)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "\(L10n.plans().week(week.index + 1)) · \(week.focus.title())")
+                            .font(.subheadline.weight(.semibold))
+                        Text(week.start.formatted(.dateTime.day().month(.abbreviated)))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    Spacer()
+                    Group {
+                        if week.state == .upcoming {
+                            Text("\(week.planned) planned")
+                        } else {
+                            Text(L10n.plans().doneOf(week.done, week.planned))
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text("Week by week")
+        }
+    }
+}
+
+/// The week's extras per slot, with the interval and shorter-session notes.
+struct PlanTargetRows: View {
+    let target: PlanWeekTarget
+
+    var body: some View {
+        let s = L10n.plans()
+        ForEach(ActivitySlot.allCases.filter { target.count($0) > 0 }, id: \.self) { slot in
+            HStack(alignment: .firstTextBaseline) {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(s.slotTitle(slot))
+                        if slot == .conditioning && target.intervals {
+                            Text(s.withIntervals).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                    }
+                } icon: {
+                    Image(systemName: slot.symbol)
+                }
+                Spacer()
+                Text(verbatim: "\(target.count(slot))×").font(.headline).monospacedDigit()
+            }
+        }
+        if target.minutesScale < 0.99 {
+            Text(s.shorterSessions(Int(((1 - target.minutesScale) * 100).rounded())))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+        }
+        if target.teamPaused {
+            Text(s.teamPaused).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+struct PlanKindRow: View {
+    let kind: TrainingPlanKind
+    let active: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(TrainingPlanner.title(kind, start: Date())).font(.headline)
+                if active {
+                    Text("Active")
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Theme.accentFill, in: Capsule())
+                        .foregroundStyle(Theme.onAccent)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+            }
+            Text(kind.summary()).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+}
+
+struct PlanSuggestionSection: View {
+    @Environment(AppModel.self) private var model
+    let suggestion: PlanSuggestion
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(suggestion.title, systemImage: "sparkles").font(.headline)
+                Text(suggestion.reason).font(.subheadline)
+                Text(suggestion.plan.kind.summary()).font(.footnote).foregroundStyle(Theme.secondary)
+                HStack(spacing: 10) {
+                    Button("Start plan") { model.startPlan(suggestion.plan) }
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.accentFill)
+                        .foregroundStyle(Theme.onAccent)
+                    Button("Not now") { model.dismissPlanSuggestion(suggestion) }
+                        .buttonStyle(.bordered)
+                }
+                .font(.footnote.weight(.semibold))
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text("Suggested from your fixtures")
+        }
+    }
+}
+
+/// What the plan does, its length and its weeks, before it starts.
+struct PlanStartSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let kind: TrainingPlanKind
+    let suggested: TrainingPlan?
+    @State private var weeks = 0
+
+    private var range: ClosedRange<Int>? {
+        switch kind {
+        case .preseason: TrainingPlanKind.preseasonWeeks
+        case .comeback: TrainingPlanKind.comebackWeeks
+        case .inSeason, .seasonBreak: nil
+        }
+    }
+
+    /// `nil` for an open-ended plan.
+    private var length: Int? {
+        range != nil ? weeks : suggested?.weeks
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(kind.summary())
+                    Text(kind.basis()).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+                Section {
+                    if let range {
+                        Stepper(value: $weeks, in: range) {
+                            LabeledContent("Length", value: String(localized: "\(weeks) weeks"))
+                        }
+                    } else if let length {
+                        LabeledContent("Length", value: String(localized: "\(length) weeks"))
+                    } else {
+                        Text("Open-ended: runs until you stop it or the fixtures change.")
+                    }
+                } footer: {
+                    Text("Week 1 starts this week.")
+                }
+                Section("Week by week") {
+                    ForEach(0..<min(length ?? 2, kind == .inSeason ? 1 : 6), id: \.self) { index in
+                        let week = TrainingPlanner.week(kind, index: index, of: length, teamPerWeek: model.settings.schedule.perWeek)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: "\(L10n.plans().week(index + 1)) · \(week.focus.title())").font(.subheadline.weight(.semibold))
+                            Text(week.focus.detail()).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                    }
+                }
+                Section {
+                    ActivityChips(selection: Binding(
+                        get: { model.settings.extraActivities },
+                        set: { value in model.updateClub { $0.extraActivities = value } }
+                    ))
+                } header: {
+                    Text("What you can do")
+                } footer: {
+                    Text("The plan only suggests activities you pick here.")
+                }
+            }
+            .navigationTitle(TrainingPlanner.title(kind, start: Date()))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Start") {
+                        model.startPlan(TrainingPlan(kind: kind, start: suggested?.start ?? Date(), weeks: length))
+                        dismiss()
+                    }
+                    .bold()
+                }
+            }
+            .onAppear {
+                weeks = suggested?.weeks ?? kind.defaultWeeks ?? 0
+                if let range { weeks = min(max(weeks, range.lowerBound), range.upperBound) }
+            }
+        }
+    }
+}
+
+/// On Today: the plan's week and progress, or a suggested plan for players who use extra activities.
+struct PlanTodayCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let snapshot = model.planSnapshot {
+            NavigationLink(value: Route.plans) {
+                Card {
+                    HStack {
+                        Text(snapshot.title).font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    }
+                    Text(verbatim: snapshot.isFinished ? L10n.plans().finished : "\(snapshot.weekText()) · \(snapshot.week.focus.title())")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                    if let current = snapshot.weeks.first(where: { $0.state == .current }) {
+                        ProgressView(value: Double(current.done), total: Double(max(current.planned, 1)))
+                            .tint(Theme.accent)
+                        Text(L10n.plans().doneOf(current.done, current.planned))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                            .monospacedDigit()
+                    }
+                    if let ease = snapshot.ease {
+                        Text(ease.message()).font(.footnote).foregroundStyle(Theme.heart)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+        } else if model.settings.suggestExtraActivities, let suggestion = model.planSuggestion {
+            NavigationLink(value: Route.plans) {
+                Card {
+                    HStack {
+                        Label("Suggested plan", systemImage: "sparkles").font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    }
+                    Text(suggestion.title).font(.subheadline.weight(.semibold))
+                    Text(suggestion.reason).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Top of the week plan and the settings' training week: the running plan, or a way to pick one.
+struct PlanLinkRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        NavigationLink(value: Route.plans) {
+            if let snapshot = model.planSnapshot {
+                LabeledContent {
+                    Text(snapshot.isFinished ? L10n.plans().finished : snapshot.weekText())
+                } label: {
+                    Label(snapshot.title, systemImage: "chart.line.uptrend.xyaxis")
+                }
+            } else {
+                LabeledContent {
+                    Text("Off")
+                } label: {
+                    Label("Training plan", systemImage: "chart.line.uptrend.xyaxis")
+                }
+            }
+        }
+    }
+}
