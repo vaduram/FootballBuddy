@@ -111,6 +111,15 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var cardName: String?
     /// When the player agreed to keep a pain log (health data, GDPR art. 9); `nil` = no consent, no log.
     public var painLogConsent: Date?
+    /// Matches the player marked as important (start of day): the 7 days before them taper (PLANNING.md R7).
+    public var importantMatchDays: [Date] = []
+    /// Days the team led the FIFA 11+ warm-up (start of day); each one is also a completion in `warmUps`.
+    public var teamWarmUpDays: [Date] = []
+    /// FIFA 11+ part 2 after training (10 min), counted apart from the full sessions.
+    public var postTrainingWarmUps: [Date] = []
+    /// The part 2 level the player chose, and since when (for the next-level offer).
+    public var warmUpLevel = 1
+    public var warmUpLevelSince: Date?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -162,6 +171,11 @@ public struct AppSettings: Codable, Sendable, Hashable {
         recordingSharingConsent = try c.decodeIfPresent(Date.self, forKey: .recordingSharingConsent)
         cardName = try c.decodeIfPresent(String.self, forKey: .cardName)
         painLogConsent = try c.decodeIfPresent(Date.self, forKey: .painLogConsent)
+        importantMatchDays = (try? c.decodeIfPresent([Date].self, forKey: .importantMatchDays)) ?? d.importantMatchDays
+        teamWarmUpDays = (try? c.decodeIfPresent([Date].self, forKey: .teamWarmUpDays)) ?? d.teamWarmUpDays
+        postTrainingWarmUps = (try? c.decodeIfPresent([Date].self, forKey: .postTrainingWarmUps)) ?? d.postTrainingWarmUps
+        warmUpLevel = min(3, max(1, (try? c.decodeIfPresent(Int.self, forKey: .warmUpLevel)) ?? d.warmUpLevel))
+        warmUpLevelSince = try? c.decodeIfPresent(Date.self, forKey: .warmUpLevelSince)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

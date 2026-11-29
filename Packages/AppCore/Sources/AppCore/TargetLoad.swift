@@ -30,6 +30,11 @@ public struct LoadTarget: Sendable, Equatable {
     public var budget: WeeklyBudget? = nil
     /// The hard-day streak or leftover fatigue lowered the day type given to the plan.
     public var fatigueLowered = false
+    /// The 7 days before an important match trimmed the range (PLANNING.md R7).
+    public var taper: TaperBudget? = nil
+    /// A team session on MD-2/MD-1: the ceiling for the player's own effort and its share of the main day in %.
+    public var teamCeiling: Int? = nil
+    public var teamCeilingPercent: Int? = nil
 
     public func headline(language: AppLanguage = .current) -> String {
         let s = L10n.plan(language)
@@ -52,7 +57,14 @@ public struct LoadTarget: Sendable, Equatable {
         var lines = lowered ? [basisText, s.targetLowered] : [basisText]
         let l = L10n.load(language)
         if fatigueLowered { lines.append(l.fatigueLowered) }
-        if let budget, budget.lowered { lines.append(l.budgetLowered(Int(budget.projected.rounded()), Int(budget.usualWeek.rounded()))) }
+        let p = L10n.planning(language)
+        if let budget, budget.lowered {
+            lines.append(budget.planGoal
+                ? p.budgetOverPlan(Int(budget.projected.rounded()), Int(budget.limit.rounded()))
+                : l.budgetLowered(Int(budget.projected.rounded()), Int(budget.usualWeek.rounded())))
+        }
+        if let teamCeiling, let teamCeilingPercent { lines.append(p.teamCeiling(teamCeiling, teamCeilingPercent)) }
+        if let taper, taper.trimmed { lines.append(p.taperTrimmed(Int(taper.projected.rounded()), Int(taper.limit.rounded()))) }
         return lines
     }
 
@@ -92,6 +104,8 @@ public struct WeeklyBudget: Sendable, Equatable {
     /// done + today's upper bound + planned, before any change.
     public var projected: Double
     public var lowered: Bool
+    /// The limit is the training plan's weekly goal, not 1.3 x the usual week (PLANNING.md R8, R11).
+    public var planGoal = false
 
     /// App default, the same "clearly above usual" line as elsewhere; a description, not a zone.
     public static let wellAbove = ReadinessCalculator.wellAboveUsualLoad
@@ -116,6 +130,11 @@ public struct TargetContext: Sendable {
     /// The usual week the load card shows; the budget needs it.
     public var usualWeek: Double?
     public var planFactor: Double
+    /// The training plan's weekly goal (upper bound); when set it is the budget line instead of 1.3 x the usual
+    /// week x `planFactor` (PLANNING.md R8, R11: anchored to the pre-break week, not to the detrained recent one).
+    public var weekLimit: Double?
+    /// Match days the player marked as important (PLANNING.md R7).
+    public var importantMatches: [Date] = []
 
     public init(memory: TrainingMemory, readiness: Readiness? = nil, schedule: WeeklySchedule? = nil, usualWeek: Double? = nil,
                 planFactor: Double = 1) {
@@ -212,7 +231,7 @@ public enum TargetLoad {
         var high = band.factors.upperBound * usualLoad
 
         var budget: WeeklyBudget?
-        if let context, let usualWeek = context.usualWeek, usualWeek > 0, type != .recovery {
+        if let context, type != .recovery, let usualWeek = context.usualWeek.flatMap({ $0 > 0 ? $0 : nil }) ?? context.weekLimit {
             budget = weeklyBudget(context, usualWeek: usualWeek, usualLoad: usualLoad, high: high,
                                   matchDays: Set(matchDays.map { calendar.startOfDay(for: $0) }), now: now, calendar: calendar)
             if let b = budget, b.lowered {
@@ -239,6 +258,35 @@ public enum TargetLoad {
             }
         }
 
+        var teamCeiling: (load: Double, share: Double)?
+        var taper: TaperBudget?
+        if let context {
+            let futureMatches = matchStarts.filter { $0 > today }
+            let toMatch = futureMatches.min().flatMap { calendar.dateComponents([.day], from: today, to: $0).day }
+            if let schedule = context.schedule, !schedule.sessions(on: today, calendar: calendar).isEmpty,
+               let share = MatchTaper.teamCeilingShare(toMatch: toMatch) {
+                // PLANNING.md R2/R7: MD-2 and MD-1 team sessions at most 0.8 / 0.65 x the player's main day.
+                let main = MatchTaper.mainDayMedian(rated: rated, matchDays: matchStarts, usualLoad: usualLoad, calendar: calendar)
+                let ceiling = share * main
+                if type == planned && (type == .moderate || type == .activation) {
+                    low = MatchTaper.ceilingFloor * ceiling
+                    high = ceiling
+                } else {
+                    high = min(high, ceiling)
+                    low = min(low, high)
+                }
+                teamCeiling = (ceiling, share)
+            }
+            if let usualWeek = context.usualWeek, usualWeek > 0, type != .recovery, let next = futureMatches.min(),
+               MatchTaper.isImportant(next, important: context.importantMatches, calendar: calendar),
+               let b = MatchTaper.budget(memory: context.memory, schedule: context.schedule, usualWeek: usualWeek, usualLoad: usualLoad,
+                                         high: high, match: next, matchDays: matchStarts, now: now, calendar: calendar) {
+                // Intensity kept: the day type stays, only the range shrinks to the room left before the match.
+                if b.trimmed { high = max(low, min(high, b.limit - b.done - b.planned)) }
+                taper = b
+            }
+        }
+
         let lowered = readiness == .red
         if lowered {
             high = (low + high) / 2
@@ -254,6 +302,11 @@ public enum TargetLoad {
         if let memory = context?.memory {
             target.fatigueLowered = fatigueLowered
             target.budget = budget
+            target.taper = taper
+            if let teamCeiling {
+                target.teamCeiling = Int((teamCeiling.load / 10).rounded()) * 10
+                target.teamCeilingPercent = Int((teamCeiling.share * 100).rounded())
+            }
             if memory.hasHeartRate { target.hardMinutes = hardMinutesHint(type) }
             if memory.hasMatchReference { target.highSpeed = highSpeedHint(type) }
         }
@@ -298,10 +351,10 @@ public enum TargetLoad {
                 day = calendar.date(byAdding: .day, value: 1, to: day) ?? week.end
             }
         }
-        let limit = WeeklyBudget.wellAbove * usualWeek * context.planFactor
+        let limit = context.weekLimit ?? WeeklyBudget.wellAbove * usualWeek * context.planFactor
         let projected = done + high + planned
         return WeeklyBudget(done: done, planned: planned, usualWeek: usualWeek, limit: limit, projected: projected,
-                            lowered: projected > limit)
+                            lowered: projected > limit, planGoal: context.weekLimit != nil)
     }
 
     /// Today's training sessions against the target; `nil` until there is one.

@@ -200,6 +200,7 @@ final class AppModel {
             try? library.reindexIfOutdated(settings: settings, now: Date())
         }
         reload()
+        migrateTrainingPlan()
         open(screen: screen)
 
         receiver.onSessionData = { [weak self] data, transferID in
@@ -376,7 +377,7 @@ final class AppModel {
         let dates = settings.warmUpReminder
             ? FIFA11Plus.reminderDates(now: Date(), schedule: settings.schedule,
                                        defaultHour: Self.warmUpReminderHour, completions: warmUps,
-                                       matchDays: fixtures.map(\.kickoff))
+                                       matchDays: fixtures.map(\.kickoff), teamDays: settings.teamWarmUpDays)
             : []
         Task { await Reminders.scheduleWarmUps(at: dates) }
     }
@@ -404,13 +405,16 @@ final class AppModel {
     var advice: TrainingAdvice {
         let calendar = Calendar.current
         let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
-        let planned = DayPlanner.advise(DayContext(
+        var context = DayContext(
             today: Date(), fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
             readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
             schedule: settings.schedule
-        ).with(memory: trainingMemory), calendar: calendar)
+        ).with(memory: trainingMemory)
+        context.nextMatchImportant = nextMatchImportant
+        context.adjustment = trainingAdjustment
+        let planned = DayPlanner.advise(context, calendar: calendar)
         return painLog.adjust(planned, now: Date(), calendar: calendar)
     }
 
@@ -466,12 +470,16 @@ final class AppModel {
             manualNextMatch: settings.nextMatchDate,
             available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
             readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
-            log: activityLog, plan: activePlanTarget
+            log: activityLog, plan: weekPlanTarget
         )
         context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
         let pain = painLog.dayEffect(now: Date(), calendar: calendar)
         if let ceiling = pain.ceiling { context.restDay = ceiling }
-        var week = ActivitySuggester.week(context, calendar: calendar)
+        // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
+        let adjustment = trainingAdjustment
+        var week = ReadinessTrend.withoutHardExtras(
+            unplannedReasons(ActivitySuggester.week(context, calendar: calendar), adjustment: adjustment),
+            days: adjustment.hardExtrasOffDays, note: L10n.planning().extrasTrend)
         if pain.blocksAllSuggestions, !week.isEmpty { week[0].suggestions = [] }
         return week
     }

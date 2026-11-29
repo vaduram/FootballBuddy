@@ -1,0 +1,99 @@
+import Foundation
+
+// FIFA 11+ around the team's week (docs/research/algorithms/PLANNING.md R12). The dose stays two full
+// sessions a week (Steib 2017, youth; Silvers-Granelli 2015, college men; teams managed 1.3 a week in
+// Soligard 2010). A warm-up the team leads counts. A 10-minute part 2 after training follows the one
+// adult male amateur trial that added it (Al Attar 2017); it is counted on its own, never as a full
+// session, and neither is a pre-match warm-up (parts 1 and 3 only).
+
+/// Which version of the warm-up the player does.
+public enum WarmUpMode: String, Sendable, CaseIterable {
+    /// All three parts before training (20 min).
+    case training
+    /// Parts 1 and 3 before a match.
+    case beforeMatch
+    /// Part 2 after training (10 min).
+    case afterTraining
+}
+
+extension FIFA11Plus {
+    public static let postTrainingMinutes = 10
+    /// R12: reminders stop on a weekday when the team led the warm-up on ≥ 3 of its last 4 occasions.
+    public static let teamLedOccasions = 4
+    public static let teamLedMinimum = 3
+    /// R12 (app default; the manual's own criteria were not checked): offer the next part 2 level after
+    /// this many full sessions at the current one.
+    public static let sessionsPerLevel = 6
+    /// R12: below the dose this many weeks in a row, the sheet offers ways to fit it in.
+    public static let lowAdherenceWeeks = 3
+
+    public static func exercises(mode: WarmUpMode, in language: AppLanguage = .current) -> [WarmUpExercise] {
+        let all = exercises(in: language)
+        switch mode {
+        case .training: return all
+        case .beforeMatch: return all.filter { $0.part != 2 }
+        case .afterTraining: return all.filter { $0.part == 2 }
+        }
+    }
+
+    public static func parts(mode: WarmUpMode, in language: AppLanguage = .current) -> [WarmUpPart] {
+        let all = parts(in: language)
+        switch mode {
+        case .training: return all
+        case .beforeMatch: return all.filter { $0.id != 2 }
+        case .afterTraining: return all.filter { $0.id == 2 }.map { WarmUpPart(id: $0.id, title: $0.title, minutes: postTrainingMinutes) }
+        }
+    }
+
+    public static func minutes(mode: WarmUpMode) -> Int {
+        parts(mode: mode, in: .en).reduce(0) { $0 + $1.minutes }
+    }
+
+    /// Weekdays (1 = Sunday) whose team training led the warm-up on at least 3 of its last 4 occasions
+    /// before today. Match days are not occasions.
+    public static func teamLedWeekdays(schedule: WeeklySchedule, teamDays: [Date], matchDays: [Date] = [], now: Date,
+                                       calendar: Calendar) -> Set<Int> {
+        let today = calendar.startOfDay(for: now)
+        let led = Set(teamDays.map { calendar.startOfDay(for: $0) })
+        let matches = Set(matchDays.map { calendar.startOfDay(for: $0) })
+        return Set(schedule.weekdays.filter { weekday in
+            var occasions: [Date] = []
+            var back = 1
+            while occasions.count < teamLedOccasions && back <= 7 * (teamLedOccasions + 4) {
+                if let day = calendar.date(byAdding: .day, value: -back, to: today),
+                   calendar.component(.weekday, from: day) == weekday, !matches.contains(day) {
+                    occasions.append(day)
+                }
+                back += 1
+            }
+            return occasions.count == teamLedOccasions && occasions.filter(led.contains).count >= teamLedMinimum
+        })
+    }
+
+    /// `reminderDates(now:schedule:…)` without the weekdays the team already leads.
+    public static func reminderDates(now: Date, schedule: WeeklySchedule, defaultHour: Int, completions: [Date],
+                                     matchDays: [Date], teamDays: [Date], calendar: Calendar = Trends.weekCalendar(),
+                                     horizonDays: Int = 14) -> [Date] {
+        let teamLed = teamLedWeekdays(schedule: schedule, teamDays: teamDays, matchDays: matchDays, now: now, calendar: calendar)
+        return reminderDates(now: now, schedule: schedule, defaultHour: defaultHour, completions: completions, matchDays: matchDays,
+                             calendar: calendar, horizonDays: horizonDays)
+            .filter { !teamLed.contains(calendar.component(.weekday, from: $0)) }
+    }
+
+    /// The part 2 level to offer: one up after `sessionsPerLevel` full sessions since the current level was chosen.
+    public static func suggestedLevel(current: Int, since: Date?, completions: [Date]) -> Int? {
+        guard current < 3 else { return nil }
+        let count = completions.filter { date in since.map { date >= $0 } ?? true }.count
+        return count >= sessionsPerLevel ? current + 1 : nil
+    }
+
+    /// Fewer than two full sessions in each of the last three finished weeks, after at least one session ever.
+    public static func lowAdherence(_ completions: [Date], now: Date, calendar: Calendar = Trends.weekCalendar()) -> Bool {
+        guard let first = completions.min(), let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return false }
+        return (1...lowAdherenceWeeks).allSatisfy { back in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -back, to: thisWeek), first < start,
+                  let week = calendar.dateInterval(of: .weekOfYear, for: start) else { return false }
+            return completions.filter { week.contains($0) }.count < sessionsPerWeek
+        }
+    }
+}
