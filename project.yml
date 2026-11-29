@@ -97,7 +97,7 @@ targets:
         NSHealthUpdateUsageDescription: Football Buddy saves your football workouts to Health.
         NSLocationWhenInUseUsageDescription: Football Buddy uses GPS to measure distance, speed and your heatmap.
         NSBluetoothAlwaysUsageDescription: Football Buddy connects to your heart rate strap for heart rate every second.
-        NSMotionUsageDescription: Football Buddy records short bursts of wrist motion around kicks to learn kick detection, when you turn it on.
+        NSMotionUsageDescription: Football Buddy reads your step rate during a fitness test to notice when you stop running, and, when you turn it on, records short bursts of wrist motion around kicks to learn kick detection.
     entitlements:
       path: WatchApp/WatchApp.entitlements
       properties:

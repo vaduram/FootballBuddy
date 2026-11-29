@@ -9,6 +9,7 @@ struct FitnessTestRootView: View {
         switch test.screen {
         case .closed, .choose: FitnessChooseView()
         case .intro: FitnessIntroView()
+        case .course: CourseCheckView()
         case .running:
             if test.kind == .submax { SubmaxRunView() } else { IFTRunView() }
         case .enterStage: IFTStageEntryView()
@@ -52,6 +53,19 @@ struct FitnessIntroView: View {
                 Text(verbatim: test.kind == .submax ? s.submaxName : s.iftName)
                     .font(.headline)
                     .foregroundStyle(Theme.accent)
+                if test.kind == .ift3015 {
+                    Text(verbatim: s.courseTitle).font(.caption.bold())
+                    CourseDiagram()
+                    Text(verbatim: s.coursePenaltyArea).font(.caption2)
+                    Text(verbatim: s.courseTape).font(.caption2).foregroundStyle(Theme.secondary)
+                    Text(verbatim: s.courseZones).font(.caption2).foregroundStyle(Theme.secondary)
+                    Button {
+                        test.openCourseCheck()
+                    } label: {
+                        Label { Text(verbatim: s.courseCheck) } icon: { Image(systemName: "location.fill") }
+                            .font(.caption)
+                    }
+                }
                 ForEach(Array((test.kind == .submax ? s.submaxSteps : s.iftSteps).enumerated()), id: \.offset) { index, step in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(verbatim: "\(index + 1)").font(.caption2.bold()).foregroundStyle(Theme.accent)
@@ -59,6 +73,8 @@ struct FitnessIntroView: View {
                     }
                 }
                 if test.kind == .ift3015 {
+                    Text(verbatim: s.autoEndRule).font(.caption2).foregroundStyle(Theme.secondary)
+                    Text(verbatim: s.doubleTapHint).font(.caption2).foregroundStyle(Theme.secondary)
                     Label { Text(verbatim: s.iftSafety) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
                         .font(.caption2)
                         .foregroundStyle(Theme.warningFill)
@@ -159,30 +175,135 @@ struct IFTRunView: View {
 
 struct IFTStageEntryView: View {
     @Environment(FitnessTestController.self) private var test
+    @State private var changing = false
 
     var body: some View {
         @Bindable var test = test
         let s = test.strings
-        VStack(spacing: 6) {
-            Text(verbatim: s.iftEnterStage).font(.footnote.weight(.semibold))
-            Picker(selection: $test.enteredStage) {
-                ForEach(0...IFT3015.maxStage, id: \.self) { stage in
-                    Text(verbatim: stage == 0 ? "–" : s.iftStage(stage, kmh(IFT3015.speedKmh(stage: stage)))).tag(stage)
+        if test.autoEnded && !changing {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    Image(systemName: "figure.stand").font(.title3).foregroundStyle(Theme.accent)
+                    Text(verbatim: s.autoEndQuestion(test.enteredStage, kmh(IFT3015.speedKmh(stage: max(1, test.enteredStage)))))
+                        .font(.headline)
+                    Text(verbatim: s.autoEndReason).font(.caption2).foregroundStyle(Theme.secondary)
+                    Button {
+                        test.saveEnteredStage()
+                    } label: {
+                        Text(verbatim: s.save).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .foregroundStyle(Theme.onAccent)
+                    .doubleTapPrimaryAction()
+                    Button {
+                        changing = true
+                    } label: {
+                        Text(verbatim: s.change).frame(maxWidth: .infinity)
+                    }
                 }
-            } label: {
-                Text(verbatim: s.iftEnterStage)
             }
-            .labelsHidden()
-            .pickerStyle(.wheel)
-            Button {
-                test.saveEnteredStage()
-            } label: {
-                Text(verbatim: s.done).frame(maxWidth: .infinity)
+        } else {
+            VStack(spacing: 6) {
+                Text(verbatim: s.iftEnterStage).font(.footnote.weight(.semibold))
+                Picker(selection: $test.enteredStage) {
+                    ForEach(0...IFT3015.maxStage, id: \.self) { stage in
+                        Text(verbatim: stage == 0 ? "–" : s.iftStage(stage, kmh(IFT3015.speedKmh(stage: stage)))).tag(stage)
+                    }
+                } label: {
+                    Text(verbatim: s.iftEnterStage)
+                }
+                .labelsHidden()
+                .pickerStyle(.wheel)
+                Button {
+                    test.saveEnteredStage()
+                } label: {
+                    Text(verbatim: s.save).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .foregroundStyle(Theme.onAccent)
+                .doubleTapPrimaryAction()
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
-            .foregroundStyle(Theme.onAccent)
         }
+    }
+}
+
+/// The GPS sanity check of the cones. It only warns; the pitch line or a tape sets the course.
+struct CourseCheckView: View {
+    @Environment(FitnessTestController.self) private var test
+
+    var body: some View {
+        let s = test.strings
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: s.courseCheck).font(.headline).foregroundStyle(Theme.accent)
+                switch test.courseStep {
+                case .first, .far:
+                    Text(verbatim: test.courseStep == .first ? s.courseAtFirst : s.courseAtFar).font(.footnote)
+                    Button {
+                        test.markCone()
+                    } label: {
+                        Text(verbatim: s.courseHere).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .foregroundStyle(Theme.onAccent)
+                case .result(let check):
+                    if let check {
+                        Text(verbatim: s.courseMeasured(Int(check.meters.rounded()), Int(check.uncertaintyMeters.rounded())))
+                            .font(.title3.bold())
+                            .monospacedDigit()
+                        Text(verbatim: verdict(check.verdict, strings: s))
+                            .font(.footnote)
+                            .foregroundStyle(check.verdict == .tooShort || check.verdict == .tooLong ? Theme.warningFill : Theme.secondary)
+                    } else {
+                        Text(verbatim: s.courseWeakGPS).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
+                Button {
+                    test.closeCourseCheck()
+                } label: {
+                    Text(verbatim: s.done).frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private func verdict(_ verdict: IFTCourse.Verdict, strings s: FitnessStrings) -> String {
+        switch verdict {
+        case .plausible: s.courseOK
+        case .tooShort: s.courseTooShort
+        case .tooLong: s.courseTooLong
+        case .gpsTooWeak: s.courseWeakGPS
+        }
+    }
+}
+
+/// The 40 m course: start, middle and far line, each with its 3 m zone.
+struct CourseDiagram: View {
+    var body: some View {
+        Canvas { context, size in
+            let inset: CGFloat = 6
+            let y = size.height / 2
+            let width = size.width - 2 * inset
+            let zone = width * CGFloat(IFT3015.zoneMeters / IFT3015.shuttleMeters)
+            for fraction in [0.0, 0.5, 1.0] {
+                let x = inset + width * fraction
+                let rect = CGRect(x: x - zone / 2, y: y - 7, width: zone, height: 14)
+                context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(Theme.accent.opacity(0.25)))
+                var line = Path()
+                line.move(to: CGPoint(x: x, y: y - 9))
+                line.addLine(to: CGPoint(x: x, y: y + 9))
+                context.stroke(line, with: .color(Theme.accent), lineWidth: 2)
+            }
+            var run = Path()
+            run.move(to: CGPoint(x: inset, y: y))
+            run.addLine(to: CGPoint(x: inset + width, y: y))
+            context.stroke(run, with: .color(Theme.secondary), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+        }
+        .frame(height: 24)
+        .accessibilityHidden(true)
     }
 }
 
@@ -224,6 +345,13 @@ struct FitnessResultView: View {
                         BigNumber(text: s.vift(kmh(vift)), color: Theme.accent, size: 30)
                         Text(verbatim: s.viftNote).font(.caption2).foregroundStyle(Theme.secondary)
                     }
+                }
+                if let source = test.heartRateSource {
+                    Label { Text(verbatim: source == .strap ? s.sourceStrap : s.sourceWatch) } icon: {
+                        Image(systemName: source == .strap ? "heart.circle" : "applewatch")
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondary)
                 }
                 Text(verbatim: s.sentToPhone).font(.caption2).foregroundStyle(Theme.secondary)
                 Button {

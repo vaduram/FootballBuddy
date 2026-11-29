@@ -1,12 +1,19 @@
 import AppCore
 import CoreLocation
+import CoreMotion
 import Foundation
 import HealthKit
 import Observation
 import WatchKit
 
 enum FitnessTestScreen: Equatable {
-    case closed, choose, intro, running, enterStage, finished
+    case closed, choose, intro, course, running, enterStage, finished
+}
+
+/// The optional GPS check of the IFT cones: stand at one, walk to the other.
+enum CourseCheckStep: Equatable {
+    case first, far
+    case result(IFTCourse.Check?)
 }
 
 /// Guides a fitness test on the watch: its own HealthKit running workout and GPS, separate from
@@ -22,8 +29,15 @@ final class FitnessTestController {
     var speedKmh: Double?
     var guidance: PaceGuidance = .noSignal
     var enteredStage = 0
+    /// The IFT ended because the player stopped running; the stage waits for one tap.
+    var autoEnded = false
     var outcome: FitnessTestOutcome?
     var errorMessage: String?
+    var courseStep: CourseCheckStep = .first
+    /// Where the finished test's heart rate came from.
+    var heartRateSource: FitnessHeartRateSource?
+    /// Asks the match controller, which owns the Bluetooth strap, to connect a known strap.
+    @ObservationIgnored var prepareStrap: (@MainActor () -> Void)?
 
     let plan = SubmaxProtocol.standard
     var isActive: Bool { screen != .closed }
@@ -55,6 +69,21 @@ final class FitnessTestController {
     @ObservationIgnored private var batteryGuard = BatteryGuard()
     @ObservationIgnored private var lastBatteryCheck = -100.0
     static let batteryCheckSeconds = 10.0
+    @ObservationIgnored private let pedometer = CMPedometer()
+    @ObservationIgnored private var lastCadence: (stepsPerSecond: Double, at: Date)?
+    @ObservationIgnored private var motionSamples: [IFTAutoEnd.Sample] = []
+    @ObservationIgnored private var lastMotionSample = -100.0
+    /// A cadence older than this is not used for the stop check.
+    static let cadenceFreshSeconds = 5.0
+    /// While the strap delivers, its 1 Hz heart rate replaces the watch sensor's.
+    @ObservationIgnored private var lastStrapSample: Date?
+    @ObservationIgnored private var strapSamples = 0
+    @ObservationIgnored private var watchSamples = 0
+    @ObservationIgnored private var courseStart = Date()
+    @ObservationIgnored private var courseFixes: [LocationSample] = []
+    @ObservationIgnored private var firstCone: [LocationSample] = []
+    /// Fixes from the last seconds before a tap describe where the player stood.
+    static let coneSeconds = 5.0
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -99,6 +128,41 @@ final class FitnessTestController {
         outcome = nil
     }
 
+    // MARK: Course check (30-15 IFT)
+
+    func openCourseCheck() {
+        courseStep = .first
+        courseFixes = []
+        firstCone = []
+        courseStart = Date()
+        screen = .course
+        guard !demo else { return }
+        locationFeed.requestAuthorization()
+        locationFeed.start()
+    }
+
+    /// The player stands at a cone and taps; the fixes of the seconds before describe the spot.
+    func markCone() {
+        let now = Date().timeIntervalSince(courseStart)
+        let recent = courseFixes.filter { $0.time >= now - Self.coneSeconds }
+        switch courseStep {
+        case .first:
+            firstCone = recent
+            courseStep = .far
+        case .far:
+            courseStep = .result(IFTCourse.check(first: firstCone, second: recent))
+            locationFeed.stop()
+        case .result:
+            break
+        }
+        play(.click)
+    }
+
+    func closeCourseCheck() {
+        if !demo { locationFeed.stop() }
+        screen = .intro
+    }
+
     // MARK: Running
 
     var strings: FitnessStrings { L10n.fitness }
@@ -118,6 +182,15 @@ final class FitnessTestController {
         batteryGuard = BatteryGuard()
         lastBatteryCheck = -100
         battery.start()
+        autoEnded = false
+        heartRateSource = nil
+        motionSamples = []
+        lastMotionSample = -100
+        lastCadence = nil
+        lastStrapSample = nil
+        strapSamples = 0
+        watchSamples = 0
+        prepareStrap?()
         screen = .running
         UserDefaults.standard.set(true, forKey: Self.activeKey)
         Task {
@@ -129,9 +202,14 @@ final class FitnessTestController {
                 errorMessage = error.localizedDescription
             }
         }
-        if kind == .submax {
-            locationFeed.requestAuthorization()
-            locationFeed.start()
+        // Submax: pace guidance. IFT: GPS speed backs up the wrist cadence for the stop check.
+        locationFeed.requestAuthorization()
+        locationFeed.start()
+        if kind == .ift3015, CMPedometer.isCadenceAvailable() {
+            pedometer.startUpdates(from: sessionStart) { [weak self] data, _ in
+                guard let cadence = data?.currentCadence?.doubleValue else { return }
+                Task { @MainActor in self?.lastCadence = (cadence, Date()) }
+            }
         }
         ticker = Task { [weak self] in
             while !Task.isCancelled {
@@ -224,6 +302,20 @@ final class FitnessTestController {
         }
         if case .run(let stage, _, _) = IFT3015.phase(at: elapsed), stage > IFT3015.maxStage {
             stop()
+            return
+        }
+        recordMotion()
+    }
+
+    /// One reading a second for the stop check: wrist cadence when fresh, GPS speed as the fallback.
+    private func recordMotion() {
+        guard elapsed > 0, elapsed - lastMotionSample >= 1 else { return }
+        lastMotionSample = elapsed
+        let cadence = lastCadence.flatMap { Date().timeIntervalSince($0.at) <= Self.cadenceFreshSeconds ? $0.stepsPerSecond : nil }
+        let speed = PaceGuide.speedKmh(locations, now: elapsed + testStart, window: 4)
+        motionSamples.append(IFTAutoEnd.Sample(time: elapsed, cadence: cadence, speedKmh: speed))
+        if let moment = IFTAutoEnd.stopMoment(motionSamples, now: elapsed) {
+            askForStage(IFTAutoEnd.lastCompletedStage(stoppedAt: moment), auto: true)
         }
     }
 
@@ -253,15 +345,23 @@ final class FitnessTestController {
             let done = (0..<plan.speedsKmh.count).filter { plan.stageEnd($0) <= elapsed }.count
             finish(completedStages: done)
         case .ift3015:
-            ticker?.cancel()
-            enteredStage = Self.likelyCompletedStage(at: elapsed)
-            screen = .enterStage
-            stageTimeout?.cancel()
-            stageTimeout = Task { [weak self] in
-                try? await Task.sleep(for: Self.enterStageTimeout)
-                guard !Task.isCancelled, let self, self.screen == .enterStage else { return }
-                self.saveEnteredStage()
-            }
+            askForStage(Self.likelyCompletedStage(at: elapsed), auto: false)
+        }
+    }
+
+    /// The IFT's last stage waits for the player: one tap after an automatic end, the wheel after Stop.
+    private func askForStage(_ stage: Int, auto: Bool) {
+        ticker?.cancel()
+        pedometer.stopUpdates()
+        enteredStage = stage
+        autoEnded = auto
+        screen = .enterStage
+        if auto { play(.stop) }
+        stageTimeout?.cancel()
+        stageTimeout = Task { [weak self] in
+            try? await Task.sleep(for: Self.enterStageTimeout)
+            guard !Task.isCancelled, let self, self.screen == .enterStage else { return }
+            self.saveEnteredStage()
         }
     }
 
@@ -284,7 +384,9 @@ final class FitnessTestController {
         stageTimeout?.cancel()
         stageTimeout = nil
         locationFeed.stop()
+        pedometer.stopUpdates()
         UserDefaults.standard.set(false, forKey: Self.activeKey)
+        heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
         let end = Date()
         let duration = max(1, end.timeIntervalSince(sessionStart))
         var record = SessionRecord(
@@ -295,7 +397,8 @@ final class FitnessTestController {
             heartRates: heartRates,
             details: SessionDetails(name: kind == .submax ? strings.submaxName : strings.iftName)
         )
-        record.fitnessTest = FitnessTestRecord(kind: kind, start: testStart, completedStages: completedStages)
+        record.fitnessTest = FitnessTestRecord(kind: kind, start: testStart, completedStages: completedStages,
+                                               heartRateSource: heartRateSource)
         outcome = FitnessTestScorer.outcome(record)
         screen = .finished
         play(.success)
@@ -313,11 +416,32 @@ final class FitnessTestController {
 
     private func addHeartRate(_ bpm: Double, at date: Date) {
         guard screen == .running else { return }
+        if let last = lastStrapSample, date.timeIntervalSince(last) < 3 { return }
+        watchSamples += 1
+        heartRate = bpm
+        heartRates.append(HeartRateSample(time: date.timeIntervalSince(sessionStart), bpm: bpm))
+    }
+
+    /// From the match controller's strap connection (the one remembered strap).
+    func addStrapHeartRate(_ bpm: Double, at date: Date) {
+        guard screen == .running, bpm > 0 else { return }
+        lastStrapSample = date
+        strapSamples += 1
         heartRate = bpm
         heartRates.append(HeartRateSample(time: date.timeIntervalSince(sessionStart), bpm: bpm))
     }
 
     private func addLocations(_ fixes: [CLLocation]) {
+        if screen == .course {
+            for fix in fixes where fix.horizontalAccuracy >= 0 && fix.timestamp >= courseStart {
+                courseFixes.append(LocationSample(
+                    time: fix.timestamp.timeIntervalSince(courseStart),
+                    coordinate: GeoCoordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
+                    horizontalAccuracy: fix.horizontalAccuracy
+                ))
+            }
+            return
+        }
         guard screen == .running else { return }
         // Location Services can hand over a cached fix from before the start.
         for fix in fixes where fix.horizontalAccuracy >= 0 && fix.timestamp >= sessionStart {
@@ -351,6 +475,18 @@ final class FitnessTestController {
             elapsed = IFT3015.stageStart(12) + 17
             heartRate = 178
             screen = .running
+        case "fitnesscourse":
+            kind = .ift3015
+            screen = .intro
+        case "fitnessgps":
+            kind = .ift3015
+            courseStep = .result(IFTCourse.Check(meters: 41.2, uncertaintyMeters: 6.8, verdict: .plausible))
+            screen = .course
+        case "fitnessend":
+            kind = .ift3015
+            enteredStage = 14
+            autoEnded = true
+            screen = .enterStage
         case "fitnessdone":
             kind = .submax
             outcome = FitnessTestOutcome(
@@ -361,8 +497,10 @@ final class FitnessTestController {
                     SubmaxStageResult(targetKmh: 12, heartRate: 163, speedKmh: 11.9),
                 ],
                 recoveryDrop: 31,
-                complete: true
+                complete: true,
+                heartRateSource: .strap
             )
+            heartRateSource = .strap
             screen = .finished
         default:
             break
