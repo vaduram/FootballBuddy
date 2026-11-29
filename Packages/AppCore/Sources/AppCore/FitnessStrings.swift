@@ -88,21 +88,53 @@ public struct FitnessStrings: Sendable {
     public let offPace: @Sendable (String) -> String
     public let noHeartRate: String
     public let recoveryDrop: @Sendable (Int) -> String
+    public let recoveryInfo: String
     public let partial: String
     public let vift: @Sendable (String) -> String
     public let viftNote: String
     public let sentToPhone: String
+    /// A formatted speed such as "11 km/h".
+    public let correctedAt: @Sendable (String) -> String
+    public let lessPreciseShort: String
 
     // Trend
     /// Speed, earlier bpm, later bpm, the period between.
     public let trendLine: @Sendable (String, Int, Int, String) -> String
-    public let trendFitter: String
-    public let trendWithin: String
-    public let trendLessFit: String
+    /// The size of the change, such as "4.6 %".
+    public let trendFitter: @Sendable (String) -> String
+    public let trendProbablyFitter: @Sendable (String) -> String
+    public let trendWithin: @Sendable (String) -> String
+    public let trendProbablyLessFit: @Sendable (String) -> String
+    public let trendLessFit: @Sendable (String) -> String
+    /// Tests compared.
+    public let trendBasisStrap: @Sendable (Int) -> String
+    public let trendBasisWatch: @Sendable (Int) -> String
+    public let trendLessPrecise: String
     public let trendConditions: String
     public let trendNeedsMore: String
     /// Days between two tests: "10 days", "6 weeks".
     public let period: @Sendable (Int) -> String
+
+    // 30-15 IFT as the capacity, with its own trend
+    public let capacityTitle: String
+    /// Stages, formatted speed difference, the period since the previous test.
+    public let viftFaster: @Sendable (Int, String, String) -> String
+    public let viftSlower: @Sendable (Int, String, String) -> String
+    public let viftSame: @Sendable (String) -> String
+    public let viftNeedsMore: String
+    public let viftEmpty: String
+    public let viftChangeNote: String
+
+    // Heart rate at speed from steady runs in ordinary sessions
+    public let steadyExplain: String
+    public let steadyNeedsMore: String
+    /// Speed, recent bpm, earlier bpm, runs counted.
+    public let steadyTrend: @Sendable (String, Int, Int, Int) -> String
+    public let steadyLower: String
+    public let steadyHigher: String
+    /// The change that would count, bpm.
+    public let steadySame: @Sendable (Int) -> String
+    public let steadyWatchSensor: String
 
     // Conditions and explanations
     public let morning: String
@@ -144,20 +176,55 @@ extension FitnessStrings {
         }
     }
 
-    public func trendVerdict(_ verdict: FitnessTrendVerdict) -> String {
+    /// "4.6 %", "4,6 %".
+    public static func percent(_ value: Double, language: AppLanguage = .current) -> String {
+        Format.number(abs(value), digits: 1, language: language) + " %"
+    }
+
+    public func trendVerdict(_ verdict: FitnessTrendVerdict, percent: String) -> String {
         switch verdict {
-        case .fitter: trendFitter
-        case .withinNoise: trendWithin
-        case .lessFit: trendLessFit
+        case .fitter: trendFitter(percent)
+        case .probablyFitter: trendProbablyFitter(percent)
+        case .noClearChange: trendWithin(percent)
+        case .probablyLessFit: trendProbablyLessFit(percent)
+        case .lessFit: trendLessFit(percent)
         }
     }
 
-    /// "Heart rate at 12 km/h: 168 → 163 bpm in 6 weeks." plus what it means.
+    /// "Heart rate at 11 km/h: 158 → 151 bpm in 6 weeks." plus what it means.
     public func trend(_ comparison: FitnessTestComparison, language: AppLanguage) -> String {
-        var text = trendLine(Self.kmh(comparison.speedKmh, language: language), Int(comparison.earlierBpm.rounded()),
-                             Int(comparison.laterBpm.rounded()), period(comparison.days)) + " " + trendVerdict(comparison.verdict)
-        if comparison.conditionsDiffer { text += " " + trendConditions }
-        if comparison.sourcesDiffer { text += " " + trendSources }
-        return text
+        trendLine(Self.kmh(comparison.speedKmh, language: language), Int(comparison.earlierBpm.rounded()),
+                  Int(comparison.laterBpm.rounded()), period(comparison.days))
+            + " " + trendVerdict(comparison.verdict, percent: Self.percent(comparison.changePercent, language: language))
+    }
+
+    /// What the trend rests on and what to read with care.
+    public func trendNotes(_ comparison: FitnessTestComparison) -> [String] {
+        var notes = [comparison.source == .strap ? trendBasisStrap(comparison.tests) : trendBasisWatch(comparison.tests)]
+        if comparison.lessPrecise { notes.append(trendLessPrecise) }
+        if comparison.conditionsDiffer { notes.append(trendConditions) }
+        if comparison.otherSourceTests > 0 { notes.append(trendSources) }
+        return notes
+    }
+
+    /// "1 stage higher than the previous test 6 weeks earlier: 0.5 km/h faster."
+    public func viftChange(_ comparison: IFTComparison, language: AppLanguage) -> String {
+        let stages = abs(comparison.stageChange)
+        let speed = Self.kmh(abs(comparison.kmhChange), language: language)
+        if comparison.stageChange > 0 { return viftFaster(stages, speed, period(comparison.days)) }
+        if comparison.stageChange < 0 { return viftSlower(stages, speed, period(comparison.days)) }
+        return viftSame(period(comparison.days))
+    }
+
+    /// The steady-run trend in words: the values, then whether the change is beyond the player's own noise.
+    public func steadyTrendText(_ trend: HeartRateAtSpeed, language: AppLanguage) -> String? {
+        guard let direction = trend.direction, let recent = trend.recentMean, let previous = trend.previousMean else { return nil }
+        let line = steadyTrend(Self.kmh(trend.referenceKmh, language: language), Int(recent.rounded()), Int(previous.rounded()),
+                               trend.recentCount + trend.previousCount)
+        switch direction {
+        case .falling: return line + " " + steadyLower
+        case .rising: return line + " " + steadyHigher
+        case .steady: return line + " " + steadySame(Int((trend.thresholdBpm ?? 0).rounded()))
+        }
     }
 }

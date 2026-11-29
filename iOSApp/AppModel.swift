@@ -178,6 +178,7 @@ final class AppModel {
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
             playerPhoto = PlayerPhotoStore.load()
+            try? library.reindexIfOutdated(settings: settings, now: Date())
         }
         reload()
         open(screen: screen)

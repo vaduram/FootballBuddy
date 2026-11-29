@@ -184,19 +184,85 @@ struct FitnessTestTests {
         #expect(temperature == 14)
     }
 
+    // MARK: Pace-corrected score
+
+    @Test func scoreReadsTheTestsOwnLineAt11() throws {
+        // Ran a little fast on every stage; heart rate = 100 + 5 × speed. The old fastest-stage value
+        // would be 163 bpm "at 12 km/h"; on the line it is 155 at 11.
+        let outcome = FitnessTestOutcome(kind: .submax, stages: [
+            SubmaxStageResult(targetKmh: 10, heartRate: 152.5, speedKmh: 10.5),
+            SubmaxStageResult(targetKmh: 11, heartRate: 157.5, speedKmh: 11.5),
+            SubmaxStageResult(targetKmh: 12, heartRate: 163, speedKmh: 12.6),
+        ], complete: true)
+        let score = try #require(outcome.score())
+        #expect(isClose(score.heartRate, 155, tolerance: 0.01))
+        #expect(isClose(score.slope, 5, tolerance: 0.01))
+        #expect(!score.lessPrecise)
+        #expect(score.stages == 3)
+    }
+
+    @Test func oneStageBorrowsASlope() throws {
+        let outcome = FitnessTestOutcome(kind: .submax, stages: [
+            SubmaxStageResult(targetKmh: 10, heartRate: 150, speedKmh: 8.9),
+            SubmaxStageResult(targetKmh: 11, heartRate: 155, speedKmh: 9.8),
+            SubmaxStageResult(targetKmh: 12, heartRate: 162, speedKmh: 12.4),
+        ], complete: true)
+        let byDefault = try #require(outcome.score())
+        #expect(isClose(byDefault.heartRate, 155, tolerance: 0.01))
+        #expect(byDefault.lessPrecise)
+        let ownSlope = try #require(outcome.score(historicalSlope: 8))
+        #expect(isClose(ownSlope.heartRate, 150.8, tolerance: 0.01))
+    }
+
+    @Test func implausibleSlopeFallsBackToTheBorrowedOne() throws {
+        let outcome = FitnessTestOutcome(kind: .submax, stages: [
+            SubmaxStageResult(targetKmh: 10, heartRate: 150, speedKmh: 10),
+            SubmaxStageResult(targetKmh: 11, heartRate: 150, speedKmh: 11),
+            SubmaxStageResult(targetKmh: 12, heartRate: 151, speedKmh: 12),
+        ], complete: true)
+        let score = try #require(outcome.score())
+        #expect(score.lessPrecise)
+        #expect(isClose(score.heartRate, (155 + 150 + 146) / 3, tolerance: 0.01))
+    }
+
+    @Test func unsteadyOrSparseHeartRateLeavesTheStageOut() throws {
+        var record = submaxSession()
+        let plan = SubmaxProtocol.standard
+        let lastStageEnd = 30 + plan.stageEnd(2)
+        // A loose band: the last stage's minute swings between 148 and 176.
+        for i in record.heartRates.indices where record.heartRates[i].time >= lastStageEnd - 60 && record.heartRates[i].time < lastStageEnd {
+            record.heartRates[i].bpm = i % 2 == 0 ? 148 : 176
+        }
+        let outcome = try #require(FitnessTestScorer.outcome(record))
+        #expect(!outcome.stages[2].comparable)
+        #expect(outcome.stages[0].comparable && outcome.stages[1].comparable)
+
+        // One value every 15 s is too few for a stage minute.
+        var sparse = submaxSession()
+        sparse.heartRates = sparse.heartRates.filter { Int($0.time) % 15 == 0 }
+        let thin = try #require(FitnessTestScorer.outcome(sparse))
+        #expect(thin.stages.allSatisfy { $0.heartRate == nil })
+    }
+
+    @Test func oldStoredStagesStillDecodeAndScore() throws {
+        let old = #"{"kind":"submax","stages":[{"targetKmh":10,"heartRate":140,"speedKmh":10},{"targetKmh":11,"heartRate":150,"speedKmh":11}],"complete":false}"#
+        let outcome = try JSONDecoder().decode(FitnessTestOutcome.self, from: Data(old.utf8))
+        #expect(outcome.stages[0].heartRateSpread == nil)
+        #expect(isClose(try #require(outcome.score()).heartRate, 150))
+    }
+
     // MARK: Trend
 
-    func dated(_ days: Int, bpm12: Double, hour: Int = 18, temperature: Double? = nil) -> DatedFitnessTest {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        let date = calendar.date(from: DateComponents(year: 2026, month: 9, day: 1 + days, hour: hour))!
+    func dated(_ days: Int, bpm11: Double, hour: Int = 18, temperature: Double? = nil,
+               source: FitnessHeartRateSource? = nil) -> DatedFitnessTest {
+        let date = utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: hour))!.addingTimeInterval(Double(days) * 86_400)
         let stages = [
-            SubmaxStageResult(targetKmh: 10, heartRate: bpm12 - 20, speedKmh: 10),
-            SubmaxStageResult(targetKmh: 11, heartRate: bpm12 - 10, speedKmh: 11),
-            SubmaxStageResult(targetKmh: 12, heartRate: bpm12, speedKmh: 12),
+            SubmaxStageResult(targetKmh: 10, heartRate: bpm11 - 6, speedKmh: 10),
+            SubmaxStageResult(targetKmh: 11, heartRate: bpm11, speedKmh: 11),
+            SubmaxStageResult(targetKmh: 12, heartRate: bpm11 + 6, speedKmh: 12),
         ]
         return DatedFitnessTest(date: date, outcome: FitnessTestOutcome(kind: .submax, stages: stages, complete: true,
-                                                                        temperatureC: temperature))
+                                                                        temperatureC: temperature, heartRateSource: source))
     }
 
     var utc: Calendar {
@@ -205,47 +271,90 @@ struct FitnessTestTests {
         return calendar
     }
 
-    @Test func lowerHeartRateBeyondNoiseIsFitter() throws {
-        let comparison = try #require(FitnessTestTrend.compare(dated(0, bpm12: 168), dated(42, bpm12: 161), calendar: utc))
-        #expect(comparison.speedKmh == 12)
+    @Test func verdictThresholds() {
+        let verdicts = [-6, -4.5, -4.4, -3, -2.9, 0, 2.9, 3, 4.4, 4.5].map { FitnessTestTrend.verdict(changePercent: $0) }
+        #expect(verdicts == [.fitter, .fitter, .probablyFitter, .probablyFitter, .noClearChange, .noClearChange, .noClearChange,
+                             .probablyLessFit, .probablyLessFit, .lessFit])
+    }
+
+    @Test func twoTestsGiveThePlainDifference() throws {
+        let comparison = try #require(FitnessTestTrend.trend([dated(0, bpm11: 160), dated(42, bpm11: 152)], calendar: utc))
+        #expect(comparison.speedKmh == 11)
         #expect(comparison.days == 42)
+        #expect(comparison.tests == 2)
+        #expect(!comparison.robustLine)
+        #expect(isClose(comparison.changePercent, -5))
         #expect(comparison.verdict == .fitter)
         #expect(!comparison.conditionsDiffer)
     }
 
-    @Test func smallChangeIsWithinNoise() throws {
-        // 168 → 163 is −3.0 %: inside the 3.5 % the test varies between days.
-        let comparison = try #require(FitnessTestTrend.compare(dated(0, bpm12: 168), dated(42, bpm12: 163), calendar: utc))
-        #expect(comparison.verdict == .withinNoise)
+    @Test func aChangeBetweenThreeAndFourAndAHalfPercentIsProbable() throws {
+        let fitter = try #require(FitnessTestTrend.trend([dated(0, bpm11: 160), dated(30, bpm11: 154)], calendar: utc))
+        #expect(fitter.verdict == .probablyFitter)
+        let within = try #require(FitnessTestTrend.trend([dated(0, bpm11: 160), dated(30, bpm11: 156)], calendar: utc))
+        #expect(within.verdict == .noClearChange)
+        let higher = try #require(FitnessTestTrend.trend([dated(0, bpm11: 150), dated(30, bpm11: 157)], calendar: utc))
+        #expect(higher.verdict == .lessFit)
     }
 
-    @Test func higherHeartRateBeyondNoiseIsLessFit() throws {
-        let comparison = try #require(FitnessTestTrend.compare(dated(0, bpm12: 160), dated(21, bpm12: 168), calendar: utc))
-        #expect(comparison.verdict == .lessFit)
+    @Test func threeTestsOverFourWeeksUseARobustLine() throws {
+        // One bad test (140) in the middle barely moves the line.
+        let tests = [dated(0, bpm11: 160), dated(14, bpm11: 158), dated(28, bpm11: 140), dated(42, bpm11: 152)]
+        let comparison = try #require(FitnessTestTrend.trend(tests.shuffled(), calendar: utc))
+        #expect(comparison.robustLine)
+        #expect(comparison.tests == 4)
+        #expect(abs(comparison.earlierBpm - 160.2) < 0.5)
+        #expect(abs(comparison.laterBpm - 151.8) < 0.5)
+        #expect(comparison.verdict == .fitter)
+    }
+
+    @Test func testsNeedTwoWeeksBetweenThem() {
+        #expect(FitnessTestTrend.trend([dated(0, bpm11: 160)], calendar: utc) == nil)
+        #expect(FitnessTestTrend.trend([dated(0, bpm11: 160), dated(10, bpm11: 150)], calendar: utc) == nil)
+    }
+
+    @Test func theTrendUsesTheLastTwelveWeeks() throws {
+        let recent = try #require(FitnessTestTrend.trend([dated(0, bpm11: 170), dated(100, bpm11: 160), dated(120, bpm11: 158)], calendar: utc))
+        #expect(recent.tests == 2)
+        #expect(recent.days == 20)
+        // Two recent tests only 5 days apart: the latest is compared with the last test two weeks or more before it.
+        let reachBack = try #require(FitnessTestTrend.trend([dated(0, bpm11: 170), dated(100, bpm11: 160), dated(105, bpm11: 159)], calendar: utc))
+        #expect(reachBack.days == 105)
+        #expect(reachBack.earlierBpm == 170)
+    }
+
+    @Test func strapAndWatchTestsAreNeverCompared() throws {
+        let watch = dated(0, bpm11: 160, source: .watch)
+        #expect(FitnessTestTrend.trend([watch, dated(28, bpm11: 150, source: .strap)], calendar: utc) == nil)
+        let strap = try #require(FitnessTestTrend.trend([watch, dated(28, bpm11: 150, source: .strap), dated(42, bpm11: 148, source: .strap)],
+                                                        calendar: utc))
+        #expect(strap.source == .strap)
+        #expect(strap.tests == 2)
+        #expect(strap.otherSourceTests == 1)
+        #expect(L10n.fitness(.en).trendNotes(strap).contains(L10n.fitness(.en).trendSources))
+        // Tests saved before the source was stored used the watch sensor.
+        let old = try #require(FitnessTestTrend.trend([dated(0, bpm11: 160), dated(28, bpm11: 150, source: .watch)], calendar: utc))
+        #expect(old.otherSourceTests == 0)
     }
 
     @Test func differentConditionsAreFlagged() throws {
-        let hour = try #require(FitnessTestTrend.compare(dated(0, bpm12: 168, hour: 8), dated(14, bpm12: 160, hour: 19), calendar: utc))
+        let hour = try #require(FitnessTestTrend.trend([dated(0, bpm11: 168, hour: 8), dated(14, bpm11: 160, hour: 19)], calendar: utc))
         #expect(hour.conditionsDiffer)
-        let heat = try #require(FitnessTestTrend.compare(dated(0, bpm12: 168, temperature: 12), dated(14, bpm12: 160, temperature: 25),
-                                                         calendar: utc))
+        let heat = try #require(FitnessTestTrend.trend([dated(0, bpm11: 168, temperature: 12), dated(14, bpm11: 160, temperature: 25)],
+                                                       calendar: utc))
         #expect(heat.conditionsDiffer)
+        #expect(L10n.fitness(.en).trendNotes(heat).contains(L10n.fitness(.en).trendConditions))
     }
 
-    @Test func trendFallsBackToASpeedBothRanOnPace() throws {
-        var later = dated(28, bpm12: 165)
-        later.outcome.stages[2].speedKmh = 10.9
-        let comparison = try #require(FitnessTestTrend.compare(dated(0, bpm12: 170), later, calendar: utc))
-        #expect(comparison.speedKmh == 11)
-    }
-
-    @Test func sinceFirstNeedsTwoComparableTests() throws {
-        let single = FitnessTestTrend.sinceFirst([dated(0, bpm12: 168)], calendar: utc)
-        #expect(single == nil)
-        let comparison = try #require(FitnessTestTrend.sinceFirst([dated(42, bpm12: 160), dated(0, bpm12: 168), dated(20, bpm12: 165)],
-                                                                  calendar: utc))
-        #expect(comparison.earlierBpm == 168)
-        #expect(comparison.laterBpm == 160)
+    @Test func oneStageTestsBorrowThePlayersOwnSlope() {
+        var oneStage = dated(60, bpm11: 150)
+        oneStage.outcome.stages[0].speedKmh = 8
+        oneStage.outcome.stages[1].speedKmh = 9
+        let scored = FitnessTestTrend.scored([dated(0, bpm11: 160), dated(30, bpm11: 155), oneStage])
+        #expect(scored.count == 3)
+        // The two full tests had a slope of 6 bpm per km/h: 156 + 6 × (11 − 12) = 150.
+        #expect(isClose(scored[2].score.heartRate, 150))
+        #expect(scored[2].score.lessPrecise)
     }
 
     @Test func demoTestsShowAFitterTrend() throws {
@@ -258,25 +367,50 @@ struct FitnessTestTests {
             let comparable = test.outcome.stages.filter { $0.comparable }.count
             #expect(comparable == 3)
         }
-        let comparison = try #require(FitnessTestTrend.sinceFirst(tests))
-        #expect(comparison.speedKmh == 12)
+        let comparison = try #require(FitnessTestTrend.trend(tests))
+        #expect(comparison.speedKmh == 11)
+        #expect(comparison.robustLine)
         #expect(comparison.verdict == .fitter)
+    }
+
+    // MARK: 30-15 IFT
+
+    func ift(_ days: Int, stage: Int) -> DatedFitnessTest {
+        let date = utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 18))!.addingTimeInterval(Double(days) * 86_400)
+        return DatedFitnessTest(date: date, outcome: FitnessTestOutcome(kind: .ift3015, viftKmh: IFT3015.vift(lastCompletedStage: stage),
+                                                                        lastCompletedStage: stage, complete: true))
+    }
+
+    @Test func viftChangeIsCountedInStages() throws {
+        #expect(IFTTrend.latest([ift(0, stage: 17)], calendar: utc) == nil)
+        let faster = try #require(IFTTrend.latest([ift(42, stage: 19), dated(10, bpm11: 150), ift(0, stage: 17)], calendar: utc))
+        #expect(faster.stageChange == 2)
+        #expect(faster.kmhChange == 1)
+        #expect(faster.days == 42)
+        #expect(L10n.fitness(.en).viftChange(faster, language: .en) == "2 stages higher than the previous test 6 weeks earlier: 1 km/h faster.")
+        #expect(L10n.fitness(.cs).viftChange(faster, language: .cs) == "O 2 stupně výš než v předchozím testu o 6 týdnů dřív: o 1 km/h rychleji.")
+        let slower = try #require(IFTTrend.latest([ift(0, stage: 17), ift(30, stage: 16)], calendar: utc))
+        #expect(L10n.fitness(.en).viftChange(slower, language: .en) == "1 stage lower than the previous test 4 weeks earlier: 0.5 km/h slower.")
+        let same = try #require(IFTTrend.latest([ift(0, stage: 17), ift(10, stage: 17)], calendar: utc))
+        #expect(L10n.fitness(.en).viftChange(same, language: .en) == "The same stage as the previous test 10 days earlier.")
     }
 
     // MARK: Text
 
     @Test func trendTextInEveryLanguage() throws {
-        let comparison = try #require(FitnessTestTrend.compare(dated(0, bpm12: 168), dated(42, bpm12: 161), calendar: utc))
+        let comparison = try #require(FitnessTestTrend.trend([dated(0, bpm11: 158), dated(42, bpm11: 151)], calendar: utc))
         for language in AppLanguage.allCases {
             let text = L10n.fitness(language).trend(comparison, language: language)
-            #expect(text.contains("168"))
-            #expect(text.contains("161"))
-            #expect(text.contains("12 km/h"))
+            #expect(text.contains("158"))
+            #expect(text.contains("151"))
+            #expect(text.contains("11 km/h"))
+            #expect(text.contains(language == .en ? "4.4 %" : "4,4 %"), "\(language): \(text)")
         }
         let czech = L10n.fitness(.cs).trend(comparison, language: .cs)
         #expect(czech.contains("6 týdnů"))
         let english = L10n.fitness(.en).trend(comparison, language: .en)
-        #expect(english.contains("6 weeks"))
+        #expect(english == "Heart rate at 11 km/h: 158 → 151 bpm in 6 weeks. 4.4 % lower: probably fitter, but close to the test's own variation. The next test will tell.")
+        #expect(L10n.fitness(.en).trendNotes(comparison) == ["Based on 2 tests with the watch sensor."])
     }
 
     @Test func speedsUseTheLanguageDecimalMark() {

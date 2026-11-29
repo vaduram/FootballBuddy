@@ -126,8 +126,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// Robust versions the player's personal values are learned from (optional: older indexes lack them).
     public var sustainedTopSpeed: Double?
     public var sustainedMaxHeartRate: Double?
-    /// Experimental fitness marker; lower means fitter.
-    public var heartRateAtReferenceSpeed: Double?
+    /// Steady runs of 3+ minutes for the heart-rate-at-speed trend (optional: older indexes lack them).
+    public var steadyRuns: [SteadyRun]?
     public var effort: Int?
     public var load: Double?
     /// Speed changes of at least 2 m/s² (optional: older indexes lack them).
@@ -140,6 +140,11 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var diary: MatchDiary?
     /// Guided fitness tests only.
     public var fitnessTest: FitnessTestOutcome?
+    /// The analysis that produced this summary; older ones are recomputed when it changes.
+    public var analysisVersion: Int?
+
+    /// 2: steady runs replace the whole-session heart-rate regression; accelerations count speed gains.
+    public static let currentAnalysisVersion = 2
 
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id
@@ -156,7 +161,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         maxHeartRate = analysis.report.heartRate?.maximum
         sustainedTopSpeed = analysis.report.movement.sustainedTopSpeed
         sustainedMaxHeartRate = analysis.report.heartRate?.sustainedMaximum
-        heartRateAtReferenceSpeed = FitnessAnalyzer.heartRateAtReferenceSpeed(record)?.bpm
+        steadyRuns = SteadyRunDetector.runs(record, sprintStarts: analysis.report.movement.sprints.map(\.start))
         effort = record.details.effort
         load = analysis.load
         accelerations = analysis.report.movement.accelerations.count
@@ -166,5 +171,6 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         goalsAgainst = record.details.goalsAgainst
         diary = record.details.diary
         fitnessTest = FitnessTestScorer.outcome(record)
+        analysisVersion = Self.currentAnalysisVersion
     }
 }

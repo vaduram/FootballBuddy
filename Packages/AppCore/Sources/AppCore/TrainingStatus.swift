@@ -12,18 +12,16 @@ public struct TrainingStatus: Sendable, Equatable {
     public var load: Direction?
     public var weeklyLoad: Double
     public var previousWeeklyLoad: Double?
-    /// Heart rate at the reference speed; `falling` means lower, which usually means fitter.
+    /// Heart rate at the player's reference speed in steady runs; `falling` means lower, which usually means fitter.
     public var fitness: Direction?
     public var fitnessBefore: Double?
     public var fitnessNow: Double?
+    public var heartRateAtSpeed: HeartRateAtSpeed?
     public var sessionsPerWeek: Double
 
     public static let windowDays = 28
     static let risingRatio = 1.2
     static let fallingRatio = 0.8
-    /// Changes under ~2 % of a running heart rate are inside the test noise (SPORTS_SCIENCE.md 4.2, R28).
-    static let fitnessChangeBpm = 3.0
-    static let minimumFitnessValues = 2
     static let minimumPreviousSessions = 2
 
     public static func compute(sessions: [SessionSummary], now: Date) -> TrainingStatus {
@@ -48,25 +46,18 @@ public struct TrainingStatus: Sendable, Equatable {
             }
         }
 
-        let fitnessBefore = Stats.median(previous.compactMap(\.heartRateAtReferenceSpeed))
-        let fitnessNow = Stats.median(recent.compactMap(\.heartRateAtReferenceSpeed))
-        var fitness: Direction?
-        if previous.compactMap(\.heartRateAtReferenceSpeed).count >= minimumFitnessValues,
-           recent.compactMap(\.heartRateAtReferenceSpeed).count >= minimumFitnessValues,
-           let fitnessBefore, let fitnessNow {
-            let change = fitnessNow - fitnessBefore
-            fitness = change <= -fitnessChangeBpm ? .falling : change >= fitnessChangeBpm ? .rising : .steady
-        }
-
+        let atSpeed = HeartRateAtSpeedTrend.compute(summaries: sessions, now: now)
+        let fitness = atSpeed?.direction
         return TrainingStatus(load: load, weeklyLoad: weekly, previousWeeklyLoad: previousWeekly, fitness: fitness,
-                              fitnessBefore: fitness == nil ? nil : fitnessBefore, fitnessNow: fitness == nil ? nil : fitnessNow,
+                              fitnessBefore: fitness == nil ? nil : atSpeed?.previousMean,
+                              fitnessNow: fitness == nil ? nil : atSpeed?.recentMean, heartRateAtSpeed: atSpeed,
                               sessionsPerWeek: Double(recent.count) / weeks)
     }
 
     /// One sentence: load, fitness marker, sessions per week.
     public func headline(language: AppLanguage = .current) -> String {
         let s = L10n.plan(language)
-        let speed = Int(FitnessAnalyzer.referenceSpeedKmh)
+        let speed = FitnessStrings.kmh(heartRateAtSpeed?.referenceKmh ?? 0, language: language)
         var parts: [String] = []
         switch load {
         case .rising: parts.append(s.fragLoadRising)
@@ -89,9 +80,8 @@ public struct TrainingStatus: Sendable, Equatable {
         let s = L10n.plan(language)
         var lines = [previousWeeklyLoad.map { s.detailLoad(Int(weeklyLoad.rounded()), Int($0.rounded())) }
             ?? s.detailLoadNoHistory(Int(weeklyLoad.rounded()))]
-        if let fitnessBefore, let fitnessNow {
-            lines.append(s.detailFitness(Int(FitnessAnalyzer.referenceSpeedKmh), Int(fitnessBefore.rounded()),
-                                         Int(fitnessNow.rounded())))
+        if let heartRateAtSpeed, let text = L10n.fitness(language).steadyTrendText(heartRateAtSpeed, language: language) {
+            lines.append(text)
         }
         return lines
     }
