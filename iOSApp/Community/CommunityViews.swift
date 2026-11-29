@@ -219,7 +219,7 @@ struct LeagueView: View {
                 } header: {
                     Text("Last \(table.periodWeeks) weeks")
                 } footer: {
-                    Text("The score is the average of five percentiles against comparable players: distance, high-speed running, sprints and accelerations per 90 minutes, and top speed. A comparison of running output, not of health or fitness.")
+                    Text("The score is the average of five percentiles against comparable players: distance, high-speed running, sprints and accelerations per 90 match minutes, and top speed. A comparison of running output, not of health or fitness.")
                 }
                 let unranked = table.standings.filter { $0.rank == nil }
                 if !unranked.isEmpty {

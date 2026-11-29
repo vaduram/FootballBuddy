@@ -96,9 +96,9 @@ public enum MetricGuide {
             id: "load",
             title: "Training load",
             summary: "Effort × minutes: how much training your week contained.",
-            what: "After each session you rate your effort from 1 to 10. The load of the session is effort × minutes; this week's load adds up your sessions since Monday.",
+            what: "After each session you rate your effort from 1 to 10. The load of the session is effort × minutes; your weekly load adds up the sessions of the last 7 days, today included. Sessions without a rating are left out, and the app says how many.",
             why: "Effort × minutes is the best-tested way to measure training load. It works for any session, even one without the watch, and it shows how a week compares with what your body is used to.",
-            howItWorks: "This week is compared with your usual week, the average of the previous four weeks. Above \(percent(ReadinessCalculator.wellAboveUsualLoad)) of your usual week, the app says so and today's suggestion avoids an extra hard session.",
+            howItWorks: "The last 7 days are compared with your usual week, the average week of the four weeks before them. Above \(percent(ReadinessCalculator.wellAboveUsualLoad)) of your usual week, the app says so and today's suggestion avoids an extra hard session.",
             whatToDo: "Rate the whole session about 30 minutes after it ends, not just the last drill. Raise your weekly load step by step rather than in big jumps.",
             limits: "Load ratios do not predict injuries for an individual player, so the app only describes your week. Your usual week appears after four weeks of sessions with an effort rating.",
             evidence: "Strong for effort × minutes as a measure of load; weak for any injury threshold."
@@ -110,7 +110,7 @@ public enum MetricGuide {
             summary: "The type of session that fits today, planned around your matches.",
             what: "A suggested session type: match day, recovery, activation, light, moderate or main training day, with every reason that led to it.",
             why: "Matches are the hardest load of an amateur week, and recovery after one takes 48–72 hours or more. Teams therefore plan the week around matches: recovery right after, the hardest session three to four days before the next match, and only a short activation the day before.",
-            howItWorks: "The suggestion starts from the days since your last match and until the next one (set its date on the Today tab). It steps down when a readiness sign is off, after a night under \(hours(DayPlanner.veryShortNightHours)) hours, when this week's load is well above usual, or when two matches are \(DayPlanner.congestedMatchDays) days or less apart.",
+            howItWorks: "The suggestion starts from the days since your last match and until the next one (set its date on the Today tab). It steps down when a readiness sign is off, after a night under \(hours(DayPlanner.veryShortNightHours)) hours, when your load over the last 7 days is well above usual, or when two matches are \(DayPlanner.congestedMatchDays) days or less apart.",
             whatToDo: "Use it as a guide: your coach's plan and how you feel come first.",
             limits: "No validated model exists for amateur players. These are open rules drawn from research on professional teams.",
             evidence: "Low to moderate: the match-week structure is well described; the exact rules are the app's own."
@@ -131,7 +131,13 @@ public enum MetricGuide {
     }
 
     public static func all(in language: AppLanguage) -> [MetricExplanation] {
-        L10n.strings(language).metrics()
+        let load = L10n.load(language)
+        return L10n.strings(language).metrics().map { e in
+            guard e.id == "dayAdvice" else { return e }
+            return MetricExplanation(id: e.id, title: e.title, summary: e.summary, what: e.what, why: e.why,
+                                     howItWorks: e.howItWorks + " " + load.dayAdviceAddendum, whatToDo: e.whatToDo,
+                                     limits: e.limits, evidence: e.evidence)
+        } + load.metrics()
     }
 
     public static var all: [MetricExplanation] { all(in: .current) }
@@ -148,6 +154,9 @@ public enum MetricGuide {
     public static var load: MetricExplanation { find("load") }
     public static var dayAdvice: MetricExplanation { find("dayAdvice") }
     public static var warmUp: MetricExplanation { find("warmUp") }
+    public static var heartRateLoad: MetricExplanation { find("heartRateLoad") }
+    public static var freshness: MetricExplanation { find("freshness") }
+    public static var hardDays: MetricExplanation { find("hardDays") }
 
     /// The explanation for a `ReadinessComponent.id`.
     public static func explanation(forComponent id: String, language: AppLanguage = .current) -> MetricExplanation? {

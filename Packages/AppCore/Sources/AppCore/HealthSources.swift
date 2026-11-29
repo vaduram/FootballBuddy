@@ -74,11 +74,12 @@ public enum HealthSourceSelector {
     // MARK: Sleep
 
     /// One night per day: the user's chosen source when it has that night, else the source with the
-    /// most complete night (longest main sleep), Apple Watch winning a tie.
+    /// most complete night (longest main sleep), Apple Watch winning a tie. The night's sleep is that
+    /// source's whole sleep in the 24 hours up to the wake-up, naps included (`nightsBySource`).
     public static func sleepNights(_ samples: [HealthSleepSample], choice: HealthSourceChoice,
                                    calendar: Calendar) -> [SleepNight] {
         nightsBySource(samples, calendar: calendar).compactMap { day, candidates in
-            pick(candidates, choice: choice).map { SleepNight(day: day, asleepSeconds: $0.seconds, source: $0.source, endedAt: $0.end) }
+            pick(candidates, choice: choice).map { SleepNight(day: day, asleepSeconds: $0.total, source: $0.source, endedAt: $0.end) }
         }
         .sorted { $0.day < $1.day }
     }
@@ -94,19 +95,39 @@ public enum HealthSourceSelector {
         return ordered(Array(counts.values))
     }
 
-    typealias Night = (source: HealthSource, seconds: TimeInterval, end: Date)
+    /// `seconds` is the main sleep, which picks the source; `total` is all of that source's sleep that
+    /// belongs to the night (see `nightsBySource`).
+    typealias Night = (source: HealthSource, seconds: TimeInterval, end: Date, total: TimeInterval)
 
-    /// Per day and source, the asleep time and wake-up of that source's main sleep episode ending on that day.
+    /// Per day and source, that source's main sleep episode ending on that day (asleep time, wake-up)
+    /// and the sleep of the 24 hours up to that wake-up. Every episode counts towards one night: the
+    /// night of the day it ends on when it ends by that day's wake-up or before noon (a split night),
+    /// otherwise the next day's night (a nap in the afternoon or evening), if that wake-up comes
+    /// within 24 hours.
     static func nightsBySource(_ samples: [HealthSleepSample], calendar: Calendar) -> [Date: [String: Night]] {
         var result: [Date: [String: Night]] = [:]
         let bySource = Dictionary(grouping: samples.filter { $0.isAsleep && $0.end > $0.start }, by: \.source.id)
         for sourceSamples in bySource.values {
             let source = sourceSamples[0].source
-            for episode in episodes(merged(sourceSamples.map { ($0.start, $0.end) })) {
+            let all = episodes(merged(sourceSamples.map { ($0.start, $0.end) }))
+            var main: [Date: (end: Date, asleep: TimeInterval)] = [:]
+            for episode in all {
                 let day = calendar.startOfDay(for: episode.end)
-                if (result[day]?[source.id]?.seconds ?? 0) < episode.asleep {
-                    result[day, default: [:]][source.id] = (source, episode.asleep, episode.end)
+                if (main[day]?.asleep ?? 0) < episode.asleep { main[day] = episode }
+            }
+            var totals: [Date: TimeInterval] = [:]
+            for episode in all {
+                let day = calendar.startOfDay(for: episode.end)
+                guard let night = main[day], let noon = calendar.date(byAdding: .hour, value: 12, to: day) else { continue }
+                if episode.end <= night.end || episode.end < noon {
+                    totals[day, default: 0] += episode.asleep
+                } else if let next = calendar.date(byAdding: .day, value: 1, to: day), let nextNight = main[next],
+                          nextNight.end.timeIntervalSince(episode.end) <= 24 * 3600 {
+                    totals[next, default: 0] += episode.asleep
                 }
+            }
+            for (day, night) in main {
+                result[day, default: [:]][source.id] = (source, night.asleep, night.end, totals[day] ?? night.asleep)
             }
         }
         return result

@@ -28,6 +28,8 @@ extension InsightStrings {
         labelMeasurementsWeek: "Pomiary w tym tygodniu",
         labelThisWeek: "Ten tydzień",
         labelSessionsWeek: "Treningi w tym tygodniu",
+        labelLast7Days: "Ostatnie 7 dni",
+        labelSessions7Days: "Treningi, ostatnie 7 dni",
         labelNoEffort: "Bez oceny wysiłku (4 tygodnie)",
         labelSinceMatch: "Od ostatniego meczu",
         labelNextMatch: "Następny mecz",
@@ -114,6 +116,7 @@ extension InsightStrings {
         ldTipEffort: { "\($0) z ostatnich \($1) treningów nie ma oceny wysiłku: oceń je (1–10), żeby obciążenie się liczyło." },
         ldTipLearning: { "Twój zwykły tydzień pojawi się po 4 tygodniach z ocenami: jeszcze \($0) \(slavicPlural($0, one: "tydzień", few: "tygodnie", many: "tygodni"))." },
         ldPatternMatchShare: { "Mecze to \($0) % Twojego obciążenia z ostatnich 4 tygodni." },
+        ldUnrated: { "Pominięto \($0) \(slavicPlural($0, one: "trening", few: "treningi", many: "treningów")) bez oceny wysiłku." },
 
         daHeadline: { "Dziś: \($0)" },
         daTipWarmUp: { "FIFA 11+: \($0) z \($1) w tym tygodniu – zacznij od niej następny trening." },

@@ -10,6 +10,8 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 - **[Code]**: a fact read from the repository, not from the literature.
 - Only papers I opened or found via an indexed record in this session are cited. Exceptions are marked "(project docs)": those were verified in an earlier research pass (`docs/research/SPORTS_SCIENCE.md`) and were not reopened now.
 
+**Phase (a) bug fixes, 29 Nov 2026.** Issues #1, #2, #3, #5 and #6 of section 3 are fixed in the code. "Today [Code]" below still describes the code as read before them; each affected section has a note.
+
 ---
 
 ## 0. Cross-cutting facts that constrain every metric
@@ -323,6 +325,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - In soccer players, measured HRmax averaged 197.6 ± 9.4 bpm (adults 195 ± 10). Match HRmax has been reported higher than test HRmax in several studies (ResearchGate abstract of "Maximal heart rate in soccer players: measured versus age-predicted"; secondary, Low).
 - 30-15 IFT peak HR was 3.9 bpm lower than treadmill HRmax on average (limits of agreement −11.9 to +4.1) [Cheng 2025, pilot].
 
+*Phase (a): the profile now uses the last 12 months only, and a value above the age estimate counts only when a second session came within 3 bpm of it (`PlayerProfile`). The rest of the proposal below is open.*
+
 **Proposed algorithm** [Inferred design; numbers sourced as marked]
 
 1. Prior: `HRmax_prior = 208 − 0.7·age` (keep Tanaka for continuity). Show "± 11 bpm" while unconfirmed [Nes 2013 SEE].
@@ -356,6 +360,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - `MovementAnalyzer`: a sprint is a run of contiguous 1-s segments ≥ the sprint threshold (25.2 km/h, or 0.85 × top speed in personal mode).
 - `sprintMinDuration` defaults to 1 s, so **one fix is enough**.
 - The track filter only drops implied speeds above 12 m/s (43.2 km/h) and accuracy worse than 20 m.
+
+*Phase (a): a sprint now needs at least 2 consecutive 1-s segments (minimum duration 2 s). Segments from fixes reported worse than 10 m, or whose speed rises from or falls to a neighbouring segment by more than 6 m/s per second, never count. A sprint's peak is its 2-s value. Personal 0.80 × MSS thresholds, the entry-speed rule and merging are still open.*
 
 **Weaknesses**
 
@@ -471,6 +477,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - `PlayerProfile` (zones) uses `sustainedTopSpeed` (all-time max).
 - **`SeasonCalculator.summary`, `PlayerRatingCalculator` (card "speed") and `SharedWeekStats` (league) use the unfiltered single-segment `topSpeed`.** A 1-s GPS jump up to 43 km/h can set "speed 99" and win the league's top-speed metric.
 
+*Phase (a): season, card, league, records, achievements and the session screens now all use the 2-s value (`SessionSummary.robustTopSpeed`), and the profile top speed comes from the last 12 months. MSS as the 2nd-highest or 95th percentile is still open.*
+
 **Weaknesses**
 
 - The inconsistency above.
@@ -507,6 +515,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - Minutes = diary `minutesPlayed` for matches, otherwise `activeSeconds`.
 - Distance, HSR and sprints come from `SessionReport`, built from **all** recorded locations, not only the played intervals.
 - Trend: against the previous season on the same basis, otherwise first half vs second half of the season.
+
+*Phase (a): weakness 1 is fixed. The session report counts only what lies inside the active intervals, and per-90 divides by the recorded active minutes (`SeasonCalculator.playedMinutes`); the diary's minutes stay the displayed minutes played. The league's per-90 values and its minutes threshold use matches only (weakness 3 for the league; the season's fallback to all sessions under 90 match minutes is unchanged).*
 
 **Weaknesses**
 
@@ -662,6 +672,8 @@ If the product owner wants the familiar "70s for a decent amateur" look, a cosme
 ---
 
 ## 3. Code-level issues found (worth fixing regardless of the above)
+
+*Phase (a), 29 Nov 2026: #1, #2, #3, #5 and #6 are fixed (see the notes in 2.5, 2.6, 2.9 and 2.10). #4, #7 and #8 are open.*
 
 | # | Where [Code] | Issue | Suggested fix |
 |---|---|---|---|

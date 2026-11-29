@@ -26,7 +26,7 @@ jen řádek, který do záložky přepne. Karta ani fotka se nesdílí.
 
 ### Férové srovnání běžeckých metrik
 
-Na 90 minut přepočítáváme všechno, co se sčítá (vzdálenost, rychlý běh, sprinty, zrychlení). Nejvyšší rychlost je maximum období.
+Na 90 minut přepočítáváme všechno, co se sčítá (vzdálenost, rychlý běh, sprinty, zrychlení), a to jen ze zápasů: trénink se se zápasem nedá srovnávat. Nejvyšší rychlost je maximum období (držená 2 s) ze všech záznamů.
 
 - **Pozice se výrazně liší** (jistota střední až vysoká, shoda více studií):
   - Střední záložníci naběhají nejvíc celkové vzdálenosti.
@@ -41,7 +41,7 @@ Na 90 minut přepočítáváme všechno, co se sčítá (vzdálenost, rychlý b�
 
 ### Souhrnné skóre (jedno číslo)
 
-1. **Kdo se hodnotí:** jen hráči s alespoň 180 minutami za poslední 4 týdny. Brankáři jsou v seznamu, ale v běžeckých metrikách se nehodnotí.
+1. **Kdo se hodnotí:** jen hráči s alespoň 180 minutami zápasů za poslední 4 týdny. Brankáři jsou v seznamu, ale v běžeckých metrikách se nehodnotí.
 2. **Percentil metriky:** podíl srovnávaných hráčů pod hráčem, shody se počítají napůl, výsledek je 0–100.
 3. **S kým se srovnává:** se stejnou pozicí, pokud jsou na ní aspoň 3 hodnocení hráči. Jinak se všemi hodnocenými, a aplikace to napíše.
 4. **Skóre:** vážený průměr pěti percentilů, výchozí váhy jsou stejné. Rozpad ukazuje každou metriku s hodnotou na 90 minut a percentilem.
@@ -75,7 +75,7 @@ Je to **srovnání běžeckého výkonu, ne zdraví ani kondice**. Žádný text
 | Typ | Obsah |
 |---|---|
 | `PlayerShareProfile` | náhodné stabilní UUID, `#přezdívka`, krátké ID `FB-XXXXXX` (Crockford base32 z celého UUID), země, soutěž, klub, pozice, volby sdílení, čas souhlasu |
-| `SharedWeekStats` | týden hráče: minuty, vzdálenost, rychlý běh, sprinty, nejvyšší rychlost, zrychlení, počet tréninků a zápasů. Bez tepu. |
+| `SharedWeekStats` | týden hráče: minuty, vzdálenost, rychlý běh, sprinty, nejvyšší rychlost, zrychlení, počet tréninků a zápasů, zvlášť součty zápasů (`matchTotals`). Bez tepu. |
 | `LeagueComparison` | tabulka, percentily, skóre, pořadí, `improvement` |
 | `FollowGraph` | žádosti (čeká / přijato / odmítnuto), jednosměrné sledování, vzájemné jen při dvou přijatých žádostech, blokování, `forget` |
 | `CommunityStrings` | texty v 6 jazycích (oddělené od `Strings`, aby se tabulky nebily s jinými větvemi) |
@@ -85,7 +85,7 @@ Je to **srovnání běžeckého výkonu, ne zdraví ani kondice**. Žádný text
 | Typ záznamu | recordName | Pole | Indexy |
 |---|---|---|---|
 | `Player` | UUID hráče | handle, handleKey, shortID, groupKey, country, competition, club, position, inCompetition (0/1), acceptsFollowers (0/1) | queryable: groupKey, handleKey, shortID, inCompetition, acceptsFollowers |
-| `WeekStats` | `UUID-epochZačátkuTýdne` | playerID, weekStart, minutes, distance, highSpeed, sprints, topSpeed, accelerations, sessions, matches | queryable: playerID, weekStart |
+| `WeekStats` | `UUID-epochZačátkuTýdne` | playerID, weekStart, minutes, distance, highSpeed, sprints, topSpeed, accelerations, sessions, matches, matchMinutes, matchDistance, matchHighSpeed, matchSprints, matchAccelerations | queryable: playerID, weekStart |
 | `FollowRequest` | UUID žádosti | from, to, date, status | queryable: from, to |
 
 ## Než se CloudKit zapne (kontrolní seznam)

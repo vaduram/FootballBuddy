@@ -60,7 +60,8 @@ public enum RecoveryTrends {
         let points = days(today: today, calendar: calendar).compactMap { day -> RecoveryPoint? in
             guard let entry = entries.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return nil }
             let baseline = r.wellnessBaseline(day: day, entries: entries, calendar: calendar)
-            let usual = baseline.count >= r.wellnessMinEntries ? Stats(baseline).map { band($0, width: -r.wellnessDeviationZ) } : nil
+            let usual = baseline.count >= r.wellnessMinEntries
+                ? Stats(baseline).map { band($0, width: -r.wellnessDeviationZ, minimumSpread: r.wellnessMinimumDrop) } : nil
             let status = r.wellness(today: day, entries: entries, calendar: calendar).status
             return RecoveryPoint(day: day, value: Double(entry.total), usual: usual, status: status)
         }
@@ -151,8 +152,9 @@ public enum RecoveryTrends {
         return (0..<windowDays).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: end) }
     }
 
-    private static func band(_ stats: Stats, width: Double) -> ClosedRange<Double> {
-        (stats.mean - width * stats.sd)...(stats.mean + width * stats.sd)
+    private static func band(_ stats: Stats, width: Double, minimumSpread: Double = 0) -> ClosedRange<Double> {
+        let spread = max(stats.sd, minimumSpread)
+        return (stats.mean - width * spread)...(stats.mean + width * spread)
     }
 
     private static func caption(_ points: [RecoveryPoint], empty: String, learning: String, normal: String, off: String) -> String {

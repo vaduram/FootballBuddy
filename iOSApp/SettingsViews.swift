@@ -266,7 +266,7 @@ struct SpeedZonesView: View {
                 Stepper(value: Binding(
                     get: { model.settings.sprintMinDuration },
                     set: { value in model.update { $0.sprintMinDuration = value } }
-                ), in: 0.5...3, step: 0.5) {
+                ), in: SprintRule.minimumDuration...4, step: 0.5) {
                     LabeledContent("Sprint counts after", value: String(localized: "\(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s"))
                 }
             } footer: {
@@ -312,7 +312,8 @@ struct HeartRateSettingsView: View {
             Section("Maximum heart rate") {
                 option(title: "Automatic", detail: automaticDetail, source: .automatic)
                 option(title: "Highest measured",
-                       detail: model.measuredMaxHeartRate.map { String(localized: "\(Int($0.rounded())) bpm in your sessions") } ?? String(localized: "No sessions yet"),
+                       detail: model.measuredMaxHeartRate.map { String(localized: "\(Int($0.rounded())) bpm in your sessions of the last 12 months") }
+                           ?? (model.summaries.isEmpty ? String(localized: "No sessions yet") : String(localized: "Not confirmed by two sessions yet")),
                        source: .measured)
                 option(title: "Estimate from age", detail: String(localized: "208 − 0.7 × age (Tanaka et al. 2001)"), source: .estimate)
                 if model.settings.maxHeartRateSource == .estimate || model.settings.maxHeartRateSource == .automatic {
@@ -389,9 +390,9 @@ struct HeartRateSettingsView: View {
     private var automaticDetail: String {
         let estimate = Int(model.settings.estimatedMaxHeartRate(currentYear: Calendar.current.component(.year, from: Date())).rounded())
         if let measured = model.measuredMaxHeartRate, Int(measured.rounded()) > estimate {
-            return String(localized: "\(Int(measured.rounded())) bpm measured in a session, above the age estimate of \(estimate) bpm")
+            return String(localized: "\(Int(measured.rounded())) bpm measured in two sessions, above the age estimate of \(estimate) bpm")
         }
-        return String(localized: "Age estimate of \(estimate) bpm, raised when a session measures more")
+        return String(localized: "Age estimate of \(estimate) bpm, raised when two sessions measure more")
     }
 
     private func saveCustom() {

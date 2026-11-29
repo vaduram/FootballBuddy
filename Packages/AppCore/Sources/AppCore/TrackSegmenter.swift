@@ -28,7 +28,7 @@ public struct TrackSegmenter: Sendable {
             return nil
         }
         last = sample
-        let accuracy = previous.horizontalAccuracy.flatMap { a in sample.horizontalAccuracy.map { max(a, $0) } }
+        let accuracy = [previous.horizontalAccuracy, sample.horizontalAccuracy].compactMap { $0 }.max()
         return TrackSegment(start: previous.time, end: sample.time, meters: meters, accuracy: accuracy)
     }
 

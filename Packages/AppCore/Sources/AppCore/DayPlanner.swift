@@ -73,6 +73,10 @@ public struct DayContext: Sendable {
     public var nextMatchLabel: String?
     /// The team training on this day, if the schedule has one.
     public var teamSession: TeamSession?
+    /// The whole team schedule, to tell team days from free days and find the week's hard team day.
+    public var schedule: WeeklySchedule?
+    /// Hard-day streak and leftover fatigue (HardDays.swift); `nil` keeps the schedule-only rules.
+    public var memory: TrainingMemory?
 
     public init(today: Date, lastMatch: Date?, nextMatch: Date?, readiness: Readiness, lastNightHours: Double?, load: LoadTrend,
                 nextMatchLabel: String? = nil) {
@@ -107,32 +111,56 @@ public enum DayPlanner {
             type = .recovery
             reasons.append(s.reasonPlayedToday)
         } else if toMatch == 0 {
-            return TrainingAdvice(type: .matchDay, reasons: [s.reasonMatchToday(opponent)], tip: s.warmUpTip)
+            var matchReasons = [s.reasonMatchToday(opponent)]
+            if let memory = c.memory, memory.hardDays.streak >= memory.limits.light {
+                matchReasons.append(L10n.load(language).reasonMatchAfterStreak(memory.hardDays.streak))
+            }
+            return TrainingAdvice(type: .matchDay, reasons: matchReasons, tip: s.warmUpTip)
         } else if sinceMatch == 1 {
-            type = .recovery
-            reasons.append(s.reasonDayAfterMatch)
+            if let match = c.memory?.lastMatch, match.isShortAppearance, calendar.isDate(match.day, inSameDayAs: c.lastMatch ?? match.day) {
+                type = .moderate
+                reasons.append(L10n.load(language).reasonTopUp(Int(match.minutes.rounded())))
+            } else {
+                type = .recovery
+                reasons.append(s.reasonDayAfterMatch)
+            }
         } else if toMatch == 1 {
             type = .activation
             reasons.append(s.reasonMatchTomorrow(opponent))
         } else if sinceMatch == 2 {
-            type = .light
-            reasons.append(s.reasonTwoDaysAfterMatch)
+            if c.teamSession != nil {
+                type = .moderate
+                reasons.append(L10n.load(language).reasonTeamAfterMatch)
+            } else {
+                type = .light
+                reasons.append(s.reasonTwoDaysAfterMatch)
+            }
         } else if toMatch == 2 {
             type = .moderate
             reasons.append(s.reasonMatchInTwoDays(opponent))
         } else {
-            type = .main
+            let base = DayBase.ordinary(c, today: today, toMatch: toMatch, calendar: calendar, language: language)
+            type = base.type
             if let toMatch {
-                reasons.append(s.reasonMatchInDays(toMatch, opponent))
+                reasons.append(base.type == .main ? s.reasonMatchInDays(toMatch, opponent)
+                    : L10n.load(language).reasonMatchInDaysPlain(toMatch, opponent))
             } else {
                 reasons.append(s.reasonNoMatchSoon)
             }
+            reasons += base.reasons
         }
+        let scheduleType = type
 
         if let last = c.lastMatch, let next = c.nextMatch, let since = sinceMatch, let to = toMatch,
            since >= 1, to >= 1, let gap = days(from: last, to: next, calendar), gap <= congestedMatchDays {
             type = to == 1 ? .activation : .recovery
             reasons.append(s.reasonCongested(gap))
+        }
+
+        if let memory = c.memory, let call = RestDayCall.decide(memory, readiness: c.readiness),
+           call.ceiling.intensity < type.intensity {
+            type = call.ceiling
+            reasons += call.reasons(memory, calendar: calendar, language: language)
         }
 
         // Readiness
@@ -166,6 +194,14 @@ public enum DayPlanner {
 
         if let session = c.teamSession, sinceMatch != 0 {
             reasons.append(L10n.schedule(language).reasonTeamTrainingToday(session.timeText(in: language)))
+            if type.intensity < scheduleType.intensity {
+                // Never "skip the team session": say how to go there instead (PLANNING.md R1 step 5).
+                if type == .recovery {
+                    reasons.append(L10n.load(language).reasonTeamRecovery)
+                } else if let effort = TargetLoad.band(type)?.effort {
+                    reasons.append(L10n.load(language).reasonTeamOwnEffort(effort.lowerBound, effort.upperBound))
+                }
+            }
         }
 
         return TrainingAdvice(type: type, reasons: reasons, tip: s.warmUpTip)

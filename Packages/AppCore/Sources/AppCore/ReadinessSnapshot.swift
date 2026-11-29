@@ -48,6 +48,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     /// `TrainingType.rawValue` of today's suggestion.
     public var adviceType: String
     public var nextMatch: NextMatch?
+    /// Load of the last 7 days (`LoadTrend.lastSevenDays`); the key keeps its older name.
     public var loadThisWeek: Double
     public var loadUsual: Double?
     public var checkInDone: Bool
@@ -82,7 +83,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
             return Sign(id: component.id, status: status)
         }
         self.init(generatedAt: now, level: level, signs: signs, adviceType: advice.type.rawValue, nextMatch: nextMatch,
-                  loadThisWeek: load.thisWeek, loadUsual: load.usual, checkInDone: checkInDone)
+                  loadThisWeek: load.lastSevenDays, loadUsual: load.usual, checkInDone: checkInDone)
     }
 
     /// Same content on the same day: a newer timestamp alone is not worth a widget reload or a

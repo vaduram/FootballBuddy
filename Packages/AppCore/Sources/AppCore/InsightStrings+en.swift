@@ -27,6 +27,8 @@ extension InsightStrings {
         labelMeasurementsWeek: "Measurements this week",
         labelThisWeek: "This week",
         labelSessionsWeek: "Sessions this week",
+        labelLast7Days: "Last 7 days",
+        labelSessions7Days: "Sessions, last 7 days",
         labelNoEffort: "No effort rating (4 weeks)",
         labelSinceMatch: "Since the last match",
         labelNextMatch: "Next match",
@@ -113,6 +115,7 @@ extension InsightStrings {
         ldTipEffort: { "\($0) of your last \($1) sessions have no effort rating: rate them (1–10) so your load counts." },
         ldTipLearning: { "Your usual week appears after 4 weeks with effort ratings: \(s($0, "more week"))." },
         ldPatternMatchShare: { "Matches make up \($0) % of your load in the last 4 weeks." },
+        ldUnrated: { "\(s($0, "session")) without effort not counted." },
 
         daHeadline: { "Today: \($0)" },
         daTipWarmUp: { "FIFA 11+: \($0) of \($1) this week – start your next training with it." },

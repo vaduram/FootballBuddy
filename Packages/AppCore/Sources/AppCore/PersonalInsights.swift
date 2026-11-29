@@ -70,10 +70,13 @@ public struct PersonalInsightInput: Sendable {
     public var warmUpReminder: Bool
     /// The day suggestion the app shows; computed from the other inputs when `nil`.
     public var advice: TrainingAdvice?
+    /// Hard days and leftover fatigue (HardDays.swift), for the load card's second ledger.
+    public var memory: TrainingMemory?
 
     public init(today: Date, wellness: [WellnessEntry] = [], sleep: [SleepNight] = [], restingHeartRate: [DailyValue] = [],
                 morningHRV: [DailyValue] = [], sessions: [SessionSummary] = [], fixtures: [Fixture] = [],
-                warmUps: [Date] = [], warmUpReminder: Bool = false, advice: TrainingAdvice? = nil) {
+                warmUps: [Date] = [], warmUpReminder: Bool = false, advice: TrainingAdvice? = nil,
+                memory: TrainingMemory? = nil) {
         self.today = today
         self.wellness = wellness
         self.sleep = sleep
@@ -84,6 +87,7 @@ public struct PersonalInsightInput: Sendable {
         self.warmUps = warmUps
         self.warmUpReminder = warmUpReminder
         self.advice = advice
+        self.memory = memory
     }
 }
 
@@ -338,9 +342,12 @@ struct Engine {
         input.wellness.first { calendar.isDate($0.day, inSameDayAs: date) }
     }
 
+    /// The readiness check-in sign's own rule, so the insight and the sign never disagree.
     private func isLow(_ entry: WellnessEntry) -> Bool {
-        guard let stats = wellnessStats(before: entry.day), stats.sd > 0 else { return false }
-        return (Double(entry.total) - stats.mean) / stats.sd <= ReadinessCalculator.wellnessDeviationZ
+        let baseline = ReadinessCalculator.wellnessBaselineEntries(day: calendar.startOfDay(for: entry.day),
+                                                                    entries: input.wellness, calendar: calendar)
+        guard baseline.count >= ReadinessCalculator.wellnessMinEntries else { return false }
+        return ReadinessCalculator.wellnessDeviation(entry, baseline: baseline) != nil
     }
 
     func checkIn() -> PersonalInsight {
@@ -655,19 +662,19 @@ struct Engine {
 
     // MARK: Load
 
-    var loadTrend: LoadTrend { ReadinessCalculator.loadTrend(input.sessions, now: input.today) }
+    var loadTrend: LoadTrend { ReadinessCalculator.loadTrend(input.sessions, now: input.today, calendar: calendar) }
 
     func load() -> PersonalInsight {
         let trend = loadTrend
-        let weekCalendar = Trends.weekCalendar(timeZone: calendar.timeZone)
-        let week = weekCalendar.dateInterval(of: .weekOfYear, for: input.today)
-        let thisWeek = input.sessions.filter { week?.contains($0.startDate) ?? false }
+        let lastSevenDays = input.sessions.filter {
+            $0.startDate >= dayOffset(-(ReadinessCalculator.loadRecentDays - 1), from: day) && $0.startDate <= input.today
+        }
         let lastMonth = input.sessions.filter { $0.startDate >= dayOffset(-27, from: day) && $0.startDate <= input.today }
         let noEffort = lastMonth.filter { $0.load == nil }.count
-        var numbers = [InsightNumber(id: "week", label: t.labelThisWeek, value: "\(Int(trend.thisWeek.rounded()))",
+        var numbers = [InsightNumber(id: "week", label: t.labelLast7Days, value: "\(Int(trend.lastSevenDays.rounded()))",
                                      usual: trend.usual.map { t.usually("\(Int($0.rounded()))") },
                                      tone: trend.isWellAbove ? .caution : .neutral),
-                       InsightNumber(id: "sessions", label: t.labelSessionsWeek, value: "\(thisWeek.count)")]
+                       InsightNumber(id: "sessions", label: t.labelSessions7Days, value: "\(lastSevenDays.count)")]
         if !lastMonth.isEmpty {
             numbers.append(InsightNumber(id: "noEffort", label: t.labelNoEffort, value: t.ofValue(noEffort, lastMonth.count),
                                          tone: noEffort > 0 ? .caution : .good))
@@ -675,6 +682,13 @@ struct Engine {
         var meaning: [String] = []
         var watchOut: [String] = []
         var improve: [String] = []
+        if let memory = input.memory {
+            let l = L10n.load(language)
+            numbers.append(InsightNumber(id: "hardDays", label: l.hardDaysTitle, value: "\(memory.hardDays.lastSevenDays)",
+                                         usual: memory.hardDays.usualPerWeek.map { _ in t.usually(memory.usualText(language)) },
+                                         tone: memory.hardDays.streak >= memory.limits.light ? .caution : .neutral))
+            meaning.append(l.ledgerNote)
+        }
         let headline: String
         let tone: InsightTone
         if let ratio = trend.ratio {
@@ -692,6 +706,7 @@ struct Engine {
             let weeksSoFar = first.map { max(0, daysBetween($0, day) / 7) } ?? 0
             improve.append(t.ldTipLearning(max(1, 4 - weeksSoFar)))
         }
+        if trend.unrated > 0 { meaning.append(t.ldUnrated(trend.unrated)) }
         if let gap = congestedGap { watchOut.append(t.ldCongested(gap)) }
         if noEffort > 0 { improve.insert(t.ldTipEffort(noEffort, lastMonth.count), at: 0) }
 
@@ -715,7 +730,7 @@ struct Engine {
             today: input.today, fixtures: input.fixtures,
             recordedMatches: input.sessions.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: nil,
             readiness: readiness, lastNightHours: lastNightHours, load: loadTrend, calendar: calendar
-        ), calendar: calendar)
+        ).with(memory: input.memory), calendar: calendar)
         var numbers: [InsightNumber] = []
         if let since = daysSinceLastMatch, let matchDay = matchDays.first {
             numbers.append(InsightNumber(id: "since", label: t.labelSinceMatch,

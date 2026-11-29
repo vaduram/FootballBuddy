@@ -11,15 +11,16 @@ z EA Sports FC / FIFA Ultimate Team nepřebírá: to je jejich obchodní vzhled.
 
 | Číslo | Z čeho | Poznámka |
 |---|---|---|
-| Rychlost | nejvyšší rychlost v sezóně (km/h) | z GPS 1 Hz, krátké špičky vycházejí níž |
-| Sprinty | sprinty na 90 minut (běh nad sprintovou zónou, výchozí 25,2 km/h, aspoň 1 s) | |
+| Rychlost | nejvyšší rychlost v sezóně držená 2 s (km/h) | z GPS 1 Hz, krátké špičky vycházejí níž; jeden skok GPS ji nenastaví |
+| Sprinty | sprinty na 90 minut (běh nad sprintovou zónou, výchozí 25,2 km/h, aspoň 2 s = dva po sobě jdoucí úseky) | |
 | Rychlý běh | metry nad 19,8 km/h na 90 minut | stejné pásmo jako „fast m / 90“ |
 | Starty | zrychlení ≥ 2 m/s² na 90 minut | práh aplikace, viz ACCELERATIONS.md |
 | Výdrž | kilometry na 90 minut | |
 | Pravidelnost | tréninky a zápasy za týden v posledních 6 týdnech | jediné číslo, které nezávisí na rychlosti |
 
 Na 90 minut se počítá stejně jako na obrazovce Sezóna: ze zápasů, když mají dohromady aspoň 90 minut,
-jinak ze všech záznamů.
+jinak ze všech záznamů. Vzdálenost, rychlý běh i sprinty se berou jen z odehraných úseků (bez poločasové
+přestávky a pauz) a dělí se zaznamenanými odehranými minutami, ne minutami z deníku.
 
 ## Stupnice 1–99
 

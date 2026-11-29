@@ -93,6 +93,7 @@ extension DayContext {
         self.init(today: today, fixtures: fixtures, recordedMatches: recordedMatches, manualNextMatch: manualNextMatch,
                   readiness: readiness, lastNightHours: lastNightHours, load: load, calendar: calendar)
         teamSession = schedule.sessions(on: today, calendar: calendar).first
+        self.schedule = schedule
     }
 }
 

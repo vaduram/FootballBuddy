@@ -24226,6 +24226,358 @@
         }
       }
     },
+    "The score is the average of five percentiles against comparable players: distance, high-speed running, sprints and accelerations per 90 match minutes, and top speed. A comparison of running output, not of health or fitness.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skóre je průměr pěti percentilů proti srovnatelným hráčům: vzdálenost, rychlý běh, sprinty a zrychlení na 90 minut v zápasech a nejvyšší rychlost. Srovnává běžecký výkon, ne zdraví ani kondici."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Score ist der Mittelwert von fünf Perzentilen gegenüber vergleichbaren Spielern: Distanz, schnelle Läufe, Sprints und Beschleunigungen pro 90 Spielminuten sowie Höchstgeschwindigkeit. Ein Vergleich der Laufleistung, nicht von Gesundheit oder Fitness."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le score est la moyenne de cinq centiles face à des joueurs comparables : distance, course à haute intensité, sprints et accélérations par 90 minutes de match, et vitesse max. Une comparaison du volume de course, pas de la santé ni de la condition physique."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La puntuación es la media de cinco percentiles frente a jugadores comparables: distancia, carrera a alta velocidad, sprints y aceleraciones por 90 minutos de partido, y velocidad máxima. Compara el rendimiento de carrera, no la salud ni la forma física."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wynik to średnia pięciu percentyli względem porównywalnych zawodników: dystans, bieg z dużą prędkością, sprinty i przyspieszenia na 90 minut meczowych oraz prędkość maks. Porównanie biegania, nie zdrowia ani formy."
+          }
+        }
+      }
+    },
+    "Load, last 7 days": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zátěž za posledních 7 dní"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belastung der letzten 7 Tage"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge des 7 derniers jours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga de los últimos 7 días"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obciążenie z ostatnich 7 dni"
+          }
+        }
+      }
+    },
+    "%lld sessions without effort not counted": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "new",
+                  "value": "%lld session without effort not counted"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "new",
+                  "value": "%lld sessions without effort not counted"
+                }
+              }
+            }
+          }
+        },
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jednotka bez hodnocení námahy se nepočítá"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jednotky bez hodnocení námahy se nepočítají"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jednotky bez hodnocení námahy se nepočítá"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jednotek bez hodnocení námahy se nepočítá"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einheit ohne Belastungsbewertung nicht gezählt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Einheiten ohne Belastungsbewertung nicht gezählt"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld séance sans note d’effort non comptée"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld séances sans note d’effort non comptées"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld séances sans note d’effort non comptées"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesión sin valoración de esfuerzo no cuenta"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesiones sin valoración de esfuerzo no cuentan"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld sesiones sin valoración de esfuerzo no cuentan"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pominięto %lld trening bez oceny wysiłku"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pominięto %lld treningi bez oceny wysiłku"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pominięto %lld treningów bez oceny wysiłku"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pominięto %lld treningu bez oceny wysiłku"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld bpm in your sessions of the last 12 months": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tepů/min ve tvých trénincích za posledních 12 měsíců"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm in deinen Einheiten der letzten 12 Monate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm dans vos séances des 12 derniers mois"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ppm en tus sesiones de los últimos 12 meses"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm w Twoich treningach z ostatnich 12 miesięcy"
+          }
+        }
+      }
+    },
+    "Not confirmed by two sessions yet": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím nepotvrdily dva tréninky"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht von zwei Einheiten bestätigt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore confirmé par deux séances"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no confirmado por dos sesiones"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze niepotwierdzone przez dwa treningi"
+          }
+        }
+      }
+    },
+    "%lld bpm measured in two sessions, above the age estimate of %lld bpm": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld tepů/min naměřeno ve dvou trénincích, víc než odhad podle věku %2$lld tepů/min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bpm in zwei Einheiten gemessen, über der Altersschätzung von %2$lld bpm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bpm mesurés lors de deux séances, au-dessus de l’estimation selon l’âge de %2$lld bpm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld ppm medidas en dos sesiones, por encima de la estimación por edad de %2$lld ppm"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld bpm zmierzone podczas dwóch sesji, powyżej szacunku dla wieku %2$lld bpm"
+          }
+        }
+      }
+    },
+    "Age estimate of %lld bpm, raised when two sessions measure more": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odhad podle věku %lld tepů/min, zvýší se, když dva tréninky naměří víc"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altersschätzung von %lld bpm, steigt, wenn zwei Einheiten mehr messen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimation selon l’âge de %lld bpm, relevée si deux séances mesurent plus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación por edad de %lld ppm, sube si dos sesiones miden más"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szacunek dla wieku %lld bpm, rośnie, gdy dwie sesje zmierzą więcej"
+          }
+        }
+      }
+    },
     "9+ km/h within 3 s": {
       "localizations": {
         "cs": {

@@ -58,7 +58,7 @@ extension Strings {
         reasonSeveralSignsOff: "Víc ukazatelů připravenosti je mimo: dnes lehce, nebo odpočinek.",
         reasonNotEnoughData: "Na připravenost zatím nemám dost dat.",
         reasonShortNight: { "Krátká noc (\($0)): dnes kratší a lehčí trénink." },
-        reasonLoadWellAbove: "Zátěž tohoto týdne je výrazně nad tvým obvyklým týdnem: žádný další těžký trénink.",
+        reasonLoadWellAbove: "Zátěž za posledních 7 dní je výrazně nad tvým obvyklým týdnem: žádný další těžký trénink.",
         warmUpTip: "Rozcvič se programem FIFA 11+; nordické hamstringy patří do tvého týdne.",
 
         signCheckIn: "Dotazník",
@@ -223,9 +223,9 @@ extension MetricGuide {
                 id: "load",
                 title: "Tréninková zátěž",
                 summary: "Námaha × minuty: kolik tréninku tvůj týden obsahoval.",
-                what: "Po každém tréninku ohodnotíš námahu od 1 do 10. Zátěž jednotky je námaha × minuty; zátěž tohoto týdne sčítá tvoje jednotky od pondělí.",
+                what: "Po každém tréninku ohodnotíš námahu od 1 do 10. Zátěž jednotky je námaha × minuty; týdenní zátěž sčítá tvoje jednotky za posledních 7 dní včetně dneška. Jednotky bez hodnocení se nepočítají a aplikace řekne, kolik jich je.",
                 why: "Námaha × minuty je nejlépe ověřený způsob, jak měřit tréninkovou zátěž. Funguje pro jakýkoli trénink, i bez hodinek, a ukáže, jak se týden liší od toho, na co je tvoje tělo zvyklé.",
-                howItWorks: "Tento týden se porovná s tvým obvyklým týdnem, tedy průměrem předchozích čtyř týdnů. Nad \(percent(r.wellAboveUsualLoad)) tvého obvyklého týdne to aplikace řekne a dnešní doporučení se vyhne dalšímu těžkému tréninku.",
+                howItWorks: "Posledních 7 dní se porovná s tvým obvyklým týdnem, tedy průměrným týdnem ze čtyř týdnů před nimi. Nad \(percent(r.wellAboveUsualLoad)) tvého obvyklého týdne to aplikace řekne a dnešní doporučení se vyhne dalšímu těžkému tréninku.",
                 whatToDo: "Hodnoť celý trénink asi 30 minut po skončení, ne jen poslední cvičení. Zátěž v týdnu zvyšuj postupně, ne velkými skoky.",
                 limits: "Poměry zátěže nepředpovídají zranění jednotlivého hráče, proto aplikace týden jen popisuje. Tvůj obvyklý týden se objeví po čtyřech týdnech tréninků s hodnocením námahy.",
                 evidence: "Silné pro námahu × minuty jako míru zátěže; slabé pro jakoukoli hranici pro zranění."
@@ -236,7 +236,7 @@ extension MetricGuide {
                 summary: "Typ tréninku, který se dnes hodí, naplánovaný podle tvých zápasů.",
                 what: "Doporučený typ tréninku: zápasový den, regenerace, aktivace, lehký, střední nebo hlavní tréninkový den, se všemi důvody, které k němu vedly.",
                 why: "Zápasy jsou nejtěžší zátěží amatérského týdne a zotavení po nich trvá 48–72 hodin i déle. Týmy proto plánují týden podle zápasů: regenerace hned po zápase, nejtěžší trénink tři až čtyři dny před dalším zápasem a den předem jen krátká aktivace.",
-                howItWorks: "Doporučení vychází z počtu dní od posledního zápasu a do dalšího (zápasy nastavíš na kartě Dnes). O stupeň ho sníží ukazatel připravenosti mimo normál, noc kratší než \(hours(DayPlanner.veryShortNightHours)) hodin, zátěž týdne výrazně nad obvyklou nebo dva zápasy nejvýš \(congested) \(days(congested)) od sebe.",
+                howItWorks: "Doporučení vychází z počtu dní od posledního zápasu a do dalšího (zápasy nastavíš na kartě Dnes). O stupeň ho sníží ukazatel připravenosti mimo normál, noc kratší než \(hours(DayPlanner.veryShortNightHours)) hodin, zátěž posledních 7 dní výrazně nad obvyklou nebo dva zápasy nejvýš \(congested) \(days(congested)) od sebe.",
                 whatToDo: "Ber ho jako vodítko: plán trenéra a to, jak se cítíš, mají přednost.",
                 limits: "Pro amatérské hráče neexistuje žádný ověřený model. Jsou to otevřená pravidla odvozená z výzkumu profesionálních týmů.",
                 evidence: "Nízká až střední: struktura zápasového týdne je dobře popsaná; přesná pravidla jsou vlastní aplikace."

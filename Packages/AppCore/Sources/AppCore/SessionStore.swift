@@ -105,10 +105,13 @@ public final class SessionLibrary {
         try store.summaries()
     }
 
-    public func context(now: Date, excluding id: UUID? = nil) throws -> AnalysisContext {
-        let profile = PlayerProfile(try store.summaries().filter { $0.id != id })
+    /// `settings` give the age estimate a measured maximum heart rate is checked against.
+    public func context(now: Date, settings: AppSettings? = nil, excluding id: UUID? = nil) throws -> AnalysisContext {
+        let year = calendar.component(.year, from: now)
+        let profile = PlayerProfile(try store.summaries().filter { $0.id != id }, now: now,
+                                    ageEstimate: settings?.estimatedMaxHeartRate(currentYear: year))
         return AnalysisContext(
-            currentYear: calendar.component(.year, from: now),
+            currentYear: year,
             personalTopSpeedKmh: profile.topSpeedKmh,
             measuredMaxHeartRate: profile.maxHeartRate
         )
@@ -135,7 +138,7 @@ public final class SessionLibrary {
     }
 
     public func analyze(_ record: SessionRecord, settings: AppSettings, now: Date) throws -> SessionAnalysis {
-        try SessionAnalysis(record: record, settings: settings, context: context(now: now))
+        try SessionAnalysis(record: record, settings: settings, context: context(now: now, settings: settings))
     }
 
     public func open(_ id: UUID, settings: AppSettings, now: Date) throws -> (SessionRecord, SessionAnalysis) {
@@ -165,7 +168,7 @@ public final class SessionLibrary {
     /// and new sessions are counted the same way. Returns whether it did.
     @discardableResult
     public func reindexIfOutdated(settings: AppSettings, now: Date) throws -> Bool {
-        guard try store.summaries().contains(where: { ($0.analysisVersion ?? 0) < SessionSummary.currentAnalysisVersion }) else {
+        guard try store.summaries().contains(where: { ($0.analysisVersion ?? 0) < SessionSummary.currentAnalysisVersion || $0.needsHeartRateProfile }) else {
             return false
         }
         try reindex(settings: settings, now: now)
