@@ -559,7 +559,7 @@ struct SprintCaptureFlow: View {
             let fineStride = info.fps > 180 ? 2 : 1
             let fineFPS = info.fps / Double(fineStride)
             let range = max(0, window.lowerBound - 2.5)...min(info.duration, window.upperBound + 0.5)
-            let resume = zip(coarse, coarseTrack).last { $0.0.time <= range.lowerBound && $0.1 != nil }?.1 ?? start
+            let resume = Array(zip(coarse, coarseTrack)).last { $0.0.time <= range.lowerBound && $0.1 != nil }?.1 ?? start
             guard let fine = try? await VideoPoseReader.poses(clip.url, info: info, range: range, stride: fineStride,
                                                                follow: CGPoint(x: resume.x, y: resume.y), cropSide: crop),
                   !fine.isEmpty else {
