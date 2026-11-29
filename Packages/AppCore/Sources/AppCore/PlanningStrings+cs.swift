@@ -41,6 +41,8 @@ extension PlanningStrings {
 
         extrasTrend: "3 dny žádná posilovna ani intervaly: připravenost je pod normálem.",
 
+        extrasAddBack: "Dva týdny pod obvyklou zátěží a ukazatele jsou v normě: jeden intervalový trénink vrátí intenzitu.",
+
         importantMatch: "Důležitý zápas",
         importantMatchFooter: "7 dní před důležitým zápasem míří na asi \(PlanningNumbers.taperPercent) % obvyklé zátěže při stejné intenzitě.",
 

@@ -849,6 +849,7 @@ extension LocalizationAuditTests {
             "budgetOverPlan": probe(s.budgetOverPlan),
             "teamCeiling": probe(s.teamCeiling),
             "extrasTrend": probe(s.extrasTrend),
+            "extrasAddBack": probe(s.extrasAddBack),
             "importantMatch": probe(s.importantMatch),
             "importantMatchFooter": probe(s.importantMatchFooter),
             "warmUpModeTraining": probe(s.warmUpModeTraining),

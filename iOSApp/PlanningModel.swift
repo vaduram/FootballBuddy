@@ -104,6 +104,23 @@ extension AppModel {
         return taper ? MatchTaper.ease(eased) : eased
     }
 
+    /// Without a running plan the eased caps still reach the suggester as a plan week; its interval reason
+    /// ("Your plan has…") is swapped for one that fits.
+    func unplannedReasons(_ days: [PlannedDay], adjustment: TrainingAdjustment) -> [PlannedDay] {
+        guard activePlanTarget == nil else { return days }
+        let planReason = L10n.plans().reasonIntervals
+        let reason = adjustment.addBack ? L10n.planning().extrasAddBack : L10n.schedule().reasonIntervals
+        return days.map { day in
+            var copy = day
+            copy.suggestions = day.suggestions.map { suggestion in
+                var fixed = suggestion
+                if fixed.reason == planReason { fixed.reason = reason }
+                return fixed
+            }
+            return copy
+        }
+    }
+
     // MARK: FIFA 11+ (R12)
 
     var teamWarmUpToday: Bool {

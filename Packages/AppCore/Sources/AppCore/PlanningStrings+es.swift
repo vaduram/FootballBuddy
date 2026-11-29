@@ -39,6 +39,8 @@ extension PlanningStrings {
 
         extrasTrend: "Sin gimnasio ni intervalos durante 3 días: tu disposición está por debajo de lo habitual.",
 
+        extrasAddBack: "Dos semanas por debajo de tu carga habitual y tus señales son normales: una sesión de intervalos recupera la intensidad.",
+
         importantMatch: "Partido importante",
         importantMatchFooter: "Los 7 días antes de un partido importante apuntan a cerca del \(PlanningNumbers.taperPercent) % de tu carga habitual con la misma intensidad.",
 

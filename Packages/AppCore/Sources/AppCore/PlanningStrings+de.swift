@@ -39,6 +39,8 @@ extension PlanningStrings {
 
         extrasTrend: "3 Tage kein Kraftraum und keine Intervalle: Deine Bereitschaft liegt unter dem Üblichen.",
 
+        extrasAddBack: "Zwei Wochen unter deiner üblichen Belastung und deine Zeichen sind normal: Eine Intervalleinheit bringt die Intensität zurück.",
+
         importantMatch: "Wichtiges Spiel",
         importantMatchFooter: "Die 7 Tage vor einem wichtigen Spiel zielen auf etwa \(PlanningNumbers.taperPercent) % deiner üblichen Belastung bei gleicher Intensität.",
 

@@ -39,6 +39,8 @@ extension PlanningStrings {
 
         extrasTrend: "No gym or intervals for 3 days: your readiness has been below usual.",
 
+        extrasAddBack: "Two weeks under your usual load and your signs are normal: one interval session brings the intensity back.",
+
         importantMatch: "Important match",
         importantMatchFooter: "The 7 days before an important match aim at about \(PlanningNumbers.taperPercent) % of your usual load with the intensity kept.",
 

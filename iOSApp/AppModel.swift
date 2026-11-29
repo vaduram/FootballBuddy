@@ -455,8 +455,9 @@ final class AppModel {
         )
         context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
         // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
-        return ReadinessTrend.withoutHardExtras(ActivitySuggester.week(context, calendar: calendar),
-                                                days: trainingAdjustment.hardExtrasOffDays, note: L10n.planning().extrasTrend)
+        let adjustment = trainingAdjustment
+        let week = unplannedReasons(ActivitySuggester.week(context, calendar: calendar), adjustment: adjustment)
+        return ReadinessTrend.withoutHardExtras(week, days: adjustment.hardExtrasOffDays, note: L10n.planning().extrasTrend)
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {

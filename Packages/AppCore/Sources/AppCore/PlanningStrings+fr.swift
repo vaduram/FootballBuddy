@@ -39,6 +39,8 @@ extension PlanningStrings {
 
         extrasTrend: "Pas de musculation ni de fractionné pendant 3 jours : ta forme est sous ta normale.",
 
+        extrasAddBack: "Deux semaines sous ta charge habituelle et tes signes sont normaux : une séance de fractionné ramène de l’intensité.",
+
         importantMatch: "Match important",
         importantMatchFooter: "Les 7 jours avant un match important visent environ \(PlanningNumbers.taperPercent) % de ta charge habituelle à intensité égale.",
 

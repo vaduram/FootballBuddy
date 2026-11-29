@@ -75,6 +75,8 @@ public struct PlanningStrings: Sendable {
 
     // Week plan
     public let extrasTrend: String
+    /// Reason for the interval session work brings back after two weeks of under-load.
+    public let extrasAddBack: String
 
     // Important match
     public let importantMatch: String

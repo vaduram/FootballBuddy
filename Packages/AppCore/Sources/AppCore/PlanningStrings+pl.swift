@@ -41,6 +41,8 @@ extension PlanningStrings {
 
         extrasTrend: "Przez 3 dni bez siłowni i interwałów: gotowość jest poniżej normy.",
 
+        extrasAddBack: "Dwa tygodnie poniżej zwykłego obciążenia, a wskaźniki są w normie: jedna sesja interwałów przywraca intensywność.",
+
         importantMatch: "Ważny mecz",
         importantMatchFooter: "7 dni przed ważnym meczem celuje w około \(PlanningNumbers.taperPercent) % zwykłego obciążenia przy tej samej intensywności.",
 
