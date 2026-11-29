@@ -29,12 +29,12 @@ public enum WorkoutLoad {
         func total(_ from: Date, _ to: Date) -> Double {
             loads.filter { $0.end >= from && $0.end < to }.reduce(0) { $0 + $1.load }
         }
-        var trend = base
-        trend.lastSevenDays += total(recentStart, recentEnd)
+        var adjusted = base
+        adjusted.lastSevenDays += total(recentStart, recentEnd)
         if let usual = base.usual {
-            trend.usual = usual + total(usualStart, recentStart) / Double(ReadinessCalculator.loadUsualWeeks)
+            adjusted.usual = usual + total(usualStart, recentStart) / Double(ReadinessCalculator.loadUsualWeeks)
         }
-        return trend
+        return adjusted
     }
 
     /// A stable id per entry, so the load cache and the hard-day ledger see the same session each time.

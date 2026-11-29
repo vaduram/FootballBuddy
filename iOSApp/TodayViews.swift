@@ -134,7 +134,7 @@ struct TodayView: View {
                 MetricInfoButton(explanation: MetricGuide.readiness)
                     .padding(.vertical, -12)
                 Spacer()
-                ReadinessBadge(level: readiness.level)
+                ReadinessBadge(level: readiness.level, ill: readiness.ill)
             }
             ForEach(readiness.components) { component in
                 HStack(alignment: .top, spacing: 10) {
@@ -154,6 +154,11 @@ struct TodayView: View {
                             .padding(.vertical, -10)
                     }
                 }
+            }
+            ForEach(Array(readiness.notes.enumerated()), id: \.offset) { index, note in
+                Text(note)
+                    .font(index == 0 && readiness.ill ? Font.footnote.weight(.semibold) : Font.footnote)
+                    .foregroundStyle(index == 0 && readiness.ill ? Theme.text : Theme.secondary)
             }
             Text("Each sign is compared with your own usual values. Two or more off means take it easy.")
                 .font(.caption)
@@ -299,6 +304,7 @@ struct TodayView: View {
     private func icon(_ status: ComponentStatus) -> String {
         switch status {
         case .normal: "checkmark.circle.fill"
+        case .expected: "checkmark.circle"
         case .deviation: "exclamationmark.triangle.fill"
         case .insufficientData: "hourglass"
         }
@@ -307,6 +313,7 @@ struct TodayView: View {
     private func color(_ status: ComponentStatus) -> Color {
         switch status {
         case .normal: Theme.accent
+        case .expected: Theme.secondary
         case .deviation: Theme.heartZones[3]
         case .insufficientData: Theme.secondary
         }
@@ -315,6 +322,8 @@ struct TodayView: View {
 
 struct ReadinessBadge: View {
     let level: ReadinessLevel
+    /// The player marked today as ill: the badge says rest.
+    var ill = false
 
     var body: some View {
         Label(title, systemImage: symbol)
@@ -326,7 +335,8 @@ struct ReadinessBadge: View {
     }
 
     private var title: String {
-        switch level {
+        if ill { return String(localized: "Rest today") }
+        return switch level {
         case .green: String(localized: "Ready")
         case .orange: String(localized: "Go easier")
         case .red: String(localized: "Easy day")
@@ -335,7 +345,8 @@ struct ReadinessBadge: View {
     }
 
     private var symbol: String {
-        switch level {
+        if ill { return "bed.double.fill" }
+        return switch level {
         case .green: "checkmark"
         case .orange: "minus"
         case .red: "exclamationmark"
@@ -360,6 +371,7 @@ struct CheckInView: View {
     @State private var alcohol: AlcoholAmount?
     @State private var lateCaffeine: Bool?
     @State private var outsideStress: Int?
+    @State private var ill = false
 
     private let items: [(title: String, low: String, high: String)] = [
         (String(localized: "Fatigue"), String(localized: "Very tired"), String(localized: "Fresh")),
@@ -404,9 +416,18 @@ struct CheckInView: View {
                             .foregroundStyle(Theme.secondary)
                         }
                     }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle("I feel ill", isOn: $ill)
+                            .font(.headline)
+                            .tint(Theme.accent)
+                        Text("Cold, fever or an upset stomach. Today stays out of your usual values and readiness says rest.")
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondary)
+                    }
                     if model.settings.habitQuestions {
                         Divider().overlay(Theme.divider)
-                        HabitQuestions(alcohol: $alcohol, lateCaffeine: $lateCaffeine, outsideStress: $outsideStress)
+                        HabitQuestions(alcohol: $alcohol, lateCaffeine: $lateCaffeine, outsideStress: $outsideStress,
+                                       caffeineCutoff: model.caffeineCutoffText)
                     }
                 }
                 .padding(20)
@@ -423,7 +444,7 @@ struct CheckInView: View {
                         model.saveCheckIn(WellnessEntry(
                             day: Calendar.current.startOfDay(for: Date()),
                             fatigue: values[0], sleepQuality: values[1], soreness: values[2], stress: values[3], mood: values[4],
-                            alcohol: alcohol, lateCaffeine: lateCaffeine, outsideStress: outsideStress
+                            alcohol: alcohol, lateCaffeine: lateCaffeine, outsideStress: outsideStress, ill: ill ? true : nil
                         ))
                         dismiss()
                     }
@@ -436,6 +457,7 @@ struct CheckInView: View {
                     alcohol = entry.alcohol
                     lateCaffeine = entry.lateCaffeine
                     outsideStress = entry.outsideStress
+                    ill = entry.ill ?? false
                 }
             }
         }

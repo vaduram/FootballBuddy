@@ -218,7 +218,7 @@ public enum WorkoutFormat {
         let text = s.workout(workout.id)
         let variant = permit?.variant ?? (progress.phase == .maintenance && workout.id == .nordic ? .maintenance : .standard)
         let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant)
-        let minutes = permit?.minutes(for: workout) ?? workout.minutes
+        let planned = permit?.minutes(for: workout) ?? workout.minutes
 
         var mainNotes: [String] = []
         if workout.id == .plyometrics || main.contains(where: { $0.exercise == .countermovementJump }) {
@@ -266,7 +266,7 @@ public enum WorkoutFormat {
             case .afterTeamWithoutSprints: today.append(s.timingAfterTeamWithoutSprints)
             case nil: break
             }
-            if minutes != workout.minutes { today.append(s.minutesToday(range(minutes))) }
+            if planned != workout.minutes { today.append(s.minutesToday(range(planned))) }
             for note in permit.notes {
                 switch note {
                 case .avoidBreaststrokeKick: today.append(s.noteBreaststroke)
@@ -279,7 +279,7 @@ public enum WorkoutFormat {
 
         let warmUp = variant == .speedLite ? WorkoutCatalog.warmUpRuns : workout.warmUp
         return WorkoutDetail(
-            title: text.title, code: workout.id.code, purpose: text.purpose, minutes: s.duration(range(minutes)),
+            title: text.title, code: workout.id.code, purpose: text.purpose, minutes: s.duration(range(planned)),
             frequency: s.perWeek(workout.weeklyMax), classLabel: s.workoutClass(workout.workoutClass),
             equipment: WorkoutEquipment.allCases.filter(workout.equipment.contains).map(s.equipment),
             warmUp: lines(warmUp, anchors: anchors, language: language),

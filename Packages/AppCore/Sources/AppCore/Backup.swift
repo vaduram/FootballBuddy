@@ -1,7 +1,7 @@
 import Foundation
 
-/// Everything a player would lose with the phone: sessions, settings, check-ins, morning HRV,
-/// fixtures, warm-ups, the week plan's done/skipped log, dismissed half-time suggestions and the card photo.
+/// Everything a player would lose with the phone: sessions, settings, check-ins, morning HRV and
+/// heart rate, fixtures, warm-ups, the week plan's done/skipped log, dismissed half-time suggestions and the card photo.
 /// Sleep and resting heart rate live in Apple Health, which has its own backup.
 public struct BackupContents: Sendable, Equatable {
     public var createdAt: Date
@@ -10,6 +10,8 @@ public struct BackupContents: Sendable, Equatable {
     public var settings: AppSettings?
     public var wellness: [WellnessEntry]
     public var morningHRV: [DailyValue]
+    /// Mean heart rate of the strap's morning HRV recordings.
+    public var morningHeartRate: [DailyValue]
     public var fixtures: [Fixture]
     public var warmUps: [Date]
     /// Done/skipped extra activities; training plan progress is counted from it.
@@ -21,13 +23,15 @@ public struct BackupContents: Sendable, Equatable {
 
     public init(createdAt: Date, appVersion: String, sessions: [SessionRecord] = [], settings: AppSettings? = nil,
                 wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = [],
-                activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = [], playerPhoto: PlayerPhoto? = nil) {
+                activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = [], playerPhoto: PlayerPhoto? = nil,
+                morningHeartRate: [DailyValue] = []) {
         self.createdAt = createdAt
         self.appVersion = appVersion
         self.sessions = sessions
         self.settings = settings
         self.wellness = wellness
         self.morningHRV = morningHRV
+        self.morningHeartRate = morningHeartRate
         self.fixtures = fixtures
         self.warmUps = warmUps
         self.activityLog = activityLog
@@ -76,6 +80,8 @@ public enum BackupArchive {
         case dismissedHalfTimeSplits = 9
         /// Also added in format version 1; raw bytes, not JSON.
         case playerPhoto = 10
+        /// Added later in format version 1.
+        case morningHeartRate = 11
     }
 
     public static func isBackup(_ data: Data) -> Bool {
@@ -92,6 +98,9 @@ public enum BackupArchive {
         }
         section(.wellness, try json(contents.wellness), to: &w)
         section(.morningHRV, try json(contents.morningHRV), to: &w)
+        if !contents.morningHeartRate.isEmpty {
+            section(.morningHeartRate, try json(contents.morningHeartRate), to: &w)
+        }
         section(.fixtures, try json(contents.fixtures), to: &w)
         section(.warmUps, try json(contents.warmUps), to: &w)
         if !contents.activityLog.isEmpty {
@@ -143,6 +152,7 @@ public enum BackupArchive {
             case .settings: contents.settings = try decodeJSON(AppSettings.self, payload)
             case .wellness: contents.wellness = try decodeJSON([WellnessEntry].self, payload)
             case .morningHRV: contents.morningHRV = try decodeJSON([DailyValue].self, payload)
+            case .morningHeartRate: contents.morningHeartRate = try decodeJSON([DailyValue].self, payload)
             case .fixtures: contents.fixtures = try decodeJSON([Fixture].self, payload)
             case .warmUps: contents.warmUps = try decodeJSON([Date].self, payload)
             case .activityLog: contents.activityLog = try decodeJSON([ActivityLogEntry].self, payload)
@@ -207,6 +217,7 @@ public enum BackupMerge {
         public var settings: AppSettings
         public var wellness: [WellnessEntry]
         public var morningHRV: [DailyValue]
+        public var morningHeartRate: [DailyValue]
         public var fixtures: [Fixture]
         public var warmUps: [Date]
         public var activityLog: [ActivityLogEntry]
@@ -223,7 +234,7 @@ public enum BackupMerge {
     public static func merge(_ backup: BackupContents, existingSessionIDs: Set<UUID>, settings: AppSettings,
                              wellness: [WellnessEntry], morningHRV: [DailyValue], fixtures: [Fixture], warmUps: [Date],
                              activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = [],
-                             playerPhoto: PlayerPhoto? = nil,
+                             playerPhoto: PlayerPhoto? = nil, morningHeartRate: [DailyValue] = [],
                              settingsChoice: SettingsChoice, calendar: Calendar = Calendar(identifier: .gregorian)) -> Result {
         var seen = existingSessionIDs
         var newSessions: [SessionRecord] = []
@@ -263,6 +274,7 @@ public enum BackupMerge {
             settings: mergedSettings,
             wellness: byDay(wellness, backup.wellness, day: \.day),
             morningHRV: byDay(morningHRV, backup.morningHRV, day: \.day),
+            morningHeartRate: byDay(morningHeartRate, backup.morningHeartRate, day: \.day),
             fixtures: mergedFixtures,
             warmUps: Array(mergedWarmUps),
             activityLog: mergeActivityLog(phone: activityLog, other: backup.activityLog, calendar: calendar),

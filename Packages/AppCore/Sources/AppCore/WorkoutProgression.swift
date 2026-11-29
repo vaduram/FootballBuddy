@@ -119,9 +119,9 @@ public enum WorkoutProgression {
         case .copenhagen: phase = (runDays ?? 0) >= copenhagenBuildUpDays && exposures > 0 ? .maintenance : .buildUp
         default: break
         }
-        let deload = runDays.map { ($0 / 7) % blockWeeks == blockWeeks - 1 } ?? false
+        let isDeload = runDays.map { ($0 / 7) % blockWeeks == blockWeeks - 1 } ?? false
         return WorkoutProgress(level: level, levels: workout.levels.count, exposures: exposures, lastDone: last, step: step,
-                               phase: phase, deloadWeek: deload)
+                               phase: phase, deloadWeek: isDeload)
     }
 
     /// The main set for the next session: its level, the NHE maintenance dose, or R7-lite.

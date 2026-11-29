@@ -45,21 +45,23 @@ struct PersonalInsightsTests {
 
     // MARK: Scenarios
 
-    /// Matches on the four last Fridays; the morning after each is low, two days after it is back.
+    /// Matches on the six last Fridays; the morning after each is low, two days after it is back.
     var postMatchInput: PersonalInsightInput {
-        let matchDays = [-22, -15, -8, -1]
+        let matchDays = [-36, -29, -22, -15, -8, -1]
         var low: [Int: (Int, Int)] = [:]
         for m in matchDays { low[m + 1] = (2, 2) }
         let sessions = matchDays.map { session($0, kind: .match, effort: 8, minutes: 90, hour: 15) }
         return PersonalInsightInput(today: now, wellness: wellness(low: low), sleep: nights(), sessions: sessions)
     }
 
+    /// The dip is as deep as after the earlier matches, so it is expected, not off.
     @Test func postMatchDipIsExplainedByTheMatchAndShowsThePattern() {
         let input = postMatchInput
         let checkIn = insight("checkIn", input)
 
-        #expect(checkIn.tone == .caution)
-        #expect(checkIn.headline.hasPrefix("Below your usual: 16/25"))
+        #expect(checkIn.tone == .neutral)
+        #expect(checkIn.headline.hasPrefix("Today 16/25. Your usual the day after a match is"))
+        #expect(checkIn.headline.hasSuffix("as expected."))
         #expect(checkIn.meaning.contains { $0.hasPrefix("Your last match was yesterday") })
         #expect(checkIn.meaning.contains(L10n.insights(.en).ciAfterMatch))
         let fatigue = checkIn.numbers.first { $0.id == "item0" }
@@ -69,9 +71,9 @@ struct PersonalInsightsTests {
         #expect(fatigueLow)
         let returnPattern = checkIn.patterns.first { $0.text.hasPrefix("After a match your check-in is back") }
         let returnSample = returnPattern?.sampleSize ?? 0
-        #expect(returnSample == 3)
-        #expect(checkIn.patterns.contains { $0.text.hasPrefix("The morning after a match you're on average") })
-        #expect(checkIn.patterns.contains { $0.text.contains("low mornings in the last 4 weeks came within two days of a match") })
+        #expect(returnSample == 5)
+        #expect(checkIn.patterns.contains { $0.text.hasPrefix("The morning after a match you're on average") && $0.text.hasSuffix("Clear in your data.") })
+        #expect(!checkIn.patterns.contains { $0.text.contains("low mornings in the last 4 weeks came within two days of a match") })
         let hint = PersonalInsights.rowHint(component: "wellness", input, calendar: calendar, language: .en) ?? ""
         #expect(hint == "Fatigue 2/5 – usually 4")
     }
@@ -81,7 +83,7 @@ struct PersonalInsightsTests {
         let sleep = insight("sleep", input)
 
         #expect(sleep.tone == .caution)
-        #expect(sleep.headline == "Short night: 6 h 12 min")
+        #expect(sleep.headline == "Below your usual night: 6 h 12 min (usually 7 h 48 min)")
         #expect(sleep.watchOut.contains("5 short nights in a row."))
         #expect(sleep.watchOut.contains { $0.hasPrefix("This week you sleep") })
         let firstTip = sleep.improve.first ?? ""
@@ -100,10 +102,11 @@ struct PersonalInsightsTests {
 
         #expect(resting.tone == .caution)
         #expect(resting.headline == "Higher than usual: 57 bpm (usually 52)")
-        #expect(resting.watchOut == ["Up 4 bpm over the last 7 days."])
+        // Apple's value for today counts only from 14:00, so the 7 days end yesterday.
+        #expect(resting.watchOut == ["Up 3 bpm over the last 7 days."])
         #expect(resting.improve == [L10n.insights(.en).rhTipHigh])
         let hint = PersonalInsights.rowHint(component: "restingHR", input, calendar: calendar, language: .en) ?? ""
-        #expect(hint == "Up 4 bpm over the last 7 days.")
+        #expect(hint == "Up 3 bpm over the last 7 days.")
     }
 
     @Test func steadyPlayerIsGreenWithNothingToWatch() {
@@ -162,7 +165,8 @@ struct PersonalInsightsTests {
         let checkIn = insight("checkIn", postMatchInput, .cs)
         let sleep = insight("sleep", PersonalInsightInput(today: now, sleep: nights { $0 > -5 ? 6.2 : 7.8 }), .cs)
 
-        #expect(checkIn.headline == "Pod tvým normálem: 16/25 (obvykle 20)" || checkIn.headline == "Pod tvým normálem: 16/25 (obvykle 21)")
+        #expect(checkIn.headline.hasPrefix("Dnes 16/25."))
+        #expect(checkIn.headline.hasSuffix("podle očekávání."))
         #expect(checkIn.meaning.contains { $0.hasPrefix("Poslední zápas: včera") })
         #expect(checkIn.patterns.contains { $0.text.hasPrefix("Po zápase se ti dotazník vrací k normálu zhruba za") })
         #expect(sleep.watchOut.contains("5 krátkých nocí po sobě."))
@@ -186,7 +190,8 @@ struct PersonalInsightsTests {
         let sleep = PersonalInsights.insight("sleep", input, calendar: local, language: .en)!
         let readiness = PersonalInsights.insight("readiness", input, calendar: local, language: .en)!
 
-        #expect(checkIn.patterns.contains { $0.text.hasPrefix("After a match your check-in is back") })
+        // Five matches are too few for a check-in pattern; the night before a match already shows one.
+        #expect(checkIn.patterns.allSatisfy { $0.sampleSize >= PersonalInsights.minimumPatternSample })
         #expect(sleep.patterns.contains { $0.text.hasPrefix("Before matches you sleep") })
         #expect(!readiness.patterns.isEmpty)
         #expect(readiness.numbers.count == 4)

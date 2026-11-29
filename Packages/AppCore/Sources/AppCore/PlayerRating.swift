@@ -2,153 +2,169 @@ import Foundation
 
 /// The six numbers on the player card, all from the player's own recordings.
 public enum CardAttribute: String, CaseIterable, Codable, Sendable {
-    /// Top speed of the season, km/h.
+    /// Typical top speed in a match (mean of the matches' 2-s peaks), km/h.
     case speed
-    /// Sprints (runs above the sprint zone) per 90 minutes.
+    /// Metres above 25.2 km/h per 90 minutes.
     case sprints
-    /// Metres above 19.8 km/h per 90 minutes.
+    /// Metres at 19.8–25.2 km/h per 90 minutes.
     case fastRunning
-    /// Accelerations (`AccelerationAnalyzer`) per 90 minutes.
+    /// Accelerations (`AccelerationAnalyzer`) per 90 minutes; no published reference fits the watch,
+    /// so it is shown, not scored.
     case bursts
     /// Kilometres per 90 minutes.
     case stamina
-    /// Sessions per week over the last six weeks.
+    /// Sessions per week over the last six weeks; shown, never part of the overall.
     case regularity
+
+    /// The running attributes the overall is the mean of.
+    public var isPhysical: Bool { self != .regularity }
 }
 
-/// What a card shows: an overall number and up to six attributes, each 1–99.
+/// One attribute: the raw value and, when a reference exists, its standardised score.
+public struct AttributeScore: Hashable, Sendable {
+    /// km/h, km per 90, metres per 90, accelerations per 90 or sessions per week.
+    public var value: Double
+    /// Matches (or weeks for regularity) behind the value.
+    public var samples: Int
+    /// z against the reference after shrinkage; `nil` without a reference.
+    public var z: Double?
+    /// Empirical-Bayes shrinkage factor B (0 = none, 1 = all the way to the reference mean).
+    public var shrinkage: Double?
+    /// Half-width of the 68 % band of the T-score, in T points.
+    public var band: Double?
+
+    /// 50 + 10 z: 50 is the reference mean, 10 points one standard deviation [Turner 2019].
+    public var tScore: Double? { z.map { 50 + 10 * $0 } }
+    /// The card's 1–99 number: `PlayerRatingCalculator.cardNumber`.
+    public var card: Int? { z.map(PlayerRatingCalculator.cardNumber) }
+}
+
+/// What a card shows: an overall number and six attributes.
 public struct PlayerRating: Hashable, Sendable {
-    /// `nil` for goalkeepers (running data says little about them) and when fewer than
-    /// `PlayerRatingCalculator.minimumAttributes` attributes are known.
+    /// `nil` for goalkeepers (running data says little about them) and with fewer than
+    /// `PlayerRatingCalculator.minimumAttributes` scored running attributes.
     public var overall: Int?
-    /// Missing attributes have no data yet (no session, under 90 minutes, older recordings).
-    public var attributes: [CardAttribute: Int]
-    /// Fewer than `PlayerRatingCalculator.provisionalMinutes` minutes behind the per-90 numbers.
+    /// The overall as a T-score (mean of the scored z values).
+    public var overallT: Double?
+    public var scores: [CardAttribute: AttributeScore]
+    /// Fewer than `PlayerRatingCalculator.settledMatches` matches, or a T-score still uncertain by
+    /// more than `PlayerRatingCalculator.settledBand` points.
     public var isProvisional: Bool
+    /// Qualifying matches behind the per-90 attributes.
+    public var matches: Int
 
-    public func value(_ attribute: CardAttribute) -> Int? { attributes[attribute] }
+    /// The card numbers of the scored attributes.
+    public var attributes: [CardAttribute: Int] { scores.compactMapValues(\.card) }
+    public func value(_ attribute: CardAttribute) -> Int? { scores[attribute]?.card }
+    public func score(_ attribute: CardAttribute) -> AttributeScore? { scores[attribute] }
 }
 
-/// The raw values the scores come from.
-public struct PlayerRatingInput: Hashable, Sendable {
-    public var topSpeedKmh: Double?
-    public var per90: Per90?
-    /// Minutes the per-90 numbers are based on.
-    public var per90Minutes: Double
-    public var sessionsPerWeek: Double?
-    public var position: PlayingPosition?
-
-    public init(topSpeedKmh: Double?, per90: Per90?, per90Minutes: Double, sessionsPerWeek: Double?, position: PlayingPosition?) {
-        self.topSpeedKmh = topSpeedKmh
-        self.per90 = per90
-        self.per90Minutes = per90Minutes
-        self.sessionsPerWeek = sessionsPerWeek
-        self.position = position
-    }
-}
-
-/// Maps the player's numbers onto 1–99 with fixed anchors from published amateur and
-/// professional match data (docs/research/PLAYER_CARD.md): about 72 is a typical amateur match
-/// value, the high 90s the professional end. Between anchors the score is linear, outside it is
-/// clamped. Not a scouting grade: GPS at 1 Hz under-reads short sprints, so the running numbers
-/// lean low for everyone.
+/// Standardised scores against published amateur match data (docs/research/PLAYER_CARD.md,
+/// FITNESS.md §2.11). For each attribute with a reference: z = (value − reference mean) /
+/// reference SD, shrunk towards 0 for few matches with B = (σw²/n) / (σw²/n + σb²) [Efron & Morris
+/// 1975], T = 50 + 10 z [Turner 2019]. The card prints 72 + 12 z (= 72 + 1.2 · (T − 50)): a plain
+/// relabelling that keeps "about 72 = typical amateur", so +1 SD is 84 and +2 SD 96. The overall is
+/// the plain mean of the scored running attributes; regularity never counts. Not a scouting grade,
+/// and not validated: no validated composite rating from match tracking exists.
 public enum PlayerRatingCalculator {
-    /// Below this the per-90 numbers still move a lot (three full matches).
-    public static let provisionalMinutes = 270.0
-    /// An overall needs at least this many known attributes.
-    public static let minimumAttributes = 4
+    /// The card number of the reference mean.
+    public static let cardCentre = 72.0
+    /// Card points per reference standard deviation.
+    public static let cardPointsPerSD = 12.0
+    /// An overall needs at least this many scored running attributes, top speed among them.
+    public static let minimumAttributes = 3
+    /// Provisional until this many matches.
+    public static let settledMatches = 3
+    /// Provisional while any T-score's 68 % band is wider than ± this.
+    public static let settledBand = 5.0
+    /// The player's own match-to-match variation replaces the default from this many matches.
+    public static let ownVariationMatches = 6
     public static let regularityWeeks = 6
 
-    /// (value, score) pairs in ascending value order.
-    public static let anchors: [CardAttribute: [(value: Double, score: Double)]] = [
-        // Amateur match peak ≈ 28–29 km/h, professional ≈ 31 km/h, elite season peak ≈ 33 km/h.
-        .speed: [(18, 20), (24, 50), (28.5, 72), (31, 86), (33, 94), (35, 99)],
-        // Inferred from sprint distance (amateur 148 ± 111 m above 25.2 km/h) and ~15 m per sprint.
-        .sprints: [(1, 25), (4, 50), (9, 72), (14, 85), (22, 97)],
-        // Amateur ≈ 650 m above 19.8 km/h; professional ≈ 770–1 300 m.
-        .fastRunning: [(100, 25), (350, 50), (650, 72), (900, 85), (1300, 97)],
-        // App-specific threshold (2 m/s² at 1 Hz), no published amateur counts: anchored on our own data.
-        .bursts: [(8, 25), (18, 50), (28, 72), (38, 85), (55, 97)],
-        // Amateur 10.3 ± 1.0 km per match; professional 9–14 km.
-        .stamina: [(6, 25), (8, 50), (10.3, 72), (11.5, 85), (13, 97)],
-        // Typical amateur week: two team sessions and a match.
-        .regularity: [(0, 1), (0.5, 25), (1, 45), (2, 70), (3, 87), (4, 97)],
-    ]
-
-    /// Score 1–99 for a raw value.
-    public static func score(_ attribute: CardAttribute, _ value: Double) -> Int {
-        guard value.isFinite, let points = anchors[attribute], let first = points.first, let last = points.last else { return 1 }
-        let raw: Double
-        if value <= first.value {
-            raw = first.score
-        } else if value >= last.value {
-            raw = last.score
-        } else {
-            let upper = points.firstIndex { $0.value >= value } ?? points.count - 1
-            let a = points[upper - 1], b = points[upper]
-            raw = a.score + (value - a.value) / (b.value - a.value) * (b.score - a.score)
-        }
-        return Int(min(99, max(1, raw.rounded())))
+    /// 72 + 12 z, clamped to 1–99.
+    public static func cardNumber(_ z: Double) -> Int {
+        guard z.isFinite else { return 1 }
+        return Int(min(99, max(1, (cardCentre + cardPointsPerSD * z).rounded())))
     }
 
-    /// How much each attribute counts in the overall, by position. Each set adds up to 1.
-    public static func weights(for position: PlayingPosition?) -> [CardAttribute: Double] {
-        switch position {
-        case .forward?:
-            return [.speed: 0.25, .sprints: 0.20, .fastRunning: 0.15, .bursts: 0.15, .stamina: 0.05, .regularity: 0.20]
-        case .midfielder?:
-            return [.speed: 0.10, .sprints: 0.10, .fastRunning: 0.15, .bursts: 0.20, .stamina: 0.25, .regularity: 0.20]
-        case .defender?:
-            return [.speed: 0.20, .sprints: 0.15, .fastRunning: 0.15, .bursts: 0.15, .stamina: 0.15, .regularity: 0.20]
-        case .goalkeeper?, nil:
-            let even = 1.0 / Double(CardAttribute.allCases.count)
-            return Dictionary(uniqueKeysWithValues: CardAttribute.allCases.map { ($0, even) })
+    /// Scores one attribute: `value` is the season value (pooled per 90, or the mean match peak),
+    /// `perMatch` one value per qualifying match for the player's own variation. `nil` z when the
+    /// attribute has no reference.
+    public static func score(_ attribute: CardAttribute, value: Double, perMatch: [Double],
+                             position: PlayingPosition?) -> AttributeScore? {
+        let finite = perMatch.filter(\.isFinite)
+        guard value.isFinite, !finite.isEmpty else { return nil }
+        let n = Double(finite.count)
+        guard let reference = CardReferences.reference(attribute, position: position), reference.sd > 0 else {
+            return AttributeScore(value: value, samples: finite.count)
         }
+        var within = CardReferences.withinShare(attribute) * reference.mean
+        if finite.count >= ownVariationMatches {
+            let mean = finite.reduce(0, +) / n
+            within = (finite.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / (n - 1)).squareRoot()
+        }
+        let noise = within * within / n
+        let shrinkage = noise / (noise + reference.sd * reference.sd)
+        let z = (1 - shrinkage) * (value - reference.mean) / reference.sd
+        return AttributeScore(value: value, samples: finite.count, z: z, shrinkage: shrinkage,
+                              band: 10 * (within / n.squareRoot()) / reference.sd)
     }
 
-    public static func rating(_ input: PlayerRatingInput) -> PlayerRating {
-        var attributes: [CardAttribute: Int] = [:]
-        if let top = input.topSpeedKmh, top > 0 { attributes[.speed] = score(.speed, top) }
-        if let per90 = input.per90 {
-            attributes[.sprints] = score(.sprints, per90.sprints)
-            attributes[.fastRunning] = score(.fastRunning, per90.highSpeedMeters)
-            attributes[.stamina] = score(.stamina, per90.kilometres)
-            if let bursts = per90.accelerations { attributes[.bursts] = score(.bursts, bursts) }
-        }
-        if let perWeek = input.sessionsPerWeek { attributes[.regularity] = score(.regularity, perWeek) }
-
-        var overall: Int?
-        if input.position != .goalkeeper, attributes.count >= minimumAttributes {
-            let weights = weights(for: input.position)
-            let known = attributes.keys.reduce(0) { $0 + (weights[$1] ?? 0) }
-            if known > 0 {
-                let sum = attributes.reduce(0) { $0 + Double($1.value) * (weights[$1.key] ?? 0) }
-                overall = Int(min(99, max(1, (sum / known).rounded())))
-            }
-        }
-        return PlayerRating(overall: overall, attributes: attributes,
-                            isProvisional: input.per90 != nil && input.per90Minutes < provisionalMinutes)
-    }
-
-    /// The card for a season: top speed of the season, its per-90 numbers (matches when they add up
-    /// to 90 minutes, otherwise all sessions) and sessions per week over the last six weeks.
+    /// The card for the season of `now`: qualifying matches of the season (at least 30 minutes)
+    /// for the running attributes, sessions per week over the last six weeks for regularity.
     public static func rating(summaries: [SessionSummary], season: Season, position: PlayingPosition?, now: Date,
                               calendar: Calendar = Trends.weekCalendar()) -> PlayerRating {
-        let summary = SeasonCalculator.summary(summaries, season: season, calendar: calendar)
-        let inSeason = summaries.filter { season.contains($0.startDate) }
-        let basis = summary.per90Basis == .matches ? inSeason.filter { $0.kind == .match } : inSeason
-        let minutes = basis.reduce(0) { $0 + SeasonCalculator.playedMinutes(of: $1) }
-        return rating(PlayerRatingInput(
-            topSpeedKmh: summary.sessions > 0 ? summary.topSpeed * 3.6 : nil,
-            per90: summary.per90,
-            per90Minutes: minutes,
-            sessionsPerWeek: sessionsPerWeek(summaries, now: now, calendar: calendar),
-            position: position
-        ))
+        let matches = SeasonCalculator.qualifyingMatches(summaries.filter { season.contains($0.startDate) })
+        return rating(matches: matches, sessionsPerWeek: sessionsPerWeek(summaries, now: now, calendar: calendar),
+                      position: position)
+    }
+
+    /// `matches` are the qualifying matches; per-90 attributes appear once they add up to 90 minutes.
+    public static func rating(matches: [SessionSummary], sessionsPerWeek: Double?, position: PlayingPosition?) -> PlayerRating {
+        var scores: [CardAttribute: AttributeScore] = [:]
+        let speeds = matches.compactMap(\.sustainedTopSpeed).filter { $0 > 0 }.map { $0 * 3.6 }
+        if !speeds.isEmpty {
+            scores[.speed] = score(.speed, value: speeds.reduce(0, +) / Double(speeds.count), perMatch: speeds, position: position)
+        }
+
+        if let per90 = SeasonCalculator.per90(matches) {
+            func perNinety(_ list: [SessionSummary], _ value: (SessionSummary) -> Double) -> [Double] {
+                list.map { value($0) / SeasonCalculator.playedMinutes(of: $0) * 90 }
+            }
+            let fast: (SessionSummary) -> Double = { SeasonCalculator.highSpeed($0) - SeasonCalculator.sprintMeters($0) }
+            scores[.stamina] = score(.stamina, value: per90.kilometres, perMatch: perNinety(matches) { $0.meters / 1000 },
+                                     position: position)
+            scores[.fastRunning] = score(.fastRunning, value: per90.highSpeedMeters - per90.sprintMeters,
+                                         perMatch: perNinety(matches, fast), position: position)
+            scores[.sprints] = score(.sprints, value: per90.sprintMeters,
+                                     perMatch: perNinety(matches, SeasonCalculator.sprintMeters), position: position)
+            if let accelerations = per90.accelerations {
+                let withAccelerations = matches.filter { $0.accelerations != nil }
+                scores[.bursts] = score(.bursts, value: accelerations,
+                                        perMatch: perNinety(withAccelerations) { Double($0.accelerations ?? 0) },
+                                        position: position)
+            }
+        }
+        if let perWeek = sessionsPerWeek {
+            scores[.regularity] = AttributeScore(value: perWeek, samples: regularityWeeks)
+        }
+
+        let counted = scores.filter { $0.key.isPhysical && $0.value.z != nil }
+        var overall: Int?
+        var overallT: Double?
+        if position != .goalkeeper, counted.count >= minimumAttributes, counted[.speed] != nil {
+            let meanZ = counted.values.reduce(0) { $0 + ($1.z ?? 0) } / Double(counted.count)
+            overall = cardNumber(meanZ)
+            overallT = 50 + 10 * meanZ
+        }
+        let uncertain = counted.values.contains { ($0.band ?? 0) > settledBand }
+        return PlayerRating(overall: overall, overallT: overallT, scores: scores,
+                            isProvisional: !matches.isEmpty && (matches.count < settledMatches || uncertain),
+                            matches: matches.count)
     }
 
     /// Sessions in the last `regularityWeeks` weeks divided by that many weeks; `nil` with no
-    /// session at all yet, so a new player does not start with a 1.
+    /// session at all yet, so a new player does not start with zero.
     public static func sessionsPerWeek(_ summaries: [SessionSummary], now: Date, calendar: Calendar = Trends.weekCalendar()) -> Double? {
         guard !summaries.isEmpty,
               let start = calendar.date(byAdding: .day, value: -7 * regularityWeeks, to: now) else { return nil }

@@ -1,0 +1,133 @@
+import Foundation
+
+extension L10n {
+    /// Text of the readiness signs, the light's notes, the sleep plan additions, patterns and habits
+    /// (docs/research/algorithms/READINESS.md, phase C).
+    public static func readiness(_ language: AppLanguage) -> ReadinessStrings {
+        switch language {
+        case .en: .en
+        case .cs: .cs
+        case .de: .de
+        case .fr: .fr
+        case .es: .es
+        case .pl: .pl
+        }
+    }
+}
+
+/// A separate table so the phase C readiness work stays in its own files. Adding a field forces every
+/// language to fill it in.
+public struct ReadinessStrings: Sendable {
+    // Check-in sign
+    /// Today's total, days the check-ins cover so far, days needed.
+    public let checkInLearningSpan: @Sendable (Int, Int, Int) -> String
+    /// Total, the player's usual post-match range (low, high), days since the match (1 or 2).
+    public let checkInExpectedAfterMatch: @Sendable (Int, Int, Int, Int) -> String
+    public let checkInBelowPostMatch: @Sendable (Int, Int, Int, Int) -> String
+    /// Answer name, its value 1–5.
+    public let checkInLowestItem: @Sendable (String, Int) -> String
+    /// Answer name, its value, its usual value.
+    public let checkInFocal: @Sendable (String, Int, Int) -> String
+    /// 1 or 2 days since a match.
+    public let playedDaysAgo: @Sendable (Int) -> String
+
+    // Sleep sign
+    /// Last night, the usual night when known.
+    public let sleepShortNight: @Sendable (String, String?) -> String
+    /// Last night, the 3-night shortfall, the sleep need.
+    public let sleepDebt: @Sendable (String, String, String) -> String
+    /// Last night, the player's usual range after evening matches.
+    public let sleepExpectedAfterEveningMatch: @Sendable (String, String, String) -> String
+
+    // Resting heart rate sign
+    /// Latest value, days above the line (2 or 3), usual low and high.
+    public let restingAcute: @Sendable (Int, Int, Int, Int) -> String
+    /// 7-day average, usual low and high.
+    public let restingSustained: @Sendable (Int, Int, Int) -> String
+    public let restingNormal: @Sendable (Int, Int, Int) -> String
+    public let restingFromStrap: String
+
+    // HRV sign
+    /// Days the measurements cover, days needed.
+    public let hrvLearningSpan: @Sendable (Int, Int) -> String
+    /// Measurements this week, measurements needed, the last value in ms.
+    public let hrvNotEnoughThisWeek: @Sendable (Int, Int, Int?) -> String
+    /// 7-day average, usual low and high, all in ms.
+    public let hrvLow: @Sendable (Int, Int, Int) -> String
+    public let hrvAlsoSharpDrop: String
+    /// Today, yesterday, usual low and high, in ms.
+    public let hrvSharpDrop: @Sendable (Int, Int, Int, Int) -> String
+    public let hrvHigh: @Sendable (Int, Int, Int) -> String
+    public let hrvNormal: @Sendable (Int, Int, Int) -> String
+    /// Measurements this week, measurements for a reliable week.
+    public let hrvFewThisWeek: @Sendable (Int, Int) -> String
+
+    // Light
+    public let illRest: String
+    /// Day suggestion reason on an ill day.
+    public let reasonIll: String
+    /// `ReadinessComponent.id` → the sign's name inside a sentence.
+    public let signNames: [String: String]
+    /// `ReadinessCalculator.SharedCause` raw value → the cause inside a sentence.
+    public let causes: [String: String]
+    /// Signs joined, cause.
+    public let sharedCause: @Sendable (String, String) -> String
+    /// "a, b and c".
+    public let joinAnd: @Sendable ([String]) -> String
+    /// Sign name, days in a row.
+    public let offForDays: @Sendable (String, Int) -> String
+    public let provisional: String
+    /// Signs with a verdict, signs shown.
+    public let basedOn: @Sendable (Int, Int) -> String
+
+    // Sleep plan
+    /// The 25th and 75th percentile of good nights.
+    public let needGoodRange: @Sendable (String, String) -> String
+    /// Minutes earlier, two nights before a match.
+    public let planBanking: @Sendable (Int) -> String
+    public let planEveningMatchTonight: String
+    /// Minutes earlier the evening after an evening match.
+    public let planAfterEveningMatch: @Sendable (Int) -> String
+    /// The 7-night shortfall.
+    public let planWeekDebt: @Sendable (String) -> String
+    public let planEarlyKickoff: String
+
+    // Recovery charts
+    /// The sleep need as a guide line label.
+    public let recoveryNeed: @Sendable (String) -> String
+    /// Days inside the player's own post-match range.
+    public let recoveryExpectedDays: @Sendable (Int) -> String
+
+    // HRV recording
+    /// Minutes between waking up and the measurement.
+    public let lateMeasurement: @Sendable (Int) -> String
+
+    // Patterns
+    public let patternClear: String
+    public let patternHint: String
+    /// The 14-night average, nights.
+    public let habitualShortSleep: @Sendable (String, Int) -> String
+    /// Percent below the usual the day after matches, day back in range (5 or more: not within 4 days), matches.
+    public let hrvAfterMatch: @Sendable (Int, Int, Int) -> String
+    /// Beats above the usual the day after matches, day back in range, matches.
+    public let restingAfterMatch: @Sendable (Int, Int, Int) -> String
+    /// Points lower after the hardest third of sessions, sessions in that third, sessions in the easiest third.
+    public let loadNextMorning: @Sendable (String, Int, Int) -> String
+
+    // Habits
+    public let caffeineTitle: String
+    public let condOneOrTwo: String
+    public let condThreeOrMore: String
+    public let metricCheckInWithoutStress: String
+    /// Condition, percent lower (negative: higher), mornings with, mornings without.
+    public let habitHRV: @Sendable (String, Int, Int, Int) -> String
+    /// Condition, beats higher (negative: lower), mornings with, mornings without.
+    public let habitHeartRate: @Sendable (String, Int, Int, Int) -> String
+    /// Condition, value, mornings: like `DayPlanStrings.habitGroup` for check-in answers.
+    public let habitGroupMornings: @Sendable (String, String, Int) -> String
+    public let habitWeekendOnly: String
+    public let habitContextAlcohol: String
+    /// Mornings with, mornings without, the minimum for each.
+    public let habitNeedMore: @Sendable (Int, Int, Int) -> String
+    public let habitExcluded: String
+}

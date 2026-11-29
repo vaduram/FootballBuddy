@@ -39,7 +39,9 @@ struct MetricGuideTests {
     }
 
     @Test func thresholdsInTheTextComeFromTheCalculation() {
-        #expect(MetricGuide.sleep.howItWorks.contains("less than 7 hours"))
+        #expect(MetricGuide.sleep.howItWorks.contains("after 6 hours or less"))
+        #expect(MetricGuide.hrv.howItWorks.contains("at least 14 measurements over 21 days"))
+        #expect(MetricGuide.restingHeartRate.howItWorks.contains("days 8 to 37"))
         #expect(MetricGuide.checkIn.howItWorks.contains("\(ReadinessCalculator.wellnessMinEntries) check-ins"))
         #expect(MetricGuide.load.howItWorks.contains("130 %"))
     }

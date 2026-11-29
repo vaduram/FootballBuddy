@@ -367,8 +367,8 @@ public enum WorkoutRules {
         let cap = weeklyCap(workout, teamSessions: c.teamSessionsPerWeek, goal: goal, phase: progress.phase,
                             lowLoadTwoWeeks: c.lowLoadTwoWeeks, history: history)
         if cap == 0 && workout.category == .hardMetabolic { return .blocked(.teamCarriesIntervals(teamSessions: c.teamSessionsPerWeek)) }
-        let used = used(workout, history: history)
-        if used >= cap { return .blocked(.weeklyLimit(used)) }
+        let usedCount = used(workout, history: history)
+        if usedCount >= cap { return .blocked(.weeklyLimit(usedCount)) }
         if workout.isNovelEccentric && progress.exposures < 2 {
             if (to ?? 99) < 4 { return .blocked(.newExercise) }
             permit.notes.append(.firstSessions)
@@ -496,23 +496,23 @@ public struct WorkoutPlanner: Sendable {
     public func options(_ goal: WorkoutGoal) -> [WorkoutOption] {
         var order = goal.workouts
         if goal == .legStrength && schedule.perWeek >= 2 { order = [.minimalLegs, .heavyLegs] }
-        let options = order.map { id in
+        let candidates = order.map { id in
             let workout = WorkoutCatalog.workout(id)
-            let availability = availability(id, goal: goal)
-            return WorkoutOption(workout: workout, availability: availability,
-                                 nextDay: availability.isAllowed ? nil : nextDay(id, goal: goal),
+            let result = availability(id, goal: goal)
+            return WorkoutOption(workout: workout, availability: result,
+                                 nextDay: result.isAllowed ? nil : nextDay(id, goal: goal),
                                  progress: progress(workout))
         }
-        return options.filter(\.availability.isAllowed) + options.filter { !$0.availability.isAllowed }
+        return candidates.filter(\.availability.isAllowed) + candidates.filter { !$0.availability.isAllowed }
     }
 
     public func status(_ goal: WorkoutGoal) -> GoalStatus {
-        let options = options(goal)
-        let allowed = options.filter(\.availability.isAllowed)
-        guard allowed.isEmpty else { return GoalStatus(goal: goal, options: options, block: nil, nextDay: nil, alternatives: []) }
-        let nearest = options.compactMap(\.nextDay).min()
-        let lead = options.first { $0.nextDay == nearest && nearest != nil } ?? options.first
-        return GoalStatus(goal: goal, options: options, block: lead?.availability.block, nextDay: nearest,
+        let candidates = options(goal)
+        let allowed = candidates.filter(\.availability.isAllowed)
+        guard allowed.isEmpty else { return GoalStatus(goal: goal, options: candidates, block: nil, nextDay: nil, alternatives: []) }
+        let nearest = candidates.compactMap(\.nextDay).min()
+        let lead = candidates.first { $0.nextDay == nearest && nearest != nil } ?? candidates.first
+        return GoalStatus(goal: goal, options: candidates, block: lead?.availability.block, nextDay: nearest,
                           alternatives: alternatives(for: goal.activity))
     }
 
