@@ -337,6 +337,13 @@ struct FitnessTestTests {
         #expect(old.otherSourceTests == 0)
     }
 
+    /// "14 days apart" are calendar days: two tests a fortnight apart, the second an hour earlier in the day.
+    @Test func twoWeeksApartCountsCalendarDays() throws {
+        let comparison = try #require(FitnessTestTrend.trend([dated(0, bpm11: 168, hour: 19), dated(14, bpm11: 160, hour: 18)],
+                                                             calendar: utc))
+        #expect(comparison.days == 14)
+    }
+
     @Test func differentConditionsAreFlagged() throws {
         let hour = try #require(FitnessTestTrend.trend([dated(0, bpm11: 168, hour: 8), dated(14, bpm11: 160, hour: 19)], calendar: utc))
         #expect(hour.conditionsDiffer)
