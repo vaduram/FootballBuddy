@@ -68,7 +68,7 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 ### Co říká evidence
 
 - **ACWR nepoužívat** jako predikci ani jako „zóny rizika“: má statistické artefakty a neprokázanou prediktivní hodnotu [R32, R33]. Obhajitelné je jen popisné srovnání [SPORTS_SCIENCE.md, shrnutí bod 2]. *Jistota: vysoká.*
-- **Tep při submaximální rychlosti** je nejspolehlivější tepový ukazatel aerobní kondice (CV 1–3,5 %) a lépe zachytí dlouhodobé zlepšení než krátkodobou únavu [R28]. Náš odhad tepu při 8 km/h z běžných tréninků šumí víc. *Jistota: nízká (odvozeno).*
+- **Tep při submaximální rychlosti** je nejspolehlivější tepový ukazatel aerobní kondice (CV 1–3,5 %) a lépe zachytí dlouhodobé zlepšení než krátkodobou únavu [R28]. Náš odhad tepu při rychlosti z rovnoměrných běhů v běžných jednotkách šumí víc. *Jistota: nízká (odvozeno).*
 
 ### Metoda (odvozeno)
 
@@ -76,10 +76,10 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
   - Poměr nad 1,2 znamená „roste“, pod 0,8 „klesá“, jinak „drží“.
   - Srovnání se ukáže, až historie sahá k začátku předchozího okna, prakticky po 8 týdnech.
   - Jde o dvě po sobě jdoucí okna stejné délky, ne o akutní a chronický průměr, a nemá žádné „zóny“.
-- **Kondice:** medián tepu při 8 km/h v obou oknech (aspoň 2 hodnoty v každém).
+- **Kondice:** průměr tepu z rovnoměrných běhů (aspoň 3 min při 7–13 km/h, poslední minuta), přepočtený na hráčovu referenční rychlost, v obou oknech (aspoň 3 běhy v každém); změna se počítá až nad 2 × hráčův vlastní šum rozdílu a nad 3 % (algorithms/FITNESS.md 2.2 a 7).
   - Změnu bereme vážně až od 3 tepů/min, což jsou zhruba 2 % tepu při běhu [R28].
 - **Počet jednotek** za týden v posledních 4 týdnech.
-- **Výstup:** jedna věta, například „Poslední 4 týdny: zátěž drží, tep při 8 km/h nižší, 2,5 jednotky týdně.“
+- **Výstup:** jedna věta, například „Poslední 4 týdny: zátěž drží, tep při 9,5 km/h nižší, 2,5 jednotky týdně.“
   - Pod ní dva řádky s čísly a poznámka „popis, ne varování ani předpověď“.
   - Texty neobsahují slova o riziku. Hlídá to test ve všech jazycích.
 

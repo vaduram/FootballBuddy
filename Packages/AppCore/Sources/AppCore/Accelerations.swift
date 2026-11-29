@@ -12,42 +12,65 @@ public struct SpeedChange: Sendable, Hashable {
     public var duration: Double { end - start }
 }
 
+/// An acceleration is defined by the speed gained over a few seconds, which one GPS fix a second
+/// can resolve, not by an acceleration rate in m/s², which it cannot (Nyquist limit 0.5 Hz).
+/// docs/research/algorithms/FITNESS.md 2.8; the thresholds are our choice [Inferred, Low].
 public struct SpeedChangeRule: Sendable, Hashable {
-    /// m/s². Football GPS units at 10 Hz mostly count from 3 m/s²; watch GPS gives one fix a
-    /// second, and averaging speed over that second flattens the short peaks a 3 m/s² cut-off
-    /// needs. See docs/research/ACCELERATIONS.md.
-    public var threshold: Double
+    /// m/s gained within `windowSeconds`: 2.5 m/s = 9 km/h.
+    public var minGain: Double
+    public var windowSeconds: Double
+    /// m/s, the player's top speed. An effort starts below `startShare` of it and reaches `reachShare`.
+    public var topSpeed: Double
+    public var startShare: Double
+    public var reachShare: Double
+    /// Fixes reported less accurate than this (meters) are left out, instead of heavier smoothing.
+    public var maxAccuracy: Double
 
-    public init(threshold: Double = 2) {
-        self.threshold = threshold
+    /// 27 km/h, until the player has a top speed of their own.
+    public static let defaultTopSpeed = 7.5
+
+    public init(topSpeedKmh: Double? = nil, minGain: Double = 2.5, windowSeconds: Double = 3,
+                startShare: Double = 0.5, reachShare: Double = 0.6, maxAccuracy: Double = 10) {
+        topSpeed = topSpeedKmh.flatMap { $0 > 0 ? $0 / 3.6 : nil } ?? Self.defaultTopSpeed
+        self.minGain = minGain
+        self.windowSeconds = windowSeconds
+        self.startShare = startShare
+        self.reachShare = reachShare
+        self.maxAccuracy = maxAccuracy
     }
+
+    /// m/s
+    public var startBelow: Double { startShare * topSpeed }
+    public var reach: Double { reachShare * topSpeed }
 }
 
-/// Counts accelerations and decelerations from the one-second GPS segments.
+/// Counts accelerations (and, kept for the data only, decelerations) from the one-second GPS segments.
 ///
-/// Speed is smoothed with a running median over five seconds. A fix that jumps away and back
-/// spoils the two segments around it; the median removes both, while a real change of speed,
-/// which lasts, keeps its edge. An effort is a run of one-second speed changes at or beyond
-/// the threshold, kept only when the new speed holds for the next second.
+/// Speed is smoothed with a running median over three seconds, so one fix that jumps away and
+/// back is removed while a short real burst survives. An acceleration starts below half the
+/// player's top speed, gains at least 9 km/h within 3 s, reaches 60 % of the top speed and is
+/// still there a second later. A deceleration is the mirror image. Counts depend on these
+/// choices: compare them only with the player's own sessions, never with GPS-vest figures.
 public enum AccelerationAnalyzer {
     public static func changes(
         _ segments: [TrackSegment], rule: SpeedChangeRule = SpeedChangeRule()
     ) -> (accelerations: [SpeedChange], decelerations: [SpeedChange]) {
         var accelerations: [SpeedChange] = []
         var decelerations: [SpeedChange] = []
-        let radius = 2
-        for chain in chains(segments) where chain.count >= 2 * radius + 2 {
+        let radius = 1
+        let precise = segments.filter { ($0.accuracy ?? 0) <= rule.maxAccuracy }
+        for chain in chains(precise) where chain.count >= 2 * radius + 2 {
             // Only where the full window fits: at the ends of a chain one bad fix could still win the median.
             let inner = radius..<(chain.count - radius)
             let times = Array(chain.map { ($0.start + $0.end) / 2 }[inner])
             let speed = Array(runningMedian(chain.map(\.speed), radius: radius)[inner])
-            accelerations += runs(times: times, speed: speed, threshold: rule.threshold, sign: 1)
-            decelerations += runs(times: times, speed: speed, threshold: rule.threshold, sign: -1)
+            accelerations += efforts(times: times, speed: speed, rule: rule, speedingUp: true)
+            decelerations += efforts(times: times, speed: speed, rule: rule, speedingUp: false)
         }
         return (accelerations, decelerations)
     }
 
-    /// Splits the track where a GPS gap or a dropped fix breaks the chain of segments.
+    /// Splits the track where a GPS gap, a dropped or an imprecise fix breaks the chain of segments.
     static func chains(_ segments: [TrackSegment]) -> [[TrackSegment]] {
         var result: [[TrackSegment]] = []
         for segment in segments {
@@ -68,36 +91,68 @@ public enum AccelerationAnalyzer {
         }
     }
 
-    private static func runs(times: [Double], speed: [Double], threshold: Double, sign: Double) -> [SpeedChange] {
+    private static func efforts(times: [Double], speed: [Double], rule: SpeedChangeRule, speedingUp: Bool) -> [SpeedChange] {
         let n = speed.count
-        func rate(_ i: Int) -> Double { sign * (speed[i + 1] - speed[i]) / (times[i + 1] - times[i]) }
+        func gain(_ a: Int, _ b: Int) -> Double { speedingUp ? speed[b] - speed[a] : speed[a] - speed[b] }
+        func slow(_ i: Int) -> Bool { speed[i] < rule.startBelow }
+        func fast(_ i: Int) -> Bool { speed[i] >= rule.reach }
+        func before(_ i: Int) -> Bool { speedingUp ? slow(i) : fast(i) }
+        func after(_ i: Int) -> Bool { speedingUp ? fast(i) : slow(i) }
 
         var result: [SpeedChange] = []
-        var i = 0
-        while i < n - 1 {
-            guard rate(i) >= threshold else {
-                i += 1
+        var k = 0
+        while k < n {
+            guard before(k) else {
+                k += 1
                 continue
             }
-            var end = i + 1
-            var peak = rate(i)
-            while end < n - 1, rate(end) >= threshold {
-                peak = max(peak, rate(end))
-                end += 1
+            var hit: Int?
+            var e = k + 1
+            while e < n, times[e] - times[k] <= rule.windowSeconds + 1e-6 {
+                if gain(k, e) >= rule.minGain, after(e) {
+                    hit = e
+                    break
+                }
+                e += 1
             }
-            // The effort spans the whole rise (or fall) around the steep part; 0.1 m/s ignores rounding on flat stretches.
-            var first = i
-            while first > 0, sign * (speed[first] - speed[first - 1]) > 0.1 { first -= 1 }
-            while end < n - 1, sign * (speed[end + 1] - speed[end]) > 0.1 { end += 1 }
-            let gain = sign * (speed[end] - speed[first])
-            let holds = end + 1 >= n || sign * (speed[end] - speed[end + 1]) <= gain / 2
-            if holds {
-                result.append(SpeedChange(
-                    start: times[first], end: times[end], fromSpeed: speed[first], toSpeed: speed[end], peak: sign * peak
-                ))
+            guard let end = hit else {
+                k += 1
+                continue
             }
-            i = end
+            // The new speed must still be there a second later.
+            guard end + 1 < n, after(end + 1) else {
+                k = end + 1
+                continue
+            }
+            // The effort spans the whole rise (or fall); 0.1 m/s ignores rounding on flat stretches.
+            var first = end
+            while first > 0, gain(first - 1, first) > 0.1 { first -= 1 }
+            var last = end
+            while last + 1 < n, gain(last, last + 1) > 0.1 { last += 1 }
+            let peak = (first..<last).map { gain($0, $0 + 1) / (times[$0 + 1] - times[$0]) }.max() ?? 0
+            result.append(SpeedChange(start: times[first], end: times[last], fromSpeed: speed[first], toSpeed: speed[last],
+                                      peak: speedingUp ? peak : -peak))
+            k = last + 1
         }
         return result
+    }
+}
+
+/// Accelerations mean something only against the player's own sessions of the same kind.
+public enum AccelerationHistory {
+    public static let minSessions = 5
+    public static let recentSessions = 10
+
+    /// The median of the player's last 10 sessions of the same kind before this one, counted the
+    /// current way; `nil` until there are 5.
+    public static func usual(before summary: SessionSummary, in summaries: [SessionSummary]) -> Double? {
+        let earlier = summaries
+            .filter { $0.kind == summary.kind && $0.startDate < summary.startDate
+                && ($0.analysisVersion ?? 0) >= SessionSummary.currentAnalysisVersion }
+            .sorted { $0.startDate > $1.startDate }
+            .compactMap(\.accelerations)
+            .prefix(recentSessions)
+        guard earlier.count >= minSessions else { return nil }
+        return Stats.median(earlier.map(Double.init))
     }
 }

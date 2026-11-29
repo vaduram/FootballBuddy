@@ -8,7 +8,7 @@ public enum CardAttribute: String, CaseIterable, Codable, Sendable {
     case sprints
     /// Metres above 19.8 km/h per 90 minutes.
     case fastRunning
-    /// Accelerations of at least 2 m/s² per 90 minutes.
+    /// Accelerations (`AccelerationAnalyzer`) per 90 minutes.
     case bursts
     /// Kilometres per 90 minutes.
     case stamina

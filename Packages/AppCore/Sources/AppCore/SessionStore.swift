@@ -163,4 +163,15 @@ public final class SessionLibrary {
             try save(store.record(summary.id), settings: settings, now: now)
         }
     }
+
+    /// Recomputes the summaries once after an update changed what the analysis stores, so old
+    /// and new sessions are counted the same way. Returns whether it did.
+    @discardableResult
+    public func reindexIfOutdated(settings: AppSettings, now: Date) throws -> Bool {
+        guard try store.summaries().contains(where: { ($0.analysisVersion ?? 0) < SessionSummary.currentAnalysisVersion || $0.needsHeartRateProfile }) else {
+            return false
+        }
+        try reindex(settings: settings, now: now)
+        return true
+    }
 }
