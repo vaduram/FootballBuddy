@@ -372,6 +372,18 @@ struct WorkoutLibraryTests {
                        readiness: readiness, pain: pain, log: log)
     }
 
+    /// §3.2 A and §4.1: MD-3 takes one hard extra; NHE maintenance is low leg cost, its build-up is hard.
+    @Test func nordicMaintenanceIsNotTheHardExtraOfMatchDayMinusThree() {
+        let morning = ActivityLogEntry(day: day(0, hour: 8), kind: .gymStrength, done: true, workout: .nordic, minutes: 6, effort: 5)
+        let habituated = stride(from: -35, through: -3, by: 4).map { done(.nordic, $0, effort: 5) } + [morning]
+        let maintenance = planner(matches: [3], log: habituated)
+        #expect(maintenance.progress(w(.nordic)).phase == .maintenance)
+        #expect(maintenance.availability(.fourByFour).isAllowed)
+
+        let buildUp = planner(matches: [3], log: [done(.nordic, -6, effort: 5), morning])
+        #expect(buildUp.availability(.fourByFour).block == .oneHardPerDay)
+    }
+
     @Test func tuesdayBeforeASundayMatchOffersRunningAndStrength() {
         let p = planner(matches: [5])
         #expect(p.context(0).daysToMatch == 5)
