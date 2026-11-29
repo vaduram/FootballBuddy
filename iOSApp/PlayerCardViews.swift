@@ -166,8 +166,9 @@ struct PlayerCard: View {
             Text(label)
                 .font(.caption2.weight(.semibold))
                 .textCase(.uppercase)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
                 .opacity(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
