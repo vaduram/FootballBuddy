@@ -24,6 +24,7 @@ enum Route: Hashable {
     case friends
     case schedule
     case week
+    case season
 }
 
 enum AppTab: Hashable {
@@ -54,6 +55,10 @@ final class AppModel {
     var shownExplanation: MetricExplanation?
     /// The pitch map editor, when open (a saved pitch or one session outline).
     var editingPitch: PitchEditorTarget?
+    /// The match diary sheet: offered once after a match syncs, or opened from the summary.
+    var diaryEntry: DiaryEntryTarget?
+    /// The story or square image being prepared for sharing.
+    var shareCard: ShareCardTarget?
     private(set) var warmUps: [Date] = []
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
@@ -74,6 +79,9 @@ final class AppModel {
     @ObservationIgnored private let container: ModelContainer?
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
+    @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
+    private static let dismissedSplitsKey = "dismissedHalfTimeSplits"
+    private(set) var dismissedSplits = Set(UserDefaults.standard.stringArray(forKey: AppModel.dismissedSplitsKey) ?? [])
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -440,12 +448,23 @@ final class AppModel {
         do {
             let summary = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
             receiver.acknowledge(summary.id)
+            // Until reload() below, `summaries` lists the sessions from before this transfer.
+            if !demo, !summaries.contains(where: { $0.id == summary.id }) {
+                if summary.effort == nil {
+                    let id = summary.id
+                    Task { await EffortReminder.schedule(for: id) }
+                } else {
+                    saveWatchEffortToHealth(summary)
+                }
+            }
             Task { await autoAssignPitch(summary.id) }
             if failedTransfers.contains(key) {
                 failedTransfers.removeAll { $0 == key }
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
             }
+            let isNew = !summaries.contains(where: { $0.id == summary.id })
             reload()
+            if isNew { offerDiary(for: summary.id) }
         } catch {
             Self.log.error("Session transfer \(key, privacy: .public) unreadable: \(String(describing: error), privacy: .public)")
             guard !failedTransfers.contains(key) else { return }
@@ -475,6 +494,9 @@ final class AppModel {
             let summary = try library.updateDetails(id, details: details, settings: settings, now: Date())
             cache[id] = nil
             reload()
+            if details.effort != nil {
+                EffortReminder.cancel(id)
+            }
             if !demo, settings.saveToHealth, let effort = details.effort, effort != previousEffort {
                 let start = summary.startDate
                 let end = start.addingTimeInterval(max(summary.activeSeconds, 60))
@@ -485,8 +507,44 @@ final class AppModel {
         }
     }
 
+    /// Effort the player picked on the watch right after the session goes to Health like one
+    /// entered on the phone; only on the first arrival, not on the watch's resends.
+    private func saveWatchEffortToHealth(_ summary: SessionSummary) {
+        guard settings.saveToHealth, let effort = summary.effort else { return }
+        let start = summary.startDate
+        let end = start.addingTimeInterval(max(summary.activeSeconds, 60))
+        Task { await HealthWriter.saveEffort(effort, sessionStart: start, sessionEnd: end) }
+    }
+
+    /// A match planned in halves but recorded as one, with a long stillness in the middle.
+    func halfTimeSplit(_ id: UUID) -> HalfTimeSplit? {
+        guard !dismissedSplits.contains(id.uuidString) else { return nil }
+        if let known = halfTimeSplits[id] { return known }
+        let split = session(id).flatMap { HalfTimeFinder.suggest($0.record) }
+        halfTimeSplits[id] = split
+        return split
+    }
+
+    func applyHalfTimeSplit(_ split: HalfTimeSplit, to id: UUID) {
+        guard let record = session(id)?.record else { return }
+        do {
+            try library.save(HalfTimeFinder.apply(split, to: record), settings: settings, now: Date())
+            cache[id] = nil
+            halfTimeSplits[id] = nil
+            reload()
+        } catch {
+            errorMessage = String(localized: "The details could not be saved.")
+        }
+    }
+
+    func dismissHalfTimeSplit(_ id: UUID) {
+        dismissedSplits.insert(id.uuidString)
+        UserDefaults.standard.set(Array(dismissedSplits), forKey: Self.dismissedSplitsKey)
+    }
+
     func delete(_ id: UUID) {
         try? library.delete(id)
+        EffortReminder.cancel(id)
         cache[id] = nil
         sessionsPath.removeAll()
         reload()
@@ -498,6 +556,38 @@ final class AppModel {
         }
         cache.removeAll()
         reload()
+    }
+
+    // MARK: Match diary and season
+
+    /// Asks for the few taps a match still needs, right after it first synced.
+    private func offerDiary(for id: UUID) {
+        guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details,
+              MatchDiaryPrefill.needsEntry(details, kind: summary.kind) else { return }
+        diaryEntry = DiaryEntryTarget(id: id)
+    }
+
+    /// The details with what the recording and the fixture list know filled in; nothing is saved
+    /// until the player confirms.
+    func diaryDraft(_ id: UUID) -> SessionDetails? {
+        guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details else { return nil }
+        return MatchDiaryPrefill.prefill(details, activeSeconds: summary.activeSeconds,
+                                         fixture: MatchDiaryPrefill.fixture(for: summary.startDate, in: fixtures),
+                                         position: settings.position)
+    }
+
+    /// Seasons with a recorded session, newest first; the current one when nothing is recorded yet.
+    var seasons: [Season] {
+        var out: [Season] = []
+        for summary in summaries {
+            let season = Season.containing(summary.startDate)
+            if !out.contains(season) { out.append(season) }
+        }
+        return out.isEmpty ? [Season.containing(Date())] : out.sorted { $0.start > $1.start }
+    }
+
+    func seasonSummary(_ season: Season) -> SeasonSummary {
+        SeasonCalculator.summary(summaries, season: season)
     }
 
     /// The latest earlier session of the same kind, the default to compare with.
@@ -758,6 +848,17 @@ final class AppModel {
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }
         case "details": if let latest { sessionsPath = [.summary(latest), .details(latest)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
+        case "season": tab = .trends; trendsPath = [.season]
+        case "matchdiary":
+            if let match = summaries.first(where: { $0.kind == .match })?.id {
+                sessionsPath = [.summary(match)]
+                diaryEntry = DiaryEntryTarget(id: match)
+            }
+        case "share":
+            if let match = summaries.first(where: { $0.kind == .match })?.id {
+                sessionsPath = [.summary(match)]
+                shareCard = .session(match)
+            }
         default: break
         }
     }
