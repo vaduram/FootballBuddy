@@ -123,6 +123,36 @@ struct SessionScenarioTests {
         }
     }
 
+    /// One fix off by 3–12 m in any direction, at any speed below a sprint: no sprint, no
+    /// acceleration, and no top speed beyond what a possible movement could explain.
+    @Test func aSingleJumpedFixMakesNoSprintAccelerationOrTopSpeed() {
+        var failures: [String] = []
+        var sprints = 0, accelerations = 0, topSpeeds = 0, cases = 0
+        for speed in [0.0, 0.5, 1.5, 3.0, 4.0, 5.0, 5.8] {
+            var mover = Sim.Mover(seed: 1)
+            mover.heading = .pi / 2
+            mover.move(seconds: 40, speed: speed, acceleration: 4)
+            let clean = Sim.Watch().record(mover.path, seed: 1)
+            for meters in stride(from: 3.0, through: 12, by: 1) {
+                for degrees in stride(from: 0.0, to: 360, by: 30) {
+                    var samples = clean
+                    let p = mover.path.position(at: 20)
+                    let angle = degrees * .pi / 180
+                    samples[20].coordinate = Sim.coordinate(p.x + meters * cos(angle), p.y + meters * sin(angle))
+                    let s = movement(samples)
+                    // Bending the path by up to 3 m in a second is a possible movement (6 m/s²).
+                    let wrong = [!s.sprints.isEmpty, !s.accelerations.isEmpty, s.sustainedTopSpeed > speed + 3.01]
+                    cases += 1
+                    sprints += wrong[0] ? 1 : 0
+                    accelerations += wrong[1] ? 1 : 0
+                    topSpeeds += wrong[2] ? 1 : 0
+                    if wrong.contains(true) { failures.append("speed \(speed) jump \(meters) m at \(degrees)°: \(wrong)") }
+                }
+            }
+        }
+        #expect(failures.isEmpty, "\(failures.count) of \(cases) cases: \(sprints) with a sprint, \(accelerations) with an acceleration, \(topSpeeds) with a top speed off; e.g. \(failures.prefix(6))")
+    }
+
     /// 30–40 m sprints from standing at different accelerations, top speeds and fix timings: counted
     /// once, one acceleration, a peak never above the true one and close to it.
     @Test func aRealSprintCountsOnceWithAPlausiblePeak() {

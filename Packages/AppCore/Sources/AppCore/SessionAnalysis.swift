@@ -221,7 +221,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 4: standard-band values, the zone thresholds used and the time above 85 % and 90 % of max heart rate.
     /// 5: the 2-s top speed skips GPS jumps; standard sprints always need 2 s.
     /// 6: a steady run ends at its last GPS speed, not in a trailing gap.
-    public static let currentAnalysisVersion = 6
+    /// 7: a fix that jumps out and back is dropped before distance, sprints, top speed and accelerations.
+    public static let currentAnalysisVersion = 7
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?

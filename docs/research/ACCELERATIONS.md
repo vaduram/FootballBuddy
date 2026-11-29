@@ -25,7 +25,7 @@ Rešerše 28. 11. 2026 pro metriku v souhrnu tréninku. Stav: implementováno v 
 | Přírůstek | aspoň **2,5 m/s (9 km/h) během ≤ 3 s** | Změna, kterou 1Hz GPS rozliší. Odpovídá průměrně ≥ 0,83 m/s²; rychlost zrychlení se už nehodnotí. |
 | Cíl | aspoň **60 % MSS** | Úsilí musí skončit v rychlém běhu, ne jen ve svižném klusu. |
 | Vydrží | i další sekundu je rychlost ≥ 60 % MSS | Šum, který jde nahoru a hned dolů, se nepočítá. |
-| Vyhlazení | klouzavý medián přes **3 s** (dřív 5 s) | Krátká skutečná úsilí přežijí; jeden uskočený fix (tam a zpět) medián ze tří odstraní. |
+| Vyhlazení | klouzavý medián přes **3 s** (dřív 5 s) | Krátká skutečná úsilí přežijí; fix uskočený dopředu nebo dozadu dá jeden rychlý úsek a ten medián ze tří odstraní. Fix uskočený stranou (tam a zpět) dá dva rychlé úseky, ty by medián nechal: takový fix vyřadí už `MovementAnalyzer.withoutSpikes` (od verze analýzy 7). |
 | Přesnost | fixy s hlášenou přesností **> 10 m** se vynechají (řetěz se přeruší) | Nahrazuje silnější vyhlazení. |
 | Okraje | první a poslední sekunda každého souvislého řetězu se nehodnotí; mezera v GPS řetěz přeruší | Medián tam nemá celé okno; změna během výpadku se nezapočítá. |
 | Rozsah úsilí | od začátku do konce celého nárůstu rychlosti | `fromSpeed`/`toSpeed` dávají smysl. |

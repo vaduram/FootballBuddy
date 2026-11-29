@@ -36,7 +36,8 @@ public struct TrackSegment: Sendable, Hashable {
 /// chosen so that a GPS artefact does not count while real sprints, which at 1 Hz last several
 /// fixes, still do.
 public struct SprintRule: Sendable, Hashable {
-    /// Two consecutive 1-s segments: one jumped fix makes only one fast segment.
+    /// Two consecutive 1-s segments: a fix that jumps ahead makes only one fast segment (one that
+    /// jumps out and back is dropped before, `MovementAnalyzer.withoutSpikes`).
     public static let minimumSegments = 2
     /// The shortest minimum duration the app allows, in seconds.
     public static let minimumDuration = 2.0
@@ -88,9 +89,36 @@ public struct MovementSummary: Sendable, Hashable {
 public enum MovementAnalyzer {
     public static func segments(_ samples: [LocationSample], filter: TrackFilter = TrackFilter()) -> [TrackSegment] {
         var segmenter = TrackSegmenter(filter: filter)
-        return samples
-            .sorted { $0.time < $1.time }
+        return withoutSpikes(samples.sorted { $0.time < $1.time }, filter: filter)
             .compactMap { segmenter.add($0) }
+    }
+
+    /// Drops a fix that jumps out and back: both of its segments are faster than the straight line
+    /// from the fix before to the fix after, and it lies further off that line than a player can bend
+    /// their path (`SprintRule.maxSpeedChange`). Such a fix makes two fast segments, so the two-segment
+    /// rules for sprints and top speed and the 3-s median of accelerations would all keep it. A fix
+    /// that only jumps ahead or behind leaves one slow segment, which those rules already handle.
+    static func withoutSpikes(_ sorted: [LocationSample], filter: TrackFilter) -> [LocationSample] {
+        let usable = sorted.filter { fix in
+            fix.horizontalAccuracy.map { !($0 < 0 || $0 > filter.maxHorizontalAccuracy) } ?? true
+        }
+        guard usable.count >= 3 else { return usable }
+        var keep = [Bool](repeating: true, count: usable.count)
+        for i in 1..<(usable.count - 1) {
+            let a = usable[i - 1].coordinate, b = usable[i].coordinate, c = usable[i + 1].coordinate
+            let t1 = usable[i].time - usable[i - 1].time, t2 = usable[i + 1].time - usable[i].time
+            guard t1 > 0, t2 > 0, t1 <= filter.maxGap, t2 <= filter.maxGap else { continue }
+            let chord = Geo.distanceMeters(a, c) / (t1 + t2)
+            guard Geo.distanceMeters(a, b) / t1 > chord, Geo.distanceMeters(b, c) / t2 > chord else { continue }
+            let share = t1 / (t1 + t2)
+            let onLine = GeoCoordinate(latitude: a.latitude + (c.latitude - a.latitude) * share,
+                                       longitude: a.longitude + (c.longitude - a.longitude) * share)
+            // A constant acceleration g bends the path off the chord by g·t1·t2/2 at the middle fix.
+            if Geo.distanceMeters(b, onLine) > SprintRule.maxSpeedChange * t1 * t2 / 2 {
+                keep[i] = false
+            }
+        }
+        return usable.indices.filter { keep[$0] }.map { usable[$0] }
     }
 
     /// The fixes inside each interval as their own track, restarting at every interval as the live
