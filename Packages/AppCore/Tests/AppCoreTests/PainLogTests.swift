@@ -127,6 +127,24 @@ struct PainLogTests {
         #expect(log.assess(second, now: now, calendar: calendar).rule == .restArea)
     }
 
+    /// "Worse than the last entry" and "two entries running" stay inside the current episode: an episode that
+    /// ended weeks ago is not the last entry of a new one.
+    @Test func theTrendComparesWithinTheCurrentEpisodeOnly() {
+        let old = [entry(.calf, level: 1, daysAgo: 34), entry(.calf, level: 3, daysAgo: 30, sinceDaysAgo: 34)]
+        let fresh = entry(.calf, level: 5, daysAgo: 0)
+        let a = makeLog(old[0], old[1], fresh).assess(fresh, now: now, calendar: calendar)
+        #expect(a.trend == .first)
+        #expect(!a.rising)
+        #expect(a.rule == .restArea)
+
+        let start = entry(.calf, level: 3, daysAgo: 3)
+        let later = entry(.calf, level: 5, daysAgo: 0, sinceDaysAgo: 3)
+        let b = makeLog(old[0], start, later).assess(later, now: now, calendar: calendar)
+        #expect(b.trend == .worse)
+        #expect(!b.rising)
+        #expect(b.rule == .restArea)
+    }
+
     @Test func aNegativeScreenNeverReassuresAfterAYes() {
         let reassurance = ["nothing on the safety list", "it's fine", "nothing serious", "don't worry", "probably", "usual plan"]
         for question in PainQuestion.allCases where question != .hardImpact {

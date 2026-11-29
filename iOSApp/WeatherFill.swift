@@ -86,6 +86,12 @@ extension AppModel {
         Task { await fillPendingWeather() }
     }
 
+    /// The session is queued and its weather may still come. Sessions from before the switch was on never are.
+    func weatherPending(_ record: SessionRecord) -> Bool {
+        settings.automaticWeather && WeatherAutofill.lookup(for: record) != nil
+            && PendingWeatherQueue.isWaiting(record.id, in: PendingWeatherStore.list, now: Date())
+    }
+
     func setAutomaticWeather(_ on: Bool) {
         updateWithoutReindex { $0.automaticWeather = on }
         if on {

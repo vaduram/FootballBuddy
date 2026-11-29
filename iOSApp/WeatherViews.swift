@@ -11,8 +11,8 @@ struct WeatherConditionsView: View {
     var leading: String?
 
     /// A session gets the row once it has a temperature or is still waiting for its weather.
-    static func shows(_ record: SessionRecord, automatic: Bool) -> Bool {
-        record.details.effectiveTemperatureC != nil || (automatic && WeatherAutofill.lookup(for: record) != nil)
+    static func shows(_ record: SessionRecord, pending: Bool) -> Bool {
+        record.details.effectiveTemperatureC != nil || pending
     }
 
     var body: some View {
@@ -39,8 +39,7 @@ struct WeatherConditionsView: View {
                 Text(linked(line, source: details.weather?.source))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
-            } else if let record, details?.effectiveTemperatureC == nil, model.settings.automaticWeather,
-                      WeatherAutofill.lookup(for: record) != nil {
+            } else if let record, details?.effectiveTemperatureC == nil, model.weatherPending(record) {
                 Text(verbatim: w.pending).font(.footnote).foregroundStyle(Theme.secondary)
             }
         }

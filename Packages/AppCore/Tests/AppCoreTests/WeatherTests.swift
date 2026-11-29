@@ -312,6 +312,15 @@ struct PendingWeatherTests {
         #expect(PendingWeatherQueue.due(twice, now: now).count == 1)
     }
 
+    /// The "filled in once the iPhone is online" line belongs to queued sessions only, not to every session with GPS.
+    @Test func onlyAQueuedSessionWaitsForItsWeather() {
+        let list = PendingWeatherQueue.adding(id, to: [], now: now)
+        #expect(PendingWeatherQueue.isWaiting(id, in: list, now: now))
+        #expect(!PendingWeatherQueue.isWaiting(UUID(), in: list, now: now))
+        let late = now.addingTimeInterval((PendingWeatherQueue.maxAgeDays + 1) * 86_400)
+        #expect(!PendingWeatherQueue.isWaiting(id, in: list, now: late))
+    }
+
     @Test func offlineIsNotCountedAndFailuresBackOff() {
         let list = PendingWeatherQueue.adding(id, to: [], now: now)
         #expect(PendingWeatherQueue.after(.offline, for: id, in: list, now: now) == list)

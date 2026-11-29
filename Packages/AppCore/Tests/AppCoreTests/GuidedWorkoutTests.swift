@@ -440,6 +440,24 @@ struct GuidedWorkoutTests {
         #expect(clamped.effort == 10)
     }
 
+    /// "Done" on the phone, then the watch's result for the same workout that day: it is logged once.
+    @Test func aResultAfterDoneOnThePhoneIsNotLoggedTwice() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let end = Date(timeIntervalSince1970: 1_796_040_000)
+        let result = GuidedResult(planID: UUID(), workout: .fourByFour, end: end, minutes: 38, effort: 8, completedWork: 4, totalWork: 4)
+        let done = ActivityLogEntry(day: end.addingTimeInterval(-5400), kind: .intervals, done: true, workout: .fourByFour,
+                                    minutes: 35, effort: 7)
+        #expect(result.adding(to: [done], calendar: calendar) == [done])
+
+        let other = ActivityLogEntry(day: end.addingTimeInterval(-5400), kind: .gymStrength, done: true, workout: .nordic,
+                                     minutes: 8, effort: 5)
+        let yesterday = ActivityLogEntry(day: end.addingTimeInterval(-86_400), kind: .intervals, done: true, workout: .fourByFour,
+                                         minutes: 35, effort: 7)
+        let skipped = ActivityLogEntry(day: end.addingTimeInterval(-5400), kind: .intervals, done: false, workout: .fourByFour)
+        #expect(result.adding(to: [other, yesterday, skipped], calendar: calendar).count == 4)
+    }
+
     @Test func aCheckpointLogsWhatWasDoneWithoutEffort() {
         let checkpoint = GuidedCheckpoint(planID: UUID(), workout: .heavyLegs, activeSeconds: 1500, completedWork: 7,
                                           totalWork: 12, savedAt: created)

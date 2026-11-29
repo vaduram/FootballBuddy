@@ -209,6 +209,12 @@ public enum SleepStages {
     }
     /// Minutes are shown as "1 h 40 min" from this many minutes up.
     static let hoursFromMinutes = 120
+    /// Nights with less sleep stay out of the statistics (SLEEP_STAGES.md 6.1; Apple writes no stages for them).
+    static let minimumStatisticsHours = 3.0
+
+    static func countsInStatistics(_ stages: SleepStageBreakdown) -> Bool {
+        stages.asleepSeconds >= minimumStatisticsHours * 3600
+    }
 
     public static func guide(_ stage: SleepStage, language: AppLanguage = .current) -> SleepStageGuide {
         L10n.sleepStages(language).guide(stage)
@@ -222,13 +228,13 @@ public enum SleepStages {
         let latestStaged = input.sleep.filter { $0.stages != nil && $0.day <= input.today }.max { $0.day < $1.day }
         let source = latestStaged?.source?.id
         let patterns = Self.patterns(input, source: source, context: context, calendar: calendar, language: language)
-        /// Nights with stages of the reference device from `first` to `last` days before today, without ill days.
+        /// Nights of 3 h or more with stages of the reference device from `first` to `last` days before today, without ill days.
         func staged(from first: Int, to last: Int) -> [SleepNight] {
             let start = calendar.date(byAdding: .day, value: -first, to: day) ?? day
             let end = calendar.date(byAdding: .day, value: -last, to: day) ?? day
             return input.sleep.filter {
-                $0.day >= start && calendar.startOfDay(for: $0.day) <= end && $0.stages != nil && $0.source?.id == source
-                    && !context.isIll($0.day, calendar: calendar)
+                $0.day >= start && calendar.startOfDay(for: $0.day) <= end && $0.stages.map(countsInStatistics) == true
+                    && $0.source?.id == source && !context.isIll($0.day, calendar: calendar)
             }
         }
         let baseline = staged(from: windowNights, to: 1)
@@ -314,7 +320,8 @@ public enum SleepStages {
         var nights: [Date: SleepStageBreakdown] = [:]
         for night in input.sleep where night.day >= lookback && night.day <= input.today {
             let key = calendar.startOfDay(for: night.day)
-            if let stages = night.stages, night.source?.id == source, !context.isIll(key, calendar: calendar) {
+            if let stages = night.stages, countsInStatistics(stages), night.source?.id == source,
+               !context.isIll(key, calendar: calendar) {
                 nights[key] = stages
             }
         }

@@ -22,8 +22,8 @@ public struct BackupContents: Sendable, Equatable {
     public var playerPhoto: PlayerPhoto?
     /// Scale readings, only when the player asked for them (`BodyComposition.backupReadings`).
     public var bodyReadings: [BodyReading] = []
-    /// Health data the player agreed to keep; only in files the player makes (`AppModel` leaves it out of
-    /// the automatic iCloud copy).
+    /// Health data the player agreed to keep; only in files the player makes (the automatic iCloud copy is
+    /// `withoutPainLog()`).
     public var painLog = PainLog()
     /// Jump and sprint test results (numbers only; videos are never kept by the app).
     public var videoTests = VideoTestLog()
@@ -44,6 +44,15 @@ public struct BackupContents: Sendable, Equatable {
         self.activityLog = activityLog
         self.dismissedHalfTimeSplits = dismissedHalfTimeSplits
         self.playerPhoto = playerPhoto
+    }
+
+    /// For the automatic iCloud copy: the pain log stays on the iPhone (its consent says so), and so does
+    /// the date the player agreed to keep one.
+    public func withoutPainLog() -> BackupContents {
+        var copy = self
+        copy.painLog = PainLog()
+        copy.settings?.painLogConsent = nil
+        return copy
     }
 }
 

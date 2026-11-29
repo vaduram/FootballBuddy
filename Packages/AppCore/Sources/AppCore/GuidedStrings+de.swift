@@ -5,6 +5,7 @@ extension GuidedStrings {
         startOnWatch: "Auf der Watch starten",
         sentToWatch: "An deine Watch gesendet. Öffne dort Football Buddy und tippe auf Starten.",
         watchAppMissing: "Football Buddy ist nicht auf deiner Apple Watch.",
+        doneAfterWatch: "Die Uhr trägt die Einheit ein, wenn du sie dort beendest. Tippe nur auf „Erledigt“, wenn du sie ohne Uhr gemacht hast.",
 
         title: "Geführte Einheiten",
         newFromPhone: "Neu vom iPhone",
