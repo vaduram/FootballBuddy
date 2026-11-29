@@ -120,6 +120,7 @@ final class AppModel {
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
+    @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool)?
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
     private(set) var dismissedSplits: Set<String> = []
 
@@ -516,6 +517,7 @@ final class AppModel {
         let now = Date()
         let state = readiness
         let memory = trainingMemory
+        let history = plannerHistory
         let context = ActivityPlanContext(
             today: now, schedule: settings.schedule, fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: settings.nextMatchDate,
@@ -527,9 +529,34 @@ final class AppModel {
             lastNightHours: sleepNights.first { calendar.isDateInToday($0.day) }?.hours,
             soreness: wellness.first { calendar.isDateInToday($0.day) }?.soreness,
             restCeiling: RestDayCall.decide(memory, readiness: state)?.ceiling, fatigueLevel: memory.fatigue.level,
-            hardDayStreak: memory.hardDays.streak, loadRatio: loadTrend.ratio, lastMatch: memory.lastMatch,
-            pain: currentPainLevels, log: activityLog
+            hardDayStreak: memory.hardDays.streak, loadRatio: loadTrend.ratio, lowLoadTwoWeeks: history.lowLoadTwoWeeks,
+            lastMatch: memory.lastMatch, pain: currentPainLevels, log: activityLog, redMornings: history.redMornings
         )
+    }
+
+    /// The planner's look-back (WORKOUTS.md 3.6 and 3.2 B): red mornings after logged workouts and two weeks under
+    /// the usual load. Worked out once per hour and per change of the history; Today redraws read it many times.
+    private var plannerHistory: (redMornings: Set<Date>, lowLoadTwoWeeks: Bool) {
+        let now = Date()
+        let calendar = Calendar.current
+        var hasher = Hasher()
+        hasher.combine(calendar.startOfDay(for: now))
+        hasher.combine(calendar.component(.hour, from: now))
+        hasher.combine(summaries)
+        hasher.combine(fixtures)
+        hasher.combine(wellness)
+        hasher.combine(sleepNights)
+        hasher.combine(restingHeartRate)
+        hasher.combine(morningHeartRate)
+        hasher.combine(morningHRV)
+        hasher.combine(activityLog)
+        hasher.combine(settings)
+        let key = hasher.finalize()
+        if let plannerCache, plannerCache.key == key { return (plannerCache.redMornings, plannerCache.lowLoadTwoWeeks) }
+        let red = WorkoutProgression.redMornings(after: activityLog, readiness: readinessInput, calendar: calendar)
+        let lowLoad = dayAdjustment.addBack
+        plannerCache = (key, red, lowLoad)
+        return (red, lowLoad)
     }
 
     /// Current pain per body region (0–10) from the pain log; it only keeps workouts off a sore area.

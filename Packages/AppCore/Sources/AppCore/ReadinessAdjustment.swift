@@ -173,18 +173,39 @@ extension ReadinessCalculator {
     /// light counts them (past days with the whole day's data), red on a day marked ill. For the plan gate and
     /// the readiness trend, so the notes `evaluate` adds are not computed.
     public static func levels(_ input: ReadinessInput, from start: Date, calendar: Calendar) -> [Date: ReadinessLevel] {
-        let context = input.context(calendar: calendar)
         let today = calendar.startOfDay(for: input.now)
         var day = calendar.startOfDay(for: start)
-        var result: [Date: ReadinessLevel] = [:]
+        var days: [Date] = []
         while day <= today {
-            let date = day == today ? input.now : calendar.clockTime(24 * 60 - 1, on: day) ?? day
-            let ill = input.wellness.contains { calendar.isDate($0.day, inSameDayAs: day) && $0.ill == true }
-            result[day] = ill ? .red : readiness(components(input, at: date, context: context, calendar: calendar)).level
+            days.append(day)
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
         }
+        return levels(input, on: days, calendar: calendar)
+    }
+
+    /// The same for chosen mornings only; days after `input.now` are left out.
+    public static func levels(_ input: ReadinessInput, on days: [Date], calendar: Calendar) -> [Date: ReadinessLevel] {
+        let context = input.context(calendar: calendar)
+        let today = calendar.startOfDay(for: input.now)
+        var result: [Date: ReadinessLevel] = [:]
+        for day in Set(days.map { calendar.startOfDay(for: $0) }) where day <= today {
+            let date = day == today ? input.now : calendar.clockTime(24 * 60 - 1, on: day) ?? day
+            let ill = input.wellness.contains { calendar.isDate($0.day, inSameDayAs: day) && $0.ill == true }
+            result[day] = ill ? .red : readiness(components(input, at: date, context: context, calendar: calendar)).level
+        }
         return result
+    }
+}
+
+extension WorkoutProgression {
+    /// The red mornings the progression gate reads (WORKOUTS.md 3.6, "no red readiness on the following
+    /// morning"): only the mornings after logged library workouts are judged, so the whole log stays cheap.
+    public static func redMornings(after log: [ActivityLogEntry], readiness input: ReadinessInput,
+                                   calendar: Calendar) -> Set<Date> {
+        let mornings = log.filter { $0.done && $0.workout != nil }
+            .compactMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0.day)) }
+        return Set(ReadinessCalculator.levels(input, on: mornings, calendar: calendar).filter { $0.value == .red }.keys)
     }
 }
 

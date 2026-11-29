@@ -493,6 +493,20 @@ struct WorkoutLibraryTests {
         #expect(sore.level == 0 && sore.step == .repeatLevel)
     }
 
+    /// The app finds the red mornings after each logged workout (a day marked ill counts red) and hands them to the planner.
+    @Test func aRedMorningAfterAnExposureHoldsThePlannersLevel() {
+        let log = [done(.fourByFour, -9, effort: 8), done(.fourByFour, -4, effort: 8)]
+        let ill = WellnessEntry(day: day(-3, hour: 7), fatigue: 3, sleepQuality: 3, soreness: 3, stress: 3, mood: 3, ill: true)
+        let elsewhere = WellnessEntry(day: day(-6, hour: 7), fatigue: 3, sleepQuality: 3, soreness: 3, stress: 3, mood: 3, ill: true)
+        let input = ReadinessInput(now: day(0, hour: 9), wellness: [ill, elsewhere])
+        let red = WorkoutProgression.redMornings(after: log, readiness: input, calendar: calendar)
+        #expect(red == [day(-3)])
+        var p = planner(matches: [], log: log)
+        #expect(p.progress(w(.fourByFour)).level == 1)
+        p.redMornings = red
+        #expect(p.progress(w(.fourByFour)).level == 0)
+    }
+
     @Test func breakOfTwoWeeksStepsBack() {
         let log = (0..<4).map { done(.fifteenFifteen, -12 + 3 * $0, effort: 8) }
         #expect(progress(.fifteenFifteen, log).level == 2)
