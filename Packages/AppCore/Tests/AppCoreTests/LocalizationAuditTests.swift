@@ -26,6 +26,7 @@ struct LocalizationAuditTests {
         Table(name: "PlanStrings", fields: { fields(of: L10n.plans($0)) }, instance: { L10n.plans($0) }),
         Table(name: "PlayerCardStrings", fields: { fields(of: PlayerCardStrings.strings($0)) },
               instance: { PlayerCardStrings.strings($0) }),
+        Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -89,6 +90,7 @@ extension LocalizationAuditTests {
         ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"),
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
         ("MotivationStrings", "streakNow"),
+        ("LoadStrings", "hardDaysWeek"), ("LoadStrings", "estimatedSessions"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -717,6 +719,65 @@ extension LocalizationAuditTests {
             "overallNoteNoPosition": probe(s.overallNoteNoPosition),
             "photoPrivacy": probe(s.photoPrivacy),
             "photoNoPerson": probe(s.photoNoPerson),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: LoadStrings) -> [String: [String]] {
+        [
+            "reasonStreakLight": probe(s.reasonStreakLight),
+            "reasonStreakRecovery": probe(s.reasonStreakRecovery),
+            "reasonFatigueLight": probe(s.reasonFatigueLight),
+            "reasonFatigueRecovery": probe(s.reasonFatigueRecovery),
+            "reasonLegsLight": probe(s.reasonLegsLight),
+            "reasonLegsRecovery": probe(s.reasonLegsRecovery),
+            "reasonCoping": probe(s.reasonCoping),
+            "reasonSignOff": probe(s.reasonSignOff),
+            "reasonMatchAfterStreak": probe(s.reasonMatchAfterStreak),
+            "reasonTopUp": probe(s.reasonTopUp),
+            "reasonTeamAfterMatch": probe(s.reasonTeamAfterMatch),
+            "reasonTeamHardDay": probe(s.reasonTeamHardDay),
+            "reasonTeamNormalDay": probe(s.reasonTeamNormalDay),
+            "reasonFreeDay": probe(s.reasonFreeDay),
+            "reasonNoPlanKnown": probe(s.reasonNoPlanKnown),
+            "reasonUsualHardWeekday": probe(s.reasonUsualHardWeekday),
+            "reasonMatchInDaysPlain": probe(s.reasonMatchInDaysPlain),
+            "reasonTeamOwnEffort": probe(s.reasonTeamOwnEffort),
+            "reasonTeamRecovery": probe(s.reasonTeamRecovery),
+            "weekdays": probe(s.weekdays),
+            "dayWithMatch": probe(s.dayWithMatch),
+            "hardMinutesRange": probe(s.hardMinutesRange),
+            "hardMinutesMax": probe(s.hardMinutesMax),
+            "hardMinutesBursts": probe(s.hardMinutesBursts),
+            "hardMinutesNone": probe(s.hardMinutesNone),
+            "highSpeedRange": probe(s.highSpeedRange),
+            "highSpeedMax": probe(s.highSpeedMax),
+            "budgetLowered": probe(s.budgetLowered),
+            "fatigueLowered": probe(s.fatigueLowered),
+            "hardDaysTitle": probe(s.hardDaysTitle),
+            "hardDaysWeek": probe(s.hardDaysWeek),
+            "hardDaysUsual": probe(s.hardDaysUsual),
+            "hardDaysStreak": probe(s.hardDaysStreak),
+            "ledgerNote": probe(s.ledgerNote),
+            "noHardDays": probe(s.noHardDays),
+            "manyHardDays": probe(s.manyHardDays),
+            "freshnessLine": probe(s.freshnessLine),
+            "freshnessLow": probe(s.freshnessLow),
+            "freshnessTypical": probe(s.freshnessTypical),
+            "freshnessPersonal": probe(s.freshnessPersonal),
+            "estimatedSessions": probe(s.estimatedSessions),
+            "sessionRated": probe(s.sessionRated),
+            "sessionFromHeartRate": probe(s.sessionFromHeartRate),
+            "sessionFromDuration": probe(s.sessionFromDuration),
+            "sessionHardMinutes": probe(s.sessionHardMinutes),
+            "sessionNoHardMinutes": probe(s.sessionNoHardMinutes),
+            "sessionHighSpeed": probe(s.sessionHighSpeed),
+            "sessionHighSpeedTypical": probe(s.sessionHighSpeedTypical),
+            "sensorOptical": probe(s.sensorOptical),
+            "restingAssumed": probe(s.restingAssumed),
+            "metrics": probe(s.metrics),
+            "dayAdviceAddendum": probe(s.dayAdviceAddendum),
         ]
     }
 }

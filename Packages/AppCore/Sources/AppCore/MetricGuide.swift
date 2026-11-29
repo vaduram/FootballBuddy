@@ -131,7 +131,13 @@ public enum MetricGuide {
     }
 
     public static func all(in language: AppLanguage) -> [MetricExplanation] {
-        L10n.strings(language).metrics()
+        let load = L10n.load(language)
+        return L10n.strings(language).metrics().map { e in
+            guard e.id == "dayAdvice" else { return e }
+            return MetricExplanation(id: e.id, title: e.title, summary: e.summary, what: e.what, why: e.why,
+                                     howItWorks: e.howItWorks + " " + load.dayAdviceAddendum, whatToDo: e.whatToDo,
+                                     limits: e.limits, evidence: e.evidence)
+        } + load.metrics()
     }
 
     public static var all: [MetricExplanation] { all(in: .current) }
@@ -148,6 +154,9 @@ public enum MetricGuide {
     public static var load: MetricExplanation { find("load") }
     public static var dayAdvice: MetricExplanation { find("dayAdvice") }
     public static var warmUp: MetricExplanation { find("warmUp") }
+    public static var heartRateLoad: MetricExplanation { find("heartRateLoad") }
+    public static var freshness: MetricExplanation { find("freshness") }
+    public static var hardDays: MetricExplanation { find("hardDays") }
 
     /// The explanation for a `ReadinessComponent.id`.
     public static func explanation(forComponent id: String, language: AppLanguage = .current) -> MetricExplanation? {
