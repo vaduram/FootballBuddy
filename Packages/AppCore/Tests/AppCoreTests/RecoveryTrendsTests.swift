@@ -66,16 +66,32 @@ struct RecoveryTrendsTests {
         for series in all {
             #expect(!series.points.isEmpty)
             #expect(series.points.contains { $0.usual != nil })
-            for point in series.points {
+            for (index, point) in series.points.enumerated() {
                 guard let usual = point.usual else { continue }
-                let off: Bool
+                let deviation = point.status == .deviation
                 switch series.id {
-                case "wellness": off = point.value <= usual.lowerBound && usual.lowerBound < usual.upperBound
-                case "sleep": off = point.value < max(usual.lowerBound, ReadinessCalculator.shortNightHours)
-                case "restingHR": off = point.value > usual.upperBound
-                default: off = point.value < usual.lowerBound * (1 - 1e-9)
+                case "wellness":
+                    // Off below the band, or for one very low answer (the focal-item rule).
+                    let items = DemoData.wellness(now: now).first { local.isDate($0.day, inSameDayAs: point.day) }.map {
+                        [$0.fatigue, $0.sleepQuality, $0.soreness, $0.stress, $0.mood]
+                    } ?? []
+                    if deviation { #expect(point.value <= usual.lowerBound + 1e-9 || items.contains { $0 <= 2 }, "\(point.day)") }
+                    if point.status == .expected { #expect(point.value >= usual.lowerBound - 1e-9, "\(point.day)") }
+                case "sleep":
+                    if point.value <= ReadinessCalculator.acuteShortNightHours { #expect(point.status != .normal, "\(point.day)") }
+                case "restingHR":
+                    // Off when the 7-day average leaves the band, or on 2 of 3 days above the acute line.
+                    if point.value > usual.upperBound { #expect(deviation, "\(point.day)") }
+                    if deviation, point.value <= usual.upperBound, let alert = point.alert {
+                        let recent = series.points[max(0, index - 2)...index].compactMap(\.measured).filter { $0 > alert }
+                        #expect(recent.count >= 2, "\(point.day)")
+                    }
+                default:
+                    if point.value < usual.lowerBound * (1 - 1e-9) { #expect(deviation, "\(point.day)") }
+                    if deviation, point.value >= usual.lowerBound, let alert = point.alert, let measured = point.measured {
+                        #expect(measured < alert, "\(point.day)")
+                    }
                 }
-                #expect(off == (point.status == .deviation), "\(series.id) on \(point.day)")
             }
         }
     }
@@ -84,7 +100,8 @@ struct RecoveryTrendsTests {
         var values = (7...40).map { DailyValue(day: day($0), value: $0 % 2 == 0 ? 52 : 54) }
         values += (0..<7).map { DailyValue(day: day($0), value: 60) }
 
-        let series = RecoveryTrends.restingHeartRate(today: today, days: values, calendar: calendar)
+        // In the afternoon, when Apple's value for today counts.
+        let series = RecoveryTrends.restingHeartRate(today: today.addingTimeInterval(4 * 3600), days: values, calendar: calendar)
 
         let latest = try #require(series.points.last)
         let measured = try #require(latest.measured)

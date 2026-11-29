@@ -78,7 +78,14 @@ struct RecoveryChartCard: View {
 
     private var chart: some View {
         let off = series.points.filter { $0.status == .deviation }
+        let expected = series.points.filter { $0.status == .expected }
+        let marked = series.points.filter { $0.marker != nil }
         return Chart {
+            ForEach(marked, id: \.day) { point in
+                RuleMark(x: .value("Day", point.day, unit: .day))
+                    .foregroundStyle(point.marker == .ill ? Theme.heart.opacity(0.35) : Theme.secondary.opacity(0.25))
+                    .lineStyle(StrokeStyle(lineWidth: 6))
+            }
             ForEach(series.points, id: \.day) { point in
                 if let usual = point.usual {
                     AreaMark(
@@ -89,13 +96,18 @@ struct RecoveryChartCard: View {
                     .foregroundStyle(Theme.text.opacity(0.10))
                 }
             }
-            if let reference = series.reference {
+            ForEach(series.references, id: \.label) { reference in
                 RuleMark(y: .value("Guide", reference.value))
                     .foregroundStyle(Theme.secondary)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .annotation(position: .bottom, alignment: .leading) {
                         Text(reference.label).font(.caption2).foregroundStyle(Theme.secondary)
                     }
+            }
+            if let alert = series.points.last?.alert {
+                RuleMark(y: .value("Alert", alert))
+                    .foregroundStyle(Theme.heartZones[3].opacity(0.6))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
             }
             ForEach(series.points, id: \.day) { point in
                 if let measured = point.measured {
@@ -115,6 +127,12 @@ struct RecoveryChartCard: View {
                     .symbol(.triangle)
                     .symbolSize(70)
                     .foregroundStyle(Theme.heartZones[3])
+            }
+            ForEach(expected, id: \.day) { point in
+                PointMark(x: .value("Day", point.day, unit: .day), y: .value(series.valueLabel, point.value))
+                    .symbol(.circle)
+                    .symbolSize(50)
+                    .foregroundStyle(Theme.secondary)
             }
         }
         .chartYScale(domain: domain)
@@ -150,6 +168,16 @@ struct RecoveryChartCard: View {
                     Circle().fill(Theme.secondary).frame(width: 5, height: 5)
                 }
             }
+            if series.points.contains(where: { $0.marker == .match || $0.marker == .eveningMatch }) {
+                legendItem(Text("Match")) {
+                    Rectangle().fill(Theme.secondary.opacity(0.25)).frame(width: 5, height: 10)
+                }
+            }
+            if series.points.contains(where: { $0.marker == .ill }) {
+                legendItem(Text("Ill")) {
+                    Rectangle().fill(Theme.heart.opacity(0.35)).frame(width: 5, height: 10)
+                }
+            }
         }
         .font(.caption2)
         .foregroundStyle(Theme.secondary)
@@ -168,7 +196,8 @@ struct RecoveryChartCard: View {
         var values = series.points.map(\.value)
         values += series.points.compactMap(\.measured)
         values += series.points.compactMap(\.usual).flatMap { [$0.lowerBound, $0.upperBound] }
-        if let reference = series.reference { values.append(reference.value) }
+        values += series.references.map(\.value)
+        if let alert = series.points.last?.alert { values.append(alert) }
         let low = values.min() ?? 0, high = values.max() ?? 1
         let pad = max((high - low) * 0.15, 1)
         return (low - pad)...(high + pad)

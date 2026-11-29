@@ -19,7 +19,8 @@ struct BackupTests {
             wellness: DemoData.wellness(now: now),
             morningHRV: DemoData.morningHRV(now: now),
             fixtures: DemoData.fixtures(now: now),
-            warmUps: [now.addingTimeInterval(-86_400), now.addingTimeInterval(-3 * 86_400)]
+            warmUps: [now.addingTimeInterval(-86_400), now.addingTimeInterval(-3 * 86_400)],
+            morningHeartRate: DemoData.morningHeartRate(now: now)
         )
     }
 
@@ -35,6 +36,7 @@ struct BackupTests {
         #expect(restored.settings == original.settings)
         #expect(restored.wellness == original.wellness)
         #expect(restored.morningHRV == original.morningHRV)
+        #expect(restored.morningHeartRate == original.morningHeartRate)
         #expect(restored.fixtures == original.fixtures)
         #expect(restored.warmUps == original.warmUps)
         let restoredIDs = restored.sessions.map(\.id)
@@ -127,6 +129,8 @@ struct BackupTests {
         #expect(kept.fixtures.count == backup.fixtures.count)
         let backupHRV = backup.morningHRV.sorted { $0.day < $1.day }
         #expect(kept.morningHRV == backupHRV)
+        let backupHeartRate = backup.morningHeartRate.sorted { $0.day < $1.day }
+        #expect(kept.morningHeartRate == backupHeartRate)
         #expect(kept.warmUps.count == 2)
         #expect(kept.settings.club == "New club")
 

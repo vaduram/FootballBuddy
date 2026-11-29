@@ -117,7 +117,7 @@ struct LocalizationTests {
         let czech = MetricGuide.all(in: .cs).first { $0.id == "sleep" }?.howItWorks ?? ""
         let german = MetricGuide.all(in: .de).first { $0.id == "load" }?.howItWorks ?? ""
         let polish = MetricGuide.all(in: .pl).first { $0.id == "hrv" }?.howItWorks ?? ""
-        #expect(czech.contains("méně než 7 hodin"))
+        #expect(czech.contains("6 hodin a méně"))
         #expect(german.contains("130 %"))
         #expect(polish.contains("± 0,5"))
     }
