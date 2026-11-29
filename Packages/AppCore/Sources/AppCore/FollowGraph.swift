@@ -71,9 +71,8 @@ public struct FollowGraph: Codable, Sendable, Equatable {
             case .accepted: throw FollowError.alreadyFollowing
             case .pending: throw FollowError.alreadyRequested
             case .declined:
-                requests[existing].status = .pending
-                requests[existing].date = now
-                return requests[existing]
+                // A new request: the decline is the asked player's record about the old one (FollowAnswer).
+                requests.remove(at: existing)
             }
         }
         let request = FollowRequest(from: from, to: to, date: now)
