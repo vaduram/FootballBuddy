@@ -35,6 +35,10 @@ Podklad pro `WeeklySchedule` a `ActivitySuggester` (AppCore). Stav k 28. 11. 202
 | Připravenost dnes červená | jen mobilita, nebo odpočinek |
 | Oranžová nebo noc < 6 h | dnes nic náročného |
 | Zátěž týdne ≥ 130 % obvyklé | žádná síla ani intervaly navíc |
+| Před zápasem označeným jako důležitý (7 dní) | o jednu kondici a horní polovinu méně, jednotky o 20 % kratší; síla zůstává (PLANNING.md R7) |
+| Připravenost pod normálem ≥ 3 z posledních 5 rán | 3 dny bez posilovny a intervalů, týdenní stropy o stupeň níž (PLANNING.md R13) |
+| Červená dvě rána po sobě | jen 1× síla a mobilita, jednotky o 30 % kratší |
+| 14 dní zřetelně pod obvyklou zátěží, vše v normě | o jednu kondici víc, intervaly povolené |
 
 Vše je **opt-in** (hráč zapne a vybere, k čemu má přístup) a každý návrh má důvod. Aplikace netvrdí, že tím zabrání zranění.
 
@@ -45,7 +49,7 @@ Vše je **opt-in** (hráč zapne a vybere, k čemu má přístup) a každý náv
 
 ## 6. Tréninkové plány podle fáze sezóny (`TrainingPlan`, #115)
 
-Stav k 28. 11. 2026. Plány mění jen **počty a délky doplňkových jednotek** v `ActivitySuggester`; pravidla kolem zápasů (MD-1, MD+1, MD+2, síla ≥ 3 dny od zápasu) platí dál.
+Stav k 29. 11. 2026 (větev `feature/planning-research`, PLANNING.md R8–R11). Plány mění **počty a délky doplňkových jednotek** v `ActivitySuggester` a v přípravě a po pauze dávají i **cílovou zátěž týdne** odvozenou z hráčova výchozího týdne před pauzou; pravidla kolem zápasů (MD-1, MD+1, MD+2, síla ≥ 3 dny od zápasu) platí dál. Podrobnosti a prahy: [algorithms/PLANNING.md, sekce Implemented](algorithms/PLANNING.md#implemented-29-nov-2026).
 
 ### Co říkají zdroje
 
@@ -62,20 +66,22 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
 
 | Plán | Týden | Zaměření | S | K | H | M | int. | délka |
 |---|---|---|---|---|---|---|---|---|
-| Příprava (3–6 týdnů, podle prvního zápasu) | 1. | základ | 1 | 2 | 1 | 2 | ne | 0,8 |
-| | 2. (při ≥ 5 týdnech) | základ | 2 | 2 | 1 | 2 | ne | 1 |
+| Příprava (3–6 týdnů, podle prvního zápasu) | 1. | základ | 2 | 2 | 1 | 2 | ne | 0,8 |
+| | 2. (při ≥ 4 týdnech) | základ | 2 | 2 | 1 | 2 | ne | 1 |
 | | další | nabírání | 2 | 2 | 1 | 2 | ano | 1 |
 | | poslední | ladění | 1 | 1 | 0 | 2 | ano | 0,7 |
 | V sezóně (otevřený) | každý | udržování | 1 (2 při ≤ 1 týmovém) | 1 (0 při ≥ 3) | 1 | 2 | jen při ≤ 1 týmovém | 1 |
-| Přestávka (do 5 týdnů před dalším zápasem, nebo otevřená) | 1. | odpočinek | 0 | 1 | 0 | 2 | ne | 0,8 |
-| | další | udržet formu | 1 | 2 | 1 | 1 | ano | 1 |
+| Přestávka (do 5 týdnů před dalším zápasem, nebo otevřená) | 1. (při > 3 týdnech 1.–2.) | odpočinek | 0 | 0 | 0 | 2 | ne | 0,8 |
+| | další | udržet formu | 2 | 2 (obě svižné) | 1 | 1 | ano | 1 |
 | Návrat po pauze (2–4 týdny) | 1. | pozvolný návrat | 1 | 1 | 0 | 2 | ne | 0,7 |
 | | prostřední | budování | 1 | 2 | 1 | 2 | ne | 0,85 |
 | | poslední | zpět k normálu | 1 | 1 | 1 | 2 | ano | 1 |
 
 - Při **≥ 3 týmových trénincích** týdně se K sníží o (počet − 2) a intervaly vypadnou (běhání a intenzitu nese tým). Během přestávky se týmový rozvrh ignoruje.
-- **Zmírnění:** zátěž týdne ≥ 130 % obvyklé → K − 1, S nejvýš 1, bez intervalů, délka × 0,85; připravenost dnes červená → K − 1, H 0, bez intervalů; oranžová → bez intervalů. Síla zůstává aspoň 1 (minimální dávka). Platí jen pro aktuální týden, minulé týdny se hodnotí podle šablony.
-- **Návrh z rozpisu:** zápas do 21 dní → v sezóně (nebo návrat, když hráč 14+ dní nic nezaznamenal; délka = dny/7, 2–4 týdny); první zápas za 22–49 dní → příprava (počet celých týdnů do týdne zápasu, 3–6); dál než 49 dní → přestávka do 5 týdnů před zápasem; žádný další zápas a poslední do 70 dní → otevřená přestávka; jinak nic. Běžící plán s pevnou délkou se nepřerušuje; zamítnutý návrh stejného typu se 14 dní neukáže. Vše je opt-in.
+- **Zmírnění (stupňované, `TrainingAdjustment`, stejné pro doporučení dne, týdenní plán i `TrainingPlanner.ease`):** oranžová dnes → bez intervalů; červená dnes, zátěž ≥ 130 % obvyklé nebo ≥ 3 z 5 rán pod normálem → navíc K − 1, S nejvýš 1, délka × 0,85; červená dvě rána po sobě → jen S 1 a M, délka × 0,7. Po 14 dnech zřetelně pod obvyklou zátěží (< 0,7 × dva obvyklé týdny) se vším v normě → K + 1 a intervaly. Síla zůstává aspoň 1 (minimální dávka). Platí jen pro aktuální týden, minulé týdny se hodnotí podle šablony. Bez plánu se stejně zmírňují výchozí stropy (`PlanWeekTarget.unplanned`).
+- **Cílová zátěž a postup (příprava, návrat):** výchozí týden B = medián posledních 4 běžných týdnů (≥ 2 záznamy) před pauzou, potřeba ≥ 3, jinak typický amatérský týden 1 620 (2 × 450 + 720). Příprava: týden 1 = max(obvyklých 7 dní, 0,6 × B), po ≥ 10 dnech bez záznamu 0,5 × B; roste k 1,05 × B, každý týden nejvýš 1,3 × průměr předchozích (až 4) týdnů plánu; poslední týden 0,6–0,7 × předchozí úrovně. Návrat (3 týdny): 0,5–0,6 → 0,7–0,8 → 0,9–1,0 × B (2 týdny 0,6–0,7 → 0,9–1,0; 4 týdny s mezikrokem 0,8–0,9). Další úroveň jen když minulý týden splnil ≥ 70 % (doplňky nebo zátěž), měl ≤ 1 červené ráno a tréninky nebyly o víc než 1,5 bodu úsilí těžší než před pauzou ve stejný den v týdnu; jinak se týden opakuje (návrat se prodlouží, nejvýš o 3 týdny; příprava končí podle kalendáře a poslední týden ladí vždy). Cíl plánu nahrazuje v týdenním rozpočtu `TargetLoad` hranici 1,3 × obvyklý týden. Starší uložené plány dostanou výchozí týden při prvním otevření.
+- **V sezóně:** týden se dvěma zápasy → K 0, bez intervalů; týden bez zápasu s ≤ 1 týmovým tréninkem, nebo po 3 týdnech s ≤ 1 těžkým dnem a bez zápasu → jedna náročná jednotka (intervaly).
+- **Návrh z rozpisu:** zápas do 21 dní → v sezóně (nebo návrat, když hráč 14+ dní nic nezaznamenal; délka 14–20 dní → 2 týdny, 21–41 → 3, ≥ 42 → 4); první zápas za 22–49 dní → příprava (počet celých týdnů do týdne zápasu, 3–6); dál než 49 dní → přestávka do 5 týdnů před zápasem; žádný další zápas a poslední do 70 dní → otevřená přestávka; jinak nic. Běžící plán s pevnou délkou se nepřerušuje; zamítnutý návrh stejného typu se 14 dní neukáže. Vše je opt-in.
 - **Pokrok:** hotové jednotky za týden po slotech, nejvýš do cíle slotu; zamítnuté se počítají jako vynechané.
 
 ## Co jsem neověřil

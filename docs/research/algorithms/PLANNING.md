@@ -655,6 +655,63 @@ Each item uses the same structure: Current → Proposed algorithm → What the p
 
 ---
 
+## Implemented (29 Nov 2026)
+
+Branch `feature/planning-research`: R7–R13 as the product owner decided ("implement everything proposed"). R1–R6 and R14 are phases A and B ([IMPLEMENTED_LOAD.md](IMPLEMENTED_LOAD.md)). Every number below is an app default unless a source is named; none is validated for amateurs.
+
+**Code map** (`Packages/AppCore/Sources/AppCore/`)
+
+| File | Content |
+|---|---|
+| `MatchTaper.swift` | R7: important-match budget, MD−2/MD−1 team-session ceilings, taper easing of the week's extras |
+| `PlanProgress.swift` | R8, R10, R11: `PlanAnchor` (baseline week B and what else the plan is sized from), weekly load targets, the progression gate, hard days per week for R9 |
+| `TrainingPlan.swift` | templates (R8 base weeks, R10 break length), `TrainingPlanner.snapshot` with levels, repeats, notes and the R9 week shape, comeback length (R11), anchor migration |
+| `ReadinessAdjustment.swift` | R13: `ReadinessTrend`, `TrainingAdjustment` (graded step + add-back), the week plan's 3-day filter |
+| `WarmUpCredit.swift` | R12: warm-up modes, team-led weekdays, level offer, adherence |
+| `DayPlanner.swift`, `TargetLoad.swift`, `Settings.swift`, `MetricGuide.swift` | wiring (small edits) |
+| `PlanningStrings*.swift` | all new texts in six languages, the "Training plans" explanation, the warm-up and day-advice changes |
+| Tests | `PlanningResearchTests.swift` (26 tests), updated `TrainingPlanTests.swift`, `LocalizationAuditTests.swift` |
+
+### R7 Pre-match taper
+
+- **Important match:** the player switches "Important match" on the next-match card (stored as a day in `AppSettings.importantMatchDays`). For the 7 days before it, today's target is trimmed to the room left under **0.8 × the usual week** (done since MD−7 + today + usual session × team sessions until MD−1), never below the band's lower bound. The day type and effort band stay: intensity kept, volume cut (Fessi 2016 [pro]; Bosquet 2007). The week plan's caps lose one conditioning session and the upper-body session, and sessions are 20 % shorter; strength stays (the 3-day rule keeps it away from the match).
+- **Team ceilings:** on a team day at MD−2 / MD−1 the target becomes 0.75–1.0 × the ceiling **0.8 / 0.65 × the player's main-day median** (rated trainings on "main" days in 42 days, ≥ 3; else the usual session). If the day was lowered (readiness, fatigue, budget) the ceiling only caps it. A solo MD−1 keeps the 0.3–0.5 activation band. Oliveira 2019 [pro], B, medium-low.
+- **Player sees:** "Important match in 3 days: the week before it aims at about 80 % of your usual load with the intensity kept, so shorter sessions and fewer extras." · "Team training 2 days before the match: go, and keep your own effort to about 80 % of your hardest training of the week." · Solo MD−1: "On your own: 15–25 minutes with 4–6 short accelerations at effort 4–5, or rest." · Target basis: "Trimmed for the important match: the 7 days before it would reach about 1,500; the taper aims at about 1,200."
+
+### R8–R11 Load-anchored plans
+
+- **Baseline B** (frozen in `TrainingPlan.anchor` when the plan starts; plans saved before get it on first open, `TrainingPlanner.anchored` / `AppModel.migrateTrainingPlan`): median weekly load (rated + estimated sessions, matches, logged extras at B1 kind defaults) of the **last 4 normal weeks** (≥ 2 sessions) in the 26 weeks before the start; ≥ 3 needed, else 1,620 = 2 × 450 + 720 ("typical amateur week"). The anchor also keeps pre-break median effort per weekday (≥ 3 ratings), U7 at the start and heart rate at the reference speed.
+- **Pre-season (R8):** week 1 = max(U7, 0.6 × B), or **0.5 × B after ≥ 10 days without anything logged** in the 4 weeks before (R10 drift check); rising linearly toward 1.05 × B, each level ≤ 1.3 × the mean of the previous (≤ 4) levels; final calendar week 0.6–0.7 × the level reached (−30 to −40 %). Range shown: high − 0.1 × B to high. Templates: weeks 1–2 base with 2 strength sessions, intervals from week 3, last week sharpen (4 weeks: base, base, build, sharpen).
+  - *Inference:* the 1.3 cap is taken over the plan's own weeks. Over calendar weeks that include the break, 1.3 × a near-zero average would undercut the 0.6 × B floor and the plan could never rise.
+- **Comeback (R11):** 14–20 days off → 2 weeks, 21–41 → 3, ≥ 42 → 4. Targets × B: 3 weeks 0.5–0.6 → 0.7–0.8 → 0.9–1.0; 2 weeks 0.6–0.7 → 0.9–1.0; 4 weeks 0.5–0.6 → 0.7–0.8 → 0.8–0.9 → 0.9–1.0 (the 2- and 4-week tables are inferred). Week 1 note: no intervals, nothing above effort 6, a full match from week 2 after two team sessions.
+- **Gate:** the next level only when last week reached **≥ 70 %** of the plan (planned extras done, or week load ÷ the target's upper bound, whichever is larger), had **≤ 1 red morning**, and the median effort of its rated trainings was **≤ +1.5** above the pre-break median for those weekdays (no baseline → not checked). Otherwise the week repeats its level. A comeback stretches by its repeats (at most 3 extra weeks) and ends when its last level passes; a pre-season ends with the calendar and its final week always tapers. Without a history the plan follows the calendar as before.
+- **Budget:** the plan week's upper bound replaces 1.3 × usual week × planFactor as the line in `TargetLoad`'s weekly budget (the day steps down and trims as before).
+- **In-season (R9):** a calendar week with 2 matches → conditioning 0, no intervals; a week without a match and ≤ 1 team session, or after 3 weeks with ≤ 1 hard day and no match (with older history) → one hard session (intervals allowed, conditioning ≥ 1). Strength stays ≥ 1.
+- **Break (R10):** 1 week off when the break is ≤ 3 weeks (or open-ended), 2 weeks when longer (only mobility offered); then keep fit: 2 short high-intensity sessions, 2 strength, 1 upper body, 1 mobility. The pre-season suggestion 35 days before the match is unchanged.
+- **Player sees** (Plans screen, under the week's focus): "Your baseline week: about 1,550 (effort × minutes), the middle of your last 4 normal weeks before the break." · "This week: about 1,120–1,280. Last week: 900." · "Last week you did 94 % of the plan and your readiness held, so the plan moves on." / "Last week reached 52 % of the plan (70 % moves it on), so this week repeats its level." / "Your trainings felt like a 7 instead of your usual 5 of 10, so this week repeats its level." · "Two matches this week (Wed, Sun): no extra running, the matches carry the load." · Repeated weeks are marked "repeated" in the week list; ⓘ "Training plans" explains the rules.
+- *Limits:* the suggester places at most one interval session a week, so keep-fit's second hard session is described in text but not placed (the selection belongs to the workout-library branch). The RPE check compares all rated trainings, not only team sessions.
+
+### R12 FIFA 11+
+
+- Dose stays 2 full sessions a week. **"The team did the 11+ today"** (Today, on team days) counts as a completion and is remembered per day; reminders skip a weekday when the team led it on **≥ 3 of its last 4 occasions** (match days are not occasions).
+- **After training · 10 min:** part 2 only, logged apart and never counted as a full session (Al Attar 2017); before a match parts 1 and 3, not counted (unchanged).
+- Part 2 level is remembered; after **6** full sessions at a level the sheet offers the next one (the manual's own criteria were not checked). Below 2 a week for **3** finished weeks, the sheet suggests doing it at the start of team training or with the team.
+- Wording: the sheet and the ⓘ summary now say "the football warm-up with the best trial evidence for amateur players"; no injury promise in player-facing texts (the ⓘ "why" still reports trial results as before).
+
+### R13 Readiness-driven adjustment
+
+- **Trend layer** (`ReadinessTrend`, each morning recomputed from the stored signs): red on 2 mornings in a row → recovery today; orange or red on **≥ 3 of the last 5** mornings → no main day, no gym or intervals in the week plan for 3 days.
+- **Graded step** (`TrainingAdjustment`), used by the day advice, the week plan's caps (with or without a plan, via `PlanWeekTarget.unplanned`) and `TrainingPlanner.ease`: orange today → no intervals; red today, load well above or the 3-of-5 trend → also one conditioning session and a second strength session out, sessions × 0.85; two red mornings → strength 1 + mobility only, × 0.7. *Change:* red today used to remove upper body and keep strength; now it removes the harder second strength session and keeps the light upper-body one.
+- **Add work back:** the last 14 days below **0.7 × two usual weeks** with today green and no red in the last 3 mornings → the week's caps get one more conditioning session with intervals allowed, and a free "moderate" day ≥ 3 days from matches becomes a main day.
+- **Player sees:** "Several readiness signs off two mornings in a row: take a recovery day. This week's extras drop to one strength session and mobility." · "Your readiness was below usual on 3 of the last 5 mornings: a lighter week, so no main day and no hard extras for the next 3 days." · "Two weeks below your usual load and your readiness signs are normal: today can be a harder session again."
+- Not implemented from R13: "expected after Sunday's match" wording for an orange morning after a match (needs the personal response B6).
+
+### Threshold sources
+
+The numbers follow the §5 table: taper 0.8 × U7 (Fessi 2016; Bosquet 2007, B/A), ceilings 0.8/0.65 (Oliveira 2019, B), pre-season 0.6 × B / 1.3 / −30–40 % (Mohr 2020; Fessi 2016; Bosquet 2007, C/D), keep fit 2 hard + 1–2 strength (Spiering 2021; Joo 2018; Clemente 2021, A/B), comeback shares and gate (D; Buist 2008 for "no fixed percentage"), FIFA 11+ 2 a week and part 2 after training (Thorborg 2017; Steib 2017; Al Attar 2017, A), trend thresholds and under-load (D). App-only choices added here: B lookback 26 weeks and "normal week" = ≥ 2 sessions, pre-season peak 1.05 × B, range width 0.1 × B, comeback 2- and 4-week tables, max 3 extra comeback weeks, ceiling floor 0.75, taper easing of extras, add-back 0.7 × 14 days, team-led 3 of 4, level after 6.
+
+---
+
 ## 6. What I could not verify / open questions
 
 - **No study tests a consecutive-hard-day rest rule, or HRV-guided training, in football.** Both rules are inferred.
