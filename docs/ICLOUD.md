@@ -3,7 +3,9 @@
 ## Co funguje hned (bez placeného účtu)
 
 - **Záloha do souboru:** Nastavení → Backup → „Back up all data“ uloží jeden soubor `.footballbuddy`
-  (tréninky a zápasy, nastavení, ranní dotazníky, ranní HRV, rozpis zápasů, rozcvičky) a otevře nabídku
+  (tréninky a zápasy, nastavení, ranní dotazníky, ranní HRV, rozpis zápasů, rozcvičky, záznam splněných
+  a vynechaných doplňkových aktivit – z něj se počítá i postup tréninkového plánu – a odmítnuté návrhy
+  rozdělení poločasu) a otevře nabídku
   sdílení: iCloud Drive, Soubory, AirDrop, e-mail. Spánek a klidový tep zůstávají v Apple Zdraví, které má
   vlastní zálohu.
 - **Obnova:** Nastavení → Backup → „Restore from backup“, na úvodní obrazovce „Restore from a backup file“,
@@ -18,6 +20,8 @@
 Formát: `Packages/AppCore/Sources/AppCore/Backup.swift` – „FBBK“, verze formátu, pak sekce (tag, délka,
 obsah); neznámé sekce se přeskočí, vyšší verze formátu se odmítne s hláškou „aktualizuj aplikaci“,
 poškozený trénink se přeskočí a započítá. Na iPhonu je soubor navíc zabalený v LZFSE (`FBZ1`).
+Sekce 8 (záznam aktivit) a 9 (odmítnuté návrhy poločasu) přibyly ve verzi formátu 1: starší aplikace je
+přeskočí, starší záloha bez nich se obnoví jako dřív.
 
 ## Automatická záloha do iCloud Drive (připravená, zatím vypnutá)
 
@@ -100,7 +104,8 @@ dále [Fatbobman – Rules for Adapting Data Models to CloudKit](https://fatbobm
 ### Co se nesynchronizuje (záměrně)
 
 V UserDefaults zůstává stav spojení s konkrétními hodinkami: potvrzené přenosy (`ackedSessions`) a nečitelné
-přenosy (`failedTransfers`). Patří k páru telefon–hodinky, ne k hráči.
+přenosy (`failedTransfers`). Patří k páru telefon–hodinky, ne k hráči. Stejně tak hodnocení náročnosti, která
+ještě čekají na zápis do Apple Zdraví v tomto telefonu (`pendingHealthEfforts`).
 
 ### Zapnutí synchronizace (po kroku 1–2 výše)
 
@@ -122,3 +127,8 @@ a nastavení, dotazníky, HRV, rozpis a rozcvičky z UserDefaults. Ukládá jedn
 vše zpět a aplikace pro to spuštění použije staré úložiště. Hotovo si zapíše do UserDefaults
 (`persistence.swiftData.migrated.v1`) až po úspěšném uložení. Opakovaný běh nic nezduplikuje. Stará data
 nemaže; odstranit je má až některá další verze.
+
+Záznam doplňkových aktivit a odmítnuté návrhy poločasu byly do 11/2026 jen v UserDefaults. Druhý krok
+(`LegacyMigration.moveListsIfNeeded`, příznak `persistence.swiftData.migrated.lists.v2`) je jednou přesune
+do SwiftData jako řádky `SettingsEntity` s klíči `activityLog` a `dismissedHalfTimeSplits` (bez změny schématu);
+co už ve SwiftData je, vyhrává.

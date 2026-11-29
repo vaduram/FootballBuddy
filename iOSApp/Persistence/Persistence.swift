@@ -54,6 +54,7 @@ enum Persistence {
             let context = ModelContext(container)
             context.autosaveEnabled = false
             try LegacyMigration.runIfNeeded(context: context, defaults: defaults, sessionsDirectory: legacySessionsDirectory)
+            LegacyMigration.moveListsIfNeeded(context: context, defaults: defaults)
             return Stores(sessions: SwiftDataSessionStore(context: context), state: SwiftDataStateStore(context: context),
                           container: container)
         } catch {
@@ -115,5 +116,20 @@ enum LegacyMigration {
         }
         Persistence.log.info("Migrated \(report.sessions) sessions, skipped \(report.skippedSessions)")
         return report
+    }
+
+    static let listsDoneKey = "persistence.swiftData.migrated.lists.v2"
+
+    /// The week plan's activity log and dismissed half-time suggestions were kept in UserDefaults
+    /// (outside SwiftData and backups) until 2026-11; merged into the store once, the store's entries win.
+    static func moveListsIfNeeded(context: ModelContext, defaults: UserDefaults) {
+        guard !defaults.bool(forKey: listsDoneKey) else { return }
+        let state = SwiftDataStateStore(context: context)
+        let legacy = UserDefaultsStateStore(defaults: defaults)
+        let log = BackupMerge.mergeActivityLog(phone: state.loadActivityLog(), other: legacy.loadActivityLog())
+        if !log.isEmpty { state.saveActivityLog(log) }
+        let splits = Set(state.loadDismissedHalfTimeSplits()).union(legacy.loadDismissedHalfTimeSplits())
+        if !splits.isEmpty { state.saveDismissedHalfTimeSplits(splits.sorted()) }
+        defaults.set(true, forKey: listsDoneKey)
     }
 }

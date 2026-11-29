@@ -73,6 +73,7 @@ struct RootView: View {
                 if phase == .active {
                     model.rescheduleWarmUpReminders()
                     model.publishWidgetSnapshot()
+                    model.flushPendingEfforts()
                     Task { await model.refreshFixtures() }
                     // Back from the background (the next morning): last night's sleep and resting
                     // heart rate. The first launch loads them from TodayView's task.

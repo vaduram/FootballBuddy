@@ -14,6 +14,10 @@ protocol AppStateStore: AnyObject {
     func saveFixtures(_ fixtures: [Fixture])
     func loadWarmUps() -> [Date]
     func saveWarmUps(_ dates: [Date])
+    func loadActivityLog() -> [ActivityLogEntry]
+    func saveActivityLog(_ entries: [ActivityLogEntry])
+    func loadDismissedHalfTimeSplits() -> [String]
+    func saveDismissedHalfTimeSplits(_ ids: [String])
 }
 
 enum PayloadCoding {
@@ -93,6 +97,8 @@ final class SwiftDataSessionStore: SessionStore {
 final class SwiftDataStateStore: AppStateStore {
     static let settingsKey = "app"
     static let morningHRVSeries = "morningHRV"
+    static let activityLogKey = "activityLog"
+    static let dismissedSplitsKey = "dismissedHalfTimeSplits"
 
     private let context: ModelContext
     private let savesImmediately: Bool
@@ -110,6 +116,31 @@ final class SwiftDataStateStore: AppStateStore {
     private func fetch<E: PersistentModel>(_ descriptor: FetchDescriptor<E>) -> [E] {
         (try? context.fetch(descriptor)) ?? []
     }
+
+    // MARK: Keyed payloads
+
+    /// Small whole-list values (the activity log, dismissed suggestions) as one SettingsEntity row
+    /// per key; no schema change, and like settings they follow the store into iCloud and backups.
+    private func loadPayload<T: Decodable>(_ type: T.Type, key: String) -> T? {
+        let rows = fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key }))
+        return rows.max { $0.updatedAt < $1.updatedAt }.flatMap { PayloadCoding.decode(type, from: $0.payload) }
+    }
+
+    private func savePayload<T: Encodable>(_ value: T, key: String) {
+        let rows = fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key }))
+            .sorted { $0.updatedAt > $1.updatedAt }
+        let row = rows.first ?? SettingsEntity(key: key)
+        if rows.isEmpty { context.insert(row) }
+        rows.dropFirst().forEach { context.delete($0) }
+        row.payload = try? PayloadCoding.encode(value)
+        row.updatedAt = Date()
+        commit()
+    }
+
+    func loadActivityLog() -> [ActivityLogEntry] { loadPayload([ActivityLogEntry].self, key: Self.activityLogKey) ?? [] }
+    func saveActivityLog(_ entries: [ActivityLogEntry]) { savePayload(entries, key: Self.activityLogKey) }
+    func loadDismissedHalfTimeSplits() -> [String] { loadPayload([String].self, key: Self.dismissedSplitsKey) ?? [] }
+    func saveDismissedHalfTimeSplits(_ ids: [String]) { savePayload(ids, key: Self.dismissedSplitsKey) }
 
     // MARK: Settings
 
@@ -253,6 +284,8 @@ final class UserDefaultsStateStore: AppStateStore {
     static let hrvKey = "morningHRV"
     static let fixturesKey = "fixtures"
     static let warmUpsKey = "warmUps"
+    static let activityLogKey = "activityLog"
+    static let dismissedSplitsKey = "dismissedHalfTimeSplits"
 
     private let defaults: UserDefaults
 
@@ -278,4 +311,8 @@ final class UserDefaultsStateStore: AppStateStore {
     func saveFixtures(_ fixtures: [Fixture]) { store(fixtures, Self.fixturesKey) }
     func loadWarmUps() -> [Date] { (defaults.array(forKey: Self.warmUpsKey) as? [Date]) ?? [] }
     func saveWarmUps(_ dates: [Date]) { defaults.set(dates, forKey: Self.warmUpsKey) }
+    func loadActivityLog() -> [ActivityLogEntry] { load([ActivityLogEntry].self, Self.activityLogKey) ?? [] }
+    func saveActivityLog(_ entries: [ActivityLogEntry]) { store(entries, Self.activityLogKey) }
+    func loadDismissedHalfTimeSplits() -> [String] { defaults.stringArray(forKey: Self.dismissedSplitsKey) ?? [] }
+    func saveDismissedHalfTimeSplits(_ ids: [String]) { defaults.set(ids, forKey: Self.dismissedSplitsKey) }
 }

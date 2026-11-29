@@ -1,7 +1,8 @@
 import Foundation
 
 /// Everything a player would lose with the phone: sessions, settings, check-ins, morning HRV,
-/// fixtures and warm-ups. Sleep and resting heart rate live in Apple Health, which has its own backup.
+/// fixtures, warm-ups, the week plan's done/skipped log and dismissed half-time suggestions.
+/// Sleep and resting heart rate live in Apple Health, which has its own backup.
 public struct BackupContents: Sendable, Equatable {
     public var createdAt: Date
     public var appVersion: String
@@ -11,9 +12,14 @@ public struct BackupContents: Sendable, Equatable {
     public var morningHRV: [DailyValue]
     public var fixtures: [Fixture]
     public var warmUps: [Date]
+    /// Done/skipped extra activities; training plan progress is counted from it.
+    public var activityLog: [ActivityLogEntry]
+    /// Session ids whose "Half-time at N′?" suggestion the player turned down.
+    public var dismissedHalfTimeSplits: [String]
 
     public init(createdAt: Date, appVersion: String, sessions: [SessionRecord] = [], settings: AppSettings? = nil,
-                wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = []) {
+                wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = [],
+                activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = []) {
         self.createdAt = createdAt
         self.appVersion = appVersion
         self.sessions = sessions
@@ -22,6 +28,8 @@ public struct BackupContents: Sendable, Equatable {
         self.morningHRV = morningHRV
         self.fixtures = fixtures
         self.warmUps = warmUps
+        self.activityLog = activityLog
+        self.dismissedHalfTimeSplits = dismissedHalfTimeSplits
     }
 }
 
@@ -60,6 +68,9 @@ public enum BackupArchive {
         case morningHRV = 5
         case fixtures = 6
         case warmUps = 7
+        /// Added later in format version 1: older apps skip these two, older backups lack them.
+        case activityLog = 8
+        case dismissedHalfTimeSplits = 9
     }
 
     public static func isBackup(_ data: Data) -> Bool {
@@ -78,6 +89,12 @@ public enum BackupArchive {
         section(.morningHRV, try json(contents.morningHRV), to: &w)
         section(.fixtures, try json(contents.fixtures), to: &w)
         section(.warmUps, try json(contents.warmUps), to: &w)
+        if !contents.activityLog.isEmpty {
+            section(.activityLog, try json(contents.activityLog), to: &w)
+        }
+        if !contents.dismissedHalfTimeSplits.isEmpty {
+            section(.dismissedHalfTimeSplits, try json(contents.dismissedHalfTimeSplits), to: &w)
+        }
         for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
             section(.session, try CompactSessionCodec.encode(record), to: &w)
         }
@@ -120,6 +137,8 @@ public enum BackupArchive {
             case .morningHRV: contents.morningHRV = try decodeJSON([DailyValue].self, payload)
             case .fixtures: contents.fixtures = try decodeJSON([Fixture].self, payload)
             case .warmUps: contents.warmUps = try decodeJSON([Date].self, payload)
+            case .activityLog: contents.activityLog = try decodeJSON([ActivityLogEntry].self, payload)
+            case .dismissedHalfTimeSplits: contents.dismissedHalfTimeSplits = try decodeJSON([String].self, payload)
             case nil: continue
             }
         }
@@ -181,6 +200,8 @@ public enum BackupMerge {
         public var morningHRV: [DailyValue]
         public var fixtures: [Fixture]
         public var warmUps: [Date]
+        public var activityLog: [ActivityLogEntry]
+        public var dismissedHalfTimeSplits: [String]
     }
 
     /// A phone that has not been set up yet takes the backup's settings by default.
@@ -190,6 +211,7 @@ public enum BackupMerge {
 
     public static func merge(_ backup: BackupContents, existingSessionIDs: Set<UUID>, settings: AppSettings,
                              wellness: [WellnessEntry], morningHRV: [DailyValue], fixtures: [Fixture], warmUps: [Date],
+                             activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = [],
                              settingsChoice: SettingsChoice, calendar: Calendar = Calendar(identifier: .gregorian)) -> Result {
         var seen = existingSessionIDs
         var newSessions: [SessionRecord] = []
@@ -230,8 +252,23 @@ public enum BackupMerge {
             wellness: byDay(wellness, backup.wellness, day: \.day),
             morningHRV: byDay(morningHRV, backup.morningHRV, day: \.day),
             fixtures: mergedFixtures,
-            warmUps: Array(mergedWarmUps)
+            warmUps: Array(mergedWarmUps),
+            activityLog: mergeActivityLog(phone: activityLog, other: backup.activityLog, calendar: calendar),
+            dismissedHalfTimeSplits: Array(Set(dismissedHalfTimeSplits).union(backup.dismissedHalfTimeSplits)).sorted()
         )
+    }
+
+    /// One entry per activity and day; the phone's entry wins over the other list's.
+    /// Also merges the old UserDefaults log into the SwiftData store.
+    public static func mergeActivityLog(phone: [ActivityLogEntry], other: [ActivityLogEntry],
+                                        calendar: Calendar = Calendar(identifier: .gregorian)) -> [ActivityLogEntry] {
+        struct Key: Hashable { let day: Date; let kind: ActivityKind }
+        var seen = Set(phone.map { Key(day: calendar.startOfDay(for: $0.day), kind: $0.kind) })
+        var merged = phone
+        for entry in other where seen.insert(Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind)).inserted {
+            merged.append(entry)
+        }
+        return merged.sorted { $0.day < $1.day }
     }
 
     /// Unlocks survive whichever settings are kept: the earliest date of a badge, the latest record.
