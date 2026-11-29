@@ -130,6 +130,8 @@ public struct Strings: Sendable {
     public let hrvDetail: @Sendable (Int, Int) -> String
     /// Minutes as "7 h 24 min".
     public let hours: @Sendable (Int) -> String
+    /// The app or device a value came from when it is not Apple Watch, e.g. "source: Oura".
+    public let healthSource: @Sendable (String) -> String
 
     // Recovery charts
     public let recoveryCheckInValue: String

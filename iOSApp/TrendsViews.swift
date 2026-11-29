@@ -19,6 +19,7 @@ struct TrendsView: View {
                     .pickerStyle(.segmented)
 
                     AdaptiveColumns {
+                        SeasonCompactCard()
                         TrainingStatusCard(status: model.trainingStatus)
                         TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
                                    subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {

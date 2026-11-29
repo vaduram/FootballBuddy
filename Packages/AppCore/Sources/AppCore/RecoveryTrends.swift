@@ -86,12 +86,19 @@ public enum RecoveryTrends {
         return RecoverySeries(
             id: "sleep", title: L10n.s.signSleep, unit: "h", valueLabel: L10n.s.recoverySleepValue, points: points,
             reference: RecoveryReference(value: r.shortNightHours, label: "\(Int(r.shortNightHours)) h"),
-            caption: caption(points,
-                             empty: L10n.s.recoverySleepEmpty,
-                             learning: L10n.s.recoverySleepLearning(r.sleepMinNights),
-                             normal: L10n.s.recoverySleepNormal,
-                             off: L10n.s.recoverySleepOff)
+            caption: sourceNote(caption(points,
+                                        empty: L10n.s.recoverySleepEmpty,
+                                        learning: L10n.s.recoverySleepLearning(r.sleepMinNights),
+                                        normal: L10n.s.recoverySleepNormal,
+                                        off: L10n.s.recoverySleepOff),
+                                lastNight: points.last.flatMap { last in nights.first { calendar.isDate($0.day, inSameDayAs: last.day) } })
         )
+    }
+
+    /// Names the device behind the latest night when it is not Apple Watch.
+    static func sourceNote(_ caption: String, lastNight: SleepNight?) -> String {
+        guard let source = lastNight?.source, !source.isAppleWatch else { return caption }
+        return caption + " · " + L10n.s.healthSource(source.name)
     }
 
     public static func restingHeartRate(today: Date, days values: [DailyValue], calendar: Calendar) -> RecoverySeries {

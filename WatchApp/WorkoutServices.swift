@@ -3,6 +3,7 @@ import CoreLocation
 import Foundation
 import HealthKit
 import WatchConnectivity
+import WatchKit
 
 /// The HealthKit workout: keeps the app running in the background, collects heart rate
 /// and saves the workout with its route to Health.
@@ -168,12 +169,34 @@ final class JournalFile {
         }
     }
 
+    /// Forces the journal onto flash now, before the watch may switch off.
+    func synchronize() {
+        guard let handle = try? FileHandle(forWritingTo: url) else { return }
+        defer { try? handle.close() }
+        _ = fcntl(handle.fileDescriptor, F_FULLFSYNC)
+        lastBarrier = Date()
+    }
+
     func read() -> Data? {
         try? Data(contentsOf: url)
     }
 
     func remove() {
         try? FileManager.default.removeItem(at: url)
+    }
+}
+
+/// Battery level while recording. WatchKit posts no battery notifications, so the controller
+/// polls; the level reads -1 until monitoring is on.
+final class BatteryMonitor {
+    func start() { WKInterfaceDevice.current().isBatteryMonitoringEnabled = true }
+    func stop() { WKInterfaceDevice.current().isBatteryMonitoringEnabled = false }
+
+    var level: Double { Double(WKInterfaceDevice.current().batteryLevel) }
+
+    var isCharging: Bool {
+        let state = WKInterfaceDevice.current().batteryState
+        return state == .charging || state == .full
     }
 }
 

@@ -73,6 +73,15 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var fixtureCalendarURL: String?
     /// EventKit calendar identifier, for `.deviceCalendar`.
     public var fixtureCalendarID: String?
+    /// The team's weekly trainings; read through `schedule`, which falls back to `trainingDays`.
+    public var teamSessions: [TeamSession] = []
+    /// Opt-in suggestions for gym, swimming and other activities around the team's week.
+    public var suggestExtraActivities = false
+    /// The activities the player likes or has access to.
+    public var extraActivities: Set<ActivityKind> = []
+    /// Which Health writer (watch, ring …) sleep and resting heart rate come from.
+    public var sleepSource: HealthSourceChoice = .automatic
+    public var restingHeartRateSource: HealthSourceChoice = .automatic
     /// Evening reminder before the suggested bedtime; off by default.
     public var bedtimeReminder = false
     /// Three optional extra check-in questions (alcohol, late caffeine, stress outside football).
@@ -108,6 +117,11 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
+        teamSessions = try c.decodeIfPresent([TeamSession].self, forKey: .teamSessions) ?? d.teamSessions
+        suggestExtraActivities = try c.decodeIfPresent(Bool.self, forKey: .suggestExtraActivities) ?? d.suggestExtraActivities
+        extraActivities = Set((try? c.decodeIfPresent([String].self, forKey: .extraActivities))?.compactMap(ActivityKind.init(rawValue:)) ?? [])
+        sleepSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .sleepSource)) ?? d.sleepSource
+        restingHeartRateSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .restingHeartRateSource)) ?? d.restingHeartRateSource
         bedtimeReminder = try c.decodeIfPresent(Bool.self, forKey: .bedtimeReminder) ?? d.bedtimeReminder
         habitQuestions = try c.decodeIfPresent(Bool.self, forKey: .habitQuestions) ?? d.habitQuestions
     }

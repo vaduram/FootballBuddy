@@ -228,6 +228,41 @@ struct WorkoutPagesView: View {
             ZonesView().tag(WorkoutPage.zones)
         }
         .tabViewStyle(.page)
+        .sheet(isPresented: Binding(get: { controller.breakSuggestion != nil },
+                                    set: { if !$0 { controller.dismissBreak() } })) {
+            if let suggestion = controller.breakSuggestion {
+                BreakPromptView(suggestion: suggestion)
+            }
+        }
+    }
+}
+
+/// Asked after a long stillness; the half or match ends only when the player taps.
+struct BreakPromptView: View {
+    @Environment(WorkoutController.self) private var controller
+    let suggestion: BreakSuggestion
+
+    var body: some View {
+        let halfTime = suggestion == .halfTime(since: suggestion.since)
+        let minutes = max(1, Int((controller.time(at: Date()) - suggestion.since) / 60))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: halfTime ? "circle.lefthalf.filled" : "flag.checkered")
+                    .font(.title2)
+                    .foregroundStyle(Theme.accent)
+                Text(halfTime ? "Half-time?" : "End match?" as LocalizedStringKey).font(.headline)
+                Text("No movement for \(minutes) min.")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondary)
+                Text("The end counts from when you stopped moving.")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondary)
+                Button(halfTime ? "Half-time" : "End session" as LocalizedStringKey) { controller.acceptBreak() }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.onAccent)
+                Button("Not now") { controller.dismissBreak() }
+            }
+        }
     }
 }
 
@@ -338,6 +373,7 @@ struct ZonesView: View {
 
 struct ControlsView: View {
     @Environment(WorkoutController.self) private var controller
+    @State private var marking = false
     @State private var confirmEnd = false
 
     var body: some View {
@@ -353,9 +389,15 @@ struct ControlsView: View {
                     controller.halftime()
                 }
             }
+            ControlButton(title: "Mark", symbol: "flag.fill", color: .white) {
+                marking = true
+            }
             ControlButton(title: "End", symbol: "xmark", color: Theme.heart) {
                 confirmEnd = true
             }
+        }
+        .sheet(isPresented: $marking) {
+            MarkView()
         }
         .confirmationDialog("End this session?", isPresented: $confirmEnd) {
             Button("End session", role: .destructive) { controller.end() }
@@ -381,6 +423,28 @@ private struct ControlButton: View {
             }
         }
         .buttonStyle(.plain)
+    }
+}
+
+struct MarkView: View {
+    @Environment(WorkoutController.self) private var controller
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(MarkKind.allCases, id: \.self) { kind in
+                    Button(kind.title) {
+                        controller.mark(kind)
+                        dismiss()
+                    }
+                }
+                Text("Marks show on the timeline and teach kick detection.")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+        .navigationTitle("Mark")
     }
 }
 
@@ -411,17 +475,87 @@ struct HalftimeView: View {
     }
 }
 
+/// Right after End: session RPE on the CR-10 scale with the Digital Crown or a tap; Skip leaves
+/// it to the phone.
+struct EffortView: View {
+    @Environment(WorkoutController.self) private var controller
+    @State private var crown = 5.0
+    @FocusState private var crownFocused: Bool
+
+    var body: some View {
+        let effort = controller.effort
+        VStack(spacing: 4) {
+            Text("How hard was it?").font(.headline).foregroundStyle(Theme.accent)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(verbatim: "\(effort)")
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                Text(verbatim: "/10").font(.caption2).foregroundStyle(Theme.secondary)
+            }
+            Text(Self.label(effort)).font(.footnote).foregroundStyle(Theme.secondary)
+            HStack(spacing: 2) {
+                ForEach(1...10, id: \.self) { value in
+                    Button {
+                        crown = Double(value)
+                    } label: {
+                        Capsule()
+                            .fill(value <= effort ? Theme.accent : Theme.card)
+                            .frame(height: 6)
+                            .frame(maxWidth: .infinity, minHeight: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .accessibilityHidden(true)
+            HStack {
+                Button("Skip") { controller.saveEffort(nil) }
+                Button("Save") { controller.saveEffort(effort) }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.onAccent)
+            }
+        }
+        .focusable()
+        .focused($crownFocused)
+        .digitalCrownRotation($crown, from: 1, through: 10, by: 1, sensitivity: .low,
+                              isContinuous: false, isHapticFeedbackEnabled: true)
+        .onChange(of: crown) { controller.effort = min(10, max(1, Int(crown.rounded()))) }
+        .onAppear {
+            crown = Double(controller.effort)
+            crownFocused = true
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityValue(Text(verbatim: "\(effort)"))
+    }
+
+    /// Words of the CR-10 scale, the same as on the iPhone.
+    static func label(_ value: Int) -> LocalizedStringKey {
+        switch value {
+        case 1: "Very easy"
+        case 2: "Easy"
+        case 3: "Moderate"
+        case 4: "Somewhat hard"
+        case 5, 6: "Hard"
+        case 7, 8, 9: "Very hard"
+        default: "Maximal"
+        }
+    }
+}
+
 struct FinishedView: View {
     @Environment(WorkoutController.self) private var controller
 
     var body: some View {
         let analysis = controller.finishedRecord.map { controller.analysis(of: $0) }
+        let lowBattery = controller.savedOnLowBattery
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent)
+                    Image(systemName: lowBattery ? "battery.25" : "checkmark.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(lowBattery ? Theme.heart : Theme.accent)
                     VStack(alignment: .leading) {
-                        Text("Saved").font(.headline)
+                        Text(lowBattery ? "Battery low — session saved" : "Saved" as LocalizedStringKey).font(.headline)
                         Text("\(controller.kind.title) · \(Format.duration(analysis?.report.duration ?? 0))")
                             .font(.caption2).foregroundStyle(Theme.secondary)
                     }

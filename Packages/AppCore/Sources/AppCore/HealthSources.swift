@@ -1,0 +1,215 @@
+import Foundation
+
+/// An app or device that writes to Apple Health: an Apple Watch, the Oura or Garmin Connect app.
+public struct HealthSource: Codable, Sendable, Hashable, Identifiable {
+    /// The writing app's bundle identifier; every Apple Watch writes under its own.
+    public var id: String
+    public var name: String
+    public var isAppleWatch: Bool
+
+    public init(id: String, name: String, isAppleWatch: Bool) {
+        self.id = id
+        self.name = name
+        self.isAppleWatch = isAppleWatch
+    }
+}
+
+/// One sleep analysis sample as Health stores it.
+public struct HealthSleepSample: Sendable, Hashable {
+    public var source: HealthSource
+    public var start: Date
+    public var end: Date
+    /// Any asleep stage. "In bed" and "awake" samples are not sleep.
+    public var isAsleep: Bool
+
+    public init(source: HealthSource, start: Date, end: Date, isAsleep: Bool) {
+        self.source = source
+        self.start = start
+        self.end = end
+        self.isAsleep = isAsleep
+    }
+}
+
+/// One quantity sample, such as a day's resting heart rate.
+public struct HealthValueSample: Sendable, Hashable {
+    public var source: HealthSource
+    public var date: Date
+    public var value: Double
+
+    public init(source: HealthSource, date: Date, value: Double) {
+        self.source = source
+        self.date = date
+        self.value = value
+    }
+}
+
+/// Which writer the player trusts for one kind of data.
+public enum HealthSourceChoice: Codable, Sendable, Hashable {
+    case automatic
+    /// A `HealthSource.id`; nights or days it has no data for fall back to automatic.
+    case source(String)
+}
+
+/// How much data a source wrote recently, for the settings screen.
+public struct HealthSourceUsage: Sendable, Hashable, Identifiable {
+    public var source: HealthSource
+    /// Nights for sleep, days for resting heart rate.
+    public var count: Int
+    public var id: String { source.id }
+
+    public init(source: HealthSource, count: Int) {
+        self.source = source
+        self.count = count
+    }
+}
+
+/// Several devices may write the same night or day to Health (a watch and a ring). Their values
+/// are never added up: each night or day takes exactly one source.
+public enum HealthSourceSelector {
+    /// Sleep samples of one source further apart than this are separate episodes (a nap after a night).
+    public static let episodeGap: TimeInterval = 2 * 3600
+    /// Nights this close count as equally complete; Apple Watch then wins.
+    public static let tieMargin: TimeInterval = 10 * 60
+
+    // MARK: Sleep
+
+    /// One night per day: the user's chosen source when it has that night, else the source with the
+    /// most complete night (longest main sleep), Apple Watch winning a tie.
+    public static func sleepNights(_ samples: [HealthSleepSample], choice: HealthSourceChoice,
+                                   calendar: Calendar) -> [SleepNight] {
+        nightsBySource(samples, calendar: calendar).compactMap { day, candidates in
+            pick(candidates, choice: choice).map { SleepNight(day: day, asleepSeconds: $0.seconds, source: $0.source, endedAt: $0.end) }
+        }
+        .sorted { $0.day < $1.day }
+    }
+
+    /// Sources with at least one night since `since`, most nights first.
+    public static func sleepUsage(_ samples: [HealthSleepSample], since: Date, calendar: Calendar) -> [HealthSourceUsage] {
+        var counts: [String: HealthSourceUsage] = [:]
+        for (day, candidates) in nightsBySource(samples, calendar: calendar) where day >= calendar.startOfDay(for: since) {
+            for candidate in candidates.values {
+                counts[candidate.source.id, default: HealthSourceUsage(source: candidate.source, count: 0)].count += 1
+            }
+        }
+        return ordered(Array(counts.values))
+    }
+
+    typealias Night = (source: HealthSource, seconds: TimeInterval, end: Date)
+
+    /// Per day and source, the asleep time and wake-up of that source's main sleep episode ending on that day.
+    static func nightsBySource(_ samples: [HealthSleepSample], calendar: Calendar) -> [Date: [String: Night]] {
+        var result: [Date: [String: Night]] = [:]
+        let bySource = Dictionary(grouping: samples.filter { $0.isAsleep && $0.end > $0.start }, by: \.source.id)
+        for sourceSamples in bySource.values {
+            let source = sourceSamples[0].source
+            for episode in episodes(merged(sourceSamples.map { ($0.start, $0.end) })) {
+                let day = calendar.startOfDay(for: episode.end)
+                if (result[day]?[source.id]?.seconds ?? 0) < episode.asleep {
+                    result[day, default: [:]][source.id] = (source, episode.asleep, episode.end)
+                }
+            }
+        }
+        return result
+    }
+
+    /// Overlapping or touching intervals of one source joined (stage samples often overlap).
+    static func merged(_ intervals: [(Date, Date)]) -> [(start: Date, end: Date)] {
+        var out: [(start: Date, end: Date)] = []
+        for (start, end) in intervals.sorted(by: { $0.0 < $1.0 }) {
+            if let last = out.last, start <= last.end {
+                out[out.count - 1].end = max(last.end, end)
+            } else {
+                out.append((start, end))
+            }
+        }
+        return out
+    }
+
+    /// Intervals with short wake gaps grouped into sleep episodes; the gaps don't count as sleep.
+    static func episodes(_ intervals: [(start: Date, end: Date)]) -> [(end: Date, asleep: TimeInterval)] {
+        var out: [(end: Date, asleep: TimeInterval)] = []
+        var lastEnd: Date?
+        for interval in intervals {
+            let duration = interval.end.timeIntervalSince(interval.start)
+            if let previous = lastEnd, interval.start.timeIntervalSince(previous) <= episodeGap, !out.isEmpty {
+                out[out.count - 1].end = interval.end
+                out[out.count - 1].asleep += duration
+            } else {
+                out.append((interval.end, duration))
+            }
+            lastEnd = interval.end
+        }
+        return out
+    }
+
+    static func pick(_ candidates: [String: Night], choice: HealthSourceChoice) -> Night? {
+        if case .source(let id) = choice, let chosen = candidates[id] { return chosen }
+        guard let longest = candidates.values.map(\.seconds).max() else { return nil }
+        return candidates.values
+            .filter { longest - $0.seconds <= tieMargin }
+            .min { a, b in
+                if a.source.isAppleWatch != b.source.isAppleWatch { return a.source.isAppleWatch }
+                if a.seconds != b.seconds { return a.seconds > b.seconds }
+                return a.source.name < b.source.name
+            }
+    }
+
+    // MARK: Resting heart rate
+
+    /// One value per day, the day's last sample of one source: the chosen source, else an Apple Watch,
+    /// else the source that wrote the most days.
+    public static func restingHeartRate(_ samples: [HealthValueSample], choice: HealthSourceChoice,
+                                        calendar: Calendar) -> [DailyValue] {
+        let byDay = lastValueByDayAndSource(samples, calendar: calendar)
+        let frequency = restingUsageCounts(byDay)
+        return byDay.compactMap { day, candidates -> DailyValue? in
+            let chosen: (source: HealthSource, value: Double)?
+            if case .source(let id) = choice, let value = candidates[id] {
+                chosen = value
+            } else {
+                chosen = candidates.values.min { a, b in
+                    if a.source.isAppleWatch != b.source.isAppleWatch { return a.source.isAppleWatch }
+                    let fa = frequency[a.source.id] ?? 0, fb = frequency[b.source.id] ?? 0
+                    if fa != fb { return fa > fb }
+                    return a.source.name < b.source.name
+                }
+            }
+            return chosen.map { DailyValue(day: day, value: $0.value) }
+        }
+        .sorted { $0.day < $1.day }
+    }
+
+    /// Sources with at least one resting heart rate since `since`, most days first.
+    public static func restingUsage(_ samples: [HealthValueSample], since: Date, calendar: Calendar) -> [HealthSourceUsage] {
+        let start = calendar.startOfDay(for: since)
+        let byDay = lastValueByDayAndSource(samples, calendar: calendar).filter { $0.key >= start }
+        var sources: [String: HealthSource] = [:]
+        for candidates in byDay.values { for c in candidates.values { sources[c.source.id] = c.source } }
+        return ordered(restingUsageCounts(byDay).compactMap { id, count in sources[id].map { HealthSourceUsage(source: $0, count: count) } })
+    }
+
+    static func lastValueByDayAndSource(_ samples: [HealthValueSample],
+                                        calendar: Calendar) -> [Date: [String: (source: HealthSource, value: Double)]] {
+        var result: [Date: [String: (source: HealthSource, value: Double, date: Date)]] = [:]
+        for sample in samples {
+            let day = calendar.startOfDay(for: sample.date)
+            if let existing = result[day]?[sample.source.id], existing.date > sample.date { continue }
+            result[day, default: [:]][sample.source.id] = (sample.source, sample.value, sample.date)
+        }
+        return result.mapValues { $0.mapValues { ($0.source, $0.value) } }
+    }
+
+    private static func restingUsageCounts(_ byDay: [Date: [String: (source: HealthSource, value: Double)]]) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for candidates in byDay.values { for id in candidates.keys { counts[id, default: 0] += 1 } }
+        return counts
+    }
+
+    private static func ordered(_ usage: [HealthSourceUsage]) -> [HealthSourceUsage] {
+        usage.sorted { a, b in
+            if a.count != b.count { return a.count > b.count }
+            if a.source.isAppleWatch != b.source.isAppleWatch { return a.source.isAppleWatch }
+            return a.source.name < b.source.name
+        }
+    }
+}

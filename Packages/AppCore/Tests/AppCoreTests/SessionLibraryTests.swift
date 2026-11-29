@@ -124,6 +124,22 @@ struct SessionLibraryTests {
         #expect(count == 1)
     }
 
+    @Test func resentSessionKeepsTheHalvesSplitOnThePhone() throws {
+        let library = SessionLibrary(store: InMemorySessionStore())
+        var fromWatch = demoMatch()
+        fromWatch.intervals = [ActiveInterval(period: 0, start: 0, end: fromWatch.intervals.last?.end ?? 0)]
+        let transfer = try SessionCodec.encodeForTransfer(fromWatch)
+        try library.ingest(transfer, settings: settings, now: now)
+        let split = HalfTimeFinder.apply(HalfTimeSplit(breakStart: 2700, breakEnd: 3600, minute: 46), to: fromWatch)
+        try library.save(split, settings: settings, now: now)
+
+        try library.ingest(transfer, settings: settings, now: now)
+
+        let stored = try library.store.record(fromWatch.id)
+        #expect(stored.intervals == split.intervals)
+        #expect(stored.periodCount == 2)
+    }
+
     @Test func deleteAndMissingRecord() throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
