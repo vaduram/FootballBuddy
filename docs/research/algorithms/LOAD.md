@@ -280,7 +280,7 @@ fallback ref_HSR before 3 matches: 500 m
 
 **Current:** calendar-week sRPE sum vs the mean of 4 previous calendar weeks; unrated sessions = 0.
 
-*Phase (a), 29 Nov 2026: `LoadTrend` is now the last 7 days (today included) against the mean 7-day load of days 8–35 back, without EWMA. Unrated sessions count on neither side and their number in the last 7 days is shown. The 1.3 / 0.7 bands stay. Estimates for unrated sessions and the rest of this proposal are open.*
+*Phase (a), 29 Nov 2026: `LoadTrend` is now the last 7 days (today included) against the mean 7-day load of days 8–35 back, without EWMA. Unrated sessions count on neither side and their number in the last 7 days is shown. The 1.3 / 0.7 bands stay, judged on the whole percent shown (above 130 %, below 70 %). Estimates for unrated sessions and the rest of this proposal are open.*
 **Weakness:** Monday reset, missing ratings, an ambiguous zero.
 
 **Proposed**

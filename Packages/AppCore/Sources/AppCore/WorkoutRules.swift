@@ -375,7 +375,7 @@ public enum WorkoutRules {
         }
         if c.fatigueRecoveryThisWeek && cls == .hardMetabolic { return .blocked(.restDay(.recovery)) }
         if c.offset == 0 && hardLike && c.hardDayStreak >= 2 { return .blocked(.hardStreak(c.hardDayStreak)) }
-        if let ratio = c.loadRatio, ratio > ReadinessCalculator.wellAboveUsualLoad {
+        if LoadTrend.isWellAbove(ratio: c.loadRatio) {
             // The weekly strength session stays: one a week is the maintenance dose (Rønnestad 2011).
             let maintenanceStrength = workout.category == .lowerStrength && history.count(.lowerStrength) == 0
             if hardLike && !maintenanceStrength { return .blocked(.loadHigh) }

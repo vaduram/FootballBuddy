@@ -802,11 +802,10 @@ struct Engine {
         }
         let headline: String
         let tone: InsightTone
-        if let ratio = trend.ratio {
-            let percent = Int((ratio * 100).rounded())
+        if let percent = trend.percent {
             if trend.isWellAbove {
                 headline = t.ldAbove(percent); tone = .caution; meaning.append(t.ldMeaningAbove)
-            } else if ratio < 0.7 {
+            } else if trend.isWellBelow {
                 headline = t.ldBelow(percent); tone = .neutral; meaning.append(t.ldMeaningBelow)
             } else {
                 headline = t.ldUsual(percent); tone = .good; meaning.append(t.ldMeaningUsual)
@@ -849,8 +848,8 @@ struct Engine {
         if let next = daysToNextMatch, let fixture = nextFixture {
             numbers.append(InsightNumber(id: "next", label: t.labelNextMatch, value: "\(t.inDays(next)) · \(fixture.opponent)"))
         }
-        if let ratio = loadTrend.ratio {
-            numbers.append(InsightNumber(id: "load", label: t.labelLoad, value: "\(Int((ratio * 100).rounded())) %",
+        if let percent = loadTrend.percent {
+            numbers.append(InsightNumber(id: "load", label: t.labelLoad, value: "\(percent) %",
                                          tone: loadTrend.isWellAbove ? .caution : .neutral))
         }
         var meaning = advice.reasons
