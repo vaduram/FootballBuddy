@@ -50,26 +50,22 @@ public struct SessionAnalysis: Sendable {
         let sprintRule = settings.sprintRule(personalTopSpeedKmh: context.personalTopSpeedKmh)
         let filter = TrackFilter()
 
-        var report = SessionReport(
-            locations: record.locations, heartRates: record.heartRates, maxHeartRate: maxHeartRate,
-            filter: filter, speedZones: zones, sprintRule: sprintRule
+        let report = SessionReport(
+            locations: record.locations, heartRates: record.heartRates, intervals: record.intervals,
+            maxHeartRate: maxHeartRate, filter: filter, speedZones: zones, sprintRule: sprintRule
         )
-        if !record.intervals.isEmpty {
-            report.duration = record.activeSeconds
-        }
         self.report = report
         maxHeartRateUsed = maxHeartRate
 
         periods = (0..<record.periodCount).map { index in
             let intervals = record.intervals(inPeriod: index)
             let inPeriod: (Double) -> Bool = { time in intervals.contains { $0.contains(time) } }
-            let locations = record.locations.filter { inPeriod($0.time) }
             let heartRates = record.heartRates.filter { inPeriod($0.time) }
             return PeriodReport(
                 index: index,
                 activeSeconds: intervals.reduce(0) { $0 + $1.duration },
                 movement: MovementAnalyzer.summarize(
-                    MovementAnalyzer.segments(locations, filter: filter), zones: zones, sprint: sprintRule
+                    MovementAnalyzer.segments(record.locations, within: intervals, filter: filter), zones: zones, sprint: sprintRule
                 ),
                 heartRate: HeartRateAnalyzer.summarize(heartRates, zones: .heartRate(maxHeartRate: maxHeartRate))
             )

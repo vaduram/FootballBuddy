@@ -93,9 +93,16 @@ public enum SeasonCalculator {
     /// Below this many matches the per-90 numbers still move a lot.
     public static let settledMatches = 3
 
+    /// Minutes played as the player counts them: the diary's minutes for a match where entered.
     public static func minutes(of summary: SessionSummary) -> Double {
         if summary.kind == .match, let played = summary.diary?.minutesPlayed { return Double(played) }
         return summary.activeSeconds / 60
+    }
+
+    /// The recorded active minutes (half-time and pauses left out). Distance, high-speed running and
+    /// sprints come from exactly this time, so per-90 numbers divide by it, not by the diary's minutes.
+    public static func playedMinutes(of summary: SessionSummary) -> Double {
+        summary.activeSeconds / 60
     }
 
     public static func summary(_ all: [SessionSummary], season: Season, startMonth: Int = Season.defaultStartMonth,
@@ -103,7 +110,8 @@ public enum SeasonCalculator {
         let inSeason = all.filter { season.contains($0.startDate) }
         let matches = inSeason.filter { $0.kind == .match }
         let matchMinutes = matches.reduce(0) { $0 + minutes(of: $1) }
-        let basis: SeasonSummary.Per90Basis = matchMinutes >= minimumMatchMinutes ? .matches : .allSessions
+        let basis: SeasonSummary.Per90Basis =
+            matches.reduce(0) { $0 + playedMinutes(of: $1) } >= minimumMatchMinutes ? .matches : .allSessions
         let basisSessions = basis == .matches ? matches : inSeason
 
         var wins = 0, draws = 0, losses = 0
@@ -118,7 +126,7 @@ public enum SeasonCalculator {
         let previous = all.filter { previousSeason.contains($0.startDate) }
         let previousMatches = previous.filter { $0.kind == .match }
         let previousBasis: SeasonSummary.Per90Basis =
-            previousMatches.reduce(0) { $0 + minutes(of: $1) } >= minimumMatchMinutes ? .matches : .allSessions
+            previousMatches.reduce(0) { $0 + playedMinutes(of: $1) } >= minimumMatchMinutes ? .matches : .allSessions
         // Match minutes and training minutes are not comparable, so only the same basis counts.
         if previousBasis == basis, let now = per90(basisSessions),
            let before = per90(previousBasis == .matches ? previousMatches : previous) {
@@ -136,7 +144,7 @@ public enum SeasonCalculator {
         let best = matches.sorted { a, b in
             let ra = a.diary?.rating ?? 0, rb = b.diary?.rating ?? 0
             if ra != rb { return ra > rb }
-            return a.meters / max(minutes(of: a), 1) > b.meters / max(minutes(of: b), 1)
+            return a.meters / max(playedMinutes(of: a), 1) > b.meters / max(playedMinutes(of: b), 1)
         }
 
         return SeasonSummary(
@@ -161,13 +169,13 @@ public enum SeasonCalculator {
         )
     }
 
-    /// `nil` when the sessions add up to less than `minimumMatchMinutes`.
+    /// `nil` when the sessions add up to less than `minimumMatchMinutes` of recorded active time.
     public static func per90(_ sessions: [SessionSummary]) -> Per90? {
-        let total = sessions.reduce(0) { $0 + minutes(of: $1) }
+        let total = sessions.reduce(0) { $0 + playedMinutes(of: $1) }
         guard total >= minimumMatchMinutes else { return nil }
         let scale = 90 / total
         let withAccelerations = sessions.filter { $0.accelerations != nil }
-        let accelerationMinutes = withAccelerations.reduce(0) { $0 + minutes(of: $1) }
+        let accelerationMinutes = withAccelerations.reduce(0) { $0 + playedMinutes(of: $1) }
         return Per90(
             kilometres: sessions.reduce(0) { $0 + $1.meters } / 1000 * scale,
             highSpeedMeters: sessions.reduce(0) { $0 + $1.highSpeedMeters } * scale,

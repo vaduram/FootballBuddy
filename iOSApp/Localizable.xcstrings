@@ -24225,6 +24225,40 @@
           }
         }
       }
+    },
+    "The score is the average of five percentiles against comparable players: distance, high-speed running, sprints and accelerations per 90 match minutes, and top speed. A comparison of running output, not of health or fitness.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skóre je průměr pěti percentilů proti srovnatelným hráčům: vzdálenost, rychlý běh, sprinty a zrychlení na 90 minut v zápasech a nejvyšší rychlost. Srovnává běžecký výkon, ne zdraví ani kondici."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Score ist der Mittelwert von fünf Perzentilen gegenüber vergleichbaren Spielern: Distanz, schnelle Läufe, Sprints und Beschleunigungen pro 90 Spielminuten sowie Höchstgeschwindigkeit. Ein Vergleich der Laufleistung, nicht von Gesundheit oder Fitness."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le score est la moyenne de cinq centiles face à des joueurs comparables : distance, course à haute intensité, sprints et accélérations par 90 minutes de match, et vitesse max. Une comparaison du volume de course, pas de la santé ni de la condition physique."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La puntuación es la media de cinco percentiles frente a jugadores comparables: distancia, carrera a alta velocidad, sprints y aceleraciones por 90 minutos de partido, y velocidad máxima. Compara el rendimiento de carrera, no la salud ni la forma física."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wynik to średnia pięciu percentyli względem porównywalnych zawodników: dystans, bieg z dużą prędkością, sprinty i przyspieszenia na 90 minut meczowych oraz prędkość maks. Porównanie biegania, nie zdrowia ani formy."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

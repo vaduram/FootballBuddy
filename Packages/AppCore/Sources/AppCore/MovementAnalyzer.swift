@@ -93,6 +93,16 @@ public enum MovementAnalyzer {
             .compactMap { segmenter.add($0) }
     }
 
+    /// The fixes inside each interval as their own track, restarting at every interval as the live
+    /// recorder does after a pause; all fixes as one track when there are no intervals.
+    public static func segments(_ samples: [LocationSample], within intervals: [ActiveInterval],
+                                filter: TrackFilter = TrackFilter()) -> [TrackSegment] {
+        guard !intervals.isEmpty else { return segments(samples, filter: filter) }
+        return intervals.sorted { $0.start < $1.start }.flatMap { interval in
+            segments(samples.filter { interval.contains($0.time) }, filter: filter)
+        }
+    }
+
     public static func summarize(
         _ segments: [TrackSegment],
         zones: ZoneScale = .footballSpeedKmh,

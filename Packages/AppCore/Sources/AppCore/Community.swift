@@ -101,9 +101,12 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
     public var accelerations: Int
     public var sessions: Int
     public var matches: Int
+    /// The matches of the week alone, which the league's per-90 numbers come from. `nil` in weeks
+    /// shared by app versions before it existed.
+    public var matchTotals: SharedMatchTotals?
 
     public init(playerID: UUID, weekStart: Date, minutes: Double, distanceMeters: Double, highSpeedMeters: Double, sprints: Int,
-                topSpeed: Double, accelerations: Int, sessions: Int, matches: Int) {
+                topSpeed: Double, accelerations: Int, sessions: Int, matches: Int, matchTotals: SharedMatchTotals? = nil) {
         self.playerID = playerID
         self.weekStart = weekStart
         self.minutes = minutes
@@ -114,6 +117,7 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
         self.accelerations = accelerations
         self.sessions = sessions
         self.matches = matches
+        self.matchTotals = matchTotals
     }
 
     /// The week starting at `weekStart` built from the player's own session summaries.
@@ -121,6 +125,7 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
                             calendar: Calendar = Trends.weekCalendar()) -> SharedWeekStats {
         let end = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart.addingTimeInterval(7 * 86_400)
         let week = summaries.filter { $0.startDate >= weekStart && $0.startDate < end }
+        let matches = week.filter { $0.kind == .match }
         return SharedWeekStats(
             playerID: playerID,
             weekStart: weekStart,
@@ -131,7 +136,8 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
             topSpeed: week.map(\.robustTopSpeed).max() ?? 0,
             accelerations: week.reduce(0) { $0 + ($1.accelerations ?? 0) },
             sessions: week.count,
-            matches: week.filter { $0.kind == .match }.count
+            matches: matches.count,
+            matchTotals: SharedMatchTotals(matches)
         )
     }
 
@@ -147,6 +153,31 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
     }
 }
 
+/// Match play of one week: recorded active minutes and what was run in them.
+public struct SharedMatchTotals: Codable, Sendable, Hashable {
+    public var minutes: Double
+    public var distanceMeters: Double
+    public var highSpeedMeters: Double
+    public var sprints: Int
+    public var accelerations: Int
+
+    public init(minutes: Double, distanceMeters: Double, highSpeedMeters: Double, sprints: Int, accelerations: Int) {
+        self.minutes = minutes
+        self.distanceMeters = distanceMeters
+        self.highSpeedMeters = highSpeedMeters
+        self.sprints = sprints
+        self.accelerations = accelerations
+    }
+
+    public init(_ matches: [SessionSummary]) {
+        self.init(minutes: matches.reduce(0) { $0 + $1.activeSeconds } / 60,
+                  distanceMeters: matches.reduce(0) { $0 + $1.meters },
+                  highSpeedMeters: matches.reduce(0) { $0 + $1.highSpeedMeters },
+                  sprints: matches.reduce(0) { $0 + $1.sprints },
+                  accelerations: matches.reduce(0) { $0 + ($1.accelerations ?? 0) })
+    }
+}
+
 /// Several weeks of one player added up.
 public struct SharedPeriodStats: Sendable, Hashable {
     public var minutes: Double
@@ -156,6 +187,9 @@ public struct SharedPeriodStats: Sendable, Hashable {
     public var topSpeed: Double
     public var accelerations: Int
     public var sessions: Int
+    /// Matches only: the per-90 numbers and the minutes a ranking needs. Training is not comparable
+    /// with match play, so it never enters them.
+    public var matches: SharedMatchTotals
 
     public init(_ weeks: [SharedWeekStats]) {
         minutes = weeks.reduce(0) { $0 + $1.minutes }
@@ -165,9 +199,15 @@ public struct SharedPeriodStats: Sendable, Hashable {
         topSpeed = weeks.map(\.topSpeed).max() ?? 0
         accelerations = weeks.reduce(0) { $0 + $1.accelerations }
         sessions = weeks.reduce(0) { $0 + $1.sessions }
+        let played = weeks.compactMap(\.matchTotals)
+        matches = SharedMatchTotals(minutes: played.reduce(0) { $0 + $1.minutes },
+                                    distanceMeters: played.reduce(0) { $0 + $1.distanceMeters },
+                                    highSpeedMeters: played.reduce(0) { $0 + $1.highSpeedMeters },
+                                    sprints: played.reduce(0) { $0 + $1.sprints },
+                                    accelerations: played.reduce(0) { $0 + $1.accelerations })
     }
 
-    func per90(_ total: Double) -> Double { minutes > 0 ? total / minutes * 90 : 0 }
+    func per90(_ matchTotal: Double) -> Double { matches.minutes > 0 ? matchTotal / matches.minutes * 90 : 0 }
 }
 
 /// Finds players by handle or short ID among those who accept follow requests.
