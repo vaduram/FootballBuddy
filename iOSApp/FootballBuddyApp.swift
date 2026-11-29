@@ -33,6 +33,14 @@ struct RootView: View {
             } message: {
                 Text(model.backupMessage ?? "")
             }
+            // Errors from the watch transfer or a save can happen on any tab.
+            .alert("Football Buddy", isPresented: Binding(
+                get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.errorMessage ?? "")
+            }
             // A .footballbuddy file opened from Files, Mail or AirDrop.
             .onOpenURL { url in
                 if model.openDeepLink(url) { return }
@@ -61,11 +69,16 @@ struct RootView: View {
                     .tag(AppTab.settings)
             }
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
-            .onChange(of: scenePhase, initial: true) { _, phase in
+            .onChange(of: scenePhase, initial: true) { oldPhase, phase in
                 if phase == .active {
                     model.rescheduleWarmUpReminders()
                     model.publishWidgetSnapshot()
                     Task { await model.refreshFixtures() }
+                    // Back from the background (the next morning): last night's sleep and resting
+                    // heart rate. The first launch loads them from TodayView's task.
+                    if oldPhase != phase {
+                        Task { await model.refreshHealth() }
+                    }
                 }
             }
         } else {
@@ -140,13 +153,6 @@ struct SessionsView: View {
             Button("Training") { importPicked(.training) }
         } message: {
             Text("Sessions from other watches come in as GPX, TCX or FIT: track and heart rate, no marks.")
-        }
-        .alert("Import", isPresented: Binding(
-            get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.errorMessage ?? "")
         }
     }
 

@@ -32,7 +32,7 @@ struct MatchDiarySheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        if let draft { model.updateDetails(id, details: draft) }
+                        if let draft { model.saveDiary(id, entry: draft) }
                         dismiss()
                     }
                     .bold()

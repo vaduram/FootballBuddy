@@ -578,7 +578,9 @@ final class AppModel {
                 updateClub { $0.club = club }
             }
             let incoming = Fixtures.fixtures(from: events, club: settings.club ?? "", competition: settings.competition, source: source)
-            saveFixtures(Fixtures.replacing(source, in: kept, with: incoming))
+            // Taken again after the download: a match the player added meanwhile must stay.
+            let current = fixtures.filter { $0.source == .manual || $0.source == source }
+            saveFixtures(Fixtures.replacing(source, in: current, with: incoming))
             lastFixtureRefresh = Date()
             fixtureMessage = incoming.isEmpty
                 ? String(localized: "No matches found in this calendar. Football Buddy looks for titles with both teams, like \"Home - Away\".")
@@ -770,12 +772,30 @@ final class AppModel {
         reload()
     }
 
+    /// "Delete all data": sessions, check-ins, morning HRV, warm-ups, the activity log and badges.
+    /// Settings, pitches and fixtures stay; saved backups are not touched.
     func deleteAll() {
         for summary in summaries {
             try? library.delete(summary.id)
+            EffortReminder.cancel(summary.id)
         }
         cache.removeAll()
+        halfTimeSplits.removeAll()
+        wellness = []
+        morningHRV = []
+        warmUps = []
+        activityLog = []
+        state.saveWellness(wellness)
+        state.saveMorningHRV(morningHRV)
+        state.saveWarmUps(warmUps)
+        saveActivityLog()
+        dismissedSplits = []
+        if !demo { UserDefaults.standard.removeObject(forKey: Self.dismissedSplitsKey) }
+        updateWithoutReindex { $0.achievementDates = nil }
+        celebration = nil
         reload()
+        rescheduleWarmUpReminders()
+        rescheduleBedtimeReminders()
     }
 
     // MARK: Match diary and season
@@ -784,7 +804,15 @@ final class AppModel {
     private func offerDiary(for id: UUID) {
         guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details,
               MatchDiaryPrefill.needsEntry(details, kind: summary.kind) else { return }
+        // SwiftUI shows one sheet at a time: over the check-in, the HRV measurement or another sheet the
+        // diary would not appear and would block the next offer. The summary's diary card stays.
+        guard !isSheetShown else { return }
         diaryEntry = DiaryEntryTarget(id: id)
+    }
+
+    private var isSheetShown: Bool {
+        showCheckIn || showHRV || showWarmUp || showRecordingConsent || shownExplanation != nil || pendingRestore != nil
+            || editingPitch != nil || diaryEntry != nil || shareCard != nil
     }
 
     /// The details with what the recording and the fixture list know filled in; nothing is saved
@@ -794,6 +822,13 @@ final class AppModel {
         return MatchDiaryPrefill.prefill(details, activeSeconds: summary.activeSeconds,
                                          fixture: MatchDiaryPrefill.fixture(for: summary.startDate, in: fixtures),
                                          position: settings.position)
+    }
+
+    /// Saves the diary sheet's fields onto the session as it is now, so a pitch found on the map
+    /// while the sheet was open stays assigned.
+    func saveDiary(_ id: UUID, entry: SessionDetails) {
+        guard let current = (try? library.store.record(id))?.details else { return }
+        updateDetails(id, details: MatchDiaryPrefill.applyEntry(entry, to: current))
     }
 
     /// Seasons with a recorded session, newest first; the current one when nothing is recorded yet.
@@ -1034,6 +1069,9 @@ final class AppModel {
         update { $0 = result.settings }
         reload()
         rescheduleWarmUpReminders()
+        rescheduleBedtimeReminders()
+        let checkInHour = settings.checkInReminderHour
+        Task { await Reminders.scheduleCheckIn(hour: checkInHour) }
     }
 
     /// Keeps the latest backup in the app's iCloud Drive folder. Without the iCloud entitlement
