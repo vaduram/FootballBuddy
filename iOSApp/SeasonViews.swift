@@ -58,6 +58,7 @@ struct SeasonView: View {
                         resultsCard(summary)
                     }
                 } trailing: {
+                    runningTrends
                     bestMatches(summary)
                     if let line = LiteratureBenchmarks.seasonContext(position: model.settings.position,
                                                                      matches: model.summaries.filter { season.contains($0.startDate) }) {
@@ -81,23 +82,58 @@ struct SeasonView: View {
 
     private func per90Card(_ summary: SeasonSummary) -> some View {
         Card {
-            CardHeader(title: "Per 90 minutes", trailing: summary.per90Basis == .matches ? "from matches" : "from all sessions")
+            CardHeader(title: "Per 90 minutes", trailing: "from matches")
             if let per90 = summary.per90 {
+                let margin = per90.showsRange ? per90.margin : nil
                 VStack(spacing: 6) {
-                    row("Distance", "\(Fmt.number(per90.kilometres, digits: 2)) km")
-                    row("High-speed running", "\(Fmt.number(per90.highSpeedMeters, digits: 0)) m")
-                    row("Sprints", Fmt.number(per90.sprints, digits: 1))
-                    row("Accelerations", per90.accelerations.map { Fmt.number($0, digits: 1) } ?? "--")
+                    row("Distance", withMargin("\(Fmt.number(per90.kilometres, digits: 2)) km", margin.map { "\(Fmt.number($0.kilometres, digits: 2)) km" }))
+                    row("High-speed running", withMargin("\(Fmt.number(per90.highSpeedMeters, digits: 0)) m",
+                                                         margin.map { "\(Fmt.number($0.highSpeedMeters, digits: 0)) m" }))
+                    row("Sprints", withMargin(Fmt.number(per90.sprints, digits: 1), margin.map { Fmt.number($0.sprints, digits: 1) }))
+                    row("Accelerations", per90.accelerations.map {
+                        withMargin(Fmt.number($0, digits: 1), margin?.accelerations.map { Fmt.number($0, digits: 1) })
+                    } ?? "--")
                 }
             } else {
-                Text("Needs at least 90 minutes of football this season.").font(.subheadline).foregroundStyle(Theme.secondary)
+                Text(SeasonStrings.current.noMatchYet).font(.subheadline).foregroundStyle(Theme.secondary)
             }
             if let trend = summary.trend {
                 Text(SeasonStrings.current.trend(trend)).font(.subheadline.weight(.semibold))
             }
-            Text("Season totals divided by the minutes played, times 90. A match counts the minutes from its diary, otherwise the recorded time.")
+            Text(SeasonStrings.current.per90Note)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
+        }
+    }
+
+    /// "10.2 km ± 0.4 km" while the season rests on fewer than five matches.
+    private func withMargin(_ value: String, _ margin: String?) -> String {
+        guard let margin else { return value }
+        return "\(value) ± \(margin)"
+    }
+
+    /// Fast running and sprints over the last matches, judged against match-to-match noise.
+    private var runningTrends: some View {
+        let strings = L10n.metrics
+        let trends = RunningTrend.Metric.allCases.compactMap { RunningTrendCalculator.trend($0, summaries: model.summaries) }
+        return Card {
+            if trends.isEmpty {
+                Text(strings.trendHighSpeedTitle).font(.headline)
+                Text(strings.trendLearning(0, RunningTrendCalculator.minimumMatches))
+                    .font(.subheadline).foregroundStyle(Theme.secondary)
+            }
+            ForEach(trends, id: \.metric) { trend in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(strings.trendTitle(trend.metric)).font(.headline)
+                        Spacer()
+                        Text(trend.personalZones ? strings.trendZonesPersonal : strings.trendZonesStandard)
+                            .font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    Text(strings.trendText(trend)).font(.subheadline)
+                }
+            }
+            Text(strings.trendNote).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }
 

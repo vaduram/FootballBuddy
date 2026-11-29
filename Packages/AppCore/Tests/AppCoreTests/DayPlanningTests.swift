@@ -295,14 +295,14 @@ struct DayPlanningTests {
         let entries = habitEntries(12, alcohol: { $0 < 2 ? .threeOrMore : .zero })
         let alcohol = pattern(.alcohol, entries, nights(Array(repeating: 7.5, count: 12)))
         #expect(!alcohol.hasEnoughData)
-        #expect(alcohol.text == "Not enough nights yet: at least 4 with and 4 without (now 2 and 10).")
+        #expect(alcohol.text == "Not enough mornings yet: at least 5 with and 5 without (now 2 and 10).")
     }
 
     @Test func withoutTheWatchTheCheckInSleepQualityIsCompared() {
-        let entries = habitEntries(10, caffeine: { $0 < 4 }, quality: { $0 < 4 ? 3 : 4 })
+        let entries = habitEntries(10, caffeine: { $0 < 5 }, quality: { $0 < 5 ? 3 : 4 })
         let caffeine = pattern(.lateCaffeine, entries, [])
         #expect(caffeine.metric == .sleepQuality)
-        #expect(caffeine.text == "Sleep quality: after late caffeine 3.0 of 5 (4 nights), without 4.0 of 5 (6 nights).")
+        #expect(caffeine.text == "Sleep quality: after late caffeine 3.0 of 5 (5 nights), without 4.0 of 5 (5 nights).")
     }
 
     @Test func smallDifferencesAreCalledNoClearDifference() {
@@ -346,7 +346,7 @@ struct DayPlanningTests {
             .pl: ["powinieneś", "powinnaś", "unikaj", "zły", "za dużo"],
         ]
         let risk = ["risk", "riziko", "risiko", "risque", "riesgo", "ryzyko"]
-        let entries = habitEntries(15, alcohol: { $0 < 5 ? .oneOrTwo : .zero }, caffeine: { $0 < 4 }, stress: { $0 % 5 + 1 })
+        let entries = habitEntries(15, alcohol: { $0 < 5 ? .oneOrTwo : .zero }, caffeine: { $0 < 5 }, stress: { $0 % 5 + 1 })
         let sleep = nights((0..<15).map { $0 < 5 ? 6.8 : 7.8 })
         let statusSessions = (0..<8).map { session(-30 - $0 * 3, steadyRunBpm: 160) } + (0..<12).map { session(-1 - $0 * 2, steadyRunBpm: 150) }
         let match = AppCore.Fixture(kickoff: day(1, hour: 9), opponent: "FK Dubina", isHome: true)

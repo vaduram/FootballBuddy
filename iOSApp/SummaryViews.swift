@@ -171,7 +171,7 @@ struct SessionSummaryView: View {
                         .foregroundStyle(Theme.secondary)
                     }
 
-                    speedZones(movement)
+                    speedZones(movement, thresholds: analysis.thresholds)
                     speedChanges(movement, summary: summary)
                 } trailing: {
                     heartRate(record: record, analysis: analysis)
@@ -201,7 +201,7 @@ struct SessionSummaryView: View {
         return text
     }
 
-    private func speedZones(_ movement: MovementSummary) -> some View {
+    private func speedZones(_ movement: MovementSummary, thresholds: SpeedThresholds) -> some View {
         let bands = movement.zones.map(\.band)
         return Card {
             CardHeader(title: "Speed zones", trailing: "distance · time")
@@ -213,6 +213,9 @@ struct SessionSummaryView: View {
                               value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds))
                 }
             }
+            Text(L10n.metrics.thresholdsLine(thresholds))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
         }
     }
 
@@ -274,8 +277,38 @@ struct SessionSummaryView: View {
                                   secondary: Format.duration(zone.seconds))
                     }
                 }
+                highHeartRate(analysis)
             }
         }
+    }
+
+    /// Minutes above 85 % and 90 % of maximum: the football-relevant intensity numbers. The 90 %
+    /// line is greyed out while the maximum is only an estimate.
+    @ViewBuilder
+    private func highHeartRate(_ analysis: SessionAnalysis) -> some View {
+        let strings = L10n.metrics
+        let estimated = analysis.maxHeartRateBasis.isEstimated
+        if let above85 = analysis.secondsAbove85, let above90 = analysis.secondsAbove90 {
+            HStack(spacing: 10) {
+                highHeartRateTile(strings.aboveShare(85), seconds: above85, dimmed: false)
+                highHeartRateTile(strings.aboveShare(90), seconds: above90, dimmed: estimated)
+            }
+        }
+        if let note = strings.maxHeartRateNote(analysis.maxHeartRateBasis) {
+            Text(note).font(.footnote).foregroundStyle(Theme.secondary)
+        }
+    }
+
+    private func highHeartRateTile(_ title: String, seconds: Double, dimmed: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote).foregroundStyle(Theme.secondary)
+            Text(Format.duration(seconds)).font(.system(size: 22, weight: .bold)).monospacedDigit()
+        }
+        .opacity(dimmed ? 0.5 : 1)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func halves(_ periods: [PeriodReport]) -> some View {

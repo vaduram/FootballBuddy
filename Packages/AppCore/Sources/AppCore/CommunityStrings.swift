@@ -22,6 +22,17 @@ public struct CommunityStrings: Sendable {
     public let improveStep: @Sendable (String, String) -> String
     /// The steps, the handle of the player to overtake.
     public let improve: @Sendable ([String], String) -> String
+    /// Beside a shared rank: "2nd · level".
+    public let level: String
+    public let tooFewRanked: String
+    /// How the score is made; the window in weeks.
+    public let scoreNote: @Sendable (Int) -> String
+    /// A metric against the group; the argument is the signed z, e.g. "+0.9".
+    public let zClearlyAbove: @Sendable (String) -> String
+    public let zAbove: @Sendable (String) -> String
+    public let zAverage: @Sendable (String) -> String
+    public let zBelow: @Sendable (String) -> String
+    public let zClearlyBelow: @Sendable (String) -> String
     public let followErrorYourself: String
     public let followErrorAlreadyFollowing: String
     public let followErrorAlreadyRequested: String
@@ -64,14 +75,22 @@ extension CommunityStrings {
         metricAccelerations: "Accelerations",
         per90: { "\($0) / 90 min" },
         scopePosition: { $0 == 1 ? "Compared with 1 player in your position" : "Compared with \($0) players in your position" },
-        scopeEveryone: { $0 == 1 ? "Compared with 1 other player (too few in your position)"
-                                 : "Compared with all \($0) other ranked players (too few in your position)" },
+        scopeEveryone: { $0 == 1 ? "Compared with 1 other player, adjusted for position (too few in your position)"
+                                 : "Compared with all \($0) other ranked players, adjusted for position (too few in your position)" },
         scopeNobody: "No one to compare with yet.",
-        notEnoughMinutes: { "Not ranked yet: \($0) of \($1) match minutes in the last 4 weeks." },
+        notEnoughMinutes: { "Not ranked yet: \($0) of \($1) match minutes in the last 6 weeks." },
         goalkeeperNotRanked: "Goalkeepers aren't ranked on running metrics.",
         youLead: "You lead your group.",
         improveStep: { "\(lowerFirst($0)) to \($1)" },
         improve: { "Raise \(list($0, "and")) to overtake \($1)." },
+        level: "level",
+        tooFewRanked: "Fewer than 4 players have enough match minutes, so there is no table yet: here are your own numbers.",
+        scoreNote: { "Matches of at least 30 minutes, last \($0) weeks. The score is 50 plus 10 × the average of five values measured against the group (distance, high-speed running, sprints and accelerations per 90 minutes, and top speed); with few minutes each value is pulled towards the middle. Players less than 3 points apart are level. A comparison of running output, nothing more." },
+        zClearlyAbove: { "Clearly above the group (\($0) SD)" },
+        zAbove: { "Above the group (\($0) SD)" },
+        zAverage: { "About average (\($0) SD)" },
+        zBelow: { "Below the group (\($0) SD)" },
+        zClearlyBelow: { "Clearly below the group (\($0) SD)" },
         followErrorYourself: "That's you.",
         followErrorAlreadyFollowing: "You already follow this player.",
         followErrorAlreadyRequested: "Your request is waiting for an answer.",
@@ -87,14 +106,22 @@ extension CommunityStrings {
         metricAccelerations: "Zrychlení",
         per90: { "\($0) / 90 min" },
         scopePosition: { $0 == 1 ? "Porovnání s 1 hráčem na tvé pozici" : "Porovnání s \($0) hráči na tvé pozici" },
-        scopeEveryone: { $0 == 1 ? "Porovnání s 1 dalším hráčem (na tvé pozici je jich málo)"
-                                 : "Porovnání se všemi \($0) hodnocenými hráči (na tvé pozici je jich málo)" },
+        scopeEveryone: { $0 == 1 ? "Porovnání s 1 dalším hráčem, upravené podle pozice (na tvé pozici je jich málo)"
+                                 : "Porovnání se všemi \($0) hodnocenými hráči, upravené podle pozice (na tvé pozici je jich málo)" },
         scopeNobody: "Zatím není s kým porovnávat.",
-        notEnoughMinutes: { "Zatím nehodnoceno: \($0) z \($1) minut v zápasech za poslední 4 týdny." },
+        notEnoughMinutes: { "Zatím nehodnoceno: \($0) z \($1) minut v zápasech za posledních 6 týdnů." },
         goalkeeperNotRanked: "Brankáři se v běžeckých metrikách nehodnotí.",
         youLead: "Ve skupině vedeš.",
         improveStep: { "\(lowerFirst($0)) na \($1)" },
         improve: { "Zvedni \(list($0, "a")) a předběhneš \($1)." },
+        level: "stejně",
+        tooFewRanked: "Dost minut v zápasech mají zatím méně než 4 hráči, tabulka proto ještě není: tady jsou tvoje vlastní čísla.",
+        scoreNote: { "Zápasy od 30 minut, posledních \($0) týdnů. Skóre je 50 plus 10 × průměr pěti hodnot měřených proti skupině (vzdálenost, rychlý běh, sprinty a zrychlení na 90 minut a nejvyšší rychlost); při malém počtu minut se každá hodnota táhne ke středu. Hráči, kteří se liší o méně než 3 body, jsou na stejném místě. Je to srovnání běžeckého výkonu, nic víc." },
+        zClearlyAbove: { "Jasně nad skupinou (\($0) SO)" },
+        zAbove: { "Nad skupinou (\($0) SO)" },
+        zAverage: { "Zhruba průměr (\($0) SO)" },
+        zBelow: { "Pod skupinou (\($0) SO)" },
+        zClearlyBelow: { "Jasně pod skupinou (\($0) SO)" },
         followErrorYourself: "To jsi ty.",
         followErrorAlreadyFollowing: "Tohoto hráče už sleduješ.",
         followErrorAlreadyRequested: "Tvoje žádost čeká na odpověď.",
@@ -110,14 +137,22 @@ extension CommunityStrings {
         metricAccelerations: "Beschleunigungen",
         per90: { "\($0) / 90 Min." },
         scopePosition: { $0 == 1 ? "Verglichen mit 1 Spieler auf deiner Position" : "Verglichen mit \($0) Spielern auf deiner Position" },
-        scopeEveryone: { $0 == 1 ? "Verglichen mit 1 anderen Spieler (zu wenige auf deiner Position)"
-                                 : "Verglichen mit allen \($0) gewerteten Spielern (zu wenige auf deiner Position)" },
+        scopeEveryone: { $0 == 1 ? "Verglichen mit 1 anderen Spieler, nach Position angepasst (zu wenige auf deiner Position)"
+                                 : "Verglichen mit allen \($0) gewerteten Spielern, nach Position angepasst (zu wenige auf deiner Position)" },
         scopeNobody: "Noch niemand zum Vergleichen.",
-        notEnoughMinutes: { "Noch nicht gewertet: \($0) von \($1) Spielminuten in den letzten 4 Wochen." },
+        notEnoughMinutes: { "Noch nicht gewertet: \($0) von \($1) Spielminuten in den letzten 6 Wochen." },
         goalkeeperNotRanked: "Torhüter werden bei Laufwerten nicht gewertet.",
         youLead: "Du führst deine Gruppe an.",
         improveStep: { "\($0) auf \($1)" },
         improve: { "Steigere \(list($0, "und")), um \($1) zu überholen." },
+        level: "gleichauf",
+        tooFewRanked: "Weniger als 4 Spieler haben genug Spielminuten, daher gibt es noch keine Tabelle: Hier sind deine eigenen Werte.",
+        scoreNote: { "Spiele ab 30 Minuten, letzte \($0) Wochen. Die Punktzahl ist 50 plus 10 × der Durchschnitt von fünf Werten im Vergleich zur Gruppe (Distanz, schnelles Laufen, Sprints und Beschleunigungen pro 90 Minuten sowie Höchsttempo); bei wenigen Minuten wird jeder Wert zur Mitte gezogen. Spieler, die weniger als 3 Punkte trennen, sind gleichauf. Ein Vergleich der Laufleistung, mehr nicht." },
+        zClearlyAbove: { "Klar über der Gruppe (\($0) SD)" },
+        zAbove: { "Über der Gruppe (\($0) SD)" },
+        zAverage: { "Etwa Durchschnitt (\($0) SD)" },
+        zBelow: { "Unter der Gruppe (\($0) SD)" },
+        zClearlyBelow: { "Klar unter der Gruppe (\($0) SD)" },
         followErrorYourself: "Das bist du.",
         followErrorAlreadyFollowing: "Du folgst diesem Spieler bereits.",
         followErrorAlreadyRequested: "Deine Anfrage wartet auf eine Antwort.",
@@ -133,14 +168,22 @@ extension CommunityStrings {
         metricAccelerations: "Accélérations",
         per90: { "\($0) / 90 min" },
         scopePosition: { $0 == 1 ? "Comparé à 1 joueur à votre poste" : "Comparé à \($0) joueurs à votre poste" },
-        scopeEveryone: { $0 == 1 ? "Comparé à 1 autre joueur (trop peu à votre poste)"
-                                 : "Comparé aux \($0) autres joueurs classés (trop peu à votre poste)" },
+        scopeEveryone: { $0 == 1 ? "Comparé à 1 autre joueur, ajusté selon le poste (trop peu à votre poste)"
+                                 : "Comparé aux \($0) autres joueurs classés, ajusté selon le poste (trop peu à votre poste)" },
         scopeNobody: "Personne à qui vous comparer pour l’instant.",
-        notEnoughMinutes: { "Pas encore classé : \($0) sur \($1) minutes de match ces 4 dernières semaines." },
+        notEnoughMinutes: { "Pas encore classé : \($0) sur \($1) minutes de match ces 6 dernières semaines." },
         goalkeeperNotRanked: "Les gardiens ne sont pas classés sur les données de course.",
         youLead: "Vous êtes en tête de votre groupe.",
         improveStep: { "\(lowerFirst($0)) à \($1)" },
         improve: { "Portez \(list($0, "et")) pour dépasser \($1)." },
+        level: "à égalité",
+        tooFewRanked: "Moins de 4 joueurs ont assez de minutes de match, il n’y a donc pas encore de classement : voici vos propres chiffres.",
+        scoreNote: { "Matchs d’au moins 30 minutes, \($0) dernières semaines. Le score vaut 50 plus 10 × la moyenne de cinq valeurs mesurées par rapport au groupe (distance, course à haute vitesse, sprints et accélérations par 90 minutes, et vitesse maximale) ; avec peu de minutes, chaque valeur est ramenée vers le milieu. Les joueurs à moins de 3 points d’écart sont à égalité. Une comparaison de la course, rien de plus." },
+        zClearlyAbove: { "Nettement au-dessus du groupe (\($0) ET)" },
+        zAbove: { "Au-dessus du groupe (\($0) ET)" },
+        zAverage: { "Dans la moyenne (\($0) ET)" },
+        zBelow: { "En dessous du groupe (\($0) ET)" },
+        zClearlyBelow: { "Nettement en dessous du groupe (\($0) ET)" },
         followErrorYourself: "C’est vous.",
         followErrorAlreadyFollowing: "Vous suivez déjà ce joueur.",
         followErrorAlreadyRequested: "Votre demande attend une réponse.",
@@ -156,14 +199,22 @@ extension CommunityStrings {
         metricAccelerations: "Aceleraciones",
         per90: { "\($0) / 90 min" },
         scopePosition: { $0 == 1 ? "Comparado con 1 jugador de tu posición" : "Comparado con \($0) jugadores de tu posición" },
-        scopeEveryone: { $0 == 1 ? "Comparado con 1 jugador más (pocos en tu posición)"
-                                 : "Comparado con los \($0) jugadores clasificados (pocos en tu posición)" },
+        scopeEveryone: { $0 == 1 ? "Comparado con 1 jugador más, ajustado por posición (pocos en tu posición)"
+                                 : "Comparado con los \($0) jugadores clasificados, ajustado por posición (pocos en tu posición)" },
         scopeNobody: "Todavía no hay con quién compararte.",
-        notEnoughMinutes: { "Aún sin clasificar: \($0) de \($1) minutos de partido en las últimas 4 semanas." },
+        notEnoughMinutes: { "Aún sin clasificar: \($0) de \($1) minutos de partido en las últimas 6 semanas." },
         goalkeeperNotRanked: "Los porteros no se clasifican en métricas de carrera.",
         youLead: "Lideras tu grupo.",
         improveStep: { "\(lowerFirst($0)) a \($1)" },
         improve: { "Sube \(list($0, "y")) para superar a \($1)." },
+        level: "empatado",
+        tooFewRanked: "Menos de 4 jugadores tienen suficientes minutos de partido, así que aún no hay tabla: aquí están tus propios números.",
+        scoreNote: { "Partidos de al menos 30 minutos, últimas \($0) semanas. La puntuación es 50 más 10 × la media de cinco valores medidos frente al grupo (distancia, carrera a alta velocidad, sprints y aceleraciones por 90 minutos, y velocidad máxima); con pocos minutos cada valor se acerca al centro. Los jugadores separados por menos de 3 puntos están empatados. Una comparación del rendimiento de carrera, nada más." },
+        zClearlyAbove: { "Claramente por encima del grupo (\($0) DE)" },
+        zAbove: { "Por encima del grupo (\($0) DE)" },
+        zAverage: { "En la media (\($0) DE)" },
+        zBelow: { "Por debajo del grupo (\($0) DE)" },
+        zClearlyBelow: { "Claramente por debajo del grupo (\($0) DE)" },
         followErrorYourself: "Eres tú.",
         followErrorAlreadyFollowing: "Ya sigues a este jugador.",
         followErrorAlreadyRequested: "Tu solicitud espera respuesta.",
@@ -179,14 +230,22 @@ extension CommunityStrings {
         metricAccelerations: "Przyspieszenia",
         per90: { "\($0) / 90 min" },
         scopePosition: { $0 == 1 ? "W porównaniu z 1 zawodnikiem na twojej pozycji" : "W porównaniu z \($0) zawodnikami na twojej pozycji" },
-        scopeEveryone: { $0 == 1 ? "W porównaniu z 1 innym zawodnikiem (za mało na twojej pozycji)"
-                                 : "W porównaniu ze wszystkimi \($0) sklasyfikowanymi zawodnikami (za mało na twojej pozycji)" },
+        scopeEveryone: { $0 == 1 ? "W porównaniu z 1 innym zawodnikiem, z korektą na pozycję (za mało na twojej pozycji)"
+                                 : "W porównaniu ze wszystkimi \($0) sklasyfikowanymi zawodnikami, z korektą na pozycję (za mało na twojej pozycji)" },
         scopeNobody: "Na razie nie ma z kim się porównać.",
-        notEnoughMinutes: { "Jeszcze bez klasyfikacji: \($0) z \($1) minut meczowych w ostatnich 4 tygodniach." },
+        notEnoughMinutes: { "Jeszcze bez klasyfikacji: \($0) z \($1) minut meczowych w ostatnich 6 tygodniach." },
         goalkeeperNotRanked: "Bramkarze nie są klasyfikowani w metrykach biegowych.",
         youLead: "Prowadzisz w swojej grupie.",
         improveStep: { "\(lowerFirst($0)) do \($1)" },
         improve: { "Podnieś \(list($0, "i")), aby wyprzedzić \($1)." },
+        level: "ex aequo",
+        tooFewRanked: "Mniej niż 4 zawodników ma dość minut meczowych, więc tabeli jeszcze nie ma: oto Twoje własne liczby.",
+        scoreNote: { "Mecze od 30 minut, ostatnie \($0) tygodni. Wynik to 50 plus 10 × średnia pięciu wartości mierzonych względem grupy (dystans, szybki bieg, sprinty i przyspieszenia na 90 minut oraz prędkość maksymalna); przy niewielu minutach każda wartość jest przyciągana do środka. Zawodnicy różniący się o mniej niż 3 punkty są ex aequo. To porównanie wydolności biegowej, nic więcej." },
+        zClearlyAbove: { "Wyraźnie powyżej grupy (\($0) SD)" },
+        zAbove: { "Powyżej grupy (\($0) SD)" },
+        zAverage: { "Mniej więcej średnio (\($0) SD)" },
+        zBelow: { "Poniżej grupy (\($0) SD)" },
+        zClearlyBelow: { "Wyraźnie poniżej grupy (\($0) SD)" },
         followErrorYourself: "To ty.",
         followErrorAlreadyFollowing: "Już obserwujesz tego zawodnika.",
         followErrorAlreadyRequested: "Twoja prośba czeka na odpowiedź.",
@@ -208,6 +267,24 @@ extension PlayerStanding {
             case .everyone(let n): return s.scopeEveryone(n)
             case .nobody: return s.scopeNobody
             }
+        }
+    }
+}
+
+extension MetricStanding {
+    /// "Clearly above the group (+0.9 SD)": 0.2 SD is the smallest worthwhile difference and 0.6 SD
+    /// a moderate one [Hopkins 2004]; `nil` when not ranked.
+    public func verdict(_ language: AppLanguage = .current) -> String? {
+        guard let z else { return nil }
+        let s = L10n.communityStrings(language)
+        let rounded = (z * 10).rounded() / 10
+        let text = (rounded > 0 ? "+" : rounded < 0 ? "−" : "±") + Format.number(abs(rounded), digits: 1, language: language)
+        switch z {
+        case 0.6...: return s.zClearlyAbove(text)
+        case 0.2..<0.6: return s.zAbove(text)
+        case -0.2..<0.2: return s.zAverage(text)
+        case -0.6 ..< -0.2: return s.zBelow(text)
+        default: return s.zClearlyBelow(text)
         }
     }
 }

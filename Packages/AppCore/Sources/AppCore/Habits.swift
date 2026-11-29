@@ -1,7 +1,8 @@
 import Foundation
 
 // Optional habit diary: neutral "in your data" comparisons with sample sizes, never advice or judgement.
-// The answers stay on the device and in the player's own backups. docs/research/DAY_PLANNING.md section 4.
+// The answers stay on the device and in the player's own backups. docs/research/DAY_PLANNING.md section 4
+// and docs/research/algorithms/READINESS.md section 3.9.
 
 public enum AlcoholAmount: String, Codable, Sendable, CaseIterable {
     case zero
@@ -19,36 +20,48 @@ public struct HabitPattern: Sendable, Equatable, Identifiable {
         case sleepHours
         /// Average check-in sleep quality (1...5), when the watch has too few nights.
         case sleepQuality
+        /// The morning check-in total without its stress answer (4...20).
+        case checkInWithoutStress
     }
 
     public var id: String { kind.rawValue }
     public var kind: Kind
     public var title: String
     public var metric: Metric
-    /// Nights with and without the habit, counted for the chosen metric.
+    /// Mornings with and without the habit, counted for the chosen metric.
     public var nightsWith: Int
     public var nightsWithout: Int
-    /// `nil` until both groups have enough nights.
+    /// `nil` until both groups have enough mornings.
     public var valueWith: Double?
     public var valueWithout: Double?
     public var text: String
+    /// Further outcomes: next-morning HRV and heart rate, the dose split, how the groups were chosen.
+    public var lines: [String] = []
 
     public var hasEnoughData: Bool { valueWith != nil && valueWithout != nil }
 }
 
 public enum HabitPatterns {
-    public static let minimumNights = 4
+    public static let minimumNights = PatternTest.minimumPerGroup
     public static let windowDays = 90
-    /// Differences smaller than these read as "no clear difference".
-    static let sameSleepHours = 0.25
+    /// Check-in sleep quality closer than this reads as "no clear difference" (our choice).
     static let sameQuality = 0.3
+    /// With at least this share of "with" mornings on weekends, only weekend mornings are compared.
+    static let weekendShare = 0.7
 
     public static func all(wellness: [WellnessEntry], nights: [SleepNight], today: Date, calendar: Calendar,
-                           language: AppLanguage = .current) -> [HabitPattern] {
+                           language: AppLanguage = .current, matches: [PlayedMatch] = [], morningHRV: [DailyValue] = [],
+                           restingHeartRate: [DailyValue] = [], morningHeartRate: [DailyValue] = []) -> [HabitPattern] {
         let day = calendar.startOfDay(for: today)
         let start = calendar.date(byAdding: .day, value: -windowDays, to: day) ?? day
-        let entries = wellness.filter { $0.day > start && $0.day <= today }
-        return HabitPattern.Kind.allCases.map { pattern($0, entries: entries, nights: nights, calendar: calendar, language: language) }
+        let context = ReadinessContext(matches: matches, wellness: wellness, calendar: calendar)
+        // Post-match mornings and ill days would mix the habit with match fatigue or illness.
+        let entries = wellness.filter {
+            $0.day > start && $0.day <= today && $0.ill != true && context.daysAfterMatch($0.day, calendar: calendar) != 1
+        }
+        let outcomes = Outcomes(nights: nights, morningHRV: morningHRV, restingHeartRate: restingHeartRate,
+                                morningHeartRate: morningHeartRate, wellness: wellness, context: context, today: today, calendar: calendar)
+        return HabitPattern.Kind.allCases.map { pattern($0, entries: entries, outcomes: outcomes, calendar: calendar, language: language) }
     }
 
     /// `true` with the habit, `false` without, `nil` when the morning has no answer (or a middle stress score).
@@ -60,44 +73,163 @@ public enum HabitPatterns {
         }
     }
 
-    static func pattern(_ kind: HabitPattern.Kind, entries: [WellnessEntry], nights: [SleepNight], calendar: Calendar,
+    /// Next-morning values per day, each against the player's usual on that day.
+    struct Outcomes {
+        let sleepByDay: [Date: Double]
+        let hrvPercent: [Date: Double]
+        let heartRateDelta: [Date: Double]
+        let hrvSWCPercent: Double
+
+        init(nights: [SleepNight], morningHRV: [DailyValue], restingHeartRate: [DailyValue], morningHeartRate: [DailyValue],
+             wellness: [WellnessEntry], context: ReadinessContext, today: Date, calendar: Calendar) {
+            let r = ReadinessCalculator.self
+            sleepByDay = Dictionary(nights.map { (calendar.startOfDay(for: $0.day), $0.hours) }, uniquingKeysWith: max)
+            var hrv: [Date: Double] = [:]
+            for value in morningHRV {
+                let day = calendar.startOfDay(for: value.day)
+                if let usual = r.hrvBaseline(r.hrvWindows(day: day, values: morningHRV, context: context, calendar: calendar).baseline,
+                                             calendar: calendar) {
+                    hrv[day] = (value.value - usual.mean) * 100
+                }
+            }
+            hrvPercent = hrv
+            let todayBaseline = r.hrvBaseline(r.hrvWindows(day: calendar.startOfDay(for: today), values: morningHRV, context: context,
+                                                           calendar: calendar).baseline, calendar: calendar)
+            hrvSWCPercent = PatternTest.hrvSWC(baselineSD: todayBaseline?.sd) * 100
+            let heart = morningHeartRate.isEmpty ? restingHeartRate : morningHeartRate
+            var deltas: [Date: Double] = [:]
+            for value in heart {
+                let day = calendar.startOfDay(for: value.day)
+                let baseline = r.restingWindows(day: day, days: heart, context: context, calendar: calendar).baseline
+                if baseline.count >= r.restingBaselineMin, let median = Stats.median(baseline) {
+                    deltas[day] = value.value - median
+                }
+            }
+            heartRateDelta = deltas
+        }
+    }
+
+    static func pattern(_ kind: HabitPattern.Kind, entries: [WellnessEntry], outcomes: Outcomes, calendar: Calendar,
                         language: AppLanguage) -> HabitPattern {
         let s = L10n.plan(language)
+        let r = L10n.readiness(language)
         let (title, condWith, condWithout) = switch kind {
         case .alcohol: (s.habitTitleAlcohol, s.condAlcohol, s.condNoAlcohol)
-        case .lateCaffeine: (s.habitTitleCaffeine, s.condCaffeine, s.condNoCaffeine)
+        case .lateCaffeine: (r.caffeineTitle, s.condCaffeine, s.condNoCaffeine)
         case .outsideStress: (s.habitTitleStress, s.condStressHigh, s.condStressLow)
         }
-        let answered = entries.compactMap { entry in group(kind, entry).map { (entry, $0) } }
-        // The night that ended on the morning of the check-in follows the evening the question asks about.
-        let sleepByDay = Dictionary(nights.map { (calendar.startOfDay(for: $0.day), $0.hours) }, uniquingKeysWith: max)
-        let hoursWith = answered.filter { $0.1 }.compactMap { sleepByDay[calendar.startOfDay(for: $0.0.day)] }
-        let hoursWithout = answered.filter { !$0.1 }.compactMap { sleepByDay[calendar.startOfDay(for: $0.0.day)] }
-        let qualityWith = answered.filter { $0.1 }.map { Double($0.0.sleepQuality) }
-        let qualityWithout = answered.filter { !$0.1 }.map { Double($0.0.sleepQuality) }
+        var answered = entries.compactMap { entry in Self.group(kind, entry).map { (entry: entry, with: $0) } }
+        var lines: [String] = []
+        let withMornings = answered.filter(\.with)
+        let weekendWith = withMornings.filter { calendar.isDateInWeekend($0.entry.day) }.count
+        let weekendWithout = answered.filter { !$0.with && calendar.isDateInWeekend($0.entry.day) }.count
+        if !withMornings.isEmpty, Double(weekendWith) / Double(withMornings.count) >= weekendShare, weekendWithout >= minimumNights {
+            answered = answered.filter { calendar.isDateInWeekend($0.entry.day) }
+            lines.append(r.habitWeekendOnly)
+        }
+        let with = answered.filter(\.with).map(\.entry)
+        let without = answered.filter { !$0.with }.map(\.entry)
+        func day(_ e: WellnessEntry) -> Date { calendar.startOfDay(for: e.day) }
 
-        let useHours = hoursWith.count >= minimumNights && hoursWithout.count >= minimumNights
-        let metric: HabitPattern.Metric = useHours ? .sleepHours : .sleepQuality
-        let with = useHours ? hoursWith : qualityWith
-        let without = useHours ? hoursWithout : qualityWithout
-        guard with.count >= minimumNights, without.count >= minimumNights,
-              let valueWith = useHours ? Stats.median(with) : Stats(with)?.mean,
-              let valueWithout = useHours ? Stats.median(without) : Stats(without)?.mean else {
-            return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: with.count, nightsWithout: without.count,
-                                valueWith: nil, valueWithout: nil, text: s.habitNeedMore(with.count, without.count))
+        let metric: HabitPattern.Metric
+        let valuesWith: [Double], valuesWithout: [Double]
+        if kind == .outsideStress {
+            metric = .checkInWithoutStress
+            valuesWith = with.map { Double($0.total - $0.stress) }
+            valuesWithout = without.map { Double($0.total - $0.stress) }
+        } else {
+            let hoursWith = with.compactMap { outcomes.sleepByDay[day($0)] }
+            let hoursWithout = without.compactMap { outcomes.sleepByDay[day($0)] }
+            let useHours = hoursWith.count >= minimumNights && hoursWithout.count >= minimumNights
+            metric = useHours ? .sleepHours : .sleepQuality
+            valuesWith = useHours ? hoursWith : with.map { Double($0.sleepQuality) }
+            valuesWithout = useHours ? hoursWithout : without.map { Double($0.sleepQuality) }
+        }
+        let median = metric == .sleepHours
+        guard valuesWith.count >= minimumNights, valuesWithout.count >= minimumNights,
+              let valueWith = median ? Stats.median(valuesWith) : Stats(valuesWith)?.mean,
+              let valueWithout = median ? Stats.median(valuesWithout) : Stats(valuesWithout)?.mean else {
+            return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: valuesWith.count, nightsWithout: valuesWithout.count,
+                                valueWith: nil, valueWithout: nil, text: r.habitNeedMore(valuesWith.count, valuesWithout.count, minimumNights))
         }
 
         func format(_ value: Double) -> String {
-            useHours ? ReadinessCalculator.hoursText(value, language: language)
-                : s.ofFive(Format.number(value, digits: 1, language: language))
+            switch metric {
+            case .sleepHours: ReadinessCalculator.hoursText(value, language: language)
+            case .sleepQuality: s.ofFive(Format.number(value, digits: 1, language: language))
+            case .checkInWithoutStress: Format.number(value, digits: 1, language: language) + "/20"
+            }
         }
-        var text = s.habitLine(useHours ? s.metricSleep : s.metricSleepQuality,
-                               s.habitGroup(condWith, format(valueWith), with.count),
-                               s.habitGroup(condWithout, format(valueWithout), without.count))
-        if abs(valueWith - valueWithout) < (useHours ? sameSleepHours : sameQuality) {
-            text += " " + s.habitSame
+        let swc = switch metric {
+        case .sleepHours: PatternTest.sleepSWCHours
+        case .sleepQuality: sameQuality
+        case .checkInWithoutStress: PatternTest.checkInSWC
         }
-        return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: with.count, nightsWithout: without.count,
-                            valueWith: valueWith, valueWithout: valueWithout, text: text)
+        let label = switch metric {
+        case .sleepHours: s.metricSleep
+        case .sleepQuality: s.metricSleepQuality
+        case .checkInWithoutStress: r.metricCheckInWithoutStress
+        }
+        let groupText: @Sendable (String, String, Int) -> String = metric == .checkInWithoutStress ? r.habitGroupMornings : s.habitGroup
+        var text = s.habitLine(label, groupText(condWith, format(valueWith), valuesWith.count),
+                               groupText(condWithout, format(valueWithout), valuesWithout.count))
+        text += verdict(abs(valueWith - valueWithout) >= swc - 1e-9 ? PatternTest.compare(valuesWith, valuesWithout, swc: 0) : nil,
+                        language: language)
+
+        if kind == .alcohol {
+            lines += heartLines(condWith, with: with, without: without, outcomes: outcomes, calendar: calendar, language: language)
+            let light = with.filter { $0.alcohol == .oneOrTwo }, heavy = with.filter { $0.alcohol == .threeOrMore }
+            let lightHours = light.compactMap { outcomes.sleepByDay[day($0)] }, heavyHours = heavy.compactMap { outcomes.sleepByDay[day($0)] }
+            if lightHours.count >= minimumNights, heavyHours.count >= minimumNights,
+               let a = Stats.median(lightHours), let b = Stats.median(heavyHours) {
+                lines.append(s.habitLine(s.metricSleep,
+                                         s.habitGroup(r.condOneOrTwo, ReadinessCalculator.hoursText(a, language: language), lightHours.count),
+                                         s.habitGroup(r.condThreeOrMore, ReadinessCalculator.hoursText(b, language: language), heavyHours.count)))
+                if heavy.count >= minimumNights {
+                    lines += heartLines(r.condThreeOrMore, with: heavy, without: without, outcomes: outcomes, calendar: calendar,
+                                        language: language)
+                }
+            }
+            lines.append(r.habitContextAlcohol)
+        } else if kind == .outsideStress {
+            lines += heartLines(condWith, with: with, without: without, outcomes: outcomes, calendar: calendar, language: language,
+                                heartRate: false)
+        }
+        return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: valuesWith.count, nightsWithout: valuesWithout.count,
+                            valueWith: valueWith, valueWithout: valueWithout, text: text, lines: lines)
+    }
+
+    /// Next-morning HRV (% of the usual) and heart rate (bpm above the usual) with against without.
+    static func heartLines(_ condition: String, with: [WellnessEntry], without: [WellnessEntry], outcomes: Outcomes,
+                           calendar: Calendar, language: AppLanguage, heartRate: Bool = true) -> [String] {
+        let r = L10n.readiness(language)
+        func values(_ entries: [WellnessEntry], _ table: [Date: Double]) -> [Double] {
+            entries.compactMap { table[calendar.startOfDay(for: $0.day)] }
+        }
+        var lines: [String] = []
+        let hrvWith = values(with, outcomes.hrvPercent), hrvWithout = values(without, outcomes.hrvPercent)
+        if hrvWith.count >= minimumNights, hrvWithout.count >= minimumNights,
+           let a = Stats(hrvWith)?.mean, let b = Stats(hrvWithout)?.mean {
+            let lower = b - a
+            lines.append(r.habitHRV(condition, Int(lower.rounded()), hrvWith.count, hrvWithout.count)
+                         + verdict(abs(lower) >= outcomes.hrvSWCPercent - 1e-9 ? PatternTest.compare(hrvWithout, hrvWith, swc: 0) : nil,
+                                   language: language))
+        }
+        let hrWith = values(with, outcomes.heartRateDelta), hrWithout = values(without, outcomes.heartRateDelta)
+        if heartRate, hrWith.count >= minimumNights, hrWithout.count >= minimumNights,
+           let a = Stats(hrWith)?.mean, let b = Stats(hrWithout)?.mean {
+            let higher = a - b
+            lines.append(r.habitHeartRate(condition, Int(higher.rounded()), hrWith.count, hrWithout.count)
+                         + verdict(abs(higher) >= PatternTest.restingSWC - 1e-9 ? PatternTest.compare(hrWith, hrWithout, swc: 0) : nil,
+                                   language: language))
+        }
+        return lines
+    }
+
+    /// Nothing when the difference is clear, "a hint" when it is large enough but uncertain,
+    /// "no clear difference" when it is smaller than the signal's smallest worthwhile change.
+    private static func verdict(_ result: PatternTest.Result?, language: AppLanguage) -> String {
+        guard let result else { return " " + L10n.plan(language).habitSame }
+        return result.clear ? "" : " " + L10n.readiness(language).patternHint
     }
 }

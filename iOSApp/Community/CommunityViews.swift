@@ -201,7 +201,12 @@ struct LeagueView: View {
     var body: some View {
         List {
             if let table = community.table {
-                if let me = community.myStanding {
+                if table.tooFewRanked {
+                    Section {
+                        Text(L10n.community.tooFewRanked).foregroundStyle(Theme.secondary)
+                    }
+                }
+                if let me = community.myStanding, me.score != nil {
                     Section {
                         MyScoreCard(standing: me, total: table.standings.filter { $0.rank != nil }.count,
                                     hint: community.improvement)
@@ -219,7 +224,7 @@ struct LeagueView: View {
                 } header: {
                     Text("Last \(table.periodWeeks) weeks")
                 } footer: {
-                    Text("The score is the average of five percentiles against comparable players: distance, high-speed running, sprints and accelerations per 90 match minutes, and top speed. A comparison of running output, not of health or fitness.")
+                    Text(L10n.community.scoreNote(table.periodWeeks))
                 }
                 let unranked = table.standings.filter { $0.rank == nil }
                 if !unranked.isEmpty {
@@ -261,7 +266,7 @@ private struct MyScoreCard: View {
                     .monospacedDigit()
             }
             if let rank = standing.rank {
-                Text("Place \(rank) of \(total)")
+                (Text("Place \(rank) of \(total)") + Text(verbatim: standing.isLevel ? " · \(L10n.community.level)" : ""))
                     .font(.subheadline.weight(.semibold))
             }
             Text(standing.scopeText()).font(.footnote).foregroundStyle(Theme.secondary)
@@ -281,10 +286,10 @@ private struct StandingRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text("\(standing.rank ?? 0)")
+            Text(verbatim: standing.isLevel ? "\(standing.rank ?? 0)=" : "\(standing.rank ?? 0)")
                 .font(.headline)
                 .monospacedDigit()
-                .frame(width: 26)
+                .frame(width: 30)
                 .foregroundStyle(Theme.secondary)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -334,9 +339,9 @@ struct PlayerBreakdownView: View {
                             Spacer()
                             Text(metric.metric.formatted(metric.value)).font(.subheadline).monospacedDigit()
                         }
-                        if let percentile = metric.percentile {
-                            ProgressView(value: percentile, total: 100).tint(Theme.accent)
-                            Text("Better than \(Int(percentile.rounded())) % of comparable players")
+                        if let z = metric.z, let verdict = metric.verdict() {
+                            ProgressView(value: min(100, max(0, 50 + 10 * z)), total: 100).tint(Theme.accent)
+                            Text(verdict)
                                 .font(.caption)
                                 .foregroundStyle(Theme.secondary)
                         }
@@ -347,7 +352,7 @@ struct PlayerBreakdownView: View {
             if isMe {
                 Section("Where you lose points") {
                     ForEach(standing.weakest.prefix(2), id: \.metric) { metric in
-                        LabeledContent(metric.metric.title, value: "\(Int((metric.percentile ?? 0).rounded()))")
+                        LabeledContent(metric.metric.title, value: metric.verdict() ?? "")
                     }
                     if let hint {
                         Text(hint.text()).font(.subheadline)

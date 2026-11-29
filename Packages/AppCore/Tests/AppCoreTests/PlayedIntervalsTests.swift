@@ -60,6 +60,7 @@ struct PlayedIntervalsTests {
             s.activeSeconds = minutes * 60
             s.meters = km * 1000
             s.sprints = kind == .match ? 12 : 2
+            s.standardSprints = s.sprints
             return s
         }
         let week = SharedWeekStats.from([summary(.match, minutes: 90, km: 10), summary(.training, minutes: 60, km: 4)],

@@ -72,7 +72,7 @@ struct PlayerCard: View {
                 ForEach(0..<Self.rows.count, id: \.self) { row in
                     GridRow {
                         ForEach(Self.rows[row], id: \.self) { attribute in
-                            stat(data.rating.value(attribute), strings.name(attribute))
+                            stat(strings.cardText(data.rating, attribute), strings.name(attribute))
                         }
                     }
                 }
@@ -158,11 +158,15 @@ struct PlayerCard: View {
         }
     }
 
-    private func stat(_ value: Int?, _ label: String) -> some View {
+    /// A scored attribute prints its 1–99 number; an unscored one its value with a unit ("23/90").
+    private func stat(_ value: String?, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(value.map(String.init) ?? "—")
-                .font(.system(size: 24, weight: .heavy, design: .rounded))
+            Text(value ?? "—")
+                .font(.system(size: (value?.count ?? 0) > 3 ? 18 : 24, weight: .heavy, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(height: 29, alignment: .bottomLeading)
             Text(label)
                 .font(.caption2.weight(.semibold))
                 .textCase(.uppercase)
@@ -241,9 +245,12 @@ struct PlayerCardEditor: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(strings.name(attribute)).font(.subheadline.weight(.semibold))
                                 Text(strings.explanation(attribute)).font(.footnote).foregroundStyle(Theme.secondary)
+                                if let t = card.rating.score(attribute)?.tScore {
+                                    Text(strings.tScore(Int(t.rounded()))).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                                }
                             }
                             Spacer()
-                            Text(card.rating.value(attribute).map(String.init) ?? "—")
+                            Text(strings.cardText(card.rating, attribute) ?? "—")
                                 .font(.title3.weight(.heavy))
                                 .monospacedDigit()
                         }
@@ -255,15 +262,18 @@ struct PlayerCardEditor: View {
                         Text(strings.scaleNote)
                         if card.position == .goalkeeper {
                             Text(strings.goalkeeperNote)
-                        } else if let position = card.position {
-                            Text(strings.overallNote(position.title))
                         } else {
-                            Text(strings.overallNoteNoPosition)
+                            Text(strings.overallNote)
+                        }
+                        if let position = card.position, position != .goalkeeper {
+                            Text(strings.referenceNote(position.title))
+                        } else {
+                            Text(strings.referenceNoPosition)
                         }
                         if card.rating.attributes.isEmpty {
                             Text(strings.notEnoughData)
                         } else if card.rating.isProvisional {
-                            Text(strings.provisional(Int(PlayerRatingCalculator.provisionalMinutes)))
+                            Text(strings.provisional(PlayerRatingCalculator.settledMatches))
                         }
                     }
                 }
