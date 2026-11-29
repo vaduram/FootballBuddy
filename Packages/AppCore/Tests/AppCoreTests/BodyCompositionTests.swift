@@ -296,6 +296,20 @@ struct BodyCompositionTests {
         #expect(note == nil)
     }
 
+    /// Scale values are decimals; their binary differences land a hair off the thresholds.
+    @Test func thresholdsHoldForDecimalScaleValues() throws {
+        let tenth = try #require(Hydration.sweatLoss(match, readings: [reading(72.6, day: 0, hour: 9), reading(72.4, day: 0, hour: 12)],
+                                                     choice: .automatic, calendar: calendar))
+        let twoPercent = try #require(Hydration.sweatLoss(match, readings: [reading(70, day: 0, hour: 9), reading(68.6, day: 0, hour: 12)],
+                                                          choice: .automatic, calendar: calendar))
+        let onePercent = Hydration.morningNote(readings: mornings([70, 70, 70]) + [reading(69.3, day: 0)], choice: .automatic,
+                                               now: at(9), calendar: calendar)
+
+        #expect(tenth.isLoss)
+        #expect(!twoPercent.isAboveTwoPercent)
+        #expect(onePercent == nil)
+    }
+
     @Test func theNoteNeedsThreeEarlierMornings() {
         let readings = mornings([80, 80]) + [reading(78, day: 0)]
 
