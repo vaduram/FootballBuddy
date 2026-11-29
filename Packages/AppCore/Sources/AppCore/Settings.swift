@@ -77,6 +77,15 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// raw value. Kept because check-ins, HRV and Health sleep are trimmed to a window; `nil` until
     /// the first evaluation, which saves what the history already shows without celebrating it.
     public var achievementDates: [String: Date]?
+    /// The team's weekly trainings; read through `schedule`, which falls back to `trainingDays`.
+    public var teamSessions: [TeamSession] = []
+    /// Opt-in suggestions for gym, swimming and other activities around the team's week.
+    public var suggestExtraActivities = false
+    /// The activities the player likes or has access to.
+    public var extraActivities: Set<ActivityKind> = []
+    /// Which Health writer (watch, ring …) sleep and resting heart rate come from.
+    public var sleepSource: HealthSourceChoice = .automatic
+    public var restingHeartRateSource: HealthSourceChoice = .automatic
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -109,6 +118,11 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
         achievementDates = try c.decodeIfPresent([String: Date].self, forKey: .achievementDates)
+        teamSessions = try c.decodeIfPresent([TeamSession].self, forKey: .teamSessions) ?? d.teamSessions
+        suggestExtraActivities = try c.decodeIfPresent(Bool.self, forKey: .suggestExtraActivities) ?? d.suggestExtraActivities
+        extraActivities = Set((try? c.decodeIfPresent([String].self, forKey: .extraActivities))?.compactMap(ActivityKind.init(rawValue:)) ?? [])
+        sleepSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .sleepSource)) ?? d.sleepSource
+        restingHeartRateSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .restingHeartRateSource)) ?? d.restingHeartRateSource
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

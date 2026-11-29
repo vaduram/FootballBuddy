@@ -71,9 +71,13 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     public var pitchOverride: PitchCalibration?
     /// The player said the app shows the attacking direction the wrong way round for this session.
     public var attackingDirectionFlipped: Bool?
+    /// What the player did in a match: minutes, goals, assists, own rating. Optional, so older
+    /// sessions still decode.
+    public var diary: MatchDiary?
 
     public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
-                effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil) {
+                effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil,
+                diary: MatchDiary? = nil) {
         self.name = name
         self.opponent = opponent
         self.goalsFor = goalsFor
@@ -82,6 +86,7 @@ public struct SessionDetails: Codable, Sendable, Hashable {
         self.notes = notes
         self.pitchID = pitchID
         self.pitchOverride = pitchOverride
+        self.diary = diary
     }
 
     /// The outline the analysis uses: this session's own, else the saved pitch it points to.

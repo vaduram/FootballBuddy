@@ -97,12 +97,27 @@ public enum DemoData {
         Set(libraryPlan.filter { $0.kind == .match }.map(\.daysAgo)).union([31])
     }
 
+    /// What the player entered after the library's matches (days ago → opponent, score, diary), as in
+    /// `fixtures`; the latest match still waits for its diary.
+    static let diaryPlan: [Int: (opponent: String, goalsFor: Int, goalsAgainst: Int, diary: MatchDiary)] = [
+        24: ("FK Dubina", 2, 1, MatchDiary(minutesPlayed: 90, position: .midfielder, goals: 1, assists: 0, rating: 7, isHome: true)),
+        17: ("SK Olšany", 0, 2, MatchDiary(minutesPlayed: 64, position: .midfielder, goals: 0, assists: 0, rating: 5, isHome: false)),
+        5: ("TJ Slavoj Krásná", 3, 3, MatchDiary(minutesPlayed: 90, position: .forward, goals: 1, assists: 2, rating: 8, isHome: true)),
+    ]
+
     public static func library(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {
         let today = calendar.startOfDay(for: now)
         return libraryPlan.compactMap { entry in
             guard let day = calendar.date(byAdding: .day, value: -entry.daysAgo, to: today),
                   let start = calendar.date(byAdding: .hour, value: entry.kind == .match ? 10 : 18, to: day) else { return nil }
-            return session(kind: entry.kind, startDate: start, effort: entry.effort, seed: entry.seed)
+            var record = session(kind: entry.kind, startDate: start, effort: entry.effort, seed: entry.seed)
+            if let diary = diaryPlan[entry.daysAgo] {
+                record.details.opponent = diary.opponent
+                record.details.goalsFor = diary.goalsFor
+                record.details.goalsAgainst = diary.goalsAgainst
+                record.details.diary = diary.diary
+            }
+            return record
         }
     }
 

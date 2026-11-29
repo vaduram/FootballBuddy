@@ -82,6 +82,7 @@ extension Strings {
         hrvLearning: { "Učím se tvé obvyklé HRV: tento týden \($0) z \($1), předtím \($2) z \($3) měření." },
         hrvDetail: { "Průměr za 7 dní \($0) ms, obvykle \($1) ms." },
         hours: { "\($0 / 60) h \($0 % 60) min" },
+        healthSource: { "zdroj: \($0)" },
 
         recoveryCheckInValue: "Součet ranního dotazníku",
         recoveryCheckInEmpty: "Zatím žádný dotazník. Vyplň ho na kartě Dnes.",

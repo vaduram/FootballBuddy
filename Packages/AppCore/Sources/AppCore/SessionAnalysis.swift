@@ -133,6 +133,11 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// Speed changes of at least 2 m/s² (optional: older indexes lack them).
     public var accelerations: Int?
     public var decelerations: Int?
+    /// From the details and the match diary, for the season (optional: older indexes lack them).
+    public var opponent: String?
+    public var goalsFor: Int?
+    public var goalsAgainst: Int?
+    public var diary: MatchDiary?
 
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id
@@ -154,5 +159,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         load = analysis.load
         accelerations = analysis.report.movement.accelerations.count
         decelerations = analysis.report.movement.decelerations.count
+        opponent = record.details.opponent
+        goalsFor = record.details.goalsFor
+        goalsAgainst = record.details.goalsAgainst
+        diary = record.details.diary
     }
 }
