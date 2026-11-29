@@ -85,7 +85,7 @@ extension FitnessStrings {
         trendBasisStrap: { "Podstawa: \($0) " + slavicPlural($0, one: "test", few: "testy", many: "testów") + " z pasem piersiowym." },
         trendBasisWatch: { "Podstawa: \($0) " + slavicPlural($0, one: "test", few: "testy", many: "testów") + " z czujnikiem zegarka." },
         trendLessPrecise: "Jeden test miał tylko jeden użyteczny etap, więc jego wartość jest mniej dokładna.",
-        trendConditions: "Warunki były inne (temperatura lub pora dnia), więc traktuj zmianę ostrożnie.",
+        trendConditions: "Warunki były inne (temperatura, wilgotność lub pora dnia), więc traktuj zmianę ostrożnie.",
         trendNeedsMore: "Powtórz test za 3–6 tygodni o tej samej porze dnia, aby zobaczyć trend.",
         period: {
             $0 < 14

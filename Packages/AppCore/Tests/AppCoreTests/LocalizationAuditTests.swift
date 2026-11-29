@@ -27,6 +27,7 @@ struct LocalizationAuditTests {
         Table(name: "PlayerCardStrings", fields: { fields(of: PlayerCardStrings.strings($0)) },
               instance: { PlayerCardStrings.strings($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
+        Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -808,6 +809,25 @@ extension LocalizationAuditTests {
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
             "extrasRestDay": probe(s.extrasRestDay),
             "extrasNoHard": probe(s.extrasNoHard),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: WeatherStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "temperature": probe(s.temperature),
+            "notNoted": probe(s.notNoted),
+            "humidity": probe(s.humidity),
+            "from": probe(s.from),
+            "humidityFrom": probe(s.humidityFrom),
+            "enteredByYou": probe(s.enteredByYou),
+            "temperatureByYou": probe(s.temperatureByYou),
+            "openMeteo": probe(s.openMeteo),
+            "appleWeather": probe(s.appleWeather),
+            "automatic": probe(s.automatic),
+            "pending": probe(s.pending),
         ]
     }
 }
