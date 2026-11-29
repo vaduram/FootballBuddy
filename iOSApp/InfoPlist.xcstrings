@@ -164,6 +164,88 @@
           }
         }
       }
+    },
+    "NSCameraUsageDescription": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Football Buddy films your jump and sprint tests in slow motion. The video is analysed on this iPhone and deleted afterwards unless you save it to Photos."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy natáčí tvoje testy výskoku a sprintu zpomaleně. Video se vyhodnotí v tomto iPhonu a pak se smaže, pokud ho neuložíš do Fotek."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy filmt deine Sprung- und Sprinttests in Zeitlupe. Das Video wird auf diesem iPhone ausgewertet und danach gelöscht, außer du sicherst es in Fotos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy filme vos tests de saut et de sprint au ralenti. La vidéo est analysée sur cet iPhone puis supprimée, sauf si vous l'enregistrez dans Photos."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy graba tus pruebas de salto y sprint a cámara lenta. El vídeo se analiza en este iPhone y después se borra, salvo que lo guardes en Fotos."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy nagrywa Twoje testy skoku i sprintu w zwolnionym tempie. Wideo jest analizowane na tym iPhonie, a potem usuwane, chyba że zapiszesz je w Zdjęciach."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Football Buddy saves a test video to Photos only when you ask for it."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy uloží video testu do Fotek, jen když o to požádáš."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy sichert ein Testvideo nur dann in Fotos, wenn du es möchtest."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy enregistre une vidéo de test dans Photos seulement si vous le demandez."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy guarda un vídeo de prueba en Fotos solo cuando tú lo pides."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy zapisuje wideo z testu w Zdjęciach tylko wtedy, gdy o to poprosisz."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

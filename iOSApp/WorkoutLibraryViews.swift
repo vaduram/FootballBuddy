@@ -152,6 +152,13 @@ struct TrainingOptionsView: View {
             Section {
                 Text(verbatim: goal.detail()).font(.subheadline).foregroundStyle(Theme.secondary)
             }
+            if goal == .topSpeed || goal == .acceleration {
+                Section {
+                    NavigationLink(value: Route.sprintTest) {
+                        Label { Text(verbatim: L10n.video.measureSpeed) } icon: { Image(systemName: "video") }
+                    }
+                }
+            }
             if !allowed.isEmpty {
                 Section {
                     ForEach(allowed) { option in

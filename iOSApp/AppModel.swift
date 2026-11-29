@@ -37,6 +37,8 @@ enum Route: Hashable {
     case trainingGoals(WorkoutActivity)
     case trainingOptions(WorkoutGoal)
     case workout(WorkoutID)
+    case jumpTest
+    case sprintTest
 }
 
 enum AppTab: Hashable {
@@ -111,6 +113,8 @@ final class AppModel {
     var painLog = PainLog()
     var painSheet: PainSheet?
     @ObservationIgnored let painStore: PainLogStore
+    /// Camera jump and sprint tests (AppModel+VideoTests.swift); numbers only, videos are never kept.
+    var videoTests = VideoTestLog()
 
     @ObservationIgnored let library: SessionLibrary
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
@@ -183,6 +187,7 @@ final class AppModel {
                         try? library.save(record, settings: settings, now: now)
                     }
                 }
+                if Self.videoDemoScreens.contains(screen ?? "") { videoTests = DemoData.videoTests(now: now) }
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
                 sleepNights = DemoData.sleepNights(now: now)
                 restingHeartRate = DemoData.restingHeartRate(now: now)
@@ -203,9 +208,11 @@ final class AppModel {
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
             playerPhoto = PlayerPhotoStore.load()
             painLog = painStore.load()
+            videoTests = stores.state.loadVideoTests()
             // Summaries from an older analysis (or without the heart-rate profile) are recomputed once.
             try? library.reindexIfOutdated(settings: settings, now: Date())
         }
+        library.guidedSprintSpeeds = videoTests.guidedSprintSpeeds
         reload()
         migrateTrainingPlan()
         open(screen: screen)
@@ -820,6 +827,7 @@ final class AppModel {
             let isNew = !summaries.contains(where: { $0.id == summary.id })
             _ = fillFromFixtures([summary.id])
             reload()
+            refineSprintStarts(with: summary.id)
             if isNew { offerDiary(for: summary.id) }
         } catch {
             Self.log.error("Session transfer \(key, privacy: .public) unreadable: \(String(describing: error), privacy: .public)")
@@ -968,6 +976,7 @@ final class AppModel {
     /// badges. Settings, pitches and fixtures stay; saved backups are not touched.
     func deleteAll() {
         deletePainLog()
+        saveVideoTests(VideoTestLog())
         for summary in summaries {
             try? library.delete(summary.id)
             EffortReminder.cancel(summary.id)
@@ -1081,7 +1090,7 @@ final class AppModel {
 
     /// Robust top speed (MSS) and aerobic speed (MAS) the personal zones come from.
     var personalSpeeds: PersonalSpeeds {
-        PersonalSpeeds(summaries: summaries, now: Date())
+        PersonalSpeeds(summaries: summaries, now: Date(), guidedSprints: videoTests.guidedSprintSpeeds)
     }
 
     /// The calibrated MSS: personal sprint zones need it.
@@ -1262,6 +1271,7 @@ final class AppModel {
                                       playerPhoto: playerPhoto, morningHeartRate: morningHeartRate)
             .including(bodyReadings: BodyComposition.backupReadings(settings: settings.body, readings: bodyReadings))
         contents.painLog = painLog
+        contents.videoTests = videoTests
         return contents
     }
 
@@ -1296,6 +1306,7 @@ final class AppModel {
             apply(result)
             restoreBody(contents.bodyReadings)
             savePainLog(pain.log)
+            saveVideoTests(VideoTestLog.merged(phone: videoTests, other: contents.videoTests))
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
                 message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
@@ -1387,6 +1398,8 @@ final class AppModel {
         case "recovery": tab = .trends; trendsPath = [.recovery]
         case "body": tab = .trends; trendsPath = [.body]
         case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
+        case "jumptest": tab = .trends; trendsPath = [.fitnessTests, .jumpTest]
+        case "sprinttest": tab = .trends; trendsPath = [.fitnessTests, .sprintTest]
         case "achievements": tab = .trends; trendsPath = [.achievements]
         case "celebration": celebration = achievements.first { $0.kind == .checkIn30 && $0.isEarned }
         case "settings": tab = .settings

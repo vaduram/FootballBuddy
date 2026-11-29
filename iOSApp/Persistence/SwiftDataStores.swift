@@ -20,6 +20,8 @@ protocol AppStateStore: AnyObject {
     func saveActivityLog(_ entries: [ActivityLogEntry])
     func loadDismissedHalfTimeSplits() -> [String]
     func saveDismissedHalfTimeSplits(_ ids: [String])
+    func loadVideoTests() -> VideoTestLog
+    func saveVideoTests(_ log: VideoTestLog)
 }
 
 enum PayloadCoding {
@@ -102,6 +104,7 @@ final class SwiftDataStateStore: AppStateStore {
     static let morningHeartRateSeries = "morningHeartRate"
     static let activityLogKey = "activityLog"
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
+    static let videoTestsKey = "videoTests"
 
     private let context: ModelContext
     private let savesImmediately: Bool
@@ -144,6 +147,8 @@ final class SwiftDataStateStore: AppStateStore {
     func saveActivityLog(_ entries: [ActivityLogEntry]) { savePayload(entries, key: Self.activityLogKey) }
     func loadDismissedHalfTimeSplits() -> [String] { loadPayload([String].self, key: Self.dismissedSplitsKey) ?? [] }
     func saveDismissedHalfTimeSplits(_ ids: [String]) { savePayload(ids, key: Self.dismissedSplitsKey) }
+    func loadVideoTests() -> VideoTestLog { loadPayload(VideoTestLog.self, key: Self.videoTestsKey) ?? VideoTestLog() }
+    func saveVideoTests(_ log: VideoTestLog) { savePayload(log, key: Self.videoTestsKey) }
 
     // MARK: Settings
 
@@ -294,6 +299,7 @@ final class UserDefaultsStateStore: AppStateStore {
     static let warmUpsKey = "warmUps"
     static let activityLogKey = "activityLog"
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
+    static let videoTestsKey = "videoTests"
 
     private let defaults: UserDefaults
 
@@ -325,4 +331,6 @@ final class UserDefaultsStateStore: AppStateStore {
     func saveActivityLog(_ entries: [ActivityLogEntry]) { store(entries, Self.activityLogKey) }
     func loadDismissedHalfTimeSplits() -> [String] { defaults.stringArray(forKey: Self.dismissedSplitsKey) ?? [] }
     func saveDismissedHalfTimeSplits(_ ids: [String]) { defaults.set(ids, forKey: Self.dismissedSplitsKey) }
+    func loadVideoTests() -> VideoTestLog { load(VideoTestLog.self, Self.videoTestsKey) ?? VideoTestLog() }
+    func saveVideoTests(_ log: VideoTestLog) { store(log, Self.videoTestsKey) }
 }

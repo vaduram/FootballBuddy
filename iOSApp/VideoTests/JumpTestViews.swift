@@ -1,0 +1,517 @@
+import AppCore
+import Charts
+import SwiftUI
+
+/// Trends → Fitness test → Jump test: the latest best jump, the trend, how to film, history.
+struct JumpTestView: View {
+    @Environment(AppModel.self) private var model
+    @State private var testing = false
+
+    var body: some View {
+        let s = L10n.video
+        let tests = model.videoTests.jumps
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let latest = tests.last, let best = latest.best {
+                    JumpResultCard(test: latest, best: best)
+                    JumpTrendCard(tests: tests)
+                } else {
+                    Card {
+                        Label { Text(verbatim: s.jumpEmpty) } icon: { Image(systemName: "figure.jumprope") }
+                            .foregroundStyle(Theme.secondary)
+                    }
+                }
+                StartTestButton(title: s.startJump) { testing = true }
+                Card {
+                    Text(verbatim: s.howToFilm).font(.headline)
+                    JumpSetupDiagram()
+                    NumberedSteps(steps: s.jumpSteps)
+                }
+                if tests.count > 1 {
+                    Card {
+                        Text(verbatim: s.history).font(.headline)
+                        ForEach(tests.reversed()) { test in
+                            JumpHistoryRow(test: test)
+                                .contextMenu {
+                                    Button(role: .destructive) { model.deleteVideoTest(test.id) } label: {
+                                        Label { Text(verbatim: s.deleteTest) } icon: { Image(systemName: "trash") }
+                                    }
+                                }
+                            if test.id != tests.first?.id { Divider() }
+                        }
+                    }
+                }
+                Card {
+                    Text(verbatim: s.jumpMethod).font(.footnote)
+                    Text(verbatim: s.jumpNoise).font(.footnote).foregroundStyle(Theme.secondary)
+                    Label { Text(verbatim: s.privacy) } icon: { Image(systemName: "lock.iphone") }
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+        .navigationTitle(s.jumpTitle)
+        .fullScreenCover(isPresented: $testing) { JumpCaptureFlow() }
+    }
+}
+
+struct JumpResultCard: View {
+    let test: JumpTest
+    let best: JumpTrial
+
+    var body: some View {
+        let s = L10n.video
+        Card {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: s.latest).font(.headline)
+                Spacer()
+                Text(Fmt.day(test.date)).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: Fmt.number(best.heightCm, digits: 1))
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.accent)
+                    .monospacedDigit()
+                Text(verbatim: "cm").font(.title3.weight(.semibold)).foregroundStyle(Theme.secondary)
+                Spacer()
+                Text(verbatim: s.best).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+            }
+            HStack(spacing: 8) {
+                ForEach(Array(test.trials.enumerated()), id: \.offset) { index, trial in
+                    VStack(spacing: 2) {
+                        Text(verbatim: s.jumpNumber(index + 1)).font(.caption2).foregroundStyle(Theme.secondary)
+                        Text(verbatim: trial.isPlausible ? Fmt.number(trial.heightCm, digits: 1) : "–")
+                            .font(.subheadline.weight(trial.id == best.id ? .bold : .regular))
+                            .monospacedDigit()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(trial.id == best.id ? Theme.accent.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+            Text(verbatim: s.flightTime(Fmt.number(best.flightTime, digits: 3)) + " · " + s.filmedAt(Int(best.fps.rounded())))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            Text(verbatim: s.frameResolution(Fmt.number(best.frameResolutionCm, digits: 1)))
+                .font(.caption)
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+struct JumpTrendCard: View {
+    let tests: [JumpTest]
+
+    var body: some View {
+        let s = L10n.video
+        let points = tests.compactMap { test in test.bestHeightCm.map { (date: test.date, cm: $0) } }
+        Card {
+            Text(verbatim: s.trendTitle).font(.headline)
+            if let comparison = JumpTrend.compare(tests, calendar: .current) {
+                Text(verbatim: s.verdict(comparison.verdict) + " · " + VideoTestStrings.signedPercent(comparison.changePercent))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(comparison.verdict == .worse ? Theme.heart : Theme.text)
+                Text(verbatim: s.baselineNote(comparison.baselineTests)).font(.footnote).foregroundStyle(Theme.secondary)
+            } else {
+                Text(verbatim: s.needsMore).font(.subheadline).foregroundStyle(Theme.secondary)
+            }
+            if points.count >= 2 {
+                Chart {
+                    ForEach(Array(points.enumerated()), id: \.offset) { _, point in
+                        LineMark(x: .value("Date", point.date), y: .value("cm", point.cm)).foregroundStyle(Theme.accent)
+                        PointMark(x: .value("Date", point.date), y: .value("cm", point.cm))
+                            .foregroundStyle(Theme.accent)
+                            .annotation(position: .top) {
+                                Text(verbatim: Fmt.number(point.cm, digits: 1)).font(.caption2).foregroundStyle(Theme.secondary)
+                            }
+                    }
+                }
+                .chartYScale(domain: .automatic(includesZero: false))
+                .frame(height: 140)
+            }
+        }
+    }
+}
+
+struct JumpHistoryRow: View {
+    let test: JumpTest
+
+    var body: some View {
+        HStack {
+            Image(systemName: "figure.jumprope").foregroundStyle(Theme.accent).frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Fmt.day(test.date)).font(.subheadline.weight(.semibold))
+                Text(verbatim: test.trials.filter(\.isPlausible).map { Fmt.number($0.heightCm, digits: 1) }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            }
+            Spacer()
+            Text(verbatim: test.bestHeightCm.map { Fmt.number($0, digits: 1) + " cm" } ?? "–").font(.subheadline.bold()).monospacedDigit()
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// Side view: the phone low on the ground 2–3 m away, the whole body and the feet in the picture.
+struct JumpSetupDiagram: View {
+    var body: some View {
+        Canvas { context, size in
+            let ground = size.height - 14
+            var line = Path()
+            line.move(to: CGPoint(x: 8, y: ground))
+            line.addLine(to: CGPoint(x: size.width - 8, y: ground))
+            context.stroke(line, with: .color(Theme.secondary), lineWidth: 1)
+            // Phone on the ground, its view cone towards the player.
+            let phone = CGRect(x: 18, y: ground - 22, width: 10, height: 20)
+            context.fill(Path(roundedRect: phone, cornerRadius: 2), with: .color(Theme.text))
+            var cone = Path()
+            cone.move(to: CGPoint(x: phone.maxX, y: phone.midY))
+            cone.addLine(to: CGPoint(x: size.width * 0.72, y: 8))
+            cone.addLine(to: CGPoint(x: size.width * 0.72, y: ground))
+            cone.closeSubpath()
+            context.fill(cone, with: .color(Theme.accent.opacity(0.12)))
+            // Player, hands on hips.
+            let x = size.width * 0.62
+            context.fill(Path(ellipseIn: CGRect(x: x - 7, y: ground - 92, width: 14, height: 14)), with: .color(Theme.accent))
+            var figure = Path()
+            figure.move(to: CGPoint(x: x, y: ground - 78))
+            figure.addLine(to: CGPoint(x: x, y: ground - 44))
+            figure.move(to: CGPoint(x: x, y: ground - 44))
+            figure.addLine(to: CGPoint(x: x - 8, y: ground - 2))
+            figure.move(to: CGPoint(x: x, y: ground - 44))
+            figure.addLine(to: CGPoint(x: x + 8, y: ground - 2))
+            figure.move(to: CGPoint(x: x, y: ground - 70))
+            figure.addLine(to: CGPoint(x: x - 10, y: ground - 58))
+            figure.addLine(to: CGPoint(x: x, y: ground - 50))
+            context.stroke(figure, with: .color(Theme.accent), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            var arrow = Path()
+            arrow.move(to: CGPoint(x: x + 26, y: ground - 40))
+            arrow.addLine(to: CGPoint(x: x + 26, y: ground - 88))
+            arrow.move(to: CGPoint(x: x + 20, y: ground - 80))
+            arrow.addLine(to: CGPoint(x: x + 26, y: ground - 88))
+            arrow.addLine(to: CGPoint(x: x + 32, y: ground - 80))
+            context.stroke(arrow, with: .color(Theme.secondary), lineWidth: 2)
+        }
+        .frame(height: 110)
+        .overlay(alignment: .bottom) {
+            Text(verbatim: "2–3 m").font(.caption2).foregroundStyle(Theme.secondary).offset(y: 2)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct NumberedSteps: View {
+    let steps: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(verbatim: "\(index + 1)")
+                        .font(.caption.bold())
+                        .frame(width: 20, height: 20)
+                        .background(Theme.accent.opacity(0.2), in: Circle())
+                    Text(verbatim: step).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}
+
+struct StartTestButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label { Text(verbatim: title) } icon: { Image(systemName: "video.fill") }
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Theme.accentFill)
+        .foregroundStyle(Theme.onAccent)
+    }
+}
+
+// MARK: Capture
+
+struct JumpClip {
+    var url: URL
+    var fps: Double
+    var firstTime: Double
+    var frameCount: Int
+    var detection: JumpDetection?
+}
+
+/// Three jumps: countdown, 4 s of slow motion, analysis on the phone, check the frames, next jump.
+struct JumpCaptureFlow: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var camera = HighSpeedCamera()
+    @State private var trials: [JumpTrial] = []
+    @State private var countdown: Int?
+    @State private var analyzing = false
+    @State private var clip: JumpClip?
+
+    var body: some View {
+        let s = L10n.video
+        NavigationStack {
+            Group {
+                if let clip {
+                    JumpReviewView(clip: clip, onUse: use, onRetake: retake)
+                } else if analyzing {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text(verbatim: s.analyzing).foregroundStyle(Theme.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    cameraScreen
+                }
+            }
+            .background(Theme.background)
+            .navigationTitle(s.jumpOf(min(trials.count + 1, JumpTest.trialsPerTest), JumpTest.trialsPerTest))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(s.cancel) { close() }
+                }
+                if !trials.isEmpty, clip == nil {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(s.finish) { finish() }.bold()
+                    }
+                }
+            }
+        }
+        .task {
+            if !model.demo { await camera.prepare(widestView: false) }
+        }
+        .onDisappear { camera.shutDown() }
+    }
+
+    private var cameraScreen: some View {
+        let s = L10n.video
+        return VStack(spacing: 14) {
+            ZStack {
+                Color.black
+                switch camera.status {
+                case .ready, .recording: CameraPreview(camera: camera)
+                case .denied: CameraUnavailableView(denied: true).background(Theme.background)
+                case .idle where !model.demo: ProgressView().tint(.white)
+                default: CameraUnavailableView(denied: false).background(Theme.background)
+                }
+                if let countdown {
+                    Text(verbatim: countdown > 0 ? s.countdown(countdown) : s.jumpNow)
+                        .font(.largeTitle.bold())
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            if camera.fps > 0, camera.fps < 120 {
+                Text(verbatim: s.lowFrameRate(Int(camera.fps))).font(.footnote).foregroundStyle(Theme.heart)
+            }
+            Text(verbatim: s.jumpSteps[1]).font(.footnote).foregroundStyle(Theme.secondary)
+            Button(action: record) {
+                Label { Text(verbatim: s.record) } icon: { Image(systemName: "record.circle") }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.heart)
+            .disabled(camera.status != .ready || countdown != nil)
+        }
+        .padding(16)
+    }
+
+    /// Five seconds to walk into place, a beep, then four seconds of recording.
+    private func record() {
+        Task {
+            for left in stride(from: 5, through: 1, by: -1) {
+                countdown = left
+                TestBeep.tick()
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+            countdown = 0
+            TestBeep.go()
+            camera.startRecording(maxSeconds: 4) { url in
+                countdown = nil
+                if let url { analyze(url) }
+            }
+        }
+    }
+
+    private func analyze(_ url: URL) {
+        analyzing = true
+        Task {
+            var result = JumpClip(url: url, fps: max(1, camera.fps), firstTime: 0, frameCount: max(2, Int(4 * camera.fps)), detection: nil)
+            if let info = try? await VideoPoseReader.info(url), let frames = try? await VideoPoseReader.poses(url, info: info), frames.count > 2 {
+                let span = (frames.last?.time ?? 0) - (frames.first?.time ?? 0)
+                let fps = span > 0 ? Double(frames.count - 1) / span : info.fps
+                let people = frames.map { frame in frame.people.max { $0.joints.count < $1.joints.count } }
+                let ankles = people.map { person in person?.ankles.map { ImagePoint(x: Double($0.x), y: Double($0.y)) } }
+                let hips = people.map { person in person?.hips.map { ImagePoint(x: Double($0.x), y: Double($0.y)) } }
+                let series = JumpSeries.heights(ankles: ankles, hips: hips)
+                let detection = series.flatMap { JumpFlightDetector.detect(heights: $0.heights, fps: fps, legLength: $0.legLength) }
+                result = JumpClip(url: url, fps: fps, firstTime: frames.first?.time ?? 0, frameCount: frames.count, detection: detection)
+            }
+            clip = result
+            analyzing = false
+        }
+    }
+
+    private func use(_ trial: JumpTrial) {
+        trials.append(trial)
+        VideoPoseReader.delete(clip?.url)
+        clip = nil
+        if trials.count >= JumpTest.trialsPerTest { finish() }
+    }
+
+    private func retake() {
+        VideoPoseReader.delete(clip?.url)
+        clip = nil
+    }
+
+    private func finish() {
+        if !trials.isEmpty { model.saveJumpTest(JumpTest(date: Date(), trials: trials)) }
+        dismiss()
+    }
+
+    private func close() {
+        VideoPoseReader.delete(clip?.url)
+        dismiss()
+    }
+}
+
+/// Check the detected frames (or set them), see the height, keep or retake.
+struct JumpReviewView: View {
+    enum Mark: Hashable { case takeOff, landing }
+
+    let clip: JumpClip
+    let onUse: (JumpTrial) -> Void
+    let onRetake: () -> Void
+    @State private var takeOff: Int
+    @State private var landing: Int
+    @State private var editing = Mark.takeOff
+    @State private var moved = false
+    @State private var busy = false
+
+    init(clip: JumpClip, onUse: @escaping (JumpTrial) -> Void, onRetake: @escaping () -> Void) {
+        self.clip = clip
+        self.onUse = onUse
+        self.onRetake = onRetake
+        _takeOff = State(initialValue: clip.detection?.takeOffFrame ?? clip.frameCount / 3)
+        _landing = State(initialValue: clip.detection?.landingFrame ?? clip.frameCount / 2)
+    }
+
+    var body: some View {
+        let s = L10n.video
+        let trial = JumpTrial(takeOffFrame: takeOff, landingFrame: landing, fps: clip.fps, source: moved ? .adjusted : .automatic)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: Fmt.number(trial.heightCm, digits: 1))
+                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .foregroundStyle(trial.isPlausible ? Theme.accent : Theme.secondary)
+                        .monospacedDigit()
+                    Text(verbatim: "cm").font(.title3.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    Spacer()
+                    Text(verbatim: s.flightTime(Fmt.number(trial.flightTime, digits: 3))).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+                if clip.detection == nil {
+                    Text(verbatim: s.notFound).font(.footnote).foregroundStyle(Theme.heart)
+                }
+                if clip.detection?.legsBent == true {
+                    Text(verbatim: s.legsBent).font(.footnote).foregroundStyle(Theme.heart)
+                }
+                if !trial.isPlausible {
+                    Text(verbatim: s.implausible).font(.footnote).foregroundStyle(Theme.heart)
+                }
+                Picker(selection: $editing) {
+                    Text(verbatim: s.takeOff).tag(Mark.takeOff)
+                    Text(verbatim: s.landing).tag(Mark.landing)
+                } label: {
+                    Text(verbatim: s.takeOff)
+                }
+                .pickerStyle(.segmented)
+                FrameScrubber(url: clip.url, fps: clip.fps, firstTime: clip.firstTime, frameCount: clip.frameCount,
+                              frame: editing == .takeOff ? $takeOff : $landing)
+                Text(verbatim: s.adjustHint).font(.footnote).foregroundStyle(Theme.secondary)
+                SaveClipButton(url: clip.url, busy: $busy)
+                HStack(spacing: 12) {
+                    Button(action: onRetake) {
+                        Text(verbatim: s.retake).frame(maxWidth: .infinity, minHeight: 40)
+                    }
+                    .buttonStyle(.bordered)
+                    Button { onUse(trial) } label: {
+                        Text(verbatim: s.useJump).bold().frame(maxWidth: .infinity, minHeight: 40)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accentFill)
+                    .foregroundStyle(Theme.onAccent)
+                    .disabled(!trial.isPlausible)
+                }
+                .disabled(busy)
+            }
+            .padding(16)
+        }
+        .onChange(of: takeOff) { moved = true }
+        .onChange(of: landing) { moved = true }
+    }
+}
+
+/// On the Fitness test page, next to the watch tests: the two camera tests with their latest result.
+struct CameraTestsCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let s = L10n.video
+        let jump = model.videoTests.jumps.last
+        let sprint = model.videoTests.sprints.last
+        Card {
+            Text(verbatim: s.cameraTests).font(.headline)
+            NavigationLink(value: Route.jumpTest) {
+                CameraTestRow(symbol: "figure.jumprope", title: s.jumpTitle,
+                              detail: jump.flatMap { test in test.bestHeightCm.map { Fmt.day(test.date) + " · " + Fmt.number($0, digits: 1) + " cm" } }
+                                  ?? s.jumpSubtitle)
+            }
+            .buttonStyle(.plain)
+            Divider()
+            NavigationLink(value: Route.sprintTest) {
+                CameraTestRow(symbol: "figure.run", title: s.sprintTitle,
+                              detail: sprint.flatMap { test in
+                                  test.result.map { result in
+                                      Fmt.day(test.date) + " · " + (result.time30.map(secondsText) ?? "–") + " · "
+                                          + (result.topSpeed.map { Fmt.kmh($0) + " km/h" } ?? "–")
+                                  }
+                              } ?? s.sprintSubtitle)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+struct CameraTestRow: View {
+    let symbol: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).font(.subheadline.weight(.semibold))
+                Text(verbatim: detail).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+    }
+}
