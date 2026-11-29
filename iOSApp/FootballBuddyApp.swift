@@ -103,6 +103,7 @@ struct RouteView: View {
         case .bedtime: BedtimeView()
         case .habits: HabitPatternsView()
         case .plans: PlansView()
+        case .healthSources: HealthSourcesView()
         }
     }
 }
