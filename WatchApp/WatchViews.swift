@@ -5,13 +5,25 @@ struct StartView: View {
     @Environment(WorkoutController.self) private var controller
 
     var body: some View {
+        TimelineView(.everyMinute) { context in
+            content(match: FixtureAutofill.currentMatch(controller.upcomingMatches, now: context.date))
+        }
+    }
+
+    private func content(match: WatchMatch?) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Football Buddy")
                     .font(.headline)
                     .foregroundStyle(Theme.accent)
-                StartTile(title: "Match", subtitle: "\(controller.halves) × \(controller.halfMinutes) min", symbol: "soccerball") {
-                    controller.choose(.match)
+                if let match {
+                    MatchNowTile(match: match, halves: controller.halves, halfMinutes: controller.halfMinutes) {
+                        controller.choose(.match)
+                    }
+                } else {
+                    StartTile(title: "Match", subtitle: "\(controller.halves) × \(controller.halfMinutes) min", symbol: "soccerball") {
+                        controller.choose(.match)
+                    }
                 }
                 StartTile(title: "Training", subtitle: "Open session", symbol: "figure.run") {
                     controller.choose(.training)
@@ -171,6 +183,36 @@ private struct StartTile: View {
     }
 }
 
+/// The match kicking off now, from the club's fixtures, in place of the plain Match tile.
+private struct MatchNowTile: View {
+    let match: WatchMatch
+    let halves: Int
+    let halfMinutes: Int
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 2) {
+                Label("Kick-off \(match.kickoff.formatted(date: .omitted, time: .shortened))", systemImage: "soccerball")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                if let label = match.label {
+                    Text(label).font(.headline).lineLimit(2)
+                } else {
+                    Text("Match").font(.headline)
+                }
+                Text("\(halves) × \(halfMinutes) min").font(.caption2).foregroundStyle(Theme.secondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.accent, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct StatusDot: View {
     let title: LocalizedStringKey
     let on: Bool
@@ -198,6 +240,9 @@ struct SetupView: View {
                         .foregroundStyle(Theme.accent)
                 }
                 .buttonStyle(.plain)
+                if let label = FixtureAutofill.currentMatch(controller.upcomingMatches, now: Date())?.label {
+                    Text(label).font(.caption).foregroundStyle(Theme.secondary)
+                }
 
                 Text("Half length").font(.caption2).foregroundStyle(Theme.secondary)
                 Stepper(value: $controller.halfMinutes, in: 10...60, step: 5) {

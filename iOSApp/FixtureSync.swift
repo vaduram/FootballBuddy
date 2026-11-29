@@ -52,8 +52,21 @@ enum FixtureSync {
     /// Events from three months back to a year ahead. A repeating event gives one fixture per occurrence.
     static func events(calendarID: String, around now: Date) -> [CalendarEvent] {
         guard hasCalendarAccess, let calendar = store.calendar(withIdentifier: calendarID) else { return [] }
-        let predicate = store.predicateForEvents(withStart: now.addingTimeInterval(-90 * 86_400),
-                                                 end: now.addingTimeInterval(365 * 86_400), calendars: [calendar])
+        return events(in: [calendar], from: now.addingTimeInterval(-90 * 86_400), to: now.addingTimeInterval(365 * 86_400))
+    }
+
+    /// Every calendar with the titles and times of four months back and six ahead, for finding the one
+    /// with the matches. Only after the player granted access; nothing leaves the phone.
+    static func scanCalendars(around now: Date) -> [CalendarScan] {
+        guard hasCalendarAccess else { return [] }
+        let from = now.addingTimeInterval(-120 * 86_400), to = now.addingTimeInterval(180 * 86_400)
+        return store.calendars(for: .event).map { calendar in
+            CalendarScan(id: calendar.calendarIdentifier, title: calendar.title, events: events(in: [calendar], from: from, to: to))
+        }
+    }
+
+    private static func events(in calendars: [EKCalendar], from: Date, to: Date) -> [CalendarEvent] {
+        let predicate = store.predicateForEvents(withStart: from, end: to, calendars: calendars)
         return store.events(matching: predicate).map { event in
             let base = event.calendarItemExternalIdentifier ?? event.eventIdentifier ?? UUID().uuidString
             return CalendarEvent(uid: "\(base)|\(Int(event.startDate.timeIntervalSince1970))", summary: event.title ?? "",
