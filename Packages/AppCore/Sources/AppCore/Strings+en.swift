@@ -80,6 +80,7 @@ extension Strings {
         hrvLearning: { "Learning your usual HRV: \($0) of \($1) this week, \($2) of \($3) before." },
         hrvDetail: { "7-day average \($0) ms, usually \($1) ms." },
         hours: { "\($0 / 60) h \($0 % 60) min" },
+        healthSource: { "source: \($0)" },
 
         recoveryCheckInValue: "Morning check-in total",
         recoveryCheckInEmpty: "No check-ins yet. Fill one in on the Today tab.",

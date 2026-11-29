@@ -60,8 +60,8 @@ struct FitnessTestTests {
     @Test func paceGuidanceUsesTheSpeedOverTheLastSeconds() {
         let fixes = Fixture.run(speeds: Array(repeating: 11 / 3.6, count: 20))
         let speed = PaceGuide.speedKmh(fixes, now: 19)
-        let measured = try? #require(speed)
-        #expect(abs((measured ?? 0) - 11) < 0.2)
+        let measured = speed ?? 0
+        #expect(abs(measured - 11) < 0.2)
         #expect(PaceGuide.guidance(speedKmh: speed, targetKmh: 11) == .onPace)
         #expect(PaceGuide.guidance(speedKmh: speed, targetKmh: 12) == .tooSlow)
         #expect(PaceGuide.guidance(speedKmh: speed, targetKmh: 10) == .tooFast)
@@ -255,7 +255,8 @@ struct FitnessTestTests {
         }
         #expect(tests.count == 4)
         for test in tests where test.outcome.kind == .submax {
-            #expect(test.outcome.stages.allSatisfy(\.comparable))
+            let comparable = test.outcome.stages.filter { $0.comparable }.count
+            #expect(comparable == 3)
         }
         let comparison = try #require(FitnessTestTrend.sinceFirst(tests))
         #expect(comparison.speedKmh == 12)

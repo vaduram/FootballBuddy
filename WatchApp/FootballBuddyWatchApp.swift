@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import WatchKit
 
 @main
@@ -19,8 +20,27 @@ struct FootballBuddyWatchApp: App {
 
 /// The system relaunches the app after a crash during a workout. The controller rebuilds the
 /// session from its journal on launch and reattaches to the HealthKit session, so nothing more is needed here.
-final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificationCenterDelegate {
+    func applicationDidFinishLaunching() {
+        UNUserNotificationCenter.current().delegate = self
+        TrainingPromptScheduler.registerCategories()
+    }
+
     func handleActiveWorkoutRecovery() {}
+
+    /// "Start training" / "Start match" on a training-time prompt starts recording.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let kind = TrainingPromptScheduler.kindToStart(response) {
+            Task { @MainActor in PromptInbox.deliver(kind) }
+        }
+        completionHandler()
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
 }
 
 struct WatchRootView: View {
@@ -28,22 +48,27 @@ struct WatchRootView: View {
     @Environment(FitnessTestController.self) private var fitnessTest
 
     var body: some View {
-        if fitnessTest.isActive {
-            FitnessTestRootView()
-        } else {
-            screen
+        @Bindable var controller = controller
+        Group {
+            if fitnessTest.isActive {
+                FitnessTestRootView()
+            } else {
+                switch controller.screen {
+                case .start: StartView()
+                case .setup: SetupView()
+                case .workout: WorkoutPagesView()
+                case .halftime: HalftimeView()
+                case .effort: EffortView()
+                case .finished: FinishedView()
+                case .pitchMarking: PitchMarkingView()
+                case .strap: StrapView()
+                }
+            }
         }
-    }
-
-    @ViewBuilder private var screen: some View {
-        switch controller.screen {
-        case .start: StartView()
-        case .setup: SetupView()
-        case .workout: WorkoutPagesView()
-        case .halftime: HalftimeView()
-        case .finished: FinishedView()
-        case .pitchMarking: PitchMarkingView()
-        case .strap: StrapView()
+        .alert("Battery low", isPresented: $controller.batteryWarning) {
+            Button("OK") {}
+        } message: {
+            Text("The session is saved automatically before the watch switches off.")
         }
     }
 }

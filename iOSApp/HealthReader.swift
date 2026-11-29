@@ -2,12 +2,13 @@ import AppCore
 import Foundation
 import HealthKit
 
-/// Reads the daily recovery data Apple Watch writes to Health. Only total sleep time is used:
-/// sleep stage minutes from the watch are not accurate enough to judge (see the research report).
+/// Reads the daily recovery data any device writes to Health (Apple Watch, a ring, another watch's
+/// app) together with who wrote it; AppCore's HealthSourceSelector picks one source per night or day.
+/// Only total sleep time is used: sleep stage minutes are not accurate enough to judge.
 enum HealthReader {
     private static let store = HKHealthStore()
 
-    static func sleepNights(days: Int, calendar: Calendar = .current) async -> [SleepNight] {
+    static func sleepSamples(days: Int, calendar: Calendar = .current) async -> [HealthSleepSample] {
         guard HKHealthStore.isHealthDataAvailable(),
               let start = calendar.date(byAdding: .day, value: -days, to: Date()) else { return [] }
         let descriptor = HKSampleQueryDescriptor(
@@ -17,26 +18,12 @@ enum HealthReader {
         )
         guard let samples = try? await descriptor.result(for: store) else { return [] }
         let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
-        let fromWatch = samples.filter { $0.sourceRevision.productType?.hasPrefix("Watch") == true }
-        let chosen = (fromWatch.isEmpty ? samples : fromWatch).filter { asleep.contains($0.value) }
-
-        // Merge overlapping intervals, then add each night to the day it ended.
-        var merged: [(start: Date, end: Date)] = []
-        for sample in chosen {
-            if let last = merged.last, sample.startDate <= last.end {
-                merged[merged.count - 1].end = max(last.end, sample.endDate)
-            } else {
-                merged.append((sample.startDate, sample.endDate))
-            }
+        return samples.map {
+            HealthSleepSample(source: source(of: $0), start: $0.startDate, end: $0.endDate, isAsleep: asleep.contains($0.value))
         }
-        var byDay: [Date: Double] = [:]
-        for interval in merged {
-            byDay[calendar.startOfDay(for: interval.end), default: 0] += interval.end.timeIntervalSince(interval.start)
-        }
-        return byDay.map { SleepNight(day: $0.key, asleepSeconds: $0.value) }.sorted { $0.day < $1.day }
     }
 
-    static func restingHeartRate(days: Int, calendar: Calendar = .current) async -> [DailyValue] {
+    static func restingHeartRateSamples(days: Int, calendar: Calendar = .current) async -> [HealthValueSample] {
         guard HKHealthStore.isHealthDataAvailable(),
               let start = calendar.date(byAdding: .day, value: -days, to: Date()) else { return [] }
         let descriptor = HKSampleQueryDescriptor(
@@ -46,11 +33,14 @@ enum HealthReader {
         )
         guard let samples = try? await descriptor.result(for: store) else { return [] }
         let unit = HKUnit.count().unitDivided(by: .minute())
-        // The watch can refine a day's value later; the last sample of a day wins.
-        var byDay: [Date: Double] = [:]
-        for sample in samples {
-            byDay[calendar.startOfDay(for: sample.startDate)] = sample.quantity.doubleValue(for: unit)
+        return samples.map {
+            HealthValueSample(source: source(of: $0), date: $0.startDate, value: $0.quantity.doubleValue(for: unit))
         }
-        return byDay.map { DailyValue(day: $0.key, value: $0.value) }.sorted { $0.day < $1.day }
+    }
+
+    private static func source(of sample: HKSample) -> HealthSource {
+        let revision = sample.sourceRevision
+        return HealthSource(id: revision.source.bundleIdentifier, name: revision.source.name,
+                            isAppleWatch: revision.productType?.hasPrefix("Watch") == true)
     }
 }

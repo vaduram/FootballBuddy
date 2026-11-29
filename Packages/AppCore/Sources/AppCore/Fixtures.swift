@@ -28,9 +28,12 @@ public struct Fixture: Codable, Sendable, Hashable, Identifiable {
     public var competition: String?
     public var venue: String?
     public var source: FixtureSource
+    /// The result when the calendar title carries one ("Home - Away 2:1"), home side first.
+    public var score: FixtureScore?
 
     public init(id: String = UUID().uuidString, kickoff: Date, hasKickoffTime: Bool = true, opponent: String,
-                isHome: Bool?, competition: String? = nil, venue: String? = nil, source: FixtureSource = .manual) {
+                isHome: Bool?, competition: String? = nil, venue: String? = nil, source: FixtureSource = .manual,
+                score: FixtureScore? = nil) {
         self.id = id
         self.kickoff = kickoff
         self.hasKickoffTime = hasKickoffTime
@@ -39,6 +42,7 @@ public struct Fixture: Codable, Sendable, Hashable, Identifiable {
         self.competition = competition
         self.venue = venue
         self.source = source
+        self.score = score
     }
 
     /// "vs X" at home, "at X" away, the bare title when the side is unknown.
@@ -135,7 +139,8 @@ public enum Fixtures {
             guard let parsed = FixtureTitle.parse(event.summary, club: club) else { continue }
             let id = event.uid ?? "\(event.summary)|\(Int(event.start.timeIntervalSince1970))"
             byID[id] = Fixture(id: id, kickoff: event.start, hasKickoffTime: !event.allDay, opponent: parsed.opponent,
-                               isHome: parsed.isHome, competition: competition, venue: event.location, source: source)
+                               isHome: parsed.isHome, competition: competition, venue: event.location, source: source,
+                               score: FixtureTitle.score(event.summary))
         }
         return byID.values.sorted { $0.kickoff < $1.kickoff }
     }

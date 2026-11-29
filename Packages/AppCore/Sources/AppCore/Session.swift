@@ -69,12 +69,15 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     /// This session's own outline, adjusted on the map; wins over `pitchID`. Optional, so older
     /// sessions still decode.
     public var pitchOverride: PitchCalibration?
+    /// What the player did in a match: minutes, goals, assists, own rating. Optional, so older
+    /// sessions still decode.
+    public var diary: MatchDiary?
     /// Air temperature the player noted, °C; fitness tests compare only under similar conditions.
     public var temperatureC: Double?
 
     public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
                 effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil,
-                temperatureC: Double? = nil) {
+                diary: MatchDiary? = nil, temperatureC: Double? = nil) {
         self.name = name
         self.opponent = opponent
         self.goalsFor = goalsFor
@@ -83,6 +86,7 @@ public struct SessionDetails: Codable, Sendable, Hashable {
         self.notes = notes
         self.pitchID = pitchID
         self.pitchOverride = pitchOverride
+        self.diary = diary
         self.temperatureC = temperatureC
     }
 

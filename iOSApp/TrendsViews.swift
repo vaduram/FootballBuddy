@@ -19,6 +19,7 @@ struct TrendsView: View {
                     .pickerStyle(.segmented)
 
                     AdaptiveColumns {
+                        SeasonCompactCard()
                         TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
                                    subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
                                        String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
@@ -30,9 +31,6 @@ struct TrendsView: View {
                         fitnessCard
                         topSpeedCard
                         matchDistanceCard
-                        if let line = seasonBenchmark {
-                            LiteratureContextCard(line: line)
-                        }
                     }
                 }
                 .padding(.horizontal, 20)
@@ -59,13 +57,6 @@ struct TrendsView: View {
         if let vift = outcome.viftKmh { return Fmt.day(latest.startDate) + " · " + s.vift(FitnessStrings.kmh(vift)) }
         guard let stage = outcome.keyStage, let bpm = stage.heartRate else { return Fmt.day(latest.startDate) }
         return Fmt.day(latest.startDate) + " · " + s.heartRateAt(FitnessStrings.kmh(stage.targetKmh)) + " \(Int(bpm.rounded())) \(L10n.insights.bpm)"
-    }
-
-    /// Published amateur values for the player's position, next to their own average in the period.
-    private var seasonBenchmark: String? {
-        let since = Calendar.current.date(byAdding: .weekOfYear, value: -weeks, to: Date()) ?? .distantPast
-        return LiteratureBenchmarks.seasonContext(position: model.settings.position,
-                                                  matches: model.summaries.filter { $0.startDate >= since })
     }
 
     private var loadCard: some View {

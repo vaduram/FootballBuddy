@@ -82,6 +82,7 @@ extension Strings {
         hrvLearning: { "Estoy aprendiendo tu VFC habitual: \($0) de \($1) esta semana, \($2) de \($3) mediciones antes." },
         hrvDetail: { "Media de 7 días \($0) ms, normalmente \($1) ms." },
         hours: { "\($0 / 60) h \($0 % 60) min" },
+        healthSource: { "fuente: \($0)" },
 
         recoveryCheckInValue: "Total del cuestionario matinal",
         recoveryCheckInEmpty: "Aún no hay cuestionarios. Rellena uno en la pestaña Hoy.",
