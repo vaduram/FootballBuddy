@@ -1414,10 +1414,7 @@ final class AppModel {
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
-            // The pain log stays on this iPhone (its consent says so); only files the player makes carry it.
-            var contents = self.backupContents()
-            contents.painLog = PainLog()
-            if await CloudBackup.save(contents) {
+            if await CloudBackup.save(self.backupContents().withoutPainLog()) {
                 self.noteBackup()
             }
         }

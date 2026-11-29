@@ -78,6 +78,21 @@ struct BackupTests {
         #expect(restored.sessions.count == contents().sessions.count)
     }
 
+    /// The automatic iCloud copy leaves the pain log out, and with it the date the player agreed to keep one.
+    @Test func theCloudCopyCarriesNoTraceOfThePainLog() throws {
+        var full = contents()
+        full.settings?.painLogConsent = now
+        full.painLog = PainLog(entries: [PainEntry(region: .knee, level: 2, onset: .gradual, since: now, recordedAt: now)])
+
+        let cloud = full.withoutPainLog()
+        let (restored, _) = try BackupArchive.decode(BackupArchive.encode(cloud))
+
+        #expect(restored.painLog.isEmpty)
+        #expect(restored.settings?.painLogConsent == nil)
+        #expect(restored.settings?.club == full.settings?.club)
+        #expect(restored.sessions.count == full.sessions.count)
+    }
+
     /// A newer version may add a body area: its morning checks are skipped, the rest of the pain log restores.
     @Test func aPainLogWithABodyAreaFromANewerVersionStillRestores() throws {
         let json = #"""
