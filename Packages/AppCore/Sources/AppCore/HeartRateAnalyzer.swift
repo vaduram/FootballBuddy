@@ -23,6 +23,15 @@ public enum HeartRateAnalyzer {
         }.max()
     }
 
+    /// Seconds at or above `bpm`, with the same holding rule as the zones.
+    public static func secondsAtOrAbove(_ samples: [HeartRateSample], bpm: Double, maxHold: Double = 30) -> Double {
+        let sorted = samples.sorted { $0.time < $1.time }
+        return zip(sorted, sorted.dropFirst()).reduce(0) { total, pair in
+            let held = min(pair.1.time - pair.0.time, maxHold)
+            return held > 0 && pair.0.bpm >= bpm ? total + held : total
+        }
+    }
+
     /// Each sample holds until the next one, but at most `maxHold` seconds,
     /// so a sensor dropout does not stretch one reading over minutes.
     public static func summarize(

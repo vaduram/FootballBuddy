@@ -143,6 +143,7 @@ final class CloudKitCommunityService: CommunityService {
                 record["matchHighSpeed"] = match.highSpeedMeters as CKRecordValue
                 record["matchSprints"] = match.sprints as CKRecordValue
                 record["matchAccelerations"] = match.accelerations as CKRecordValue
+                record["matchTopSpeed"] = match.topSpeed as CKRecordValue
             }
             return record
         }
@@ -236,7 +237,8 @@ final class CloudKitCommunityService: CommunityService {
                 SharedMatchTotals(minutes: minutes, distanceMeters: record["matchDistance"] as? Double ?? 0,
                                   highSpeedMeters: record["matchHighSpeed"] as? Double ?? 0,
                                   sprints: record["matchSprints"] as? Int ?? 0,
-                                  accelerations: record["matchAccelerations"] as? Int ?? 0)
+                                  accelerations: record["matchAccelerations"] as? Int ?? 0,
+                                  topSpeed: record["matchTopSpeed"] as? Double ?? 0)
             })
     }
 

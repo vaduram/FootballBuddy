@@ -6,16 +6,23 @@ public struct PlayerCardStrings: Sendable {
     public let names: [CardAttribute: String]
     /// One line on what the number is made of, for the card editor.
     public let explanations: [CardAttribute: String]
-    /// Under the card while the per-90 numbers rest on fewer minutes than the threshold.
+    /// Under the card while it rests on fewer matches than the argument.
     public let provisional: @Sendable (Int) -> String
     public let goalkeeperNote: String
     /// The card has no numbers yet.
     public let notEnoughData: String
     /// How the scale works.
     public let scaleNote: String
-    /// How the overall is weighted for this position (the title as given by `PlayingPosition`).
-    public let overallNote: @Sendable (String) -> String
-    public let overallNoteNoPosition: String
+    /// How the overall is made.
+    public let overallNote: String
+    /// What the numbers are compared with, for a position (the title as given by `PlayingPosition`).
+    public let referenceNote: @Sendable (String) -> String
+    public let referenceNoPosition: String
+    /// "T-score 57" beside a scored number in the editor.
+    public let tScore: @Sendable (Int) -> String
+    /// Unit after an unscored value on the card: per 90 minutes, per week.
+    public let per90Unit: String
+    public let perWeekUnit: String
     public let photoPrivacy: String
     public let photoNoPerson: String
 
@@ -35,23 +42,38 @@ public struct PlayerCardStrings: Sendable {
     public func name(_ attribute: CardAttribute) -> String { names[attribute] ?? attribute.rawValue }
     public func explanation(_ attribute: CardAttribute) -> String { explanations[attribute] ?? "" }
 
+    /// What the card prints for an attribute: the 1–99 number when it is scored, otherwise the raw
+    /// value with its unit (accelerations per 90, sessions per week); `nil` without data.
+    public func cardText(_ rating: PlayerRating, _ attribute: CardAttribute, language: AppLanguage = .current) -> String? {
+        if let card = rating.value(attribute) { return "\(card)" }
+        guard let score = rating.score(attribute) else { return nil }
+        switch attribute {
+        case .regularity: return Format.number(score.value, digits: 1, language: language) + perWeekUnit
+        default: return Format.number(score.value, digits: 0, language: language) + per90Unit
+        }
+    }
+
     static let en = PlayerCardStrings(
         names: [.speed: "Speed", .sprints: "Sprints", .fastRunning: "Fast running", .bursts: "Bursts",
                 .stamina: "Stamina", .regularity: "Regularity"],
         explanations: [
-            .speed: "Your top speed this season.",
-            .sprints: "Sprints per 90 minutes.",
-            .fastRunning: "Metres above 19.8 km/h per 90 minutes.",
-            .bursts: "Quick accelerations per 90 minutes.",
+            .speed: "Your typical top speed in a match: the average of your matches' best 2-second speeds.",
+            .sprints: "Metres above 25.2 km/h per 90 minutes.",
+            .fastRunning: "Metres at 19.8–25.2 km/h per 90 minutes.",
+            .bursts: "Accelerations per 90 minutes. No published amateur numbers fit a watch, so it is shown, not scored.",
             .stamina: "Kilometres per 90 minutes.",
-            .regularity: "Sessions per week over the last six weeks.",
+            .regularity: "Sessions per week over the last six weeks. It shows your habit, so it never counts in the overall.",
         ],
-        provisional: { "Provisional until you have \($0) minutes of football this season." },
+        provisional: { "Provisional until \($0) matches: with few matches every number is pulled towards the typical amateur." },
         goalkeeperNote: "Goalkeepers get no overall: the watch measures running, not saves.",
-        notEnoughData: "Play 90 minutes with the watch and your numbers appear here.",
-        scaleNote: "Each number compares your recordings with published match data from amateur players: around 72 is a typical amateur match, the high 90s is professional level. The watch measures GPS once a second, which reads short sprints a little low.",
-        overallNote: { "The overall weighs the six numbers for a \($0.lowercased())." },
-        overallNoteNoPosition: "The overall weighs all six numbers the same until you choose your position in Settings.",
+        notEnoughData: "Play 90 minutes of matches with the watch and your numbers appear here.",
+        scaleNote: "Each number compares you with amateur match data: 72 is the average amateur in your position, and every 12 points is one standard deviation (84 is clearly above, 96 about the top 2 %). The T-score is the same comparison on the usual 50 ± 10 scale. The studies used 10 Hz GPS vests; the watch measures once a second and reads fast running a little low.",
+        overallNote: "The overall is the plain average of the scored running numbers: speed, stamina, fast running and sprints. No weights, and regularity never counts.",
+        referenceNote: { "Compared with amateur players in your position (\($0)) from Miguel et al. 2022, a Portuguese regional league measured with 10 Hz GPS; speed with amateur match peaks of 29.1 ± 2.1 km/h (Gordon et al.)." },
+        referenceNoPosition: "Compared with all amateur outfield players from Miguel et al. 2022 until you choose your position in Settings; speed with amateur match peaks of 29.1 ± 2.1 km/h (Gordon et al.).",
+        tScore: { "T-score \($0)" },
+        per90Unit: "/90",
+        perWeekUnit: "/wk",
         photoPrivacy: "Your photo stays on this iPhone and in your backups. It is never uploaded or shown to other players, only in images you share yourself.",
         photoNoPerson: "No person found in the photo, so it is used as it is."
     )
@@ -60,19 +82,23 @@ public struct PlayerCardStrings: Sendable {
         names: [.speed: "Rychlost", .sprints: "Sprinty", .fastRunning: "Rychlý běh", .bursts: "Starty",
                 .stamina: "Výdrž", .regularity: "Pravidelnost"],
         explanations: [
-            .speed: "Tvoje nejvyšší rychlost v této sezóně.",
-            .sprints: "Sprinty na 90 minut.",
-            .fastRunning: "Metry nad 19,8 km/h na 90 minut.",
-            .bursts: "Prudká zrychlení na 90 minut.",
+            .speed: "Tvoje typická nejvyšší rychlost v zápase: průměr nejlepších dvousekundových rychlostí z tvých zápasů.",
+            .sprints: "Metry nad 25,2 km/h na 90 minut.",
+            .fastRunning: "Metry v 19,8–25,2 km/h na 90 minut.",
+            .bursts: "Zrychlení na 90 minut. Publikovaná amatérská čísla pro hodinky nesedí, proto se ukazuje, ale nehodnotí.",
             .stamina: "Kilometry na 90 minut.",
-            .regularity: "Tréninky a zápasy za týden v posledních šesti týdnech.",
+            .regularity: "Tréninky a zápasy za týden v posledních šesti týdnech. Ukazuje tvůj zvyk, proto se do celkového hodnocení nikdy nepočítá.",
         ],
-        provisional: { "Předběžné, dokud nebudeš mít v sezóně \($0) minut fotbalu." },
+        provisional: { "Předběžné do \($0) zápasů: při malém počtu zápasů se každé číslo táhne k běžnému amatérovi." },
         goalkeeperNote: "Brankáři celkové hodnocení nemají: hodinky měří běh, ne zákroky.",
-        notEnoughData: "Odehraj s hodinkami 90 minut a tvoje čísla se tu objeví.",
-        scaleNote: "Každé číslo porovnává tvoje záznamy s publikovanými daty ze zápasů amatérů: kolem 72 je běžný amatérský zápas, vysoké devadesátky profesionální úroveň. Hodinky měří GPS jednou za sekundu, takže krátké sprinty vycházejí o něco níž.",
-        overallNote: { "Celkové hodnocení váží šest čísel podle pozice: \($0.lowercased())." },
-        overallNoteNoPosition: "Celkové hodnocení počítá všech šest čísel stejně, dokud si v Nastavení nevybereš pozici.",
+        notEnoughData: "Odehraj s hodinkami 90 minut zápasů a tvoje čísla se tu objeví.",
+        scaleNote: "Každé číslo tě porovnává s daty ze zápasů amatérů: 72 je průměrný amatér na tvé pozici a každých 12 bodů je jedna směrodatná odchylka (84 je jasně nad průměrem, 96 zhruba horní 2 %). T-skóre je totéž srovnání na obvyklé stupnici 50 ± 10. Studie měřily GPS vestami s 10 Hz; hodinky měří jednou za sekundu a rychlý běh vychází o něco níž.",
+        overallNote: "Celkové hodnocení je prostý průměr hodnocených běžeckých čísel: rychlost, výdrž, rychlý běh a sprinty. Bez vah a pravidelnost se nepočítá nikdy.",
+        referenceNote: { "Porovnání s amatéry na tvé pozici (\($0)) ze studie Miguel et al. 2022, portugalská regionální soutěž měřená GPS s 10 Hz; rychlost se špičkami amatérů v zápase 29,1 ± 2,1 km/h (Gordon et al.)." },
+        referenceNoPosition: "Porovnání se všemi amatérskými hráči v poli ze studie Miguel et al. 2022, dokud si v Nastavení nevybereš pozici; rychlost se špičkami amatérů v zápase 29,1 ± 2,1 km/h (Gordon et al.).",
+        tScore: { "T-skóre \($0)" },
+        per90Unit: "/90",
+        perWeekUnit: "/týd.",
         photoPrivacy: "Tvoje fotka zůstává v tomto iPhonu a ve tvých zálohách. Nikam se nenahrává a ostatní hráči ji neuvidí, jen na obrázcích, které sám nasdílíš.",
         photoNoPerson: "Na fotce se nenašel člověk, proto se použije celá."
     )
@@ -81,19 +107,23 @@ public struct PlayerCardStrings: Sendable {
         names: [.speed: "Tempo", .sprints: "Sprints", .fastRunning: "Schnelle Läufe", .bursts: "Antritte",
                 .stamina: "Ausdauer", .regularity: "Regelmäßig"],
         explanations: [
-            .speed: "Dein Höchsttempo in dieser Saison.",
-            .sprints: "Sprints pro 90 Minuten.",
-            .fastRunning: "Meter über 19,8 km/h pro 90 Minuten.",
-            .bursts: "Schnelle Beschleunigungen pro 90 Minuten.",
+            .speed: "Dein typisches Höchsttempo im Spiel: der Durchschnitt der besten 2-Sekunden-Werte deiner Spiele.",
+            .sprints: "Meter über 25,2 km/h pro 90 Minuten.",
+            .fastRunning: "Meter bei 19,8–25,2 km/h pro 90 Minuten.",
+            .bursts: "Beschleunigungen pro 90 Minuten. Veröffentlichte Amateurwerte passen nicht zur Uhr, daher wird der Wert gezeigt, aber nicht bewertet.",
             .stamina: "Kilometer pro 90 Minuten.",
-            .regularity: "Einheiten pro Woche in den letzten sechs Wochen.",
+            .regularity: "Einheiten pro Woche in den letzten sechs Wochen. Zeigt deine Gewohnheit und zählt deshalb nie zur Gesamtwertung.",
         ],
-        provisional: { "Vorläufig, bis du in dieser Saison \($0) Minuten Fußball hast." },
+        provisional: { "Vorläufig bis \($0) Spiele: Bei wenigen Spielen wird jeder Wert zum typischen Amateur hin gezogen." },
         goalkeeperNote: "Torhüter bekommen keine Gesamtwertung: Die Uhr misst Laufen, keine Paraden.",
-        notEnoughData: "Spiel 90 Minuten mit der Uhr, dann erscheinen hier deine Werte.",
-        scaleNote: "Jeder Wert vergleicht deine Aufzeichnungen mit veröffentlichten Spieldaten von Amateuren: um 72 ist ein typisches Amateurspiel, die hohen 90er sind Profiniveau. Die Uhr misst GPS einmal pro Sekunde, kurze Sprints fallen dadurch etwas niedriger aus.",
-        overallNote: { "Die Gesamtwertung gewichtet die sechs Werte für die Position: \($0)." },
-        overallNoteNoPosition: "Die Gesamtwertung zählt alle sechs Werte gleich, bis du in den Einstellungen deine Position wählst.",
+        notEnoughData: "Spiel 90 Minuten in Spielen mit der Uhr, dann erscheinen hier deine Werte.",
+        scaleNote: "Jeder Wert vergleicht dich mit Spieldaten von Amateuren: 72 ist der durchschnittliche Amateur auf deiner Position, alle 12 Punkte sind eine Standardabweichung (84 klar darüber, 96 etwa die besten 2 %). Der T-Wert ist derselbe Vergleich auf der üblichen Skala 50 ± 10. Die Studien nutzten GPS-Westen mit 10 Hz; die Uhr misst einmal pro Sekunde und schnelles Laufen fällt etwas niedriger aus.",
+        overallNote: "Die Gesamtwertung ist der einfache Durchschnitt der bewerteten Laufwerte: Tempo, Ausdauer, schnelle Läufe und Sprints. Ohne Gewichte, und Regelmäßigkeit zählt nie.",
+        referenceNote: { "Verglichen mit Amateuren auf deiner Position (\($0)) aus Miguel et al. 2022, einer portugiesischen Regionalliga mit 10-Hz-GPS; Tempo mit Spitzenwerten von Amateuren im Spiel von 29,1 ± 2,1 km/h (Gordon et al.)." },
+        referenceNoPosition: "Verglichen mit allen Amateur-Feldspielern aus Miguel et al. 2022, bis du in den Einstellungen deine Position wählst; Tempo mit Spitzenwerten von Amateuren im Spiel von 29,1 ± 2,1 km/h (Gordon et al.).",
+        tScore: { "T-Wert \($0)" },
+        per90Unit: "/90",
+        perWeekUnit: "/Wo.",
         photoPrivacy: "Dein Foto bleibt auf diesem iPhone und in deinen Backups. Es wird nie hochgeladen oder anderen Spielern gezeigt, nur in Bildern, die du selbst teilst.",
         photoNoPerson: "Auf dem Foto wurde keine Person gefunden, daher wird es unverändert verwendet."
     )
@@ -102,19 +132,23 @@ public struct PlayerCardStrings: Sendable {
         names: [.speed: "Vitesse", .sprints: "Sprints", .fastRunning: "Course rapide", .bursts: "Démarrages",
                 .stamina: "Endurance", .regularity: "Régularité"],
         explanations: [
-            .speed: "Ta vitesse maximale de la saison.",
-            .sprints: "Sprints par 90 minutes.",
-            .fastRunning: "Mètres au-dessus de 19,8 km/h par 90 minutes.",
-            .bursts: "Accélérations vives par 90 minutes.",
+            .speed: "Ta vitesse maximale typique en match : la moyenne des meilleures vitesses sur 2 secondes de tes matchs.",
+            .sprints: "Mètres au-dessus de 25,2 km/h par 90 minutes.",
+            .fastRunning: "Mètres entre 19,8 et 25,2 km/h par 90 minutes.",
+            .bursts: "Accélérations par 90 minutes. Aucune donnée amateur publiée ne convient à une montre : la valeur est affichée, pas notée.",
             .stamina: "Kilomètres par 90 minutes.",
-            .regularity: "Séances par semaine sur les six dernières semaines.",
+            .regularity: "Séances par semaine sur les six dernières semaines. Elle montre ton habitude et ne compte donc jamais dans la note globale.",
         ],
-        provisional: { "Provisoire jusqu’à \($0) minutes de football cette saison." },
+        provisional: { "Provisoire jusqu’à \($0) matchs : avec peu de matchs, chaque chiffre est ramené vers l’amateur typique." },
         goalkeeperNote: "Les gardiens n’ont pas de note globale : la montre mesure la course, pas les arrêts.",
-        notEnoughData: "Joue 90 minutes avec la montre et tes chiffres apparaîtront ici.",
-        scaleNote: "Chaque chiffre compare tes enregistrements aux données publiées de matchs amateurs : autour de 72, c’est un match amateur typique, le haut des 90 correspond au niveau professionnel. La montre mesure le GPS une fois par seconde, ce qui sous-estime un peu les sprints courts.",
-        overallNote: { "La note globale pondère les six chiffres pour le poste : \($0.lowercased())." },
-        overallNoteNoPosition: "La note globale compte les six chiffres à égalité tant que tu n’as pas choisi ton poste dans les Réglages.",
+        notEnoughData: "Joue 90 minutes de matchs avec la montre et tes chiffres apparaîtront ici.",
+        scaleNote: "Chaque chiffre te compare aux données de matchs amateurs : 72 est l’amateur moyen à ton poste, et chaque tranche de 12 points vaut un écart type (84 nettement au-dessus, 96 environ les 2 % du haut). Le score T est la même comparaison sur l’échelle habituelle 50 ± 10. Les études utilisaient des gilets GPS à 10 Hz ; la montre mesure une fois par seconde et sous-estime un peu la course rapide.",
+        overallNote: "La note globale est la simple moyenne des chiffres de course notés : vitesse, endurance, course rapide et sprints. Sans pondération, et la régularité ne compte jamais.",
+        referenceNote: { "Comparé aux amateurs de ton poste (\($0)) de Miguel et al. 2022, un championnat régional portugais mesuré par GPS à 10 Hz ; la vitesse aux pointes des amateurs en match, 29,1 ± 2,1 km/h (Gordon et al.)." },
+        referenceNoPosition: "Comparé à tous les joueurs de champ amateurs de Miguel et al. 2022 tant que tu n’as pas choisi ton poste dans les Réglages ; la vitesse aux pointes des amateurs en match, 29,1 ± 2,1 km/h (Gordon et al.).",
+        tScore: { "Score T \($0)" },
+        per90Unit: "/90",
+        perWeekUnit: "/sem.",
         photoPrivacy: "Ta photo reste sur cet iPhone et dans tes sauvegardes. Elle n’est jamais envoyée ni montrée aux autres joueurs, seulement dans les images que tu partages toi-même.",
         photoNoPerson: "Aucune personne trouvée sur la photo, elle est donc utilisée telle quelle."
     )
@@ -123,19 +157,23 @@ public struct PlayerCardStrings: Sendable {
         names: [.speed: "Velocidad", .sprints: "Sprints", .fastRunning: "Carrera rápida", .bursts: "Arranques",
                 .stamina: "Resistencia", .regularity: "Constancia"],
         explanations: [
-            .speed: "Tu velocidad máxima de la temporada.",
-            .sprints: "Sprints por 90 minutos.",
-            .fastRunning: "Metros por encima de 19,8 km/h por 90 minutos.",
-            .bursts: "Aceleraciones rápidas por 90 minutos.",
+            .speed: "Tu velocidad máxima típica en un partido: la media de las mejores velocidades de 2 segundos de tus partidos.",
+            .sprints: "Metros por encima de 25,2 km/h por 90 minutos.",
+            .fastRunning: "Metros entre 19,8 y 25,2 km/h por 90 minutos.",
+            .bursts: "Aceleraciones por 90 minutos. Ningún dato amateur publicado encaja con un reloj, así que se muestra pero no se puntúa.",
             .stamina: "Kilómetros por 90 minutos.",
-            .regularity: "Sesiones por semana en las últimas seis semanas.",
+            .regularity: "Sesiones por semana en las últimas seis semanas. Muestra tu hábito, así que nunca cuenta en la valoración global.",
         ],
-        provisional: { "Provisional hasta que tengas \($0) minutos de fútbol esta temporada." },
+        provisional: { "Provisional hasta \($0) partidos: con pocos partidos cada número se acerca al amateur típico." },
         goalkeeperNote: "Los porteros no tienen valoración global: el reloj mide la carrera, no las paradas.",
-        notEnoughData: "Juega 90 minutos con el reloj y aquí aparecerán tus números.",
-        scaleNote: "Cada número compara tus registros con datos publicados de partidos amateur: alrededor de 72 es un partido amateur típico; los noventa altos, nivel profesional. El reloj mide el GPS una vez por segundo, por lo que los sprints cortos salen algo más bajos.",
-        overallNote: { "La valoración global pondera los seis números para la posición: \($0.lowercased())." },
-        overallNoteNoPosition: "La valoración global cuenta los seis números por igual hasta que elijas tu posición en Ajustes.",
+        notEnoughData: "Juega 90 minutos de partidos con el reloj y aquí aparecerán tus números.",
+        scaleNote: "Cada número te compara con datos de partidos amateur: 72 es el amateur medio de tu posición y cada 12 puntos es una desviación estándar (84 claramente por encima, 96 aproximadamente el 2 % superior). La puntuación T es la misma comparación en la escala habitual 50 ± 10. Los estudios usaron chalecos GPS de 10 Hz; el reloj mide una vez por segundo y la carrera rápida sale algo más baja.",
+        overallNote: "La valoración global es la media simple de los números de carrera puntuados: velocidad, resistencia, carrera rápida y sprints. Sin pesos, y la constancia nunca cuenta.",
+        referenceNote: { "Comparado con amateurs de tu posición (\($0)) de Miguel et al. 2022, una liga regional portuguesa medida con GPS de 10 Hz; la velocidad con los picos de amateurs en partido, 29,1 ± 2,1 km/h (Gordon et al.)." },
+        referenceNoPosition: "Comparado con todos los jugadores de campo amateur de Miguel et al. 2022 hasta que elijas tu posición en Ajustes; la velocidad con los picos de amateurs en partido, 29,1 ± 2,1 km/h (Gordon et al.).",
+        tScore: { "Puntuación T \($0)" },
+        per90Unit: "/90",
+        perWeekUnit: "/sem.",
         photoPrivacy: "Tu foto se queda en este iPhone y en tus copias de seguridad. Nunca se sube ni se muestra a otros jugadores, solo en las imágenes que compartas tú.",
         photoNoPerson: "No se ha encontrado ninguna persona en la foto, así que se usa tal cual."
     )
@@ -144,19 +182,23 @@ public struct PlayerCardStrings: Sendable {
         names: [.speed: "Szybkość", .sprints: "Sprinty", .fastRunning: "Szybki bieg", .bursts: "Zrywy",
                 .stamina: "Wytrzymałość", .regularity: "Regularność"],
         explanations: [
-            .speed: "Twoja najwyższa prędkość w tym sezonie.",
-            .sprints: "Sprinty na 90 minut.",
-            .fastRunning: "Metry powyżej 19,8 km/h na 90 minut.",
-            .bursts: "Gwałtowne przyspieszenia na 90 minut.",
+            .speed: "Twoja typowa najwyższa prędkość w meczu: średnia najlepszych 2-sekundowych prędkości z Twoich meczów.",
+            .sprints: "Metry powyżej 25,2 km/h na 90 minut.",
+            .fastRunning: "Metry przy 19,8–25,2 km/h na 90 minut.",
+            .bursts: "Przyspieszenia na 90 minut. Żadne opublikowane dane amatorów nie pasują do zegarka, więc wartość jest pokazana, ale nie oceniana.",
             .stamina: "Kilometry na 90 minut.",
-            .regularity: "Jednostki w tygodniu z ostatnich sześciu tygodni.",
+            .regularity: "Jednostki w tygodniu z ostatnich sześciu tygodni. Pokazuje Twój nawyk, więc nigdy nie liczy się do oceny ogólnej.",
         ],
-        provisional: { "Wstępne, dopóki nie zbierzesz w sezonie \($0) minut gry." },
+        provisional: { "Wstępne do \($0) meczów: przy niewielu meczach każda liczba jest przyciągana do typowego amatora." },
         goalkeeperNote: "Bramkarze nie mają oceny ogólnej: zegarek mierzy bieganie, nie obrony.",
-        notEnoughData: "Zagraj 90 minut z zegarkiem, a Twoje liczby pojawią się tutaj.",
-        scaleNote: "Każda liczba porównuje Twoje nagrania z opublikowanymi danymi z meczów amatorów: około 72 to typowy mecz amatorski, wysokie 90 to poziom zawodowy. Zegarek mierzy GPS raz na sekundę, więc krótkie sprinty wychodzą trochę niżej.",
-        overallNote: { "Ocena ogólna waży sześć liczb według pozycji: \($0.lowercased())." },
-        overallNoteNoPosition: "Ocena ogólna liczy wszystkie sześć liczb jednakowo, dopóki nie wybierzesz pozycji w Ustawieniach.",
+        notEnoughData: "Zagraj z zegarkiem 90 minut w meczach, a Twoje liczby pojawią się tutaj.",
+        scaleNote: "Każda liczba porównuje Cię z danymi z meczów amatorów: 72 to przeciętny amator na Twojej pozycji, a każde 12 punktów to jedno odchylenie standardowe (84 wyraźnie powyżej, 96 mniej więcej górne 2 %). Wynik T to to samo porównanie w zwykłej skali 50 ± 10. Badania używały kamizelek GPS 10 Hz; zegarek mierzy raz na sekundę i szybki bieg wychodzi trochę niżej.",
+        overallNote: "Ocena ogólna to zwykła średnia ocenianych liczb biegowych: szybkość, wytrzymałość, szybki bieg i sprinty. Bez wag, a regularność nigdy się nie liczy.",
+        referenceNote: { "Porównanie z amatorami na Twojej pozycji (\($0)) z badania Miguel et al. 2022, portugalska liga regionalna mierzona GPS 10 Hz; szybkość z meczowymi szczytami amatorów 29,1 ± 2,1 km/h (Gordon et al.)." },
+        referenceNoPosition: "Porównanie ze wszystkimi amatorami z pola z badania Miguel et al. 2022, dopóki nie wybierzesz pozycji w Ustawieniach; szybkość z meczowymi szczytami amatorów 29,1 ± 2,1 km/h (Gordon et al.).",
+        tScore: { "Wynik T \($0)" },
+        per90Unit: "/90",
+        perWeekUnit: "/tydz.",
         photoPrivacy: "Twoje zdjęcie zostaje na tym iPhonie i w Twoich kopiach zapasowych. Nigdy nie jest wysyłane ani pokazywane innym graczom, tylko na obrazach, które sam udostępnisz.",
         photoNoPerson: "Na zdjęciu nie znaleziono osoby, więc zostanie użyte w całości."
     )

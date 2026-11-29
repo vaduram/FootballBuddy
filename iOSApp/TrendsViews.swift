@@ -134,7 +134,7 @@ struct TrendsView: View {
 
     private var topSpeedCard: some View {
         let recent = Array(model.summaries.prefix(12).reversed())
-        let best = model.personalTopSpeedKmh
+        let best = model.personalSpeeds.mssKmh
         return Card {
             CardHeader(title: "Top speed per session", trailing: "km/h")
             if recent.isEmpty {

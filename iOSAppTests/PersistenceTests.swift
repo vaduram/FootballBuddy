@@ -92,12 +92,14 @@ struct PersistenceTests {
         settings.trainingDays = [3, 5]
         let wellness = DemoData.wellness(now: now)
         let hrv = DemoData.morningHRV(now: now)
+        let heartRate = DemoData.morningHeartRate(now: now)
         let fixtures = DemoData.fixtures(now: now)
         let warmUps = [now, now.addingTimeInterval(-86_400)]
 
         state.saveSettings(settings)
         state.saveWellness(wellness)
         state.saveMorningHRV(hrv)
+        state.saveMorningHeartRate(heartRate)
         state.saveFixtures(fixtures)
         state.saveWarmUps(warmUps)
 
@@ -105,6 +107,7 @@ struct PersistenceTests {
         #expect(loadedSettings == settings)
         #expect(state.loadWellness() == wellness.sorted { $0.day < $1.day })
         #expect(state.loadMorningHRV() == hrv.sorted { $0.day < $1.day })
+        #expect(state.loadMorningHeartRate() == heartRate.sorted { $0.day < $1.day })
         #expect(state.loadFixtures() == fixtures.sorted { $0.kickoff < $1.kickoff })
         #expect(state.loadWarmUps() == warmUps.sorted())
     }
