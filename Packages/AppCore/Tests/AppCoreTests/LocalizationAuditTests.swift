@@ -39,6 +39,7 @@ struct LocalizationAuditTests {
         Table(name: "LevelStrings", fields: { fields(of: LevelStrings.strings($0)) }, instance: { LevelStrings.strings($0) }),
         Table(name: "GuidedStrings", fields: { fields(of: L10n.guided($0)) }, instance: { L10n.guided($0) }),
         Table(name: "VideoTestStrings", fields: { fields(of: L10n.video($0)) }, instance: { L10n.video($0) }),
+        Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
         Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
     ]
 
@@ -114,6 +115,9 @@ extension LocalizationAuditTests {
         ("WorkoutStrings", "blockAfterMatch"), ("WorkoutStrings", "blockTeamCarries"), ("WorkoutStrings", "blockHardStreak"),
         ("WorkoutStrings", "blockWeeklyLimit"),
         ("LevelStrings", "players"),
+        ("WeekReviewStrings", "hardDays"), ("WeekReviewStrings", "extrasDone"), ("WeekReviewStrings", "sleepAverage"),
+        ("WeekReviewStrings", "gateRedDays"), ("WeekReviewStrings", "highlightActiveWeeks"), ("WeekReviewStrings", "highlightWarmUps"),
+        ("WeekReviewStrings", "highlightSleep"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").

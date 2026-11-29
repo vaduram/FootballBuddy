@@ -1,0 +1,28 @@
+# Weekly review: is there a practice worth following?
+
+State: 29 Nov 2026. Background for `WeeklyReview` (AppCore) and the "Your week" screen.
+
+## What the research supports
+
+Nothing tests a weekly review itself. No study I found compared a weekly summary with daily numbers or with no summary, in amateur footballers or anyone else, on performance, adherence or anything else. Sunday evening and Monday to Sunday are the app's own choice: they follow the team's match week, not a study. *Confidence: high that no such trial turned up in my searches; it may still exist.*
+
+What does exist is weaker and comes from elite sport. It is about feeding back the data athletes log, not about a weekly cadence:
+
+- **Athletes stop logging when nothing comes back.** In interviews with nine elite athletes, the main reasons for poor buy-in to training monitoring were too little feedback on their data and unclear use of it in decisions ([Neupert, Cotterill, Jobson 2019, IJSPP 14(1):99–104](https://doi.org/10.1123/ijspp.2018-0098)). In a survey of UK practitioners (about 25 respondents), 44 % said athletes did not get enough feedback, and how much feedback athletes got correlated with how well they kept to the monitoring (ρ = 0.675) ([Neupert et al. 2022, J Sports Sci](https://doi.org/10.1080/02640414.2022.2085435)). *Confidence: medium. Small samples, elite sport, a correlation; not tested in amateurs.*
+- **Feedback should be structured, informative, actionable and tied to the player's goal.** That is what players in a qualitative study of a mobile self-report system asked for; a coach's "contact" about the logged data was not enough for them ([Duignan et al. 2019, J Sports Sci Med 18(3):405–412](https://pmc.ncbi.nlm.nih.gov/articles/PMC6683625/)). *Confidence: low to medium. Interviews (21 participants), perceptions, not measured adherence.*
+- **Keep it simple and compare with the athlete's own meaningful change.** A narrative review on monitoring systems in team sports argues for rapid reporting of simple, scientifically valid feedback, judged against meaningful changes rather than raw numbers ([Thornton et al. 2019, IJSPP 14(6):698–705](https://doi.org/10.1123/ijspp.2018-0169)). *Confidence: medium. Expert opinion, not an outcome study.*
+- **Self-monitoring works best together with another self-regulation technique.** In a meta-regression of 122 physical-activity and healthy-eating interventions in adults, self-monitoring explained the most between-study variation, and interventions that combined it with another self-regulation technique (such as feedback on performance or reviewing goals) did better ([Michie et al. 2009, Health Psychol 28(6):690–701](https://doi.org/10.1037/a0016136)). *Confidence: medium for the general finding; not football, not trained players.*
+
+## What the app takes from it
+
+- Show the player's own numbers back, regularly, in one short place: the review only repeats what the app already computes and links to the screens that explain each number (Today, Trends, Recovery, Fitness test, Training plan, Week plan).
+- Compare with the player's own usual, never with norms: the usual week, usual hard days and usual sleep are the same values Today and Trends use.
+- Tie it to what comes next: the review ends with next week's fixtures, team sessions and plan week, so it is actionable without adding advice of its own.
+- Highlights reward regularity and clear personal bests only, like the achievements: no "hardest week" or "most load" highlight.
+- No injury, risk or medical wording (LOAD.md "No injury claims"), and the pain log never appears in the review or its notification.
+
+## Not found or not verified
+
+- Any trial of weekly summaries or weekly feedback in amateur team sport.
+- Whether a Sunday evening notification changes how often players open the app or rate their sessions. If the app ever measures this, it is product data, not evidence about training.
+- The full texts of Neupert 2019 and Thornton 2019; the points above come from their abstracts and citing summaries.

@@ -40,6 +40,7 @@ enum Route: Hashable {
     case workout(WorkoutID)
     case jumpTest
     case sprintTest
+    case weekReview
 }
 
 enum AppTab: Hashable {
@@ -177,8 +178,10 @@ final class AppModel {
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
                                                   (5, .mobility)]
+            // The review looks at this week on a Sunday, so its extras go there.
+            let logWeek = screen == "weekreview" ? WeeklyReview.reviewedWeek(now: now, calendar: weekCalendar).start : lastWeek
             activityLog = demoLog.compactMap { offset, kind in
-                weekCalendar.date(byAdding: .day, value: offset, to: lastWeek).map { ActivityLogEntry(day: $0, kind: kind, done: true) }
+                weekCalendar.date(byAdding: .day, value: offset, to: logWeek).map { ActivityLogEntry(day: $0, kind: kind, done: true) }
             }
             fixtures = DemoData.fixtures(now: now)
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
@@ -513,6 +516,7 @@ final class AppModel {
     func updateSchedule(_ schedule: WeeklySchedule) {
         updateClub { $0.schedule = schedule }
         rescheduleWarmUpReminders()
+        rescheduleWeeklyReview()
         receiver.watchSettings = currentWatchSettings(settings)
     }
 
@@ -822,6 +826,7 @@ final class AppModel {
         publishWidgetSnapshot()
         rescheduleBedtimeReminders()
         rescheduleWarmUpReminders()
+        rescheduleWeeklyReview()
         if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
             reload()
         }
@@ -1417,6 +1422,7 @@ final class AppModel {
         reload()
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
+        rescheduleWeeklyReview()
         let checkInHour = settings.checkInReminderHour
         Task { await Reminders.scheduleCheckIn(hour: checkInHour) }
     }
@@ -1511,6 +1517,7 @@ final class AppModel {
         case "details": if let latest { sessionsPath = [.summary(latest), .details(latest)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
         case "season": tab = .trends; trendsPath = [.season]
+        case "weekreview": tab = .trends; trendsPath = [.weekReview]
         case "matchdiary":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]

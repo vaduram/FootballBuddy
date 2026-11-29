@@ -1,10 +1,15 @@
 import AppCore
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 @main
 struct FootballBuddyApp: App {
     @State private var model = AppModel()
+
+    init() {
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -43,6 +48,9 @@ struct RootView: View {
             } message: {
                 Text(model.errorMessage ?? "")
             }
+            .onAppear {
+                NotificationRouter.shared.onOpen = { [weak model] identifier in model?.openNotification(identifier) }
+            }
             // A .footballbuddy file opened from Files, Mail or AirDrop.
             .onOpenURL { url in
                 if model.openDeepLink(url) { return }
@@ -77,6 +85,7 @@ struct RootView: View {
             .onChange(of: scenePhase, initial: true) { oldPhase, phase in
                 if phase == .active {
                     model.rescheduleWarmUpReminders()
+                    model.rescheduleWeeklyReview()
                     model.publishWidgetSnapshot()
                     model.flushPendingEfforts()
                     Task { await model.refreshFixtures() }
@@ -132,6 +141,7 @@ struct RouteView: View {
         case .workout(let id): WorkoutDetailView(id: id)
         case .jumpTest: JumpTestView()
         case .sprintTest: SprintTestView()
+        case .weekReview: WeekReviewView()
         }
     }
 }
