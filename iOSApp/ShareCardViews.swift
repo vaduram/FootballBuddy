@@ -117,8 +117,7 @@ struct ShareCardSheet: View {
                 SessionShareCard(data: data, format: format, includeHeartRate: includeHeartRate)
             }
         case .season(let season):
-            SeasonShareCard(summary: model.seasonSummary(season), position: model.settings.position,
-                            club: model.settings.club, format: format)
+            SeasonShareCard(card: model.playerCard(for: season), format: format)
         }
     }
 
@@ -270,18 +269,17 @@ struct SessionShareCard: View {
 }
 
 struct SeasonShareCard: View {
-    let summary: SeasonSummary
-    let position: PlayingPosition?
-    let club: String?
+    let card: PlayerCardData
     let format: ShareCardFormat
 
     var body: some View {
+        let summary = card.summary
         Group {
             if format == .story {
                 VStack(spacing: 12) {
                     ShareWordmark()
                     Text("Season \(summary.season.label)").font(.system(size: 24, weight: .heavy))
-                    PlayerCard(summary: summary, position: position, club: club)
+                    PlayerCard(data: card)
                     if let trend = summary.trend {
                         Text(SeasonStrings.current.trend(trend))
                             .font(.footnote.weight(.semibold))
@@ -294,7 +292,7 @@ struct SeasonShareCard: View {
                 .padding(.horizontal, 20)
             } else {
                 VStack(spacing: 8) {
-                    PlayerCard(summary: summary, position: position, club: club)
+                    PlayerCard(data: card)
                         .scaleEffect(0.72)
                         .frame(width: PlayerCard.size.width * 0.72, height: PlayerCard.size.height * 0.72)
                     ShareWordmark()

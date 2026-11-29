@@ -65,10 +65,17 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Community") {
-                    NavigationLink(value: Route.community) {
+                Section {
+                    Button {
+                        model.tab = .community
+                    } label: {
                         LabeledContent("Compare and friends", value: model.community.isSharing ? String(localized: "On") : String(localized: "Off"))
+                            .foregroundStyle(Theme.text)
                     }
+                } header: {
+                    Text("Community")
+                } footer: {
+                    Text("Sharing and friends live in the Community tab.")
                 }
 
                 Section("Apple Watch") {
