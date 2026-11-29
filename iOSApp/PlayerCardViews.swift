@@ -11,6 +11,8 @@ struct PlayerCardData {
     var rating: PlayerRating
     var position: PlayingPosition?
     var club: String?
+    /// The competition from Club & fixtures, printed under the club; empty when unknown.
+    var competition: String?
     var name: String?
     var photo: (image: UIImage, isCutout: Bool)?
 }
@@ -21,7 +23,7 @@ struct PlayerCardData {
 struct PlayerCard: View {
     let data: PlayerCardData
 
-    static let size = CGSize(width: 300, height: 420)
+    static let size = CGSize(width: 300, height: 460)
     private static let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
     private static let rows: [[CardAttribute]] = [[.speed, .sprints, .fastRunning], [.bursts, .stamina, .regularity]]
 
@@ -30,7 +32,7 @@ struct PlayerCard: View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 portrait
-                    .frame(width: 210, height: 232)
+                    .frame(width: 210, height: 196)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(data.rating.overall.map(String.init) ?? "—")
@@ -45,7 +47,7 @@ struct PlayerCard: View {
                 }
                 .padding(.top, 4)
             }
-            .frame(height: 232)
+            .frame(height: 196)
 
             VStack(alignment: .leading, spacing: 2) {
                 if let name = data.name, !name.isEmpty {
@@ -61,12 +63,21 @@ struct PlayerCard: View {
                         .textCase(.uppercase)
                         .kerning(0.8)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .opacity(0.7)
                 }
+                if let competition = data.competition?.trimmingCharacters(in: .whitespaces), !competition.isEmpty {
+                    Text(competition)
+                        .font(.caption2.weight(.medium))
+                        .kerning(0.4)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .opacity(0.55)
+                }
             }
-            .padding(.top, 6)
+            .padding(.top, 4)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
             Rectangle().fill(Theme.accentFill.opacity(0.45)).frame(height: 1)
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 10) {
                 ForEach(0..<Self.rows.count, id: \.self) { row in
@@ -77,7 +88,7 @@ struct PlayerCard: View {
                     }
                 }
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 8)
             Rectangle().fill(Theme.accentFill.opacity(0.45)).frame(height: 1)
             HStack {
                 Text("Matches \(data.summary.matches) · \(Int(data.summary.matchMinutes.rounded())) min")
@@ -93,9 +104,9 @@ struct PlayerCard: View {
                         .overlay(Capsule().strokeBorder(Theme.accentFill.opacity(0.7)))
                 }
             }
-            .padding(.top, 8)
+            .padding(.top, 6)
         }
-        .padding(20)
+        .padding(18)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
         .background(background)
         .clipShape(Self.shape)
@@ -118,7 +129,7 @@ struct PlayerCard: View {
                 Image(uiImage: photo.image)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 168, height: 220)
+                    .frame(width: 156, height: 186)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accentFill.opacity(0.5)))
                     .mask(LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom))
@@ -128,7 +139,7 @@ struct PlayerCard: View {
             Image(systemName: "figure.soccer")
                 .resizable()
                 .scaledToFit()
-                .padding(.vertical, 22)
+                .padding(.vertical, 18)
                 .padding(.leading, 40)
                 .foregroundStyle(Theme.heat.opacity(0.85))
         }

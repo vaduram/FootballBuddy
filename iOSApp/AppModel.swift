@@ -1050,6 +1050,7 @@ final class AppModel {
             rating: PlayerRatingCalculator.rating(summaries: summaries, season: season, position: settings.position, now: Date()),
             position: settings.position,
             club: settings.club,
+            competition: settings.competition,
             name: settings.cardName,
             photo: playerPhoto.flatMap { photo in UIImage(data: photo.image).map { (image: $0, isCutout: photo.isCutout) } }
         )
