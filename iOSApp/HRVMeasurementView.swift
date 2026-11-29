@@ -3,8 +3,8 @@ import Observation
 import SwiftUI
 
 /// Morning HRV with a chest strap: settle for 30 s, then record beat-to-beat intervals for
-/// 2 minutes lying down, and keep lnRMSSD. This is the measurement the research report
-/// recommends; the watch's own SDNN samples are too noisy for it.
+/// 2 minutes lying down. AppCore's HRVRecording analyses the last 90 s and keeps lnRMSSD and the
+/// mean heart rate. The watch's own SDNN samples are too noisy for it.
 @MainActor
 @Observable
 final class HRVMeasurement {
@@ -14,12 +14,12 @@ final class HRVMeasurement {
         case countdown(remaining: Int)
         case settling(remaining: Int)
         case recording(remaining: Int)
-        case done(rmssd: Double)
+        case done(rmssd: Double, heartRate: Double, minutesLate: Int?)
         case failed(String)
     }
 
-    static let settleSeconds = 30
-    static let recordSeconds = 120
+    static let settleSeconds = HRVRecording.settleSeconds
+    static let recordSeconds = HRVRecording.recordSeconds
 
     var phase: Phase = .idle
     var status: StrapConnection.Status = .off
@@ -32,6 +32,8 @@ final class HRVMeasurement {
     @ObservationIgnored private var begun = false
     @ObservationIgnored private var autoStart = HRVAutoStart(measuredToday: true)
     @ObservationIgnored private var countdown: Task<Void, Never>?
+    /// When the player woke up, for the "measured later than usual" note.
+    @ObservationIgnored var wokeAt: Date?
 
     /// No Bluetooth here: SwiftUI evaluates a `@State` initial value on every view init and
     /// throws the extra instances away, so the strap is started by `begin()` instead.
@@ -148,11 +150,13 @@ final class HRVMeasurement {
     }
 
     private func finish() {
-        if let rmssd = HeartRateVariability.rmssd(intervals) {
-            phase = .done(rmssd: rmssd)
-        } else if intervals.isEmpty {
+        switch HRVRecording.analyse(intervals) {
+        case .ok(let measurement):
+            phase = .done(rmssd: measurement.rmssd, heartRate: measurement.heartRate,
+                          minutesLate: HRVRecording.minutesLate(measuredAt: Date(), wokeAt: wokeAt))
+        case .noIntervals:
             phase = .failed(String(localized: "The strap sent no beat-to-beat intervals. Some armbands send heart rate only."))
-        } else {
+        case .noisy:
             phase = .failed(String(localized: "Too many irregular beats to measure. Lie still, wet the strap and try again."))
         }
     }
@@ -182,6 +186,7 @@ struct HRVMeasurementView: View {
                 if model.demoScreen == "hrvauto" {
                     measurement.showDemoCountdown()
                 } else {
+                    measurement.wokeAt = model.sleepNights.first { Calendar.current.isDateInToday($0.day) }?.endedAt
                     measurement.begin(measuredToday: model.morningHRV.contains { Calendar.current.isDateInToday($0.day) })
                 }
             }
@@ -280,13 +285,17 @@ struct HRVMeasurementView: View {
             progress(title: "Settle down", remaining: remaining, total: HRVMeasurement.settleSeconds)
         case .recording(let remaining):
             progress(title: "Recording, stay still", remaining: remaining, total: HRVMeasurement.recordSeconds)
-        case .done(let rmssd):
+        case .done(let rmssd, let heartRate, let minutesLate):
             Card {
                 Text("RMSSD").font(.footnote).foregroundStyle(Theme.secondary)
                 Text("\(Int(rmssd.rounded())) ms").font(.system(size: 40, weight: .bold)).monospacedDigit()
+                Text("Resting heart rate \(Int(heartRate.rounded())) bpm").font(.subheadline).monospacedDigit()
                 Text("Compare it with your own trend, not with other people.").font(.footnote).foregroundStyle(Theme.secondary)
+                if let minutesLate {
+                    Text(L10n.readiness(.current).lateMeasurement(minutesLate)).font(.footnote).foregroundStyle(Theme.secondary)
+                }
                 Button {
-                    model.saveMorningHRV(lnRMSSD: log(rmssd))
+                    model.saveMorningHRV(lnRMSSD: log(rmssd), heartRate: heartRate)
                     dismiss()
                 } label: {
                     Text("Save")
