@@ -143,6 +143,32 @@ struct BackupTests {
         #expect(BackupMerge.suggestedSettingsChoice(current: phoneSettings) == .keepCurrent)
     }
 
+    /// Restored sessions keep the pitch they point to, whichever settings are kept; a pitch merged away
+    /// on the phone does not come back.
+    @Test func restoreKeepsThePitchesOfBothSides() throws {
+        let corners = [GeoCoordinate(latitude: 49, longitude: 16), GeoCoordinate(latitude: 49, longitude: 16.001),
+                       GeoCoordinate(latitude: 49.001, longitude: 16.001), GeoCoordinate(latitude: 49.001, longitude: 16)]
+        let home = PitchCalibration(name: "Home", corners: corners)
+        let away = PitchCalibration(name: "Away", corners: corners)
+        let duplicate = PitchCalibration(name: "Home again", corners: corners)
+        var merged = PitchCalibration(name: "Training", corners: corners)
+        merged.mergedIDs = [duplicate.id]
+        var backup = contents()
+        backup.settings?.pitches = [home, duplicate]
+        var phone = AppSettings()
+        phone.onboardingDone = true
+        phone.pitches = [away, merged]
+        let calendar = Calendar(identifier: .gregorian)
+
+        let kept = BackupMerge.merge(backup, existingSessionIDs: [], settings: phone, wellness: [], morningHRV: [], fixtures: [],
+                                     warmUps: [], settingsChoice: .keepCurrent, calendar: calendar)
+        let replaced = BackupMerge.merge(backup, existingSessionIDs: [], settings: phone, wellness: [], morningHRV: [], fixtures: [],
+                                         warmUps: [], settingsChoice: .replace, calendar: calendar)
+
+        #expect(Set(kept.settings.pitches.map(\.id)) == [away.id, merged.id, home.id])
+        #expect(Set(replaced.settings.pitches.map(\.id)) == [home.id, duplicate.id, away.id, merged.id])
+    }
+
     @Test func aSeasonOfSessionsStaysSmall() throws {
         var sessions: [SessionRecord] = []
         for i in 0..<120 {
