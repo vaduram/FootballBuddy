@@ -19,6 +19,7 @@ enum Route: Hashable {
     case pitches
     case club
     case fixtures
+    case achievements
     case community
     case league
     case friends
@@ -60,6 +61,11 @@ final class AppModel {
     /// The story or square image being prepared for sharing.
     var shareCard: ShareCardTarget?
     private(set) var warmUps: [Date] = []
+    private(set) var achievements: [Achievement] = []
+    /// A fresh unlock for the toast on Today; cleared when the toast goes.
+    var celebration: Achievement?
+    /// Set by the `pitchzones` demo screen: the Pitch screen scrolls down to the zones once.
+    var scrollToZones = false
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
     var tab: AppTab = .today
@@ -124,6 +130,7 @@ final class AppModel {
                 sleepNights = DemoData.sleepNights(now: now)
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 morningHRV = DemoData.morningHRV(now: now)
+                warmUps = DemoData.warmUps(now: now)
             }
         } else {
             settings = stores.state.loadSettings() ?? AppSettings()
@@ -169,6 +176,7 @@ final class AppModel {
         }
         state.saveWellness(wellness)
         publishWidgetSnapshot()
+        refreshAchievements()
     }
 
     func refreshHealth() async {
@@ -186,6 +194,7 @@ final class AppModel {
         restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
                                                                  calendar: .current)
         publishWidgetSnapshot()
+        refreshAchievements()
     }
 
     static let healthSourceWindowDays = 30
@@ -239,6 +248,7 @@ final class AppModel {
         warmUps = Array(warmUps.suffix(200))
         state.saveWarmUps(warmUps)
         rescheduleWarmUpReminders()
+        refreshAchievements()
     }
 
     static let warmUpReminderHour = 9
@@ -261,6 +271,7 @@ final class AppModel {
         }
         state.saveMorningHRV(morningHRV)
         publishWidgetSnapshot()
+        refreshAchievements()
     }
 
     var loadTrend: LoadTrend {
@@ -351,6 +362,32 @@ final class AppModel {
         PersonalInsights.rowHint(component: id, insightInput, calendar: .current)
     }
 
+    // MARK: Achievements
+
+    /// Re-evaluates from the history, saves new unlock dates without reindexing the library and
+    /// queues the newest fresh unlock for the toast.
+    func refreshAchievements() {
+        let report = Achievements.evaluate(AchievementInput(
+            today: Date(), sessions: summaries, wellness: wellness, sleep: sleepNights, morningHRV: morningHRV,
+            warmUps: warmUps, hasPitch: settings.pitches.contains { $0.source != .estimated },
+            saved: settings.achievementDates
+        ), calendar: .current)
+        achievements = report.achievements
+        if settings.achievementDates != report.saved {
+            settings.achievementDates = report.saved
+            state.saveSettings(settings)
+        }
+        if let fresh = report.fresh.last {
+            celebration = fresh
+        }
+    }
+
+    func openAchievements() {
+        celebration = nil
+        tab = .trends
+        trendsPath = [.achievements]
+    }
+
     // MARK: Fixtures
 
     var nextFixture: Fixture? {
@@ -436,6 +473,7 @@ final class AppModel {
         summaries = (try? library.summaries()) ?? []
         scheduleCloudBackup()
         publishWidgetSnapshot()
+        refreshAchievements()
     }
 
     private static let failedTransfersKey = "failedTransfers"
@@ -505,6 +543,13 @@ final class AppModel {
         } catch {
             errorMessage = String(localized: "The details could not be saved.")
         }
+    }
+
+    /// The player says the heatmap and zones show the attacking direction the wrong way round.
+    func swapAttackingDirection(_ id: UUID) {
+        guard var details = session(id)?.record.details else { return }
+        details.attackingDirectionFlipped = details.attackingDirectionFlipped == true ? nil : true
+        updateDetails(id, details: details)
     }
 
     /// Effort the player picked on the watch right after the session goes to Health like one
@@ -810,7 +855,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration"].contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -826,6 +871,8 @@ final class AppModel {
         case "trends": tab = .trends
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
+        case "achievements": tab = .trends; trendsPath = [.achievements]
+        case "celebration": celebration = achievements.first { $0.kind == .checkIn30 && $0.isEarned }
         case "settings": tab = .settings
         case "speedzones": tab = .settings; settingsPath = [.speedZones]
         case "heartrate": tab = .settings; settingsPath = [.heartRate]
@@ -845,6 +892,11 @@ final class AppModel {
         case "week": tab = .settings; settingsPath = [.week]
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
         case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
+        case "pitchzones":
+            if let latest {
+                sessionsPath = [.summary(latest), .pitch(latest)]
+                scrollToZones = true
+            }
         case "sprints": if let latest { sessionsPath = [.summary(latest), .sprints(latest)] }
         case "details": if let latest { sessionsPath = [.summary(latest), .details(latest)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
