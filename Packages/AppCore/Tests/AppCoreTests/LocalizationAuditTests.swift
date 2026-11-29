@@ -20,6 +20,10 @@ struct LocalizationAuditTests {
         Table(name: "CommunityStrings", fields: { fields(of: L10n.communityStrings($0)) }, instance: { L10n.communityStrings($0) }),
         Table(name: "WidgetStrings", fields: { fields(of: WidgetStrings.strings($0)) }, instance: { WidgetStrings.strings($0) }),
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
+        Table(name: "DayPlanStrings", fields: { fields(of: L10n.plan($0)) }, instance: { L10n.plan($0) }),
+        Table(name: "FitnessStrings", fields: { fields(of: L10n.fitness($0)) }, instance: { L10n.fitness($0) }),
+        Table(name: "MotivationStrings", fields: { fields(of: L10n.motivation($0)) }, instance: { L10n.motivation($0) }),
+        Table(name: "PlanStrings", fields: { fields(of: L10n.plans($0)) }, instance: { L10n.plans($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -81,12 +85,14 @@ extension LocalizationAuditTests {
         ("InsightStrings", "ciLearning"), ("InsightStrings", "slLearning"), ("InsightStrings", "hvLearning"),
         ("InsightStrings", "ldTipLearning"), ("InsightStrings", "hvTipRegular"),
         ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"),
+        ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
+        ("MotivationStrings", "streakNow"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
     static let invariant: Set<String> = [
         "hvTipRegular en", "hvTipRegular de", "hvTipRegular fr", "hvTipRegular cs", "hvLearning cs",
-        "scopePosition cs", "scopePosition pl",
+        "scopePosition cs", "scopePosition pl", "streakNow pl",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.
@@ -157,6 +163,25 @@ private func probe(_ f: ([String], String) -> String) -> [String] { [f([s1, s2, 
 private func probe(_ v: [ActivityKind: String]) -> [String] { ActivityKind.allCases.map { v[$0] ?? "" } }
 private func probe(_ v: [String: String]) -> [String] { v.keys.sorted().map { v[$0] ?? "" } }
 private func probe(_ v: [[String]]) -> [String] { v.flatMap { $0 } }
+private func probe(_ f: (String, String, String) -> String) -> [String] { [f(s1, s2, s3)] }
+private func probe(_ f: (Int, Int, String, Int, Int) -> String) -> [String] { [f(i1, i2, s1, i3, i4)] }
+private func probe(_ f: (Int, String, Int, Int) -> String) -> [String] { [f(i1, s1, i2, i3)] }
+private func probe(_ f: (String, Int, Int, String) -> String) -> [String] { [f(s1, i1, i2, s2)] }
+private func probe(_ f: (PlayingPosition) -> String) -> [String] { PlayingPosition.allCases.map(f) }
+private func probe(_ f: (AchievementKind) -> String) -> [String] { AchievementKind.allCases.map(f) }
+private func probe(_ f: (AchievementCategory) -> String) -> [String] { AchievementCategory.allCases.map(f) }
+private let units: [AchievementUnit] = [.days, .weeks, .nights, .sessions, .kilometres]
+private func probe(_ f: (Int, AchievementUnit) -> String) -> [String] { units.flatMap { u in [f(i1, u)] + Probe.counts.map { f($0, u) } } }
+private func probe(_ f: (Int, Int, AchievementUnit) -> String) -> [String] { units.flatMap { u in [f(i1, i2, u), f(1, 4, u), f(2, 5, u)] } }
+private func probe(_ f: (PitchZoneTotals.Third) -> String) -> [String] { PitchZoneTotals.Third.allCases.map(f) }
+private func probe(_ f: (PitchZoneTotals.Channel) -> String) -> [String] { PitchZoneTotals.Channel.allCases.map(f) }
+private func probe(_ f: (Int, PitchZoneTotals.Third, ZoneSide, Bool) -> String) -> [String] {
+    PitchZoneTotals.Third.allCases.flatMap { third in [ZoneSide.left, .right, .even].flatMap { side in [f(i1, third, side, true), f(i1, third, side, false)] } }
+}
+private func probe(_ v: [String]) -> [String] { v }
+private func probe(_ v: [ActivitySlot: String]) -> [String] { ActivitySlot.allCases.map { v[$0] ?? "" } }
+private func probe(_ v: [PlanFocus: String]) -> [String] { PlanFocus.allCases.map { v[$0] ?? "" } }
+private func probe(_ v: [TrainingPlanKind: String]) -> [String] { TrainingPlanKind.allCases.map { v[$0] ?? "" } }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
 
@@ -485,4 +510,173 @@ extension LocalizationAuditTests {
         ]
     }
 
+    static func fields(of s: DayPlanStrings) -> [String: [String]] {
+        [
+            "clock": probe(s.clock),
+            "targetRange": probe(s.targetRange),
+            "targetRest": probe(s.targetRest),
+            "targetHint": probe(s.targetHint),
+            "targetRestHint": probe(s.targetRestHint),
+            "basisSameDay": probe(s.basisSameDay),
+            "basisUsual": probe(s.basisUsual),
+            "basisTypical": probe(s.basisTypical),
+            "targetLowered": probe(s.targetLowered),
+            "outcomeOnTarget": probe(s.outcomeOnTarget),
+            "outcomeOver": probe(s.outcomeOver),
+            "outcomeUnder": probe(s.outcomeUnder),
+            "outcomeNeedsEffort": probe(s.outcomeNeedsEffort),
+            "bedtimeHeadline": probe(s.bedtimeHeadline),
+            "bedtimeDetail": probe(s.bedtimeDetail),
+            "bedtimeMatch": probe(s.bedtimeMatch),
+            "wakeForKickoff": probe(s.wakeForKickoff),
+            "needGoodNights": probe(s.needGoodNights),
+            "needAllNights": probe(s.needAllNights),
+            "needTypical": probe(s.needTypical),
+            "needFloor": probe(s.needFloor),
+            "wakeUsual": probe(s.wakeUsual),
+            "wakeTypical": probe(s.wakeTypical),
+            "shortfall": probe(s.shortfall),
+            "reminderTitle": probe(s.reminderTitle),
+            "reminderBody": probe(s.reminderBody),
+            "reminderMatchBody": probe(s.reminderMatchBody),
+            "statusHeadline": probe(s.statusHeadline),
+            "fragLoadRising": probe(s.fragLoadRising),
+            "fragLoadSteady": probe(s.fragLoadSteady),
+            "fragLoadFalling": probe(s.fragLoadFalling),
+            "fragFitnessLower": probe(s.fragFitnessLower),
+            "fragFitnessHigher": probe(s.fragFitnessHigher),
+            "fragFitnessSame": probe(s.fragFitnessSame),
+            "fragSessions": probe(s.fragSessions),
+            "fragLearning": probe(s.fragLearning),
+            "detailLoad": probe(s.detailLoad),
+            "detailLoadNoHistory": probe(s.detailLoadNoHistory),
+            "detailFitness": probe(s.detailFitness),
+            "statusNote": probe(s.statusNote),
+            "habitTitleAlcohol": probe(s.habitTitleAlcohol),
+            "habitTitleCaffeine": probe(s.habitTitleCaffeine),
+            "habitTitleStress": probe(s.habitTitleStress),
+            "condAlcohol": probe(s.condAlcohol),
+            "condNoAlcohol": probe(s.condNoAlcohol),
+            "condCaffeine": probe(s.condCaffeine),
+            "condNoCaffeine": probe(s.condNoCaffeine),
+            "condStressHigh": probe(s.condStressHigh),
+            "condStressLow": probe(s.condStressLow),
+            "metricSleep": probe(s.metricSleep),
+            "metricSleepQuality": probe(s.metricSleepQuality),
+            "habitGroup": probe(s.habitGroup),
+            "habitLine": probe(s.habitLine),
+            "habitSame": probe(s.habitSame),
+            "habitNeedMore": probe(s.habitNeedMore),
+            "habitNote": probe(s.habitNote),
+            "ofFive": probe(s.ofFive),
+        ]
+    }
+
+    static func fields(of s: FitnessStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "submaxName": probe(s.submaxName),
+            "submaxSubtitle": probe(s.submaxSubtitle),
+            "iftName": probe(s.iftName),
+            "iftSubtitle": probe(s.iftSubtitle),
+            "submaxSteps": probe(s.submaxSteps),
+            "iftSteps": probe(s.iftSteps),
+            "iftSafety": probe(s.iftSafety),
+            "start": probe(s.start),
+            "stop": probe(s.stop),
+            "done": probe(s.done),
+            "stageOf": probe(s.stageOf),
+            "target": probe(s.target),
+            "paceSlow": probe(s.paceSlow),
+            "paceFast": probe(s.paceFast),
+            "paceOK": probe(s.paceOK),
+            "paceNoGPS": probe(s.paceNoGPS),
+            "measuring": probe(s.measuring),
+            "restStill": probe(s.restStill),
+            "next": probe(s.next),
+            "recoveryStill": probe(s.recoveryStill),
+            "iftStage": probe(s.iftStage),
+            "iftRun": probe(s.iftRun),
+            "iftWalk": probe(s.iftWalk),
+            "iftEnterStage": probe(s.iftEnterStage),
+            "heartRateAt": probe(s.heartRateAt),
+            "offPace": probe(s.offPace),
+            "noHeartRate": probe(s.noHeartRate),
+            "recoveryDrop": probe(s.recoveryDrop),
+            "partial": probe(s.partial),
+            "vift": probe(s.vift),
+            "viftNote": probe(s.viftNote),
+            "sentToPhone": probe(s.sentToPhone),
+            "trendLine": probe(s.trendLine),
+            "trendFitter": probe(s.trendFitter),
+            "trendWithin": probe(s.trendWithin),
+            "trendLessFit": probe(s.trendLessFit),
+            "trendConditions": probe(s.trendConditions),
+            "trendNeedsMore": probe(s.trendNeedsMore),
+            "period": probe(s.period),
+            "morning": probe(s.morning),
+            "afternoon": probe(s.afternoon),
+            "evening": probe(s.evening),
+            "temperature": probe(s.temperature),
+            "notNoted": probe(s.notNoted),
+            "conditionsHint": probe(s.conditionsHint),
+            "explanation": probe(s.explanation),
+            "sources": probe(s.sources),
+            "empty": probe(s.empty),
+            "latest": probe(s.latest),
+            "history": probe(s.history),
+            "benchmarkTitle": probe(s.benchmarkTitle),
+            "positionPlural": probe(s.positionPlural),
+            "benchmarkMatchLine": probe(s.benchmarkMatchLine),
+            "benchmarkSeasonLine": probe(s.benchmarkSeasonLine),
+            "benchmarkSource": probe(s.benchmarkSource),
+        ]
+    }
+
+    static func fields(of s: MotivationStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "rule": probe(s.rule),
+            "category": probe(s.category),
+            "progress": probe(s.progress),
+            "streakNow": probe(s.streakNow),
+            "bestSoFar": probe(s.bestSoFar),
+            "unlocked": probe(s.unlocked),
+            "newBest": probe(s.newBest),
+            "third": probe(s.third),
+            "channel": probe(s.channel),
+            "zoneSentence": probe(s.zoneSentence),
+            "zonesEstimated": probe(s.zonesEstimated),
+            "zonesOutside": probe(s.zonesOutside),
+        ]
+    }
+
+    static func fields(of s: PlanStrings) -> [String: [String]] {
+        [
+            "titles": probe(s.titles),
+            "titleWinterBreak": probe(s.titleWinterBreak),
+            "titleOffSeason": probe(s.titleOffSeason),
+            "summaries": probe(s.summaries),
+            "bases": probe(s.bases),
+            "focusTitles": probe(s.focusTitles),
+            "focusDetails": probe(s.focusDetails),
+            "slotTitles": probe(s.slotTitles),
+            "weekOf": probe(s.weekOf),
+            "week": probe(s.week),
+            "doneOf": probe(s.doneOf),
+            "finished": probe(s.finished),
+            "easeOrange": probe(s.easeOrange),
+            "easeRed": probe(s.easeRed),
+            "easeLoad": probe(s.easeLoad),
+            "reasonPreseason": probe(s.reasonPreseason),
+            "reasonInSeason": probe(s.reasonInSeason),
+            "reasonBreak": probe(s.reasonBreak),
+            "reasonBreakUntil": probe(s.reasonBreakUntil),
+            "reasonComeback": probe(s.reasonComeback),
+            "withIntervals": probe(s.withIntervals),
+            "shorterSessions": probe(s.shorterSessions),
+            "teamPaused": probe(s.teamPaused),
+            "reasonIntervals": probe(s.reasonIntervals),
+        ]
+    }
 }
