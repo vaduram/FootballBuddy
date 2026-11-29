@@ -20,14 +20,14 @@ struct PainLogTests {
                   flags: flags, asked: asked)
     }
 
-    private func log(_ entries: PainEntry...) -> PainLog {
+    private func makeLog(_ entries: PainEntry...) -> PainLog {
         var log = PainLog()
         for e in entries { log.add(e, now: now, calendar: calendar) }
         return log
     }
 
     private func rule(_ e: PainEntry, in log: PainLog? = nil) -> PainRule {
-        (log ?? self.log(e)).assess(e, now: now, calendar: calendar).rule
+        (log ?? makeLog(e)).assess(e, now: now, calendar: calendar).rule
     }
 
     private func advice(_ type: TrainingType) -> TrainingAdvice {
@@ -60,7 +60,7 @@ struct PainLogTests {
     @Test func emergencyItemsR5AndR8CallForHelpNow() {
         for question in [PainQuestion.saddleNumbness, .chestPain] {
             let e = entry(region(asking: question), level: 3, flags: [question])
-            let result = log(e).result(for: e, now: now, calendar: calendar)
+            let result = makeLog(e).result(for: e, now: now, calendar: calendar)
             #expect(result.rule == .emergency, "\(question)")
             #expect(result.showsEmergencyCall)
             #expect(result.offersClearance)
@@ -73,7 +73,7 @@ struct PainLogTests {
                                         .systemic, .calfKick]
         for question in referral {
             let e = entry(region(asking: question), level: 2, flags: [question])
-            let result = log(e).result(for: e, now: now, calendar: calendar)
+            let result = makeLog(e).result(for: e, now: now, calendar: calendar)
             #expect(result.rule == .referral, "\(question)")
             #expect(!result.showsEmergencyCall)
             #expect(result.offersClearance)
@@ -84,7 +84,7 @@ struct PainLogTests {
     @Test func todayItemsAskForACheckToday() {
         for question in PainQuestion.allCases where !question.isEmergency && question != .headKnock && question != .hardImpact {
             let e = entry(region(asking: question), level: 5, flags: [question])
-            let lines = log(e).result(for: e, now: now, calendar: calendar).lines
+            let lines = makeLog(e).result(for: e, now: now, calendar: calendar).lines
             #expect(lines.contains(L10n.pain(.en).referralToday) == question.isToday, "\(question)")
         }
     }
@@ -98,7 +98,7 @@ struct PainLogTests {
 
     @Test func aKnockToTheHeadStopsEverySuggestion() {
         let e = entry(.hamstring, level: 1, flags: [.headKnock])
-        let log = log(e)
+        let log = makeLog(e)
         let a = log.assess(e, now: now, calendar: calendar)
         #expect(a.rule == .headKnock)
         #expect(a.blocksAllSuggestions)
@@ -111,7 +111,7 @@ struct PainLogTests {
 
     @Test func sevenOutOfTenIsAReferralR9() {
         let e = entry(.groin, level: 7)
-        let result = log(e).result(for: e, now: now, calendar: calendar)
+        let result = makeLog(e).result(for: e, now: now, calendar: calendar)
         #expect(result.rule == .referral)
         #expect(result.lines.first?.contains(L10n.pain(.en).flagSevere) == true)
     }
@@ -120,7 +120,7 @@ struct PainLogTests {
         let first = entry(.calf, level: 1, daysAgo: 4)
         let second = entry(.calf, level: 3, daysAgo: 2, sinceDaysAgo: 4)
         let third = entry(.calf, level: 5, daysAgo: 0, sinceDaysAgo: 4)
-        let log = log(first, second, third)
+        let log = makeLog(first, second, third)
         let a = log.assess(third, now: now, calendar: calendar)
         #expect(a.rising)
         #expect(a.rule == .referral)
@@ -131,13 +131,13 @@ struct PainLogTests {
         let reassurance = ["nothing on the safety list", "it's fine", "nothing serious", "don't worry", "probably", "usual plan"]
         for question in PainQuestion.allCases where question != .hardImpact {
             let e = entry(region(asking: question), level: 4, flags: [question])
-            let text = log(e).result(for: e, now: now, calendar: calendar).lines.joined(separator: " ").lowercased()
+            let text = makeLog(e).result(for: e, now: now, calendar: calendar).lines.joined(separator: " ").lowercased()
             for phrase in reassurance {
                 #expect(!text.contains(phrase), "\(question): \(phrase)")
             }
         }
         let clean = entry(.ankle, level: 2)
-        let lines = log(clean).result(for: clean, now: now, calendar: calendar).lines
+        let lines = makeLog(clean).result(for: clean, now: now, calendar: calendar).lines
         #expect(lines.last == L10n.pain(.en).negativeScreen)
     }
 
@@ -160,20 +160,20 @@ struct PainLogTests {
     @Test func worseTrendAndAMorningThatDidNotSettleAreRow6() {
         let before = entry(.knee, level: 1, daysAgo: 2)
         let worse = entry(.knee, level: 3, daysAgo: 0, sinceDaysAgo: 2)
-        #expect(rule(worse, in: log(before, worse)) == .restArea)
+        #expect(rule(worse, in: makeLog(before, worse)) == .restArea)
 
         let mild = entry(.knee, level: 2, daysAgo: 1)
-        var unsettled = log(mild)
+        var unsettled = makeLog(mild)
         unsettled.recordMorningCheck(region: .knee, settled: false, now: now, calendar: calendar)
         #expect(rule(mild, in: unsettled) == .restArea)
-        var settled = log(mild)
+        var settled = makeLog(mild)
         settled.recordMorningCheck(region: .knee, settled: true, now: now, calendar: calendar)
         #expect(rule(mild, in: settled) == .mild)
     }
 
     @Test func row9PersistentPainSuggestsAPhysioWithoutBlocking() {
         let long = entry(.lowerBack, level: 2, daysAgo: 0, sinceDaysAgo: 15)
-        let a = log(long).assess(long, now: now, calendar: calendar)
+        let a = makeLog(long).assess(long, now: now, calendar: calendar)
         #expect(a.persistent)
         #expect(a.rule == .mild)
 
@@ -191,7 +191,7 @@ struct PainLogTests {
     // MARK: Load management
 
     @Test func mildPainMakesTheDayOneStepLighter() {
-        let log = log(entry(.ankle, level: 2))
+        let log = makeLog(entry(.ankle, level: 2))
         let adjusted = log.adjust(advice(.main), now: now, calendar: calendar, language: .en)
         #expect(adjusted.type == .moderate)
         #expect(adjusted.reasons.first == L10n.pain(.en).dayMild("Ankle", 2))
@@ -202,7 +202,7 @@ struct PainLogTests {
 
     @Test func fourOutOfTenAnywhereLeavesRecoveryOnly() {
         for level in 4...6 {
-            let log = log(entry(.hip, level: level))
+            let log = makeLog(entry(.hip, level: level))
             let adjusted = log.adjust(advice(.main), now: now, calendar: calendar, language: .en)
             #expect(adjusted.type == .recovery)
             #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Hip", level)])
@@ -212,31 +212,38 @@ struct PainLogTests {
     }
 
     @Test func referralAndEmergencyLeaveRecoveryOnly() {
-        let referral = log(entry(.knee, level: 1, flags: [.popSwelling]))
+        let referral = makeLog(entry(.knee, level: 1, flags: [.popSwelling]))
         let effect = referral.dayEffect(now: now, calendar: calendar, language: .en)
         #expect(effect.ceiling == .recovery)
         #expect(!effect.blocksAllSuggestions)
         #expect(referral.extrasGate(now: now, calendar: calendar) == [.knee: 10])
 
-        let emergency = log(entry(.other, level: 1, flags: [.chestPain]))
+        let emergency = makeLog(entry(.other, level: 1, flags: [.chestPain]))
         let urgent = emergency.dayEffect(now: now, calendar: calendar, language: .en)
         #expect(urgent.ceiling == .recovery)
         #expect(urgent.blocksAllSuggestions)
         #expect(urgent.reasons == [L10n.pain(.en).dayEmergency])
     }
 
+    @Test func aPlannerThatAlreadySaidRecoveryKeepsItsReasons() {
+        let sore = makeLog(entry(.knee, level: 5))
+        let adjusted = sore.adjust(advice(.recovery), now: now, calendar: calendar, language: .en)
+        #expect(adjusted.type == .recovery)
+        #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Knee", 5), "schedule reason"])
+    }
+
     @Test func matchDayWithPain() {
-        let sore = log(entry(.ankle, level: 5))
+        let sore = makeLog(entry(.ankle, level: 5))
         let adjusted = sore.adjust(advice(.matchDay), now: now, calendar: calendar, language: .en)
         #expect(adjusted.type == .recovery)
         #expect(adjusted.reasons.last == L10n.pain(.en).dayMatch)
 
-        let mild = log(entry(.ankle, level: 2))
+        let mild = makeLog(entry(.ankle, level: 2))
         #expect(mild.adjust(advice(.matchDay), now: now, calendar: calendar, language: .en).type == .matchDay)
     }
 
     @Test func theWorstAreaDecidesTheDayAndEveryAreaIsNamed() {
-        let log = log(entry(.ankle, level: 2), entry(.lowerBack, level: 5))
+        let log = makeLog(entry(.ankle, level: 2), entry(.lowerBack, level: 5))
         let adjusted = log.adjust(advice(.moderate), now: now, calendar: calendar, language: .en)
         #expect(adjusted.type == .recovery)
         #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Lower back", 5), L10n.pain(.en).dayMild("Ankle", 2)])
@@ -247,18 +254,18 @@ struct PainLogTests {
         let empty = PainLog()
         #expect(empty.adjust(advice(.main), now: now, calendar: calendar) == advice(.main))
         #expect(empty.extrasGate(now: now, calendar: calendar).isEmpty)
-        let gone = log(entry(.ankle, level: 3, daysAgo: 2), entry(.ankle, level: 0, daysAgo: 0, sinceDaysAgo: 2))
+        let gone = makeLog(entry(.ankle, level: 3, daysAgo: 2), entry(.ankle, level: 0, daysAgo: 0, sinceDaysAgo: 2))
         #expect(gone.adjust(advice(.main), now: now, calendar: calendar) == advice(.main))
         #expect(gone.extrasGate(now: now, calendar: calendar).isEmpty)
     }
 
     @Test func plainPainGoesStaleButAYesAnswerWaitsForAProfessional() {
-        let stale = log(entry(.ankle, level: 3, daysAgo: PainLog.staleAfterDays))
+        let stale = makeLog(entry(.ankle, level: 3, daysAgo: PainLog.staleAfterDays))
         #expect(stale.assessments(now: now, calendar: calendar).isEmpty)
         #expect(stale.stale(now: now, calendar: calendar).map(\.region) == [.ankle])
 
         let flagged = entry(.ankle, level: 3, daysAgo: 30, flags: [.cannotWalk])
-        var waiting = log(flagged)
+        var waiting = makeLog(flagged)
         #expect(waiting.assessments(now: now, calendar: calendar).map(\.rule) == [.referral])
         waiting.clear(flagged.id, now: now)
         #expect(waiting.assessments(now: now, calendar: calendar).isEmpty)
@@ -266,7 +273,7 @@ struct PainLogTests {
 
     @Test func clearanceLiftsTheReferralButNotTheLoadManagement() {
         let e = entry(.knee, level: 5, flags: [.numbness])
-        var log = log(e)
+        var log = makeLog(e)
         log.clear(e.id, now: now)
         let cleared = log.assess(log.latest(.knee)!, now: now, calendar: calendar)
         #expect(cleared.rule == .restArea)
@@ -307,10 +314,10 @@ struct PainLogTests {
     @Test func theMorningAfterTrainingWithPainAsksWhetherItSettled() {
         let sore = entry(.calf, level: 2, daysAgo: 2)
         let trainedYesterday = [day(-1).addingTimeInterval(3600)]
-        var log = log(sore)
+        var log = makeLog(sore)
         #expect(log.morningChecksDue(trainedOn: trainedYesterday, now: now, calendar: calendar) == [.calf])
         #expect(log.morningChecksDue(trainedOn: [day(-3)], now: now, calendar: calendar).isEmpty)
-        #expect(self.log(entry(.calf, level: 2, daysAgo: 0)).morningChecksDue(trainedOn: trainedYesterday, now: now,
+        #expect(self.makeLog(entry(.calf, level: 2, daysAgo: 0)).morningChecksDue(trainedOn: trainedYesterday, now: now,
                                                                                 calendar: calendar).isEmpty)
         log.recordMorningCheck(region: .calf, settled: false, now: now, calendar: calendar)
         #expect(log.morningChecksDue(trainedOn: trainedYesterday, now: now, calendar: calendar).isEmpty)
@@ -370,7 +377,7 @@ struct PainLogTests {
     }
 
     @Test func backupRoundTripWithThePainLog() throws {
-        var pain = log(entry(.ankle, level: 3, daysAgo: 1, flags: [.bonyTenderness]), entry(.knee, level: 2))
+        var pain = makeLog(entry(.ankle, level: 3, daysAgo: 1, flags: [.bonyTenderness]), entry(.knee, level: 2))
         pain.recordMorningCheck(region: .ankle, settled: true, now: now, calendar: calendar)
         let data = try BackupArchive.encode(backup(pain: pain, consent: now))
         #expect(try tags(data).contains(BackupArchive.Tag.painLog.rawValue))
@@ -389,8 +396,8 @@ struct PainLogTests {
     }
 
     @Test func restoreTakesPainEntriesOnlyWithAnAgreement() {
-        let phone = log(entry(.knee, level: 2))
-        let other = log(entry(.ankle, level: 4, daysAgo: 3))
+        let phone = makeLog(entry(.knee, level: 2))
+        let other = makeLog(entry(.ankle, level: 4, daysAgo: 3))
         var noConsent = AppSettings()
         noConsent.painLogConsent = nil
 
@@ -414,7 +421,7 @@ struct PainLogTests {
     @Test func csvExportHasEveryEntryAndEscapesNotes() {
         var e = entry(.ankle, level: 3, flags: [.numbness])
         e.note = "kick \"from\" behind"
-        let csv = log(e).csv()
+        let csv = makeLog(e).csv()
         let lines = csv.split(separator: "\n")
         #expect(lines.count == 2)
         #expect(lines[1].contains(",ankle,3,gradual,"))
@@ -497,7 +504,7 @@ struct PainLogTests {
     }
 
     private func sampleLog(_ e: PainEntry) -> PainLog {
-        log(e)
+        makeLog(e)
     }
 
     @Test func noBannedOrDiagnosisWordsInAnyLanguage() {
@@ -536,7 +543,7 @@ struct PainLogTests {
     @Test func noPainAPIReturnsAnExercise() {
         // Nothing the pain log returns can hold an activity, a warm-up or a routine.
         let e = entry(.ankle, level: 2)
-        let log = log(e)
+        let log = makeLog(e)
         let outputs: [Any] = [log, e, log.assess(e, now: now, calendar: calendar), log.result(for: e, now: now, calendar: calendar),
                               log.dayEffect(now: now, calendar: calendar), log.extrasGate(now: now, calendar: calendar)]
         for output in outputs {

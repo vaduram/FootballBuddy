@@ -459,8 +459,10 @@ public struct PainLog: Codable, Sendable, Equatable {
         var result = advice
         result.tip = s.footer
         if let ceiling = effect.ceiling {
-            result.type = advice.type.intensity > ceiling.intensity ? ceiling : advice.type
-            result.reasons = effect.reasons + (advice.type == .matchDay ? [s.dayMatch] : [])
+            let lowered = advice.type.intensity > ceiling.intensity
+            result.type = lowered ? ceiling : advice.type
+            // A planner that already chose recovery (ill, day after a match) keeps its own reasons too.
+            result.reasons = effect.reasons + (lowered ? [] : advice.reasons) + (advice.type == .matchDay ? [s.dayMatch] : [])
         } else {
             if effect.stepDown { result.type = advice.type.oneStepDown }
             result.reasons = effect.reasons + advice.reasons
