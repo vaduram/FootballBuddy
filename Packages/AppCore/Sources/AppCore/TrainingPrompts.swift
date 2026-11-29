@@ -29,6 +29,17 @@ public enum TrainingPrompts {
     /// watchOS keeps at most 64 pending notifications per app; stay well below.
     public static let maxPending = 20
     public static let idPrefix = "prompt-"
+    /// Prompts this soon after a session starts would only interrupt it.
+    public static let quietAfterStart: TimeInterval = 3 * 3600
+
+    /// The pending prompts to withdraw when a session starts: ours, due within `quietAfterStart`.
+    public static func idsToWithdraw(pending: [(id: String, fireDate: Date?)], sessionStart: Date) -> [String] {
+        let limit = sessionStart.addingTimeInterval(quietAfterStart)
+        return pending.compactMap { request in
+            guard request.id.hasPrefix(idPrefix), let date = request.fireDate, date <= limit else { return nil }
+            return request.id
+        }
+    }
 
     /// Prompts for team trainings with a start time and matches with a kick-off time within `horizonDays`.
     /// A day with a match gets only the match prompt.

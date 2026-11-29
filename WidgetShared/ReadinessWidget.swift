@@ -41,14 +41,14 @@ struct ReadinessProvider: TimelineProvider {
         completion(ReadinessEntry(date: Date(), snapshot: stored ?? (context.isPreview ? ReadinessSnapshot.sample() : nil), relevance: nil))
     }
 
-    /// Entries now, at 5:00 and at 11:00 so the stale state and the Smart Stack relevance change
+    /// Entries now, at midnight, 5:00 and 11:00 so the stale state and the Smart Stack relevance change
     /// without the app; the app reloads the timeline whenever the data changes.
     func getTimeline(in context: Context, completion: @escaping (Timeline<ReadinessEntry>) -> Void) {
         let now = Date()
         let calendar = Calendar.current
         let snapshot = ReadinessSnapshotStore.load()
         var dates = [now]
-        for hour in [5, 11] {
+        for hour in [0, 5, 11] {
             if let date = calendar.nextDate(after: now, matching: DateComponents(hour: hour, minute: 0), matchingPolicy: .nextTime) {
                 dates.append(date)
             }

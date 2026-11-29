@@ -59,6 +59,18 @@ enum TrainingPromptScheduler {
         }
     }
 
+    /// A session has started: the prompts due in the next hours would only interrupt it.
+    static func withdrawPrompts(sessionStart: Date) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests().map { request in
+            (id: request.identifier, fireDate: (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate())
+        }
+        let ids = TrainingPrompts.idsToWithdraw(pending: pending, sessionStart: sessionStart)
+        if !ids.isEmpty {
+            center.removePendingNotificationRequests(withIdentifiers: ids)
+        }
+    }
+
     /// The kind to start for a tapped "Start" action; `nil` for "Not now", a dismissal or a plain tap.
     static func kindToStart(_ response: UNNotificationResponse) -> SessionKind? {
         guard response.notification.request.identifier.hasPrefix(TrainingPrompts.idPrefix),
