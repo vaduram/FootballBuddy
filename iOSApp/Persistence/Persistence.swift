@@ -107,6 +107,7 @@ enum LegacyMigration {
             if let settings = legacy.loadSettings() { state.saveSettings(settings) }
             state.saveWellness(legacy.loadWellness())
             state.saveMorningHRV(legacy.loadMorningHRV())
+            state.saveMorningHeartRate(legacy.loadMorningHeartRate())
             state.saveFixtures(legacy.loadFixtures())
             state.saveWarmUps(legacy.loadWarmUps())
             try context.save()

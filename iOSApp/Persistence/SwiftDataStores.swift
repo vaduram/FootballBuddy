@@ -10,6 +10,8 @@ protocol AppStateStore: AnyObject {
     func saveWellness(_ entries: [WellnessEntry])
     func loadMorningHRV() -> [DailyValue]
     func saveMorningHRV(_ values: [DailyValue])
+    func loadMorningHeartRate() -> [DailyValue]
+    func saveMorningHeartRate(_ values: [DailyValue])
     func loadFixtures() -> [Fixture]
     func saveFixtures(_ fixtures: [Fixture])
     func loadWarmUps() -> [Date]
@@ -97,6 +99,7 @@ final class SwiftDataSessionStore: SessionStore {
 final class SwiftDataStateStore: AppStateStore {
     static let settingsKey = "app"
     static let morningHRVSeries = "morningHRV"
+    static let morningHeartRateSeries = "morningHeartRate"
     static let activityLogKey = "activityLog"
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
 
@@ -193,19 +196,23 @@ final class SwiftDataStateStore: AppStateStore {
 
     // MARK: Morning HRV
 
-    private func hrvRows() -> [DailyValueEntity] {
-        let series = Self.morningHRVSeries
-        return fetch(FetchDescriptor<DailyValueEntity>(predicate: #Predicate { $0.series == series }))
+    private func dailyRows(_ series: String) -> [DailyValueEntity] {
+        fetch(FetchDescriptor<DailyValueEntity>(predicate: #Predicate { $0.series == series }))
     }
 
-    func loadMorningHRV() -> [DailyValue] {
-        newestPerKey(hrvRows(), key: \.day, updated: \.updatedAt).keep.values
+    func loadMorningHRV() -> [DailyValue] { loadDaily(Self.morningHRVSeries) }
+    func saveMorningHRV(_ values: [DailyValue]) { saveDaily(values, series: Self.morningHRVSeries) }
+    func loadMorningHeartRate() -> [DailyValue] { loadDaily(Self.morningHeartRateSeries) }
+    func saveMorningHeartRate(_ values: [DailyValue]) { saveDaily(values, series: Self.morningHeartRateSeries) }
+
+    private func loadDaily(_ series: String) -> [DailyValue] {
+        newestPerKey(dailyRows(series), key: \.day, updated: \.updatedAt).keep.values
             .map { DailyValue(day: $0.day, value: $0.value) }
             .sorted { $0.day < $1.day }
     }
 
-    func saveMorningHRV(_ values: [DailyValue]) {
-        let (keep, extra) = newestPerKey(hrvRows(), key: \.day, updated: \.updatedAt)
+    private func saveDaily(_ values: [DailyValue], series: String) {
+        let (keep, extra) = newestPerKey(dailyRows(series), key: \.day, updated: \.updatedAt)
         extra.forEach { context.delete($0) }
         let wanted = Dictionary(values.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
         for (day, row) in keep where wanted[day] == nil { context.delete(row) }
@@ -215,7 +222,7 @@ final class SwiftDataStateStore: AppStateStore {
                 row.value = value
                 row.updatedAt = Date()
             } else {
-                let row = DailyValueEntity(series: Self.morningHRVSeries, day: day)
+                let row = DailyValueEntity(series: series, day: day)
                 row.value = value
                 row.updatedAt = Date()
                 context.insert(row)
@@ -282,6 +289,7 @@ final class UserDefaultsStateStore: AppStateStore {
     static let settingsKey = "settings"
     static let wellnessKey = "wellness"
     static let hrvKey = "morningHRV"
+    static let heartRateKey = "morningHeartRate"
     static let fixturesKey = "fixtures"
     static let warmUpsKey = "warmUps"
     static let activityLogKey = "activityLog"
@@ -307,6 +315,8 @@ final class UserDefaultsStateStore: AppStateStore {
     func saveWellness(_ entries: [WellnessEntry]) { store(entries, Self.wellnessKey) }
     func loadMorningHRV() -> [DailyValue] { load([DailyValue].self, Self.hrvKey) ?? [] }
     func saveMorningHRV(_ values: [DailyValue]) { store(values, Self.hrvKey) }
+    func loadMorningHeartRate() -> [DailyValue] { load([DailyValue].self, Self.heartRateKey) ?? [] }
+    func saveMorningHeartRate(_ values: [DailyValue]) { store(values, Self.heartRateKey) }
     func loadFixtures() -> [Fixture] { load([Fixture].self, Self.fixturesKey) ?? [] }
     func saveFixtures(_ fixtures: [Fixture]) { store(fixtures, Self.fixturesKey) }
     func loadWarmUps() -> [Date] { (defaults.array(forKey: Self.warmUpsKey) as? [Date]) ?? [] }

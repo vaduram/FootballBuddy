@@ -233,8 +233,9 @@ extension DemoData {
         }
     }
 
-    /// Evenings with a drink that are not after a match; their nights are not shorter.
-    static let demoDrinkEvenings: Set<Int> = [10, 26]
+    /// Evenings with a drink that are not after a match: their nights are a little shorter and the
+    /// next morning's HRV lower, so the habit cards have five mornings to compare.
+    static let demoDrinkEvenings: Set<Int> = [3, 10, 14, 21, 26, 29]
 
     /// Work-day mornings around 6:50, weekend mornings around 8:15.
     static func demoWakeMinutes(weekend: Bool, _ random: inout DemoRandom) -> Int {
@@ -250,7 +251,8 @@ extension DemoData {
             let beforeMatch = matchDaysAgo.contains(offset) && offset != 0
             let afterMatch = matchDaysAgo.contains(offset + 1)
             let draw = offset == 0 ? 0 : random.next()
-            let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + draw * 0.4 : afterMatch ? 6.9 + draw * 0.4 : 7.2 + draw * 1.3
+            let drink = demoDrinkEvenings.contains(offset)
+            let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + draw * 0.4 : afterMatch || drink ? 6.9 + draw * 0.4 : 7.2 + draw * 1.3
             let wake = demoWakeMinutes(weekend: calendar.isDateInWeekend(day), &wakes)
             return SleepNight(day: day, asleepSeconds: hours * 3600,
                               endedAt: calendar.date(byAdding: .minute, value: wake, to: day))
@@ -274,7 +276,8 @@ extension DemoData {
             guard random.next() < 0.75 || offset < 4,
                   let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let afterMatch = matchDaysAgo.contains(offset + 1)
-            return DailyValue(day: day, value: log((afterMatch ? 50 : 58) + random.next() * 12))
+            let drink = demoDrinkEvenings.contains(offset)
+            return DailyValue(day: day, value: log((afterMatch ? 50 : drink ? 52 : 58) + random.next() * 12))
         }
     }
 
@@ -285,6 +288,17 @@ extension DemoData {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let afterMatch = matchDaysAgo.contains(offset + 1)
             return DailyValue(day: day, value: ((afterMatch ? 55 : 52) + random.next() * 4).rounded())
+        }
+    }
+
+    /// Mean heart rate of the morning strap recordings, on the same mornings as `morningHRV`.
+    public static func morningHeartRate(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
+        var random = DemoRandom(seed: 93)
+        let today = calendar.startOfDay(for: now)
+        return morningHRV(now: now, calendar: calendar).map { value in
+            let offset = calendar.dateComponents([.day], from: value.day, to: today).day ?? 0
+            let raised = matchDaysAgo.contains(offset + 1) || demoDrinkEvenings.contains(offset)
+            return DailyValue(day: value.day, value: ((raised ? 51 : 47) + random.next() * 4).rounded())
         }
     }
 }

@@ -105,6 +105,11 @@ public enum DayPlanner {
         var type: TrainingType
         let opponent = c.nextMatchLabel.map { " (\($0))" } ?? ""
 
+        // An ill day rests, whatever the schedule or the signs say.
+        if c.readiness.ill {
+            return TrainingAdvice(type: .recovery, reasons: [L10n.readiness(language).reasonIll], tip: s.warmUpTip)
+        }
+
         // Schedule around matches. A match recorded today wins over today's planned date,
         // which stays set after the final whistle.
         if sinceMatch == 0 {

@@ -51,6 +51,8 @@ final class AppModel {
     @ObservationIgnored private var healthSleepSamples: [HealthSleepSample] = []
     @ObservationIgnored private var healthRestingSamples: [HealthValueSample] = []
     private(set) var morningHRV: [DailyValue] = []
+    /// Mean heart rate of the morning HRV recordings: the strap user's resting heart rate.
+    private(set) var morningHeartRate: [DailyValue] = []
     private(set) var fixtures: [Fixture] = []
     /// Why the last fixture refresh found nothing or failed; `nil` when it went fine.
     private(set) var fixtureMessage: String?
@@ -168,12 +170,14 @@ final class AppModel {
                 sleepNights = DemoData.sleepNights(now: now)
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 morningHRV = DemoData.morningHRV(now: now)
+                morningHeartRate = DemoData.morningHeartRate(now: now)
                 warmUps = DemoData.warmUps(now: now)
             }
         } else {
             settings = stores.state.loadSettings() ?? AppSettings()
             wellness = stores.state.loadWellness()
             morningHRV = stores.state.loadMorningHRV()
+            morningHeartRate = stores.state.loadMorningHeartRate()
             fixtures = stores.state.loadFixtures()
             warmUps = stores.state.loadWarmUps()
             activityLog = stores.state.loadActivityLog()
@@ -322,23 +326,26 @@ final class AppModel {
                       : [HealthSourceUsage(source: watch, count: 28)]
     }
 
+    /// Matches played: recorded match sessions and fixtures that are over.
+    var playedMatches: [PlayedMatch] {
+        PlayedMatch.from(sessions: summaries, fixtures: fixtures, now: Date(), calendar: .current)
+    }
+
+    var readinessInput: ReadinessInput {
+        ReadinessInput(now: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
+                       morningHeartRate: morningHeartRate, morningHRV: morningHRV, matches: playedMatches)
+    }
+
+    var readinessContext: ReadinessContext {
+        readinessInput.context(calendar: .current)
+    }
+
     var readiness: Readiness {
-        let now = Date()
-        let calendar = Calendar.current
-        var components = [
-            ReadinessCalculator.wellness(today: now, entries: wellness, calendar: calendar),
-            ReadinessCalculator.sleep(today: now, nights: sleepNights, calendar: calendar),
-            ReadinessCalculator.restingHeartRate(today: now, days: restingHeartRate, calendar: calendar),
-        ]
-        if let hrv = ReadinessCalculator.hrv(today: now, values: morningHRV, calendar: calendar) {
-            components.append(hrv)
-        }
-        return ReadinessCalculator.readiness(components)
+        ReadinessCalculator.evaluate(readinessInput, calendar: .current)
     }
 
     var recoveryTrends: [RecoverySeries] {
-        RecoveryTrends.all(today: Date(), entries: wellness, nights: sleepNights, restingHeartRate: restingHeartRate,
-                           hrv: morningHRV, calendar: .current)
+        RecoveryTrends.all(readinessInput, calendar: .current)
     }
 
     var warmUpsThisWeek: Int {
@@ -365,14 +372,18 @@ final class AppModel {
         Task { await Reminders.scheduleWarmUps(at: dates) }
     }
 
-    func saveMorningHRV(lnRMSSD: Double) {
+    func saveMorningHRV(lnRMSSD: Double, heartRate: Double) {
         let today = Calendar.current.startOfDay(for: Date())
         morningHRV.removeAll { $0.day == today }
         morningHRV.append(DailyValue(day: today, value: lnRMSSD))
+        morningHeartRate.removeAll { $0.day == today }
+        morningHeartRate.append(DailyValue(day: today, value: heartRate))
         if let cutoff = Calendar.current.date(byAdding: .day, value: -365, to: today) {
             morningHRV.removeAll { $0.day < cutoff }
+            morningHeartRate.removeAll { $0.day < cutoff }
         }
         state.saveMorningHRV(morningHRV)
+        state.saveMorningHeartRate(morningHeartRate)
         publishWidgetSnapshot()
         refreshAchievements()
     }
@@ -492,7 +503,7 @@ final class AppModel {
     var insightInput: PersonalInsightInput {
         PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
                              morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
-                             warmUpReminder: settings.warmUpReminder, advice: advice, memory: trainingMemory)
+                             warmUpReminder: settings.warmUpReminder, advice: advice, morningHeartRate: morningHeartRate, memory: trainingMemory)
     }
 
     func personalInsight(_ id: String) -> PersonalInsight? {
@@ -883,10 +894,12 @@ final class AppModel {
         savePendingEfforts()
         wellness = []
         morningHRV = []
+        morningHeartRate = []
         warmUps = []
         activityLog = []
         state.saveWellness(wellness)
         state.saveMorningHRV(morningHRV)
+        state.saveMorningHeartRate(morningHeartRate)
         state.saveWarmUps(warmUps)
         saveActivityLog()
         dismissedSplits = []
@@ -1136,7 +1149,7 @@ final class AppModel {
         return BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
                               wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
                               activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted(),
-                              playerPhoto: playerPhoto)
+                              playerPhoto: playerPhoto, morningHeartRate: morningHeartRate)
     }
 
     func noteBackup(at date: Date = Date()) {
@@ -1164,7 +1177,7 @@ final class AppModel {
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
                                            warmUps: warmUps, activityLog: activityLog,
                                            dismissedHalfTimeSplits: dismissedSplits.sorted(), playerPhoto: playerPhoto,
-                                           settingsChoice: settingsChoice)
+                                           morningHeartRate: morningHeartRate, settingsChoice: settingsChoice)
             apply(result)
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
@@ -1186,9 +1199,11 @@ final class AppModel {
         }
         wellness = result.wellness
         morningHRV = result.morningHRV
+        morningHeartRate = result.morningHeartRate
         warmUps = result.warmUps
         state.saveWellness(wellness)
         state.saveMorningHRV(morningHRV)
+        state.saveMorningHeartRate(morningHeartRate)
         state.saveWarmUps(warmUps)
         activityLog = result.activityLog
         saveActivityLog()

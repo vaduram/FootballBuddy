@@ -76,7 +76,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         }
         let signs = readiness.components.map { component -> Sign in
             let status: SignStatus = switch component.status {
-            case .normal: .normal
+            case .normal, .expected: .normal
             case .deviation: .deviation
             case .insufficientData: .insufficientData
             }
