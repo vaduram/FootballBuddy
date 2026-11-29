@@ -107,6 +107,8 @@ public final class SessionLibrary {
 
     /// Resting heart rate for heart-rate-reserve zones; the app sets it once Health data is in.
     public var restingHeartRate: Double?
+    /// Top speeds of the phone's video sprint tests; they join the MSS under `VideoSprintMSSRule`.
+    public var guidedSprintSpeeds: [GuidedSprintSpeed] = []
 
     /// `settings` give the age estimate a measured maximum heart rate is checked against. The
     /// personal speed zones use the robust MSS and MAS of `PersonalSpeeds`.
@@ -114,7 +116,7 @@ public final class SessionLibrary {
         let year = calendar.component(.year, from: now)
         let others = try store.summaries().filter { $0.id != id }
         let profile = PlayerProfile(others, now: now, ageEstimate: settings?.estimatedMaxHeartRate(currentYear: year))
-        let speeds = PersonalSpeeds(summaries: others, now: now)
+        let speeds = PersonalSpeeds(summaries: others, now: now, guidedSprints: guidedSprintSpeeds)
         return AnalysisContext(
             currentYear: year,
             personalTopSpeedKmh: speeds.calibratedMSSKmh,

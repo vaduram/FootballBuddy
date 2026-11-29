@@ -1,0 +1,167 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// A countermovement jump seen as the ankle's height per frame: standing, push-off with the heel
+/// rising at constant acceleration, a parabola in the air, then the heel coming down after landing.
+struct SyntheticJump {
+    var fps = 240.0
+    var heightMeters = 0.35
+    var toeOff = 1.5021
+    var pushOffSeconds = 0.12
+    var landingSeconds = 0.08
+    /// Image units per metre and the ground's image height.
+    var scale = 400.0
+    var groundLevel = 1000.0
+    var noise = 0.0
+    var seconds = 3.0
+    var seed: UInt64 = 7
+
+    var takeOffVelocity: Double { (2 * JumpMath.gravity * heightMeters).squareRoot() }
+    var flightTime: Double { 2 * takeOffVelocity / JumpMath.gravity }
+    var touchdown: Double { toeOff + flightTime }
+    /// First frame in the air and first frame back on the ground.
+    var takeOffFrame: Int { Int((toeOff * fps).rounded(.up)) }
+    var landingFrame: Int { Int((touchdown * fps).rounded(.up)) }
+
+    func ankle(at t: Double) -> Double {
+        let v = takeOffVelocity
+        let rise = v * pushOffSeconds / 2
+        let fall = v * landingSeconds / 2
+        let meters: Double
+        if t < toeOff - pushOffSeconds {
+            meters = 0
+        } else if t < toeOff {
+            let s = t - (toeOff - pushOffSeconds)
+            meters = 0.5 * (v / pushOffSeconds) * s * s
+        } else if t < touchdown {
+            let s = t - toeOff
+            meters = rise + v * s - 0.5 * JumpMath.gravity * s * s
+        } else if t < touchdown + landingSeconds {
+            let s = t - touchdown
+            meters = rise - v * s + 0.5 * (v / landingSeconds) * s * s
+        } else {
+            meters = rise - fall
+        }
+        return groundLevel + meters * scale
+    }
+
+    var heights: [Double?] {
+        var random = DemoRandom(seed: seed)
+        return (0..<Int(seconds * fps)).map { i in
+            let gaussian = (-2 * log(max(random.next(), 1e-12))).squareRoot() * cos(2 * .pi * random.next())
+            return ankle(at: Double(i) / fps) + noise * gaussian
+        }
+    }
+}
+
+struct VideoJumpTests {
+    // MARK: Height
+
+    /// My Jump: h = g·t²/8 (Balsalobre-Fernández et al. 2015).
+    @Test func heightFromFlightTime() {
+        #expect(isClose(JumpMath.heightCm(flightTime: 0.5), 30.65625))
+        #expect(isClose(JumpMath.heightCm(flightTime: 0.6), 44.145))
+        let trial = JumpTrial(takeOffFrame: 100, landingFrame: 220, fps: 240, source: .automatic)
+        #expect(isClose(trial.flightTime, 0.5))
+        #expect(isClose(trial.heightCm, 30.65625))
+        // dh/dt = g·t/4: at 0.5 s one 240 fps frame is about 0.5 cm.
+        #expect(isClose(trial.frameResolutionCm, 0.5109375))
+    }
+
+    @Test func bestOfThreeSkipsImplausibleJumps() {
+        let test = JumpTest(date: Date(), trials: [
+            JumpTrial(takeOffFrame: 0, landingFrame: 120, fps: 240, source: .automatic),
+            JumpTrial(takeOffFrame: 0, landingFrame: 130, fps: 240, source: .adjusted),
+            JumpTrial(takeOffFrame: 0, landingFrame: 300, fps: 240, source: .automatic),
+        ])
+        let bestFrame = test.best?.landingFrame
+        let expected: Int? = 130
+        #expect(bestFrame == expected)
+        let height = test.bestHeightCm ?? 0
+        #expect(isClose(height, JumpMath.heightCm(flightTime: 130.0 / 240), tolerance: 1e-9))
+        let none = JumpTest(date: Date(), trials: [JumpTrial(takeOffFrame: 0, landingFrame: 10, fps: 240, source: .automatic)])
+        #expect(none.best == nil)
+    }
+
+    // MARK: Detection
+
+    @Test func findsTakeOffAndLandingOnACleanJump() throws {
+        let jump = SyntheticJump()
+        let found = try #require(JumpFlightDetector.detect(heights: jump.heights, fps: jump.fps, legLength: 0.9 * jump.scale))
+        #expect(abs(found.takeOffFrame - jump.takeOffFrame) <= 1)
+        #expect(abs(found.landingFrame - jump.landingFrame) <= 1)
+        #expect(abs(found.scale - jump.scale) < 2)
+        #expect(!found.legsBent)
+    }
+
+    /// Keypoint jitter of 1.5 px (about 4 mm here): within three frames, 12 ms or about 1.5 cm of height.
+    @Test func findsTheJumpThroughKeypointNoise() throws {
+        for seed in UInt64(1)...6 {
+            let jump = SyntheticJump(heightMeters: 0.28 + Double(seed) * 0.02, noise: 1.5, seed: seed)
+            let found = try #require(JumpFlightDetector.detect(heights: jump.heights, fps: jump.fps))
+            #expect(abs(found.takeOffFrame - jump.takeOffFrame) <= 3, "seed \(seed): take-off \(found.takeOffFrame) vs \(jump.takeOffFrame)")
+            #expect(abs(found.landingFrame - jump.landingFrame) <= 3, "seed \(seed): landing \(found.landingFrame) vs \(jump.landingFrame)")
+        }
+    }
+
+    @Test func worksAt120FramesPerSecondAndWithGaps() throws {
+        let jump = SyntheticJump(fps: 120, noise: 1)
+        var heights = jump.heights
+        heights[40] = nil
+        heights[41] = nil
+        heights[250] = nil
+        let found = try #require(JumpFlightDetector.detect(heights: heights, fps: jump.fps))
+        #expect(abs(found.takeOffFrame - jump.takeOffFrame) <= 1)
+        #expect(abs(found.landingFrame - jump.landingFrame) <= 1)
+    }
+
+    /// A leg length that is not a straight leg at the parabola's scale means bent legs in the air.
+    @Test func flagsLegsThatAreNotStraight() throws {
+        let jump = SyntheticJump()
+        let found = try #require(JumpFlightDetector.detect(heights: jump.heights, fps: jump.fps, legLength: 1.5 * jump.scale))
+        #expect(found.legsBent)
+    }
+
+    @Test func noJumpNoDetection() {
+        var random = DemoRandom(seed: 3)
+        let still = (0..<720).map { _ in Optional(1000 + random.next() * 2) }
+        let flat = JumpFlightDetector.detect(heights: still, fps: 240)
+        let empty = JumpFlightDetector.detect(heights: [], fps: 240)
+        #expect(flat == nil)
+        #expect(empty == nil)
+    }
+
+    // MARK: Trend
+
+    /// Probable beyond 2.8 % (single-trial CV, Markovic et al. 2004), clear beyond twice that.
+    @Test func trendThresholds() {
+        #expect(JumpTrend.probablePercent == 2.8)
+        #expect(isClose(JumpTrend.clearPercent, 5.6))
+        #expect(JumpTrend.verdict(changePercent: 2.0) == .noClearChange)
+        #expect(JumpTrend.verdict(changePercent: 3.0) == .probablyBetter)
+        #expect(JumpTrend.verdict(changePercent: 6.0) == .better)
+        #expect(JumpTrend.verdict(changePercent: -3.0) == .probablyWorse)
+        #expect(JumpTrend.verdict(changePercent: -6.0) == .worse)
+        // A sprint time: lower is better.
+        #expect(JumpTrend.verdict(changePercent: -3.0, higherIsBetter: false, probable: 2, clear: 4) == .probablyBetter)
+    }
+
+    @Test func latestTestAgainstTheAverageOfTheLastThree() throws {
+        let now = Date(timeIntervalSince1970: 1_795_608_000)
+        func test(_ daysAgo: Double, _ cm: Double) -> JumpTest {
+            let frames = Int(((8 * cm / 100 / JumpMath.gravity).squareRoot() * 1000).rounded())
+            return JumpTest(date: now.addingTimeInterval(-daysAgo * 86_400),
+                            trials: [JumpTrial(takeOffFrame: 0, landingFrame: frames, fps: 1000, source: .automatic)])
+        }
+        let comparison = try #require(JumpTrend.compare([test(200, 20), test(60, 35), test(40, 35.4), test(20, 34.8), test(0, 37.5)]))
+        #expect(comparison.baselineTests == 3)
+        #expect(abs(comparison.baselineCm - 35.07) < 0.05)
+        #expect(comparison.verdict == .better)
+        #expect(comparison.days == 60)
+        let one = try #require(JumpTrend.compare([test(10, 35), test(0, 35.5)]))
+        #expect(one.verdict == .noClearChange)
+        let single = JumpTrend.compare([test(0, 35)])
+        #expect(single == nil)
+    }
+}
