@@ -69,6 +69,8 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     /// This session's own outline, adjusted on the map; wins over `pitchID`. Optional, so older
     /// sessions still decode.
     public var pitchOverride: PitchCalibration?
+    /// The player said the app shows the attacking direction the wrong way round for this session.
+    public var attackingDirectionFlipped: Bool?
     /// What the player did in a match: minutes, goals, assists, own rating. Optional, so older
     /// sessions still decode.
     public var diary: MatchDiary?

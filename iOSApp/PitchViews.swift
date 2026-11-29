@@ -94,7 +94,8 @@ struct PitchCanvas: View {
     private func point(u: Double, v: Double, size: CGSize) -> CGPoint {
         switch orientation {
         case .horizontal:
-            CGPoint(x: u * size.width, y: (1 - v) * size.height)
+            // Attacking to the right, the left touchline (v = 0) is at the top.
+            CGPoint(x: u * size.width, y: v * size.height)
         case .vertical:
             CGPoint(x: v * size.width, y: (1 - u) * size.height)
         }
@@ -138,59 +139,92 @@ struct PitchView: View {
     var body: some View {
         if let session = model.session(id) {
             let arrows = sprintArrows(record: session.record, analysis: session.analysis)
-            ScrollView {
-                VStack(spacing: 14) {
-                    Picker("View", selection: $showSprints) {
-                        Text("Heatmap").tag(false)
-                        Text("Sprints").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-
-                    PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
-                                arrows: showSprints ? arrows : [], orientation: .vertical)
-                        .overlay(alignment: .topLeading) {
-                            Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 14) {
+                        Picker("View", selection: $showSprints) {
+                            Text("Heatmap").tag(false)
+                            Text("Sprints").tag(true)
                         }
-                        .padding(.horizontal, 10)
+                        .pickerStyle(.segmented)
 
-                    (showSprints
-                         ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
-                         : Text("Brighter means more time spent there"))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-
-                    Button {
-                        model.editingPitch = .session(id)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "map").foregroundStyle(Theme.secondary)
-                            VStack(alignment: .leading, spacing: 2) {
-                                PitchSourceText(pitch: session.record.details.pitch(in: model.settings))
-                                    .font(.subheadline)
-                                    .foregroundStyle(Theme.secondary)
-                                Text("Adjust pitch for this match")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(Theme.accent)
+                        PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
+                                    arrows: showSprints ? arrows : [], orientation: .vertical)
+                            .overlay(alignment: .topLeading) {
+                                Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
-                        }
-                        .padding(14)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
-                    }
-                    .buttonStyle(.plain)
-                    if session.record.details.pitch(in: model.settings)?.source == .openStreetMap {
-                        Text(verbatim: "Pitch outline © OpenStreetMap contributors")
-                            .font(.caption2)
+                            .padding(.horizontal, 10)
+
+                        (showSprints
+                             ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
+                             : Text("Brighter means more time spent there"))
+                            .font(.footnote)
                             .foregroundStyle(Theme.secondary)
+
+                        Button {
+                            model.editingPitch = .session(id)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "map").foregroundStyle(Theme.secondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    PitchSourceText(pitch: session.record.details.pitch(in: model.settings))
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.secondary)
+                                    Text("Adjust pitch for this match")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Theme.accent)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                            }
+                            .padding(14)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                        .buttonStyle(.plain)
+                        if session.record.details.pitch(in: model.settings)?.source == .openStreetMap {
+                            Text(verbatim: "Pitch outline © OpenStreetMap contributors")
+                                .font(.caption2)
+                                .foregroundStyle(Theme.secondary)
+                        }
+
+                        if let zones = session.analysis.pitchZones {
+                            PitchZonesCard(zones: zones, isMatch: session.record.kind == .match)
+                                .id("zones")
+                        }
+
+                        swapDirectionButton(flipped: session.record.details.attackingDirectionFlipped == true)
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                .background(Theme.background)
+                .navigationTitle("Pitch")
+                .task {
+                    guard model.scrollToZones else { return }
+                    model.scrollToZones = false
+                    try? await Task.sleep(for: .milliseconds(400))
+                    withAnimation { proxy.scrollTo("zones", anchor: .top) }
+                }
             }
-            .background(Theme.background)
-            .navigationTitle("Pitch")
         }
+    }
+
+    private func swapDirectionButton(flipped: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                model.swapAttackingDirection(id)
+            } label: {
+                Label("Swap attacking direction", systemImage: "arrow.up.arrow.down")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            (flipped
+                ? Text("Swapped for this session. Tap again to go back.")
+                : Text("Football Buddy assumes you attack up in the first half. If the heatmap shows the opposite, swap it."))
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func sprintArrows(record: SessionRecord, analysis: SessionAnalysis) -> [PitchArrow] {
@@ -202,7 +236,8 @@ struct PitchView: View {
                   let b = record.locations.last(where: { $0.time <= sprint.end }) else { return nil }
             var from = projector.project(a.coordinate)
             var to = projector.project(b.coordinate)
-            if record.kind == .match, (record.period(at: sprint.start) ?? 0) % 2 == 1 {
+            let secondHalf = record.kind == .match && (record.period(at: sprint.start) ?? 0) % 2 == 1
+            if secondHalf != (record.details.attackingDirectionFlipped == true) {
                 from = (1 - from.u, 1 - from.v)
                 to = (1 - to.u, 1 - to.v)
             }

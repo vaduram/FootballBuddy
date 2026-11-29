@@ -26,6 +26,8 @@ struct TrendsView: View {
                                    })
                         TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
                         TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle)
+                        TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements",
+                                   subtitle: String(localized: "\(model.achievements.filter(\.isEarned).count) of \(model.achievements.count) earned"))
                         loadCard
                     } trailing: {
                         fitnessCard

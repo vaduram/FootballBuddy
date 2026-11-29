@@ -6,6 +6,28 @@ import Testing
 struct DemoDataTests {
     let now = Date(timeIntervalSince1970: 1_795_900_000)
 
+    @Test func demoAchievementsShowBothEarnedAndLocked() throws {
+        let calendar = Trends.weekCalendar()
+        let library = SessionLibrary(store: InMemorySessionStore())
+        var settings = AppSettings()
+        settings.pitches = [DemoData.pitch]
+        for record in DemoData.library(now: now) {
+            try library.save(record, settings: settings, now: now)
+        }
+        let warmUps = DemoData.warmUps(now: now)
+        #expect(warmUps.count == 7)
+        #expect(warmUps.allSatisfy { $0 < now })
+
+        let report = Achievements.evaluate(AchievementInput(
+            today: now, sessions: try library.summaries(), wellness: DemoData.wellness(now: now),
+            sleep: DemoData.sleepNights(now: now), morningHRV: DemoData.morningHRV(now: now),
+            warmUps: warmUps, hasPitch: true
+        ), calendar: calendar)
+        let earned = report.achievements.filter(\.isEarned).map(\.kind)
+        #expect(earned.contains(.checkIn30) && earned.contains(.firstMatch) && earned.contains(.firstPitch))
+        #expect(!earned.contains(.sessions10) && !earned.contains(.distance500))
+    }
+
     @Test func demoSessionsLookLikeAnAmateur() throws {
         var settings = AppSettings()
         settings.birthYear = 1992
