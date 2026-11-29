@@ -23,6 +23,7 @@ extension PlanningStrings {
         keepFitWeek: "Two short hard sessions a week keep most of your running fitness; in studies, two weeks of complete rest cost players measurable fitness.",
         twoMatchWeek: { "Two matches this week (\($0)): no extra running, the matches carry the load. Gym only on a day at least three days from both." },
         lowExposureWeek: "No match this week and little hard football lately: one hard session (intervals or a small-sided game) keeps your speed and fitness.",
+        repeatedWeek: "repeated",
         hardSessions: { "incl. \($0) short hard \(simplePlural($0, "session", "sessions"))" },
 
         reasonTaper: { "Important match in \($0) \(simplePlural($0, "day", "days"))\($1): the week before it aims at about \(PlanningNumbers.taperPercent) % of your usual load with the intensity kept, so shorter sessions and fewer extras." },

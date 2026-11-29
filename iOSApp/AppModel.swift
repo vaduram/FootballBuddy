@@ -183,6 +183,7 @@ final class AppModel {
             try? library.reindexIfOutdated(settings: settings, now: Date())
         }
         reload()
+        migrateTrainingPlan()
         open(screen: screen)
 
         receiver.onSessionData = { [weak self] data, transferID in
@@ -323,7 +324,11 @@ final class AppModel {
     }
 
     var readiness: Readiness {
-        let now = Date()
+        readiness(at: Date())
+    }
+
+    /// The readiness of the morning of `now`; the plan gate and the readiness trend read past mornings too.
+    func readiness(at now: Date) -> Readiness {
         let calendar = Calendar.current
         var components = [
             ReadinessCalculator.wellness(today: now, entries: wellness, calendar: calendar),
@@ -360,7 +365,7 @@ final class AppModel {
         let dates = settings.warmUpReminder
             ? FIFA11Plus.reminderDates(now: Date(), schedule: settings.schedule,
                                        defaultHour: Self.warmUpReminderHour, completions: warmUps,
-                                       matchDays: fixtures.map(\.kickoff))
+                                       matchDays: fixtures.map(\.kickoff), teamDays: settings.teamWarmUpDays)
             : []
         Task { await Reminders.scheduleWarmUps(at: dates) }
     }
@@ -384,13 +389,16 @@ final class AppModel {
     var advice: TrainingAdvice {
         let calendar = Calendar.current
         let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
-        return DayPlanner.advise(DayContext(
+        var context = DayContext(
             today: Date(), fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
             readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
             schedule: settings.schedule
-        ).with(memory: trainingMemory), calendar: calendar)
+        ).with(memory: trainingMemory)
+        context.nextMatchImportant = nextMatchImportant
+        context.adjustment = trainingAdjustment
+        return DayPlanner.advise(context, calendar: calendar)
     }
 
     // MARK: Load channels, hard days, leftover fatigue
@@ -443,10 +451,12 @@ final class AppModel {
             manualNextMatch: settings.nextMatchDate,
             available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
             readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
-            log: activityLog, plan: activePlanTarget
+            log: activityLog, plan: weekPlanTarget
         )
         context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
-        return ActivitySuggester.week(context, calendar: calendar)
+        // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
+        return ReadinessTrend.withoutHardExtras(ActivitySuggester.week(context, calendar: calendar),
+                                                days: trainingAdjustment.hardExtrasOffDays, note: L10n.planning().extrasTrend)
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {

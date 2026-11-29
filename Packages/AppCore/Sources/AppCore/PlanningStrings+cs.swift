@@ -25,6 +25,7 @@ extension PlanningStrings {
         keepFitWeek: "Dvě krátké náročné jednotky týdně udrží většinu běžecké kondice; ve studiích stály dva týdny úplného klidu hráče měřitelnou část kondice.",
         twoMatchWeek: { "Tento týden dva zápasy (\($0)): žádné běhání navíc, zátěž nesou zápasy. Posilovna jen v den aspoň tři dny od obou." },
         lowExposureWeek: "Tento týden žádný zápas a poslední dobou málo náročného fotbalu: jedna náročná jednotka (intervaly nebo hra na malém hřišti) udrží rychlost a kondici.",
+        repeatedWeek: "opakovaný",
         hardSessions: { "včetně \(czechPlural($0, one: "\($0) krátké náročné jednotky", few: "\($0) krátkých náročných jednotek", many: "\($0) krátkých náročných jednotek"))" },
 
         reasonTaper: { "Důležitý zápas za \(days($0))\($1): týden před ním míří na asi \(PlanningNumbers.taperPercent) % obvyklé zátěže při stejné intenzitě, takže kratší jednotky a méně doplňků." },

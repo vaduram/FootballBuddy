@@ -25,6 +25,7 @@ extension PlanningStrings {
         keepFitWeek: "Dwie krótkie, mocne sesje w tygodniu utrzymują większość formy biegowej; w badaniach dwa tygodnie pełnego odpoczynku kosztowały zawodników mierzalną część formy.",
         twoMatchWeek: { "Dwa mecze w tym tygodniu (\($0)): bez dodatkowego biegania, obciążenie niosą mecze. Siłownia tylko w dniu odległym o co najmniej trzy dni od obu." },
         lowExposureWeek: "W tym tygodniu bez meczu i ostatnio mało intensywnej piłki: jedna mocna sesja (interwały albo gra na małym boisku) utrzymuje szybkość i formę.",
+        repeatedWeek: "powtórzony",
         hardSessions: { "w tym \(slavicPlural($0, one: "\($0) krótka mocna sesja", few: "\($0) krótkie mocne sesje", many: "\($0) krótkich mocnych sesji"))" },
 
         reasonTaper: { "Ważny mecz za \(days($0))\($1): tydzień przed nim celuje w około \(PlanningNumbers.taperPercent) % zwykłego obciążenia przy tej samej intensywności, więc krótsze sesje i mniej dodatków." },

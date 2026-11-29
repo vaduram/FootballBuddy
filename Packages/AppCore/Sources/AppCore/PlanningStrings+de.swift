@@ -23,6 +23,7 @@ extension PlanningStrings {
         keepFitWeek: "Zwei kurze harte Einheiten pro Woche halten den Großteil deiner Laufform; in Studien kosteten zwei Wochen völlige Ruhe messbar Fitness.",
         twoMatchWeek: { "Zwei Spiele diese Woche (\($0)): kein zusätzliches Laufen, die Spiele tragen die Belastung. Kraftraum nur an einem Tag mindestens drei Tage von beiden entfernt." },
         lowExposureWeek: "Diese Woche kein Spiel und zuletzt wenig harter Fußball: Eine harte Einheit (Intervalle oder ein Kleinfeldspiel) hält Tempo und Fitness.",
+        repeatedWeek: "wiederholt",
         hardSessions: { "inkl. \($0) \(simplePlural($0, "kurzer harter Einheit", "kurzer harter Einheiten"))" },
 
         reasonTaper: { "Wichtiges Spiel in \($0) \(simplePlural($0, "Tag", "Tagen"))\($1): Die Woche davor zielt auf etwa \(PlanningNumbers.taperPercent) % deiner üblichen Belastung bei gleicher Intensität, also kürzere Einheiten und weniger Extras." },

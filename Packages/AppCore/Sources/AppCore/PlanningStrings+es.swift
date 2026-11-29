@@ -23,6 +23,7 @@ extension PlanningStrings {
         keepFitWeek: "Dos sesiones cortas e intensas a la semana mantienen la mayor parte de tu forma de carrera; en estudios, dos semanas de reposo total costaron una pérdida de forma medible.",
         twoMatchWeek: { "Dos partidos esta semana (\($0)): nada de carrera extra, los partidos llevan la carga. Gimnasio solo un día a al menos tres días de ambos." },
         lowExposureWeek: "Sin partido esta semana y poco fútbol intenso últimamente: una sesión dura (intervalos o un partido en campo reducido) mantiene tu velocidad y tu forma.",
+        repeatedWeek: "repetida",
         hardSessions: { "incluidas \($0) \(simplePlural($0, "sesión corta e intensa", "sesiones cortas e intensas"))" },
 
         reasonTaper: { "Partido importante en \($0) \(simplePlural($0, "día", "días"))\($1): la semana previa apunta a cerca del \(PlanningNumbers.taperPercent) % de tu carga habitual con la misma intensidad, así que sesiones más cortas y menos extras." },

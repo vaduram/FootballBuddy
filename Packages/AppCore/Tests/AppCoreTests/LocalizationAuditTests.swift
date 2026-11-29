@@ -837,6 +837,7 @@ extension LocalizationAuditTests {
             "keepFitWeek": probe(s.keepFitWeek),
             "twoMatchWeek": probe(s.twoMatchWeek),
             "lowExposureWeek": probe(s.lowExposureWeek),
+            "repeatedWeek": probe(s.repeatedWeek),
             "hardSessions": probe(s.hardSessions),
             "reasonTaper": probe(s.reasonTaper),
             "reasonTeamCeiling": probe(s.reasonTeamCeiling),

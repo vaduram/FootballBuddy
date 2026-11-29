@@ -49,6 +49,8 @@ public struct PlanningStrings: Sendable {
     /// Weekday names of the week's matches.
     public let twoMatchWeek: @Sendable (String) -> String
     public let lowExposureWeek: String
+    /// Marks a week in the list that repeated the previous level.
+    public let repeatedWeek: String
     /// Short hard sessions the week asks for.
     public let hardSessions: @Sendable (Int) -> String
 
