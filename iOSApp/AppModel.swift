@@ -578,7 +578,9 @@ final class AppModel {
                 updateClub { $0.club = club }
             }
             let incoming = Fixtures.fixtures(from: events, club: settings.club ?? "", competition: settings.competition, source: source)
-            saveFixtures(Fixtures.replacing(source, in: kept, with: incoming))
+            // Taken again after the download: a match the player added meanwhile must stay.
+            let current = fixtures.filter { $0.source == .manual || $0.source == source }
+            saveFixtures(Fixtures.replacing(source, in: current, with: incoming))
             lastFixtureRefresh = Date()
             fixtureMessage = incoming.isEmpty
                 ? String(localized: "No matches found in this calendar. Football Buddy looks for titles with both teams, like \"Home - Away\".")
@@ -802,7 +804,15 @@ final class AppModel {
     private func offerDiary(for id: UUID) {
         guard let summary = self.summary(id), let details = (try? library.store.record(id))?.details,
               MatchDiaryPrefill.needsEntry(details, kind: summary.kind) else { return }
+        // SwiftUI shows one sheet at a time: over the check-in, the HRV measurement or another sheet the
+        // diary would not appear and would block the next offer. The summary's diary card stays.
+        guard !isSheetShown else { return }
         diaryEntry = DiaryEntryTarget(id: id)
+    }
+
+    private var isSheetShown: Bool {
+        showCheckIn || showHRV || showWarmUp || showRecordingConsent || shownExplanation != nil || pendingRestore != nil
+            || editingPitch != nil || diaryEntry != nil || shareCard != nil
     }
 
     /// The details with what the recording and the fixture list know filled in; nothing is saved
