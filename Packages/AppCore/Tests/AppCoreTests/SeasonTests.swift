@@ -26,6 +26,7 @@ struct SeasonTests {
         s.highSpeedMeters = highSpeed
         s.accelerations = accelerations
         s.topSpeed = 8
+        s.sustainedTopSpeed = 8
         s.diary = diary
         s.goalsFor = score?.0
         s.goalsAgainst = score?.1

@@ -151,7 +151,7 @@ public enum SeasonCalculator {
             assists: matches.reduce(0) { $0 + ($1.diary?.assists ?? 0) },
             ratingAverage: ratings.isEmpty ? nil : Double(ratings.reduce(0, +)) / Double(ratings.count),
             ratedMatches: ratings.count,
-            topSpeed: inSeason.map(\.topSpeed).max() ?? 0,
+            topSpeed: inSeason.map(\.robustTopSpeed).max() ?? 0,
             load: inSeason.compactMap(\.load).reduce(0, +),
             per90: per90(basisSessions),
             per90Basis: basis,

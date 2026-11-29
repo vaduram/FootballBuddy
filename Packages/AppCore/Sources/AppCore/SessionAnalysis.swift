@@ -141,6 +141,10 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// Guided fitness tests only.
     public var fitnessTest: FitnessTestOutcome?
 
+    /// m/s, the top speed every record, season, card and league figure uses: held for 2 s, so one
+    /// GPS jump cannot set it. Indexes saved before the 2-s value existed fall back to the 1-s one.
+    public var robustTopSpeed: Double { sustainedTopSpeed ?? topSpeed }
+
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id
         kind = record.kind

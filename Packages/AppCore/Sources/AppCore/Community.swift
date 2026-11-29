@@ -128,7 +128,7 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
             distanceMeters: week.reduce(0) { $0 + $1.meters },
             highSpeedMeters: week.reduce(0) { $0 + $1.highSpeedMeters },
             sprints: week.reduce(0) { $0 + $1.sprints },
-            topSpeed: week.map(\.topSpeed).max() ?? 0,
+            topSpeed: week.map(\.robustTopSpeed).max() ?? 0,
             accelerations: week.reduce(0) { $0 + ($1.accelerations ?? 0) },
             sessions: week.count,
             matches: week.filter { $0.kind == .match }.count

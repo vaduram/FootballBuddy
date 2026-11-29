@@ -1020,7 +1020,7 @@ final class AppModel {
             let fields: [String] = [
                 formatter.string(from: s.startDate), s.kind.rawValue, "\"\(s.name.replacingOccurrences(of: "\"", with: "\"\""))\"",
                 String(format: "%.0f", s.activeSeconds / 60), String(format: "%.2f", s.meters / 1000),
-                String(format: "%.2f", s.highSpeedMeters / 1000), "\(s.sprints)", String(format: "%.1f", s.topSpeed * 3.6),
+                String(format: "%.2f", s.highSpeedMeters / 1000), "\(s.sprints)", String(format: "%.1f", s.robustTopSpeed * 3.6),
                 s.averageHeartRate.map { String(format: "%.0f", $0) } ?? "", s.effort.map(String.init) ?? "",
                 s.load.map { String(format: "%.0f", $0) } ?? "",
             ]

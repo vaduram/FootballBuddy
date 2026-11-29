@@ -74,7 +74,7 @@ public enum Trends {
         }
 
         var result = [
-            best("topSpeed", L10n.s.recordTopSpeed, "km/h", 1) { $0.topSpeed * 3.6 },
+            best("topSpeed", L10n.s.recordTopSpeed, "km/h", 1) { $0.robustTopSpeed * 3.6 },
             best("distance", L10n.s.recordLongestDistance, "km", 2) { $0.meters / 1000 },
             best("sprints", L10n.s.recordMostSprints, "", 0) { Double($0.sprints) },
             best("highSpeed", L10n.s.recordMostHighSpeed, "km", 2) { $0.highSpeedMeters / 1000 },
@@ -100,7 +100,7 @@ public enum Trends {
             ComparisonRow(title: L10n.s.compareDistance, a: a.meters / 1000, b: b.meters / 1000, unit: "km", digits: 2),
             ComparisonRow(title: L10n.s.compareHighSpeed, a: a.highSpeedMeters / 1000, b: b.highSpeedMeters / 1000, unit: "km", digits: 2),
             ComparisonRow(title: L10n.s.compareSprints, a: Double(a.sprints), b: Double(b.sprints), unit: "", digits: 0),
-            ComparisonRow(title: L10n.s.compareTopSpeed, a: a.topSpeed * 3.6, b: b.topSpeed * 3.6, unit: "km/h", digits: 1),
+            ComparisonRow(title: L10n.s.compareTopSpeed, a: a.robustTopSpeed * 3.6, b: b.robustTopSpeed * 3.6, unit: "km/h", digits: 1),
         ]
         if let ha = a.averageHeartRate, let hb = b.averageHeartRate {
             rows.append(ComparisonRow(title: L10n.s.compareAverageHeartRate, a: ha, b: hb, unit: "bpm", digits: 0))

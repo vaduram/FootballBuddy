@@ -9,7 +9,7 @@ public struct PlayerProfile: Sendable, Equatable {
 
     public init(_ summaries: [SessionSummary]) {
         sessions = summaries.count
-        topSpeedKmh = summaries.map { $0.sustainedTopSpeed ?? $0.topSpeed }.filter { $0 > 0 }.max().map { $0 * 3.6 }
+        topSpeedKmh = summaries.map(\.robustTopSpeed).filter { $0 > 0 }.max().map { $0 * 3.6 }
         maxHeartRate = summaries.compactMap { $0.sustainedMaxHeartRate ?? $0.maxHeartRate }.max()
     }
 }
