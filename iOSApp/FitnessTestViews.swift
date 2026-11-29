@@ -19,9 +19,11 @@ struct FitnessTestsView: View {
                         Label { Text(verbatim: s.empty) } icon: { Image(systemName: "applewatch") }
                             .foregroundStyle(Theme.secondary)
                     }
+                    CameraTestsCard()
                 } else {
                     capacityCard(dated: dated, strings: s)
                     trendCard(dated: dated, comparison: comparison, strings: s)
+                    CameraTestsCard()
                     if let latest = tests.first, let outcome = latest.fitnessTest {
                         FitnessResultCard(summary: latest, outcome: outcome, title: s.latest)
                     }

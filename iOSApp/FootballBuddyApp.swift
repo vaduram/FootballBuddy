@@ -130,6 +130,8 @@ struct RouteView: View {
         case .trainingGoals(let activity): TrainingGoalsView(activity: activity)
         case .trainingOptions(let goal): TrainingOptionsView(goal: goal)
         case .workout(let id): WorkoutDetailView(id: id)
+        case .jumpTest: JumpTestView()
+        case .sprintTest: SprintTestView()
         }
     }
 }

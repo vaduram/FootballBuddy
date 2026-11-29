@@ -28,6 +28,8 @@ public struct PersonalSpeeds: Sendable, Hashable {
     public var viftDate: Date?
     /// The latest test is older than `masMaximumAgeDays`.
     public var viftStale: Bool
+    /// Video sprint tests that agreed with the GPS and joined the MSS (`VideoSprintMSSRule`).
+    public var guidedSprints: Int = 0
 
     public init(mssKmh: Double? = nil, mssSessions: Int = 0, viftKmh: Double? = nil, viftDate: Date? = nil, viftStale: Bool = false) {
         self.mssKmh = mssKmh
@@ -37,12 +39,16 @@ public struct PersonalSpeeds: Sendable, Hashable {
         self.viftStale = viftStale
     }
 
-    public init(summaries: [SessionSummary], now: Date) {
+    public init(summaries: [SessionSummary], now: Date, guidedSprints: [GuidedSprintSpeed] = []) {
         let since = now.addingTimeInterval(-Double(Self.mssWindowDays) * 86_400)
         let window = summaries.filter { $0.startDate > since && $0.startDate <= now }
-        let tops = window.compactMap(\.sustainedTopSpeed).filter { $0 > 0 }.map { $0 * 3.6 }
+        let gpsTops = window.compactMap(\.sustainedTopSpeed).filter { $0 > 0 }.map { $0 * 3.6 }
+        let counted = guidedSprints.filter { $0.date > since && $0.date <= now && $0.kmh.isFinite }
+            .filter { VideoSprintMSSRule.decide(videoKmh: $0.kmh, gpsTopSpeedsKmh: gpsTops) == .counts }
+        let tops = gpsTops + counted.map(\.kmh)
         mssKmh = Self.robustTopSpeed(tops)
-        mssSessions = tops.count
+        mssSessions = gpsTops.count
+        self.guidedSprints = counted.count
         let latestTest = window
             .filter { $0.fitnessTest?.kind == .ift3015 && ($0.fitnessTest?.viftKmh ?? 0) >= Self.minimumPlausibleViftKmh }
             .max { $0.startDate < $1.startDate }
@@ -53,7 +59,7 @@ public struct PersonalSpeeds: Sendable, Hashable {
 
     /// The MSS once enough sessions back it.
     public var calibratedMSSKmh: Double? {
-        mssSessions >= Self.mssMinimumSessions ? mssKmh : nil
+        mssSessions >= Self.mssMinimumSessions || guidedSprints > 0 ? mssKmh : nil
     }
 
     /// VIFT − 2.0 km/h from a test that is recent enough.

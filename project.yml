@@ -41,6 +41,9 @@ targets:
         NSHealthUpdateUsageDescription: Football Buddy saves your football workouts to Health.
         NSBluetoothAlwaysUsageDescription: Football Buddy connects to your chest strap to measure morning HRV.
         NSCalendarsFullAccessUsageDescription: Football Buddy reads the calendar with your team's matches to plan training around them.
+        # Camera jump and sprint tests: slow-motion video analysed on the phone (docs/VIDEO_TESTS.md); no microphone.
+        NSCameraUsageDescription: Football Buddy films your jump and sprint tests in slow motion. The video is analysed on this iPhone and deleted afterwards unless you save it to Photos.
+        NSPhotoLibraryAddUsageDescription: Football Buddy saves a test video to Photos only when you ask for it.
         # --- Backup file (.footballbuddy): Files, Mail and AirDrop open it in the app ---
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.martin.footballbuddy.backup
