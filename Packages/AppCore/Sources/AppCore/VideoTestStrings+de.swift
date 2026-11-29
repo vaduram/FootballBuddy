@@ -67,6 +67,7 @@ extension VideoTestStrings {
         markerSteps: "Leg flache Markierungen (Scheiben oder Klebeband) auf eine gerade Linie von 0 bis 30 m. Lauf über sie, nicht daneben.",
         placeWholeRun: { "Stell das iPhone seitlich an die 15-m-Markierung, \($0) m von der Linie, damit 0 m und 30 m im Bild sind." },
         placeFinishZone: { "Stell das iPhone seitlich an die 25-m-Markierung, \($0) m von der Linie." },
+        landscapeHint: "Dreh das iPhone quer, damit die Linie quer durchs Bild läuft.",
         levelHint: "Halte das iPhone waagerecht auf Hüfthöhe, auf einem Stativ oder einer Tasche.",
         startHint: "Vorderer Fuß bei 0 m, 2 Sekunden still stehen, dann durch die 30 m sprinten.",
         wearingWatch: "Ich trage die Uhr",

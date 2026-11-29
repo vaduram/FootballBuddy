@@ -82,6 +82,7 @@ public struct VideoTestStrings: Sendable {
     /// Formatted metres from the line.
     public let placeWholeRun: @Sendable (String) -> String
     public let placeFinishZone: @Sendable (String) -> String
+    public let landscapeHint: String
     public let levelHint: String
     public let startHint: String
     public let wearingWatch: String

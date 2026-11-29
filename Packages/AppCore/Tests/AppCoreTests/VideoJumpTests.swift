@@ -132,6 +132,17 @@ struct VideoJumpTests {
         #expect(empty == nil)
     }
 
+    /// A phone held sideways: "up" runs along +x in the picture; heights still rise with the jump.
+    @Test func heightsFollowTheBodyAxis() throws {
+        let ankles: [ImagePoint?] = [ImagePoint(x: 100, y: 50), ImagePoint(x: 100, y: 52), nil, ImagePoint(x: 140, y: 50)]
+        let hips: [ImagePoint?] = [ImagePoint(x: 190, y: 50), ImagePoint(x: 190, y: 52), ImagePoint(x: 230, y: 50), ImagePoint(x: 230, y: 50)]
+        let series = try #require(JumpSeries.heights(ankles: ankles, hips: hips))
+        #expect(isClose(series.legLength, 90))
+        #expect(isClose(series.heights[3] ?? 0, 140))
+        #expect(isClose(series.heights[0] ?? 0, 100))
+        #expect(series.heights[2] == nil)
+    }
+
     // MARK: Trend
 
     /// Probable beyond 2.8 % (single-trial CV, Markovic et al. 2004), clear beyond twice that.

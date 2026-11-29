@@ -67,6 +67,7 @@ extension VideoTestStrings {
         markerSteps: "Pose des repères plats (coupelles ou ruban) sur une ligne droite de 0 à 30 m. Cours dessus, pas à côté.",
         placeWholeRun: { "Place le téléphone de profil au repère des 15 m, à \($0) m de la ligne, pour voir 0 m et 30 m." },
         placeFinishZone: { "Place le téléphone de profil au repère des 25 m, à \($0) m de la ligne." },
+        landscapeHint: "Tiens le téléphone à l'horizontale pour que la ligne traverse l'image.",
         levelHint: "Garde le téléphone horizontal, à hauteur de hanche, sur un trépied ou un sac.",
         startHint: "Pied avant à 0 m, reste immobile 2 secondes, puis sprinte au-delà des 30 m.",
         wearingWatch: "Je porte la montre",

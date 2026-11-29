@@ -33,7 +33,7 @@ extension LocalizationAuditTests {
             "setupWholeRun": probe(s.setupWholeRun), "setupWholeRunDetail": probe(s.setupWholeRunDetail),
             "setupFinishZone": probe(s.setupFinishZone), "setupFinishZoneDetail": probe(s.setupFinishZoneDetail),
             "markersEvery": probe(s.markersEvery), "profileNeeds5": probe(s.profileNeeds5), "markerSteps": probe(s.markerSteps),
-            "placeWholeRun": probe(s.placeWholeRun), "placeFinishZone": probe(s.placeFinishZone), "levelHint": probe(s.levelHint),
+            "placeWholeRun": probe(s.placeWholeRun), "placeFinishZone": probe(s.placeFinishZone), "landscapeHint": probe(s.landscapeHint), "levelHint": probe(s.levelHint),
             "startHint": probe(s.startHint), "wearingWatch": probe(s.wearingWatch), "wearingWatchDetail": probe(s.wearingWatchDetail),
             "finishZoneNeedsWatch": probe(s.finishZoneNeedsWatch), "bodyMass": probe(s.bodyMass), "height": probe(s.height),
             "airNote": probe(s.airNote), "next": probe(s.next),

@@ -163,11 +163,28 @@ struct VideoSprintTests {
         #expect(lean > 1.75 && lean < 1.9, "\(lean)")
     }
 
+    @Test func clapCandidateIsTheClosestWristsBeforeTheRun() {
+        let gaps: [Double?] = [80, 60, nil, 4, 50, 2]
+        let times = [0.0, 1, 2, 3, 4, 5]
+        let clap = SprintDetector.clapCandidate(wristGaps: gaps, times: times, before: 4.5) ?? -1
+        #expect(clap == 3)
+    }
+
     @Test func coarsePassFindsTheRunWindow() throws {
-        let coarse = torso(fps: 30)
+        // Walking from the phone's side (15 m) to the start first, then the sprint at 2.0 s.
+        var coarse = torso(fps: 30)
+        for i in 0..<30 { coarse[i] = 15 - Double(i) / 2 }
         let window = try #require(SprintDetector.runWindow(positions: coarse, clock: FrameClock(fps: 30), from: 0, to: 30))
-        #expect(window.lowerBound > 2.0 && window.lowerBound < 3.2)
+        #expect(window.lowerBound > 2.0 && window.lowerBound < 2.8)
         #expect(window.upperBound > 2.0 + 4.0 && window.upperBound < 2.0 + 5.0)
+    }
+
+    /// 30 m × 1.1 across a 64° view needs about 26.5 m; an ultra-wide 108° view about 12 m.
+    @Test func phoneDistanceFromTheFieldOfView() {
+        #expect((SprintPlacement.distance(fieldOfViewDegrees: 64, setup: .wholeRun) ?? 0) == 26.5)
+        #expect((SprintPlacement.distance(fieldOfViewDegrees: 108, setup: .wholeRun) ?? 0) == 12)
+        #expect((SprintPlacement.distance(fieldOfViewDegrees: 64, setup: .finishZone) ?? 0) == 9)
+        #expect(SprintPlacement.distance(fieldOfViewDegrees: 0, setup: .wholeRun) == nil)
     }
 
     @Test func trackerFollowsTheRunnerPastABystander() {

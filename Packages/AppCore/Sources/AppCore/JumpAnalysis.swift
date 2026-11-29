@@ -142,6 +142,23 @@ public enum JumpFlightDetector {
     }
 }
 
+/// From pose keypoints to the detector's input, whichever way the phone was held.
+public enum JumpSeries {
+    /// Ankle height along the body's up axis (from the ankles to the hips while standing) per frame,
+    /// and the hip-to-ankle length for the bent-legs check. `nil` without a standing pose.
+    public static func heights(ankles: [ImagePoint?], hips: [ImagePoint?]) -> (heights: [Double?], legLength: Double)? {
+        let pairs = zip(ankles, hips).compactMap { a, h -> (dx: Double, dy: Double)? in
+            guard let a, let h else { return nil }
+            return (h.x - a.x, h.y - a.y)
+        }
+        guard pairs.count >= 3, let dx = Stats.median(pairs.map(\.dx)), let dy = Stats.median(pairs.map(\.dy)) else { return nil }
+        let length = (dx * dx + dy * dy).squareRoot()
+        guard length > 1, let leg = Stats.median(pairs.map { ($0.dx * $0.dx + $0.dy * $0.dy).squareRoot() }) else { return nil }
+        let up = (x: dx / length, y: dy / length)
+        return (ankles.map { $0.map { $0.x * up.x + $0.y * up.y } }, leg)
+    }
+}
+
 /// y = a·x² + b·x + c by least squares.
 struct Parabola: Sendable, Equatable {
     var a: Double

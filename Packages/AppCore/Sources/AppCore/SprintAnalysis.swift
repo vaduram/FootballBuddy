@@ -107,11 +107,15 @@ public enum SprintDetector {
 
     /// The coarse pass: the time span from the runner leaving the start area to passing the last
     /// marker, so the slow full-rate pass covers only that. `positions` in metres.
+    /// The run ends the first time the torso reaches `endMeters`; it began the last time before that
+    /// (within 8 s) that the torso was near `startMeters`, so walking to the start does not count.
     public static func runWindow(positions: [Double?], clock: FrameClock, from startMeters: Double, to endMeters: Double)
         -> ClosedRange<Double>? {
-        guard let exit = positions.firstIndex(where: { ($0 ?? -.infinity) > startMeters + 2 }) else { return nil }
-        let end = positions[exit...].firstIndex { ($0 ?? -.infinity) >= endMeters } ?? positions.count - 1
-        return clock.time(Double(exit))...clock.time(Double(end))
+        guard let end = positions.firstIndex(where: { ($0 ?? -.infinity) >= endMeters }) else { return nil }
+        let earliest = max(0, end - Int(8 * clock.fps))
+        guard end > earliest,
+              let start = positions[earliest..<end].lastIndex(where: { ($0 ?? .infinity) <= startMeters + 1 }) else { return nil }
+        return clock.time(Double(start))...clock.time(Double(end))
     }
 
     /// The first movement. The torso's displacement from where it stood still is found once it is
@@ -157,6 +161,17 @@ public enum SprintDetector {
         return min(exit, max(zero, exit - 0.3))
     }
 
+    /// Where to open the clap scrubber: the frame before `before` where the wrists were closest.
+    public static func clapCandidate(wristGaps: [Double?], times: [Double], before: Double) -> Double? {
+        zip(wristGaps, times).filter { $0.1 < before }.compactMap { gap, time in gap.map { (gap: $0, time: time) } }
+            .min { $0.gap < $1.gap }?.time
+    }
+
+    /// The tracked torso in metres along the lane.
+    public static func positions(_ track: [ImagePoint?], lane: LaneMapping) -> [Double?] {
+        track.map { $0.map(lane.meters) }
+    }
+
     /// The moment the torso crosses each marker line after `start`, interpolated between frames.
     /// A crossing counts only when the torso stays past the line for 0.1 s (no keypoint jitter).
     public static func crossings(positions: [Double?], clock: FrameClock, markers: [Double], after start: Double?) -> [Double?] {
@@ -175,6 +190,36 @@ public enum SprintDetector {
                 return time
             }
             return nil
+        }
+    }
+}
+
+/// Where the phone stands for the sprint.
+public enum SprintPlacement {
+    /// The view must span the markers plus 10 % [Inferred margin].
+    static let margin = 1.1
+
+    public static func span(_ setup: SprintSetup) -> Double {
+        switch setup {
+        case .wholeRun: SprintTest.lengthMeters
+        case .finishZone: 10
+        }
+    }
+
+    /// Metres between the phone and the running line so the picture's width covers the setup's
+    /// markers, from the camera's horizontal field of view; rounded up to half metres.
+    public static func distance(fieldOfViewDegrees fov: Double, setup: SprintSetup) -> Double? {
+        guard fov > 1, fov < 179 else { return nil }
+        let half = fov / 2 * .pi / 180
+        let meters = span(setup) * margin / 2 / tan(half)
+        return (meters * 2).rounded(.up) / 2
+    }
+
+    /// The marker the phone stands level with.
+    public static func standAt(_ setup: SprintSetup) -> Double {
+        switch setup {
+        case .wholeRun: SprintTest.lengthMeters / 2
+        case .finishZone: SprintTest.lengthMeters - 5
         }
     }
 }

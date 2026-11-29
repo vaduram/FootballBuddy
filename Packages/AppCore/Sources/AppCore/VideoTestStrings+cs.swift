@@ -67,6 +67,7 @@ extension VideoTestStrings {
         markerSteps: "Polož ploché značky (talířky nebo pásku) na rovnou čáru od 0 do 30 m. Běž přes ně, ne vedle nich.",
         placeWholeRun: { "Postav telefon bokem u značky 15 m, \($0) m od čáry, aby byly na záběru 0 m i 30 m." },
         placeFinishZone: { "Postav telefon bokem u značky 25 m, \($0) m od čáry." },
+        landscapeHint: "Telefon otoč na šířku, aby čára vedla napříč záběrem.",
         levelHint: "Telefon měj vodorovně ve výšce boků, na stativu nebo na tašce.",
         startHint: "Přední noha na 0 m, 2 sekundy stůj, pak sprintuj přes 30 m.",
         wearingWatch: "Mám na ruce hodinky",

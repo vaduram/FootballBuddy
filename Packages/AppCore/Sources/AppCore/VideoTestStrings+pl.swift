@@ -67,6 +67,7 @@ extension VideoTestStrings {
         markerSteps: "Połóż płaskie znaczniki (talerzyki lub taśmę) na prostej linii od 0 do 30 m. Biegnij po nich, nie obok.",
         placeWholeRun: { "Ustaw telefon bokiem przy znaczniku 15 m, \($0) m od linii, tak by w kadrze były 0 m i 30 m." },
         placeFinishZone: { "Ustaw telefon bokiem przy znaczniku 25 m, \($0) m od linii." },
+        landscapeHint: "Obróć telefon poziomo, tak by linia przecinała kadr.",
         levelHint: "Trzymaj telefon poziomo, na wysokości bioder, na statywie lub torbie.",
         startHint: "Przednia stopa na 0 m, stój nieruchomo 2 sekundy, potem sprintem przez 30 m.",
         wearingWatch: "Mam na ręce zegarek",

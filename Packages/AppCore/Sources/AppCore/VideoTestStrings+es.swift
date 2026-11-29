@@ -67,6 +67,7 @@ extension VideoTestStrings {
         markerSteps: "Coloca marcas planas (discos o cinta) en una línea recta de 0 a 30 m. Corre por encima de ellas, no al lado.",
         placeWholeRun: { "Coloca el teléfono de perfil junto a la marca de 15 m, a \($0) m de la línea, para que se vean 0 m y 30 m." },
         placeFinishZone: { "Coloca el teléfono de perfil junto a la marca de 25 m, a \($0) m de la línea." },
+        landscapeHint: "Pon el teléfono en horizontal para que la línea cruce la imagen.",
         levelHint: "Mantén el teléfono nivelado, a la altura de la cadera, en un trípode o una bolsa.",
         startHint: "Pie delantero en 0 m, quieto 2 segundos y luego esprinta hasta pasar los 30 m.",
         wearingWatch: "Llevo el reloj",

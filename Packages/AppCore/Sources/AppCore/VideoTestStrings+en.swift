@@ -67,6 +67,7 @@ extension VideoTestStrings {
         markerSteps: "Lay flat markers (discs or tape) on a straight line from 0 to 30 m. Run over them, not beside them.",
         placeWholeRun: { "Stand the phone side-on at the 15 m marker, \($0) m from the line, so 0 m and 30 m are both in the picture." },
         placeFinishZone: { "Stand the phone side-on at the 25 m marker, \($0) m from the line." },
+        landscapeHint: "Hold the phone sideways (landscape) so the line runs across the picture.",
         levelHint: "Keep the phone level, at hip height, on a tripod or a bag.",
         startHint: "Front foot at 0 m, stand still for 2 seconds, then sprint through 30 m.",
         wearingWatch: "I'm wearing the watch",
