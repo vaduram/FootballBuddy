@@ -85,6 +85,24 @@ struct PersonalZonesTests {
         #expect(slow.sprintKmh > slow.highSpeedKmh)
     }
 
+    @Test func thePlayerIsToldWhereEachThresholdComesFrom() {
+        let strings = L10n.metrics(.en)
+        let speeds = PersonalSpeeds(mssKmh: 28, mssSessions: 6, viftKmh: 18, viftDate: now, viftStale: false)
+        let lines = strings.personalZoneLines(speeds: speeds, thresholds: .personal(mssKmh: 28, masKmh: 16),
+                                              testDate: "2 Nov", language: .en)
+        #expect(lines == [
+            "Fast running from 16.0 km/h: your aerobic speed, from your 30-15 test on 2 Nov (18.0 km/h minus 2 km/h, about ±1.6 km/h).",
+            "Sprinting from 22.4 km/h: 80 % of your top speed of 28.0 km/h (second best of the last 12 months, held for 2 s).",
+        ])
+        let learning = PersonalSpeeds(mssKmh: 27, mssSessions: 2, viftKmh: 18, viftDate: now, viftStale: true)
+        let early = strings.personalZoneLines(speeds: learning, thresholds: .personal(mssKmh: nil, masKmh: nil),
+                                              testDate: "2 Aug", language: .en)
+        #expect(early[0].hasPrefix("Your last 30-15 test (2 Aug) is older than 12 weeks"))
+        #expect(early[1] == "Sprinting stays at the standard 25.2 km/h until 5 sessions show your top speed (2 so far).")
+        #expect(strings.maxHeartRateNote(.ageEstimate)?.contains("±11 bpm") == true)
+        #expect(strings.maxHeartRateNote(.measured) == nil)
+    }
+
     @Test func standardModeIgnoresThePersonalAnchors() {
         let settings = AppSettings()
         #expect(settings.speedThresholds(personalTopSpeedKmh: 28, aerobicSpeedKmh: 16) == .standard)

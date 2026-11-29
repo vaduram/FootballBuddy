@@ -113,6 +113,18 @@ struct CommunityTests {
         #expect(isClose(distanceOnly.exactScore ?? 0, 50 + 10 * distanceZ))
     }
 
+    @Test func metricVerdictsUseHopkinsSteps() {
+        func verdict(_ z: Double) -> String? {
+            MetricStanding(metric: .distance, value: 0, z: z, weight: 1).verdict(.en)
+        }
+        #expect(verdict(0.9) == "Clearly above the group (+0.9 SD)")
+        #expect(verdict(0.3) == "Above the group (+0.3 SD)")
+        #expect(verdict(-0.04) == "About average (±0.0 SD)")
+        #expect(verdict(-0.45) == "Below the group (−0.5 SD)")
+        #expect(verdict(-1.2) == "Clearly below the group (−1.2 SD)")
+        #expect(MetricStanding(metric: .distance, value: 0, z: nil, weight: 1).verdict(.en) == nil)
+    }
+
     @Test func robustCentreUsesMedianAndMADFromFivePlayers() {
         let five = LeagueComparison.Scorer.centre([1, 2, 3, 4, 100])
         #expect(five.middle == 3)

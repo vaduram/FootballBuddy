@@ -72,6 +72,18 @@ struct RunningTrendTests {
         #expect(isClose(trend.recentMean, 900))
     }
 
+    @Test func theSentenceSaysWhetherTheChangeIsReal() throws {
+        let strings = L10n.metrics(.en)
+        let learning = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: [match(1, hsr: 400)]))
+        #expect(strings.trendText(learning, language: .en) == "A trend needs 8 matches of at least 30 minutes (1 so far).")
+        let up = try #require(RunningTrendCalculator.trend(.highSpeed, summaries:
+            [8.0, 9, 10, 11].map { match($0 * 7, hsr: 300) } + [1.0, 2, 3, 4].map { match($0 * 7, hsr: 600) }))
+        let text = strings.trendText(up, language: .en)
+        #expect(text.hasPrefix("Last 4 matches: 600 m per 90 minutes, 100 % more than the 4 before"))
+        let czech = L10n.metrics(.cs).trendText(up, language: .cs)
+        #expect(czech.contains("o 100 % víc"))
+    }
+
     @Test func personalValuesOnlyWhenEveryMatchUsedTheSameZones() throws {
         let zones = SpeedThresholds.personal(mssKmh: 28, masKmh: 16)
         let same = (1...3).map { match(Double($0), hsr: 600, sprints: 6, personal: zones) }
