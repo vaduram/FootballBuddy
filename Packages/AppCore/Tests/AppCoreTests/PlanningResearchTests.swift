@@ -424,6 +424,29 @@ struct PlanningResearchTests {
         #expect(ReadinessTrend.from(levels, today: day(0, hour: 9), days: 3, calendar: calendar).mornings == [.unknown, .red, .unknown])
     }
 
+    /// 28 Mar 2027 lasts 23 hours in Prague: a past morning is still judged on its own day, not on the next one.
+    @Test func morningLevelsKeepTheirDayAcrossTheSpringClockChange() throws {
+        var prague = Calendar(identifier: .gregorian)
+        prague.timeZone = TimeZone(identifier: "Europe/Prague")!
+        let monday = try #require(prague.date(from: DateComponents(year: 2027, month: 3, day: 29, hour: 9)))
+        let sunday = try #require(prague.date(from: DateComponents(year: 2027, month: 3, day: 28)))
+        let days = (0..<40).compactMap { prague.date(byAdding: .day, value: -$0, to: sunday) }
+        let sleep = days.map { SleepNight(day: $0, asleepSeconds: 8 * 3600) }
+        let resting = days.map { DailyValue(day: $0, value: 52) }
+
+        let sundayEvening = ReadinessCalculator.evaluate(ReadinessInput(now: sunday.addingTimeInterval(20 * 3600), sleep: sleep,
+                                                                        restingHeartRate: resting), calendar: prague).level
+        // Monday's short night must not colour Sunday.
+        let shortNight = SleepNight(day: prague.startOfDay(for: monday), asleepSeconds: 3 * 3600)
+        let levels = ReadinessCalculator.levels(ReadinessInput(now: monday, sleep: sleep + [shortNight], restingHeartRate: resting),
+                                                from: sunday, calendar: prague)
+
+        let green: ReadinessLevel? = .green
+        let judged = levels[sunday]
+        #expect(sundayEvening == .green)
+        #expect(judged == green)
+    }
+
     @Test func theWeekPlanKeepsHardExtrasOutForThreeDays() {
         let build = TrainingPlanner.week(.preseason, index: 2, of: 5, teamPerWeek: 2).target
         let context = ActivityPlanContext(today: day(0, hour: 8), schedule: tueThu, fixtures: [], recordedMatches: [], manualNextMatch: nil,
