@@ -36,6 +36,15 @@ enum BackupFile {
         return url
     }
 
+    /// The files made for the share sheet carry the pain log; deleting the log deletes them too.
+    static func removeTemporaryFiles() {
+        let folder = FileManager.default.temporaryDirectory
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.pathExtension == BackupArchive.fileExtension {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
     static func read(_ url: URL) -> Data? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -131,6 +140,7 @@ struct BackupSection: View {
             }
         }
         .task { cloudBackup = await CloudBackup.latest() }
+        .onChange(of: model.painLog) { backupURL = nil }
     }
 
     private func makeBackup() {

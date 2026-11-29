@@ -1225,6 +1225,7 @@ extension LocalizationAuditTests {
             "startOnWatch": probe(s.startOnWatch),
             "sentToWatch": probe(s.sentToWatch),
             "watchAppMissing": probe(s.watchAppMissing),
+            "doneAfterWatch": probe(s.doneAfterWatch),
             "title": probe(s.title),
             "newFromPhone": probe(s.newFromPhone),
             "emptyList": probe(s.emptyList),

@@ -185,11 +185,15 @@ public struct WorkoutHistory: Sendable {
     public var today: [ActivityLogEntry]
     /// Done extras in the 24 hours before the day (yesterday and today).
     public var lastDay: [ActivityLogEntry]
+    /// The phase of the NHE and Copenhagen done on the day, which sets their class (§4.1).
+    public var phases: [WorkoutID: WorkoutPhase]
 
-    public init(week: [ActivityLogEntry] = [], today: [ActivityLogEntry] = [], lastDay: [ActivityLogEntry] = []) {
+    public init(week: [ActivityLogEntry] = [], today: [ActivityLogEntry] = [], lastDay: [ActivityLogEntry] = [],
+                phases: [WorkoutID: WorkoutPhase] = [:]) {
         self.week = week
         self.today = today
         self.lastDay = lastDay
+        self.phases = phases
     }
 
     /// A logged entry's category: from its workout, or from the old activity kinds.
@@ -207,6 +211,12 @@ public struct WorkoutHistory: Sendable {
     static func isHard(_ entry: ActivityLogEntry) -> Bool {
         if let workout = entry.workout { return WorkoutCatalog.workout(workout).workoutClass.isHard }
         return entry.kind == .gymStrength || entry.kind == .intervals
+    }
+
+    /// Like `isHard`, with the class of the phase the workout was in: NHE maintenance is low leg cost.
+    func countsAsHard(_ entry: ActivityLogEntry) -> Bool {
+        guard let id = entry.workout, let phase = phases[id] else { return Self.isHard(entry) }
+        return WorkoutRules.effective(WorkoutCatalog.workout(id), phase: phase).0.isHard
     }
 
     func count(_ category: WorkoutCategory) -> Int { week.filter { Self.category($0) == category }.count }
@@ -323,8 +333,10 @@ public enum WorkoutRules {
                 permit.minutesCap = matchMinus2EasyMinutes
             }
         }
-        if since == 3 && cls.isHard
-            && ([.orange, .red].contains(c.readiness) || (c.soreness ?? 5) <= soreLegsItem) {
+        // §3.2 A: MD+3 takes hard work only with readiness green; unknown today is not green. Later days are not
+        // known yet, so "the nearest day it fits" counts them as fitting if that morning turns out green.
+        let notGreen = c.offset == 0 ? c.readiness != .green : [.orange, .red].contains(c.readiness)
+        if since == 3 && cls.isHard && (notGreen || (c.soreness ?? 5) <= soreLegsItem) {
             return .blocked(.notReadyAfterMatch)
         }
         if let to, to < window.before, !speedLite { return .blocked(.beforeMatch(needed: window.before)) }
@@ -371,7 +383,7 @@ public enum WorkoutRules {
         }
 
         // D. One hard extra on MD-3, weekly caps, new eccentric work, the same workout twice.
-        if to == 3 && hardLike && history.today.contains(where: WorkoutHistory.isHard) { return .blocked(.oneHardPerDay) }
+        if to == 3 && hardLike && history.today.contains(where: history.countsAsHard) { return .blocked(.oneHardPerDay) }
         let cap = weeklyCap(workout, teamSessions: c.teamSessionsPerWeek, goal: goal, phase: progress.phase,
                             lowLoadTwoWeeks: c.lowLoadTwoWeeks, history: history)
         if cap == 0 && workout.category == .hardMetabolic { return .blocked(.teamCarriesIntervals(teamSessions: c.teamSessionsPerWeek)) }
@@ -480,10 +492,16 @@ public struct WorkoutPlanner: Sendable {
         let date = day(offset)
         let done = log.filter(\.done)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: date) ?? date
+        let today = done.filter { calendar.isDate($0.day, inSameDayAs: date) }
+        var phases: [WorkoutID: WorkoutPhase] = [:]
+        for id in Set(today.compactMap(\.workout)) where id == .nordic || id == .copenhagen {
+            phases[id] = progress(WorkoutCatalog.workout(id), offset: offset).phase
+        }
         return WorkoutHistory(
             week: done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date },
-            today: done.filter { calendar.isDate($0.day, inSameDayAs: date) },
-            lastDay: done.filter { calendar.isDate($0.day, inSameDayAs: date) || calendar.isDate($0.day, inSameDayAs: yesterday) })
+            today: today,
+            lastDay: done.filter { calendar.isDate($0.day, inSameDayAs: date) || calendar.isDate($0.day, inSameDayAs: yesterday) },
+            phases: phases)
     }
 
     public func progress(_ workout: Workout, offset: Int = 0) -> WorkoutProgress {

@@ -385,6 +385,7 @@ final class FitnessTestController {
         stageTimeout = nil
         locationFeed.stop()
         pedometer.stopUpdates()
+        battery.stop()
         UserDefaults.standard.set(false, forKey: Self.activeKey)
         heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
         let end = Date()

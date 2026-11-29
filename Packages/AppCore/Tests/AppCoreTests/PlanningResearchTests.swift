@@ -261,6 +261,25 @@ struct PlanningResearchTests {
         }
     }
 
+    /// LOAD.md 3.7: the day advice adds no work back while a comeback or break runs, or after an ill day in the window.
+    @Test func theDayAdviceAddsNoWorkBackInAComebackOrAfterAnIllDay() {
+        let now = day(0, hour: 9)
+        let calm = ReadinessTrend(mornings: [.green, .green, .green, .green, .green])
+        let back = TrainingAdjustment.decide(readiness: .green, trend: calm, loadWellAbove: false, underLoaded: true)
+        var free = DayContext(today: now, lastMatch: nil, nextMatch: day(6, hour: 15), readiness: readiness(normal: 2), lastNightHours: 8,
+                              load: LoadTrend(lastSevenDays: 0, usual: nil))
+        free.schedule = tueThu
+        for kind in [TrainingPlanKind.comeback, .seasonBreak] {
+            free.adjustment = back.respectingBreaks(running: kind, wellness: [], now: now, calendar: calendar)
+            #expect(DayPlanner.advise(free, calendar: calendar, language: .en).type == .moderate, "\(kind)")
+        }
+        func ill(_ offset: Int) -> [WellnessEntry] {
+            [WellnessEntry(day: day(offset, hour: 7), fatigue: 3, sleepQuality: 3, soreness: 3, stress: 3, mood: 3, ill: true)]
+        }
+        #expect(!back.respectingBreaks(running: nil, wellness: ill(-6), now: now, calendar: calendar).addBack)
+        #expect(back.respectingBreaks(running: .preseason, wellness: ill(-20), now: now, calendar: calendar).addBack)
+    }
+
     @Test func noIntervalsAlsoMeansNoHardSessions() {
         let week = PlanWeekTarget(strength: 2, conditioning: 2, upperCore: 1, mobility: 1, intervals: true, hardSessions: 2)
         #expect(TrainingAdjustment.decide(readiness: .orange, loadWellAbove: false).apply(week).hardSessions == 0)
@@ -290,10 +309,13 @@ struct PlanningResearchTests {
         let snapshot = TrainingPlanner.snapshot(plan, today: day(1), teamPerWeek: 2, readiness: .green, loadWellAbove: false,
                                                 log: [], calendar: calendar, language: .en, history: PlanHistory(loads: []))
         #expect(snapshot.week.focus == .sharpen)
-        #expect(snapshot.weeks.map(\.repeated) == [false, true, true, true])
+        // The taper week comes with the calendar, so it never shows as repeated or says it repeats its level.
+        #expect(snapshot.weeks.map(\.repeated) == [false, true, true, false])
+        #expect(snapshot.gate == nil)
         let load = try #require(snapshot.load)
         #expect(Int(load.high.rounded()) == 672)
         #expect(snapshot.notes.contains(L10n.planning(.en).taperWeek))
+        #expect(!snapshot.notes.contains { $0.contains("repeats its level") })
         #expect(snapshot.totalWeeks == 4)
     }
 

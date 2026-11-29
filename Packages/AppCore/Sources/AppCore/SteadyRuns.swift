@@ -86,7 +86,8 @@ public enum SteadyRunDetector {
     }
 
     /// The longest window from `start` (up to `maxSeconds`) whose speeds all stay within the tolerance
-    /// of its mean, when it is long enough, covered enough and in the speed range.
+    /// of its mean, when it is long enough, covered enough and in the speed range. It ends at its last speed:
+    /// a trailing GPS gap would put seconds of unknown pace into the heart rate's last minute.
     static func steadyWindow(_ speeds: [Double?], from start: Int) -> Range<Int>? {
         guard speeds[start] != nil else { return nil }
         let limit = min(speeds.count, start + Int(maxSeconds))
@@ -104,6 +105,7 @@ public enum SteadyRunDetector {
             }
             end += 1
         }
+        while end > start, speeds[end - 1] == nil { end -= 1 }
         let length = end - start
         guard Double(length) >= minSeconds, values > 0, Double(values) / Double(length) >= minCoverage,
               speedRangeKmh.contains(sum / Double(values)) else { return nil }

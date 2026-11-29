@@ -5,6 +5,7 @@ extension GuidedStrings {
         startOnWatch: "Start on watch",
         sentToWatch: "Sent to your watch. Open Football Buddy there and tap Start.",
         watchAppMissing: "Football Buddy isn't on your Apple Watch.",
+        doneAfterWatch: "The watch logs this workout when you finish it there. Tap Done only if you did it without the watch.",
 
         title: "Guided workouts",
         newFromPhone: "New from iPhone",

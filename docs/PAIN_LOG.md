@@ -43,6 +43,8 @@ Variant A is stricter than the PAIN.md table in three places, as the product own
 recovery instead of one step down, row 2 gives recovery instead of light, and row 7 lightens the day instead of
 leaving it. Row 8 (soreness after unusual exercise) is not used: the log does not ask for the inputs it needs.
 An entry without a yes answer stops counting after 14 days without an update; Today then asks how it is.
+"Worse than the last entry" and "two entries running" compare entries of the current episode only: an earlier
+entry counts while it was still ongoing (pain or an open yes answer, updated within 14 days) when the next one came.
 Entries older than a year are deleted.
 
 ## What it deliberately does not do

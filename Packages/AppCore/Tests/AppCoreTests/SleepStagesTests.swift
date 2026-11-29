@@ -190,6 +190,17 @@ struct SleepStagesTests {
         #expect(result.usualNights == 13)
     }
 
+    /// SLEEP_STAGES.md 6.1: nights under 3 h of sleep stay out of the stage statistics.
+    @Test func nightsUnderThreeHoursStayOutOfTheUsualRange() throws {
+        // Nights 1…6 are 2.5-hour nights with stages: without them 22 nights remain, the week has only last night.
+        let result = report(nights(29) { (1...6).contains($0) ? (10, 30, 100, 20) : usual($0) })
+        let deep = try #require(result.rows.first { $0.stage == .deep })
+
+        #expect(result.usualNights == 22)
+        #expect(deep.usualMinutes == 63...77)
+        #expect(deep.deviation == nil)
+    }
+
     @Test func rowsComeInTheOrderOfTheBarWithMinutesAndShares() throws {
         let result = report(nights(29) { $0 == 0 ? (20, 90, 240, 70) : usual($0) })
 

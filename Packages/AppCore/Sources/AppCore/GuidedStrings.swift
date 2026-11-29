@@ -24,6 +24,8 @@ public struct GuidedStrings: Sendable {
     public let startOnWatch: String
     public let sentToWatch: String
     public let watchAppMissing: String
+    /// Under Done after the workout went to the watch: the watch logs it, Done is for doing it without the watch.
+    public let doneAfterWatch: String
 
     // Watch: the plans from the phone
     public let title: String

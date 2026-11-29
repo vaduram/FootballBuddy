@@ -383,7 +383,8 @@ public enum TrainingPlanner {
                     break
                 }
                 levels.append(min(maxLevel, verdict.advances ? reached + 1 : reached))
-                gates.append(verdict)
+                // The pre-season's last week tapers whatever the gate said, so it neither moves on nor repeats.
+                gates.append(plan.kind == .preseason && i == n - 1 ? nil : verdict)
                 i += 1
             }
         } else if index > 0 {
@@ -409,9 +410,8 @@ public enum TrainingPlanner {
             base = shaped.target
             if let note = shaped.note { notes.append(note.text(language, calendar: calendar)) }
         }
-        var adjustment = adjustment ?? TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove)
-        // Under-load brings work back only without a break (WORKOUTS.md 3.2 B); these plans are the break.
-        if plan.kind == .comeback || plan.kind == .seasonBreak { adjustment.addBack = false }
+        let adjustment = (adjustment ?? TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove))
+            .respectingBreaks(running: plan.kind, wellness: [], now: today, calendar: calendar)
         let (target, ease) = finished ? (week.target, nil) : Self.ease(base, adjustment: adjustment)
 
         var load: PlanLoadTarget?

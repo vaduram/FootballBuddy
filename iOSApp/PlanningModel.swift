@@ -13,7 +13,8 @@ extension AppModel {
         ReadinessCalculator.levels(readinessInput, from: start, calendar: .current)
     }
 
-    /// One graded step for today: the day advice, the week plan and the training plan all use it.
+    /// One graded step for today: the day advice, the week plan and the training plan all use it. The training
+    /// plan leaves out the work a comeback or break would add back itself (`TrainingPlanner.snapshot`).
     var trainingAdjustment: TrainingAdjustment {
         let calendar = Calendar.current
         let now = Date()
@@ -23,6 +24,15 @@ extension AppModel {
         let underLoaded = TrainingAdjustment.underLoaded(trainingMemory.loads, usualWeek: trendLoad.usual, now: now, calendar: calendar)
         return TrainingAdjustment.decide(readiness: readiness.level, trend: trend, loadWellAbove: trendLoad.isWellAbove,
                                          underLoaded: underLoaded)
+            .respectingBreaks(running: nil, wellness: wellness, now: now, calendar: calendar)
+    }
+
+    /// The step for the day advice and the extras library: no work comes back while a comeback or break plan runs.
+    var dayAdjustment: TrainingAdjustment {
+        let adjustment = trainingAdjustment
+        guard adjustment.addBack, let kind = settings.trainingPlan?.kind, kind == .comeback || kind == .seasonBreak,
+              planSnapshot?.isFinished == false else { return adjustment }
+        return adjustment.respectingBreaks(running: kind, wellness: wellness, now: Date(), calendar: .current)
     }
 
     // MARK: Plan anchor and history (R8–R11)
