@@ -87,19 +87,25 @@ public enum CommunityHandle {
 }
 
 /// One player's week, the only activity data that leaves the phone: totals, no heart rate,
-/// no sleep or check-in, no GPS track, no session names or notes.
+/// no sleep or check-in, no GPS track, no session names or notes. The running totals come from
+/// matches of at least 30 minutes only, on the standard bands (FITNESS.md §2.12).
 public struct SharedWeekStats: Codable, Sendable, Hashable {
     public var playerID: UUID
     /// Monday 00:00 of the week in the player's calendar.
     public var weekStart: Date
+    /// Minutes played in those matches.
     public var minutes: Double
     public var distanceMeters: Double
+    /// Metres at or above 19.8 km/h.
     public var highSpeedMeters: Double
+    /// Sprints at or above 25.2 km/h held for 2 s.
     public var sprints: Int
-    /// m/s, the best of the week.
+    /// m/s, the best 2-s value of the week's matches.
     public var topSpeed: Double
     public var accelerations: Int
+    /// All recorded sessions of the week, trainings included.
     public var sessions: Int
+    /// The matches the totals come from.
     public var matches: Int
 
     public init(playerID: UUID, weekStart: Date, minutes: Double, distanceMeters: Double, highSpeedMeters: Double, sprints: Int,
@@ -121,17 +127,18 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
                             calendar: Calendar = Trends.weekCalendar()) -> SharedWeekStats {
         let end = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart.addingTimeInterval(7 * 86_400)
         let week = summaries.filter { $0.startDate >= weekStart && $0.startDate < end }
+        let matches = SeasonCalculator.qualifyingMatches(week)
         return SharedWeekStats(
             playerID: playerID,
             weekStart: weekStart,
-            minutes: week.reduce(0) { $0 + $1.activeSeconds } / 60,
-            distanceMeters: week.reduce(0) { $0 + $1.meters },
-            highSpeedMeters: week.reduce(0) { $0 + $1.highSpeedMeters },
-            sprints: week.reduce(0) { $0 + $1.sprints },
-            topSpeed: week.map(\.topSpeed).max() ?? 0,
-            accelerations: week.reduce(0) { $0 + ($1.accelerations ?? 0) },
+            minutes: matches.reduce(0) { $0 + SeasonCalculator.minutes(of: $1) },
+            distanceMeters: matches.reduce(0) { $0 + $1.meters },
+            highSpeedMeters: matches.reduce(0) { $0 + SeasonCalculator.highSpeed($1) },
+            sprints: matches.reduce(0) { $0 + Int(SeasonCalculator.sprints($1)) },
+            topSpeed: matches.map { $0.sustainedTopSpeed ?? $0.topSpeed }.max() ?? 0,
+            accelerations: matches.reduce(0) { $0 + ($1.accelerations ?? 0) },
             sessions: week.count,
-            matches: week.filter { $0.kind == .match }.count
+            matches: matches.count
         )
     }
 

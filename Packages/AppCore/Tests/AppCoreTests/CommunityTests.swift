@@ -8,7 +8,7 @@ struct CommunityTests {
 
     private var since: Date {
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)!.start
-        return calendar.date(byAdding: .weekOfYear, value: -3, to: thisWeek)!
+        return calendar.date(byAdding: .weekOfYear, value: -(LeagueComparison.defaultWeeks - 1), to: thisWeek)!
     }
 
     private func table() -> LeagueTable {
@@ -44,6 +44,8 @@ struct CommunityTests {
         #expect(week.sessions == 1)
         #expect(week.matches == 1)
         #expect(week.distanceMeters == summary.meters)
+        #expect(week.highSpeedMeters == summary.standardHighSpeedMeters)
+        #expect(week.topSpeed == summary.sustainedTopSpeed)
         let encoded = String(decoding: try JSONEncoder().encode(week), as: UTF8.self).lowercased()
         #expect(!encoded.contains("heart"))
         #expect(!encoded.contains("bpm"))
@@ -65,43 +67,124 @@ struct CommunityTests {
         #expect(rankedCount == 5)
     }
 
-    @Test func midfieldersAreComparedWithMidfielders() throws {
+    @Test func aSmallPositionIsComparedWithEveryoneAdjustedForPosition() throws {
         let me = try #require(table().standing(CommunityDemo.meID))
-        #expect(me.scope == .position(.midfielder, 2))
+        #expect(me.scope == .everyone(4))
         let defender = try #require(table().standing(CommunityDemo.jakubID))
         #expect(defender.scope == .everyone(4))
     }
 
-    @Test func scoreIsTheWeightedMeanOfPercentiles() throws {
+    @Test func fivePlayersInAPositionAreComparedWithinIt() throws {
+        let profiles = (0..<5).map { PlayerShareProfile(handle: "#M\($0)", position: .midfielder) }
+            + [PlayerShareProfile(handle: "#F", position: .forward)]
+        let weeks = profiles.enumerated().map { i, p in
+            SharedWeekStats(playerID: p.id, weekStart: since, minutes: 270, distanceMeters: 27_000 + Double(i) * 900,
+                            highSpeedMeters: 1200, sprints: 9, topSpeed: 8, accelerations: 60, sessions: 3, matches: 3)
+        }
+        let t = LeagueComparison.table(profiles: profiles, weeks: weeks, since: since)
+        let midfielder = try #require(t.standing(profiles[0].id))
+        let forward = try #require(t.standing(profiles[5].id))
+        #expect(midfielder.scope == .position(.midfielder, 4))
+        #expect(forward.scope == .everyone(5))
+    }
+
+    @Test func theDemoBreakdownShowsWherePointsAreWonAndLost() throws {
         let me = try #require(table().standing(CommunityDemo.meID))
-        let percentiles = me.metrics.compactMap(\.percentile)
-        let mean = Int((percentiles.reduce(0, +) / Double(percentiles.count)).rounded())
-        let score = try #require(me.score)
-        #expect(percentiles.count == ComparisonMetric.allCases.count)
-        #expect(score == mean)
-        #expect((0...100).contains(score))
+        let distance = try #require(me.metrics.first { $0.metric == .distance }?.z)
+        let fast = try #require(me.metrics.first { $0.metric == .highSpeed }?.z)
+        #expect(distance > 0.5)
+        #expect(fast < 0)
+        #expect(me.weakest.first?.metric != .distance)
+    }
+
+    @Test func scoreIsFiftyPlusTenTimesTheMeanZ() throws {
+        let me = try #require(table().standing(CommunityDemo.meID))
+        let zs = me.metrics.compactMap(\.z)
+        let exact = try #require(me.exactScore)
+        #expect(zs.count == ComparisonMetric.allCases.count)
+        #expect(isClose(exact, 50 + 10 * zs.reduce(0, +) / Double(zs.count)))
+        #expect((1...99).contains(me.score ?? 0))
 
         let onlyDistance = LeagueComparison.table(
             profiles: CommunityDemo.profiles, weeks: CommunityDemo.weeks(now: now, calendar: calendar), since: since,
             weights: [.highSpeed: 0, .sprints: 0, .topSpeed: 0, .accelerations: 0])
         let distanceOnly = try #require(onlyDistance.standing(CommunityDemo.meID))
-        let distancePercentile = try #require(distanceOnly.metrics.first { $0.metric == .distance }?.percentile)
-        let distanceScore = try #require(distanceOnly.score)
-        #expect(distanceScore == Int(distancePercentile.rounded()))
+        let distanceZ = try #require(distanceOnly.metrics.first { $0.metric == .distance }?.z)
+        #expect(isClose(distanceOnly.exactScore ?? 0, 50 + 10 * distanceZ))
     }
 
-    @Test func percentileCountsTiesAsHalf() throws {
-        let p = try #require(LeagueComparison.percentile(5, among: [1, 5, 9, 3]))
-        #expect(p == 62.5)
-        let none = LeagueComparison.percentile(5, among: [])
-        #expect(none == nil)
+    @Test func robustCentreUsesMedianAndMADFromFivePlayers() {
+        let five = LeagueComparison.Scorer.centre([1, 2, 3, 4, 100])
+        #expect(five.middle == 3)
+        #expect(isClose(five.spread, 1.4826))
+        let four = LeagueComparison.Scorer.centre([1, 2, 3, 6])
+        #expect(four.middle == 3)
+        #expect(isClose(four.spread, (14.0 / 3).squareRoot()))
     }
 
-    @Test func ranksAreConsecutiveAndSortedByScore() {
-        let ranked = table().standings.filter { $0.rank != nil }
-        #expect(ranked.map { $0.rank ?? 0 } == Array(1...ranked.count))
-        let scores = ranked.map { $0.score ?? 0 }
-        #expect(scores == scores.sorted(by: >))
+    @Test func fewMinutesPullTheZTowardsTheMiddle() throws {
+        let profiles = (0..<5).map { PlayerShareProfile(handle: "#P\($0)", position: .midfielder) }
+        func weeks(minutesOfBest: Double) -> [SharedWeekStats] {
+            profiles.enumerated().map { i, p in
+                let minutes = i == 4 ? minutesOfBest : 360
+                return SharedWeekStats(playerID: p.id, weekStart: since, minutes: minutes,
+                                       distanceMeters: (9_000 + Double(i) * 400) * minutes / 90, highSpeedMeters: 400 * minutes / 90,
+                                       sprints: 3, topSpeed: 8, accelerations: 20, sessions: 3, matches: 3)
+            }
+        }
+        let few = try #require(LeagueComparison.table(profiles: profiles, weeks: weeks(minutesOfBest: 180), since: since)
+            .standing(profiles[4].id)?.metrics.first { $0.metric == .distance }?.z)
+        let many = try #require(LeagueComparison.table(profiles: profiles, weeks: weeks(minutesOfBest: 540), since: since)
+            .standing(profiles[4].id)?.metrics.first { $0.metric == .distance }?.z)
+        #expect(few < many)
+    }
+
+    @Test func scoresLessThanThreePointsApartShareARank() {
+        let profiles = (0..<5).map { PlayerShareProfile(handle: "#P\($0)", position: .defender) }
+        let distances = [10_000.0, 9_950, 9_900, 8_000, 7_000]
+        let weeks = zip(profiles, distances).map { p, d in
+            SharedWeekStats(playerID: p.id, weekStart: since, minutes: 270, distanceMeters: d * 3, highSpeedMeters: 1200,
+                            sprints: 9, topSpeed: 8, accelerations: 60, sessions: 3, matches: 3)
+        }
+        let t = LeagueComparison.table(profiles: profiles, weeks: weeks, since: since,
+                                       weights: [.highSpeed: 0, .sprints: 0, .topSpeed: 0, .accelerations: 0])
+        let ranks = profiles.map { t.standing($0.id)?.rank ?? 0 }
+        #expect(ranks[0] == 1)
+        #expect(ranks[1] == 1)
+        #expect(t.standing(profiles[0].id)?.isLevel == true)
+        #expect(ranks[3] > ranks[1])
+        let ranked = t.standings.filter { $0.rank != nil }
+        #expect(ranked.map { $0.rank ?? 0 } == ranked.map { $0.rank ?? 0 }.sorted())
+    }
+
+    @Test func fewerThanFourRankedPlayersGetNoTable() {
+        let profiles = (0..<3).map { PlayerShareProfile(handle: "#P\($0)", position: .forward) }
+        let weeks = profiles.map {
+            SharedWeekStats(playerID: $0.id, weekStart: since, minutes: 270, distanceMeters: 27_000, highSpeedMeters: 1200,
+                            sprints: 9, topSpeed: 8, accelerations: 60, sessions: 3, matches: 3)
+        }
+        let t = LeagueComparison.table(profiles: profiles, weeks: weeks, since: since)
+        #expect(t.tooFewRanked)
+        #expect(t.standings.allSatisfy { $0.rank == nil && $0.score == nil })
+    }
+
+    @Test func weekStatsUseMatchesOfThirtyMinutesOnly() {
+        let weekStart = calendar.dateInterval(of: .weekOfYear, for: now)!.start
+        func summary(_ kind: SessionKind, minutes: Double, meters: Double) -> SessionSummary {
+            let record = SessionRecord(kind: kind, startDate: weekStart.addingTimeInterval(86_400))
+            var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                             context: AnalysisContext(currentYear: 2026)))
+            s.activeSeconds = minutes * 60
+            s.meters = meters
+            return s
+        }
+        let week = SharedWeekStats.from([summary(.match, minutes: 90, meters: 9_500), summary(.match, minutes: 20, meters: 2_500),
+                                         summary(.training, minutes: 80, meters: 6_000)],
+                                        playerID: CommunityDemo.meID, weekStart: weekStart, calendar: calendar)
+        #expect(week.minutes == 90)
+        #expect(week.distanceMeters == 9_500)
+        #expect(week.matches == 1)
+        #expect(week.sessions == 3)
     }
 
     @Test func improvementHintOvertakesThePlayerAbove() throws {
@@ -111,11 +194,13 @@ struct CommunityTests {
         guard rank > 1 else { return }
         let hint = try #require(LeagueComparison.improvement(for: CommunityDemo.meID, in: t, profiles: CommunityDemo.profiles,
                                                              weeks: CommunityDemo.weeks(now: now, calendar: calendar), since: since))
-        let above = try #require(t.standings.first { $0.rank == rank - 1 })
+        let mine = try #require(me.exactScore)
+        let above = try #require(t.standings.filter { ($0.exactScore ?? 0) - mine >= LeagueComparison.tieMargin }
+            .min { ($0.exactScore ?? 0) < ($1.exactScore ?? 0) })
         let aboveScore = try #require(above.score)
-        #expect(!hint.steps.isEmpty)
+        #expect(hint.steps.count == 1)
         #expect(hint.steps.allSatisfy { $0.target > $0.current })
-        #expect(hint.newScore > aboveScore)
+        #expect(hint.newScore >= aboveScore)
         #expect(hint.overtakes.id == above.id)
         let czech = hint.text(.cs)
         #expect(czech.contains(above.profile.handle))
@@ -124,7 +209,7 @@ struct CommunityTests {
 
     @Test func leaderGetsNoImprovementHint() throws {
         let t = table()
-        let leader = try #require(t.standings.first { $0.rank == 1 })
+        let leader = try #require(t.standings.first { $0.rank != nil })
         let hint = LeagueComparison.improvement(for: leader.id, in: t, profiles: CommunityDemo.profiles,
                                                 weeks: CommunityDemo.weeks(now: now, calendar: calendar), since: since)
         #expect(hint == nil)
