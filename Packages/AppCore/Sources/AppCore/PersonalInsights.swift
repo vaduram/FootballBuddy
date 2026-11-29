@@ -338,9 +338,12 @@ struct Engine {
         input.wellness.first { calendar.isDate($0.day, inSameDayAs: date) }
     }
 
+    /// The readiness check-in sign's own rule, so the insight and the sign never disagree.
     private func isLow(_ entry: WellnessEntry) -> Bool {
-        guard let stats = wellnessStats(before: entry.day), stats.sd > 0 else { return false }
-        return (Double(entry.total) - stats.mean) / stats.sd <= ReadinessCalculator.wellnessDeviationZ
+        let baseline = ReadinessCalculator.wellnessBaselineEntries(day: calendar.startOfDay(for: entry.day),
+                                                                    entries: input.wellness, calendar: calendar)
+        guard baseline.count >= ReadinessCalculator.wellnessMinEntries else { return false }
+        return ReadinessCalculator.wellnessDeviation(entry, baseline: baseline) != nil
     }
 
     func checkIn() -> PersonalInsight {

@@ -134,6 +134,13 @@ public enum ReadinessCalculator {
     public static let wellnessMinEntries = 10
     /// App default: a check-in one standard deviation below the player's own average.
     public static let wellnessDeviationZ = -1.0
+    /// App default (docs/research/algorithms/READINESS.md §3.4): a check-in is low only when it is at
+    /// least this many points of the 5–25 total below the usual. It is also the floor of the standard
+    /// deviation, so identical answers (SD 0) neither divide by zero nor make a drop impossible to flag.
+    public static let wellnessMinimumDrop = 2.0
+    /// App default: one item at this answer or lower, at least `wellnessMinimumDrop` under its own
+    /// usual, is low on its own (soreness 1 with everything else as usual).
+    public static let wellnessLowItem = 2
     public static let sleepWindowNights = 28
     public static let sleepMinNights = 14
     /// Consensus recommendation for adults.
@@ -158,18 +165,38 @@ public enum ReadinessCalculator {
             return ReadinessComponent(id: "wellness", title: L10n.s.signCheckIn, status: .insufficientData,
                                       detail: L10n.s.checkInMissing)
         }
-        let baseline = wellnessBaseline(day: day, entries: entries, calendar: calendar)
-        guard baseline.count >= wellnessMinEntries, let stats = Stats(baseline) else {
+        let baselineEntries = wellnessBaselineEntries(day: day, entries: entries, calendar: calendar)
+        guard baselineEntries.count >= wellnessMinEntries, let stats = Stats(baselineEntries.map { Double($0.total) }) else {
             return ReadinessComponent(id: "wellness", title: L10n.s.signCheckIn, status: .insufficientData,
-                                      detail: L10n.s.checkInLearning(entry.total, baseline.count, wellnessMinEntries))
+                                      detail: L10n.s.checkInLearning(entry.total, baselineEntries.count, wellnessMinEntries))
         }
-        let z = stats.sd > 0 ? (Double(entry.total) - stats.mean) / stats.sd : 0
-        let low = z <= wellnessDeviationZ
-        let worst = worstItem(entry)
+        let lowItem = wellnessDeviation(entry, baseline: baselineEntries)
         return ReadinessComponent(
-            id: "wellness", title: L10n.s.signCheckIn, status: low ? .deviation : .normal,
-            detail: L10n.s.checkInDetail(entry.total, Int(stats.mean.rounded()), low ? worst : nil)
+            id: "wellness", title: L10n.s.signCheckIn, status: lowItem != nil ? .deviation : .normal,
+            detail: L10n.s.checkInDetail(entry.total, Int(stats.mean.rounded()), lowItem)
         )
+    }
+
+    /// The item to name when a check-in is low, `nil` when it is within the usual. Low means the total
+    /// at least max(SD, `wellnessMinimumDrop`) under the usual mean, or one item down to
+    /// `wellnessLowItem` and at least `wellnessMinimumDrop` under that item's usual (median); that item
+    /// is named, otherwise the lowest one.
+    static func wellnessDeviation(_ entry: WellnessEntry, baseline: [WellnessEntry]) -> String? {
+        guard let stats = Stats(baseline.map { Double($0.total) }) else { return nil }
+        let spread = max(stats.sd, wellnessMinimumDrop)
+        let totalLow = Double(entry.total) - stats.mean <= wellnessDeviationZ * spread
+        let s = L10n.s
+        let items: [(name: String, value: (WellnessEntry) -> Int)] = [
+            (s.itemFatigue, \.fatigue), (s.itemSleepQuality, \.sleepQuality), (s.itemSoreness, \.soreness),
+            (s.itemStress, \.stress), (s.itemMood, \.mood),
+        ]
+        let fallen = items.filter { item in
+            let value = item.value(entry)
+            guard value <= wellnessLowItem, let usual = Stats.median(baseline.map { Double(item.value($0)) }) else { return false }
+            return usual - Double(value) >= wellnessMinimumDrop
+        }
+        if let focal = fallen.min(by: { $0.value(entry) < $1.value(entry) }) { return focal.name }
+        return totalLow ? worstItem(entry) : nil
     }
 
     public static func sleep(today: Date, nights: [SleepNight], calendar: Calendar) -> ReadinessComponent {
