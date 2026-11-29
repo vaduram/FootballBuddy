@@ -239,7 +239,8 @@ extension FitnessStrings {
         switch direction {
         case .falling: return line + " " + steadyLower
         case .rising: return line + " " + steadyHigher
-        case .steady: return line + " " + steadySame(Int((trend.thresholdBpm ?? 0).rounded()))
+        // Rounded up, so the two rounded means it sits beside never differ by more than it.
+        case .steady: return line + " " + steadySame(Int((trend.thresholdBpm ?? 0).rounded(.up)))
         }
     }
 }

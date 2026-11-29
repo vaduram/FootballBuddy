@@ -119,8 +119,9 @@ extension MetricStrings {
         func value(_ v: Double) -> String {
             trend.metric == .highSpeed ? "\(Int(v.rounded())) m" : Format.number(v, digits: 1, language: language)
         }
-        let threshold = Int(trend.thresholdPercent.rounded())
-        let change = Int(abs(trend.changePercent ?? 0).rounded())
+        // A change beyond the noise must read larger than it: 14.2 % against 14.1 % would round to "14 % … (14 %)".
+        let threshold = Int(trend.thresholdPercent.rounded(.down))
+        let change = max(Int(abs(trend.changePercent ?? 0).rounded()), threshold + 1)
         switch verdict {
         case .steady: return trendSteady(value(trend.recentMean), value(trend.recentLow), value(trend.recentHigh), threshold)
         case .up: return trendUp(value(trend.recentMean), change, threshold)
