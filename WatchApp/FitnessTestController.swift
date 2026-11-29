@@ -51,6 +51,10 @@ final class FitnessTestController {
     /// Saves the likely stage if nobody confirms it, so a forgotten IFT does not keep its workout running.
     @ObservationIgnored private var stageTimeout: Task<Void, Never>?
     static let enterStageTimeout: Duration = .seconds(300)
+    @ObservationIgnored private let battery = BatteryMonitor()
+    @ObservationIgnored private var batteryGuard = BatteryGuard()
+    @ObservationIgnored private var lastBatteryCheck = -100.0
+    static let batteryCheckSeconds = 10.0
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -111,6 +115,9 @@ final class FitnessTestController {
         lastHaptic = -100
         sessionStart = Date()
         elapsed = -Self.countdownSeconds
+        batteryGuard = BatteryGuard()
+        lastBatteryCheck = -100
+        battery.start()
         screen = .running
         UserDefaults.standard.set(true, forKey: Self.activeKey)
         Task {
@@ -144,6 +151,25 @@ final class FitnessTestController {
         switch kind {
         case .submax: tickSubmax(sessionTime: sessionTime)
         case .ift3015: tickIFT()
+        }
+        if screen == .running, sessionTime - lastBatteryCheck >= Self.batteryCheckSeconds {
+            lastBatteryCheck = sessionTime
+            checkBattery()
+        }
+    }
+
+    /// Same thresholds as a match: warn at 10 %, save what was run at 5 %.
+    private func checkBattery() {
+        switch batteryGuard.check(level: battery.level, charging: battery.isCharging) {
+        case .none:
+            break
+        case .warn:
+            play(.notification)
+        case .saveAndEnd:
+            switch kind {
+            case .submax: stop()
+            case .ift3015: finish(completedStages: Self.likelyCompletedStage(at: elapsed))
+            }
         }
     }
 
