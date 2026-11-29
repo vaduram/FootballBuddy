@@ -112,6 +112,18 @@ public struct TrainingAdjustment: Sendable, Hashable {
         return sum < underLoadShare * usualWeek * Double(underLoadDays) / 7
     }
 
+    /// Under-load brings work back only without a break or illness flag (LOAD.md 3.7, WORKOUTS.md 3.2 B): not
+    /// while a comeback or break plan runs (`running`), and not after a day marked ill in the under-load window.
+    public func respectingBreaks(running kind: TrainingPlanKind?, wellness: [WellnessEntry], now: Date,
+                                 calendar: Calendar) -> TrainingAdjustment {
+        guard addBack else { return self }
+        let start = calendar.date(byAdding: .day, value: -(Self.underLoadDays - 1), to: calendar.startOfDay(for: now)) ?? now
+        let ill = wellness.contains { $0.ill == true && $0.day >= start && $0.day <= now }
+        var copy = self
+        copy.addBack = !(ill || kind == .comeback || kind == .seasonBreak)
+        return copy
+    }
+
     /// The week's extras after this step. Strength keeps one session: once a week is the smallest dose that holds it.
     public func apply(_ target: PlanWeekTarget) -> PlanWeekTarget {
         var t = target

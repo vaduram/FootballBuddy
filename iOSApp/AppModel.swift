@@ -425,7 +425,7 @@ final class AppModel {
             schedule: settings.schedule
         ).with(memory: trainingMemory)
         context.nextMatchImportant = nextMatchImportant
-        context.adjustment = trainingAdjustment
+        context.adjustment = dayAdjustment
         let planned = DayPlanner.advise(context, calendar: calendar)
         return painLog.adjust(planned, now: Date(), calendar: calendar)
     }
