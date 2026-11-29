@@ -2741,6 +2741,74 @@
           }
         }
       }
+    },
+    "Saved on this watch" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uloženo v hodinkách"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dieser Uhr gespeichert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré sur cette montre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardado en este reloj"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisano na tym zegarku"
+          }
+        }
+      }
+    },
+    "It goes to your iPhone by itself the next time they are close, even after charging." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do iPhonu se přenese samo, až budou příště u sebe, i po nabití."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es geht von selbst aufs iPhone, sobald beide wieder nah beieinander sind, auch nach dem Laden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il passe tout seul sur votre iPhone la prochaine fois qu’ils seront proches, même après la recharge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasará solo a tu iPhone la próxima vez que estén cerca, incluso después de cargarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeniesie się na iPhone’a samo, gdy następnym razem będą blisko, także po naładowaniu."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
