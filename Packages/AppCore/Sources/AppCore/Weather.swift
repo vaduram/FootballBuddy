@@ -314,6 +314,11 @@ public enum PendingWeatherQueue {
         list.filter { !isExpired($0, now: now) }
     }
 
+    /// The session is queued and not given up on: its weather may still come.
+    public static func isWaiting(_ id: UUID, in list: [PendingWeather], now: Date) -> Bool {
+        list.contains { $0.sessionID == id && !isExpired($0, now: now) }
+    }
+
     static func isExpired(_ item: PendingWeather, now: Date) -> Bool {
         item.attempts >= maxAttempts || now.timeIntervalSince(item.addedAt) > maxAgeDays * 86_400
     }
