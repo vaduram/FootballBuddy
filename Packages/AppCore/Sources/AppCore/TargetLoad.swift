@@ -22,6 +22,14 @@ public struct LoadTarget: Sendable, Equatable {
     public var basis: Basis
     /// Several readiness signs were off, so the upper half of the range was dropped.
     public var lowered: Bool
+    /// Minutes above 80 % of heart-rate reserve that fit the day (LOAD.md 3.4); `nil` without heart rate.
+    public var hardMinutes: ClosedRange<Int>? = nil
+    /// High-speed running in match equivalents; `nil` until three own matches set the reference.
+    public var highSpeed: ClosedRange<Double>? = nil
+    /// The week's budget stepped the day down or trimmed the range.
+    public var budget: WeeklyBudget? = nil
+    /// The hard-day streak or leftover fatigue lowered the day type given to the plan.
+    public var fatigueLowered = false
 
     public func headline(language: AppLanguage = .current) -> String {
         let s = L10n.plan(language)
@@ -41,7 +49,81 @@ public struct LoadTarget: Sendable, Equatable {
         case .usualSession(let n): s.basisUsual(n)
         case .typical: s.basisTypical
         }
-        return lowered ? [basisText, s.targetLowered] : [basisText]
+        var lines = lowered ? [basisText, s.targetLowered] : [basisText]
+        let l = L10n.load(language)
+        if fatigueLowered { lines.append(l.fatigueLowered) }
+        if let budget, budget.lowered { lines.append(l.budgetLowered(Int(budget.projected.rounded()), Int(budget.usualWeek.rounded()))) }
+        return lines
+    }
+
+    /// "no more than 5 hard minutes, high-speed running up to 0.15 of a typical match"; `nil` without data.
+    public func intensityHint(language: AppLanguage = .current) -> String? {
+        let l = L10n.load(language)
+        var parts: [String] = []
+        if let hardMinutes {
+            if hardMinutes.upperBound == 0 {
+                parts.append(l.hardMinutesNone)
+            } else if hardMinutes.lowerBound > 0 {
+                parts.append(l.hardMinutesRange(hardMinutes.lowerBound, hardMinutes.upperBound))
+            } else {
+                parts.append(type == .activation ? l.hardMinutesBursts(hardMinutes.upperBound) : l.hardMinutesMax(hardMinutes.upperBound))
+            }
+        }
+        if let highSpeed, highSpeed.upperBound > 0 {
+            let high = LoadText.decimal(highSpeed.upperBound, digits: 2, language: language)
+            parts.append(highSpeed.lowerBound > 0
+                ? l.highSpeedRange(LoadText.decimal(highSpeed.lowerBound, digits: 2, language: language), high)
+                : l.highSpeedMax(high))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+}
+
+/// The week's budget (LOAD.md 3.4 step 3, PLANNING.md R2): what the calendar week already holds, today's
+/// upper bound and the team sessions still scheduled, against 1.3 x the usual week. Here effort x minutes
+/// adds up linearly, so four light sessions really are worth two hard ones.
+public struct WeeklyBudget: Sendable, Equatable {
+    /// Effort x minutes from Monday to yesterday, rated and estimated.
+    public var done: Double
+    /// Usual sessions x team trainings from tomorrow to Sunday, match days left out (LOAD.md 3.4).
+    public var planned: Double
+    public var usualWeek: Double
+    public var limit: Double
+    /// done + today's upper bound + planned, before any change.
+    public var projected: Double
+    public var lowered: Bool
+
+    /// App default, the same "clearly above usual" line as elsewhere; a description, not a zone.
+    public static let wellAbove = ReadinessCalculator.wellAboveUsualLoad
+
+    /// LOAD.md 3.4 (inferred): build weeks of a pre-season 1.1, its sharpen week 0.6 (taper volume
+    /// -41 to -60 %, Bosquet 2007), the first comeback week 0.7, otherwise 1.0.
+    public static func planFactor(_ focus: PlanFocus?) -> Double {
+        switch focus {
+        case .build: 1.1
+        case .sharpen: 0.6
+        case .easeIn: 0.7
+        default: 1.0
+        }
+    }
+}
+
+/// What the target needs beyond the day type: memory of the last days, the team schedule, the usual week.
+public struct TargetContext: Sendable {
+    public var memory: TrainingMemory
+    public var readiness: Readiness?
+    public var schedule: WeeklySchedule?
+    /// The usual week the load card shows; the budget needs it.
+    public var usualWeek: Double?
+    public var planFactor: Double
+
+    public init(memory: TrainingMemory, readiness: Readiness? = nil, schedule: WeeklySchedule? = nil, usualWeek: Double? = nil,
+                planFactor: Double = 1) {
+        self.memory = memory
+        self.readiness = readiness
+        self.schedule = schedule
+        self.usualWeek = usualWeek
+        self.planFactor = planFactor
     }
 }
 
@@ -93,9 +175,17 @@ public enum TargetLoad {
 
     /// `matchDays` are kickoffs and recorded matches, past and future: they sort earlier sessions
     /// into the same day types the planner uses. `nil` on a match day or after a match today.
-    public static func plan(for type: TrainingType, readiness: ReadinessLevel, sessions: [SessionSummary],
-                            matchDays: [Date], now: Date, calendar: Calendar) -> LoadTarget? {
-        guard let band = band(type) else { return nil }
+    public static func plan(for planned: TrainingType, readiness: ReadinessLevel, sessions: [SessionSummary],
+                            matchDays: [Date], now: Date, calendar: Calendar, context: TargetContext? = nil) -> LoadTarget? {
+        var type = planned
+        var fatigueLowered = false
+        if let context, type != .matchDay,
+           let call = RestDayCall.decide(context.memory, readiness: context.readiness ?? Readiness(level: readiness, components: [])),
+           call.ceiling.intensity < type.intensity {
+            type = call.ceiling
+            fatigueLowered = true
+        }
+        guard var band = band(type) else { return nil }
         if sessions.contains(where: { $0.kind == .match && calendar.isDate($0.startDate, inSameDayAs: now) }) {
             return nil
         }
@@ -121,9 +211,25 @@ public enum TargetLoad {
         var low = band.factors.lowerBound * usualLoad
         var high = band.factors.upperBound * usualLoad
 
+        var budget: WeeklyBudget?
+        if let context, let usualWeek = context.usualWeek, usualWeek > 0, type != .recovery {
+            budget = weeklyBudget(context, usualWeek: usualWeek, usualLoad: usualLoad, high: high,
+                                  matchDays: Set(matchDays.map { calendar.startOfDay(for: $0) }), now: now, calendar: calendar)
+            if let b = budget, b.lowered {
+                type = type.oneStepDown
+                if let lower = Self.band(type) {
+                    band = lower
+                    low = band.factors.lowerBound * usualLoad
+                    high = band.factors.upperBound * usualLoad
+                }
+                // PLANNING.md R2: the room left in the week can only shrink the range.
+                high = max(low, min(high, b.limit - b.done - b.planned))
+            }
+        }
+
         let matchStarts = Set(matchDays.map { calendar.startOfDay(for: $0) })
         let sameKind = rated.filter { dayType(of: $0.startDate, matchDays: matchStarts, calendar: calendar) == type }
-        if basis != .typical, sameKind.count >= minimumSessions, let median = Stats.median(sameKind.compactMap(\.load)) {
+        if basis != .typical, budget?.lowered != true, sameKind.count >= minimumSessions, let median = Stats.median(sameKind.compactMap(\.load)) {
             let personalLow = max(low, median * (1 - personalSpread))
             let personalHigh = min(high, median * (1 + personalSpread))
             if personalHigh - personalLow >= 0.1 * usualLoad {
@@ -143,8 +249,59 @@ public enum TargetLoad {
         let effortMid = Double(band.effort.lowerBound + band.effort.upperBound) / 2
         let longest = type == .recovery ? recoveryMaxMinutes : max(60, roundToFive(usualMinutes * 1.1))
         let minutes = min(longest, max(15, roundToFive((low + high) / 2 / effortMid)))
-        return LoadTarget(type: type, low: roundedLow, high: roundedHigh, minutes: minutes, effort: band.effort,
-                          basis: basis, lowered: lowered)
+        var target = LoadTarget(type: type, low: roundedLow, high: roundedHigh, minutes: minutes, effort: band.effort,
+                                basis: basis, lowered: lowered)
+        if let memory = context?.memory {
+            target.fatigueLowered = fatigueLowered
+            target.budget = budget
+            if memory.hasHeartRate { target.hardMinutes = hardMinutesHint(type) }
+            if memory.hasMatchReference { target.highSpeed = highSpeedHint(type) }
+        }
+        return target
+    }
+
+    /// LOAD.md 3.4 step 4 (inferred bands): hard minutes and high-speed running per day type.
+    static func hardMinutesHint(_ type: TrainingType) -> ClosedRange<Int>? {
+        switch type {
+        case .main: 10...25
+        case .moderate: 5...12
+        case .light, .activation: 0...5
+        case .recovery: 0...0
+        case .matchDay: nil
+        }
+    }
+
+    static func highSpeedHint(_ type: TrainingType) -> ClosedRange<Double>? {
+        switch type {
+        case .main: 0.3...0.6
+        case .moderate: 0...0.3
+        case .light: 0...0.15
+        case .activation: 0...0.1
+        case .recovery: 0...0
+        case .matchDay: nil
+        }
+    }
+
+    static func weeklyBudget(_ context: TargetContext, usualWeek: Double, usualLoad: Double, high: Double,
+                             matchDays: Set<Date>, now: Date, calendar: Calendar) -> WeeklyBudget? {
+        let weekCalendar = Trends.weekCalendar(timeZone: calendar.timeZone)
+        guard let week = weekCalendar.dateInterval(of: .weekOfYear, for: now) else { return nil }
+        let today = calendar.startOfDay(for: now)
+        let done = context.memory.loads.filter { $0.start >= week.start && $0.start < today }.reduce(0) { $0 + $1.load }
+        var planned = 0.0
+        if let schedule = context.schedule {
+            var day = calendar.date(byAdding: .day, value: 1, to: today) ?? week.end
+            while day < week.end {
+                if !matchDays.contains(day) {
+                    planned += Double(schedule.sessions(on: day, calendar: calendar).count) * usualLoad
+                }
+                day = calendar.date(byAdding: .day, value: 1, to: day) ?? week.end
+            }
+        }
+        let limit = WeeklyBudget.wellAbove * usualWeek * context.planFactor
+        let projected = done + high + planned
+        return WeeklyBudget(done: done, planned: planned, usualWeek: usualWeek, limit: limit, projected: projected,
+                            lowered: projected > limit)
     }
 
     /// Today's training sessions against the target; `nil` until there is one.

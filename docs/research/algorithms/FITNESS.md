@@ -768,9 +768,43 @@ Opened or found via an indexed record in this session (title, authors, year, jou
 
 ---
 
-## 7. Implemented: zones, HR, trends, per-90, card, competition (2026-11-29)
+## 7. Implemented: test scoring, HR at speed, accelerations (branch feature/metrics-fitness-scoring, 2026-11-29)
 
-Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app defaults in code.
+What is live in the code, and where it departs from the proposals above. [Code] unless marked.
+
+**Submax test (§2.1, issue #4)**, `FitnessTest.swift`
+- Stage validity: GPS speed within ±0.7 km/h of target, ≥ 6 heart-rate values in the stage minute, heart-rate SD ≤ 8 bpm (A, error handling).
+- Score: least-squares line through the valid stages, read at 11 km/h; slope must be 2–12 bpm per km/h. Otherwise, or with one valid stage, the median slope of the player's earlier tests (from 2 tests), default 5; marked "less precise" (A1–A3).
+- Trend: same heart-rate source as the latest test only; tests from the last 12 weeks if they span ≥ 14 days, else the latest against the last test ≥ 14 days before it. Theil–Sen line with ≥ 3 tests over ≥ 28 days, plain difference otherwise (B). The 12-week window is our choice.
+- Verdicts: ≤ −4.5 % fitter, −3 to −4.5 % probably fitter, < 3 % no clear change, mirrored for less fit with soft wording. The 4.5 % threshold source was confirmed on 2026-11-29: Altmann S, Neumann R, Härtel S, Woll A, Buchheit M. *Int J Sports Physiol Perform* 2021;16(8):1096–1102, https://doi.org/10.1123/ijspp.2020-0554. The 225 comparisons and 4.5 % come from the authors' summary page (source 2), not re-read in full text.
+- Temperature and time-of-day warnings kept (8 °C, 4 h, any compared test against the latest). No temperature correction (A5 not implemented).
+- HRR60 shown as information only, with a note; no trend (D, simplified: no strap-only HRR trend).
+- VIFT: headline "Running capacity (30-15 IFT)" card, change against the previous IFT in stages and km/h, no verdict (E).
+- Not implemented: %HRmax@11 (A4), individual test speeds (C).
+
+**HR at speed from sessions, Tier A (§2.2, issue #8)**, `SteadyRuns.swift`, `TrainingStatus.swift`
+- Replaces the whole-session regression (`FitnessAnalyzer` removed; `SessionSummary.heartRateAtReferenceSpeed` replaced by `steadyRuns`).
+- Run: 5-s median speed within ±1 km/h of the run's mean, mean 7–13 km/h, ≥ 180 s, ≥ 80 % GPS coverage. Departure: one run per steady stretch, capped at 240 s, so a long jog gives one value at minute 3–4 instead of several with cardiac drift [Inferred].
+- Value: mean heart rate over the run's last 60 s (≥ 6 values, SD ≤ 8 bpm), speed = mean speed of the whole run (the brief's choice; §2.2 says the same 60 s, the run is steady either way).
+- Excluded: runs starting within 10 min of 2 sprints in 3 min; guided test sessions (they have their own trend).
+- Source: inferred from sample spacing, median gap ≤ 2 s = strap, else watch sensor (regular sessions do not store the source) [Inferred]. Sources are never mixed; the strap is used when it has ≥ 3 runs in both windows, else the watch sensor.
+- Reference speed: median of the player's first 5 runs, rounded to 0.5 km/h. Slope: Theil–Sen over 12 weeks (pairs ≥ 0.5 km/h apart) instead of Huber, clamped to 2–12, default 5.
+- Noise: SD of the converted values over 12 weeks, 5 bpm until 8 runs. Change rule: |Δ| > max(2·s·√(1/n1 + 1/n2), 3 % of HR), ≥ 3 runs in each 28-day window.
+- Training status headline and detail use it ("heart rate at 9.5 km/h lower"); Trends card shows the converted points and the sentence, or how to get enough data.
+- Not implemented: Tier B.
+
+**Accelerations (§2.8)**, `Accelerations.swift`
+- Name kept as "Accelerations" in every language (product owner decision, 2026-11-29); the proposed "speed bursts" rename was dropped.
+- Definition: start below 0.5·MSS, gain ≥ 2.5 m/s within ≤ 3 s, reach ≥ 0.6·MSS, still ≥ 0.6·MSS a second later; 3-s median; fixes with accuracy > 10 m left out. MSS = `personalTopSpeedKmh`, 27 km/h until known. Details in `docs/research/ACCELERATIONS.md`.
+- Decelerations: mirrored, kept in `SessionSummary.decelerations`, no longer shown.
+- Own history: the summary shows the median of the last ≤ 10 sessions of the same kind once there are 5.
+- Versioning: `SessionSummary.analysisVersion` = 2; older summaries are recomputed once at launch, so old and new counts never mix.
+
+---
+
+## 8. Implemented: zones, HR, trends, per-90, card, competition (2026-11-29)
+
+Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app defaults in code. The MSS of §7's acceleration rule is the calibrated MSS below (27 km/h default until 5 sessions).
 
 | § | Code | What it does now | Differs from the proposal |
 |---|---|---|---|

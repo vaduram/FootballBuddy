@@ -156,14 +156,13 @@ struct FitnessHeartRateSourceTests {
         return calendar
     }
 
-    @Test func comparingStrapWithWatchSensorIsFlagged() throws {
-        let mixed = try #require(FitnessTestTrend.compare(dated(0, bpm12: 168, source: nil), dated(28, bpm12: 160, source: .strap), calendar: utc))
-        #expect(mixed.sourcesDiffer)
-        #expect(L10n.fitness(.en).trend(mixed, language: .en).contains(L10n.fitness(.en).trendSources))
+    @Test func strapTestsAreNotComparedWithWatchSensorTests() throws {
+        let mixed = [dated(0, bpm12: 168, source: nil), dated(28, bpm12: 160, source: .strap)]
+        #expect(FitnessTestTrend.trend(mixed, calendar: utc) == nil)
 
-        let same = try #require(FitnessTestTrend.compare(dated(0, bpm12: 168, source: nil), dated(28, bpm12: 160, source: .watch), calendar: utc))
-        #expect(!same.sourcesDiffer)
-        #expect(!L10n.fitness(.en).trend(same, language: .en).contains(L10n.fitness(.en).trendSources))
+        let same = try #require(FitnessTestTrend.trend([dated(0, bpm12: 168, source: nil), dated(28, bpm12: 160, source: .watch)], calendar: utc))
+        #expect(same.otherSourceTests == 0)
+        #expect(!L10n.fitness(.en).trendNotes(same).contains(L10n.fitness(.en).trendSources))
     }
 
     @Test func theScorerCarriesTheSourceAndOldRecordsDecodeWithout() throws {

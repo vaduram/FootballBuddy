@@ -63,6 +63,8 @@ public struct SessionAnalysis: Sendable {
     /// Time at or above 85 % and 90 % of maximum heart rate; `nil` without heart rate.
     public var secondsAbove85: Double?
     public var secondsAbove90: Double?
+    /// Time at each heart rate, for the heart-rate load (LoadChannels.swift).
+    public var heartRateProfile: HeartRateProfile?
 
     /// A standard sprint must hold 25.2 km/h for at least this long (FITNESS.md §2.6).
     public static let standardSprintMinDuration = 2.0
@@ -73,12 +75,14 @@ public struct SessionAnalysis: Sendable {
                                                   aerobicSpeedKmh: context.aerobicSpeedKmh)
         let zones = ZoneScale.speed(thresholds)
         let sprintRule = SprintRule(thresholdKmh: thresholds.sprintKmh, minDuration: settings.sprintMinDuration)
+        let speedChange = SpeedChangeRule(topSpeedKmh: context.personalTopSpeedKmh)
         let heartZones = settings.heartRateZones(maxHeartRate: maxHeartRate, restingHeartRate: context.restingHeartRate)
         let filter = TrackFilter()
 
         var report = SessionReport(
             locations: record.locations, heartRates: record.heartRates, intervals: record.intervals,
-            maxHeartRate: maxHeartRate, filter: filter, speedZones: zones, sprintRule: sprintRule
+            maxHeartRate: maxHeartRate, filter: filter, speedZones: zones, sprintRule: sprintRule,
+            speedChangeRule: speedChange
         )
         // Heart rate inside the played intervals only, like the report's own summary.
         let playedHeartRates = record.intervals.isEmpty
@@ -101,7 +105,7 @@ public struct SessionAnalysis: Sendable {
                 index: index,
                 activeSeconds: intervals.reduce(0) { $0 + $1.duration },
                 movement: MovementAnalyzer.summarize(
-                    MovementAnalyzer.segments(record.locations, within: intervals, filter: filter), zones: zones, sprint: sprintRule
+                    MovementAnalyzer.segments(record.locations, within: intervals, filter: filter), zones: zones, sprint: sprintRule, speedChange: speedChange
                 ),
                 heartRate: HeartRateAnalyzer.summarize(heartRates, zones: heartZones)
             )
@@ -143,7 +147,8 @@ public struct SessionAnalysis: Sendable {
             : MovementAnalyzer.summarize(MovementAnalyzer.segments(record.locations, within: record.intervals, filter: filter),
                                          zones: .footballSpeedKmh,
                                          sprint: SprintRule(thresholdKmh: SpeedThresholds.standardSprintKmh,
-                                                            minDuration: Self.standardSprintMinDuration))
+                                                            minDuration: Self.standardSprintMinDuration),
+                                         speedChange: speedChange)
         standardHighSpeedMeters = standard.zones
             .filter { $0.band.id == "hsr" || $0.band.id == "sprint" }
             .reduce(0) { $0 + $1.meters }
@@ -157,6 +162,8 @@ public struct SessionAnalysis: Sendable {
             secondsAbove85 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.85 * maxHeartRate)
             secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.90 * maxHeartRate)
         }
+        heartRateProfile = HeartRateProfile.build(samples: record.heartRates, intervals: record.intervals,
+                                                  sensor: record.fitnessTest?.heartRateSource.map { $0 == .strap ? .strap : .optical })
     }
 }
 
@@ -178,12 +185,13 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// Robust versions the player's personal values are learned from (optional: older indexes lack them).
     public var sustainedTopSpeed: Double?
     public var sustainedMaxHeartRate: Double?
-    /// Experimental fitness marker; lower means fitter.
-    public var heartRateAtReferenceSpeed: Double?
+    /// Steady runs of 3+ minutes for the heart-rate-at-speed trend (optional: older indexes lack them).
+    public var steadyRuns: [SteadyRun]?
     public var effort: Int?
     public var load: Double?
-    /// Speed changes of at least 2 m/s² (optional: older indexes lack them).
+    /// Gains of 9+ km/h within 3 s up to 60 % of the top speed (optional: older indexes lack them).
     public var accelerations: Int?
+    /// Kept in the data; the app does not show them, 1 Hz GPS measures them worse still.
     public var decelerations: Int?
     /// Standard bands for comparisons (optional: older indexes lack them): metres at or above
     /// 19.8 km/h, metres at or above 25.2 km/h and sprints at 25.2 km/h held for 2 s.
@@ -202,6 +210,16 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var diary: MatchDiary?
     /// Guided fitness tests only.
     public var fitnessTest: FitnessTestOutcome?
+    /// The analysis that produced this summary; older ones are recomputed when it changes.
+    public var analysisVersion: Int?
+
+    /// 2: steady runs replace the whole-session heart-rate regression; accelerations count speed gains.
+    /// 3: every summary carries its heart-rate profile for the per-second load.
+    /// 4: standard-band values, the zone thresholds used and the time above 85 % and 90 % of max heart rate.
+    public static let currentAnalysisVersion = 4
+
+    /// Seconds per heart rate during the active time (optional: older indexes lack it).
+    public var heartRateProfile: HeartRateProfile?
 
     /// m/s, the top speed every record, season, card and league figure uses: held for 2 s, so one
     /// GPS jump cannot set it. Indexes saved before the 2-s value existed fall back to the 1-s one.
@@ -222,7 +240,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         maxHeartRate = analysis.report.heartRate?.maximum
         sustainedTopSpeed = analysis.report.movement.sustainedTopSpeed
         sustainedMaxHeartRate = analysis.report.heartRate?.sustainedMaximum
-        heartRateAtReferenceSpeed = FitnessAnalyzer.heartRateAtReferenceSpeed(record)?.bpm
+        steadyRuns = SteadyRunDetector.runs(record, sprintStarts: analysis.report.movement.sprints.map(\.start))
         effort = record.details.effort
         load = analysis.load
         accelerations = analysis.report.movement.accelerations.count
@@ -238,5 +256,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         goalsAgainst = record.details.goalsAgainst
         diary = record.details.diary
         fitnessTest = FitnessTestScorer.outcome(record)
+        analysisVersion = Self.currentAnalysisVersion
+        heartRateProfile = analysis.heartRateProfile
     }
 }

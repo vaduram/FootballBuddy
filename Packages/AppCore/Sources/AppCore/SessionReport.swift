@@ -13,7 +13,8 @@ public struct SessionReport: Sendable, Hashable {
         maxHeartRate: Double,
         filter: TrackFilter = TrackFilter(),
         speedZones: ZoneScale = .footballSpeedKmh,
-        sprintRule: SprintRule = SprintRule()
+        sprintRule: SprintRule = SprintRule(),
+        speedChangeRule: SpeedChangeRule = SpeedChangeRule()
     ) {
         let played = intervals.isEmpty ? heartRates : heartRates.filter { sample in intervals.contains { $0.contains(sample.time) } }
         if intervals.isEmpty {
@@ -25,7 +26,8 @@ public struct SessionReport: Sendable, Hashable {
         movement = MovementAnalyzer.summarize(
             MovementAnalyzer.segments(locations, within: intervals, filter: filter),
             zones: speedZones,
-            sprint: sprintRule
+            sprint: sprintRule,
+            speedChange: speedChangeRule
         )
         heartRate = HeartRateAnalyzer.summarize(played, zones: .heartRate(maxHeartRate: maxHeartRate))
     }

@@ -11,7 +11,10 @@ extension AppModel {
 
     var loadTarget: LoadTarget? {
         TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays,
-                        now: Date(), calendar: .current)
+                        now: Date(), calendar: .current,
+                        context: TargetContext(memory: trainingMemory, readiness: readiness, schedule: settings.schedule,
+                                               usualWeek: loadTrend.usual,
+                                               planFactor: WeeklyBudget.planFactor(planSnapshot.flatMap { $0.isFinished ? nil : $0.week.focus })))
     }
 
     func loadOutcome(_ target: LoadTarget) -> LoadOutcome? {
@@ -65,6 +68,9 @@ struct TargetLoadRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(target.headline()).font(.subheadline.weight(.semibold)).monospacedDigit()
                     Text(target.hint()).font(.footnote).foregroundStyle(Theme.secondary)
+                    if let intensity = target.intensityHint() {
+                        Text(intensity).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
                 }
             }
             if let outcome {

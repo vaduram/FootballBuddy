@@ -8,7 +8,8 @@ public enum CardAttribute: String, CaseIterable, Codable, Sendable {
     case sprints
     /// Metres at 19.8–25.2 km/h per 90 minutes.
     case fastRunning
-    /// Accelerations per 90 minutes; no published reference fits the watch, so it is not scored.
+    /// Accelerations (`AccelerationAnalyzer`) per 90 minutes; no published reference fits the watch,
+    /// so it is shown, not scored.
     case bursts
     /// Kilometres per 90 minutes.
     case stamina

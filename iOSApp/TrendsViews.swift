@@ -62,8 +62,9 @@ struct TrendsView: View {
             return s.submaxSubtitle
         }
         if let vift = outcome.viftKmh { return Fmt.day(latest.startDate) + " · " + s.vift(FitnessStrings.kmh(vift)) }
-        guard let stage = outcome.keyStage, let bpm = stage.heartRate else { return Fmt.day(latest.startDate) }
-        return Fmt.day(latest.startDate) + " · " + s.heartRateAt(FitnessStrings.kmh(stage.targetKmh)) + " \(Int(bpm.rounded())) \(L10n.insights.bpm)"
+        guard let score = outcome.score() else { return Fmt.day(latest.startDate) }
+        return Fmt.day(latest.startDate) + " · " + s.heartRateAt(FitnessStrings.kmh(SubmaxScore.referenceKmh))
+            + " \(Int(score.heartRate.rounded())) \(L10n.insights.bpm)"
     }
 
     private var loadCard: some View {
@@ -82,38 +83,48 @@ struct TrendsView: View {
             .chartForegroundStyleScale(["Training": Theme.seriesA, "Match": Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
             .frame(height: 160)
+            HStack(spacing: 0) {
+                Text(model.trainingMemory.ledgerLines().first ?? "").font(.subheadline.weight(.semibold))
+                MetricInfoButton(explanation: MetricGuide.hardDays)
+                    .padding(.vertical, -12)
+                Spacer()
+            }
+            Text(L10n.load.ledgerNote).font(.caption).foregroundStyle(Theme.secondary)
         }
     }
 
+    /// Heart rate at the player's reference speed from steady runs (warm-up jogs, running drills).
     private var fitnessCard: some View {
-        let points = Array(model.summaries.prefix(12).reversed()).compactMap { summary in
-            summary.heartRateAtReferenceSpeed.map { (date: summary.startDate, bpm: $0) }
-        }
+        let s = L10n.fitness
+        let trend = model.trainingStatus.heartRateAtSpeed
         return Card {
             HStack {
-                Text("Heart rate at \(Int(FitnessAnalyzer.referenceSpeedKmh)) km/h").font(.headline)
+                Text(verbatim: trend.map { s.heartRateAt(FitnessStrings.kmh($0.referenceKmh)) } ?? s.steadyTitle).font(.headline)
                 Text("BETA").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.divider))
                     .foregroundStyle(Theme.secondary)
                 Spacer()
             }
-            Text("Lower at the same speed usually means fitter. Learned from your sessions, so it is noisy: watch the trend, not one value.")
+            Text(verbatim: s.steadyExplain)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
-            if points.count < 3 {
-                Text("Needs three sessions with enough running.").font(.subheadline).foregroundStyle(Theme.secondary)
+            if let trend, let text = s.steadyTrendText(trend, language: .current) {
+                Text(verbatim: text).font(.subheadline)
             } else {
+                Text(verbatim: s.steadyNeedsMore).font(.subheadline).foregroundStyle(Theme.secondary)
+            }
+            if let trend, trend.points.count >= 2 {
                 Chart {
-                    ForEach(Array(points.enumerated()), id: \.offset) { index, point in
-                        LineMark(x: .value("Session", index), y: .value("bpm", point.bpm))
-                            .foregroundStyle(Theme.heart)
-                        PointMark(x: .value("Session", index), y: .value("bpm", point.bpm))
+                    ForEach(Array(trend.points.enumerated()), id: \.offset) { _, point in
+                        PointMark(x: .value("Date", point.date), y: .value("bpm", point.bpm))
                             .foregroundStyle(Theme.heart)
                     }
                 }
-                .chartXAxis(.hidden)
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 130)
+            }
+            if trend?.source == .watch {
+                Text(verbatim: s.steadyWatchSensor).font(.caption).foregroundStyle(Theme.secondary)
             }
         }
     }

@@ -53,8 +53,8 @@ struct DemoDataTests {
             #expect(accelerationsPerHour > 5 && accelerationsPerHour < 40, "\(summary.accelerations ?? 0) accelerations")
             #expect(decelerationsPerHour > 5 && decelerationsPerHour < 40, "\(summary.decelerations ?? 0) decelerations")
             #expect(heartRate > 140 && heartRate < 172, "average heart rate \(heartRate)")
-            let fitness = summary.heartRateAtReferenceSpeed ?? 0
-            #expect(fitness > 130 && fitness < 185, "heart rate at 8 km/h \(fitness)")
+            // Demo sessions never hold a steady pace for 3 minutes.
+            #expect(summary.steadyRuns == [])
         }
     }
 }

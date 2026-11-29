@@ -335,6 +335,14 @@ struct FitnessResultView: View {
                                 }
                             }
                         }
+                        if let score = outcome.score() {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(verbatim: s.correctedAt(kmh(SubmaxScore.referenceKmh))).font(.caption2)
+                                Spacer()
+                                Text(verbatim: "\(Int(score.heartRate.rounded())) \(bpm)").font(.footnote.bold())
+                            }
+                            .padding(.top, 2)
+                        }
                         if let drop = outcome.recoveryDrop {
                             Text(verbatim: s.recoveryDrop(Int(drop.rounded()))).font(.caption2).foregroundStyle(Theme.secondary)
                         }
