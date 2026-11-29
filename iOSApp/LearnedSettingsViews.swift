@@ -57,6 +57,8 @@ struct RecordingConsentSheet: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Text("Heart rate is health data, so sharing your recordings needs your explicit consent.")
                         .foregroundStyle(Theme.secondary)
+                        .lineLimit(nil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Card {
                         Text("What the files contain").font(.headline)
