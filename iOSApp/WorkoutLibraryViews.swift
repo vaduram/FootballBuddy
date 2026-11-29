@@ -260,6 +260,8 @@ struct WorkoutDetailView: View {
     let id: WorkoutID
     @State private var logging = false
     @State private var logged = false
+    /// After "Start on watch": sent, or the watch app is missing.
+    @State private var sentToWatch: Bool?
 
     var body: some View {
         let s = L10n.workouts
@@ -331,6 +333,9 @@ struct WorkoutDetailView: View {
                     Label(s.safety, systemImage: "exclamationmark.shield").font(.headline)
                     Text(verbatim: detail.safety).font(.footnote)
                 }
+                if availability.isAllowed && !logged && GuidedPlan.supports(workout) {
+                    StartOnWatchButton(sent: sentToWatch) { sentToWatch = model.sendToWatch(id) }
+                }
                 if logged {
                     Label(s.logged, systemImage: "checkmark.circle.fill")
                         .font(.subheadline.weight(.semibold))
@@ -361,6 +366,30 @@ struct WorkoutDetailView: View {
                 model.logWorkout(id, minutes: minutes, effort: effort)
                 logged = true
             }
+        }
+    }
+}
+
+/// Sends the workout to the watch, which guides it; the result comes back as a logged extra.
+struct StartOnWatchButton: View {
+    let sent: Bool?
+    let action: () -> Void
+
+    var body: some View {
+        let g = L10n.guided
+        if let sent {
+            Label(sent ? g.sentToWatch : g.watchAppMissing,
+                  systemImage: sent ? "applewatch.radiowaves.left.and.right" : "applewatch.slash")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(sent ? Theme.accent : Theme.secondary)
+        } else {
+            Button(action: action) {
+                Label(g.startOnWatch, systemImage: "applewatch")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .tint(Theme.accent)
         }
     }
 }
