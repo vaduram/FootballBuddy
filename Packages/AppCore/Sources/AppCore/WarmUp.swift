@@ -70,9 +70,10 @@ public enum FIFA11Plus {
         }
     }
 
-    /// Full sessions done in the current calendar week.
+    /// Days with a full session in the current calendar week; a second completion on one day (Done and
+    /// the team's warm-up) is the same session.
     public static func completionsThisWeek(_ dates: [Date], now: Date, calendar: Calendar = Trends.weekCalendar()) -> Int {
         guard let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return 0 }
-        return dates.filter { week.contains($0) }.count
+        return Set(dates.filter { week.contains($0) }.map { calendar.startOfDay(for: $0) }).count
     }
 }

@@ -387,6 +387,15 @@ struct PlanningResearchTests {
         #expect(!FIFA11Plus.lowAdherence([day(-12)], now: now, calendar: calendar))
     }
 
+    /// The dose is two sessions a week: "Done" and "the team did the 11+ today" on one day are one session.
+    @Test func twoCompletionsOnOneDayAreOneSession() {
+        let tuesday = [day(1, hour: 17), day(1, hour: 20)]
+        #expect(FIFA11Plus.completionsThisWeek(tuesday, now: day(2, hour: 9), calendar: calendar) == 1)
+        let reminders = FIFA11Plus.reminderDates(now: day(2, hour: 8), schedule: tueThu, defaultHour: 9, completions: tuesday,
+                                                 matchDays: [], teamDays: [day(1)], calendar: calendar)
+        #expect(reminders.contains { calendar.isDate($0, inSameDayAs: day(3)) })
+    }
+
     @Test func warmUpWordingMakesNoInjuryPromise() {
         for language in AppLanguage.allCases {
             let p = L10n.planning(language)
