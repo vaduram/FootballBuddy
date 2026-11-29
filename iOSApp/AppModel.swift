@@ -19,6 +19,8 @@ enum Route: Hashable {
     case pitches
     case club
     case fixtures
+    case bedtime
+    case habits
 }
 
 enum AppTab: Hashable {
@@ -48,6 +50,7 @@ final class AppModel {
     var editingPitch: PitchEditorTarget?
     private(set) var warmUps: [Date] = []
     var tab: AppTab = .today
+    var todayPath: [Route] = []
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
     var settingsPath: [Route] = []
@@ -82,6 +85,8 @@ final class AppModel {
             settings.pitches = [DemoData.pitch]
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
+            settings.bedtimeReminder = true
+            settings.habitQuestions = true
             settings.trainingDays = [3, 5]
             let now = Date()
             settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
@@ -143,6 +148,7 @@ final class AppModel {
         }
         state.saveWellness(wellness)
         publishWidgetSnapshot()
+        rescheduleBedtimeReminders()
     }
 
     func refreshHealth() async {
@@ -151,6 +157,7 @@ final class AppModel {
         sleepNights = await HealthReader.sleepNights(days: 60)
         restingHeartRate = await HealthReader.restingHeartRate(days: 70)
         publishWidgetSnapshot()
+        rescheduleBedtimeReminders()
     }
 
     var readiness: Readiness {
@@ -308,6 +315,7 @@ final class AppModel {
         fixtures = list.sorted { $0.kickoff < $1.kickoff }
         state.saveFixtures(fixtures)
         publishWidgetSnapshot()
+        rescheduleBedtimeReminders()
     }
 
     func setNextMatch(_ date: Date?) {
@@ -498,6 +506,15 @@ final class AppModel {
         receiver.watchSettings = WatchSettings(settings: next, maxHeartRate: currentMaxHeartRate)
     }
 
+    /// Day-plan settings change nothing in the session analysis, so they skip the reindex.
+    func updateWithoutReindex(_ change: (inout AppSettings) -> Void) {
+        var next = settings
+        change(&next)
+        guard next != settings else { return }
+        settings = next
+        state.saveSettings(next)
+    }
+
     var watchStatus: (paired: Bool, installed: Bool) {
         (receiver.isPaired, receiver.isWatchAppInstalled)
     }
@@ -612,7 +629,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "bedtime"].contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -624,6 +641,8 @@ final class AppModel {
         case "warmup": showWarmUp = true
         case "hrv": showHRV = true
         case "trends": tab = .trends
+        case "bedtime": todayPath = [.bedtime]
+        case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
         case "settings": tab = .settings

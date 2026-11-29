@@ -33,7 +33,10 @@ enum HealthReader {
         for interval in merged {
             byDay[calendar.startOfDay(for: interval.end), default: 0] += interval.end.timeIntervalSince(interval.start)
         }
-        return byDay.map { SleepNight(day: $0.key, asleepSeconds: $0.value) }.sorted { $0.day < $1.day }
+        // Afternoon naps must not move the wake-up the bedtime is planned from.
+        let mornings = merged.filter { calendar.component(.hour, from: $0.end) < 14 }
+        let wakeUps = Dictionary(mornings.map { (calendar.startOfDay(for: $0.end), $0.end) }, uniquingKeysWith: max)
+        return byDay.map { SleepNight(day: $0.key, asleepSeconds: $0.value, endedAt: wakeUps[$0.key]) }.sorted { $0.day < $1.day }
     }
 
     static func restingHeartRate(days: Int, calendar: Calendar = .current) async -> [DailyValue] {
