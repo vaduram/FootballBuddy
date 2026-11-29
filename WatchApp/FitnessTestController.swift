@@ -32,6 +32,8 @@ final class FitnessTestController {
     /// Off pace: tap again this often until the player corrects.
     static let hapticRepeat = 8.0
     private static let activeKey = "fitnessTestActive"
+    /// A test's workout session is open (also while its result is being entered).
+    static var isRunning: Bool { UserDefaults.standard.bool(forKey: activeKey) }
 
     @ObservationIgnored private let demo: Bool
     @ObservationIgnored private let health = HealthWorkout()
@@ -46,6 +48,13 @@ final class FitnessTestController {
     @ObservationIgnored private var lastHaptic = -100.0
     @ObservationIgnored private var lastPhase: SubmaxPhase?
     @ObservationIgnored private var lastTick: Double?
+    /// Saves the likely stage if nobody confirms it, so a forgotten IFT does not keep its workout running.
+    @ObservationIgnored private var stageTimeout: Task<Void, Never>?
+    static let enterStageTimeout: Duration = .seconds(300)
+    @ObservationIgnored private let battery = BatteryMonitor()
+    @ObservationIgnored private var batteryGuard = BatteryGuard()
+    @ObservationIgnored private var lastBatteryCheck = -100.0
+    static let batteryCheckSeconds = 10.0
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -106,6 +115,9 @@ final class FitnessTestController {
         lastHaptic = -100
         sessionStart = Date()
         elapsed = -Self.countdownSeconds
+        batteryGuard = BatteryGuard()
+        lastBatteryCheck = -100
+        battery.start()
         screen = .running
         UserDefaults.standard.set(true, forKey: Self.activeKey)
         Task {
@@ -139,6 +151,25 @@ final class FitnessTestController {
         switch kind {
         case .submax: tickSubmax(sessionTime: sessionTime)
         case .ift3015: tickIFT()
+        }
+        if screen == .running, sessionTime - lastBatteryCheck >= Self.batteryCheckSeconds {
+            lastBatteryCheck = sessionTime
+            checkBattery()
+        }
+    }
+
+    /// Same thresholds as a match: warn at 10 %, save what was run at 5 %.
+    private func checkBattery() {
+        switch batteryGuard.check(level: battery.level, charging: battery.isCharging) {
+        case .none:
+            break
+        case .warn:
+            play(.notification)
+        case .saveAndEnd:
+            switch kind {
+            case .submax: stop()
+            case .ift3015: finish(completedStages: Self.likelyCompletedStage(at: elapsed))
+            }
         }
     }
 
@@ -225,6 +256,12 @@ final class FitnessTestController {
             ticker?.cancel()
             enteredStage = Self.likelyCompletedStage(at: elapsed)
             screen = .enterStage
+            stageTimeout?.cancel()
+            stageTimeout = Task { [weak self] in
+                try? await Task.sleep(for: Self.enterStageTimeout)
+                guard !Task.isCancelled, let self, self.screen == .enterStage else { return }
+                self.saveEnteredStage()
+            }
         }
     }
 
@@ -244,6 +281,8 @@ final class FitnessTestController {
     private func finish(completedStages: Int) {
         ticker?.cancel()
         ticker = nil
+        stageTimeout?.cancel()
+        stageTimeout = nil
         locationFeed.stop()
         UserDefaults.standard.set(false, forKey: Self.activeKey)
         let end = Date()

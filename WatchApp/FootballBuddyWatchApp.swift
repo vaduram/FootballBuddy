@@ -46,6 +46,7 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificatio
 struct WatchRootView: View {
     @Environment(WorkoutController.self) private var controller
     @Environment(FitnessTestController.self) private var fitnessTest
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var controller = controller
@@ -64,6 +65,9 @@ struct WatchRootView: View {
                 case .strap: StrapView()
                 }
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { controller.appDidEnterBackground() }
         }
         .alert("Battery low", isPresented: $controller.batteryWarning) {
             Button("OK") {}

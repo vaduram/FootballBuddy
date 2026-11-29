@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       screens:
-        description: "Screenshots: core (8 key screens), ios or watch (every screen of one app), all (both, near the 20 min limit), none"
+        description: "Screenshots: core (6 iPhone + 3 watch screens), ios or watch (every screen of one app), all (both, about 30 min), none"
         type: choice
         default: core
         options: [core, ios, watch, all, none]
