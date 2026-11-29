@@ -253,6 +253,21 @@ public struct PainLog: Codable, Sendable, Equatable {
         self.morningChecks = morningChecks
     }
 
+    /// A morning check for a body area a later app version added is skipped rather than failing the whole log.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        entries = try c.decodeIfPresent([PainEntry].self, forKey: .entries) ?? []
+        morningChecks = (try c.decodeIfPresent([Skippable<PainMorningCheck>].self, forKey: .morningChecks) ?? []).compactMap(\.value)
+    }
+
+    private struct Skippable<Value: Decodable>: Decodable {
+        let value: Value?
+
+        init(from decoder: Decoder) throws {
+            value = try? Value(from: decoder)
+        }
+    }
+
     public var isEmpty: Bool { entries.isEmpty && morningChecks.isEmpty }
 
     // MARK: Changes

@@ -78,6 +78,26 @@ struct BackupTests {
         #expect(restored.sessions.count == contents().sessions.count)
     }
 
+    /// A newer version may add a body area: its morning checks are skipped, the rest of the pain log restores.
+    @Test func aPainLogWithABodyAreaFromANewerVersionStillRestores() throws {
+        let json = #"""
+        {"entries":[{"id":"8C1E2D3A-4B5C-4D6E-8F70-819203A4B5C6","region":"knee","level":2,"onset":"gradual","since":1795800000,
+        "recordedAt":1795800000,"flags":[],"asked":true}],
+        "morningChecks":[{"region":"shoulder","answeredAt":1795870000,"settled":true},
+        {"region":"knee","answeredAt":1795870000,"settled":false}]}
+        """#
+        var data = try BackupArchive.encode(contents())
+        var section = ByteWriter()
+        section.varint(12)
+        section.bytes(Data(json.utf8))
+        data.append(section.data)
+
+        let (restored, _) = try BackupArchive.decode(data)
+
+        #expect(restored.painLog.entries.map(\.region) == [.knee])
+        #expect(restored.painLog.morningChecks.map(\.region) == [.knee])
+    }
+
     @Test func newerFormatAndForeignFilesAreRejected() throws {
         var newer = try BackupArchive.encode(contents())
         newer[newer.startIndex + 4] = 2
