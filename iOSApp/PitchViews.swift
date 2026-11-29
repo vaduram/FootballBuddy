@@ -140,71 +140,71 @@ struct PitchView: View {
         if let session = model.session(id) {
             let arrows = sprintArrows(record: session.record, analysis: session.analysis)
             ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 14) {
-                    Picker("View", selection: $showSprints) {
-                        Text("Heatmap").tag(false)
-                        Text("Sprints").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-
-                    PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
-                                arrows: showSprints ? arrows : [], orientation: .vertical)
-                        .overlay(alignment: .topLeading) {
-                            Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
+                ScrollView {
+                    VStack(spacing: 14) {
+                        Picker("View", selection: $showSprints) {
+                            Text("Heatmap").tag(false)
+                            Text("Sprints").tag(true)
                         }
-                        .padding(.horizontal, 10)
+                        .pickerStyle(.segmented)
 
-                    (showSprints
-                         ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
-                         : Text("Brighter means more time spent there"))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-
-                    Button {
-                        model.editingPitch = .session(id)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "map").foregroundStyle(Theme.secondary)
-                            VStack(alignment: .leading, spacing: 2) {
-                                PitchSourceText(pitch: session.record.details.pitch(in: model.settings))
-                                    .font(.subheadline)
-                                    .foregroundStyle(Theme.secondary)
-                                Text("Adjust pitch for this match")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(Theme.accent)
+                        PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
+                                    arrows: showSprints ? arrows : [], orientation: .vertical)
+                            .overlay(alignment: .topLeading) {
+                                Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
-                        }
-                        .padding(14)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
-                    }
-                    .buttonStyle(.plain)
-                    if session.record.details.pitch(in: model.settings)?.source == .openStreetMap {
-                        Text(verbatim: "Pitch outline © OpenStreetMap contributors")
-                            .font(.caption2)
+                            .padding(.horizontal, 10)
+
+                        (showSprints
+                             ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
+                             : Text("Brighter means more time spent there"))
+                            .font(.footnote)
                             .foregroundStyle(Theme.secondary)
-                    }
 
-                    if let zones = session.analysis.pitchZones {
-                        PitchZonesCard(zones: zones, isMatch: session.record.kind == .match)
-                            .id("zones")
-                    }
+                        Button {
+                            model.editingPitch = .session(id)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "map").foregroundStyle(Theme.secondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    PitchSourceText(pitch: session.record.details.pitch(in: model.settings))
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.secondary)
+                                    Text("Adjust pitch for this match")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Theme.accent)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                            }
+                            .padding(14)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+                        }
+                        .buttonStyle(.plain)
+                        if session.record.details.pitch(in: model.settings)?.source == .openStreetMap {
+                            Text(verbatim: "Pitch outline © OpenStreetMap contributors")
+                                .font(.caption2)
+                                .foregroundStyle(Theme.secondary)
+                        }
 
-                    swapDirectionButton(flipped: session.record.details.attackingDirectionFlipped == true)
+                        if let zones = session.analysis.pitchZones {
+                            PitchZonesCard(zones: zones, isMatch: session.record.kind == .match)
+                                .id("zones")
+                        }
+
+                        swapDirectionButton(flipped: session.record.details.attackingDirectionFlipped == true)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
-            }
-            .background(Theme.background)
-            .navigationTitle("Pitch")
-            .task {
-                guard model.scrollToZones else { return }
-                model.scrollToZones = false
-                try? await Task.sleep(for: .milliseconds(400))
-                withAnimation { proxy.scrollTo("zones", anchor: .top) }
-            }
+                .background(Theme.background)
+                .navigationTitle("Pitch")
+                .task {
+                    guard model.scrollToZones else { return }
+                    model.scrollToZones = false
+                    try? await Task.sleep(for: .milliseconds(400))
+                    withAnimation { proxy.scrollTo("zones", anchor: .top) }
+                }
             }
         }
     }
