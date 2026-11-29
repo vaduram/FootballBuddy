@@ -122,6 +122,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// The part 2 level the player chose, and since when (for the next-level offer).
     public var warmUpLevel = 1
     public var warmUpLevelSince: Date?
+    /// The Sunday evening reminder for the weekly review; on by default.
+    public var weeklyReviewReminder = true
+    /// Its time in minutes after midnight when the player set one; `nil` follows the last Sunday session.
+    public var weeklyReviewMinutes: Int?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -179,6 +183,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         postTrainingWarmUps = (try? c.decodeIfPresent([Date].self, forKey: .postTrainingWarmUps)) ?? d.postTrainingWarmUps
         warmUpLevel = min(3, max(1, (try? c.decodeIfPresent(Int.self, forKey: .warmUpLevel)) ?? d.warmUpLevel))
         warmUpLevelSince = try? c.decodeIfPresent(Date.self, forKey: .warmUpLevelSince)
+        weeklyReviewReminder = (try? c.decodeIfPresent(Bool.self, forKey: .weeklyReviewReminder)) ?? d.weeklyReviewReminder
+        weeklyReviewMinutes = try? c.decodeIfPresent(Int.self, forKey: .weeklyReviewMinutes)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {
