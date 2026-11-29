@@ -632,6 +632,12 @@ struct FinishedView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if controller.transferDone {
                         Label("On your iPhone", systemImage: "iphone").font(.caption)
+                    } else if lowBattery {
+                        // Mid-session the phone is usually elsewhere: the record is safe on the watch and the
+                        // queued transfer finishes whenever the two are close again, so no waiting indicator.
+                        Label("Saved on this watch", systemImage: "applewatch").font(.caption)
+                        Text("It goes to your iPhone by itself the next time they are close, even after charging.")
+                            .font(.caption2).foregroundStyle(Theme.secondary)
                     } else {
                         Text("Sending to iPhone").font(.caption)
                         ProgressView().tint(Theme.accent)

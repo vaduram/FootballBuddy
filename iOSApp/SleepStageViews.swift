@@ -1,0 +1,208 @@
+import AppCore
+import SwiftUI
+
+/// Last night's sleep stages on the Sleep sheet: a stacked bar, one row per stage against the player's
+/// usual range and patterns from their own data. A row opens what the stage does and what helps.
+struct SleepStagesSection: View {
+    let report: SleepStageReport
+
+    var body: some View {
+        let t = L10n.sleepStages
+        VStack(alignment: .leading, spacing: 14) {
+            Text("SLEEP STAGES").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+            if let stages = report.lastNight {
+                Text(t.intro)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                SleepStageBar(stages: stages)
+                VStack(spacing: 0) {
+                    ForEach(report.rows) { row in
+                        NavigationLink {
+                            SleepStageCardView(guide: SleepStages.guide(row.stage), row: row)
+                        } label: {
+                            SleepStageRowView(row: row)
+                        }
+                        .buttonStyle(.plain)
+                        if row.id != report.rows.last?.id {
+                            Divider().overlay(Theme.divider)
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            if let note = report.note {
+                Label {
+                    Text(note).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: report.lastNight == nil ? "moon.zzz" : "hourglass").foregroundStyle(Theme.secondary)
+                }
+            }
+            if let context = report.context {
+                Text(context)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !report.patterns.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Stage patterns").font(.headline)
+                    ForEach(report.patterns, id: \.text) { pattern in
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Theme.accent).frame(width: 18)
+                            Text(pattern.text).font(.body).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Text(L10n.insights.patternNote)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            if report.lastNight != nil {
+                Text(t.accuracyNote)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+enum SleepStageStyle {
+    static func color(_ stage: SleepStage) -> Color {
+        switch stage {
+        case .awake: Theme.heart
+        case .rem: Theme.sleepREM
+        case .core: Theme.sleepCore
+        case .deep: Theme.sleepDeep
+        }
+    }
+}
+
+/// Awake, REM, core and deep side by side, each as wide as its share of the night.
+struct SleepStageBar: View {
+    let stages: SleepStageBreakdown
+
+    var body: some View {
+        let parts = SleepStage.allCases.filter { stages.seconds($0) > 0 }
+        let total = parts.map { stages.seconds($0) }.reduce(0, +)
+        GeometryReader { geometry in
+            let spacing: CGFloat = 2
+            let width = max(0, geometry.size.width - spacing * CGFloat(max(0, parts.count - 1)))
+            HStack(spacing: spacing) {
+                ForEach(parts) { stage in
+                    SleepStageStyle.color(stage)
+                        .frame(width: max(3, width * CGFloat(stages.seconds(stage) / max(total, 1))))
+                }
+            }
+        }
+        .frame(height: 18)
+        .clipShape(Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SleepStage.allCases.map { "\(L10n.sleepStages.name($0)) \(L10n.sleepStages.minutes(stages.minutes($0)))" }
+            .joined(separator: ", "))
+    }
+}
+
+struct SleepStageRowView: View {
+    let row: SleepStageRow
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Circle().fill(SleepStageStyle.color(row.stage)).frame(width: 10, height: 10)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.name).font(.subheadline.weight(.semibold))
+                if let share = row.share {
+                    Text(share).font(.caption).foregroundStyle(Theme.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(row.value).font(.subheadline.weight(.bold)).monospacedDigit()
+                if let usual = row.usual {
+                    Text(usual).font(.caption).foregroundStyle(Theme.secondary).monospacedDigit()
+                }
+                if let deviation = row.deviationText {
+                    Text(deviation)
+                        .font(.caption.weight(.semibold))
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.secondary)
+        }
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+}
+
+/// What one stage does, what helps and disrupts it, how accurate the watch is, and last night's numbers.
+struct SleepStageCardView: View {
+    let guide: SleepStageGuide
+    var row: SleepStageRow?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Circle().fill(SleepStageStyle.color(guide.stage)).frame(width: 10, height: 10)
+                    Text(guide.summary)
+                        .font(.title3.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let row {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Last night").font(.caption.weight(.bold)).foregroundStyle(Theme.secondary)
+                        Text(row.value).font(.title2.weight(.bold)).monospacedDigit()
+                        ForEach([row.share, row.usual, row.firstHalf, row.deviationText].compactMap { $0 }, id: \.self) { line in
+                            Text(line).font(.subheadline).foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                section("What it does", guide.what, symbol: "moon.zzz")
+                list("What helps", guide.helps, symbol: "checkmark.circle.fill", tint: Theme.accent)
+                list("What disrupts it", guide.disrupts, symbol: "minus.circle.fill", tint: Theme.secondary)
+                section("How accurate it is", guide.accuracy, symbol: "scope")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("HOW STRONG IS THE EVIDENCE").font(.caption.weight(.bold)).kerning(0.8)
+                    Text(guide.evidence).font(.footnote)
+                }
+                .foregroundStyle(Theme.secondary)
+            }
+            .padding(20)
+            .readableWidth()
+        }
+        .background(Theme.background)
+        .navigationTitle(guide.title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func section(_ title: LocalizedStringKey, _ text: String, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: symbol)
+                .font(.headline)
+                .foregroundStyle(Theme.accent)
+            Text(text)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func list(_ title: LocalizedStringKey, _ items: [String], symbol: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline)
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: symbol).foregroundStyle(tint).frame(width: 18)
+                    Text(item).font(.body).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+}

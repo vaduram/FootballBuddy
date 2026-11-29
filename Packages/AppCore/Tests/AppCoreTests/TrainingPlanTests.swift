@@ -37,7 +37,8 @@ struct TrainingPlanTests {
             (0..<n).map { TrainingPlanner.week(.preseason, index: $0, of: n, teamPerWeek: 2).focus }
         }
         #expect(focuses(5) == [.base, .base, .build, .build, .sharpen])
-        #expect(focuses(4) == [.base, .build, .build, .sharpen])
+        // PLANNING.md R8: two base weeks (strength re-introduced twice a week) before intervals.
+        #expect(focuses(4) == [.base, .base, .build, .sharpen])
         #expect(focuses(3) == [.base, .build, .sharpen])
         let build = TrainingPlanner.week(.preseason, index: 2, of: 5, teamPerWeek: 2).target
         let sharpen = TrainingPlanner.week(.preseason, index: 4, of: 5, teamPerWeek: 2).target
@@ -71,7 +72,8 @@ struct TrainingPlanTests {
         #expect(first.focus == .recharge)
         #expect(first.target.strength == 0 && !first.target.intervals)
         #expect(later.focus == .keepFit)
-        #expect(later.target.intervals && later.target.strength == 1 && later.target.conditioning == 2)
+        #expect(later.target.intervals && later.target.strength == 2 && later.target.conditioning == 2)
+        #expect(later.target.hardSessions == 2)
         #expect(first.target.teamPaused && later.target.teamPaused)
     }
 
@@ -91,7 +93,9 @@ struct TrainingPlanTests {
         #expect(load.conditioning == build.conditioning - 1 && load.strength == 1 && !load.intervals)
         let (red, redEase) = TrainingPlanner.ease(build, readiness: .red, loadWellAbove: false)
         #expect(redEase == .readinessRed)
-        #expect(red.conditioning == build.conditioning - 1 && red.upperCore == 0 && !red.intervals && red.strength == build.strength)
+        // Graded (PLANNING.md R13): red takes out the hardest extras (intervals, a second strength, one run) and shortens.
+        #expect(red.conditioning == build.conditioning - 1 && red.upperCore == build.upperCore && !red.intervals && red.strength == 1)
+        #expect(red.minutesScale < build.minutesScale)
         let (orange, orangeEase) = TrainingPlanner.ease(build, readiness: .orange, loadWellAbove: false)
         #expect(orangeEase == .readinessOrange)
         #expect(!orange.intervals && orange.conditioning == build.conditioning)
@@ -144,7 +148,7 @@ struct TrainingPlanTests {
         let plan = TrainingPlan(kind: .preseason, start: day(-14), weeks: 5)
         var log: [ActivityLogEntry] = []
         for (offset, kind) in [(-14, ActivityKind.gymStrength), (-13, .easyRun), (-12, .cycling), (-11, .gymUpperCore),
-                               (-10, .mobility), (-9, .mobility), (-8, .mobility)] {
+                               (-10, .gymStrength), (-9, .mobility), (-8, .mobility)] {
             log.append(ActivityLogEntry(day: day(offset), kind: kind, done: true))
         }
         log.append(ActivityLogEntry(day: day(-7), kind: .gymStrength, done: true))

@@ -64,7 +64,7 @@ public enum MetricGuide {
             why: "Sleep is when your body repairs and your brain recovers. In a large analysis of studies, sleeping 6 hours or less lowered sports performance by about 7.6 % on average, most of all in afternoon and evening sessions.",
             howItWorks: "The sign is off after \(hours(ReadinessCalculator.acuteShortNightHours)) hours or less, the level at which studies found lower performance; or under \(hours(ReadinessCalculator.shortNightHours)) hours when that is also more than \(hours(ReadinessCalculator.personalSleepMarginHours)) hour below your usual night (the middle value of your last \(ReadinessCalculator.sleepWindowNights) nights; needs at least \(ReadinessCalculator.sleepMinNights)); or when the last \(ReadinessCalculator.debtNights) nights together fell at least \(hours(ReadinessCalculator.debtHours)) hours short of your sleep need. A shorter night after an evening match counts as expected when it is within your own usual for such nights. Sleeping under 7 hours as a habit shows as a trend message, not as a daily warning. After a night under \(hours(DayPlanner.veryShortNightHours)) hours, today's suggestion also becomes shorter and easier.",
             whatToDo: "One short night is no reason to skip training: keep it shorter and less intense. After several short nights, protect your sleep before adding more training. Wear the watch at night with Sleep turned on, or nights are missing.",
-            limits: "Watches measure total sleep well but sleep stages (deep, REM) poorly, so the app ignores stages. For adults, a link between sleep and injuries is not proven.",
+            limits: "Watches measure total sleep well but sleep stages (deep, REM) much less accurately, so the readiness sign uses total sleep only and stages are shown only against your own usual range. For adults, a link between sleep and injuries is not proven.",
             evidence: "Strong for lower performance after 6 hours or less (a meta-analysis of 69 publications). The 7-hour line is an expert consensus for habitual sleep; the personal margin and the debt rule are the app's own choices. Weak for injuries in adults."
         )
 
@@ -137,7 +137,7 @@ public enum MetricGuide {
             return MetricExplanation(id: e.id, title: e.title, summary: e.summary, what: e.what, why: e.why,
                                      howItWorks: e.howItWorks + " " + load.dayAdviceAddendum, whatToDo: e.whatToDo,
                                      limits: e.limits, evidence: e.evidence)
-        } + load.metrics()
+        }.map(L10n.planning(language).adjust) + L10n.planning(language).metrics() + load.metrics()
     }
 
     public static var all: [MetricExplanation] { all(in: .current) }
@@ -157,6 +157,7 @@ public enum MetricGuide {
     public static var heartRateLoad: MetricExplanation { find("heartRateLoad") }
     public static var freshness: MetricExplanation { find("freshness") }
     public static var hardDays: MetricExplanation { find("hardDays") }
+    public static var trainingPlan: MetricExplanation { find("trainingPlan") }
 
     /// The explanation for a `ReadinessComponent.id`.
     public static func explanation(forComponent id: String, language: AppLanguage = .current) -> MetricExplanation? {

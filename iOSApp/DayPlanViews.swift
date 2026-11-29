@@ -10,11 +10,15 @@ extension AppModel {
     }
 
     var loadTarget: LoadTarget? {
-        TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays,
-                        now: Date(), calendar: .current,
-                        context: TargetContext(memory: trainingMemory, readiness: readiness, schedule: settings.schedule,
-                                               usualWeek: loadTrend.usual,
-                                               planFactor: WeeklyBudget.planFactor(planSnapshot.flatMap { $0.isFinished ? nil : $0.week.focus })))
+        let snapshot = planSnapshot.flatMap { $0.isFinished ? nil : $0 }
+        var context = TargetContext(memory: trainingMemory, readiness: readiness, schedule: settings.schedule,
+                                    usualWeek: loadTrend.usual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
+        context.weekLimit = snapshot?.load?.high
+        context.importantMatches = settings.importantMatchDays
+        // The manual next-match date counts as a match day, as it does for the day advice.
+        let manual = nextFixture == nil ? [settings.nextMatchDate].compactMap { $0 } : []
+        return TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays + manual,
+                               now: Date(), calendar: .current, context: context)
     }
 
     func loadOutcome(_ target: LoadTarget) -> LoadOutcome? {

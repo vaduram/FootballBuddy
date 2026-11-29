@@ -86,7 +86,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
   - *Interpretation:* LOAD.md's `A7_yesterday + high + planned` only adds up to a 7-day sum if "A7_yesterday" means the calendar week so far, so the budget uses the calendar week. *Inferred.*
   - *Known inconsistency:* `done` counts estimated sessions; whether the usual week does depends on phase A. Revisit after the merge.
 - **Hints** (LOAD.md 3.4 step 4, inferred bands): hard minutes main 10–25, moderate 5–12, light ≤ 5, activation ≤ 5 in short bursts, recovery 0 — only with a heart-rate session in the last 42 days; high-speed running main 0.3–0.6, moderate ≤ 0.3, light ≤ 0.15, activation ≤ 0.1 match equivalents — only after 3 own matches. Example: "Load today 450–560 · for example 70 min at effort 7–8 · with 10–25 hard minutes".
-- Not implemented: MD−2/MD−1 team-session ceilings (0.8 / 0.65 × main-day median), comparing today's hard minutes and ME with the hint after the session.
+- Not implemented: comparing today's hard minutes and ME with the hint after the session. MD−2/MD−1 team-session ceilings and the plan week's goal as the budget line came with R7–R11 ([PLANNING.md, Implemented](PLANNING.md#implemented-29-nov-2026)).
 
 ## 6. Two ledgers (PLANNING.md R4)
 
@@ -113,5 +113,6 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 
 - Every threshold marked "app default" above: τ values (anchored, not fitted), FI tiers, 0.65 hard-day share, hint bands, planFactors, 1.3 budget line, k_p default, 500 m HSR fallback, the 0.6/0.4 mechanical weights. No outcome study supports any of them for amateurs.
 - Optical heart rate in football has no field validation; TRIMP from the wrist is least reliable in the hardest minutes.
-- Not implemented from the reports: dRPE question; training-status matrix and intensity distribution (LOAD.md 3.5); readiness trend layer (R13); personal recovery profile R (B6, replaced by the fitted fatigue model); monotony note; "did you train without the watch?" prompt; full plan easing levels and under-load rule in `TrainingPlanner.ease` (only the week plan's extras follow the rest-day call); R5 placement rules (no 3-hard-day blocks in the projected week); women's TRIMP setting.
+- Not implemented from the reports: dRPE question; training-status matrix and intensity distribution (LOAD.md 3.5); personal recovery profile R (B6, replaced by the fitted fatigue model); monotony note; "did you train without the watch?" prompt; R5 placement rules (no 3-hard-day blocks in the projected week); women's TRIMP setting.
+- The readiness trend layer and graded easing (R13) are in [PLANNING.md, Implemented](PLANNING.md#implemented-29-nov-2026).
 - Phase A interaction: the budget and the day planner's load-well-above step read `LoadTrend` as phase A leaves it.

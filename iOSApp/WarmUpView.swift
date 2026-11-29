@@ -4,11 +4,12 @@ import SwiftUI
 struct WarmUpView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var beforeMatch = false
+    @State private var mode = WarmUpMode.training
     @State private var level = 1
     @State private var painUpdate: PainSheet?
 
     var body: some View {
+        let p = L10n.planning()
         NavigationStack {
             List {
                 if let sore = model.painAssessments.first {
@@ -16,24 +17,44 @@ struct WarmUpView: View {
                     PainRoutineGuard { painUpdate = .entry(model.painAssessments.count == 1 ? sore.region : nil) }
                 }
                 Section {
-                    Picker("When", selection: $beforeMatch) {
-                        Text("Training · \(FIFA11Plus.minutes(beforeMatch: false)) min").tag(false)
-                        Text("Before a match · \(FIFA11Plus.minutes(beforeMatch: true)) min").tag(true)
+                    Picker("When", selection: $mode) {
+                        Text(p.warmUpModeTraining(FIFA11Plus.minutes(mode: .training))).tag(WarmUpMode.training)
+                        Text(p.warmUpModeMatch(FIFA11Plus.minutes(mode: .beforeMatch))).tag(WarmUpMode.beforeMatch)
+                        Text(p.warmUpModeAfter(FIFA11Plus.minutes(mode: .afterTraining))).tag(WarmUpMode.afterTraining)
                     }
-                    .pickerStyle(.segmented)
-                    if !beforeMatch {
+                    .pickerStyle(.menu)
+                    if mode != .beforeMatch {
                         Picker("Level for part 2", selection: $level) {
                             ForEach(1...3, id: \.self) { Text("Level \($0)").tag($0) }
+                        }
+                        if let next = model.suggestedWarmUpLevel, level < next {
+                            Text(p.levelSuggestion(FIFA11Plus.sessionsPerLevel, next))
+                                .font(.footnote)
+                                .foregroundStyle(Theme.accent)
+                        }
+                    }
+                    if mode == .afterTraining {
+                        Text(p.warmUpAfterNote).font(.footnote).foregroundStyle(Theme.secondary)
+                        Text(p.postTrainingThisWeek(model.postTrainingWarmUpsThisWeek))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    if mode == .training {
+                        if model.warmUpLowAdherence {
+                            Text(p.lowAdherence).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                        if let days = model.teamLedWarmUpDays {
+                            Text(p.teamLedNoReminders(days)).font(.footnote).foregroundStyle(Theme.secondary)
                         }
                     }
                     MetricInfoButton(explanation: MetricGuide.warmUp, label: "Why FIFA 11+?")
                 } footer: {
-                    Text("FIFA 11+ cut injuries in amateur football in randomised trials. Twice a week for training; before a match only the running parts. The FIFA 11+ manual shows how to do each exercise.")
+                    Text(p.warmUpFooter)
                 }
 
-                ForEach(FIFA11Plus.parts.filter { !beforeMatch || $0.id != 2 }) { part in
+                ForEach(FIFA11Plus.parts(mode: mode)) { part in
                     Section("Part \(part.id) · \(part.title) · \(part.minutes) min") {
-                        ForEach(FIFA11Plus.exercises(beforeMatch: beforeMatch).filter { $0.part == part.id }) { exercise in
+                        ForEach(FIFA11Plus.exercises(mode: mode).filter { $0.part == part.id }) { exercise in
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Text("\(exercise.id)").font(.footnote.bold()).foregroundStyle(Theme.secondary).frame(width: 22)
                                 Text(exercise.name(level: level))
@@ -47,13 +68,19 @@ struct WarmUpView: View {
             .background(Theme.background)
             .navigationTitle("FIFA 11+ warm-up")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear { level = model.settings.warmUpLevel }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        if !beforeMatch { model.recordWarmUp() }
+                        model.setWarmUpLevel(level)
+                        switch mode {
+                        case .training: model.recordWarmUp()
+                        case .afterTraining: model.recordPostTrainingWarmUp()
+                        case .beforeMatch: break
+                        }
                         dismiss()
                     }
                     .bold()

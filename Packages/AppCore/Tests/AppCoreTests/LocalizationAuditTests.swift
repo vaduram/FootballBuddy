@@ -30,9 +30,12 @@ struct LocalizationAuditTests {
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
+        Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
+        Table(name: "BodyStrings", fields: { fields(of: L10n.body($0)) }, instance: { L10n.body($0) }),
         Table(name: "WorkoutStrings", fields: { fields(of: L10n.workouts($0)) }, instance: { L10n.workouts($0) }),
         Table(name: "PainStrings", fields: { fields(of: L10n.pain($0)) }, instance: { L10n.pain($0) }),
         Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
+        Table(name: "PlanningStrings", fields: { fields(of: L10n.planning($0)) }, instance: { L10n.planning($0) }),
         Table(name: "GuidedStrings", fields: { fields(of: L10n.guided($0)) }, instance: { L10n.guided($0) }),
     ]
 
@@ -101,6 +104,9 @@ extension LocalizationAuditTests {
         ("FitnessStrings", "trendBasisStrap"), ("FitnessStrings", "trendBasisWatch"),
         ("FitnessStrings", "viftFaster"), ("FitnessStrings", "viftSlower"), ("FitnessStrings", "steadyTrend"),
         ("LoadStrings", "hardDaysWeek"),
+        ("SleepStageStrings", "learning"), ("SleepStageStrings", "patternHeavyDrinks"), ("SleepStageStrings", "patternDrinks"),
+        ("SleepStageStrings", "patternEveningMatch"), ("SleepStageStrings", "patternMatch"), ("SleepStageStrings", "patternCaffeine"),
+        ("PlanningStrings", "gateRedDays"),
         ("WorkoutStrings", "matchIn"), ("WorkoutStrings", "inDays"), ("WorkoutStrings", "blockBeforeMatch"),
         ("WorkoutStrings", "blockAfterMatch"), ("WorkoutStrings", "blockTeamCarries"), ("WorkoutStrings", "blockHardStreak"),
         ("WorkoutStrings", "blockWeeklyLimit"),
@@ -109,7 +115,7 @@ extension LocalizationAuditTests {
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
     static let invariant: Set<String> = [
         "hvTipRegular en", "hvTipRegular de", "hvTipRegular fr", "hvTipRegular cs", "hvLearning cs",
-        "scopePosition cs", "scopePosition pl", "streakNow pl", "offForDays pl",
+        "scopePosition cs", "scopePosition pl", "streakNow pl", "offForDays pl", "gateRedDays de",
         // "dni" for 2 and 5 days, "treningach" for 2 and 5 sessions; "2-mal", "2 fois".
         "matchIn pl", "inDays pl", "blockBeforeMatch pl", "blockAfterMatch pl", "blockTeamCarries pl",
         "blockWeeklyLimit de", "blockWeeklyLimit fr",
@@ -194,6 +200,7 @@ private func probe(_ f: (Int, Int, String, Int, Int) -> String) -> [String] { [f
 private func probe(_ f: (Int, String, Int, Int) -> String) -> [String] { [f(i1, s1, i2, i3)] }
 private func probe(_ f: (String, Int, Int, String) -> String) -> [String] { [f(s1, i1, i2, s2)] }
 private func probe(_ f: (Int, String, String) -> String) -> [String] { [f(i1, s1, s2)] + Probe.counts.map { f($0, s1, s2) } }
+private func probe(_ f: (String, String, Int, Int) -> String) -> [String] { [f(s1, s2, i1, i2)] + Probe.counts.map { f(s1, s2, i1, $0) } }
 private func probe(_ f: (PlayingPosition) -> String) -> [String] { PlayingPosition.allCases.map(f) }
 private func probe(_ f: (AchievementKind) -> String) -> [String] { AchievementKind.allCases.map(f) }
 private func probe(_ f: (AchievementCategory) -> String) -> [String] { AchievementCategory.allCases.map(f) }
@@ -1091,6 +1098,62 @@ extension LocalizationAuditTests {
 }
 
 extension LocalizationAuditTests {
+    static func fields(of s: SleepStageStrings) -> [String: [String]] {
+        [
+            "awake": probe(s.awake),
+            "rem": probe(s.rem),
+            "core": probe(s.core),
+            "deep": probe(s.deep),
+            "awakeInSentence": probe(s.awakeInSentence),
+            "remInSentence": probe(s.remInSentence),
+            "coreInSentence": probe(s.coreInSentence),
+            "deepInSentence": probe(s.deepInSentence),
+            "minutes": probe(s.minutes),
+            "share": probe(s.share),
+            "usual": probe(s.usual),
+            "firstHalf": probe(s.firstHalf),
+            "weekAbove": probe(s.weekAbove),
+            "weekBelow": probe(s.weekBelow),
+            "shorterNights": probe(s.shorterNights),
+            "intro": probe(s.intro),
+            "accuracyNote": probe(s.accuracyNote),
+            "learning": probe(s.learning),
+            "noStages": probe(s.noStages),
+            "noStagesSource": probe(s.noStagesSource),
+            "noStagesLastNight": probe(s.noStagesLastNight),
+            "shorter": probe(s.shorter),
+            "longer": probe(s.longer),
+            "patternHeavyDrinks": probe(s.patternHeavyDrinks),
+            "patternDrinks": probe(s.patternDrinks),
+            "patternEveningMatch": probe(s.patternEveningMatch),
+            "patternMatch": probe(s.patternMatch),
+            "patternCaffeine": probe(s.patternCaffeine),
+            "awakeSummary": probe(s.awakeSummary),
+            "awakeWhat": probe(s.awakeWhat),
+            "awakeHelps": probe(s.awakeHelps),
+            "awakeDisrupts": probe(s.awakeDisrupts),
+            "awakeEvidence": probe(s.awakeEvidence),
+            "remSummary": probe(s.remSummary),
+            "remWhat": probe(s.remWhat),
+            "remHelps": probe(s.remHelps),
+            "remDisrupts": probe(s.remDisrupts),
+            "remEvidence": probe(s.remEvidence),
+            "coreSummary": probe(s.coreSummary),
+            "coreWhat": probe(s.coreWhat),
+            "coreHelps": probe(s.coreHelps),
+            "coreDisrupts": probe(s.coreDisrupts),
+            "coreEvidence": probe(s.coreEvidence),
+            "deepSummary": probe(s.deepSummary),
+            "deepWhat": probe(s.deepWhat),
+            "deepHelps": probe(s.deepHelps),
+            "deepDisrupts": probe(s.deepDisrupts),
+            "deepEvidence": probe(s.deepEvidence),
+            "accuracy": probe(s.accuracy),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
     static func fields(of s: WeatherStrings) -> [String: [String]] {
         [
             "title": probe(s.title),
@@ -1155,6 +1218,63 @@ extension LocalizationAuditTests {
             "blocksDone": probe(s.blocksDone),
             "countsInLoad": probe(s.countsInLoad),
             "waitsForPhone": probe(s.waitsForPhone),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: PlanningStrings) -> [String: [String]] {
+        [
+            "easeOffMornings": probe(s.easeOffMornings),
+            "easeRedTwoMornings": probe(s.easeRedTwoMornings),
+            "easeAddBack": probe(s.easeAddBack),
+            "baselineOwn": probe(s.baselineOwn),
+            "baselineTypical": probe(s.baselineTypical),
+            "weekGoal": probe(s.weekGoal),
+            "lastWeek": probe(s.lastWeek),
+            "gateMovesOn": probe(s.gateMovesOn),
+            "gateTooLittle": probe(s.gateTooLittle),
+            "gateRedDays": probe(s.gateRedDays),
+            "gateEffort": probe(s.gateEffort),
+            "taperWeek": probe(s.taperWeek),
+            "driftStart": probe(s.driftStart),
+            "compressed": probe(s.compressed),
+            "comebackWeekOne": probe(s.comebackWeekOne),
+            "fitnessMarker": probe(s.fitnessMarker),
+            "rechargeWeek": probe(s.rechargeWeek),
+            "keepFitWeek": probe(s.keepFitWeek),
+            "twoMatchWeek": probe(s.twoMatchWeek),
+            "lowExposureWeek": probe(s.lowExposureWeek),
+            "repeatedWeek": probe(s.repeatedWeek),
+            "hardSessions": probe(s.hardSessions),
+            "reasonTaper": probe(s.reasonTaper),
+            "reasonTeamCeiling": probe(s.reasonTeamCeiling),
+            "reasonSoloActivation": probe(s.reasonSoloActivation),
+            "reasonRedTwoMornings": probe(s.reasonRedTwoMornings),
+            "reasonOffMornings": probe(s.reasonOffMornings),
+            "reasonAddBack": probe(s.reasonAddBack),
+            "taperTrimmed": probe(s.taperTrimmed),
+            "budgetOverPlan": probe(s.budgetOverPlan),
+            "teamCeiling": probe(s.teamCeiling),
+            "extrasTrend": probe(s.extrasTrend),
+            "extrasAddBack": probe(s.extrasAddBack),
+            "importantMatch": probe(s.importantMatch),
+            "importantMatchFooter": probe(s.importantMatchFooter),
+            "warmUpModeTraining": probe(s.warmUpModeTraining),
+            "warmUpModeMatch": probe(s.warmUpModeMatch),
+            "warmUpModeAfter": probe(s.warmUpModeAfter),
+            "warmUpFooter": probe(s.warmUpFooter),
+            "warmUpAfterNote": probe(s.warmUpAfterNote),
+            "teamDidWarmUp": probe(s.teamDidWarmUp),
+            "teamWarmUpCounted": probe(s.teamWarmUpCounted),
+            "postTrainingThisWeek": probe(s.postTrainingThisWeek),
+            "levelSuggestion": probe(s.levelSuggestion),
+            "lowAdherence": probe(s.lowAdherence),
+            "teamLedNoReminders": probe(s.teamLedNoReminders),
+            "warmUpSummary": probe(s.warmUpSummary),
+            "warmUpHowItWorks": probe(s.warmUpHowItWorks),
+            "dayAdviceAddendum": probe(s.dayAdviceAddendum),
+            "metrics": probe(s.metrics),
         ]
     }
 }

@@ -148,6 +148,7 @@ struct SessionSummaryView: View {
                 } else if WeatherConditionsView.shows(record, automatic: model.settings.automaticWeather) {
                     Card { WeatherConditionsView(id: id) }
                 }
+                SessionFluidCard(record: record)
                 if record.kind == .match,
                    let line = LiteratureBenchmarks.matchContext(position: model.settings.position, meters: movement.meters,
                                                                 activeSeconds: summary.activeSeconds) {

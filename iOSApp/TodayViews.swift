@@ -24,6 +24,7 @@ struct TodayView: View {
                         PainTodayCard()
                         loadCard
                         nextMatchCard
+                        TodayBodyNote()
                         if let plan = model.bedtimePlan {
                             BedtimeCard(plan: plan)
                         }
@@ -123,6 +124,7 @@ struct TodayView: View {
                     }
                     .font(.subheadline.weight(.semibold))
                 }
+                TeamWarmUpRow()
             }
             Text("A suggestion, not a rule: you know your body best.")
                 .font(.caption)
@@ -242,25 +244,28 @@ struct TodayView: View {
     }
 
     private func fixtureCard(_ fixture: Fixture) -> some View {
-        NavigationLink(value: Route.fixtures) {
-            Card {
-                HStack {
-                    Text("Next match").font(.headline)
-                    Spacer()
-                    Text(fixture.kickoff.formatted(.relative(presentation: .named)))
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+        Card {
+            NavigationLink(value: Route.fixtures) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text("Next match").font(.headline)
+                        Spacer()
+                        Text(fixture.kickoff.formatted(.relative(presentation: .named)))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    }
+                    HStack(spacing: 8) {
+                        Text(fixture.opponent).font(.title3.bold()).lineLimit(2)
+                        SideBadge(isHome: fixture.isHome)
+                    }
+                    Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("The suggestion plans your week around your fixtures.").font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                HStack(spacing: 8) {
-                    Text(fixture.opponent).font(.title3.bold()).lineLimit(2)
-                    SideBadge(isHome: fixture.isHome)
-                }
-                Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
-                Text("The suggestion plans your week around your fixtures.").font(.footnote).foregroundStyle(Theme.secondary)
             }
+            .buttonStyle(.plain)
+            ImportantMatchToggle(day: fixture.kickoff)
         }
-        .buttonStyle(.plain)
     }
 
     private var manualMatchCard: some View {
@@ -285,6 +290,9 @@ struct TodayView: View {
                 }
             }
             Text("The suggestion plans your week around it.").font(.footnote).foregroundStyle(Theme.secondary)
+            if let date = model.settings.nextMatchDate {
+                ImportantMatchToggle(day: date)
+            }
             NavigationLink(value: Route.club) {
                 Label("Load your club's fixtures", systemImage: "calendar.badge.plus")
                     .font(.subheadline.weight(.semibold))

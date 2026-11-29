@@ -4,7 +4,7 @@ import HealthKit
 
 /// Reads the daily recovery data any device writes to Health (Apple Watch, a ring, another watch's
 /// app) together with who wrote it; AppCore's HealthSourceSelector picks one source per night or day.
-/// Only total sleep time is used: sleep stage minutes are not accurate enough to judge.
+/// Sleep stages are read too, but only described against the player's own range (SleepStages).
 enum HealthReader {
     private static let store = HKHealthStore()
 
@@ -19,7 +19,19 @@ enum HealthReader {
         guard let samples = try? await descriptor.result(for: store) else { return [] }
         let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
         return samples.map {
-            HealthSleepSample(source: source(of: $0), start: $0.startDate, end: $0.endDate, isAsleep: asleep.contains($0.value))
+            HealthSleepSample(source: source(of: $0), start: $0.startDate, end: $0.endDate, isAsleep: asleep.contains($0.value),
+                              stage: stage(of: $0.value))
+        }
+    }
+
+    /// `nil` for "in bed" and for sleep without a stage.
+    private static func stage(of value: Int) -> SleepStage? {
+        switch HKCategoryValueSleepAnalysis(rawValue: value) {
+        case .awake?: .awake
+        case .asleepREM?: .rem
+        case .asleepCore?: .core
+        case .asleepDeep?: .deep
+        default: nil
         }
     }
 
@@ -45,7 +57,7 @@ enum HealthReader {
         return (try? store.dateOfBirthComponents())?.year
     }
 
-    private static func source(of sample: HKSample) -> HealthSource {
+    static func source(of sample: HKSample) -> HealthSource {
         let revision = sample.sourceRevision
         return HealthSource(id: revision.source.bundleIdentifier, name: revision.source.name,
                             isAppleWatch: revision.productType?.hasPrefix("Watch") == true)
