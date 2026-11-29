@@ -97,6 +97,7 @@ extension FitnessStrings {
         viftEmpty: "No 30-15 IFT yet. It measures your running capacity: on the watch, Fitness test → 30-15 IFT.",
         viftChangeNote: "One stage (0.5 km/h) is the smallest change the test shows. No study gives its day-to-day variation in amateurs, so this is the change itself, not a verdict.",
 
+        steadyTitle: "Heart rate at running speed",
         steadyExplain: "From steady runs of 3 minutes or more at 7–13 km/h in your sessions, such as a warm-up jog: the heart rate in each run's last minute, converted to one speed. Lower usually means fitter.",
         steadyNeedsMore: "Not enough steady running yet: the trend needs 3 steady runs in each of the last two 4-week periods. A steady warm-up jog of 3 minutes or more helps.",
         steadyTrend: { speed, recent, earlier, runs in "In steady runs at \(speed) your heart rate averaged \(recent) bpm over the last 4 weeks, against \(earlier) bpm in the 4 weeks before (\(runs) \(runs == 1 ? "run" : "runs"))." },

@@ -97,6 +97,7 @@ extension FitnessStrings {
         viftEmpty: "Pas encore de 30-15 IFT. Il mesure ta capacité de course : sur la montre, Test physique → 30-15 IFT.",
         viftChangeNote: "Un palier (0,5 km/h) est le plus petit changement que montre le test. Aucune étude ne donne sa variation chez les amateurs : c'est donc le changement lui-même, pas un verdict.",
 
+        steadyTitle: "FC à vitesse de course",
         steadyExplain: "À partir de courses régulières d'au moins 3 minutes entre 7 et 13 km/h dans tes séances, comme un footing d'échauffement : la FC de la dernière minute de chaque course, ramenée à une même vitesse. Plus basse signifie en général plus en forme.",
         steadyNeedsMore: "Pas encore assez de course régulière : la tendance demande 3 courses régulières dans chacune des deux dernières périodes de 4 semaines. Un footing régulier d'au moins 3 minutes à l'échauffement aide.",
         steadyTrend: { speed, recent, earlier, runs in "Sur tes courses régulières à \(speed), ta FC moyenne était de \(recent) bpm ces 4 dernières semaines, contre \(earlier) bpm les 4 semaines d'avant (\(runs) \(runs <= 1 ? "course" : "courses"))." },

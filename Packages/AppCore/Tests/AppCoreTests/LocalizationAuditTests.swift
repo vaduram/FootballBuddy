@@ -657,6 +657,7 @@ extension LocalizationAuditTests {
             "viftNeedsMore": probe(s.viftNeedsMore),
             "viftEmpty": probe(s.viftEmpty),
             "viftChangeNote": probe(s.viftChangeNote),
+            "steadyTitle": probe(s.steadyTitle),
             "steadyExplain": probe(s.steadyExplain),
             "steadyNeedsMore": probe(s.steadyNeedsMore),
             "steadyTrend": probe(s.steadyTrend),

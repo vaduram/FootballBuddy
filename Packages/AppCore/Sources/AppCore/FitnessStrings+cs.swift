@@ -101,6 +101,7 @@ extension FitnessStrings {
         viftEmpty: "Zatím žádný 30-15 IFT. Měří tvou běžeckou kapacitu: na hodinkách Kondiční test → 30-15 IFT.",
         viftChangeNote: "Jeden stupeň (0,5 km/h) je nejmenší změna, kterou test ukáže. Žádná studie neuvádí jeho kolísání mezi dny u amatérů, je to proto změna, ne verdikt.",
 
+        steadyTitle: "Tep při běžecké rychlosti",
         steadyExplain: "Z rovnoměrných běhů aspoň 3 minuty při 7–13 km/h v tvých jednotkách, třeba z rozklusání: tep v poslední minutě každého běhu, přepočtený na jednu rychlost. Nižší obvykle znamená lepší kondici.",
         steadyNeedsMore: "Zatím málo rovnoměrného běhu: trend potřebuje 3 rovnoměrné běhy v každém z posledních dvou čtyřtýdenních období. Pomůže rovnoměrné rozklusání aspoň 3 minuty.",
         steadyTrend: { speed, recent, earlier, runs in "Při rovnoměrném běhu rychlostí \(speed) byl tvůj průměrný tep za poslední 4 týdny \(recent) tepů/min, 4 týdny předtím \(earlier) tepů/min (\(runs) " + czechPlural(runs, one: "běh", few: "běhy", many: "běhů") + ")." },

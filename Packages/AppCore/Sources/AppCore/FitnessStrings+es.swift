@@ -97,6 +97,7 @@ extension FitnessStrings {
         viftEmpty: "Aún no hay ningún 30-15 IFT. Mide tu capacidad de carrera: en el reloj, Test físico → 30-15 IFT.",
         viftChangeNote: "Una etapa (0,5 km/h) es el cambio más pequeño que muestra la prueba. Ningún estudio da su variación en aficionados, así que es el cambio en sí, no un veredicto.",
 
+        steadyTitle: "Pulso a ritmo de carrera",
         steadyExplain: "De carreras constantes de 3 minutos o más a 7–13 km/h en tus sesiones, como un trote de calentamiento: el pulso del último minuto de cada carrera, convertido a una misma velocidad. Más bajo suele significar mejor forma.",
         steadyNeedsMore: "Aún hay poca carrera constante: la tendencia necesita 3 carreras constantes en cada uno de los dos últimos periodos de 4 semanas. Ayuda un trote de calentamiento constante de 3 minutos o más.",
         steadyTrend: { speed, recent, earlier, runs in "En carreras constantes a \(speed), tu pulso medio fue de \(recent) ppm en las últimas 4 semanas, frente a \(earlier) ppm en las 4 anteriores (\(runs) \(runs == 1 ? "carrera" : "carreras"))." },

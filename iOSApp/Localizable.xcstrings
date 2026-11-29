@@ -24225,6 +24225,142 @@
           }
         }
       }
+    },
+    "9+ km/h within 3 s": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9+ km/h do 3 s"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9+ km/h in 3 s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9+ km/h en 3 s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9+ km/h en 3 s"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9+ km/h w 3 s"
+          }
+        }
+      }
+    },
+    "Speed-ups of 9 km/h or more within 3 seconds, to at least 60 % of your top speed. Counted from watch GPS once a second, so compare only with your own sessions: football GPS vests count differently.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrychlení aspoň o 9 km/h během 3 sekund na alespoň 60 % tvé maximální rychlosti. Počítá se z GPS hodinek jednou za sekundu, porovnávej proto jen se svými vlastními jednotkami: fotbalové GPS vesty počítají jinak."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempozunahmen um 9 km/h oder mehr innerhalb von 3 Sekunden auf mindestens 60 % deines Höchsttempos. Aus dem GPS der Watch einmal pro Sekunde gezählt, vergleiche also nur mit deinen eigenen Einheiten: GPS-Westen im Fußball zählen anders."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accélérations d'au moins 9 km/h en 3 secondes, jusqu'à au moins 60 % de votre vitesse maximale. Comptées avec le GPS de la montre une fois par seconde : comparez-les seulement avec vos propres séances, les gilets GPS du football comptent différemment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aumentos de velocidad de 9 km/h o más en 3 segundos, hasta al menos el 60 % de tu velocidad máxima. Contados con el GPS del reloj una vez por segundo, así que compáralos solo con tus propias sesiones: los chalecos GPS de fútbol cuentan de otra forma."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przyspieszenia o co najmniej 9 km/h w ciągu 3 sekund, do co najmniej 60 % Twojej prędkości maksymalnej. Liczone z GPS zegarka raz na sekundę, więc porównuj je tylko z własnymi treningami: piłkarskie kamizelki GPS liczą inaczej."
+          }
+        }
+      }
+    },
+    "Your usual in matches: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvůj obvyklý počet v zápasech: %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein üblicher Wert in Spielen: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre valeur habituelle en match : %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu cifra habitual en partidos: %lld"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja zwykła liczba w meczach: %lld"
+          }
+        }
+      }
+    },
+    "Your usual in training: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvůj obvyklý počet na tréninku: %lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein üblicher Wert im Training: %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre valeur habituelle à l'entraînement : %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu cifra habitual en entrenamientos: %lld"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja zwykła liczba na treningach: %lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

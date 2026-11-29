@@ -101,6 +101,7 @@ extension FitnessStrings {
         viftEmpty: "Nie ma jeszcze 30-15 IFT. Mierzy Twoją wydolność biegową: na zegarku Test wydolności → 30-15 IFT.",
         viftChangeNote: "Jeden etap (0,5 km/h) to najmniejsza zmiana, jaką pokazuje test. Żadne badanie nie podaje jego zmienności u amatorów, więc to sama zmiana, a nie werdykt.",
 
+        steadyTitle: "Tętno przy prędkości biegu",
         steadyExplain: "Z równych biegów trwających co najmniej 3 minuty przy 7–13 km/h w Twoich treningach, np. z truchtu na rozgrzewce: tętno z ostatniej minuty każdego biegu, przeliczone na jedną prędkość. Niższe zwykle oznacza lepszą formę.",
         steadyNeedsMore: "Za mało równego biegania: trend potrzebuje 3 równych biegów w każdym z dwóch ostatnich okresów 4-tygodniowych. Pomoże równy trucht na rozgrzewce przez co najmniej 3 minuty.",
         steadyTrend: { speed, recent, earlier, runs in "W równych biegach przy \(speed) Twoje średnie tętno w ostatnich 4 tygodniach wyniosło \(recent) ud./min, wobec \(earlier) ud./min w 4 tygodniach wcześniej (\(runs) " + slavicPlural(runs, one: "bieg", few: "biegi", many: "biegów") + ")." },

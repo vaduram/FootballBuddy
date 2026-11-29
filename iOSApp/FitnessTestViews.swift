@@ -11,7 +11,7 @@ struct FitnessTestsView: View {
         let s = L10n.fitness
         let tests = model.summaries.filter { $0.fitnessTest != nil }.sorted { $0.startDate > $1.startDate }
         let dated = tests.compactMap { summary in summary.fitnessTest.map { DatedFitnessTest(date: summary.startDate, outcome: $0) } }
-        let comparison = FitnessTestTrend.sinceFirst(dated, calendar: .current)
+        let comparison = FitnessTestTrend.trend(dated, calendar: .current)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if tests.isEmpty {
@@ -20,6 +20,7 @@ struct FitnessTestsView: View {
                             .foregroundStyle(Theme.secondary)
                     }
                 } else {
+                    capacityCard(dated: dated, strings: s)
                     trendCard(dated: dated, comparison: comparison, strings: s)
                     if let latest = tests.first, let outcome = latest.fitnessTest {
                         FitnessResultCard(summary: latest, outcome: outcome, title: s.latest)
@@ -60,21 +61,57 @@ struct FitnessTestsView: View {
         .navigationTitle("Fitness test")
     }
 
-    private func trendCard(dated: [DatedFitnessTest], comparison: FitnessTestComparison?, strings s: FitnessStrings) -> some View {
-        let speed = comparison?.speedKmh ?? dated.compactMap { $0.outcome.keyStage?.targetKmh }.first
-        let points = dated.reversed().compactMap { test -> (date: Date, bpm: Double)? in
-            guard let speed, let stage = test.outcome.stages.first(where: { $0.targetKmh == speed && $0.comparable }),
-                  let bpm = stage.heartRate else { return nil }
-            return (test.date, bpm)
-        }
+    /// VIFT is the capacity measure: shown first, with its change in stages and no verdict.
+    private func capacityCard(dated: [DatedFitnessTest], strings s: FitnessStrings) -> some View {
+        let ift = dated.filter { $0.outcome.kind == .ift3015 && $0.outcome.viftKmh != nil }.sorted { $0.date < $1.date }
+        let change = IFTTrend.latest(dated, calendar: .current)
         return Card {
-            if let speed {
-                Text(verbatim: s.heartRateAt(FitnessStrings.kmh(speed))).font(.headline)
+            Text(verbatim: s.capacityTitle).font(.headline)
+            if let latest = ift.last, let vift = latest.outcome.viftKmh {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: s.vift(FitnessStrings.kmh(vift)))
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.accent)
+                    Spacer()
+                    Text(Fmt.day(latest.date)).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+                if let change {
+                    Text(verbatim: s.viftChange(change, language: .current)).font(.subheadline)
+                    Text(verbatim: s.viftChangeNote).font(.footnote).foregroundStyle(Theme.secondary)
+                } else {
+                    Text(verbatim: s.viftNeedsMore).font(.subheadline).foregroundStyle(Theme.secondary)
+                }
+                if ift.count >= 2 {
+                    Chart {
+                        ForEach(Array(ift.enumerated()), id: \.offset) { _, test in
+                            LineMark(x: .value("Date", test.date), y: .value("km/h", test.outcome.viftKmh ?? 0))
+                                .foregroundStyle(Theme.accent)
+                            PointMark(x: .value("Date", test.date), y: .value("km/h", test.outcome.viftKmh ?? 0))
+                                .foregroundStyle(Theme.accent)
+                        }
+                    }
+                    .chartYScale(domain: .automatic(includesZero: false))
+                    .frame(height: 120)
+                }
+            } else {
+                Text(verbatim: s.viftEmpty).font(.subheadline).foregroundStyle(Theme.secondary)
             }
+        }
+    }
+
+    private func trendCard(dated: [DatedFitnessTest], comparison: FitnessTestComparison?, strings s: FitnessStrings) -> some View {
+        let scored = FitnessTestTrend.scored(dated)
+        let source = scored.last?.source
+        let points = scored.filter { $0.source == source }.map { (date: $0.date, bpm: $0.score.heartRate) }
+        return Card {
+            Text(verbatim: s.heartRateAt(FitnessStrings.kmh(SubmaxScore.referenceKmh))).font(.headline)
             if let comparison {
                 Text(verbatim: s.trend(comparison, language: .current))
                     .font(.subheadline)
                     .foregroundStyle(comparison.verdict == .lessFit ? Theme.heart : Theme.text)
+                ForEach(s.trendNotes(comparison), id: \.self) { note in
+                    Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary)
+                }
             } else {
                 Text(verbatim: s.trendNeedsMore).font(.subheadline).foregroundStyle(Theme.secondary)
             }
@@ -121,8 +158,8 @@ struct FitnessTestRow: View {
     private func keyValue(strings s: FitnessStrings) -> String {
         guard let outcome = summary.fitnessTest else { return "" }
         if let vift = outcome.viftKmh { return s.vift(FitnessStrings.kmh(vift)) }
-        guard let stage = outcome.keyStage, let bpm = stage.heartRate else { return "--" }
-        return "\(FitnessStrings.kmh(stage.targetKmh)) · \(Int(bpm.rounded())) \(L10n.insights.bpm)"
+        guard let score = outcome.score() else { return "--" }
+        return "\(FitnessStrings.kmh(SubmaxScore.referenceKmh)) · \(Int(score.heartRate.rounded())) \(L10n.insights.bpm)"
     }
 }
 
@@ -171,8 +208,21 @@ struct FitnessResultCard: View {
                         .font(.subheadline)
                     }
                 }
+                if let score = outcome.score() {
+                    Divider()
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(verbatim: s.correctedAt(FitnessStrings.kmh(SubmaxScore.referenceKmh)))
+                        Spacer()
+                        Text(verbatim: "\(Int(score.heartRate.rounded())) \(bpm)").bold().monospacedDigit()
+                    }
+                    .font(.subheadline)
+                    if score.lessPrecise {
+                        Text(verbatim: s.lessPreciseShort).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
                 if let drop = outcome.recoveryDrop {
                     Text(verbatim: s.recoveryDrop(Int(drop.rounded()))).font(.footnote).foregroundStyle(Theme.secondary)
+                    Text(verbatim: s.recoveryInfo).font(.caption).foregroundStyle(Theme.secondary)
                 }
                 if !outcome.complete {
                     Text(verbatim: s.partial).font(.footnote).foregroundStyle(Theme.secondary)

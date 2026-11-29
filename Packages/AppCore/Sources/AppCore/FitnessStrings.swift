@@ -126,6 +126,7 @@ public struct FitnessStrings: Sendable {
     public let viftChangeNote: String
 
     // Heart rate at speed from steady runs in ordinary sessions
+    public let steadyTitle: String
     public let steadyExplain: String
     public let steadyNeedsMore: String
     /// Speed, recent bpm, earlier bpm, runs counted.

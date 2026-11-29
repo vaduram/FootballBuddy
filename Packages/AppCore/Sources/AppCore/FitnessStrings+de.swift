@@ -97,6 +97,7 @@ extension FitnessStrings {
         viftEmpty: "Noch kein 30-15 IFT. Er misst deine Laufkapazität: auf der Uhr Fitnesstest → 30-15 IFT.",
         viftChangeNote: "Eine Stufe (0,5 km/h) ist die kleinste Änderung, die der Test zeigt. Keine Studie nennt seine Schwankung bei Amateuren, daher ist das die Änderung selbst, kein Urteil.",
 
+        steadyTitle: "Puls bei Lauftempo",
         steadyExplain: "Aus gleichmäßigen Läufen von 3 Minuten oder mehr bei 7–13 km/h in deinen Einheiten, etwa beim Einlaufen: der Puls in der letzten Minute jedes Laufs, auf ein Tempo umgerechnet. Niedriger heißt meist fitter.",
         steadyNeedsMore: "Noch zu wenig gleichmäßiges Laufen: Der Trend braucht 3 gleichmäßige Läufe in jedem der letzten zwei 4-Wochen-Zeiträume. Ein gleichmäßiges Einlaufen von 3 Minuten oder mehr hilft.",
         steadyTrend: { speed, recent, earlier, runs in "In gleichmäßigen Läufen bei \(speed) lag dein Puls in den letzten 4 Wochen im Schnitt bei \(recent) bpm, in den 4 Wochen davor bei \(earlier) bpm (\(runs) \(runs == 1 ? "Lauf" : "Läufe"))." },
