@@ -197,9 +197,10 @@ public enum ActivitySuggester {
             if kind == .gymStrength { strengthDays.append(info.day) }
         }
 
-        // Day after a match: easy movement, optional.
-        for (i, info) in infos.enumerated() where info.since == 1 && !info.isMatch && info.team.isEmpty {
-            if i == 0 && todayRed { continue }
+        // Day after a match: easy movement, optional. Not when it is also the day before the next match (at most
+        // 15 minutes of mobility, below), and not on a red morning or a rest day (mobility only today).
+        for (i, info) in infos.enumerated() where info.since == 1 && !info.isMatch && info.team.isEmpty && info.to != 1 {
+            if i == 0 && (todayRed || restToday) { continue }
             for kind in [ActivityKind.swimming, .cycling, .mobility] where c.available.contains(kind) && assigned[i] == nil
                 && !logged(info.day).contains(where: { $0.kind == kind }) {
                 assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: kind == .mobility ? 20 : 25,
