@@ -242,11 +242,14 @@ public struct SubmaxStageResult: Codable, Sendable, Hashable {
     public var heartRate: Double?
     /// GPS speed over the same minute.
     public var speedKmh: Double?
+    /// Standard deviation of the heart rate over that minute; `nil` in tests scored before it was kept.
+    public var heartRateSpread: Double?
 
-    public init(targetKmh: Double, heartRate: Double?, speedKmh: Double?) {
+    public init(targetKmh: Double, heartRate: Double?, speedKmh: Double?, heartRateSpread: Double? = nil) {
         self.targetKmh = targetKmh
         self.heartRate = heartRate
         self.speedKmh = speedKmh
+        self.heartRateSpread = heartRateSpread
     }
 
     /// A stage run off pace says little about fitness and is left out of the trend.
@@ -255,7 +258,12 @@ public struct SubmaxStageResult: Codable, Sendable, Hashable {
         return abs(speedKmh - targetKmh) <= FitnessTestScorer.paceToleranceKmh
     }
 
-    public var comparable: Bool { onPace && heartRate != nil }
+    /// A heart rate that swings this much within a minute is a loose band or cadence lock, not a steady state.
+    public var steadyHeartRate: Bool {
+        (heartRateSpread ?? 0) <= FitnessTestScorer.maxHeartRateSpread
+    }
+
+    public var comparable: Bool { onPace && heartRate != nil && steadyHeartRate }
 }
 
 /// A test's result; kept in the session summary so lists and the trend need no record.
@@ -288,17 +296,61 @@ public struct FitnessTestOutcome: Codable, Sendable, Hashable {
     /// Old tests without a stored source all used the watch sensor.
     public var effectiveHeartRateSource: FitnessHeartRateSource { heartRateSource ?? .watch }
 
-    /// The fastest stage that counts: the speed the trend compares.
+    /// The fastest stage that counts.
     public var keyStage: SubmaxStageResult? {
         stages.last { $0.comparable }
     }
+
+    /// Heart rate at 11 km/h, corrected for the pace actually run. Computed from the stored
+    /// stages, so tests saved before this scoring existed are scored the same way.
+    public func score(historicalSlope: Double? = nil) -> SubmaxScore? {
+        guard kind == .submax else { return nil }
+        let valid = stages.compactMap { stage -> (speed: Double, bpm: Double)? in
+            guard stage.comparable, let speed = stage.speedKmh, let bpm = stage.heartRate else { return nil }
+            return (speed, bpm)
+        }
+        guard !valid.isEmpty else { return nil }
+        let reference = SubmaxScore.referenceKmh
+        if valid.count >= 2, let line = LineFit.leastSquares(valid.map { (x: $0.speed, y: $0.bpm) }),
+           SubmaxScore.plausibleSlope.contains(line.slope) {
+            return SubmaxScore(heartRate: line.intercept + line.slope * reference, slope: line.slope, lessPrecise: false,
+                               stages: valid.count)
+        }
+        let slope = historicalSlope ?? SubmaxScore.defaultSlope
+        let corrected = valid.map { $0.bpm + slope * (reference - $0.speed) }
+        return SubmaxScore(heartRate: corrected.reduce(0, +) / Double(corrected.count), slope: slope, lessPrecise: true,
+                           stages: valid.count)
+    }
+}
+
+/// The test's result as one number: heart rate at 11 km/h on the test's own heart-rate–speed line.
+/// The line removes the pace error a ±0.7 km/h band leaves (docs/research/algorithms/FITNESS.md 2.1 A).
+public struct SubmaxScore: Sendable, Equatable {
+    /// The middle stage: the least extrapolation from the three speeds.
+    public static let referenceKmh = 11.0
+    /// bpm per km/h; a fitted slope outside this range is a pacing or sensor problem [Inferred].
+    public static let plausibleSlope = 2.0...12.0
+    /// Until two earlier tests give the player's own slope [Inferred].
+    public static let defaultSlope = 5.0
+
+    /// bpm at `referenceKmh`.
+    public var heartRate: Double
+    /// bpm per km/h used for the correction.
+    public var slope: Double
+    /// From one stage, or a line outside the plausible range, with a slope from earlier tests.
+    public var lessPrecise: Bool
+    /// Stages on pace with a steady heart rate.
+    public var stages: Int
 }
 
 public enum FitnessTestScorer {
     /// |GPS speed − target| allowed for a stage to count; wider than the live band because 1 Hz
     /// GPS over a curve or near buildings reads a little low.
     public static let paceToleranceKmh = 0.7
-    public static let minHeartSamples = 3
+    /// The watch sensor gives about one value every 5 s, 12 in the stage minute; fewer is a gap.
+    public static let minHeartSamples = 6
+    /// bpm; a wider spread over the stage minute leaves the stage out [Inferred, FITNESS.md 2.1].
+    public static let maxHeartRateSpread = 8.0
     /// Seconds of the stage-capture minute that must be tracked by GPS.
     public static let minTrackedSeconds = 30.0
     /// Heart rate at the end of a stage and after recovery: mean over this many seconds.
@@ -321,10 +373,13 @@ public enum FitnessTestScorer {
             let stages = (0..<done).map { index -> SubmaxStageResult in
                 let end = test.start + plan.stageEnd(index)
                 let from = end - plan.captureSeconds
+                let values = heartRates.filter { $0.time >= from && $0.time < end }.map(\.bpm)
+                let stats = values.count >= minHeartSamples ? Stats(values) : nil
                 return SubmaxStageResult(
                     targetKmh: plan.speedsKmh[index],
-                    heartRate: meanHeartRate(heartRates, from: from, to: end, minSamples: minHeartSamples, includingEnd: false),
-                    speedKmh: speedKmh(segments, from: from, to: end)
+                    heartRate: stats?.mean,
+                    speedKmh: speedKmh(segments, from: from, to: end),
+                    heartRateSpread: stats?.sd
                 )
             }
             var drop: Double?
@@ -365,22 +420,33 @@ public enum FitnessTestScorer {
 // MARK: Trend
 
 public enum FitnessTrendVerdict: Sendable, Equatable {
-    /// Lower heart rate at the same speed by more than the test's noise.
+    /// Heart rate at the same speed lower by at least 4.5 %.
     case fitter
-    case withinNoise
+    /// Lower by 3–4.5 %: beyond one test's typical error, short of the threshold for a true change.
+    case probablyFitter
+    case noClearChange
+    case probablyLessFit
     case lessFit
 }
 
 public struct FitnessTestComparison: Sendable, Equatable {
     public var speedKmh: Double
+    /// Pace-corrected heart rate at the start and the end of the compared period (on the trend line with 3+ tests).
     public var earlierBpm: Double
     public var laterBpm: Double
     public var days: Int
     public var verdict: FitnessTrendVerdict
     /// Temperature or time of day differ enough to move the heart rate on their own.
     public var conditionsDiffer: Bool
-    /// One test measured with the chest strap, the other with the watch sensor.
-    public var sourcesDiffer: Bool = false
+    /// Tests in the comparison, all measured with `source`.
+    public var tests: Int
+    /// A robust line through 3 or more tests rather than the difference of two.
+    public var robustLine: Bool
+    public var source: FitnessHeartRateSource
+    /// Submax tests left out because they used the other heart-rate sensor.
+    public var otherSourceTests: Int
+    /// At least one compared value came from a single stage or a borrowed slope.
+    public var lessPrecise: Bool
 
     public var changePercent: Double { (laterBpm - earlierBpm) / earlierBpm * 100 }
 }
@@ -395,40 +461,86 @@ public struct DatedFitnessTest: Sendable, Equatable {
     }
 }
 
-/// Heart rate at a fixed submaximal speed varies 1–3.5 % between days (CV, Shushan et al. 2022);
-/// a change only counts beyond the top of that range, and never below 3 bpm.
+public struct ScoredFitnessTest: Sendable, Equatable {
+    public var test: DatedFitnessTest
+    public var score: SubmaxScore
+
+    public var date: Date { test.date }
+    public var source: FitnessHeartRateSource { test.outcome.effectiveHeartRateSource }
+}
+
+/// The submax trend over every comparable test (docs/research/algorithms/FITNESS.md 2.1 B).
+/// HRex varies about 3 % between single tests (Buchheit 2014, typical error); in 225 test
+/// comparisons in professional players 4.5 % was the best threshold for a true change in
+/// fitness (Altmann et al. 2021, IJSPP). Chest strap and watch sensor are never compared.
 public enum FitnessTestTrend {
-    public static let noisePercent = 3.5
-    public static let minChangeBpm = 3.0
+    public static let changePercent = 4.5
+    public static let probablePercent = 3.0
+    public static let minDays = 14
+    /// A line needs 3 tests over 4 weeks; fewer gives the plain difference.
+    public static let lineMinTests = 3
+    public static let lineMinDays = 28
+    /// Tests older than this before the latest one are left out while newer ones span `minDays`.
+    public static let windowDays = 84
     public static let maxTemperatureDifference = 8.0
     public static let maxHourDifference = 4
 
-    /// Compares the heart rate at the fastest speed both tests ran on pace.
-    public static func compare(_ earlier: DatedFitnessTest, _ later: DatedFitnessTest,
-                               calendar: Calendar = Calendar(identifier: .gregorian)) -> FitnessTestComparison? {
-        guard earlier.outcome.kind == .submax, later.outcome.kind == .submax else { return nil }
-        let speeds = later.outcome.stages.filter(\.comparable).map(\.targetKmh)
-            .filter { speed in earlier.outcome.stages.contains { $0.targetKmh == speed && $0.comparable } }
-        guard let speed = speeds.max(),
-              let before = earlier.outcome.stages.first(where: { $0.targetKmh == speed })?.heartRate,
-              let after = later.outcome.stages.first(where: { $0.targetKmh == speed })?.heartRate else { return nil }
-        let change = after - before
-        let threshold = max(minChangeBpm, before * noisePercent / 100)
-        let verdict: FitnessTrendVerdict = change <= -threshold ? .fitter : change >= threshold ? .lessFit : .withinNoise
-        let days = calendar.dateComponents([.day], from: earlier.date, to: later.date).day ?? 0
-        return FitnessTestComparison(speedKmh: speed, earlierBpm: before, laterBpm: after, days: days, verdict: verdict,
-                                     conditionsDiffer: conditionsDiffer(earlier, later, calendar: calendar),
-                                     sourcesDiffer: earlier.outcome.effectiveHeartRateSource != later.outcome.effectiveHeartRateSource)
+    public static func verdict(changePercent change: Double) -> FitnessTrendVerdict {
+        if change <= -Self.changePercent { return .fitter }
+        if change <= -probablePercent { return .probablyFitter }
+        if change >= Self.changePercent { return .lessFit }
+        if change >= probablePercent { return .probablyLessFit }
+        return .noClearChange
     }
 
-    /// The latest submax test against the first one it can be compared with.
-    public static func sinceFirst(_ tests: [DatedFitnessTest], calendar: Calendar = Calendar(identifier: .gregorian)) -> FitnessTestComparison? {
-        let submax = tests.filter { $0.outcome.kind == .submax }.sorted { $0.date < $1.date }
-        guard let latest = submax.last else { return nil }
-        for earlier in submax.dropLast() {
-            if let comparison = compare(earlier, latest, calendar: calendar) { return comparison }
+    /// Every submax test with a score, oldest first. A test with one usable stage borrows the
+    /// median slope of the player's earlier tests once there are two of them.
+    public static func scored(_ tests: [DatedFitnessTest]) -> [ScoredFitnessTest] {
+        var slopes: [Double] = []
+        var result: [ScoredFitnessTest] = []
+        for test in tests.filter({ $0.outcome.kind == .submax }).sorted(by: { $0.date < $1.date }) {
+            let historical = slopes.count >= 2 ? Stats.median(slopes) : nil
+            guard let score = test.outcome.score(historicalSlope: historical) else { continue }
+            if !score.lessPrecise { slopes.append(score.slope) }
+            result.append(ScoredFitnessTest(test: test, score: score))
         }
-        return nil
+        return result
+    }
+
+    /// The tests the trend compares: the latest test's sensor only, the last 12 weeks, at least 14 days apart.
+    public static func comparable(_ tests: [DatedFitnessTest], calendar: Calendar = Calendar(identifier: .gregorian)) -> [ScoredFitnessTest] {
+        let all = scored(tests)
+        guard let latest = all.last else { return [] }
+        let same = all.filter { $0.source == latest.source }
+        let recent = same.filter { days(from: $0.date, to: latest.date, calendar: calendar) <= windowDays }
+        if let first = recent.first, days(from: first.date, to: latest.date, calendar: calendar) >= minDays {
+            return recent
+        }
+        guard let base = same.last(where: { days(from: $0.date, to: latest.date, calendar: calendar) >= minDays }) else { return [latest] }
+        return [base, latest]
+    }
+
+    public static func trend(_ tests: [DatedFitnessTest], calendar: Calendar = Calendar(identifier: .gregorian)) -> FitnessTestComparison? {
+        let used = comparable(tests, calendar: calendar)
+        guard used.count >= 2, let first = used.first, let latest = used.last else { return nil }
+        let span = days(from: first.date, to: latest.date, calendar: calendar)
+        guard span >= minDays else { return nil }
+        var before = first.score.heartRate
+        var after = latest.score.heartRate
+        let points = used.map { (x: Double(days(from: first.date, to: $0.date, calendar: calendar)), y: $0.score.heartRate) }
+        let line = used.count >= lineMinTests && span >= lineMinDays ? LineFit.theilSen(points) : nil
+        if let line {
+            before = line.value(at: 0)
+            after = line.value(at: Double(span))
+        }
+        return FitnessTestComparison(
+            speedKmh: SubmaxScore.referenceKmh, earlierBpm: before, laterBpm: after, days: span,
+            verdict: verdict(changePercent: (after - before) / before * 100),
+            conditionsDiffer: used.dropLast().contains { conditionsDiffer($0.test, latest.test, calendar: calendar) },
+            tests: used.count, robustLine: line != nil, source: latest.source,
+            otherSourceTests: scored(tests).filter { $0.source != latest.source }.count,
+            lessPrecise: used.contains { $0.score.lessPrecise }
+        )
     }
 
     public static func conditionsDiffer(_ a: DatedFitnessTest, _ b: DatedFitnessTest, calendar: Calendar) -> Bool {
@@ -438,5 +550,35 @@ public enum FitnessTestTrend {
         let ha = calendar.component(.hour, from: a.date), hb = calendar.component(.hour, from: b.date)
         let hours = abs(ha - hb)
         return min(hours, 24 - hours) >= maxHourDifference
+    }
+
+    static func days(from: Date, to: Date, calendar: Calendar) -> Int {
+        calendar.dateComponents([.day], from: from, to: to).day ?? 0
+    }
+}
+
+// MARK: 30-15 IFT trend
+
+/// The latest VIFT against the previous one, as a plain change in stages. One stage (0.5 km/h)
+/// is the smallest step the test has; no amateur typical error was found, so there is no verdict.
+public struct IFTComparison: Sendable, Equatable {
+    public var latestKmh: Double
+    public var previousKmh: Double
+    /// Positive: faster.
+    public var stageChange: Int
+    public var days: Int
+    public var tests: Int
+
+    public var kmhChange: Double { Double(stageChange) * IFT3015.stepKmh }
+}
+
+public enum IFTTrend {
+    public static func latest(_ tests: [DatedFitnessTest], calendar: Calendar = Calendar(identifier: .gregorian)) -> IFTComparison? {
+        let ift = tests.filter { $0.outcome.kind == .ift3015 && $0.outcome.lastCompletedStage != nil }.sorted { $0.date < $1.date }
+        guard ift.count >= 2, let latest = ift.last, let previous = ift.dropLast().last,
+              let now = latest.outcome.lastCompletedStage, let before = previous.outcome.lastCompletedStage,
+              let latestKmh = latest.outcome.viftKmh, let previousKmh = previous.outcome.viftKmh else { return nil }
+        return IFTComparison(latestKmh: latestKmh, previousKmh: previousKmh, stageChange: now - before,
+                             days: FitnessTestTrend.days(from: previous.date, to: latest.date, calendar: calendar), tests: ift.count)
     }
 }

@@ -92,6 +92,8 @@ extension LocalizationAuditTests {
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
         ("MotivationStrings", "streakNow"),
         ("ReadinessStrings", "offForDays"),
+        ("FitnessStrings", "trendBasisStrap"), ("FitnessStrings", "trendBasisWatch"),
+        ("FitnessStrings", "viftFaster"), ("FitnessStrings", "viftSlower"), ("FitnessStrings", "steadyTrend"),
         ("LoadStrings", "hardDaysWeek"),
     ]
 
@@ -168,7 +170,9 @@ private func probe(_ f: (String, String?, String?, Int?) -> String) -> [String] 
 private func probe(_ f: ([String], String) -> String) -> [String] { [f([s1, s2, s3], "qxd"), f([s1], s2)] }
 private func probe(_ f: ([String]) -> String) -> [String] { [f([s1, s2, s3]), f([s1])] }
 private func probe(_ f: (Int, Int, Int?) -> String) -> [String] { [f(i1, i2, i3), f(i1, i2, nil)] }
-private func probe(_ f: (String, Int, Int, Int) -> String) -> [String] { [f(s1, i1, i2, i3), f(s1, -i1, i2, i3)] }
+private func probe(_ f: (String, Int, Int, Int) -> String) -> [String] {
+    [f(s1, i1, i2, i3), f(s1, -i1, i2, i3)] + Probe.counts.map { f(s1, i1, i2, $0) }
+}
 private func probe(_ v: [ActivityKind: String]) -> [String] { ActivityKind.allCases.map { v[$0] ?? "" } }
 private func probe(_ v: [String: String]) -> [String] { v.keys.sorted().map { v[$0] ?? "" } }
 private func probe(_ v: [[String]]) -> [String] { v.flatMap { $0 } }
@@ -176,6 +180,7 @@ private func probe(_ f: (String, String, String) -> String) -> [String] { [f(s1,
 private func probe(_ f: (Int, Int, String, Int, Int) -> String) -> [String] { [f(i1, i2, s1, i3, i4)] }
 private func probe(_ f: (Int, String, Int, Int) -> String) -> [String] { [f(i1, s1, i2, i3)] }
 private func probe(_ f: (String, Int, Int, String) -> String) -> [String] { [f(s1, i1, i2, s2)] }
+private func probe(_ f: (Int, String, String) -> String) -> [String] { [f(i1, s1, s2)] + Probe.counts.map { f($0, s1, s2) } }
 private func probe(_ f: (PlayingPosition) -> String) -> [String] { PlayingPosition.allCases.map(f) }
 private func probe(_ f: (AchievementKind) -> String) -> [String] { AchievementKind.allCases.map(f) }
 private func probe(_ f: (AchievementCategory) -> String) -> [String] { AchievementCategory.allCases.map(f) }
@@ -563,7 +568,6 @@ extension LocalizationAuditTests {
             "fragLearning": probe(s.fragLearning),
             "detailLoad": probe(s.detailLoad),
             "detailLoadNoHistory": probe(s.detailLoadNoHistory),
-            "detailFitness": probe(s.detailFitness),
             "statusNote": probe(s.statusNote),
             "habitTitleAlcohol": probe(s.habitTitleAlcohol),
             "habitTitleCaffeine": probe(s.habitTitleCaffeine),
@@ -638,17 +642,40 @@ extension LocalizationAuditTests {
             "offPace": probe(s.offPace),
             "noHeartRate": probe(s.noHeartRate),
             "recoveryDrop": probe(s.recoveryDrop),
+            "recoveryInfo": probe(s.recoveryInfo),
             "partial": probe(s.partial),
             "vift": probe(s.vift),
             "viftNote": probe(s.viftNote),
             "sentToPhone": probe(s.sentToPhone),
+            "correctedAt": probe(s.correctedAt),
+            "lessPreciseShort": probe(s.lessPreciseShort),
             "trendLine": probe(s.trendLine),
             "trendFitter": probe(s.trendFitter),
+            "trendProbablyFitter": probe(s.trendProbablyFitter),
             "trendWithin": probe(s.trendWithin),
+            "trendProbablyLessFit": probe(s.trendProbablyLessFit),
             "trendLessFit": probe(s.trendLessFit),
+            "trendBasisStrap": probe(s.trendBasisStrap),
+            "trendBasisWatch": probe(s.trendBasisWatch),
+            "trendLessPrecise": probe(s.trendLessPrecise),
             "trendConditions": probe(s.trendConditions),
             "trendNeedsMore": probe(s.trendNeedsMore),
             "period": probe(s.period),
+            "capacityTitle": probe(s.capacityTitle),
+            "viftFaster": probe(s.viftFaster),
+            "viftSlower": probe(s.viftSlower),
+            "viftSame": probe(s.viftSame),
+            "viftNeedsMore": probe(s.viftNeedsMore),
+            "viftEmpty": probe(s.viftEmpty),
+            "viftChangeNote": probe(s.viftChangeNote),
+            "steadyTitle": probe(s.steadyTitle),
+            "steadyExplain": probe(s.steadyExplain),
+            "steadyNeedsMore": probe(s.steadyNeedsMore),
+            "steadyTrend": probe(s.steadyTrend),
+            "steadyLower": probe(s.steadyLower),
+            "steadyHigher": probe(s.steadyHigher),
+            "steadySame": probe(s.steadySame),
+            "steadyWatchSensor": probe(s.steadyWatchSensor),
             "morning": probe(s.morning),
             "afternoon": probe(s.afternoon),
             "evening": probe(s.evening),

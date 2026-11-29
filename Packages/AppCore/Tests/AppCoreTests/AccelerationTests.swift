@@ -38,13 +38,30 @@ struct AccelerationTests {
         #expect(deceleration.fromSpeed > 6.5 && deceleration.toSpeed < 2)
     }
 
-    @Test func gradualSpeedUpIsNotAnEffort() {
-        let speeds = perSecond(30) { t in min(7, max(2, 2 + (t - 10))) }
+    @Test func theSpeedGainedCountsNotTheRate() {
+        // 1 m/s² from 2 to 7 m/s gains 3 m/s within 3 s: one acceleration, though under 2 m/s².
+        let steady = perSecond(30) { t in min(7, max(2, 2 + (t - 10))) }
+        #expect(changes(Fixture.run(speeds: steady)).accelerations.count == 1)
 
-        let result = changes(Fixture.run(speeds: speeds))
+        // 0.6 m/s² gains only 1.8 m/s within 3 s.
+        let slow = perSecond(40) { t in min(7, max(2, 2 + 0.6 * (t - 10))) }
+        #expect(changes(Fixture.run(speeds: slow)).accelerations.isEmpty)
+    }
 
-        #expect(result.accelerations.isEmpty)
-        #expect(result.decelerations.isEmpty)
+    @Test func aSpeedUpThatStaysSlowIsNotAnEffort() {
+        // 0.5 → 4 m/s gains 3.5 m/s but never reaches 60 % of a 7.5 m/s top speed (4.5 m/s).
+        let speeds = perSecond(30) { t in t < 10 ? 0.5 : t < 12 ? 0.5 + 1.75 * (t - 10) : 4 }
+        #expect(changes(Fixture.run(speeds: speeds)).accelerations.isEmpty)
+        // A slower player's own top speed moves the bar: 25 km/h → 60 % is 4.2 m/s.
+        let faster = perSecond(30) { t in t < 10 ? 0.5 : t < 12 ? 0.5 + 2 * (t - 10) : 4.5 }
+        let rule = SpeedChangeRule(topSpeedKmh: 25)
+        #expect(AccelerationAnalyzer.changes(MovementAnalyzer.segments(Fixture.run(speeds: faster)), rule: rule).accelerations.count == 1)
+    }
+
+    @Test func imprecisePositionsAreLeftOut() {
+        let speeds = perSecond(30) { t in t < 10 ? 2 : t < 12 ? 2 + 2.5 * (t - 10) : 7 }
+        #expect(changes(Fixture.run(speeds: speeds, accuracy: 15)).accelerations.isEmpty)
+        #expect(changes(Fixture.run(speeds: speeds, accuracy: 8)).accelerations.count == 1)
     }
 
     @Test func gpsJitterAtSteadyPaceCountsNothing() {
@@ -119,5 +136,26 @@ struct AccelerationTests {
         let missing = old.accelerations == nil && old.decelerations == nil
         #expect(missing)
         #expect(old.sprints == summary.sprints)
+    }
+
+    @Test func theUsualCountComesFromTheSameKindOfSession() throws {
+        let base = Date(timeIntervalSince1970: 1_795_000_000)
+        func summary(_ day: Int, _ kind: SessionKind, _ count: Int?, version: Int? = SessionSummary.currentAnalysisVersion) -> SessionSummary {
+            var record = SessionRecord(kind: kind, startDate: base.addingTimeInterval(Double(day) * 86_400))
+            record.intervals = [ActiveInterval(period: 0, start: 0, end: 3600)]
+            var summary = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                                  context: AnalysisContext(currentYear: 2026)))
+            summary.accelerations = count
+            summary.analysisVersion = version
+            return summary
+        }
+        let matches = [12, 20, 18, 25, 16].enumerated().map { summary($0.offset * 7, .match, $0.element) }
+        let trainings = (0..<6).map { summary($0 * 7 + 2, .training, 40) }
+        let latest = summary(40, .match, 30)
+        #expect(AccelerationHistory.usual(before: latest, in: matches + trainings + [latest]) == 18)
+        #expect(AccelerationHistory.usual(before: latest, in: Array(matches.prefix(4)) + trainings) == nil)
+        // Counted the old way: not comparable.
+        let old = summary(1, .match, 90, version: nil)
+        #expect(AccelerationHistory.usual(before: latest, in: Array(matches.prefix(4)) + [old]) == nil)
     }
 }

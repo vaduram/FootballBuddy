@@ -61,18 +61,16 @@ public struct DayPlanStrings: Sendable {
     public let fragLoadRising: String
     public let fragLoadSteady: String
     public let fragLoadFalling: String
-    /// Reference speed in km/h.
-    public let fragFitnessLower: @Sendable (Int) -> String
-    public let fragFitnessHigher: @Sendable (Int) -> String
-    public let fragFitnessSame: @Sendable (Int) -> String
+    /// The player's reference speed, formatted: "9.5 km/h".
+    public let fragFitnessLower: @Sendable (String) -> String
+    public let fragFitnessHigher: @Sendable (String) -> String
+    public let fragFitnessSame: @Sendable (String) -> String
     /// Sessions per week, already formatted with one decimal.
     public let fragSessions: @Sendable (String) -> String
     public let fragLearning: String
     /// Weekly load of the last four weeks and of the four before.
     public let detailLoad: @Sendable (Int, Int) -> String
     public let detailLoadNoHistory: @Sendable (Int) -> String
-    /// Reference speed, heart rate a month ago and now.
-    public let detailFitness: @Sendable (Int, Int, Int) -> String
     public let statusNote: String
 
     // Habits

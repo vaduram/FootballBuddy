@@ -10,7 +10,7 @@ Stav k 28. 11. 2026. Podklady: `docs/research/*.md`.
 | Hrudní pás | Standardní BLE pás přímo k hodinkám (tep 1 Hz má přednost před senzorem hodinek); ranní HRV (lnRMSSD, 2,5 min) přes pás na iPhonu |
 | Ukládání a přenos | Binární kompaktní formát + LZFSE (90 min ≈ 38 KB před kompresí), průběžný žurnál a obnova po pádu, potvrzení příjmu z telefonu, opakované odeslání |
 | Analýza | Vzdálenost, rychlostní zóny (pevné/osobní), sprinty, heatmapa (kalibrace hřiště nebo odhad), tepové zóny, poločasy, zátěž (sRPE), srovnání, rekordy, trendy |
-| Učení hodnot hráče | Robustní max. tep a top rychlost, osobní zóny, experimentální „tep při 8 km/h“ |
+| Učení hodnot hráče | Robustní max. tep a top rychlost, osobní zóny, experimentální „tep při rychlosti“ z rovnoměrných běhů |
 | Zápasy klubu | Země/soutěž/klub v onboardingu a nastavení; zápasy z odkazu na kalendář (ICS/webcal), z kalendáře iPhonu nebo ručně (i týdně se opakující); obrazovka Fixtures; doporučení dne plánuje podle nich a jmenuje soupeře; nápovědy podle země (AT ověřeno, CZ neověřeno) |
 | Zrychlení | Zrychlení a zpomalení nad 2 m/s² z GPS (medián přes 5 s, nová rychlost musí vydržet), v souhrnu a po poločasech; jen pro srovnání vlastních tréninků (`docs/research/ACCELERATIONS.md`) |
 | Regenerace | Obrazovka Recovery: 4 týdny check-inu, spánku, klidového tepu a HRV proti vlastnímu obvyklému rozsahu, dny „mimo“ označené stejnými pravidly jako verdikt na Dnes |

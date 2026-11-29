@@ -21,13 +21,13 @@ struct DayPlanningTests {
     }
 
     func session(_ offset: Int, kind: SessionKind = .training, effort: Int? = 6, minutes: Double = 60,
-                 hour: Int = 8, heartRateAt8: Double? = nil) -> SessionSummary {
+                 hour: Int = 8, steadyRunBpm: Double? = nil) -> SessionSummary {
         var record = SessionRecord(kind: kind, startDate: day(offset, hour: hour))
         record.details.effort = effort
         record.intervals = [ActiveInterval(period: 0, start: 0, end: minutes * 60)]
         var summary = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
                                                                               context: AnalysisContext(currentYear: 2026)))
-        summary.heartRateAtReferenceSpeed = heartRateAt8
+        summary.steadyRuns = steadyRunBpm.map { [SteadyRun(start: 600, seconds: 200, speedKmh: 9, heartRate: $0, source: .watch)] }
         return summary
     }
 
@@ -238,14 +238,15 @@ struct DayPlanningTests {
     }
 
     @Test func loadAndFitnessAreDescribedInOneSentence() {
-        let before = (0..<8).map { session(-30 - $0 * 3, effort: 5, minutes: 60, heartRateAt8: [160, 158, 162][$0 % 3]) }
-        let recent = (0..<12).map { session(-1 - $0 * 2, effort: 5, minutes: 60, heartRateAt8: $0 < 2 ? [154, 156][$0] : nil) }
+        let before = (0..<8).map { session(-30 - $0 * 3, effort: 5, minutes: 60, steadyRunBpm: [160, 158, 162][$0 % 3]) }
+        let recent = (0..<12).map { session(-1 - $0 * 2, effort: 5, minutes: 60, steadyRunBpm: $0 < 4 ? [150, 152, 151, 149][$0] : nil) }
         let status = TrainingStatus.compute(sessions: before + recent + [session(-55, effort: 5)], now: now)
         #expect(status.load == .rising)
         #expect(status.fitness == .falling)
-        #expect(status.headline(language: .en) == "Last 4 weeks: load rising, heart rate at 8 km/h lower, 3.0 sessions a week.")
-        #expect(status.headline(language: .cs) == "Poslední 4 týdny: zátěž roste, tep při 8 km/h nižší, 3,0 jednotky týdně.")
-        #expect(status.details(language: .en).last == "Heart rate at 8 km/h: 160 → 155 bpm. Lower at the same speed usually means fitter.")
+        #expect(status.headline(language: .en) == "Last 4 weeks: load rising, heart rate at 9 km/h lower, 3.0 sessions a week.")
+        #expect(status.headline(language: .cs) == "Poslední 4 týdny: zátěž roste, tep při 9 km/h nižší, 3,0 jednotky týdně.")
+        #expect(status.details(language: .en).last == "In steady runs at 9 km/h your heart rate averaged 151 bpm over the last 4 weeks, "
+            + "against 160 bpm in the 4 weeks before (12 runs). The drop is bigger than your usual variation, so your aerobic fitness has likely improved.")
     }
 
     @Test func similarWeeksReadAsSteady() {
@@ -347,7 +348,7 @@ struct DayPlanningTests {
         let risk = ["risk", "riziko", "risiko", "risque", "riesgo", "ryzyko"]
         let entries = habitEntries(15, alcohol: { $0 < 5 ? .oneOrTwo : .zero }, caffeine: { $0 < 5 }, stress: { $0 % 5 + 1 })
         let sleep = nights((0..<15).map { $0 < 5 ? 6.8 : 7.8 })
-        let statusSessions = (0..<8).map { session(-30 - $0 * 3, heartRateAt8: 160) } + (0..<12).map { session(-1 - $0 * 2, heartRateAt8: 150) }
+        let statusSessions = (0..<8).map { session(-30 - $0 * 3, steadyRunBpm: 160) } + (0..<12).map { session(-1 - $0 * 2, steadyRunBpm: 150) }
         let match = AppCore.Fixture(kickoff: day(1, hour: 9), opponent: "FK Dubina", isHome: true)
 
         for language in AppLanguage.allCases {

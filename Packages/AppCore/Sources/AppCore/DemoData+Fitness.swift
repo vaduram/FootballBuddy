@@ -3,7 +3,7 @@ import Foundation
 extension DemoData {
     /// Three submax runs over six weeks, each a little fitter, and one 30-15 IFT.
     static let fitnessPlan: [(daysAgo: Int, stageBpm: [Double], temperature: Double, seed: UInt64)] = [
-        (45, [147, 157, 169], 12, 31), (24, [144, 154, 165], 15, 32), (4, [141, 150, 161], 10, 33),
+        (45, [147, 157, 169], 12, 31), (24, [144, 154, 165], 15, 32), (4, [139, 148, 158], 10, 33),
     ]
 
     public static func fitnessTests(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {

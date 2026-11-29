@@ -1,6 +1,6 @@
 # Zrychlení a zpomalení (accelerations / decelerations)
 
-Rešerše 28. 11. 2026 pro metriku v souhrnu tréninku. Stav: implementováno v `AppCore/Accelerations.swift`.
+Rešerše 28. 11. 2026 pro metriku v souhrnu tréninku. Stav: implementováno v `AppCore/Accelerations.swift`; definice změněna 29. 11. 2026 podle [algorithms/FITNESS.md](algorithms/FITNESS.md) 2.8 (oddíl „Definice od verze analýzy 2“). Název v aplikaci zůstává „Zrychlení“ (rozhodnutí produktového vlastníka; „nástupy“ by hráč nepoznal).
 
 ## Co dělají fotbalové GPS systémy
 
@@ -15,27 +15,41 @@ Rešerše 28. 11. 2026 pro metriku v souhrnu tréninku. Stav: implementováno v 
 - I u 10–15Hz GPS klesá validita rychlosti s rostoucím zrychlením a změny směru jsou zvlášť slabé. [LPM a 15Hz GPS proti laseru](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8064559/) Disertace z La Trobe University („Measuring Acceleration in Team Sports with Wearable Sensors“, odkaz jen dočasný) uvádí, že validita 1 a 5Hz zařízení trpí při rychlých změnách rychlosti a zpomalení se měří hůř než zrychlení.
 - Studie hodinek (Polar M400) a aplikace v iPhonu měřily jen vzdálenost a rychlost, ne zrychlení. **Validaci zrychlení z chytrých hodinek v týmových sportech jsem nenašel.** [Polar M400](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10616346/) · [iPhone app, J Sports Sci 2015](https://doi.org/10.1080/02640414.2014.994659)
 
-## Co jsme zvolili (a proč)
+## Definice od verze analýzy 2 (29. 11. 2026)
+
+1 fix za sekundu má Nyquistovu mez 0,5 Hz: zrychlení v m/s² se z něj změřit nedá, ale **přírůstek rychlosti během pár sekund ano**. Zrychlení je proto definované přírůstkem rychlosti (algorithms/FITNESS.md 2.8; prahy jsou naše volba, *jistota nízká*):
 
 | Volba | Hodnota | Důvod |
 |---|---|---|
-| Práh | **2 m/s²** (zrychlení i zpomalení) | 1Hz poloha dává průměrnou rychlost za každou sekundu; krátké špičky nad 3 m/s² se tím zprůměrují a 3 m/s² by u hodinek skoro nikdy nepadlo. 2 m/s² je spodní hranice pásem 2–3 / 2–4 m/s², která studie běžně uvádějí. |
-| Vyhlazení | klouzavý medián přes 5 s | Jedna uskočená poloha pokazí dva sousední úseky (tam a zpátky); medián z pěti je odstraní, hranu skutečné změny rychlosti zachová. Butterworth 2 Hz z literatury při 1 Hz vzorkování nejde (Nyquist 0,5 Hz). |
-| Trvání | aspoň jedna sekunda změny ≥ 2 m/s² a nová rychlost vydrží další sekundu (nespadne o víc než polovinu zisku) | Odpovídá 1s dwell z Catapultu; kontrola „vydrží“ odfiltruje šum, který jde nahoru a hned dolů. |
-| Okraje | prvních a posledních 5 s každého souvislého úseku GPS se nepočítá; mezera > 10 s úsek přeruší | Na okrajích nemá medián celé okno. Změna rychlosti během výpadku GPS se nezapočítá. |
-| Rozsah úsilí | od začátku do konce celého nárůstu (poklesu) rychlosti | `fromSpeed`/`toSpeed` pak dávají smysl (např. 2 → 7 m/s). |
+| Začátek | rychlost pod **50 % osobní maximální rychlosti** (MSS) | Úsilí začíná z pomalého pohybu; osobní práh, aby se pomalý i rychlý hráč měřil vůči sobě. MSS = osobní nejvyšší rychlost (`AnalysisContext.personalTopSpeedKmh`), dokud ji hráč nemá, 27 km/h. |
+| Přírůstek | aspoň **2,5 m/s (9 km/h) během ≤ 3 s** | Změna, kterou 1Hz GPS rozliší. Odpovídá průměrně ≥ 0,83 m/s²; rychlost zrychlení se už nehodnotí. |
+| Cíl | aspoň **60 % MSS** | Úsilí musí skončit v rychlém běhu, ne jen ve svižném klusu. |
+| Vydrží | i další sekundu je rychlost ≥ 60 % MSS | Šum, který jde nahoru a hned dolů, se nepočítá. |
+| Vyhlazení | klouzavý medián přes **3 s** (dřív 5 s) | Krátká skutečná úsilí přežijí; jeden uskočený fix (tam a zpět) medián ze tří odstraní. |
+| Přesnost | fixy s hlášenou přesností **> 10 m** se vynechají (řetěz se přeruší) | Nahrazuje silnější vyhlazení. |
+| Okraje | první a poslední sekunda každého souvislého řetězu se nehodnotí; mezera v GPS řetěz přeruší | Medián tam nemá celé okno; změna během výpadku se nezapočítá. |
+| Rozsah úsilí | od začátku do konce celého nárůstu rychlosti | `fromSpeed`/`toSpeed` dávají smysl. |
+| Zpomalení | zrcadlově (z ≥ 60 % MSS o ≥ 2,5 m/s během 3 s pod 50 % MSS), **jen v datech** | 1Hz GPS měří zpomalení ještě hůř než zrychlení; souhrn je neukazuje, `SessionSummary.decelerations` zůstává. |
 
-Ukázková data dávají 19–31 zrychlení na trénink či zápas (zhruba 17–20 za hodinu).
+Ukázková data dávají 9–26 zrychlení na trénink či zápas (dřív 19–31).
+
+**Srovnání jen s vlastní historií:** souhrn ukazuje „Tvůj obvyklý počet v zápasech / na tréninku“ = medián posledních až 10 jednotek stejného druhu spočítaných stejnou definicí, nejdřív od 5 jednotek (`AccelerationHistory`). Souhrny z dřívější verze analýzy se po aktualizaci jednou přepočítají (`SessionLibrary.reindexIfOutdated`), takže se staré a nové počty nemíchají.
+
+**Dopad jinde:** sezónní statistika na 90 min, karta hráče (atribut „Starty“, kotvy beze změny) a komunitní srovnání počítají stejnou novou definicí. Kotvy karty byly nastavené na starou definici; ukázková data teď dávají zhruba 20–26 zrychlení na zápas, tedy podobný rozsah.
+
+### Původní volba (do verze analýzy 1)
+
+Práh 2 m/s² na jednosekundové změně, 5s medián, nová rychlost nespadne o víc než polovinu zisku. Nahrazeno, protože 1Hz poloha zrychlení v m/s² neměří.
 
 ## Co aplikace nesmí tvrdit
 
 - Že čísla odpovídají GPS vestám (Catapult, STATSports apod.) nebo profesionálním statistikám. Jiný práh, frekvence i vyhlazení.
 - Že jde o validovanou metriku: pro 1Hz hodinky validace chybí.
 - Že víc zrychlení = lepší výkon nebo vyšší riziko zranění.
-- Text v aplikaci: „Counted from watch GPS once a second. Compare your own sessions; football GPS vests count differently.“
+- Text v aplikaci: „Speed-ups of 9 km/h or more within 3 seconds, to at least 60 % of your top speed. Counted from watch GPS once a second, so compare only with your own sessions: football GPS vests count differently.“
 
 ## Jistota
 
 - Vysoká: práh 3 m/s² je nejčastější u 10Hz systémů; 1Hz GPS je slabá pro rychlé změny rychlosti.
-- Střední: náš práh 2 m/s² a pravidla jsou rozumná adaptace, ne převzatý standard.
+- Nízká: naše definice (9 km/h během 3 s, 50 % / 60 % MSS) je poctivější pojmenování toho, co 1Hz GPS zachytí, ne převzatý ani validovaný standard. Počty závisí na vyhlazení a prazích, proto je definice verzovaná (`SessionSummary.analysisVersion`).
 - Nízká: počty u amatérů a srovnatelnost s jakýmkoli publikovaným číslem.

@@ -15,8 +15,12 @@ Podklad pro story #123 (kondiční test v aplikaci) a #124 (srovnání s literat
 **Co dělá aplikace (odvozeno, nevalidováno):**
 
 - Hodinky vedou tempo z GPS: rychlost za posledních 10 s, pásmo ±0,5 km/h, první 15 s úseku bez upozornění (rozběh), mimo tempo ťuknutí „rychleji/pomaleji“ znovu každých 8 s.
-- Úsek se do výsledku počítá, jen když průměrná rychlost GPS v měřené minutě byla do ±0,7 km/h od cíle a jsou aspoň 3 vzorky TF. Šířka pásma je náš odhad pro 1Hz GPS na hodinkách.
-- Trend: porovnává TF při nejvyšší rychlosti, kterou oba testy uběhly v tempu. Za změnu považuje až rozdíl nad 3,5 % (horní mez CV z [R28]) a zároveň aspoň 3 tepy/min. Pokud se liší teplota o 8 °C a víc nebo denní doba o 4 h a víc, upozorní na to. Prahy 8 °C a 4 h jsou naše volba, ne hodnota ze studie.
+- Úsek se do výsledku počítá, jen když průměrná rychlost GPS v měřené minutě byla do ±0,7 km/h od cíle, v minutě je aspoň 6 vzorků TF (snímač hodinek jich dává asi 12) a jejich směrodatná odchylka nepřesáhne 8 tepů/min (jinak volný pás nebo „zamčení“ na kadenci). Šířka pásma i oba prahy jsou náš odhad (algorithms/FITNESS.md 2.1), ne hodnoty ze studie.
+- **Výsledek testu = TF při 11 km/h přepočtená na skutečné tempo** (`FitnessTestOutcome.score`). Z platných úseků se metodou nejmenších čtverců proloží přímka TF = a + b·v (v = rychlost GPS v měřené minutě) a odečte se při 11 km/h, prostřední rychlosti, kde je extrapolace nejmenší. Sklon b musí být 2–12 tepů/min na km/h; jinak, nebo s jediným platným úsekem, se použije medián sklonu hráčových dřívějších testů (od dvou testů), do té doby 5 tepů/min na km/h, a hodnota je označená „méně přesná“. Důvod: ±0,7 km/h při 12 km/h je ±5,8 % rychlosti, což samo posune TF zhruba o velikost prahu změny. Pásmo sklonu a výchozí sklon jsou naše volba.
+- **Trend** (`FitnessTestTrend.trend`) jen mezi testy se stejným snímačem jako poslední test (pás a hodinky se nikdy neporovnávají; testy s druhým snímačem se vynechají a aplikace to napíše). Bere testy z posledních 12 týdnů, pokud jsou od sebe aspoň 14 dní; jinak poslední test proti nejbližšímu testu aspoň 14 dní staršímu. Se 3 a více testy přes aspoň 4 týdny Theil–Senova přímka (medián sklonů všech dvojic, jeden špatný test ji nepřevrátí), jinak prostý rozdíl dvou testů.
+- **Verdikt** podle procentní změny: ≤ −4,5 % „jsi v lepší kondici“, −3 až −4,5 % „pravděpodobně lepší“, pod 3 % „žádná jasná změna“, zrcadlově „možná horší“ a „vyšší… nemusí znamenat horší kondici“. 4,5 % je optimální práh pro skutečnou změnu kondice z 225 porovnání testů u profesionálů (Altmann a kol. 2021, IJSPP 16(8):1096–1102, https://doi.org/10.1123/ijspp.2020-0554; počty podle shrnutí autorů, *jistota střední, profesionálové*), 3 % je typická chyba jednoho testu (Buchheit 2014, Front Physiol 5:73). Nárůst je formulovaný mírně, protože vyšší HRex „nemusí znamenat nižší výkonnost“ (Buchheit 2014).
+- Pokud se liší teplota o 8 °C a víc nebo denní doba o 4 h a víc (mezi posledním a kterýmkoli porovnávaným testem), aplikace na to upozorní. Prahy 8 °C a 4 h jsou naše volba. Teplotní korekci (asi +1 procentní bod HRmax na 10 °C, FITNESS.md 2.1 A5) zatím nepočítáme, důkaz je slabý.
+- **HRR60 jen pro informaci:** zobrazí se pokles TF s poznámkou, že mezi dny kolísá příliš (typická chyba asi 25 %, Buchheit 2014), žádný verdikt ani trend.
 - Teplotu hráč zadá v telefonu (hodinky ji neznají; WeatherKit by vyžadoval placený Apple Developer Program).
 
 ## 2. 30-15 Intermittent Fitness Test (VIFT)
@@ -29,6 +33,8 @@ Podklad pro story #123 (kondiční test v aplikaci) a #124 (srovnání s literat
 | Spolehlivost | footballscience.net uvádí ICC 0,96, ale nepřiřazuje ji jednoznačně ke konkrétní studii. *Jistota: nízká, neověřeno v originále.* |
 
 **Co dělá aplikace:** pípání (zvuk + haptika hodinek) na start, na každou 20m čáru a na konec 30 s; 3 s před startem dalšího stupně upozornění. Časy čar počítáme z geometrie: čára k je v čase k·20/v + ⌊(k−1)/2⌋·0,7 s. **Je to naše rekonstrukce, ne oficiální zvuková stopa**; pro srovnání s jinými hráči nebo trenérskými tabulkami je referencí oficiální audio. Test je maximální, aplikace na to upozorní.
+
+**VIFT jako hlavní ukazatel kapacity:** obrazovka kondičního testu začíná kartou „Běžecká kapacita (30-15 IFT)“ s posledním VIFT a jeho změnou proti předchozímu testu v celých stupních (`IFTTrend`), např. „O 1 stupeň výš než v předchozím testu o 6 týdnů dřív: o 0,5 km/h rychleji.“ Žádný verdikt: jeden stupeň je nejmenší změna, kterou test ukáže, a typickou chybu VIFT u amatérů jsem nenašel (algorithms/FITNESS.md 2.1 E). Graf VIFT od dvou testů.
 
 ### 2.1 Trať, automatický konec a co zůstává ručně (story „chytřejší 30-15 IFT“)
 
@@ -93,3 +99,5 @@ V aplikaci (sjednocení průměr ± 1 SD pro pozice z nastavení):
 - Pás test využívá, pokud je připojený zapamatovaný pás (oddíl 2.1); páruje se pořád v záznamu zápasu.
 - Ověřit prahy automatického konce 30-15 IFT (kadence 2,3 kroku/s, 8 s) na reálném testu a jak rychle `CMPedometer` během běhu posílá kadenci.
 - Ověřit časování pípání 30-15 IFT proti oficiální zvukové stopě.
+- Práh 4,5 % pochází z profesionálů a 10Hz/laboratorního prostředí; u amatérů s 1Hz GPS a optickým snímačem může být šum větší. Po pár měsících reálných dat ověřit, jak často padá „pravděpodobně“ a jestli se verdikty mezi testy nepřelévají sem a tam.
+- Individuální rychlosti testu (např. 9/10/11 km/h pro méně trénované, FITNESS.md 2.1 C) zatím nejsou; trend počítá s pevnými 10/11/12 km/h.

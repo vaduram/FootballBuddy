@@ -183,10 +183,8 @@ final class AppModel {
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
             playerPhoto = PlayerPhotoStore.load()
-            // Summaries from before the heart-rate load existed get their heart-rate profile once.
-            if (try? library.summaries())?.contains(where: \.needsHeartRateProfile) == true {
-                try? library.reindex(settings: settings, now: Date())
-            }
+            // Summaries from an older analysis (or without the heart-rate profile) are recomputed once.
+            try? library.reindexIfOutdated(settings: settings, now: Date())
         }
         reload()
         open(screen: screen)
