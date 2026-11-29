@@ -24,8 +24,14 @@ fi
 
 for screen in "$@"; do
     # shellcheck disable=SC2086 # SIM_LAUNCH_ARGS is a list of words
-    xcrun simctl launch --terminate-running-process "$UDID" "$BID" -demo -screen "$screen" ${SIM_LAUNCH_ARGS:-} >/dev/null
+    launched=$(xcrun simctl launch --terminate-running-process "$UDID" "$BID" -demo -screen "$screen" ${SIM_LAUNCH_ARGS:-})
+    pid=${launched##*: }
     sleep 4
+    # A demo screen that crashes leaves the home screen in the shot; flag it instead of passing silently.
+    if [ -n "$pid" ] && ! xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | awk '{print $1}' | grep -qx "$pid"; then
+        echo "::warning::$screen: the app was not running 4 s after launch (crashed?), so its screenshot may show the home screen"
+        echo "$screen" >> "$PREFIX-crashed.txt"
+    fi
     if [ -n "${SIM_DISPLAYS:-}" ]; then
         for display in $SIM_DISPLAYS; do
             xcrun simctl io "$UDID" screenshot --display="$display" "$PREFIX-$screen-d$display.png" >/dev/null 2>&1 || stamp "no display $display"
