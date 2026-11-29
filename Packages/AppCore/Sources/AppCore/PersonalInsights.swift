@@ -84,10 +84,10 @@ public struct PersonalInsightInput: Sendable {
                 memory: TrainingMemory? = nil) {
         self.today = today
         self.wellness = wellness
-        self.sleep = sleep
-        self.restingHeartRate = restingHeartRate
-        self.morningHeartRate = morningHeartRate
-        self.morningHRV = morningHRV
+        self.sleep = sleep.filter(\.isUsable)
+        self.restingHeartRate = restingHeartRate.filter(\.isUsable)
+        self.morningHeartRate = morningHeartRate.filter(\.isUsable)
+        self.morningHRV = morningHRV.filter(\.isUsable)
         self.sessions = sessions
         self.fixtures = fixtures
         self.warmUps = warmUps

@@ -63,6 +63,8 @@ public struct SleepNight: Codable, Sendable, Hashable {
     }
 
     public var hours: Double { asleepSeconds / 3600 }
+
+    var isUsable: Bool { asleepSeconds.isFinite && asleepSeconds >= 0 }
 }
 
 public struct DailyValue: Codable, Sendable, Hashable {
@@ -73,6 +75,9 @@ public struct DailyValue: Codable, Sendable, Hashable {
         self.day = day
         self.value = value
     }
+
+    /// A value that is not a number would crash the screens that print it; such days are left out.
+    var isUsable: Bool { value.isFinite }
 }
 
 public enum ComponentStatus: Sendable, Equatable {
@@ -295,11 +300,14 @@ public enum ReadinessCalculator {
             let history = postMatchTotals(offset: offset, before: day, entries: entries, context: context, calendar: calendar)
             if history.count >= postMatchMinMatches, let past = Stats(history) {
                 let margin = wellnessDropMargin(past.sd)
-                let low = max(5, Int((past.mean - margin).rounded())), high = min(25, Int((past.mean + margin).rounded()))
+                // Totals are whole points: the range quoted is the totals that count as expected, so a total
+                // below it never reads as inside it.
+                let floor = past.mean - margin - 1e-9, ceiling = past.mean + margin + 1e-9
+                let low = max(5, Int(floor.rounded(.up))), high = min(25, Int(ceiling.rounded(.down)))
                 if !belowUsual {
                     return component(.normal, s.checkInDetail(entry.total, usual, nil))
                 }
-                if total >= past.mean - margin {
+                if total >= floor {
                     return component(.expected, r.checkInExpectedAfterMatch(entry.total, low, high, offset), [.expectedAfterMatch])
                 }
                 return component(.deviation, r.checkInBelowPostMatch(entry.total, low, high, offset) + lowestNote(entry, language),
@@ -403,7 +411,8 @@ public enum ReadinessCalculator {
             return sum + max(0, need - tst)
         }
         var findings: [SignFinding] = []
-        if hours <= acuteShortNightHours { findings.append(.shortNight) }
+        // On the minutes the sentence shows: a night shown as "6 h 0 min" is 6 hours or less.
+        if (hours * 60).rounded() <= acuteShortNightHours * 60 { findings.append(.shortNight) }
         if let median, hours < shortNightHours, hours < median - personalSleepMarginHours { findings.append(.belowUsual) }
         if debt >= debtHours - 1e-9 { findings.append(.sleepDebt) }
         guard !findings.isEmpty else {
@@ -450,15 +459,14 @@ public enum ReadinessCalculator {
             return ReadinessComponent(id: "restingHR", title: s.signRestingHeartRate, status: .insufficientData,
                                       detail: s.restingLearning)
         }
-        let band = verdict.band
-        let low = Int(band.lowerBound.rounded()), high = Int(band.upperBound.rounded())
         var detail: String
         if verdict.findings.contains(.acuteRise) {
-            detail = r.restingAcute(Int((verdict.acutePeak ?? verdict.latest).rounded()), verdict.acuteHits, low, high)
-        } else if verdict.findings.contains(.sustainedRise) {
-            detail = r.restingSustained(Int(verdict.mean.rounded()), low, high)
+            let q = quote([verdict.acutePeak ?? verdict.latest], against: verdict.band, language: language)
+            detail = r.restingAcute(q.values[0], verdict.acuteHits, q.low, q.high)
         } else {
-            detail = r.restingNormal(Int(verdict.mean.rounded()), low, high)
+            let q = quote([verdict.mean], against: verdict.band, language: language)
+            detail = verdict.findings.contains(.sustainedRise) ? r.restingSustained(q.values[0], q.low, q.high)
+                : r.restingNormal(q.values[0], q.low, q.high)
         }
         if source.isStrap { detail += " " + r.restingFromStrap }
         return ReadinessComponent(id: "restingHR", title: s.signRestingHeartRate,
@@ -550,22 +558,27 @@ public enum ReadinessCalculator {
             return component(.insufficientData, detail)
         }
         let ms = { (ln: Double) in Int(exp(ln).rounded()) }
-        let low = ms(usual.band.lowerBound), high = ms(usual.band.upperBound)
         guard windows.recent.count >= hrvRecentMin, let now = Stats(windows.recent.map(\.value)) else {
             let last = values.filter { calendar.startOfDay(for: $0.day) <= day }.max { $0.day < $1.day }
             return component(.insufficientData, r.hrvNotEnoughThisWeek(windows.recent.count, hrvRecentMin, last.map { ms($0.value) }))
         }
         let verdict = hrvVerdict(day: day, mean: now.mean, recent: windows.recent, usual: usual, calendar: calendar)
+        let band = exp(usual.band.lowerBound)...exp(usual.band.upperBound)
         var detail: String
-        if verdict.findings.contains(.belowUsual) {
-            detail = r.hrvLow(ms(now.mean), low, high)
-            if verdict.findings.contains(.sharpDrop) { detail += " " + r.hrvAlsoSharpDrop }
-        } else if verdict.findings.contains(.sharpDrop) {
-            detail = r.hrvSharpDrop(verdict.today.map(ms) ?? 0, verdict.yesterday.map(ms) ?? 0, low, high)
-        } else if verdict.findings.contains(.aboveUsual) {
-            detail = r.hrvHigh(ms(now.mean), low, high)
+        if verdict.findings.contains(.sharpDrop) && !verdict.findings.contains(.belowUsual),
+           let today = verdict.today, let yesterday = verdict.yesterday {
+            let q = quote([exp(today), exp(yesterday)], against: band, language: language)
+            detail = r.hrvSharpDrop(q.values[0], q.values[1], q.low, q.high)
         } else {
-            detail = r.hrvNormal(ms(now.mean), low, high)
+            let q = quote([exp(now.mean)], against: band, language: language)
+            if verdict.findings.contains(.belowUsual) {
+                detail = r.hrvLow(q.values[0], q.low, q.high)
+                if verdict.findings.contains(.sharpDrop) { detail += " " + r.hrvAlsoSharpDrop }
+            } else if verdict.findings.contains(.aboveUsual) {
+                detail = r.hrvHigh(q.values[0], q.low, q.high)
+            } else {
+                detail = r.hrvNormal(q.values[0], q.low, q.high)
+            }
         }
         if windows.recent.count < hrvReliableMin { detail += " " + r.hrvFewThisWeek(windows.recent.count, hrvReliableMin) }
         let off = verdict.findings.contains(.belowUsual) || verdict.findings.contains(.sharpDrop)
@@ -717,6 +730,32 @@ public enum ReadinessCalculator {
         let items = e.items
         guard let index = items.indices.min(by: { items[$0] < items[$1] }) else { return "" }
         return " " + L10n.readiness(language).checkInLowestItem(itemNames(language)[index], items[index])
+    }
+
+    /// Values and the usual range as a sentence quotes them: whole numbers, or one decimal when whole
+    /// numbers would put a value on the other side of the range than the verdict does (an average of 57.4
+    /// above a range ending at 57.2 must not read "57, above your usual 51–57"). Closer than that, two
+    /// decimals rounded away from the bound, so the order always shows. The values lie on one side.
+    static func quote(_ values: [Double], against band: ClosedRange<Double>,
+                      language: AppLanguage) -> (values: [String], low: String, high: String) {
+        func side(_ value: Double, _ low: Double, _ high: Double) -> Int { value < low ? -1 : value > high ? 1 : 0 }
+        let sides = values.map { side($0, band.lowerBound, band.upperBound) }
+        for digits in 0...1 {
+            let scale = digits == 0 ? 1.0 : 10.0
+            let round = { (value: Double) in (value * scale).rounded() / scale }
+            guard zip(values, sides).allSatisfy({ side(round($0), round(band.lowerBound), round(band.upperBound)) == $1 }) else { continue }
+            let text = { (value: Double) in
+                digits == 0 ? "\(Int(value.rounded()))" : Format.number(round(value), digits: 1, language: language)
+            }
+            return (values.map(text), text(band.lowerBound), text(band.upperBound))
+        }
+        let text = { (value: Double, rule: FloatingPointRoundingRule) in
+            Format.number((value * 100).rounded(rule) / 100, digits: 2, language: language)
+        }
+        let below = sides.contains(-1), above = sides.contains(1)
+        return (zip(values, sides).map { text($0, $1 < 0 ? .down : $1 > 0 ? .up : .toNearestOrAwayFromZero) },
+                text(band.lowerBound, below ? .up : .toNearestOrAwayFromZero),
+                text(band.upperBound, above ? .down : .toNearestOrAwayFromZero))
     }
 
     static func hoursText(_ hours: Double, language: AppLanguage = .current) -> String {

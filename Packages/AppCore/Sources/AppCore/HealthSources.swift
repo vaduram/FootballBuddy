@@ -220,7 +220,7 @@ public enum HealthSourceSelector {
     static func lastValueByDayAndSource(_ samples: [HealthValueSample],
                                         calendar: Calendar) -> [Date: [String: (source: HealthSource, value: Double)]] {
         var result: [Date: [String: (source: HealthSource, value: Double, date: Date)]] = [:]
-        for sample in samples {
+        for sample in samples where sample.value.isFinite {
             let day = calendar.startOfDay(for: sample.date)
             if let existing = result[day]?[sample.source.id], existing.date > sample.date { continue }
             result[day, default: [:]][sample.source.id] = (sample.source, sample.value, sample.date)

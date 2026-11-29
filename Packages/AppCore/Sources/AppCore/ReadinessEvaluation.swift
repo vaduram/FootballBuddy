@@ -16,10 +16,10 @@ public struct ReadinessInput: Sendable {
                 morningHeartRate: [DailyValue] = [], morningHRV: [DailyValue] = [], matches: [PlayedMatch] = []) {
         self.now = now
         self.wellness = wellness
-        self.sleep = sleep
-        self.restingHeartRate = restingHeartRate
-        self.morningHeartRate = morningHeartRate
-        self.morningHRV = morningHRV
+        self.sleep = sleep.filter(\.isUsable)
+        self.restingHeartRate = restingHeartRate.filter(\.isUsable)
+        self.morningHeartRate = morningHeartRate.filter(\.isUsable)
+        self.morningHRV = morningHRV.filter(\.isUsable)
         self.matches = matches
     }
 
