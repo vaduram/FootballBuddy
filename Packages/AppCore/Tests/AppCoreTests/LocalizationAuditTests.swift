@@ -36,6 +36,7 @@ struct LocalizationAuditTests {
         Table(name: "PainStrings", fields: { fields(of: L10n.pain($0)) }, instance: { L10n.pain($0) }),
         Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
         Table(name: "PlanningStrings", fields: { fields(of: L10n.planning($0)) }, instance: { L10n.planning($0) }),
+        Table(name: "LevelStrings", fields: { fields(of: LevelStrings.strings($0)) }, instance: { LevelStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -109,6 +110,7 @@ extension LocalizationAuditTests {
         ("WorkoutStrings", "matchIn"), ("WorkoutStrings", "inDays"), ("WorkoutStrings", "blockBeforeMatch"),
         ("WorkoutStrings", "blockAfterMatch"), ("WorkoutStrings", "blockTeamCarries"), ("WorkoutStrings", "blockHardStreak"),
         ("WorkoutStrings", "blockWeeklyLimit"),
+        ("LevelStrings", "players"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -118,6 +120,8 @@ extension LocalizationAuditTests {
         // "dni" for 2 and 5 days, "treningach" for 2 and 5 sessions; "2-mal", "2 fois".
         "matchIn pl", "inDays pl", "blockBeforeMatch pl", "blockAfterMatch pl", "blockTeamCarries pl",
         "blockWeeklyLimit de", "blockWeeklyLimit fr",
+        // "Spieler" for 1 and 7, "zawodników" for 2 and 5.
+        "players de", "players pl",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.
@@ -224,6 +228,7 @@ private func probe(_ f: (WorkoutClass) -> String) -> [String] { WorkoutClass.all
 private func probe(_ f: (WorkoutEquipment) -> String) -> [String] { WorkoutEquipment.allCases.map(f) }
 private func probe(_ f: (EvidenceLevel) -> String) -> [String] { EvidenceLevel.allCases.map(f) }
 private func probe(_ f: (StudyPopulation) -> String) -> [String] { StudyPopulation.allCases.map(f) }
+private func probe(_ f: (StudyLevel) -> String) -> [String] { StudyLevel.allCases.map(f) }
 private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
@@ -525,6 +530,44 @@ extension LocalizationAuditTests {
             "followErrorAlreadyRequested": probe(s.followErrorAlreadyRequested),
             "followErrorNotAccepting": probe(s.followErrorNotAccepting),
             "followErrorNotFound": probe(s.followErrorNotFound),
+        ]
+    }
+
+    static func fields(of s: LevelStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "openLevels": probe(s.openLevels),
+            "shortDistance": probe(s.shortDistance),
+            "shortHighSpeed": probe(s.shortHighSpeed),
+            "shortSprints": probe(s.shortSprints),
+            "shortTopSpeed": probe(s.shortTopSpeed),
+            "demandHeader": probe(s.demandHeader),
+            "yourCompetition": probe(s.yourCompetition),
+            "demandPlace": probe(s.demandPlace),
+            "demandPlaceCountry": probe(s.demandPlaceCountry),
+            "demandIndex": probe(s.demandIndex),
+            "onlyCompetition": probe(s.onlyCompetition),
+            "ownTooFew": probe(s.ownTooFew),
+            "noCompetition": probe(s.noCompetition),
+            "notSharing": probe(s.notSharing),
+            "yourValue": probe(s.yourValue),
+            "notEnoughMinutes": probe(s.notEnoughMinutes),
+            "players": probe(s.players),
+            "yours": probe(s.yours),
+            "youDiff": probe(s.youDiff),
+            "nextLevelHeader": probe(s.nextLevelHeader),
+            "inAppHeader": probe(s.inAppHeader),
+            "inAppFooter": probe(s.inAppFooter),
+            "studiesHeader": probe(s.studiesHeader),
+            "studiesFooter": probe(s.studiesFooter),
+            "levelName": probe(s.levelName),
+            "levelSample": probe(s.levelSample),
+            "gapCompetition": probe(s.gapCompetition),
+            "gapUncertainty": probe(s.gapUncertainty),
+            "gapSameLevel": probe(s.gapSameLevel),
+            "studyStep": probe(s.studyStep),
+            "studyNoDifference": probe(s.studyNoDifference),
+            "sprintsNoStudies": probe(s.sprintsNoStudies),
         ]
     }
 
