@@ -97,7 +97,7 @@ extension InsightStrings {
         hvMeaningLow: "Valores más bajos de lo habitual varios días seguidos pueden indicar que te recuperas mal del entrenamiento, una enfermedad o el estrés.",
         hvMeaningOK: "Tu sistema nervioso parece descansado comparado con tu normalidad.",
         hvStreak: { "\($0) mediciones seguidas por debajo de tu rango habitual." },
-        hvTipRegular: { "En los últimos 7 días mediste \($0) veces: al menos 3 por semana hacen que la media diga algo; 5 es mejor." },
+        hvTipRegular: { "En los últimos 7 días mediste \($0) \(simplePlural($0, "vez", "veces")): al menos 3 por semana hacen que la media diga algo; 5 es mejor." },
         hvTipNone: "Mide 2,5 minutos al despertar con una banda de pecho (pestaña Hoy) para desbloquear esta parte.",
         hvPatternAfterMatch: { "La mañana después de un partido tu VFC está de media \($0) ms por debajo de lo normal (\(matches($1)))." },
 
