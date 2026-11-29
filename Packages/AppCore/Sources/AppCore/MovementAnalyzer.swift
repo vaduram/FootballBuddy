@@ -17,11 +17,14 @@ public struct TrackSegment: Sendable, Hashable {
     public var start: Double
     public var end: Double
     public var meters: Double
+    /// The worse reported horizontal accuracy (meters) of the two fixes; `nil` when neither reports one.
+    public var accuracy: Double?
 
-    public init(start: Double, end: Double, meters: Double) {
+    public init(start: Double, end: Double, meters: Double, accuracy: Double? = nil) {
         self.start = start
         self.end = end
         self.meters = meters
+        self.accuracy = accuracy
     }
 
     public var duration: Double { end - start }
@@ -29,11 +32,25 @@ public struct TrackSegment: Sendable, Hashable {
     public var speed: Double { meters / duration }
 }
 
+/// What counts as a sprint. The gates are app defaults (docs/research/algorithms/FITNESS.md §2.6),
+/// chosen so that a GPS artefact does not count while real sprints, which at 1 Hz last several
+/// fixes, still do.
 public struct SprintRule: Sendable, Hashable {
+    /// Two consecutive 1-s segments: one jumped fix makes only one fast segment.
+    public static let minimumSegments = 2
+    /// The shortest minimum duration the app allows, in seconds.
+    public static let minimumDuration = 2.0
+    /// m/s per second between the speeds of neighbouring segments. Each speed is a 1-s mean, which
+    /// smooths a player's real accelerations and decelerations to clearly less than this (inferred
+    /// from published sprint velocity curves), so a bigger step is a position jump.
+    public static let maxSpeedChange = 6.0
+    /// Fixes reported worse than this (meters) never make a sprint.
+    public static let maxHorizontalAccuracy = 10.0
+
     public var thresholdKmh: Double
     public var minDuration: Double
 
-    public init(thresholdKmh: Double = 25.2, minDuration: Double = 1) {
+    public init(thresholdKmh: Double = 25.2, minDuration: Double = SprintRule.minimumDuration) {
         self.thresholdKmh = thresholdKmh
         self.minDuration = minDuration
     }
@@ -43,7 +60,7 @@ public struct SprintEvent: Sendable, Hashable {
     public var start: Double
     public var end: Double
     public var meters: Double
-    /// m/s
+    /// m/s, held over two consecutive segments like the session's top speed.
     public var topSpeed: Double
 
     public var duration: Double { end - start }
@@ -76,6 +93,16 @@ public enum MovementAnalyzer {
             .compactMap { segmenter.add($0) }
     }
 
+    /// The fixes inside each interval as their own track, restarting at every interval as the live
+    /// recorder does after a pause; all fixes as one track when there are no intervals.
+    public static func segments(_ samples: [LocationSample], within intervals: [ActiveInterval],
+                                filter: TrackFilter = TrackFilter()) -> [TrackSegment] {
+        guard !intervals.isEmpty else { return segments(samples, filter: filter) }
+        return intervals.sorted { $0.start < $1.start }.flatMap { interval in
+            segments(samples.filter { interval.contains($0.time) }, filter: filter)
+        }
+    }
+
     public static func summarize(
         _ segments: [TrackSegment],
         zones: ZoneScale = .footballSpeedKmh,
@@ -86,33 +113,38 @@ public enum MovementAnalyzer {
         var zoneMeters = Array(repeating: 0.0, count: zones.bands.count)
         var sprints: [SprintEvent] = []
         var current: SprintEvent?
+        var currentSegments = 0
+        let usable = sprintUsable(segments)
 
         func closeSprint() {
-            if let event = current, event.duration >= sprint.minDuration {
+            if let event = current, currentSegments >= SprintRule.minimumSegments, event.duration >= sprint.minDuration {
                 sprints.append(event)
             }
             current = nil
+            currentSegments = 0
         }
 
-        for segment in segments {
+        for (index, segment) in segments.enumerated() {
             let kmh = segment.speed * 3.6
             if let index = zones.bandIndex(for: kmh) {
                 zoneSeconds[index] += segment.duration
                 zoneMeters[index] += segment.meters
             }
 
-            guard kmh >= sprint.thresholdKmh else {
+            guard kmh >= sprint.thresholdKmh, usable[index] else {
                 closeSprint()
                 continue
             }
             if var event = current, event.end == segment.start {
                 event.end = segment.end
                 event.meters += segment.meters
-                event.topSpeed = max(event.topSpeed, segment.speed)
+                event.topSpeed = max(event.topSpeed, min(segments[index - 1].speed, segment.speed))
                 current = event
+                currentSegments += 1
             } else {
                 closeSprint()
-                current = SprintEvent(start: segment.start, end: segment.end, meters: segment.meters, topSpeed: segment.speed)
+                current = SprintEvent(start: segment.start, end: segment.end, meters: segment.meters, topSpeed: 0)
+                currentSegments = 1
             }
         }
         closeSprint()
@@ -133,5 +165,25 @@ public enum MovementAnalyzer {
             accelerations: changes.accelerations,
             decelerations: changes.decelerations
         )
+    }
+
+    /// Per segment, whether a sprint may use it: its fixes are reported accurate enough, and its speed
+    /// neither jumps up from nor falls away to a touching neighbour faster than `SprintRule.maxSpeedChange`.
+    static func sprintUsable(_ segments: [TrackSegment]) -> [Bool] {
+        segments.indices.map { i in
+            let segment = segments[i]
+            if let accuracy = segment.accuracy, accuracy > SprintRule.maxHorizontalAccuracy { return false }
+            func change(to other: TrackSegment) -> Double {
+                let seconds = abs((segment.start + segment.end) - (other.start + other.end)) / 2
+                return seconds > 0 ? (segment.speed - other.speed) / seconds : 0
+            }
+            if i > 0, segments[i - 1].end == segment.start, change(to: segments[i - 1]) > SprintRule.maxSpeedChange {
+                return false
+            }
+            if i + 1 < segments.count, segments[i + 1].start == segment.end, change(to: segments[i + 1]) > SprintRule.maxSpeedChange {
+                return false
+            }
+            return true
+        }
     }
 }

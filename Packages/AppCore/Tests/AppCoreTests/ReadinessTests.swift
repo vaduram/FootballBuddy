@@ -147,14 +147,14 @@ struct LoadTrendTests {
         let trend = ReadinessCalculator.loadTrend(history + thisWeek, now: now, calendar: calendarUTC)
 
         #expect(trend.usual == 300)
-        #expect(trend.thisWeek == 900)
+        #expect(trend.lastSevenDays == 900)
         #expect(trend.isWellAbove)
     }
 }
 
 struct DayPlannerTests {
     let green = Readiness(level: .green, components: [])
-    let steady = LoadTrend(thisWeek: 0, usual: nil)
+    let steady = LoadTrend(lastSevenDays: 0, usual: nil)
 
     func advise(last: Int? = nil, next: Int? = nil, readiness: Readiness? = nil, sleep: Double? = nil, load: LoadTrend? = nil) -> TrainingAdvice {
         DayPlanner.advise(DayContext(
@@ -193,7 +193,7 @@ struct DayPlannerTests {
     }
 
     @Test func highWeekCapsAtModerate() {
-        let advice = advise(next: 4, load: LoadTrend(thisWeek: 900, usual: 300))
+        let advice = advise(next: 4, load: LoadTrend(lastSevenDays: 900, usual: 300))
         #expect(advice.type == .moderate)
     }
 

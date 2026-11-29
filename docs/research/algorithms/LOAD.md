@@ -46,6 +46,8 @@ How to read this:
 | Day type / rest day | `DayPlanner.swift` | Fixture distance (MD±n), congestion (≤ 4 days between matches), readiness orange/red, night < 6 h, `isWellAbove` → cap at moderate. | **No rest-day logic from accumulated training:** 3 hard team sessions in a row change nothing unless a calendar-week ratio crosses 1.3. |
 | Extras and plan easing | `ActivitySuggester.swift`, `TrainingPlan.swift` (`ease`) | `loadWellAbove` (calendar ratio > 1.3) → conditioning −1, strength ≤ 1, no intervals, minutes × 0.85; readiness red/orange rules. | Inherits the calendar-week ratio's flaws. Binary on/off easing. Never adds load back when the player is chronically under-loaded. |
 
+*Phase (a), 29 Nov 2026: weekly load / usual is now a rolling 7 days against the mean 7-day load of days 8–35 back; unrated sessions count on neither side and their number is shown. The load trend card, `DayPlanner`, `ActivitySuggester` and plan easing read it. The other rows are unchanged.*
+
 ---
 
 ## 2. Evidence digest
@@ -277,6 +279,8 @@ fallback ref_HSR before 3 matches: 500 m
 ### 3.2 Weekly load and "usual"
 
 **Current:** calendar-week sRPE sum vs the mean of 4 previous calendar weeks; unrated sessions = 0.
+
+*Phase (a), 29 Nov 2026: `LoadTrend` is now the last 7 days (today included) against the mean 7-day load of days 8–35 back, without EWMA. Unrated sessions count on neither side and their number in the last 7 days is shown. The 1.3 / 0.7 bands stay. Estimates for unrated sessions and the rest of this proposal are open.*
 **Weakness:** Monday reset, missing ratings, an ambiguous zero.
 
 **Proposed**

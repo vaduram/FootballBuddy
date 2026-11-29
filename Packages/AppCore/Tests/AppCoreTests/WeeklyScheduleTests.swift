@@ -90,7 +90,7 @@ struct WeeklyScheduleTests {
 
     @Test func dayPlannerNamesTodaysTeamTraining() {
         let readiness = Readiness(level: .green, components: [])
-        let load = LoadTrend(thisWeek: 0, usual: nil)
+        let load = LoadTrend(lastSevenDays: 0, usual: nil)
         let tuesday = DayContext(today: day(1, hour: 8), fixtures: [saturdayMatch], recordedMatches: [day(-2, hour: 15)],
                                  manualNextMatch: nil, readiness: readiness, lastNightHours: 7.5, load: load,
                                  calendar: calendar, schedule: tueThu)

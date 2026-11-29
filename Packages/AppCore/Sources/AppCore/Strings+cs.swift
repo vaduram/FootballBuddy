@@ -58,7 +58,7 @@ extension Strings {
         reasonSeveralSignsOff: "Víc ukazatelů připravenosti je mimo: dnes lehce, nebo odpočinek.",
         reasonNotEnoughData: "Na připravenost zatím nemám dost dat.",
         reasonShortNight: { "Krátká noc (\($0)): dnes kratší a lehčí trénink." },
-        reasonLoadWellAbove: "Zátěž tohoto týdne je výrazně nad tvým obvyklým týdnem: žádný další těžký trénink.",
+        reasonLoadWellAbove: "Zátěž za posledních 7 dní je výrazně nad tvým obvyklým týdnem: žádný další těžký trénink.",
         warmUpTip: "Rozcvič se programem FIFA 11+; nordické hamstringy patří do tvého týdne.",
 
         signCheckIn: "Dotazník",
@@ -181,7 +181,7 @@ extension MetricGuide {
                 summary: "Pět otázek o tom, jak se cítíš: v týmových sportech nejcitlivější ukazatel únavy.",
                 what: "Každé ráno ohodnotíš únavu, kvalitu spánku, bolest svalů, stres a náladu od 1 do 5, kde 5 je nejlepší. Dohromady 5 až 25 bodů. Volitelný přepínač „Není mi dobře“ vynechá dny nemoci z tvého normálu.",
                 why: "V týmových sportech reaguje ranní pocit na tréninky a zápasy zřetelněji než data z tepu. V týmu Premier League byly ranní únava, kvalita spánku a bolest svalů den po zápase o 35–40 % horší a v dalších dnech se zlepšovaly, zatímco tepové ukazatele se skoro nehnuly.",
-                howItWorks: "Dnešní součet se porovná s tvým průměrem za posledních \(r.wellnessWindowDays) dní, jakmile máš aspoň \(r.wellnessMinEntries) dotazníků za \(r.wellnessMinSpanDays) dní. Dva dny po zápase a dny nemoci se do průměru nepočítají. Ukazatel je mimo, když je dnešek aspoň o jednu směrodatnou odchylku a zároveň aspoň o \(Int(r.wellnessMinDrop)) body pod tvým normálem, nebo když je jedna odpověď \(r.focalItemMax) a méně a o \(Int(r.focalItemDrop)) body pod svým normálem. Den po zápase, jakmile máš \(r.postMatchMinMatches) dřívější zápasy, se dnešek porovná s tvými vlastními rány po zápase: v tom rozmezí se počítá jako očekávaný, ne mimo.",
+                howItWorks: "Dnešní součet se porovná s tvým průměrem za posledních \(r.wellnessWindowDays) dní, jakmile máš aspoň \(r.wellnessMinEntries) dotazníků za \(r.wellnessMinSpanDays) dní. Dva dny po zápase a dny nemoci se do průměru nepočítají. Ukazatel je mimo, když je dnešek aspoň o jednu směrodatnou odchylku a zároveň aspoň o \(Int(r.wellnessMinimumDrop)) body pod tvým normálem, nebo když je jedna odpověď \(r.wellnessLowItem) a méně a o \(Int(r.wellnessMinimumDrop)) body pod svým normálem. Den po zápase, jakmile máš \(r.postMatchMinMatches) dřívější zápasy, se dnešek porovná s tvými vlastními rány po zápase: v tom rozmezí se počítá jako očekávaný, ne mimo.",
                 whatToDo: "Odpovídej každé ráno ve stejnou dobu, než se podíváš na cokoli jiného, a upřímně: je to jen pro tebe. Nízké skóre den po zápase je normální; několik nízkých dnů po sobě je dobrý důvod na lehčí týden.",
                 limits: "Je jen tak dobrý, jak upřímně a pravidelně ho vyplňuješ. Měří, jak se cítíš, ne co se děje uvnitř svalů.",
                 evidence: "Silné: přehled 56 studií zjistil, že subjektivní ukazatele reagují na tréninkovou zátěž citlivěji než objektivní."
@@ -223,9 +223,9 @@ extension MetricGuide {
                 id: "load",
                 title: "Tréninková zátěž",
                 summary: "Námaha × minuty: kolik tréninku tvůj týden obsahoval.",
-                what: "Po každém tréninku ohodnotíš námahu od 1 do 10. Zátěž jednotky je námaha × minuty; zátěž tohoto týdne sčítá tvoje jednotky od pondělí.",
+                what: "Po každém tréninku ohodnotíš námahu od 1 do 10. Zátěž jednotky je námaha × minuty; týdenní zátěž sčítá tvoje jednotky za posledních 7 dní včetně dneška. Jednotky bez hodnocení se nepočítají a aplikace řekne, kolik jich je.",
                 why: "Námaha × minuty je nejlépe ověřený způsob, jak měřit tréninkovou zátěž. Funguje pro jakýkoli trénink, i bez hodinek, a ukáže, jak se týden liší od toho, na co je tvoje tělo zvyklé.",
-                howItWorks: "Tento týden se porovná s tvým obvyklým týdnem, tedy průměrem předchozích čtyř týdnů. Nad \(percent(r.wellAboveUsualLoad)) tvého obvyklého týdne to aplikace řekne a dnešní doporučení se vyhne dalšímu těžkému tréninku.",
+                howItWorks: "Posledních 7 dní se porovná s tvým obvyklým týdnem, tedy průměrným týdnem ze čtyř týdnů před nimi. Nad \(percent(r.wellAboveUsualLoad)) tvého obvyklého týdne to aplikace řekne a dnešní doporučení se vyhne dalšímu těžkému tréninku.",
                 whatToDo: "Hodnoť celý trénink asi 30 minut po skončení, ne jen poslední cvičení. Zátěž v týdnu zvyšuj postupně, ne velkými skoky.",
                 limits: "Poměry zátěže nepředpovídají zranění jednotlivého hráče, proto aplikace týden jen popisuje. Tvůj obvyklý týden se objeví po čtyřech týdnech tréninků s hodnocením námahy.",
                 evidence: "Silné pro námahu × minuty jako míru zátěže; slabé pro jakoukoli hranici pro zranění."
@@ -236,7 +236,7 @@ extension MetricGuide {
                 summary: "Typ tréninku, který se dnes hodí, naplánovaný podle tvých zápasů.",
                 what: "Doporučený typ tréninku: zápasový den, regenerace, aktivace, lehký, střední nebo hlavní tréninkový den, se všemi důvody, které k němu vedly.",
                 why: "Zápasy jsou nejtěžší zátěží amatérského týdne a zotavení po nich trvá 48–72 hodin i déle. Týmy proto plánují týden podle zápasů: regenerace hned po zápase, nejtěžší trénink tři až čtyři dny před dalším zápasem a den předem jen krátká aktivace.",
-                howItWorks: "Doporučení vychází z počtu dní od posledního zápasu a do dalšího (zápasy nastavíš na kartě Dnes). O stupeň ho sníží ukazatel připravenosti mimo normál, noc kratší než \(hours(DayPlanner.veryShortNightHours)) hodin, zátěž týdne výrazně nad obvyklou nebo dva zápasy nejvýš \(congested) \(days(congested)) od sebe.",
+                howItWorks: "Doporučení vychází z počtu dní od posledního zápasu a do dalšího (zápasy nastavíš na kartě Dnes). O stupeň ho sníží ukazatel připravenosti mimo normál, noc kratší než \(hours(DayPlanner.veryShortNightHours)) hodin, zátěž posledních 7 dní výrazně nad obvyklou nebo dva zápasy nejvýš \(congested) \(days(congested)) od sebe.",
                 whatToDo: "Ber ho jako vodítko: plán trenéra a to, jak se cítíš, mají přednost.",
                 limits: "Pro amatérské hráče neexistuje žádný ověřený model. Jsou to otevřená pravidla odvozená z výzkumu profesionálních týmů.",
                 evidence: "Nízká až střední: struktura zápasového týdne je dobře popsaná; přesná pravidla jsou vlastní aplikace."

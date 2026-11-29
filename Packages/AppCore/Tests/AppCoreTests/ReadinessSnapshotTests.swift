@@ -27,7 +27,7 @@ struct ReadinessSnapshotTests {
                                         opponent: "FK Dubina", isHome: true)
         }
         return ReadinessSnapshot(readiness: readiness(), advice: TrainingAdvice(type: .light, reasons: [], tip: ""),
-                                 nextMatch: match, load: LoadTrend(thisWeek: 1210, usual: 1350),
+                                 nextMatch: match, load: LoadTrend(lastSevenDays: 1210, usual: 1350),
                                  checkInDone: checkInDone, now: now)
     }
 

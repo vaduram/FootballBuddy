@@ -134,7 +134,7 @@ struct SessionSummaryView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: sizeClass == .regular ? 4 : 2),
                           spacing: 10) {
                     StatTile(label: "Distance", value: Fmt.km(movement.meters), unit: "km")
-                    StatTile(label: "Top speed", value: Fmt.kmh(movement.topSpeed), unit: "km/h")
+                    StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h")
                     NavigationLink(value: Route.sprints(id)) {
                         StatTile(label: "Sprints", value: "\(movement.sprints.count)", showsChevron: true)
                     }

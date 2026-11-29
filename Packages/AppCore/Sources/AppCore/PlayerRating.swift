@@ -137,7 +137,7 @@ public enum PlayerRatingCalculator {
         let summary = SeasonCalculator.summary(summaries, season: season, calendar: calendar)
         let inSeason = summaries.filter { season.contains($0.startDate) }
         let basis = summary.per90Basis == .matches ? inSeason.filter { $0.kind == .match } : inSeason
-        let minutes = basis.reduce(0) { $0 + SeasonCalculator.minutes(of: $1) }
+        let minutes = basis.reduce(0) { $0 + SeasonCalculator.playedMinutes(of: $1) }
         return rating(PlayerRatingInput(
             topSpeedKmh: summary.sessions > 0 ? summary.topSpeed * 3.6 : nil,
             per90: summary.per90,

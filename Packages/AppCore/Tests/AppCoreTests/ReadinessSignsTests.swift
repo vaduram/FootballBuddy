@@ -28,7 +28,7 @@ private func matches(_ offsets: [Int], hour: Int = 15) -> [PlayedMatch] {
     offsets.map { PlayedMatch(kickoff: day($0, hour: hour)) }
 }
 
-struct CheckInSignTests {
+struct MatchAwareCheckInTests {
     /// Normal days 20–21, the day after a match 15, two days after 18.
     func season(matchDays: [Int]) -> [WellnessEntry] {
         (1...35).map { k -> WellnessEntry in
@@ -352,7 +352,7 @@ struct ReadinessLightTests {
 
         let readiness = ReadinessCalculator.evaluate(input, calendar: calendar, language: .en)
         let advice = DayPlanner.advise(DayContext(today: now, lastMatch: nil, nextMatch: now, readiness: readiness,
-                                                  lastNightHours: nil, load: LoadTrend(thisWeek: 0, usual: nil)),
+                                                  lastNightHours: nil, load: LoadTrend(lastSevenDays: 0, usual: nil)),
                                        calendar: calendar, language: .en)
 
         #expect(readiness.ill)

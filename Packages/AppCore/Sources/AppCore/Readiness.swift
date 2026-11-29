@@ -44,6 +44,7 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
 /// Total sleep time of the night that ended on `day`.
 public struct SleepNight: Codable, Sendable, Hashable {
     public var day: Date
+    /// Everything slept in the 24 hours up to the wake-up: the night plus naps since the previous one.
     public var asleepSeconds: Double
     /// The device that recorded the night; `nil` for demo data.
     public var source: HealthSource?
@@ -149,20 +150,27 @@ public struct Readiness: Sendable, Equatable {
     public var judged: Int { components.filter(\.hasVerdict).count }
 }
 
-/// This week's session load compared with the player's usual week. Descriptive only.
+/// The session load of the last 7 days compared with the player's usual 7 days. Descriptive only.
+/// Rolling, not a calendar week, so Monday does not start again from zero.
 public struct LoadTrend: Sendable, Equatable {
-    public var thisWeek: Double
-    /// Average of the four previous weeks; `nil` until four weeks of history exist.
+    /// Load of the rated sessions in the last 7 days, today included.
+    public var lastSevenDays: Double
+    /// Mean 7-day load of the 4 weeks before (days 8–35 back, not overlapping the last 7 days);
+    /// `nil` until the history reaches that far.
     public var usual: Double?
+    /// Sessions of the last 7 days without an effort rating. They have no load, so they count on
+    /// neither side instead of as zero; the screens say how many were left out.
+    public var unrated: Int
 
-    public init(thisWeek: Double, usual: Double?) {
-        self.thisWeek = thisWeek
+    public init(lastSevenDays: Double, usual: Double?, unrated: Int = 0) {
+        self.lastSevenDays = lastSevenDays
         self.usual = usual
+        self.unrated = unrated
     }
 
     public var ratio: Double? {
         guard let usual, usual > 0 else { return nil }
-        return thisWeek / usual
+        return lastSevenDays / usual
     }
 
     public var isWellAbove: Bool {
@@ -178,11 +186,13 @@ public enum ReadinessCalculator {
     public static let wellnessMinSpanDays = 14
     /// One standard deviation below the usual: where elite teams saw 3.5–8.9 % lower training output.
     public static let wellnessDeviationZ = -1.0
-    /// App default: a drop must also be at least 2 points, about 10 % of a typical total.
-    public static let wellnessMinDrop = 2.0
-    /// App default: one answer of 2 or less that is 2 points under its own usual.
-    public static let focalItemMax = 2
-    public static let focalItemDrop = 2.0
+    /// App default (docs/research/algorithms/READINESS.md §3.4): a check-in is low only when it is at
+    /// least this many points of the 5–25 total below the usual. It is also the floor of the standard
+    /// deviation, so identical answers (SD 0) neither divide by zero nor make a drop impossible to flag.
+    public static let wellnessMinimumDrop = 2.0
+    /// App default: one item at this answer or lower, at least `wellnessMinimumDrop` under its own
+    /// usual, is low on its own (soreness 1 with everything else as usual).
+    public static let wellnessLowItem = 2
     /// The two days after a match have their own usual values.
     public static let postMatchDays = 2
     /// Earlier matches with a check-in on the same day after the match, before the post-match range counts.
@@ -244,6 +254,9 @@ public enum ReadinessCalculator {
 
     /// App default for "well above your usual week"; a description of training, not a risk zone.
     public static let wellAboveUsualLoad = 1.3
+    public static let loadRecentDays = 7
+    /// The usual 7 days are the mean of this many weeks before the last 7 days.
+    public static let loadUsualWeeks = 4
 
     // MARK: Check-in
 
@@ -303,7 +316,7 @@ public enum ReadinessCalculator {
 
     /// The drop that counts: at least one standard deviation and at least 2 points.
     static func wellnessDropMargin(_ sd: Double) -> Double {
-        max(-wellnessDeviationZ * sd, wellnessMinDrop)
+        max(-wellnessDeviationZ * sd, wellnessMinimumDrop)
     }
 
     /// Totals on the same day after earlier matches, ill mornings left out.
@@ -323,8 +336,8 @@ public enum ReadinessCalculator {
         let names = itemNames(language)
         let candidates = entry.items.indices.compactMap { index -> (name: String, value: Int, usual: Int, gap: Double)? in
             let value = entry.items[index]
-            guard value <= focalItemMax, let median = Stats.median(baseline.map { Double($0.items[index]) }),
-                  median - Double(value) >= focalItemDrop else { return nil }
+            guard value <= wellnessLowItem, let median = Stats.median(baseline.map { Double($0.items[index]) }),
+                  median - Double(value) >= wellnessMinimumDrop else { return nil }
             return (names[index], value, Int(median.rounded()), median - Double(value))
         }
         return candidates.max { $0.gap < $1.gap }.map { ($0.name, $0.value, $0.usual) }
@@ -658,18 +671,27 @@ public enum ReadinessCalculator {
         return Readiness(level: level, components: components)
     }
 
+    /// The last 7 days (today included) against the mean 7-day load of days 8–35 back.
     public static func loadTrend(_ summaries: [SessionSummary], now: Date, calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
-        let weeks = Trends.weekly(summaries, weeks: 5, now: now, calendar: calendar) { $0.load }
-        let thisWeek = weeks.last?.total ?? 0
-        let previous = weeks.dropLast()
-        // The usual week needs history in all four previous weeks, the first one included.
-        let firstSession = summaries.map(\.startDate).min()
-        guard let first = previous.first, let firstSession,
-              let firstWeekEnd = calendar.date(byAdding: .weekOfYear, value: 1, to: first.start),
-              firstSession < firstWeekEnd else {
-            return LoadTrend(thisWeek: thisWeek, usual: nil)
+        let today = calendar.startOfDay(for: now)
+        guard let recentStart = calendar.date(byAdding: .day, value: -(loadRecentDays - 1), to: today),
+              let recentEnd = calendar.date(byAdding: .day, value: 1, to: today),
+              let usualStart = calendar.date(byAdding: .day, value: -7 * loadUsualWeeks, to: recentStart),
+              let firstUsualWeekEnd = calendar.date(byAdding: .day, value: 7, to: usualStart) else {
+            return LoadTrend(lastSevenDays: 0, usual: nil)
         }
-        return LoadTrend(thisWeek: thisWeek, usual: previous.reduce(0) { $0 + $1.total } / Double(previous.count))
+        let recent = summaries.filter { $0.startDate >= recentStart && $0.startDate < recentEnd }
+        let lastSevenDays = recent.compactMap(\.load).reduce(0, +)
+        let unrated = recent.filter { $0.load == nil }.count
+        // The usual needs history in all four weeks, the first one included.
+        guard let firstSession = summaries.map(\.startDate).min(), firstSession < firstUsualWeekEnd else {
+            return LoadTrend(lastSevenDays: lastSevenDays, usual: nil, unrated: unrated)
+        }
+        let usualLoad = summaries
+            .filter { $0.startDate >= usualStart && $0.startDate < recentStart }
+            .compactMap(\.load)
+            .reduce(0, +)
+        return LoadTrend(lastSevenDays: lastSevenDays, usual: usualLoad / Double(loadUsualWeeks), unrated: unrated)
     }
 
     static func itemNames(_ language: AppLanguage) -> [String] {

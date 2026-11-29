@@ -101,7 +101,7 @@ struct LocalizationTests {
         let today = Date(timeIntervalSince1970: 1_795_608_000)
         let context = DayContext(today: today, lastMatch: nil, nextMatch: today.addingTimeInterval(2 * 86_400),
                                  readiness: Readiness(level: .green, components: []), lastNightHours: 5.5,
-                                 load: LoadTrend(thisWeek: 0, usual: nil), nextMatchLabel: "doma proti FK Dubina")
+                                 load: LoadTrend(lastSevenDays: 0, usual: nil), nextMatchLabel: "doma proti FK Dubina")
 
         let czech = DayPlanner.advise(context, calendar: calendar, language: .cs)
         let english = DayPlanner.advise(context, calendar: calendar)

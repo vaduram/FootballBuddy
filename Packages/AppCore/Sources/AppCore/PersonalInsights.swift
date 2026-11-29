@@ -379,6 +379,7 @@ struct Engine {
         input.wellness.first { calendar.isDate($0.day, inSameDayAs: date) }
     }
 
+    /// The readiness check-in sign's own rule, so the insight and the sign never disagree.
     private func isLow(_ entry: WellnessEntry) -> Bool {
         component("wellness", on: entry.day)?.status == .deviation
     }
@@ -768,19 +769,19 @@ struct Engine {
 
     // MARK: Load
 
-    var loadTrend: LoadTrend { ReadinessCalculator.loadTrend(input.sessions, now: input.today) }
+    var loadTrend: LoadTrend { ReadinessCalculator.loadTrend(input.sessions, now: input.today, calendar: calendar) }
 
     func load() -> PersonalInsight {
         let trend = loadTrend
-        let weekCalendar = Trends.weekCalendar(timeZone: calendar.timeZone)
-        let week = weekCalendar.dateInterval(of: .weekOfYear, for: input.today)
-        let thisWeek = input.sessions.filter { week?.contains($0.startDate) ?? false }
+        let lastSevenDays = input.sessions.filter {
+            $0.startDate >= dayOffset(-(ReadinessCalculator.loadRecentDays - 1), from: day) && $0.startDate <= input.today
+        }
         let lastMonth = input.sessions.filter { $0.startDate >= dayOffset(-27, from: day) && $0.startDate <= input.today }
         let noEffort = lastMonth.filter { $0.load == nil }.count
-        var numbers = [InsightNumber(id: "week", label: t.labelThisWeek, value: "\(Int(trend.thisWeek.rounded()))",
+        var numbers = [InsightNumber(id: "week", label: t.labelLast7Days, value: "\(Int(trend.lastSevenDays.rounded()))",
                                      usual: trend.usual.map { t.usually("\(Int($0.rounded()))") },
                                      tone: trend.isWellAbove ? .caution : .neutral),
-                       InsightNumber(id: "sessions", label: t.labelSessionsWeek, value: "\(thisWeek.count)")]
+                       InsightNumber(id: "sessions", label: t.labelSessions7Days, value: "\(lastSevenDays.count)")]
         if !lastMonth.isEmpty {
             numbers.append(InsightNumber(id: "noEffort", label: t.labelNoEffort, value: t.ofValue(noEffort, lastMonth.count),
                                          tone: noEffort > 0 ? .caution : .good))
@@ -805,6 +806,7 @@ struct Engine {
             let weeksSoFar = first.map { max(0, daysBetween($0, day) / 7) } ?? 0
             improve.append(t.ldTipLearning(max(1, 4 - weeksSoFar)))
         }
+        if trend.unrated > 0 { meaning.append(t.ldUnrated(trend.unrated)) }
         if let gap = congestedGap { watchOut.append(t.ldCongested(gap)) }
         if noEffort > 0 { improve.insert(t.ldTipEffort(noEffort, lastMonth.count), at: 0) }
 
