@@ -113,10 +113,12 @@ public enum PitchMemory {
         return common / (areaA + areaB - common)
     }
 
-    /// The saved pitch an outline belongs to: the same OpenStreetMap way or relation, else the one
-    /// overlapping most, if it reaches `sameGroundOverlap`.
+    /// The saved pitch an outline belongs to: the same OpenStreetMap way or relation (its own or one merged
+    /// into it), else the one overlapping most, if it reaches `sameGroundOverlap`.
     public static func sameGround(as corners: [GeoCoordinate], osmID: Int64?, among pitches: [PitchCalibration]) -> PitchCalibration? {
-        if let osmID, let mapped = pitches.first(where: { $0.osmID == osmID }) { return mapped }
+        if let osmID, let mapped = pitches.first(where: { $0.osmID == osmID }) ?? pitches.first(where: { $0.answers(toOSM: osmID) }) {
+            return mapped
+        }
         return pitches
             .map { ($0, overlap(corners, $0.corners)) }
             .filter { $0.1 >= sameGroundOverlap }
@@ -230,7 +232,8 @@ public enum PitchMemory {
     }
 
     /// `source` goes into `target`: the target keeps its outline and name, and sessions that point
-    /// to the source (or to pitches merged into it before) use the target from now on.
+    /// to the source (or to pitches merged into it before) use the target from now on. The source's map
+    /// ways stay with the target, so finding them again on the map does not bring the source back.
     public static func merge(_ source: UUID, into target: UUID, in pitches: [PitchCalibration]) -> [PitchCalibration] {
         guard source != target, let from = pitches.first(where: { $0.id == source }),
               let index = pitches.firstIndex(where: { $0.id == target }) else { return pitches }
@@ -243,6 +246,12 @@ public enum PitchMemory {
         if pitches[index].osmID == nil, let osmID = from.osmID, pitches[index].source == .openStreetMap {
             pitches[index].osmID = osmID
         }
+        var mergedOSM = pitches[index].mergedOSMIDs ?? []
+        for osmID in [from.osmID].compactMap({ $0 }) + (from.mergedOSMIDs ?? [])
+        where osmID != pitches[index].osmID && !mergedOSM.contains(osmID) {
+            mergedOSM.append(osmID)
+        }
+        pitches[index].mergedOSMIDs = mergedOSM.isEmpty ? nil : mergedOSM
         pitches.removeAll { $0.id == source }
         return pitches
     }
