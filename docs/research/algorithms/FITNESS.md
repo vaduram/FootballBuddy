@@ -1,0 +1,755 @@
+# Football Buddy: fitness and running metrics, evidence review and algorithm proposals
+
+Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/acceleration definitions, match physical output, player rating card, competition comparison score. The code was read as it stands in `Packages/AppCore/Sources/AppCore/`. Nothing in the repo was changed.
+
+**Labels used below**
+
+- **Evidence**: *High* means several studies or a systematic review agree. *Moderate* means one or two good studies, or a population different from ours. *Low* means indirect evidence or expert opinion.
+- **[pro]**: the evidence comes from professional or elite players only. **[youth]**: from elite youth.
+- **[Inferred]**: my own derivation or design choice. No study states it.
+- **[Code]**: a fact read from the repository, not from the literature.
+- Only papers I opened or found via an indexed record in this session are cited. Exceptions are marked "(project docs)": those were verified in an earlier research pass (`docs/research/SPORTS_SCIENCE.md`) and were not reopened now.
+
+---
+
+## 0. Cross-cutting facts that constrain every metric
+
+| Fact | Consequence | Evidence |
+|---|---|---|
+| Lower GPS sampling rates are less accurate for fast, short efforts. At 1 Hz, distance on a team-sport circuit was underestimated by 5.7 % (5 Hz: 3.7 %), and 1 Hz was poor for brief high-intensity efforts [Jennings 2010]. Even 5 Hz had 7.5–23.2 % error on high-speed distance. Accuracy "increased with a higher sampling rate, but decreased with increasing speed" [Rampinini 2015]. 10 Hz units were 2–3 times more accurate than 5 Hz for instantaneous velocity [Varley 2012]. | Total distance and m/min from the watch are usable. HSR, sprint distance, sprint counts, peak speed and accelerations are **biased low and noisy**. Literature values from 10 Hz vests are not directly comparable. | High (direction). Size for Apple Watch: **unknown**. I found no Apple Watch validation for speed or sprints (searched 2026-11-29). |
+| Apple Watch optical HR during a workout arrives about every 5 s. A BLE chest strap gives 1 Hz plus RR intervals (project docs, `SENSORS_AND_SAMPLING.md` §1.1). | The brief's "HR 1 Hz (optical)" holds only for a strap. With optical HR, 1-s pairing of HR to speed is not available, and HR peaks are smoothed and can lag. | High (Apple docs, project docs) |
+| Chest straps beat wrist/arm optical sensors when movement is erratic and intensity high. One armband over-read by about 5 bpm at high intensity. Wrist devices were worst at high intensity. | Gate HR-derived verdicts on the source. Never compare strap tests with optical tests. | Moderate (lab protocols, not football) [MDPI 2024; ACC 2017 press summary] |
+| There is no consensus on the definition of a sprint or acceleration. The 2.78 m/s² acceleration threshold "was determined arbitrarily" [Sweeting 2017]. HSR entry is 19.8 km/h and sprint entry 25.2 km/h most often in male pros, but the range is 19.8–30 km/h [Gualtieri 2023]. | Any threshold the app uses is a convention. Label it and keep it stable so the player's own history stays comparable. | High |
+| Match-to-match variability of high-speed activities is large even in pros: CV about 16–30 % [Gregson 2010]. | A single match cannot show a real change in HSR or sprints. Trends need several matches. | High [pro] |
+
+---
+
+## 1. Summary table
+
+| Metric | Today [Code] | Main weakness | Proposal (short) | Evidence for proposal |
+|---|---|---|---|---|
+| Fitness trend from tests | HR in the last 60 s of each 10/11/12 km/h stage. Latest test compared with the first comparable test at the fastest common on-pace speed. Change counts beyond max(3 bpm, 3.5 %). | Two-point comparison. Pace error of ±0.7 km/h is uncorrected. The threshold sits below the noise of a difference between two tests. HRR is not used. VIFT has no trend. | Correct each test for pace using its own 3-stage HR–speed line. Evaluate HR at 11 km/h. Use a robust trend over all tests. Verdict thresholds: 4.5 % ("fitter") and 3 % ("probably"). Show VIFT as the primary capacity and HRR only as information. | Moderate–High (principle), Moderate (thresholds [pro]) |
+| HR-at-speed trend from sessions | Each HR sample regressed on the speed of the preceding 30 s over the whole session. Evaluated at 8 km/h. Median of 28 days against the previous 28 days, with a ±3 bpm threshold. | A whole-match regression is confounded by previous sprints, drift, heat and session type. 3 bpm is not calibrated. | Tier A: steady-run segments of ≥180 s at 7–13 km/h, using HR from the last 60 s, with a change rule built on the player's own noise. Tier B (experimental): Lacome-style predicted-vs-actual HR per drill. | Moderate for the principle [pro], Low for watch use |
+| Speed zones | Fixed 7.2/14.4/19.8/25.2 km/h, or shares 0.24/0.47/0.65/0.85 × all-time top speed. | Elite thresholds. The shares have no source. Top speed is spike-prone. | "Standard" absolute bands for comparison, plus "personal" bands. HSR starts at MAS, with MAS ≈ VIFT − 2.0 km/h. Sprint starts at 80 % of robust MSS. | Moderate (relative thresholds are used in research; which one is best is unsettled) |
+| HR zones | 60/70/80/90 % of HRmax. | Fine as a convention, but it inherits HRmax error (SEE ≈ 11 bpm when estimated from age). | Keep %HRmax. Add time above 85 % and 90 % HRmax. Add an optional %HRR mode. Show an uncertainty label while HRmax is age-based. | Moderate |
+| Max HR | max(208 − 0.7 × age, highest sustained HR in any session ever). | All-time ratchet: one artefact session raises it for good. No expiry. | Age prior plus confirmed maxima: accepted only from a maximal context, confirmed twice or by test or strap, over a 12-month window. | Moderate |
+| Sprints | Consecutive 1-s segments ≥ 25.2 km/h (or 85 % of top speed). Minimum 1 s. | One fix can make a sprint. 1 Hz under-reads short efforts. | At least 2 consecutive segments above the personal threshold (80 % MSS), plus accuracy and plausibility gates. Also report the absolute ≥ 25.2 km/h count for comparison. | Low–Moderate |
+| HSR | Metres ≥ 19.8 km/h. | Under-read. Single-match noise of about 20 %. | Personal HSR (≥ MAS) and standard (≥ 19.8 km/h). Trend on a 4-match rolling mean with a noise-aware rule. | Moderate (principle) |
+| Accelerations | 5-s median speed, consecutive 1-s rises ≥ 2 m/s². | 1 Hz cannot measure acceleration (Nyquist 0.5 Hz). Not validated. Decelerations are worse. | Rename to "speed bursts", defined by speed gain. Own-history only. Hide decelerations. | Low |
+| Top speed | Session: max single 1-s segment. Profile: max 2-s sustained. | Season, card and league use the **single-segment** value, which is spike-prone. Inconsistent [Code]. | 2-s sustained speed with accuracy gates everywhere. Personal MSS = 2nd-best session value in 12 months. Optional guided 40 m sprint. | Moderate (methods) |
+| Per-90 season stats | Matches if ≥ 90 match minutes, otherwise all sessions. Minutes from the diary, distance from the whole recording. | Numerator and denominator may not match (half-time, bench). Short stints inflate rates. No uncertainty shown. | Matches only. Played intervals only. Appearances under 30 min excluded. Show a ± range until 5 matches. | Moderate |
+| Player rating | Piecewise-linear anchors (72 = typical amateur), position weights, regularity 20 %. | No validated composite exists. Anchors mix 10 Hz literature with 1 Hz data. Weights are arbitrary. | T-scores (50 + 10z) against stated references, with empirical-Bayes shrinkage for small samples. Overall = plain mean of the physical T-scores. Regularity removed from the overall. | Low–Moderate (no validated composite exists, so the method is transparent rather than validated) |
+| Competition score | Mean of percentiles over 4 weeks, ≥ 180 min of any session, same position if ≥ 3 peers. | Coarse percentiles with 3–10 peers. Training mixed with matches. Positions pooled unfairly. Unrobust top speed. | Matches only, 6-week window. Robust z within the group, shrunk for minutes. Position-adjusted when the group is small. Statistical ties shown. | Low–Moderate (statistics standard, application inferred) |
+
+---
+
+## 2. Metric by metric
+
+### 2.1 Fitness trend from guided tests (submax run, HRR, 30-15 IFT)
+
+**Today [Code]**
+
+- `FitnessTestScorer`: mean HR over the last 60 s of each 3-min stage at 10, 11 and 12 km/h. A stage counts if GPS speed over that minute is within ±0.7 km/h of target, it has at least 3 HR samples and at least 30 s of GPS.
+- HRR60 = mean HR over the last 10 s minus mean HR around +60 s.
+- `FitnessTestTrend.sinceFirst`: compares the latest test with the first comparable one at the fastest common on-pace speed. Verdict at max(3 bpm, 3.5 %).
+- Conditions are flagged at ≥ 8 °C or ≥ 4 h time-of-day difference. A source mismatch is flagged.
+- VIFT is stored but has no trend and no downstream use.
+
+**Weaknesses**
+
+1. **Two-point comparison.** One noisy test, or a first test with poor pacing, decides the verdict for the whole history.
+2. **Threshold below the noise of a difference.** The typical error of HRex is about 3 % for a single test [Buchheit 2014, Table 1]. A difference between two tests carries about √2 × 3 ≈ 4.2 % noise [Inferred, Hopkins 2000 logic]. In 225 test comparisons in pros, a 4.5 % change in HR at 12 km/h was the optimal threshold for a true fitness change [Altmann et al., replication study, IJSPP] [pro]. 3.5 % will produce false "fitter/less fit" calls.
+3. **Pace error is not removed.** ±0.7 km/h at 12 km/h is ±5.8 % speed. At a typical submaximal slope of several bpm per km/h, that alone moves HR by roughly the size of the threshold [Inferred]. The test already records three speeds, so the player's own slope is available.
+4. **HRR is computed but has a typical error of about 25 % (HRR60) and an SWC of about +7 %** [Buchheit 2014]. It cannot carry an individual verdict from single tests. With optical HR at about one sample per 5 s, its timing is also coarse.
+5. **Intensity is not controlled.** Day-to-day HR variation is lowest when the last stage elicits about 85–90 % HRmax (3 ± 1 bpm at the end of the last stage) [Lamberts & Lambert 2009]. Fixed 10/11/12 km/h can be about 75 % HRmax for a fit player and over 90 % for an unfit one [Inferred].
+
+**Proposed algorithm**
+
+*A. Per-test score: pace-corrected HR at a fixed speed*
+
+1. For each completed stage i, keep the stage-minute mean HR `h_i` and the GPS speed `v_i` measured over the same minute (already computed).
+2. If ≥ 2 stages are valid, fit `h = a + b·v` by least squares over the valid stages. Require b between 2 and 12 bpm per km/h, otherwise fall back to step 3. That band is a sanity range [Inferred].
+3. Score `HR@11 = a + b·11` (the middle speed: least extrapolation). With one valid stage only: `HR@v_target = h_i + b_hist·(v_target − v_i)`, using the player's median slope from earlier tests (default b = 5 bpm per km/h until 2 tests exist [Inferred]).
+4. Also store `%HRmax@11 = HR@11 / HRmax`. Buchheit notes that HRex expressed as %HRmax marks relative intensity [Buchheit 2014].
+5. Temperature: store it and flag it. Optional correction of `HR@11_corr = HR@11 − 0.001·HRmax·(T − 15 °C)`, from "HRex increased by approximately one percentage point (of HRmax) for every 10 °C". That figure is cited in a 2026 multi-centre female football study, which attributes it to Lacome et al. [SMF 2026]. Evidence: Moderate–Low. Keep the existing "conditions differ" flag above 8 °C.
+
+*B. Trend across tests*
+
+- With ≥ 3 valid tests over ≥ 4 weeks: Theil–Sen slope of `HR@11` versus date, robust to one bad test [Inferred]. Change = fitted value at the latest date minus fitted value 8–12 weeks earlier, or at the first test.
+- With exactly 2 tests: plain difference.
+- Verdict, same HR source only:
+  - "Fitter" when change ≤ −4.5 % [Altmann, pro].
+  - "Probably fitter" when change is between −3 % and −4.5 % [Buchheit 2014 TE].
+  - "No clear change" when |change| < 3 %.
+  - Mirror these for "less fit". A rise in HRex "doesn't necessarily indicate decreased performance capacity" [Buchheit 2014, Table 2], so word a rise softly.
+- Different sources (strap vs optical): no verdict, show both values.
+
+*C. Individualise the test speeds (optional, after the first test)* [Inferred, from Lamberts & Lambert 2009]
+
+- If the last-stage HR in test 1 was below 80 % or above 92 % HRmax, suggest a fixed personal speed triple (for example 9/10/11 or 11/12/13 km/h) that puts the last stage near 85–90 % HRmax.
+- Keep it fixed for all later tests. Changing speeds breaks the trend.
+
+*D. HRR*
+
+- Show HRR60 as information only.
+- Trend it only with ≥ 4 strap tests, and call a change real only above +7 % / −7 % [Buchheit 2014 SWC] **and** above 2 × the player's own SD of HRR.
+- Never use HRR as a fatigue alarm. Its changes in team sports did not always match performance changes [Buchheit 2014; Buchheit 2012].
+
+*E. 30-15 IFT (VIFT)*
+
+- VIFT is the maximal capacity measure. Show it as the headline "aerobic/intermittent capacity" number and as an input to personal speed zones (§2.3).
+- The smallest observable change is one stage (0.5 km/h). I found **no verified amateur typical error for VIFT**, so wording should be factual ("+1 stage, 0.5 km/h faster than in September"), not a fitness verdict.
+- The protocol's reference is the official audio [project docs, `FITNESS_TESTS.md`].
+
+**Minimum data before showing**
+
+- Per test: ≥ 2 valid stages for a pace-corrected score. 1 valid stage gives a value marked "less precise".
+- Trend: ≥ 2 complete tests with the same HR source, ≥ 14 days apart.
+- Robust trend: ≥ 3 tests.
+- Recommended spacing: every 3–6 weeks, same time of day ±2 h, ≥ 48 h after a match [Inferred; confounders listed in Shushan 2022 (project docs)].
+
+**Error handling (1 Hz GPS, optical HR)**
+
+- GPS: keep the 30-s minimum tracked time per stage-minute. Speed is taken from the same minute as HR. A run around a curve reads low, which the regression partly absorbs [Inferred].
+- Optical HR (about 12 samples per minute): require ≥ 6 samples in the stage-minute instead of 3 [Inferred]. Discard a stage if its HR SD over the minute is above 8 bpm (cadence lock or a loose band) [Inferred].
+
+**What the player sees**
+
+"At 11 km/h your heart now beats 151 bpm, 7 bpm (4.6 %) lower than in September. That's a real improvement in aerobic fitness (4 tests, chest strap)."
+
+**Evidence and confidence**
+
+- HRex is the most sensitive HR marker of aerobic adaptation: High [Buchheit 2014; Shushan 2022 (project docs)].
+- The 4.5 % threshold: Moderate, [pro], single large dataset.
+- Pace correction by the within-test line and the Theil–Sen trend: [Inferred], low risk.
+
+**Pitfalls**
+
+- Pacing without a marked track. Fatigue from the previous day. Heat.
+- Mixing strap and optical.
+- A changed test protocol invalidates the trend.
+- A rising HRex is not an injury or illness alarm, and the app must not imply one.
+
+---
+
+### 2.2 HR-at-speed trend from regular sessions ("HR at 8 km/h")
+
+**Today [Code]**
+
+- `FitnessAnalyzer`: each HR sample is paired with mean GPS speed over the preceding 30 s. Only pairs at 4–18 km/h with ≥ 20 s tracked are kept. Requires ≥ 30 pairs and speed SD ≥ 1.5 km/h.
+- OLS of HR on speed, evaluated at 8 km/h if 8 is inside the observed range and the slope is positive.
+- `TrainingStatus`: median of the last 28 days against the previous 28. Needs ≥ 2 values per window. Change at ±3 bpm.
+
+**Weaknesses**
+
+- In football, HR at a given 30-s speed depends heavily on what came before: HR lag after sprints, accumulated drift, heat, and match against training [Inferred, standard exercise physiology].
+- A whole-session regression mixes warm-up jogging with post-sprint walking. Its 8 km/h value moves with the session's *structure*, not just fitness.
+- The supporting literature uses either continuous runs [Vesterinen 2014: HR–running-speed index from continuous runs in recreational runners; its change correlated r ≈ 0.43–0.61 with fitness change] or *drill-level* models fitted per player [Lacome 2018, pro, 5 Hz GPS + chest strap].
+- 3 bpm with 2 values per window is uncalibrated. Uncontrolled sessions are noisier than a test whose TE is already about 3 %.
+
+**Proposed algorithm**
+
+*Tier A: steady-run segments (default)* [Inferred design on established principles]
+
+1. Detect windows of ≥ 180 s where the 5-s-median speed stays within ±1.0 km/h of the window mean, and the mean is 7–13 km/h. Typical sources: warm-up jog, running drills, a pre-session run. Steady state needs about 3–4 min, and the last 30–60 s are averaged [Buchheit 2014].
+2. Segment value: mean HR over the last 60 s of the window, paired with the mean speed of the same 60 s.
+3. Per player, fit a reference line `HR = a + b·v` over all segments in the last 12 weeks (robust regression, for example Huber). Fix the player's reference speed `v_ref` as the median speed of their first 5 segments, rounded to 0.5 km/h. Each segment is converted to `HR@v_ref = HR_seg + b·(v_ref − v_seg)`.
+4. Store temperature and session type. Exclude segments taken in the first 10 min after a sprint-dense period (≥ 2 sprints in the preceding 3 min) [Inferred].
+5. Noise estimate: `s_seg` = SD of `HR@v_ref` residuals over the last 12 weeks. Default 5 bpm until ≥ 8 segments [Inferred].
+6. Trend: mean of the last 28 days (n1 segments) against the previous 28 days (n2). Call it a change only if |Δ| > 2·s_seg·√(1/n1 + 1/n2) **and** |Δ| > 3 % of HR. That applies Hopkins' rule (when noise exceeds the smallest signal, interpret only changes > 2 × noise) [Hopkins 2004] with Buchheit's 3 % TE as a floor.
+
+*Tier B: predicted-vs-actual HR per drill (experimental, opt-in)*
+
+- After ≥ 40 five-minute blocks of training (not matches), fit per player: `%HRmax_block = β0 + β1·(m/min) + β2·(HSR m/min) + β3·(bursts/min)`.
+- HRΔ = actual − predicted. Show a 2-week rolling median of HRΔ.
+- Lacome et al. used individual stepwise multiple regression (about 149 GPS/HR pairs per player). HRΔ decreased from 3.1 ± 2.0 % in July to 0.8 ± 2.2 % in August and −1.5 ± 2.1 % in September as fitness rose [Lacome 2018, pro].
+- **Not validated with 1 Hz watch GPS or optical HR.** Keep it hidden behind "experimental".
+
+**Minimum data before showing**
+
+- Tier A: ≥ 3 qualifying segments in each 28-day window. Otherwise show "not enough steady running; a warm-up jog of 3+ minutes helps".
+- Tier B: ≥ 40 blocks and model R² ≥ 0.5 [Inferred].
+
+**Error handling**
+
+- Optical HR is fine for a 60-s mean (about 12 samples).
+- Drop segments with HR SD above 8 bpm over the 60 s, or with < 80 % GPS coverage.
+- Never mix strap and optical in one line. Fit a separate line per source.
+
+**What the player sees**
+
+"In your warm-up jogs at 9 km/h, your heart rate averaged 146 bpm over the last 4 weeks, against 153 before (7 warm-ups). That drop is bigger than your usual day-to-day noise, so your aerobic fitness has likely improved."
+
+**Evidence and confidence**
+
+- The HR–speed relationship as a fitness marker: Moderate (Vesterinen 2014 recreational runners; Lacome 2018 [pro]).
+- Applying it to amateur watch data: Low [Inferred].
+
+**Pitfalls**
+
+- Heat and dehydration raise HR at the same speed.
+- Slopes are not linear above about 90 % HRmax.
+- Players with no steady jogging produce no Tier A data.
+- A rising value must not be shown as overtraining or injury risk.
+
+---
+
+### 2.3 Speed zones
+
+**Today [Code]**
+
+- `ZoneScale.footballSpeedKmh`: walk < 7.2, jog 7.2–14.4, run 14.4–19.8, HSR 19.8–25.2, sprint ≥ 25.2 km/h.
+- Personal mode: 0 / 0.24 / 0.47 / 0.65 / 0.85 × personal top speed. The personal top speed is the all-time max of 2-s sustained speed. The code comment says the shares are "not an established standard".
+
+**Weaknesses**
+
+- The absolute thresholds come from elite men's football. Gualtieri 2023 finds 19.8 and 25.2 km/h most common in male pros, says "there is no consensus", and excluded studies below 5 Hz.
+- Amateurs with a maximal sprint speed (MSS) of 26–29 km/h, measured at 1 Hz, rarely register ≥ 25.2.
+- The personal shares have no source. HSR at 65 % MSS ignores aerobic capacity. MSS-only thresholds misclassify players whose speed and endurance differ (discussed in Hunter 2015 [youth]; Catapult summary, secondary).
+- The all-time max top speed ratchets on GPS spikes.
+
+**What the literature uses**
+
+- Individualisation methods across 36 studies: MSS alone 41.7 %; a combination of MAS, MSS and anaerobic speed reserve (ASR) 30.6 %; ventilatory threshold 13.9 %; MAS alone 5.6 %. Methods were "not consistent between studies" [Clemente 2023].
+- Abt & Lovell 2009 [pro] used speed at the second ventilatory threshold instead of 19.8 km/h.
+- Rago 2020 [pro, Serie B, 10 Hz] used: low < 80 % MAS; moderate 80–100 % MAS; HSR from 100 % MAS to MAS + 29 % ASR; sprint ≥ MAS + 30 % ASR. ASR = MSS − MAS. MAS was estimated from Yo-Yo IR1, and MSS was the top GPS speed in the data. Absolute and individualised distances correlated (r = 0.67–0.78) but differed significantly in every zone. The authors say they are not interchangeable for absolute values.
+- Silva 2024 [pro]: relative sprint thresholds at 70–90 % of peak match speed. 80 % is used in later work. Gualtieri 2023 lists 80 % of peak velocity (40 m test) as a male sprint entry and recommends an all-out 30–40 m sprint test for peak velocity.
+- In youth elite, MAS correlated negatively with distance above MAS (r = −0.52 to −0.74) [Mendez-Villanueva 2013, youth]. Absolute thresholds misrepresent relative effort.
+
+**Proposed algorithm**
+
+Two sets, both always computed. The UI chooses which one leads.
+
+*Standard bands (for comparison with literature and peers):* keep 7.2 / 14.4 / 19.8 / 25.2 km/h unchanged.
+
+*Personal bands (lead once calibrated):*
+
+- `MAS_est = VIFT − 2.0 km/h`.
+  - Source: in collegiate soccer players (n = 20, pilot study), 30-15 IFT end speed exceeded continuous-test end velocity by +2.0 km/h, with limits of agreement 0.4 to 3.6 [Cheng 2025].
+  - Buchheit reports VIFT is "generally 2 to 5 km/h faster than vVO2max" [Buchheit 2010 review].
+  - Uncertainty: about ±1.6 km/h. Store it and show it in Settings.
+- `MSS = robust personal top speed` (§2.9).
+- Zones:
+  - Low < 0.8 · MAS_est
+  - Moderate 0.8–1.0 · MAS_est
+  - **HSR: ≥ MAS_est**, following Abt & Lovell's physiological anchor and Rago's HSR entry
+  - **Sprint: ≥ 0.80 · MSS** [Silva 2024; Gualtieri 2023]
+- Guard: if 0.80·MSS < MAS_est + 1 km/h (very small ASR), set sprint = MAS_est + 0.30·(MSS − MAS_est), as in Rago 2020 [Inferred guard].
+- Without a 30-15 IFT: HSR stays at 19.8 km/h (not personalised, labelled so). The sprint threshold already uses 0.80·MSS once MSS is calibrated.
+- *Why relative thresholds suit 1 Hz especially* [Inferred]: MSS is measured with the same biased device, so part of the under-read cancels out in a threshold set as a share of it. This argument is untested.
+
+**Worked example** [Inferred arithmetic]
+
+VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR zone 16.0–22.4 km/h, against the standard 19.8–25.2.
+
+**Calibration and minimum data**
+
+- MAS needs a 30-15 IFT in the last 12 weeks. Clemente 2023 flags tests often run more than 4 weeks from the data. Older tests trigger a "re-test" prompt.
+- MSS needs ≥ 5 sessions with good GPS, or a guided sprint.
+- Store the zone version with each session, so past sessions are not silently reclassified. Offer a "recompute history" action.
+
+**What the player sees**
+
+"Personal zones: fast running starts at 16 km/h (your aerobic limit, from your 30-15 test on 2 Nov) and sprinting at 22.4 km/h (80 % of your top speed). Standard zones (19.8 / 25.2 km/h) are what pro studies use."
+
+**Evidence and confidence**
+
+- That individualised thresholds change the picture a lot: High.
+- Which method is best: unsettled. Gualtieri: "more research is needed before recommending one over the other".
+- The specific MAS-from-VIFT offset: Moderate–Low (one pilot study plus Buchheit's range).
+
+**Pitfalls**
+
+- Naming. Rago's "sprint" ≥ 30 % ASR can be about 20 km/h for amateurs, which players won't call sprinting. Hence 0.80·MSS for "sprint".
+- Individualised numbers cannot be compared across players. The competition table must use standard bands (§2.12).
+
+---
+
+### 2.4 Heart-rate zones
+
+**Today [Code]**
+
+`ZoneScale.heartRate`: Z1 < 60 %, Z2 60–70 %, Z3 70–80 %, Z4 80–90 %, Z5 ≥ 90 % HRmax, with HRmax from §2.5.
+
+**Weaknesses**
+
+- %HRmax bands are a defensible convention, and football studies report %HRmax:
+  - Pros averaged 80 ± 8 % HRmax with 57 ± 14 % of match time above 80 % [Mohr 2003, pro].
+  - Recreational small-sided games spent 11–48 % of time above 90 % HRmax [Randers 2010 (project docs)].
+- But every zone edge inherits the HRmax error. The age formula has an SEE of about 10.8 bpm (about ±5–6 % of HRmax) [Nes 2013].
+- Individual lactate-anchored zones exist for team sports [Stagno 2007, modified TRIMP anchored at 1.5 and 4 mmol/L] but need lab testing. Not available here.
+
+**Proposed algorithm**
+
+- Keep the five %HRmax bands, using the robust HRmax from §2.5.
+- Add two football-meaningful numbers per session: **minutes above 85 % HRmax** and **minutes above 90 % HRmax**.
+  - Mohr reports >80 %; Randers reports >90 %. The 85 % cut is [Inferred] as a middle anchor; drop it if the product owner prefers only literature cuts.
+- Optional %HRR (Karvonen) mode when HealthKit has resting HR on ≥ 7 mornings in the last 30 days: `HR_zone_edge = HRrest + k·(HRmax − HRrest)` [Karvonen 1957]. This does not clearly beat %HRmax for football, so it is not the default.
+- While HRmax is age-estimated only, label the zones "estimated: edges may be off by about ±10 bpm" [Nes 2013].
+
+**Error handling (optical)** [Inferred]
+
+- Mark samples as suspect when HR stays within ±3 bpm of cadence × 60 for ≥ 30 s (cadence lock).
+- Mark samples as suspect when HR jumps by > 25 bpm between consecutive 5-s samples without a matching speed change.
+- Exclude suspect samples from zone time and report the excluded share. Hide zones if more than 20 % is excluded.
+
+**Minimum data**
+
+- Zones: any session with ≥ 70 % HR coverage of active time.
+- "Above 90 %" needs HRmax from a confirmed source (§2.5). Otherwise show it greyed out.
+
+**What the player sees**
+
+"You spent 21 min above 85 % of your max heart rate (max 191 bpm, measured in your 30-15 test). Most of it came in the second half."
+
+**Evidence:** Moderate (convention plus football descriptive data). **Pitfalls:** heat and dehydration shift HR upward. Optical sensors under- or over-read in sprints. Don't equate HR zones with speed zones.
+
+---
+
+### 2.5 Maximum heart rate
+
+**Today [Code]**
+
+- `.automatic`: max(208 − 0.7·age, highest sustained HR in any session ever). `sustainedMaximum` is the max of 5-sample rolling medians.
+- Fallback without a birth year: 190 bpm.
+- The profile takes the all-time max over all summaries.
+
+**Weaknesses**
+
+- All-time ratchet: one artefact session (cadence lock, a static-charged strap) sets HRmax forever.
+- No expiry. HRmax falls with age (the slope in the formula is 0.7 bpm per year).
+- The 5-sample median spans about 25 s with optical HR but only 5 s with a strap, so robustness depends on the source.
+- Age-predicted HRmax: Tanaka 208 − 0.7·age (project docs, R50). HUNT: 211 − 0.64·age, **SEE 10.8 bpm**, n = 3,320 healthy adults with verified maximal effort, no interaction with sex, activity, VO2max or BMI [Nes 2013]. Between ages 18 and 45 the two formulas differ by 3–6 bpm [Inferred arithmetic].
+- In soccer players, measured HRmax averaged 197.6 ± 9.4 bpm (adults 195 ± 10). Match HRmax has been reported higher than test HRmax in several studies (ResearchGate abstract of "Maximal heart rate in soccer players: measured versus age-predicted"; secondary, Low).
+- 30-15 IFT peak HR was 3.9 bpm lower than treadmill HRmax on average (limits of agreement −11.9 to +4.1) [Cheng 2025, pilot].
+
+**Proposed algorithm** [Inferred design; numbers sourced as marked]
+
+1. Prior: `HRmax_prior = 208 − 0.7·age` (keep Tanaka for continuity). Show "± 11 bpm" while unconfirmed [Nes 2013 SEE].
+2. Session candidate:
+   - Strap: max of 5-s rolling means.
+   - Optical: max value held over ≥ 3 consecutive samples (about 15 s).
+   - Only from matches, 30-15 IFT stages ≥ 80 % of the player's VIFT, or sessions with ≥ 2 sprints.
+3. Accept a candidate if it passes the artefact checks (§2.4) and either:
+   - (a) a strap or a 30-15 IFT produced it, or
+   - (b) another session within the last 90 days produced a candidate within 4 bpm of it.
+4. Reject candidates above `HRmax_prior + 3·SEE` (about +32 bpm) unless confirmed by a strap test.
+5. `HRmax = max(accepted candidates in the last 12 months)` if that is ≥ `HRmax_prior − 5`. Otherwise use `HRmax_prior` with the label "not reached yet". Amateurs may never hit their true max in easy sessions.
+6. Never lower HRmax because of easy sessions. Expire it only through the 12-month window.
+
+**Minimum data:** the prior from day one (labelled). "Measured" needs 1 strap test or 2 confirming sessions.
+
+**What the player sees**
+
+"Max heart rate: 191 bpm (measured with your chest strap in the 30-15 test, 12 Oct). The age formula would say 186."
+
+**Evidence:** age-formula error: High. Confirmation and expiry rules: [Inferred].
+
+**Pitfalls:** beta-blockers and other medication; optical spikes; a strap without gel at the start of a session (high readings).
+
+---
+
+### 2.6 Sprints
+
+**Today [Code]**
+
+- `MovementAnalyzer`: a sprint is a run of contiguous 1-s segments ≥ the sprint threshold (25.2 km/h, or 0.85 × top speed in personal mode).
+- `sprintMinDuration` defaults to 1 s, so **one fix is enough**.
+- The track filter only drops implied speeds above 12 m/s (43.2 km/h) and accuracy worse than 20 m.
+
+**Weaknesses**
+
+- A single jumped fix creates a "sprint".
+- Real amateur sprints are short (seconds), and 1 Hz under-reads their peak [Jennings 2010; Rampinini 2015], so true sprints get missed while artefacts get counted.
+- No consensus definition exists [Sweeting 2017; Gualtieri 2023].
+- Amateur reference: sprint distance > 25.2 km/h was 148 ± 111 m per match (10 Hz) [Miguel 2022 (project docs)]. That is not comparable with 1 Hz.
+
+**Proposed algorithm** [Inferred rules; thresholds sourced]
+
+- Personal sprint: ≥ 2 consecutive 1-s segments with speed ≥ `0.80·MSS` [Silva 2024; Gualtieri 2023].
+- Also count the "standard sprint" (≥ 25.2 km/h, ≥ 2 s) for comparison.
+- Gates on every fix in the event:
+  - `horizontalAccuracy ≤ 10 m`
+  - peak segment ≤ `1.08·MSS` (a new personal best needs confirmation, §2.9)
+  - entry: speed in the 3 s before the event at least 2 m/s lower than the event peak (it really accelerated, not a jump)
+- Merge events less than 3 s apart.
+- Store count, distance and peak 2-s speed per event.
+
+**Minimum data:** show per-session counts always, labelled "watch GPS". Per-90 rates appear only after ≥ 270 match minutes (§2.10).
+
+**What the player sees**
+
+"5 sprints today (above 22.4 km/h = 80 % of your top speed, at least 2 s). Watch GPS misses some very short bursts."
+
+**Evidence:** relative sprint thresholds are used in research [pro]: Moderate. The 1 Hz gating rules: [Inferred], Low.
+
+**Pitfalls**
+
+- Counts at 1 Hz are not comparable to vest data or to other devices.
+- Changing MSS changes the threshold, so store the threshold per session.
+- Never relate sprint counts to injury risk.
+
+---
+
+### 2.7 High-speed running (HSR)
+
+**Today [Code]**
+
+`highSpeedMeters` = metres in the "hsr" plus "sprint" bands. That is ≥ 19.8 km/h, or ≥ 0.65 × top speed in personal mode.
+
+**Weaknesses**
+
+- At 1 Hz, HSR is under-read [Rampinini 2015 (even at 5 Hz the error is 7.5–23.2 %); Jennings 2010].
+- Match-to-match CV is about 16–30 % even in pros [Gregson 2010], so the current per-match number invites over-interpretation.
+- References: amateurs 503 ± 198 m at 19.8–25.2 km/h plus 148 ± 111 m above 25.2 (10 Hz) [Miguel 2022 (project docs)]; pros 618–1,001 m HSR [Gualtieri 2023].
+
+**Proposed algorithm**
+
+- Two values per session:
+  - `HSR_personal` = metres ≥ MAS_est (§2.3)
+  - `HSR_standard` = metres ≥ 19.8 km/h
+- Both as metres and m/min of played time.
+- Compute from fixes with accuracy ≤ 10 m. Report the excluded share; hide the value if > 25 % excluded [Inferred].
+- Trend rule [Inferred, Hopkins 2004 2×-noise rule]:
+  - Compare the rolling mean of the last 4 matches with the previous 4.
+  - Default within-player CV is 20 % (inside Gregson's range), replaced by the player's own CV after ≥ 6 matches.
+  - Real change only if |Δ%| > 2·CV·√(2/4) ≈ 28 % with the default CV.
+
+**Minimum data:** per-match values always. Trend after 8 matches with ≥ 30 played minutes each.
+
+**What the player sees**
+
+"Fast running: 380 m above 16 km/h (your personal zone), within your normal range for the last 4 matches (330–450 m)."
+
+**Evidence:** High that single-match HSR is noisy. Personal threshold: Moderate. Trend rule: [Inferred].
+
+**Pitfalls:** position, tactics and score line strongly change HSR (§2.10). Don't call low HSR "unfit".
+
+---
+
+### 2.8 Accelerations (and decelerations)
+
+**Today [Code]**
+
+`AccelerationAnalyzer`: 5-s running median of 1-s speeds. An event is a run of 1-s speed changes ≥ 2 m/s² whose new speed holds for the next second. 5 s at each chain end are skipped. Threshold rationale in `docs/research/ACCELERATIONS.md`.
+
+**Weaknesses**
+
+- With one fix per second the Nyquist limit is 0.5 Hz. The 5-s median smooths further.
+- What the algorithm detects is a *sustained speed gain over several seconds*, not an acceleration in the sense of 10 Hz literature:
+  - Harper 2019: high > 2.5 m/s², very high > 3.5 m/s². Decelerations are more frequent than accelerations in most team sports. Counts are sensitive to the minimum effort duration (even 0.1 s matters).
+  - Sweeting 2017: 2.78 m/s² is arbitrary.
+- No smartwatch validation exists (project docs, `ACCELERATIONS.md`, confirmed by my search). Decelerations are measured worse than accelerations at low sampling rates (project docs).
+
+**Proposed algorithm** [Inferred, Low]
+
+- Rename to **"speed bursts"** and define the event by *speed gain*, which 1 Hz can resolve, not by acceleration rate:
+  - Start: speed below 0.5·MSS.
+  - Within ≤ 3 s, the 1-s speed rises by ≥ 2.5 m/s (9 km/h) and reaches ≥ 0.6·MSS.
+  - The new speed holds for the next second.
+- Use raw 1-s speeds with a 3-s median (radius 1), not 5-s, so short real bursts survive. The accuracy gate (≤ 10 m) replaces the heavier smoothing.
+- Remove decelerations from the user-facing summary and the card. Keep them internal.
+- Never compare burst counts with published acceleration counts.
+
+**Minimum data:** per session. Own-history comparisons after ≥ 5 sessions of the same kind (match vs training).
+
+**What the player sees**
+
+"14 speed bursts (quick speed-ups of 9+ km/h). Compare with your own matches; GPS vests count differently."
+
+**Evidence:** Low. Honest naming is the main improvement.
+
+**Pitfalls:** the count depends on smoothing and threshold, so version the definition. Not an injury or load metric.
+
+---
+
+### 2.9 Top speed and personal MSS
+
+**Today [Code]**
+
+- `MovementSummary.topSpeed` = max **single** 1-s segment speed. `sustainedTopSpeed` = max over adjacent segment pairs of min(speed), that is a 2-s value.
+- `PlayerProfile` (zones) uses `sustainedTopSpeed` (all-time max).
+- **`SeasonCalculator.summary`, `PlayerRatingCalculator` (card "speed") and `SharedWeekStats` (league) use the unfiltered single-segment `topSpeed`.** A 1-s GPS jump up to 43 km/h can set "speed 99" and win the league's top-speed metric.
+
+**Weaknesses**
+
+- The inconsistency above.
+- 1 Hz under-reads true peak speed in short sprints and over-reads on jumps.
+- The all-time max ratchets.
+- I found no Apple Watch validation of peak speed (search 2026-11-29).
+- References (10–20 Hz): amateur match peak about 28–29 km/h, pros about 31 km/h, top-division season peak 32.9 ± 1.4 km/h (project docs, `PLAYER_CARD.md`; partly from abstracts only).
+
+**Proposed algorithm** [Inferred]
+
+- Session top speed = `sustainedTopSpeed` (2-s), using only fixes with accuracy ≤ 10 m and an entry acceleration ≤ 6 m/s² between consecutive 1-s speeds (physically plausible).
+- Use this one value everywhere: summary, season, card, league.
+- Personal MSS = **2nd-highest** session top speed in the last 12 months. With ≥ 10 sessions, use the 95th percentile of session top speeds.
+- A new best counts once it is seen twice within 2 % or set in a guided sprint.
+- Optional guided sprint: 2 × flying 40 m all-out on a straight line, with a 20 m run-in. Gualtieri 2023 recommends an all-out 30–40 m sprint test. At 1 Hz it still under-reads, but the conditions are standardised.
+
+**Minimum data:** session value always. MSS for zones after ≥ 5 good-GPS sessions or 1 guided sprint.
+
+**What the player sees**
+
+"Top speed this season: 29.4 km/h (held for 2 s; watch GPS reads short sprints a little low)."
+
+**Evidence:** Moderate (methods). Absolute accuracy unknown.
+
+**Pitfalls:** downhill pitches, GPS multipath near stands. Comparing top speed between devices.
+
+---
+
+### 2.10 Per-90 season statistics
+
+**Today [Code]**
+
+- `SeasonCalculator.per90`: matches if they add up to ≥ 90 match minutes, otherwise all sessions.
+- Minutes = diary `minutesPlayed` for matches, otherwise `activeSeconds`.
+- Distance, HSR and sprints come from `SessionReport`, built from **all** recorded locations, not only the played intervals.
+- Trend: against the previous season on the same basis, otherwise first half vs second half of the season.
+
+**Weaknesses**
+
+1. **Numerator/denominator mismatch** [Code, Inferred impact; verify on real recordings]. If the recording includes half-time or warm-up, distance is inflated against played minutes. If the player sat on the bench while recording but entered fewer minutes played, rates are inflated too.
+2. **Short stints inflate per-minute rates.**
+   - Substitutes ran more high-speed distance per minute than starters (elite youth, |d| 0.35–1.34) [Biol Sport 2023, substitutes].
+   - Substitutes ran 28–48 % more sprinting/HSR per minute than starters at men's World Cups (ResearchGate abstract, journal not verified).
+   - Running per minute declines across a match [Mohr 2003].
+   - Scaling a 20-min stint to 90 min overstates what the player sustains [Inferred].
+3. **Mixing trainings into per-90** when match minutes are under 90 changes the meaning entirely.
+4. **No uncertainty.** With HSR CV 16–30 % per match [Gregson 2010], a 3-match per-90 HSR has an SE of about 10–17 % [Inferred: CV/√3].
+5. **Context.** Match status, opposition, location and congestion are reviewed as influences on match running [Trewin 2017]; a later study cites it as finding mostly trivial effects of match status (secondary). Location affected amateur HSR and sprint in Miguel 2022 (project docs).
+
+**Proposed algorithm**
+
+- Per-90 from **matches only**. With fewer than 90 match minutes, show "no match data yet" instead of switching basis. Training gets its own per-hour figures.
+- Use **played intervals only** for both numerator and denominator (exclude half-time and warm-up; the period structure already exists in `SessionRecord.intervals`). If the diary's minutes played is below the recorded played time, prefer the recorded intervals and ask the player to mark the substitution moment [Inferred].
+- Exclude appearances under 30 played minutes. This matches the existing `LiteratureBenchmarks.minMatchMinutes` [Inferred].
+- Pooled rate: Σ metric / Σ minutes × 90 over qualifying appearances.
+- Uncertainty: with n ≥ 2 appearances, show `± 1.96·SD_between-matches/√n` (per-90 per match, minutes-weighted). Until n ≥ 5, show the value as a range [Inferred].
+- Report distance also as m/min. The literature uses it, for example Miguel 2022, where position means run from 96.5 (central defender) to 112.7 m/min (central midfielder).
+- Context tags per match (home/away, result, user-rated opponent strength, temperature): **display, don't adjust**. The effects are not established for amateurs.
+
+**What the player sees**
+
+"Per 90 minutes (7 matches, 560 min played): 10.2 km (±0.4), fast running 410 m, 6 sprints. Matches under 30 min are left out."
+
+**Evidence:** sub inflation and HSR variability: High [pro / youth]. Exact cut-offs: [Inferred].
+
+**Pitfalls:** small-sided or 7-a-side games are not comparable with 11-a-side. Store the format and pool only the same format.
+
+---
+
+### 2.11 Player rating card (1–99)
+
+**Today [Code]**
+
+- Six attributes (speed, sprints/90, HSR/90, bursts/90, km/90, sessions per week), each mapped by piecewise-linear anchors where about 72 = typical amateur match value and the high 90s = pro.
+- Overall = position-weighted mean, needs ≥ 4 attributes. Regularity weighs 0.20 for every position. Provisional under 270 min. No overall for goalkeepers.
+
+**What the literature offers**
+
+- **There is no validated composite physical rating from match tracking data.** I searched for player physical indices and found none validated for amateurs.
+- The closest published method is the **Total Score of Athleticism**: z-score per test against the team (`z = (x − team mean)/team SD`), averaged into one score. It can be shown as T-scores (`T = 50 + 10z`) for readability [Turner 2019].
+- That is a transparent convention for *test batteries*, not a validated predictor.
+- For team sports, Hopkins suggests 0.2 × between-athlete SD as the default smallest worthwhile difference [Hopkins 2004].
+
+**Weaknesses of today's card**
+
+- Anchors combine 10–20 Hz literature with 1 Hz data, so HSR, sprint and speed scores are systematically deflated. `PLAYER_CARD.md` admits this.
+- Sprint anchors are inferred from distance divided by 15 m. Burst anchors come from demo data.
+- Position weights and the 20 % regularity weight are app choices. Regularity is behaviour, not physical capacity.
+- Match outputs mix capacity with role and tactics.
+- The speed attribute uses the spike-prone single-segment top speed (§2.9).
+
+**Proposed algorithm**
+
+*A. Attributes split into capacity (tests) and output (matches)*
+
+| Attribute | Source | Reference for z | Evidence for reference |
+|---|---|---|---|
+| Endurance capacity | VIFT (30-15 IFT) | **None for amateurs found.** Show raw km/h plus personal trend; score only against the community distribution once ≥ 50 tested players exist [Inferred] | – |
+| Speed capacity | robust MSS (§2.9) | Amateur match peak 29.1 ± 2.1 km/h (JASC summary; 10+ Hz, project docs). 1 Hz offset unknown, so label it | Low |
+| Work rate | m/min of played time (per-90 display) | Miguel 2022 position means and SDs, for example central midfielder 112.7 ± 7.5 and central defender 96.5 ± 5.2 m/min (10 Hz). Distance at 1 Hz is closer to 10 Hz than HSR is (−5.7 % on a circuit [Jennings 2010]) | Moderate (one team, n = 20) |
+| Fast running | HSR_standard per 90 | Miguel 2022: 503 ± 198 m (19.8–25.2) + 148 ± 111 m (> 25.2). **Not device-matched**: use the community percentile when N ≥ 50 per position, otherwise show raw only | Low |
+| Sprints | standard sprints per 90 | No amateur sprint *counts* found. Community percentile only | – |
+| Bursts | speed bursts per 90 | App-specific. Community percentile only | – |
+
+*B. Score*
+
+`T = clamp(50 + 10·z_shrunk, 1, 99)`, where z is against the stated reference [Turner 2019 convention]. 50 then means "average for the reference group at your position", and 10 points = 1 SD.
+
+If the product owner wants the familiar "70s for a decent amateur" look, a cosmetic linear map (for example `60 + 13z`) can be applied on top. It must say what it is, because it carries no extra information [Inferred].
+
+*C. Small-sample shrinkage* (empirical Bayes) [Efron & Morris 1975; adaptation Inferred]
+
+- `z_shrunk = (1 − B)·z_obs`, with `B = (σ_w²/n) / (σ_w²/n + σ_b²)`:
+  - `σ_w` = within-player match-to-match SD
+  - `σ_b` = between-player SD of the reference
+  - `n` = qualifying matches
+- Defaults:
+  - HSR: σ_w = 20 % of the mean [Gregson 2010 range], σ_b = 39 % (Miguel 503 ± 198). B = 0.21 at n = 1, 0.08 at n = 3.
+  - Distance: σ_w about 4 % [Inferred; sub-elite total-distance CV about 3.6 % reported in a maximal-mean study, not checked in full], σ_b = 9.4 % (Miguel 10,265 ± 963 m). B = 0.15 at n = 1.
+- Replace σ_w with the player's own value after ≥ 6 matches.
+- Show "provisional" until n ≥ 3 matches *and* the T-score's 68 % band (±10·SE/σ_ref) is ≤ ±5.
+
+*D. Overall*
+
+- Plain mean of the available **physical** T-scores (equal weights, as the TSA does).
+- Regularity moves out of the overall and becomes a separate badge or streak.
+- Position weighting is dropped. It isn't evidence-based, and position is already handled by position-specific references.
+- Needs ≥ 3 physical attributes, at least one of them a capacity (VIFT or MSS).
+- No overall for goalkeepers (keep that rule).
+
+**What the player sees**
+
+"Work rate 57: about 0.7 SD above the average amateur central midfielder in the reference study (Portugal, 10 Hz GPS), based on 6 matches. Fast running and sprints are compared with Football Buddy players using watches."
+
+**Evidence and confidence**
+
+- No validated composite exists. The proposal is transparent and statistically standard, not validated: Low–Moderate.
+- Reference distributions: one amateur team, so thin.
+
+**Pitfalls**
+
+- A rating invites over-reading. Keep the "not a scouting grade" text.
+- Community references drift as the user base changes. Version them.
+- No health or injury interpretation.
+
+---
+
+### 2.12 Competition comparison score
+
+**Today [Code]**
+
+- `LeagueComparison`: last 4 weeks of `SharedWeekStats`, built from **all sessions** (training plus matches).
+- Ranked when ≥ 180 min. Compared within the same position if ≥ 3 ranked players share it, otherwise against everyone.
+- Each metric becomes a percentile among peers (ties count half). Score = weighted mean percentile (equal weights). Top speed = max of the single-segment top speed.
+
+**Weaknesses**
+
+- With 3–10 peers, each peer moves a percentile by 10–33 points. Percentiles discard the size of differences.
+- Training minutes dilute per-90. A player who records easy trainings is ranked down [Code, Inferred].
+- Pooling positions without adjustment is unfair. Amateur central defenders ran about 60 m above 25.2 km/h per match against about 299 m for forwards [Miguel 2022 (project docs)].
+- The top speed is spike-prone (§2.9). Four weeks often hold only 2–4 matches, against HSR noise of 16–30 % per match.
+
+**Proposed algorithm** [statistics standard; application Inferred]
+
+1. Data: **matches only**, played intervals only, appearances ≥ 30 min. Window 6 weeks (configurable), so most players have ≥ 3 matches. Training can be a separate "training table".
+2. Eligibility: ≥ 180 match minutes in the window (keep 180, now matches only).
+3. Metrics (standard bands, for cross-player fairness): m/min, HSR_standard/90, standard sprints/90, robust top speed, bursts/90.
+4. Position adjustment: divide each player's value by the reference mean for their position before pooling. m/min uses Miguel 2022 positions. HSR and sprint use Miguel's position split where available, otherwise the group's own position medians when ≥ 3 per position. Skip the adjustment when ≥ 5 same-position peers exist and compare within the position.
+5. Standardise robustly within the group: `z = (x − median)/(1.4826·MAD)`. With fewer than 5 ranked players, use the SD.
+6. Shrink each z by minutes, as in §2.11C, with n = minutes/90.
+7. Score = `50 + 10·mean(z_shrunk)` over metrics, clamped to 1–99. Rank by score.
+8. **Ties:** players whose scores differ by < 3 points share a rank, shown as "level". That is about 0.3 SD, above Hopkins' 0.2 SD smallest difference [Hopkins 2004; threshold Inferred].
+9. Improvement hint: the metric where +0.5 SD would move the player past the next one up, phrased as a concrete amount ("+0.6 km per 90").
+
+**Minimum data:** ≥ 4 ranked players for a table. Fewer than that: show the player's own values only.
+
+**What the player sees**
+
+"Level 2nd with Tom among 8 players in Sunday League (matches, last 6 weeks). Your distance per 90 is clearly above the group (+0.9 SD); sprints are about average."
+
+**Evidence:** Low–Moderate. Robust z and shrinkage are standard statistics. The thresholds are design choices.
+
+**Pitfalls**
+
+- Opt-in groups are self-selected.
+- Devices differ (strap or no strap doesn't matter here, but GPS hardware does).
+- Avoid wording that implies health or fitness status. The current code comment already states this.
+
+---
+
+## 3. Code-level issues found (worth fixing regardless of the above)
+
+| # | Where [Code] | Issue | Suggested fix |
+|---|---|---|---|
+| 1 | `Season.swift` `topSpeed: inSeason.map(\.topSpeed).max()`; `PlayerRating.rating(summaries:)`; `Community.swift` `SharedWeekStats.from` | These use the single 1-s segment `topSpeed`, not `sustainedTopSpeed`. A GPS jump (filter allows up to 43.2 km/h) can set the season best, card speed and league top speed. | Use the robust 2-s value everywhere (§2.9). |
+| 2 | `SessionReport` built from all `record.locations`; `SeasonCalculator.minutes(of:)` uses diary minutes | Per-90 numerator may include half-time or warm-up while the denominator is minutes played. | Restrict match metrics to played intervals (§2.10). Verify on real recordings first. |
+| 3 | `LeagueComparison` / `SharedWeekStats` | Per-90 mixes training and matches. | Matches only (§2.12). |
+| 4 | `FitnessTestTrend` | Two-point comparison and a 3.5 % threshold below the noise of a difference. | Pace-corrected HR@11, robust trend, 4.5 % / 3 % thresholds (§2.1). |
+| 5 | `SprintRule.minDuration = 1` | One fix makes a sprint. | ≥ 2 s plus gates (§2.6). |
+| 6 | `PlayerProfile.maxHeartRate` / `topSpeedKmh` | All-time max ratchets. One artefact is permanent. | 12-month window plus confirmation (§2.5, §2.9). |
+| 7 | `ZoneScale.personalSpeedShares` | Shares have no literature basis. | MAS/MSS-based personal zones (§2.3). |
+| 8 | `TrainingStatus` fitness ±3 bpm with ≥ 2 values | Uncalibrated noise. | Player-specific noise rule (§2.2). |
+
+---
+
+## 4. Suggested implementation order (value against effort) [Inferred]
+
+1. Fix the top-speed inconsistency (#1) and the sprint minimum duration (#5): small change, removes visible artefacts.
+2. Per-90 on played match intervals; league on matches only (#2, #3).
+3. Submax test scoring: pace correction, thresholds, robust trend (#4).
+4. Robust MSS and HRmax (#6). These are prerequisites for personal zones.
+5. Personal speed zones from VIFT and MSS (§2.3), keeping standard bands in parallel.
+6. HR-at-speed Tier A (steady segments), replacing the whole-session regression.
+7. Rating: T-scores plus shrinkage. Regularity out of the overall.
+8. Rename accelerations to speed bursts.
+
+What players get from steps 1–3 is mostly *fewer wrong statements*. Steps 4–7 add the individualised parts the product owner asked for.
+
+---
+
+## 5. What the evidence does not support (do not claim)
+
+- That watch HSR, sprints or accelerations equal GPS-vest or pro statistics. They don't: different sampling, smoothing and thresholds.
+- Any injury prediction from these metrics. A rising HRex or falling HSR is not a risk alarm.
+- A validated "overall rating". None exists. The card is a transparent summary.
+- An amateur VIFT norm, or amateur sprint *counts*. Not found.
+- Apple Watch accuracy for peak speed or sprints. Not studied as far as I could find.
+
+---
+
+## 6. Sources
+
+Opened or found via an indexed record in this session (title, authors, year, journal, DOI/URL). "(project docs)" = verified in an earlier research pass and not reopened now.
+
+1. Buchheit M. 2014. Monitoring training status with HR measures: do all roads lead to Rome? *Front Physiol* 5:73. https://doi.org/10.3389/fphys.2014.00073. Table 1 read in full text on PMC3936188: HRex TE ≈ 3 %, signal-to-noise ratio 1.6, SWC ≈ −1 %; HRR TE ≈ 25 % (HRR60) to 35 %, SWC ≈ +7 %; 3–4 min to steady state; last 30–60 s averaged.
+2. Altmann S, Neumann R, Härtel S, Woll A, Buchheit M. Using submaximal exercise heart rate for monitoring cardiorespiratory fitness changes in professional soccer players: a replication study. *Int J Sports Physiol Perform* (in press as of Aug 2020; volume and DOI not verified). Summary page: https://martin-buchheit.net/2020/08/20/using-submaximal-exercise-heart-rate-for-monitoring-cardiorespiratory-fitness-changes-in-professional-soccer-players-a-replication-study/. 97 pros, 225 comparisons; optimal threshold 4.5 % for HR at 12 km/h.
+3. Lamberts RP, Lambert MI. 2009. Day-to-day variation in heart rate at different levels of submaximal exertion: implications for monitoring training. *J Strength Cond Res* 23(3):1005–1010. https://doi.org/10.1519/JSC.0b013e3181a2dcdc
+4. Vesterinen V, Hokka L, Hynynen E, Mikkola J, Häkkinen K, Nummela A. 2014. Heart rate–running speed index may be an efficient method of monitoring endurance training adaptation. *J Strength Cond Res* 28(4):902–908. https://doi.org/10.1519/JSC.0000000000000349. The r = 0.43–0.61 figure is as reported by the same group in a later paper (secondary).
+5. Lacome M, Simpson B, Broad N, Buchheit M. 2018. Monitoring players' readiness using predicted heart-rate responses to soccer drills. *Int J Sports Physiol Perform* 13(10):1273–1280. https://doi.org/10.1123/ijspp.2018-0026 (abstract-level details).
+6. Buchheit M, Simpson MB, Al Haddad H, Bourdon PC, Mendez-Villanueva A. 2012. Monitoring changes in physical performance with heart rate measures in young soccer players. *Eur J Appl Physiol* 112:711–723. https://link.springer.com/article/10.1007/s00421-011-2014-0
+7. Environmental associations with heart-rate responses during field-based submaximal fitness testing in female football players: an exploratory multi-centre study. *Science and Medicine in Football* 2026. https://doi.org/10.1080/24733938.2026.2747385. Authors not checked. Abstract-level: about +1 percentage point HRex per 10 °C, citing Lacome et al.
+8. Shushan T, et al. 2022. Submaximal fitness tests in team sports. *Sports Med* 52(11):2605–2626. https://doi.org/10.1007/s40279-022-01712-0 (project docs).
+9. Nes BM, Janszky I, Wisløff U, Støylen A, Karlsen T. 2013. Age-predicted maximal heart rate in healthy subjects: the HUNT Fitness Study. *Scand J Med Sci Sports* 23(6):697–704. PMID 22376273. https://www.semanticscholar.org/paper/f7fa7a5215cde8b3b619cc136292f355e4b7ad43
+10. Tanaka H, Monahan KD, Seals DR. 2001. Age-predicted maximal heart rate revisited. *J Am Coll Cardiol* 37(1):153–156. https://doi.org/10.1016/S0735-1097(00)01054-8 (project docs).
+11. Karvonen MJ, Kentala E, Mustala O. 1957. The effects of training on heart rate; a longitudinal study. *Ann Med Exp Biol Fenn* 35(3):307–315. PMID 13470504 (content via secondary description).
+12. Mohr M, Krustrup P, Bangsbo J. 2003. Match performance of high-standard soccer players with special reference to development of fatigue. *J Sports Sci* 21(7):519–528. https://doi.org/10.1080/0264041031000071182
+13. Randers MB, et al. 2010. Activity profile and physiological response to football training for untrained males and females, elderly and youngsters. *Scand J Med Sci Sports* 20(Suppl 1):14–23. https://doi.org/10.1111/j.1600-0838.2010.01069.x (project docs).
+14. Stagno KM, Thatcher R, van Someren KA. 2007. A modified TRIMP to quantify the in-season training load of team sport players. *J Sports Sci* 25(6):629–634. https://doi.org/10.1080/02640410600811817
+15. Abt G, Lovell R. 2009. The use of individualized speed and intensity thresholds for determining the distance run at high-intensity in professional soccer. *J Sports Sci* 27(9):893–898. https://doi.org/10.1080/02640410902998239
+16. Hunter F, Bray J, Towlson C, Smith M, Barrett S, Madden J, Abt G, Lovell R. 2015. Individualisation of time-motion analysis: a method comparison and case report series. *Int J Sports Med* 36(1):41–48. https://doi.org/10.1055/s-0034-1384547
+17. Clemente FM, Ramirez-Campillo R, Beato M, Moran J, Kawczynski A, Makar P, Sarmento H, Afonso J. 2023. Arbitrary absolute vs. individualized running speed thresholds in team sports: a scoping review with evidence gap map. *Biol Sport* 40(3):919–943. https://doi.org/10.5114/biolsport.2023.122480
+18. Rago V, Brito J, Figueiredo P, Krustrup P, Rebelo A. 2020. Application of individualized speed zones to quantify external training load in professional soccer. *J Hum Kinet* 72:279–289. https://doi.org/10.2478/hukin-2019-0113
+19. Silva H, Nakamura F, Loturco I, Ribeiro J, Marcelino R. 2024. Analyzing soccer match sprint distances: a comparison of GPS-based absolute and relative thresholds. *Biol Sport* 41(3):223–230. https://doi.org/10.5114/biolsport.2024.133663
+20. Gualtieri A, Rampinini E, Dello Iacono A, Beato M. 2023. High-speed running and sprinting in professional adult soccer: current thresholds definition, match demands and training strategies. A systematic review. *Front Sports Act Living* 5:1116293. https://doi.org/10.3389/fspor.2023.1116293
+21. Mendez-Villanueva A, Buchheit M, Simpson B, Bourdon PC. 2013. Match play intensity distribution in youth soccer. *Int J Sports Med* 34(2):101–110. https://doi.org/10.1055/s-0032-1306323
+22. Buchheit M. 2010. The 30-15 Intermittent Fitness Test: 10 year review. *Myorobie Journal* 1. https://30-15ift.com/wp-content/uploads/2013/07/buchheit-30-15ift-10-yrs-review-2000-2010.pdf (VIFT 2–5 km/h above vVO2max).
+23. Cheng R, Lin W, Song L, Pan J, Wang N, Li X. 2025. Re-examining the reliability and validity of 30-15IFT for VO2max prediction in male collegiate soccer players: a pilot study. *Front Physiol* 16:1668250. https://doi.org/10.3389/fphys.2025.1668250
+24. Sweeting AJ, Cormack SJ, Morgan S, Aughey RJ. 2017. When is a sprint a sprint? A review of the analysis of team-sport athlete activity profile. *Front Physiol* 8:432. https://doi.org/10.3389/fphys.2017.00432
+25. Harper DJ, Carling C, Kiely J. 2019. High-intensity acceleration and deceleration demands in elite team sports competitive match play: a systematic review and meta-analysis of observational studies. *Sports Med* 49(12):1923–1947. https://doi.org/10.1007/s40279-019-01170-1
+26. Jennings D, Cormack S, Coutts AJ, Boyd L, Aughey RJ. 2010. The validity and reliability of GPS units for measuring distance in team sport specific running patterns. *Int J Sports Physiol Perform* 5:328–341. https://opus.lib.uts.edu.au/bitstream/10453/16884/1/2010001370.pdf (circuit figures from the abstract; the "poor for brief efforts" point via citing papers).
+27. Varley MC, Fairweather IH, Aughey RJ. 2012. Validity and reliability of GPS for measuring instantaneous velocity during acceleration, deceleration, and constant motion. *J Sports Sci* 30:121–127. https://doi.org/10.1080/02640414.2011.627941
+28. Rampinini E, Alberti G, Fiorenza M, Riggio M, Sassi R, Borges TO, Coutts AJ. 2015. Accuracy of GPS devices for measuring high-intensity running in field-based team sports. *Int J Sports Med* 36(1):49–53. https://doi.org/10.1055/s-0034-1385866
+29. Gregson W, Drust B, Atkinson G, Di Salvo V. 2010. Match-to-match variability of high-speed activities in premier league soccer. *Int J Sports Med* 31(4):237–242. https://www.researchgate.net/publication/41436251 (CV about 16–30 %).
+30. Trewin J, Meylan C, Varley MC, Cronin J. 2017. The influence of situational and environmental factors on match-running in soccer: a systematic review. *Sci Med Football* 1(2):183–194. https://doi.org/10.1080/24733938.2017.1329589
+31. Substitute running outputs in elite youth male soccer players: less peak but greater relative running outputs. *Biol Sport* 2023;40(1):241–248. https://doi.org/10.5114/biolsport.2023.112969 (PMC9806762).
+32. Running performance of substitutes in the FIFA World Cup after the change in substitution rule: influence of match outcome, playing position and sex. https://www.researchgate.net/publication/380901222 (journal and authors not verified; abstract-level).
+33. Miguel M, et al. 2022. External match load in amateur soccer. *Healthcare* 10(4):594. https://doi.org/10.3390/healthcare10040594 (project docs).
+34. Turner AN, Jones B, Stewart P, Bishop C, Parmar N, Chavda S, Read P. 2019. Total score of athleticism: holistic athlete profiling to enhance decision-making. *Strength Cond J* 41(6):91–101. https://doi.org/10.1519/SSC.0000000000000506
+35. Efron B, Morris C. 1975. Data analysis using Stein's estimator and its generalizations. *J Am Stat Assoc* 70(350):311–319. https://doi.org/10.1080/01621459.1975.10479864
+36. Hopkins WG. 2000. Measures of reliability in sports medicine and science. *Sports Med* 30(1):1–15. https://doi.org/10.2165/00007256-200030010-00001
+37. Hopkins WG. 2004. How to interpret changes in an athletic performance test. *Sportscience* 8:1–7. https://www.sportsci.org/jour/04/wghtests.htm
+38. Heart rate measurement accuracy during intermittent efforts under laboratory conditions: chest straps vs armband. *Appl Sci* 2024;14(24):11872. https://www.mdpi.com/2076-3417/14/24/11872
+39. American College of Cardiology press release, 2017: wrist-worn heart rate monitors less accurate than standard chest strap. https://www.acc.org/about-acc/press-releases/2017/03/08/14/02/wrist-worn-heart-rate-monitors-less-accurate-than-standard-chest-strap (secondary).
+40. Maximal heart rate in soccer players: measured versus age-predicted. https://www.researchgate.net/publication/261265580 (abstract-level, secondary).
+
+### Searched but not found (gaps)
+
+- Apple Watch, or any smartwatch, validation for peak speed, HSR, sprints or accelerations in team sports.
+- Amateur norms for VIFT and for sprint counts.
+- A validated composite physical rating from tracking data.
+- The typical error of predicted-vs-actual HR in Lacome 2018 (full text not machine-readable here).
+- Exact per-distance 1 Hz sprint errors in Jennings 2010 (PDF not machine-readable).
