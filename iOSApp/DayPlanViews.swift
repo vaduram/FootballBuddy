@@ -24,7 +24,7 @@ extension AppModel {
         let calendar = Calendar.current
         let night = calendar.component(.hour, from: now) < 4 ? calendar.date(byAdding: .day, value: -1, to: now) ?? now : now
         return SleepPlanner.plan(night: night, nights: sleepNights, wellness: wellness, fixtures: fixtures, today: now,
-                                 calendar: calendar)
+                                 calendar: calendar, context: readinessContext)
     }
 
     var trainingStatus: TrainingStatus {
@@ -32,12 +32,20 @@ extension AppModel {
     }
 
     var habitPatterns: [HabitPattern] {
-        HabitPatterns.all(wellness: wellness, nights: sleepNights, today: Date(), calendar: .current)
+        HabitPatterns.all(wellness: wellness, nights: sleepNights, today: Date(), calendar: .current, matches: playedMatches,
+                          morningHRV: morningHRV, restingHeartRate: restingHeartRate, morningHeartRate: morningHeartRate)
     }
 
     var habitMornings: Int {
         let start = Calendar.current.date(byAdding: .day, value: -HabitPatterns.windowDays, to: Date()) ?? Date()
         return wellness.filter { $0.day > start && ($0.alcohol != nil || $0.lateCaffeine != nil || $0.outsideStress != nil) }.count
+    }
+
+    /// "1:30 pm": coffee after this would be within 9 hours of the usual bedtime (Gardiner 2023).
+    var caffeineCutoffText: String? {
+        guard let plan = bedtimePlan else { return nil }
+        let cutoff = SleepPlanner.caffeineCutoff(bedtime: plan.bedtime, calendar: .current)
+        return L10n.plan.clock(cutoff.hour, cutoff.minute)
     }
 
     func rescheduleBedtimeReminders() {
@@ -46,7 +54,7 @@ extension AppModel {
         let calendar = Calendar.current
         let items = settings.bedtimeReminder
             ? SleepPlanner.reminderDates(SleepPlanner.plans(from: now, days: 7, nights: sleepNights, wellness: wellness,
-                                                            fixtures: fixtures, calendar: calendar), now: now)
+                                                            fixtures: fixtures, calendar: calendar, context: readinessContext), now: now)
                 .map { (date: $0.date, body: $0.plan.reminderBody(calendar: calendar)) }
             : []
         Task { await Reminders.scheduleBedtimes(items) }
@@ -183,9 +191,14 @@ struct HabitPatternsView: View {
                         Text(pattern.text)
                             .font(.subheadline)
                             .foregroundStyle(pattern.hasEnoughData ? Theme.text : Theme.secondary)
+                        ForEach(pattern.lines, id: \.self) { line in
+                            Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
                     }
                 }
-                Text(L10n.plan.habitNote).font(.footnote).foregroundStyle(Theme.secondary)
+                Text(L10n.plan.habitNote + " " + L10n.readiness(.current).habitExcluded)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -209,6 +222,8 @@ struct HabitQuestions: View {
     @Binding var alcohol: AlcoholAmount?
     @Binding var lateCaffeine: Bool?
     @Binding var outsideStress: Int?
+    /// The latest time for coffee before the usual bedtime, e.g. "1:30 pm".
+    var caffeineCutoff: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -224,7 +239,7 @@ struct HabitQuestions: View {
                 (String(localized: "3 or more"), .threeOrMore),
             ], selection: $alcohol)
             VStack(alignment: .leading, spacing: 8) {
-                question("Caffeine after 2 pm yesterday", options: [
+                question(caffeineQuestion, options: [
                     (String(localized: "No"), false),
                     (String(localized: "Yes"), true),
                 ], selection: $lateCaffeine)
@@ -241,6 +256,11 @@ struct HabitQuestions: View {
                 .foregroundStyle(Theme.secondary)
             }
         }
+    }
+
+    private var caffeineQuestion: LocalizedStringKey {
+        if let caffeineCutoff { return "Caffeine after \(caffeineCutoff) yesterday" }
+        return "Caffeine after 2 pm yesterday"
     }
 
     private func question<Value: Hashable>(_ title: LocalizedStringKey, options: [(String, Value)],
