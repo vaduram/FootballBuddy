@@ -107,6 +107,16 @@ struct MovementAnalyzerTests {
         #expect(isClose(summary.sustainedTopSpeed, 7.4))
     }
 
+    /// FITNESS.md 2.9: the 2-s top speed skips speeds that jump faster than 6 m/s² (the sprint rule's gate),
+    /// so a fix that jumps out and back (two fast segments) does not set it.
+    @Test func sustainedTopSpeedIgnoresAJumpOutAndBack() {
+        let jump = MovementAnalyzer.summarize(MovementAnalyzer.segments(Fixture.run(speeds: [0.5, 0.5, 8.5, 8.5, 0.5, 0.5])))
+        let run = MovementAnalyzer.summarize(MovementAnalyzer.segments(Fixture.run(speeds: [3, 7.5, 7.5, 3], accuracy: 15)))
+
+        #expect(isClose(jump.sustainedTopSpeed, 0.5))
+        #expect(isClose(run.sustainedTopSpeed, 7.5))
+    }
+
     @Test func emptyTrackGivesZeroSummary() {
         let summary = MovementAnalyzer.summarize([])
 
