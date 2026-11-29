@@ -25,6 +25,7 @@ struct TrendsView: View {
                                        String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
                                    })
                         TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
+                        TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle)
                         TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements",
                                    subtitle: String(localized: "\(model.achievements.filter(\.isEarned).count) of \(model.achievements.count) earned"))
                         loadCard
@@ -48,6 +49,16 @@ struct TrendsView: View {
         return off == 0
             ? String(localized: "Check-in, sleep, resting heart rate, HRV · 4 weeks")
             : String(localized: "\(off) signs off your usual in 4 weeks")
+    }
+
+    private var fitnessTestSubtitle: String {
+        let s = L10n.fitness
+        guard let latest = model.summaries.first(where: { $0.fitnessTest != nil }), let outcome = latest.fitnessTest else {
+            return s.submaxSubtitle
+        }
+        if let vift = outcome.viftKmh { return Fmt.day(latest.startDate) + " · " + s.vift(FitnessStrings.kmh(vift)) }
+        guard let stage = outcome.keyStage, let bpm = stage.heartRate else { return Fmt.day(latest.startDate) }
+        return Fmt.day(latest.startDate) + " · " + s.heartRateAt(FitnessStrings.kmh(stage.targetKmh)) + " \(Int(bpm.rounded())) \(L10n.insights.bpm)"
     }
 
     private var loadCard: some View {

@@ -138,6 +138,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var goalsFor: Int?
     public var goalsAgainst: Int?
     public var diary: MatchDiary?
+    /// Guided fitness tests only.
+    public var fitnessTest: FitnessTestOutcome?
 
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id
@@ -163,5 +165,6 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         goalsFor = record.details.goalsFor
         goalsAgainst = record.details.goalsAgainst
         diary = record.details.diary
+        fitnessTest = FitnessTestScorer.outcome(record)
     }
 }

@@ -74,10 +74,12 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     /// What the player did in a match: minutes, goals, assists, own rating. Optional, so older
     /// sessions still decode.
     public var diary: MatchDiary?
+    /// Air temperature the player noted, °C; fitness tests compare only under similar conditions.
+    public var temperatureC: Double?
 
     public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
                 effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil,
-                diary: MatchDiary? = nil) {
+                diary: MatchDiary? = nil, temperatureC: Double? = nil) {
         self.name = name
         self.opponent = opponent
         self.goalsFor = goalsFor
@@ -87,6 +89,7 @@ public struct SessionDetails: Codable, Sendable, Hashable {
         self.pitchID = pitchID
         self.pitchOverride = pitchOverride
         self.diary = diary
+        self.temperatureC = temperatureC
     }
 
     /// The outline the analysis uses: this session's own, else the saved pitch it points to.
@@ -114,6 +117,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// High-rate accelerometer bursts around possible kicks (Series 8 and newer, when enabled).
     /// Optional so sessions saved before it existed still decode.
     public var motionWindows: [MotionWindow]?
+    /// Set when the session is a guided fitness test (optional for the same reason).
+    public var fitnessTest: FitnessTestRecord?
 
     public init(
         id: UUID = UUID(),

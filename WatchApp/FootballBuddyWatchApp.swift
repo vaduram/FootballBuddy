@@ -6,11 +6,13 @@ import WatchKit
 struct FootballBuddyWatchApp: App {
     @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
     @State private var controller = WorkoutController()
+    @State private var fitnessTest = FitnessTestController()
 
     var body: some Scene {
         WindowGroup {
             WatchRootView()
                 .environment(controller)
+                .environment(fitnessTest)
                 .tint(Theme.accent)
         }
     }
@@ -43,19 +45,24 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificatio
 
 struct WatchRootView: View {
     @Environment(WorkoutController.self) private var controller
+    @Environment(FitnessTestController.self) private var fitnessTest
 
     var body: some View {
         @Bindable var controller = controller
         Group {
-            switch controller.screen {
-            case .start: StartView()
-            case .setup: SetupView()
-            case .workout: WorkoutPagesView()
-            case .halftime: HalftimeView()
-            case .effort: EffortView()
-            case .finished: FinishedView()
-            case .pitchMarking: PitchMarkingView()
-            case .strap: StrapView()
+            if fitnessTest.isActive {
+                FitnessTestRootView()
+            } else {
+                switch controller.screen {
+                case .start: StartView()
+                case .setup: SetupView()
+                case .workout: WorkoutPagesView()
+                case .halftime: HalftimeView()
+                case .effort: EffortView()
+                case .finished: FinishedView()
+                case .pitchMarking: PitchMarkingView()
+                case .strap: StrapView()
+                }
             }
         }
         .alert("Battery low", isPresented: $controller.batteryWarning) {
