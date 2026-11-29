@@ -286,3 +286,29 @@ struct SessionRecordAuditTests {
         #expect(try SessionCodec.decode(SessionCodec.encode(match)) == match)
     }
 }
+
+struct HeartRateVariabilityAuditTests {
+    let steady = (0..<60).map { $0 % 2 == 0 ? 0.8 : 0.85 }
+
+    /// The first intervals after a strap connects are often an extra or a missed beat.
+    @Test func oddFirstBeatDoesNotDiscardTheMeasurement() throws {
+        let extraBeat = try #require(HeartRateVariability.rmssd([0.4] + steady))
+        let missedBeat = try #require(HeartRateVariability.rmssd([1.65] + steady))
+        #expect(abs(extraBeat - 50) < 1e-6)
+        #expect(abs(missedBeat - 50) < 1e-6)
+    }
+
+    @Test func implausibleIntervalsNeverCount() {
+        #expect(HeartRateVariability.clean([0.1, 2.5, -1, 0, .nan, 0.8]) == [0.8])
+        #expect(HeartRateVariability.clean([]) == [])
+    }
+
+    @Test func measurementParsesBytesFromAnyStrap() throws {
+        let contactLost = try #require(HeartRateMeasurement(Data([0x04, 0])))
+        let rrWithOddByte = try #require(HeartRateMeasurement(Data([0x10, 60, 0x00, 0x04, 0x01])))
+        let energyCutShort = try #require(HeartRateMeasurement(Data([0x18, 70, 0x01])))
+        #expect(contactLost.sensorContact == false && contactLost.bpm == 0)
+        #expect(rrWithOddByte.rrIntervals == [1])
+        #expect(energyCutShort.rrIntervals.isEmpty)
+    }
+}
