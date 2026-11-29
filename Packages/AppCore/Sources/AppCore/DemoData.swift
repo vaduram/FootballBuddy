@@ -236,6 +236,15 @@ extension DemoData {
         }
     }
 
+    /// FIFA 11+ before most library sessions, so the warm-up streak has progress to show.
+    public static func warmUps(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [Date] {
+        let today = calendar.startOfDay(for: now)
+        return libraryPlan.filter { $0.daysAgo > 0 }.compactMap { entry in
+            guard let day = calendar.date(byAdding: .day, value: -entry.daysAgo, to: today) else { return nil }
+            return calendar.date(byAdding: .minute, value: entry.kind == .match ? 9 * 60 + 30 : 17 * 60 + 30, to: day)
+        }
+    }
+
     /// Morning lnRMSSD from a strap, measured on most days.
     public static func morningHRV(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
         var random = DemoRandom(seed: 96)

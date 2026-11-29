@@ -25,6 +25,8 @@ struct TrendsView: View {
                                        String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
                                    })
                         TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
+                        TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements",
+                                   subtitle: String(localized: "\(model.achievements.filter(\.isEarned).count) of \(model.achievements.count) earned"))
                         loadCard
                     } trailing: {
                         fitnessCard
