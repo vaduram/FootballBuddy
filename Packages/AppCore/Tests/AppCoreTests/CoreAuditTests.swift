@@ -330,3 +330,57 @@ struct FixtureTitleAuditTests {
         #expect(FixtureTitle.score("Training 2:1") == nil)
     }
 }
+
+struct PitchEstimateAuditTests {
+    /// 1 Hz fixes spread over a 100 × 60 m pitch.
+    func pitchTrack(seconds: Int) -> [LocationSample] {
+        let projection = LocalProjection(origin: Fixture.origin)
+        return (0..<seconds).map { t in
+            let x = Double((t * 37) % 101) - 50, y = Double((t * 17) % 61) - 30
+            return LocationSample(time: Double(t), coordinate: projection.coordinate(x: x, y: y), horizontalAccuracy: 5)
+        }
+    }
+
+    @Test func tooFewOrTooTightFixesGiveNoEstimate() {
+        #expect(PitchFinder.estimatedCorners(from: Array(pitchTrack(seconds: 2))) == nil)
+        let standing = (0..<50).map { LocationSample(time: Double($0), coordinate: Fixture.origin) }
+        #expect(PitchFinder.estimatedCorners(from: standing) == nil)
+    }
+}
+
+struct FollowGraphAuditTests {
+    let a = UUID(), b = UUID(), c = UUID()
+    let now = Date(timeIntervalSince1970: 1_795_860_000)
+
+    @Test func withdrawingRemovingAndUnblocking() throws {
+        var g = FollowGraph()
+        _ = try g.request(from: a, to: b, targetAccepts: true, now: now)
+        g.unfollow(follower: a, target: b)
+        #expect(g.outgoing(a).isEmpty && g.incoming(b).isEmpty)
+
+        let request = try g.request(from: a, to: b, targetAccepts: true, now: now)
+        try g.respond(request.id, by: b, accept: true)
+        #expect(throws: FollowError.alreadyFollowing) { try g.request(from: a, to: b, targetAccepts: true, now: now) }
+        g.removeFollower(a, of: b)
+        #expect(g.followers(b).isEmpty)
+
+        g.block(a, by: b)
+        g.block(a, by: b)
+        #expect(g.blocks.count == 1)
+        g.unblock(a, by: a)
+        #expect(throws: FollowError.blocked) { try g.request(from: a, to: b, targetAccepts: true, now: now) }
+        g.unblock(a, by: b)
+        #expect(throws: Never.self) { try g.request(from: a, to: b, targetAccepts: true, now: now) }
+    }
+
+    @Test func requestListsShowTheNewestFirstAndSurviveSync() throws {
+        var g = FollowGraph()
+        _ = try g.request(from: a, to: c, targetAccepts: true, now: now)
+        _ = try g.request(from: b, to: c, targetAccepts: true, now: now.addingTimeInterval(60))
+        #expect(g.incoming(c).map(\.from) == [b, a])
+        #expect(g.outgoing(a).map(\.to) == [c])
+
+        let back = try JSONDecoder().decode(FollowGraph.self, from: JSONEncoder().encode(g))
+        #expect(back == g)
+    }
+}
