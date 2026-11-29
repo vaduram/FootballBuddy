@@ -54,6 +54,34 @@ public struct FitnessStrings: Sendable {
     public let iftWalk: String
     public let iftEnterStage: String
 
+    // 30-15 IFT course and automatic end
+    public let courseTitle: String
+    public let coursePenaltyArea: String
+    public let courseTape: String
+    public let courseZones: String
+    public let autoEndRule: String
+    public let courseCheck: String
+    public let courseAtFirst: String
+    public let courseAtFar: String
+    public let courseHere: String
+    /// Metres measured, ± metres.
+    public let courseMeasured: @Sendable (Int, Int) -> String
+    public let courseOK: String
+    public let courseTooShort: String
+    public let courseTooLong: String
+    public let courseWeakGPS: String
+    /// Stage number, formatted speed.
+    public let autoEndQuestion: @Sendable (Int, String) -> String
+    public let autoEndReason: String
+    public let save: String
+    public let change: String
+    public let doubleTapHint: String
+
+    // Heart-rate source
+    public let sourceStrap: String
+    public let sourceWatch: String
+    public let trendSources: String
+
     // Result
     public let heartRateAt: @Sendable (String) -> String
     /// The speed actually run.
@@ -129,6 +157,7 @@ extension FitnessStrings {
         var text = trendLine(Self.kmh(comparison.speedKmh, language: language), Int(comparison.earlierBpm.rounded()),
                              Int(comparison.laterBpm.rounded()), period(comparison.days)) + " " + trendVerdict(comparison.verdict)
         if comparison.conditionsDiffer { text += " " + trendConditions }
+        if comparison.sourcesDiffer { text += " " + trendSources }
         return text
     }
 }

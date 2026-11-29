@@ -14,6 +14,13 @@ struct FootballBuddyWatchApp: App {
                 .environment(controller)
                 .environment(fitnessTest)
                 .tint(Theme.accent)
+                .task {
+                    // The strap belongs to the match controller; a fitness test borrows its readings.
+                    let test = fitnessTest
+                    let workout = controller
+                    workout.onStrapHeartRate = { [weak test] bpm, date in test?.addStrapHeartRate(bpm, at: date) }
+                    test.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
+                }
         }
     }
 }

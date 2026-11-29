@@ -316,6 +316,7 @@ struct BreakPromptView: View {
                 Button(halfTime ? "Half-time" : "End session" as LocalizedStringKey) { controller.acceptBreak() }
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(Theme.onAccent)
+                    .doubleTapPrimaryAction()
                 Button("Not now") { controller.dismissBreak() }
             }
         }
@@ -540,6 +541,7 @@ struct EffortView: View {
                 Button("Save") { controller.saveEffort(effort) }
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(Theme.onAccent)
+                    .doubleTapPrimaryAction()
             }
         }
         .focusable()
@@ -608,7 +610,22 @@ struct FinishedView: View {
                     Text(message).font(.caption2).foregroundStyle(Theme.heart)
                 }
                 Button("Done") { controller.done() }
+                    .doubleTapPrimaryAction()
             }
+        }
+    }
+}
+
+extension View {
+    /// Double tap (index finger and thumb, Apple Watch Series 9 / Ultra 2 and later, watchOS 11)
+    /// triggers this button. Only for a confirmation the player is looking at, one per screen:
+    /// it does not fire with the wrist down, in Low Power Mode or with AssistiveTouch.
+    @ViewBuilder
+    func doubleTapPrimaryAction() -> some View {
+        if #available(watchOS 11.0, *) {
+            handGestureShortcut(.primaryAction)
+        } else {
+            self
         }
     }
 }
