@@ -235,7 +235,11 @@ final class AppModel {
         }
         receiver.watchSettings = currentWatchSettings(settings)
         receiver.activate()
+        Self.current = self
     }
+
+    /// The model Siri and Shortcuts read and navigate (PhoneIntents.swift).
+    static weak var current: AppModel?
 
 
     // MARK: Today

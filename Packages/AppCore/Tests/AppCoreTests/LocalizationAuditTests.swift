@@ -40,6 +40,7 @@ struct LocalizationAuditTests {
         Table(name: "GuidedStrings", fields: { fields(of: L10n.guided($0)) }, instance: { L10n.guided($0) }),
         Table(name: "VideoTestStrings", fields: { fields(of: L10n.video($0)) }, instance: { L10n.video($0) }),
         Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
+        Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
