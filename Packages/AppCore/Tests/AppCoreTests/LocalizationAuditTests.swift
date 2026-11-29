@@ -26,9 +26,11 @@ struct LocalizationAuditTests {
         Table(name: "PlanStrings", fields: { fields(of: L10n.plans($0)) }, instance: { L10n.plans($0) }),
         Table(name: "PlayerCardStrings", fields: { fields(of: PlayerCardStrings.strings($0)) },
               instance: { PlayerCardStrings.strings($0) }),
+        Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
         Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
+        Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -89,7 +91,7 @@ extension LocalizationAuditTests {
         ("Strings", "sessionsCount"),
         ("InsightStrings", "ciLearning"), ("InsightStrings", "slLearning"), ("InsightStrings", "hvLearning"),
         ("InsightStrings", "ldTipLearning"), ("InsightStrings", "hvTipRegular"), ("InsightStrings", "ldUnrated"),
-        ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"),
+        ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"), ("SeasonStrings", "shortAppearances"),
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
         ("MotivationStrings", "streakNow"),
         ("ReadinessStrings", "offForDays"),
@@ -180,6 +182,7 @@ private func probe(_ v: [ActivityKind: String]) -> [String] { ActivityKind.allCa
 private func probe(_ v: [String: String]) -> [String] { v.keys.sorted().map { v[$0] ?? "" } }
 private func probe(_ v: [[String]]) -> [String] { v.flatMap { $0 } }
 private func probe(_ f: (String, String, String) -> String) -> [String] { [f(s1, s2, s3)] }
+private func probe(_ f: (String, String, String, Int) -> String) -> [String] { [f(s1, s2, s3, i1)] }
 private func probe(_ f: (Int, Int, String, Int, Int) -> String) -> [String] { [f(i1, i2, s1, i3, i4)] }
 private func probe(_ f: (Int, String, Int, Int) -> String) -> [String] { [f(i1, s1, i2, i3)] }
 private func probe(_ f: (String, Int, Int, String) -> String) -> [String] { [f(s1, i1, i2, s2)] }
@@ -488,6 +491,14 @@ extension LocalizationAuditTests {
             "youLead": probe(s.youLead),
             "improveStep": probe(s.improveStep),
             "improve": probe(s.improve),
+            "level": probe(s.level),
+            "tooFewRanked": probe(s.tooFewRanked),
+            "scoreNote": probe(s.scoreNote),
+            "zClearlyAbove": probe(s.zClearlyAbove),
+            "zAbove": probe(s.zAbove),
+            "zAverage": probe(s.zAverage),
+            "zBelow": probe(s.zBelow),
+            "zClearlyBelow": probe(s.zClearlyBelow),
             "followErrorYourself": probe(s.followErrorYourself),
             "followErrorAlreadyFollowing": probe(s.followErrorAlreadyFollowing),
             "followErrorAlreadyRequested": probe(s.followErrorAlreadyRequested),
@@ -526,6 +537,8 @@ extension LocalizationAuditTests {
         [
             "noMatchYet": probe(s.noMatchYet),
             "fewMatches": probe(s.fewMatches),
+            "shortAppearances": probe(s.shortAppearances),
+            "per90Note": probe(s.per90Note),
             "trendPreviousSeason": probe(s.trendPreviousSeason),
             "trendFirstHalf": probe(s.trendFirstHalf),
             "versus": probe(s.versus),
@@ -755,9 +768,49 @@ extension LocalizationAuditTests {
             "notEnoughData": probe(s.notEnoughData),
             "scaleNote": probe(s.scaleNote),
             "overallNote": probe(s.overallNote),
-            "overallNoteNoPosition": probe(s.overallNoteNoPosition),
+            "referenceNote": probe(s.referenceNote),
+            "referenceNoPosition": probe(s.referenceNoPosition),
+            "tScore": probe(s.tScore),
+            "per90Unit": probe(s.per90Unit),
+            "perWeekUnit": probe(s.perWeekUnit),
             "photoPrivacy": probe(s.photoPrivacy),
             "photoNoPerson": probe(s.photoNoPerson),
+        ]
+    }
+
+    static func fields(of s: MetricStrings) -> [String: [String]] {
+        [
+            "modeStandard": probe(s.modeStandard),
+            "modePersonal": probe(s.modePersonal),
+            "standardExplanation": probe(s.standardExplanation),
+            "personalExplanation": probe(s.personalExplanation),
+            "highSpeedFromTest": probe(s.highSpeedFromTest),
+            "highSpeedNoTest": probe(s.highSpeedNoTest),
+            "highSpeedStaleTest": probe(s.highSpeedStaleTest),
+            "sprintFromTopSpeed": probe(s.sprintFromTopSpeed),
+            "sprintFromReserve": probe(s.sprintFromReserve),
+            "sprintLearning": probe(s.sprintLearning),
+            "standardComparison": probe(s.standardComparison),
+            "thresholdsPersonal": probe(s.thresholdsPersonal),
+            "thresholdsStandard": probe(s.thresholdsStandard),
+            "hrModeMaximum": probe(s.hrModeMaximum),
+            "hrModeReserve": probe(s.hrModeReserve),
+            "hrMaximumNote": probe(s.hrMaximumNote),
+            "hrReserveNote": probe(s.hrReserveNote),
+            "hrReserveMissing": probe(s.hrReserveMissing),
+            "maxEstimated": probe(s.maxEstimated),
+            "maxFallback": probe(s.maxFallback),
+            "aboveShare": probe(s.aboveShare),
+            "above90Rough": probe(s.above90Rough),
+            "trendHighSpeedTitle": probe(s.trendHighSpeedTitle),
+            "trendSprintsTitle": probe(s.trendSprintsTitle),
+            "trendLearning": probe(s.trendLearning),
+            "trendSteady": probe(s.trendSteady),
+            "trendUp": probe(s.trendUp),
+            "trendDown": probe(s.trendDown),
+            "trendZonesPersonal": probe(s.trendZonesPersonal),
+            "trendZonesStandard": probe(s.trendZonesStandard),
+            "trendNote": probe(s.trendNote),
         ]
     }
 
@@ -935,6 +988,25 @@ extension LocalizationAuditTests {
             "deepDisrupts": probe(s.deepDisrupts),
             "deepEvidence": probe(s.deepEvidence),
             "accuracy": probe(s.accuracy),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: WeatherStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "temperature": probe(s.temperature),
+            "notNoted": probe(s.notNoted),
+            "humidity": probe(s.humidity),
+            "from": probe(s.from),
+            "humidityFrom": probe(s.humidityFrom),
+            "enteredByYou": probe(s.enteredByYou),
+            "temperatureByYou": probe(s.temperatureByYou),
+            "openMeteo": probe(s.openMeteo),
+            "appleWeather": probe(s.appleWeather),
+            "automatic": probe(s.automatic),
+            "pending": probe(s.pending),
         ]
     }
 }

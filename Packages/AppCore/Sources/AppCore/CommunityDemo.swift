@@ -31,41 +31,43 @@ public enum CommunityDemo {
 
     public static var profiles: [PlayerShareProfile] { [me] + others }
 
-    /// Per-90 profile: distance km, high-speed m, sprints, top speed km/h, accelerations, minutes a week.
-    /// Martin covers the most ground and accelerates most among the midfielders but runs fast the least,
-    /// so the demo breakdown shows where points are won and lost.
+    /// Per-90 match profile: distance km, metres ≥ 19.8 km/h, sprints ≥ 25.2 km/h, top speed km/h,
+    /// accelerations, match minutes a week. Martin covers the most ground and accelerates most among
+    /// the midfielders but runs fast the least, so the demo breakdown shows where points are won and
+    /// lost; Filip only comes on for short spells, which the comparison leaves out.
     private static let shape: [UUID: (Double, Double, Double, Double, Double, Double)] = [
-        meID: (10.6, 400, 12, 28.2, 23, 185),
-        petrID: (10.2, 520, 11, 30.4, 21, 190),
-        ondraID: (9.1, 430, 8, 28.6, 17, 170),
-        tomasID: (8.7, 610, 14, 31.5, 23, 175),
-        jakubID: (8.9, 380, 7, 29.1, 16, 180),
-        lukasID: (5.1, 60, 1, 24.0, 6, 180),
-        filipID: (9.0, 560, 12, 30.9, 20, 25),
+        meID: (10.6, 400, 3, 28.2, 23, 88),
+        petrID: (10.2, 520, 4, 30.4, 21, 90),
+        ondraID: (9.1, 430, 2, 28.6, 17, 85),
+        tomasID: (8.7, 610, 6, 31.5, 23, 84),
+        jakubID: (8.9, 380, 2, 29.1, 16, 90),
+        lukasID: (5.1, 60, 0, 24.0, 6, 90),
+        filipID: (9.0, 560, 4, 30.9, 20, 0),
     ]
 
-    /// Four weeks for every demo player, ending with the week of `now`.
+    /// Six weeks (one match each) for every demo player, ending with the week of `now`.
     public static func weeks(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SharedWeekStats] {
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return [] }
         var out: [SharedWeekStats] = []
         for (index, player) in profiles.enumerated() {
             guard let s = shape[player.id] else { continue }
-            for back in 0..<4 {
+            for back in 0..<LeagueComparison.defaultWeeks {
                 guard let start = calendar.date(byAdding: .weekOfYear, value: -back, to: thisWeek) else { continue }
                 let wobble = 1 + 0.04 * sin(Double(index * 7 + back * 3))
-                let minutes = s.5 * (1 + 0.06 * cos(Double(index + back)))
-                let factor = minutes / 90 * wobble
-                let matchMinutes = minutes > 60 ? 90 - 10 * Double(back % 2) : 0
-                let matchFactor = matchMinutes / 90 * wobble
-                let match = SharedMatchTotals(minutes: matchMinutes, distanceMeters: s.0 * 1000 * matchFactor,
-                                              highSpeedMeters: s.1 * matchFactor, sprints: Int((s.2 * matchFactor).rounded()),
-                                              accelerations: Int((s.4 * matchFactor).rounded()))
+                let matchMinutes = s.5 * (1 + 0.04 * cos(Double(index + back)))
+                let factor = matchMinutes / 90 * wobble
+                let topSpeed = s.3 / 3.6 * (1 - 0.01 * Double(back))
+                let match = SharedMatchTotals(minutes: matchMinutes, distanceMeters: s.0 * 1000 * factor,
+                                              highSpeedMeters: s.1 * factor, sprints: Int((s.2 * factor).rounded()),
+                                              accelerations: Int((s.4 * factor).rounded()), topSpeed: topSpeed)
+                // Two trainings a week on top, which the comparison leaves out.
+                let training = (minutes: 150.0, meters: 9_000.0, highSpeed: 150.0, sprints: 1, accelerations: 20)
                 out.append(SharedWeekStats(
-                    playerID: player.id, weekStart: start, minutes: minutes,
-                    distanceMeters: s.0 * 1000 * factor, highSpeedMeters: s.1 * factor,
-                    sprints: Int((s.2 * factor).rounded()), topSpeed: s.3 / 3.6 * (1 - 0.01 * Double(back)),
-                    accelerations: Int((s.4 * factor).rounded()), sessions: minutes > 60 ? 3 : 1, matches: minutes > 60 ? 1 : 0,
-                    matchTotals: match))
+                    playerID: player.id, weekStart: start, minutes: matchMinutes + training.minutes,
+                    distanceMeters: match.distanceMeters + training.meters, highSpeedMeters: match.highSpeedMeters + training.highSpeed,
+                    sprints: match.sprints + training.sprints, topSpeed: topSpeed,
+                    accelerations: match.accelerations + training.accelerations, sessions: matchMinutes > 0 ? 3 : 2,
+                    matches: matchMinutes > 0 ? 1 : 0, matchTotals: match))
             }
         }
         return out

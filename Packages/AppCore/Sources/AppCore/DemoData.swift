@@ -111,6 +111,7 @@ public enum DemoData {
             guard let day = calendar.date(byAdding: .day, value: -entry.daysAgo, to: today),
                   let start = calendar.date(byAdding: .hour, value: entry.kind == .match ? 10 : 18, to: day) else { return nil }
             var record = session(kind: entry.kind, startDate: start, effort: entry.effort, seed: entry.seed)
+            record.details.weather = weather(for: record, temperatureC: 8 + Double(entry.seed % 7), humidity: 62 + Double(entry.seed % 5) * 6)
             if let diary = diaryPlan[entry.daysAgo] {
                 record.details.opponent = diary.opponent
                 record.details.goalsFor = diary.goalsFor
@@ -139,7 +140,7 @@ public enum DemoData {
         var time = 0.0
         var heartRate = 110.0
         var x = 52.0, y = 34.0, heading = random.next() * 2 * .pi
-        var sprintLeft = 0
+        var fastEffort: [Double] = []
         // Phases of walking and running last minutes, as in a real game.
         let wavePeriod = 35 + random.next() * 10
 
@@ -152,16 +153,21 @@ public enum DemoData {
             // Teams change ends at half-time: the player's zone moves to the other half.
             let home: (x: Double, y: Double) = period % 2 == 0 ? (60, 44) : (45, 24)
             for second in 0..<periodSeconds {
-                if sprintLeft == 0 && random.next() < (kind == .match ? 0.004 : 0.003) {
-                    sprintLeft = 3 + Int(random.next() * 4)
+                // Fast efforts: most stay at 19.8–25.2 km/h, about a third are short sprints above
+                // 25.2 km/h, so fast running and sprint distance split roughly as in amateur matches.
+                // A second of run-up and run-out keeps the speed steps physically plausible.
+                if fastEffort.isEmpty && random.next() < (kind == .match ? 0.006 : 0.009) {
+                    let sprint = random.next() < 0.35
+                    let peak = sprint ? 25.8 + random.next() * 2.6 : 20.4 + random.next() * 4.2
+                    let held = sprint ? 2 : 3 + Int(random.next() * 3)
+                    fastEffort = [peak - 8] + Array(repeating: peak, count: held) + [peak - 10]
                 }
                 let speedKmh: Double
-                if sprintLeft > 0 {
-                    speedKmh = 25.6 + random.next() * 3.2
-                    sprintLeft -= 1
+                if !fastEffort.isEmpty {
+                    speedKmh = fastEffort.removeFirst() + (random.next() - 0.5) * 0.6
                 } else {
                     let wave = 0.5 + 0.5 * sin(Double(second) / wavePeriod)
-                    speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 8 + random.next() * 3
+                    speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 7 + random.next() * 3
                 }
                 heading += (random.next() - 0.5) * 0.7
                 let pull = atan2(home.y - y, home.x - x)

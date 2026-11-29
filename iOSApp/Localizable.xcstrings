@@ -24918,6 +24918,74 @@
         }
       }
     },
+    "Fill in weather automatically": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyplňovat počasí automaticky"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wetter automatisch eintragen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplir la météo automatiquement"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rellenar el tiempo automáticamente"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzupełniaj pogodę automatycznie"
+          }
+        }
+      }
+    },
+    "Sends the session's rounded position and time to Open-Meteo, nothing about you.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posílá Open-Meteo jen zaokrouhlenou polohu a čas tréninku, nic o tobě."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendet nur die gerundete Position und Zeit der Einheit an Open-Meteo, nichts über dich."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoie à Open-Meteo la position arrondie et l’heure de la séance, rien sur toi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía a Open-Meteo la posición redondeada y la hora de la sesión, nada sobre ti."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyła do Open-Meteo zaokrągloną pozycję i czas treningu, nic o tobie."
+          }
+        }
+      }
+    },
     "SLEEP STAGES": {
       "localizations": {
         "cs": {

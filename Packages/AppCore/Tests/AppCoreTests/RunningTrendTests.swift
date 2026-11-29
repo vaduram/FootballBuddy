@@ -1,0 +1,99 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+struct RunningTrendTests {
+    let now = Date(timeIntervalSince1970: 1_795_608_000)
+
+    /// `daysAgo` orders the matches; `hsr` metres in 90 minutes unless `minutes` says otherwise.
+    func match(_ daysAgo: Double, hsr: Double, sprints: Int = 5, minutes: Double = 90, kind: SessionKind = .match,
+               personal: SpeedThresholds? = nil) -> SessionSummary {
+        let record = SessionRecord(kind: kind, startDate: now.addingTimeInterval(-daysAgo * 86_400))
+        var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                         context: AnalysisContext(currentYear: 2026)))
+        s.activeSeconds = minutes * 60
+        s.highSpeedMeters = hsr
+        s.standardHighSpeedMeters = personal == nil ? hsr : hsr / 2
+        s.sprints = sprints
+        s.standardSprints = personal == nil ? sprints : 0
+        s.speedThresholds = personal ?? .standard
+        return s
+    }
+
+    @Test func noMatchesNoTrend() {
+        #expect(RunningTrendCalculator.trend(.highSpeed, summaries: []) == nil)
+    }
+
+    @Test func fewerThanEightMatchesShowTheRecentRangeOnly() throws {
+        let summaries = [match(1, hsr: 400), match(8, hsr: 300), match(15, hsr: 500)]
+        let trend = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: summaries))
+        #expect(trend.matches == 3)
+        #expect(isClose(trend.recentMean, 400))
+        #expect(trend.recentLow == 300)
+        #expect(trend.recentHigh == 500)
+        #expect(trend.verdict == nil)
+        // Default CV 20 % → 2 · 0.2 · √0.5 ≈ 28 %.
+        #expect(isClose(trend.thresholdPercent, 28.28, tolerance: 0.01))
+    }
+
+    @Test func aChangeInsideTheNoiseIsSteady() throws {
+        let older = zip([5.0, 6, 7, 8], [350.0, 450, 380, 420]).map { match($0 * 7, hsr: $1) }
+        let recent = zip([1.0, 2, 3, 4], [400.0, 520, 430, 490]).map { match($0 * 7, hsr: $1) }
+        let trend = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: older + recent))
+        // Within-window SD ≈ 50 m on a mean of 430 m: CV ≈ 11.6 %, so a real change needs ≈ 16 %.
+        #expect(trend.verdict == .steady)
+        #expect(isClose(trend.changePercent ?? 0, 15))
+        #expect(trend.ownVariation)
+    }
+
+    @Test func nearIdenticalMatchesDoNotMakeTheRuleTooStrict() throws {
+        let summaries = [1.0, 2, 3, 4].map { match($0 * 7, hsr: 460) } + [5.0, 6, 7, 8].map { match($0 * 7, hsr: 420) }
+        let trend = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: summaries))
+        // CV floor 10 % → threshold ≈ 14 %; +9.5 % stays steady.
+        #expect(isClose(trend.thresholdPercent, 14.14, tolerance: 0.01))
+        #expect(trend.verdict == .steady)
+    }
+
+    @Test func aChangeBeyondTheNoiseCounts() throws {
+        let older = [8.0, 9, 10, 11].map { match($0 * 7, hsr: 300) }
+        let recent = [1.0, 2, 3, 4].map { match($0 * 7, hsr: 600) }
+        let down = [8.0, 9, 10, 11].map { match($0 * 7, hsr: 600) } + [1.0, 2, 3, 4].map { match($0 * 7, hsr: 300) }
+        let up = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: older + recent))
+        let fell = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: down))
+        #expect(up.verdict == .up)
+        #expect(fell.verdict == .down)
+    }
+
+    @Test func shortAppearancesAndTrainingsAreLeftOut() throws {
+        let summaries = [match(1, hsr: 100, minutes: 20), match(2, hsr: 900, kind: .training), match(3, hsr: 450, minutes: 45)]
+        let trend = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: summaries))
+        #expect(trend.matches == 1)
+        // 450 m in 45 min = 900 m per 90.
+        #expect(isClose(trend.recentMean, 900))
+    }
+
+    @Test func theSentenceSaysWhetherTheChangeIsReal() throws {
+        let strings = L10n.metrics(.en)
+        let learning = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: [match(1, hsr: 400)]))
+        #expect(strings.trendText(learning, language: .en) == "A trend needs 8 matches of at least 30 minutes (1 so far).")
+        let up = try #require(RunningTrendCalculator.trend(.highSpeed, summaries:
+            [8.0, 9, 10, 11].map { match($0 * 7, hsr: 300) } + [1.0, 2, 3, 4].map { match($0 * 7, hsr: 600) }))
+        let text = strings.trendText(up, language: .en)
+        #expect(text.hasPrefix("Last 4 matches: 600 m per 90 minutes, 100 % more than the 4 before"))
+        let czech = L10n.metrics(.cs).trendText(up, language: .cs)
+        #expect(czech.contains("o 100 % víc"))
+    }
+
+    @Test func personalValuesOnlyWhenEveryMatchUsedTheSameZones() throws {
+        let zones = SpeedThresholds.personal(mssKmh: 28, masKmh: 16)
+        let same = (1...3).map { match(Double($0), hsr: 600, sprints: 6, personal: zones) }
+        let mixed = same + [match(4, hsr: 600, sprints: 6)]
+        let personal = try #require(RunningTrendCalculator.trend(.sprints, summaries: same))
+        let standard = try #require(RunningTrendCalculator.trend(.sprints, summaries: mixed))
+        #expect(personal.personalZones)
+        #expect(isClose(personal.recentMean, 6))
+        #expect(!standard.personalZones)
+        // Three matches with 0 standard sprints and one with 6.
+        #expect(isClose(standard.recentMean, 1.5))
+    }
+}
