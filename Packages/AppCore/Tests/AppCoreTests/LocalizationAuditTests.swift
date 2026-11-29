@@ -36,6 +36,7 @@ struct LocalizationAuditTests {
         Table(name: "PainStrings", fields: { fields(of: L10n.pain($0)) }, instance: { L10n.pain($0) }),
         Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
         Table(name: "PlanningStrings", fields: { fields(of: L10n.planning($0)) }, instance: { L10n.planning($0) }),
+        Table(name: "VideoTestStrings", fields: { fields(of: L10n.video($0)) }, instance: { L10n.video($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
