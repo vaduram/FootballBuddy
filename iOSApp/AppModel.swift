@@ -98,6 +98,10 @@ final class AppModel {
     /// The player card's photo; on this phone and in backups only.
     private(set) var playerPhoto: PlayerPhoto?
     var showCardEditor = false
+    /// Pain entries (PainModel.swift); health data in its own on-device store.
+    var painLog = PainLog()
+    var painSheet: PainSheet?
+    @ObservationIgnored let painStore: PainLogStore
 
     @ObservationIgnored let library: SessionLibrary
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
@@ -120,6 +124,7 @@ final class AppModel {
         library = SessionLibrary(store: stores.sessions)
         state = stores.state
         container = stores.container
+        painStore = PainLogStore(inMemory: demo)
 
         if demo {
             var settings = AppSettings()
@@ -150,6 +155,7 @@ final class AppModel {
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.cardName = "Martin V."
+            if screen == "pain" || screen == "painresult" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
                                                   (5, .mobility)]
@@ -157,6 +163,7 @@ final class AppModel {
                 weekCalendar.date(byAdding: .day, value: offset, to: lastWeek).map { ActivityLogEntry(day: $0, kind: kind, done: true) }
             }
             fixtures = DemoData.fixtures(now: now)
+            if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen != "empty" {
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
@@ -184,6 +191,7 @@ final class AppModel {
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
             playerPhoto = PlayerPhotoStore.load()
+            painLog = painStore.load()
             // Summaries from an older analysis (or without the heart-rate profile) are recomputed once.
             try? library.reindexIfOutdated(settings: settings, now: Date())
         }
@@ -397,13 +405,14 @@ final class AppModel {
     var advice: TrainingAdvice {
         let calendar = Calendar.current
         let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
-        return DayPlanner.advise(DayContext(
+        let planned = DayPlanner.advise(DayContext(
             today: Date(), fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
             readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
             schedule: settings.schedule
         ).with(memory: trainingMemory), calendar: calendar)
+        return painLog.adjust(planned, now: Date(), calendar: calendar)
     }
 
     // MARK: Load channels, hard days, leftover fatigue
@@ -459,7 +468,11 @@ final class AppModel {
             log: activityLog, plan: activePlanTarget
         )
         context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
-        return ActivitySuggester.week(context, calendar: calendar)
+        let pain = painLog.dayEffect(now: Date(), calendar: calendar)
+        if let ceiling = pain.ceiling { context.restDay = ceiling }
+        var week = ActivitySuggester.week(context, calendar: calendar)
+        if pain.blocksAllSuggestions, !week.isEmpty { week[0].suggestions = [] }
+        return week
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {
@@ -884,9 +897,10 @@ final class AppModel {
         reload()
     }
 
-    /// "Delete all data": sessions, check-ins, morning HRV, warm-ups, the activity log and badges.
-    /// Settings, pitches and fixtures stay; saved backups are not touched.
+    /// "Delete all data": sessions, check-ins, the pain log, morning HRV, warm-ups, the activity log and
+    /// badges. Settings, pitches and fixtures stay; saved backups are not touched.
     func deleteAll() {
+        deletePainLog()
         for summary in summaries {
             try? library.delete(summary.id)
             EffortReminder.cancel(summary.id)
@@ -1173,10 +1187,12 @@ final class AppModel {
     /// so backups keep working whatever the storage underneath is.
     func backupContents() -> BackupContents {
         let records = summaries.compactMap { try? library.store.record($0.id) }
-        return BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
-                              wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
-                              activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted(),
-                              playerPhoto: playerPhoto, morningHeartRate: morningHeartRate)
+        var contents = BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
+                                      wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
+                                      activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted(),
+                                      playerPhoto: playerPhoto, morningHeartRate: morningHeartRate)
+        contents.painLog = painLog
+        return contents
     }
 
     func noteBackup(at date: Date = Date()) {
@@ -1200,12 +1216,15 @@ final class AppModel {
         pendingRestore = nil
         do {
             let (contents, skipped) = try BackupFile.contents(pending.data)
-            let result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
+            var result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
                                            warmUps: warmUps, activityLog: activityLog,
                                            dismissedHalfTimeSplits: dismissedSplits.sorted(), playerPhoto: playerPhoto,
                                            morningHeartRate: morningHeartRate, settingsChoice: settingsChoice)
+            let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings)
+            result.settings.painLogConsent = pain.consent
             apply(result)
+            savePainLog(pain.log)
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
                 message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
@@ -1256,7 +1275,10 @@ final class AppModel {
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
-            if await CloudBackup.save(self.backupContents()) {
+            // The pain log stays on this iPhone (its consent says so); only files the player makes carry it.
+            var contents = self.backupContents()
+            contents.painLog = PainLog()
+            if await CloudBackup.save(contents) {
                 self.noteBackup()
             }
         }
@@ -1266,10 +1288,13 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights"].contains(screen) && !Self.painDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
+        case "pain": painSheet = .entry(.ankle)
+        case "painconsent": painSheet = .entry(nil)
+        case "painresult": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
         case "community": tab = .community
         case "league": tab = .community; communityPath = [.league]
