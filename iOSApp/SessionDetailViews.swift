@@ -185,6 +185,9 @@ struct DetailsView: View {
                         Text(effort.map { "\(Int((Double($0) * record.activeSeconds / 60).rounded()))" } ?? "--")
                             .font(.title3.bold()).monospacedDigit()
                     }
+                    ForEach(model.sessionLoadLines(record.id), id: \.self) { line in
+                        Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
                 }
 
                 field("Notes") {

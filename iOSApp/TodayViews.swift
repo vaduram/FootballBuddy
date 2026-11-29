@@ -205,6 +205,17 @@ struct TodayView: View {
                 }
             }
             Text(loadSentence(trend)).font(.footnote).foregroundStyle(Theme.secondary)
+            Divider().overlay(Theme.divider)
+            HStack(spacing: 0) {
+                Text(L10n.load.hardDaysTitle).font(.subheadline.weight(.semibold))
+                MetricInfoButton(explanation: MetricGuide.hardDays)
+                    .padding(.vertical, -12)
+                Spacer()
+            }
+            ForEach(model.trainingMemory.ledgerLines(), id: \.self) { line in
+                Text(line).font(.footnote)
+            }
+            Text(L10n.load.ledgerNote).font(.caption).foregroundStyle(Theme.secondary)
         }
     }
 
