@@ -484,6 +484,19 @@ struct WorkoutLibraryTests {
         WorkoutProgression.progress(w(id), log: log, on: day(0, hour: 9), pain: pain, redMornings: red, calendar: calendar)
     }
 
+    /// S3: start at 40–60 foot contacts and add about 10 % a step, up to 80–100 a session, single-leg last.
+    @Test func plyometricsRiseAboutTenPercentALevel() {
+        let levels = w(.plyometrics).levels
+        let totals = levels.map { $0.reduce(0) { $0 + $1.contacts } }
+        #expect((40...60).contains(totals[0]))
+        #expect((80...100).contains(totals[totals.count - 1]))
+        for (a, b) in zip(totals, totals.dropFirst()) {
+            let rise = Double(b - a) / Double(a)
+            #expect(rise >= 0.05 && rise <= 0.15, "\(a) → \(b)")
+        }
+        #expect(!levels[0].contains { $0.exercise == .singleLegHop })
+    }
+
     @Test func levelGoesUpAfterTwoSessionsAtTarget() {
         let start = progress(.fourByFour, [])
         #expect(start.level == 0 && start.step == .start)

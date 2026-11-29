@@ -512,21 +512,21 @@ public enum WorkoutCatalog {
                      sources: "Rønnestad 2011; Spiering 2021", populations: [.pro], evidence: .b, log: .gymStrength, novel: true)
         case .plyometrics:
             let betweenSets = StepRest(30...60)
-            let levels: [[WorkoutStep]] = [
-                [WorkoutStep(.countermovementJump, sets: 3...3, reps: 5...5, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.broadJump, sets: 2...2, reps: 4...4, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.lateralBound, sets: 2...2, reps: 4...4, side: .perSide, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.pogoHops, sets: 1...1, reps: 10...10, setRest: betweenSets)],
-                [WorkoutStep(.countermovementJump, sets: 3...3, reps: 5...5, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.broadJump, sets: 3...3, reps: 4...4, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.lateralBound, sets: 3...3, reps: 4...4, side: .perSide, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.pogoHops, sets: 2...2, reps: 10...10, setRest: betweenSets)],
-                [WorkoutStep(.countermovementJump, sets: 3...3, reps: 5...5, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.broadJump, sets: 3...3, reps: 4...4, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.lateralBound, sets: 3...3, reps: 4...4, side: .perSide, [.maxIntent], setRest: betweenSets),
-                 WorkoutStep(.pogoHops, sets: 2...2, reps: 10...10, setRest: betweenSets),
-                 WorkoutStep(.singleLegHop, sets: 2...2, reps: 4...4, side: .perLeg, [.maxIntent], setRest: betweenSets)],
+            // About +10 % foot contacts a level (S3): 49, 53, 58, 63, 71, 79, 87; single-leg hops come last.
+            let doses: [(broad: Int, lateral: Int, pogo: (sets: Int, reps: Int), singleLeg: Int)] = [
+                (2, 2, (1, 10), 0), (3, 2, (1, 10), 0), (3, 2, (1, 15), 0), (3, 2, (2, 10), 0),
+                (3, 3, (2, 10), 0), (3, 3, (2, 10), 1), (3, 3, (2, 10), 2),
             ]
+            let levels: [[WorkoutStep]] = doses.map { dose in
+                [WorkoutStep(.countermovementJump, sets: 3...3, reps: 5...5, [.maxIntent], setRest: betweenSets),
+                 WorkoutStep(.broadJump, sets: dose.broad...dose.broad, reps: 4...4, [.maxIntent], setRest: betweenSets),
+                 WorkoutStep(.lateralBound, sets: dose.lateral...dose.lateral, reps: 4...4, side: .perSide, [.maxIntent],
+                             setRest: betweenSets),
+                 WorkoutStep(.pogoHops, sets: dose.pogo.sets...dose.pogo.sets, reps: dose.pogo.reps...dose.pogo.reps,
+                             setRest: betweenSets)]
+                    + (dose.singleLeg == 0 ? [] : [WorkoutStep(.singleLegHop, sets: dose.singleLeg...dose.singleLeg, reps: 4...4,
+                                                               side: .perLeg, [.maxIntent], setRest: betweenSets)])
+            }
             return w(.gym, .hardNeuromuscular, .plyometrics, 20...25,
                      warmUp: warmUp + [WorkoutStep(.submaxJumps, sets: 2...2, reps: 5...5)], levels,
                      effort: 5...7, weekly: 2, window: hard, team: .after,
