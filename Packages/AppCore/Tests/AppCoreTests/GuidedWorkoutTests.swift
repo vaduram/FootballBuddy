@@ -201,6 +201,16 @@ struct GuidedWorkoutTests {
         #expect(main(free).first?.seconds == 30 * 60)
     }
 
+    /// Without a cap or a shorter day the watch runs the level the phone shows (R1 progresses to 45 min).
+    @Test func aDayWithoutALimitKeepsTheLevelsLength() {
+        let run = plan(.easyRun, level: 4, permit: WorkoutPermit())
+        #expect(main(run).first?.seconds == 45 * 60)
+        var shorter = WorkoutPermit()
+        shorter.minutesScale = 0.8
+        let scaled = plan(.easyRun, level: 4, permit: shorter)
+        #expect(scaled.plannedMinutes <= 40)
+    }
+
     @Test func speedLiteUsesTheShortSprintSetAndNoLevel() throws {
         var permit = WorkoutPermit()
         permit.variant = .speedLite
@@ -438,5 +448,26 @@ struct GuidedWorkoutTests {
         #expect(entry.effort == nil)
         #expect(entry.kind == .gymStrength)
         #expect(WorkoutLoad.sessionLoads([entry]).isEmpty)
+    }
+
+    @Test func aWorkoutEndedEarlyCountsInLoadButDoesNotMoveTheLevelUp() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let first = Date(timeIntervalSince1970: 1_796_010_000)
+        let second = first.addingTimeInterval(4 * 86_400)
+        func result(_ end: Date, done: Int) -> GuidedResult {
+            GuidedResult(planID: UUID(), workout: .fourByFour, end: end, minutes: 20, effort: 7, completedWork: done, totalWork: 4)
+        }
+        let partial = result(first, done: 1).adding(to: result(second, done: 2).adding(to: []))
+        let flag = try #require(partial.first?.partial)
+        #expect(flag)
+        #expect(WorkoutLoad.sessionLoads(partial).count == 2)
+        let held = WorkoutProgression.progress(WorkoutID.fourByFour.workout, log: partial, on: second, calendar: calendar)
+        #expect(held.level == 0)
+        #expect(held.exposures == 2)
+
+        let full = result(first, done: 4).adding(to: result(second, done: 4).adding(to: []))
+        #expect(full.allSatisfy { $0.partial == nil })
+        let advanced = WorkoutProgression.progress(WorkoutID.fourByFour.workout, log: full, on: second, calendar: calendar)
+        #expect(advanced.level == 1)
     }
 }

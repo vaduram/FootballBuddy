@@ -280,6 +280,17 @@ struct WorkoutLibraryTests {
         #expect(permit(.coreCircuit, context(to: 4, since: nil, team: true))?.timing == nil)
     }
 
+    /// Table D: recovery extras at most 3 a week in total, each within its own frequency.
+    @Test func recoveryExtrasShareAWeeklyLimitOfThree() {
+        let c = context(to: 5, since: nil)
+        let twoMobility = WorkoutHistory(week: [done(.mobility, -2), done(.mobility, -1)])
+        #expect(permit(.easySwim, c, history: twoMobility) != nil)
+        let three = WorkoutHistory(week: [done(.mobility, -3), done(.mobility, -2), done(.easySpin, -1)])
+        #expect(block(.easySwim, c, history: three) == .weeklyLimit(3))
+        let twoSwims = WorkoutHistory(week: [done(.easySwim, -3), done(.easySwim, -1)])
+        #expect(block(.easySwim, c, history: twoSwims) == .weeklyLimit(2))
+    }
+
     @Test func weeklyCapsFollowTheTeamSessions() {
         let three = context(to: 5, since: nil, perWeek: 3)
         #expect(block(.fourByFour, three) == .teamCarriesIntervals(teamSessions: 3))

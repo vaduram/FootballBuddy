@@ -563,7 +563,7 @@ public enum FitnessTestTrend {
     }
 
     static func days(from: Date, to: Date, calendar: Calendar) -> Int {
-        calendar.dateComponents([.day], from: from, to: to).day ?? 0
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day ?? 0
     }
 }
 

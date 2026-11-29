@@ -218,7 +218,7 @@ public enum RecoveryTrends {
 
     /// Now for today; the end of the day for past days, whose values are final.
     private static func moment(_ day: Date, input: ReadinessInput, calendar: Calendar) -> Date {
-        calendar.isDate(day, inSameDayAs: input.now) ? input.now : calendar.date(byAdding: .minute, value: 24 * 60 - 1, to: day) ?? day
+        calendar.isDate(day, inSameDayAs: input.now) ? input.now : calendar.clockTime(24 * 60 - 1, on: day) ?? day
     }
 
     static func marker(_ day: Date, context: ReadinessContext, calendar: Calendar) -> RecoveryMarker? {

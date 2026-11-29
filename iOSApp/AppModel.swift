@@ -1042,7 +1042,7 @@ final class AppModel {
 
     private var isSheetShown: Bool {
         showCheckIn || showHRV || showWarmUp || showRecordingConsent || shownExplanation != nil || pendingRestore != nil
-            || editingPitch != nil || diaryEntry != nil || shareCard != nil || showCardEditor
+            || editingPitch != nil || diaryEntry != nil || shareCard != nil || showCardEditor || painSheet != nil
     }
 
     /// The details with what the recording and the fixture list know filled in; nothing is saved
@@ -1329,6 +1329,13 @@ final class AppModel {
             result.settings.painLogConsent = pain.consent
             apply(result)
             restoreBody(contents.bodyReadings)
+            // The backup's settings can turn body measurements on: ask Health for their types, as the switch does.
+            if !demo && !bodyMetrics.isEmpty {
+                Task {
+                    await requestHealthAccess()
+                    await refreshBody()
+                }
+            }
             savePainLog(pain.log)
             saveVideoTests(VideoTestLog.merged(phone: videoTests, other: contents.videoTests))
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")

@@ -54,6 +54,27 @@ struct SleepNapTests {
         #expect(isClose(yesterday, 8))
     }
 
+    /// 25 Oct 2026 lasts 25 hours in Prague: noon is still 12:00 on the clock.
+    @Test func aMorningNapBeforeNoonStaysWithItsNightOnTheAutumnClockChange() throws {
+        var prague = Calendar(identifier: .gregorian)
+        prague.timeZone = TimeZone(identifier: "Europe/Prague")!
+        func at(_ day: Int, _ hour: Int, _ minute: Int = 0) throws -> Date {
+            try #require(prague.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute)))
+        }
+        let samples = [
+            HealthSleepSample(source: watch, start: try at(24, 23), end: try at(25, 6), isAsleep: true),
+            HealthSleepSample(source: watch, start: try at(25, 10, 30), end: try at(25, 11, 30), isAsleep: true),
+            HealthSleepSample(source: watch, start: try at(25, 23), end: try at(26, 6), isAsleep: true),
+        ]
+        let byDay = Dictionary(uniqueKeysWithValues: HealthSourceSelector.sleepNights(samples, choice: .automatic, calendar: prague)
+            .map { ($0.day, $0.hours) })
+        let sunday = try #require(byDay[prague.startOfDay(for: try at(25, 12))])
+        let monday = try #require(byDay[prague.startOfDay(for: try at(26, 12))])
+        // 23:00 summer time to 06:00 winter time is 8 hours, plus the hour's nap.
+        #expect(isClose(sunday, 9))
+        #expect(isClose(monday, 7))
+    }
+
     @Test func aMorningNapAfterTheNightIsPartOfIt() throws {
         let night = try #require(nights([asleep(watch, -1, 6), asleep(watch, 9, 10)])[day(0)])
         #expect(isClose(night, 8))

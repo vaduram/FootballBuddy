@@ -286,10 +286,31 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         WCSession.default.transferUserInfo(info)
     }
 
-    /// A finished guided workout, logged on the phone as an extra; queued like a pitch.
+    private static let pendingGuidedResultsKey = "pendingGuidedResults"
+
+    /// A finished guided workout, logged on the phone as an extra; queued like a pitch. The crash
+    /// recovery runs at launch, before WatchConnectivity is activated, when a transfer would be dropped:
+    /// such a result waits in UserDefaults until the activation.
     func sendGuidedResult(_ result: GuidedResult) throws {
         guard WCSession.isSupported() else { return }
-        WCSession.default.transferUserInfo(try result.userInfo())
+        let info = try result.userInfo()
+        guard WCSession.default.activationState == .activated else {
+            guard let data = info[GuidedResult.userInfoKey] as? Data else { return }
+            let pending = UserDefaults.standard.array(forKey: Self.pendingGuidedResultsKey) as? [Data] ?? []
+            UserDefaults.standard.set(pending + [data], forKey: Self.pendingGuidedResultsKey)
+            return
+        }
+        WCSession.default.transferUserInfo(info)
+    }
+
+    /// On the main queue, like the controllers that add to the list.
+    private func sendPendingGuidedResults() {
+        guard let pending = UserDefaults.standard.array(forKey: Self.pendingGuidedResultsKey) as? [Data], !pending.isEmpty,
+              WCSession.default.activationState == .activated else { return }
+        UserDefaults.standard.removeObject(forKey: Self.pendingGuidedResultsKey)
+        for data in pending {
+            WCSession.default.transferUserInfo([GuidedResult.userInfoKey: data])
+        }
     }
 
     /// A plan from "Start on watch" on the phone.
@@ -307,6 +328,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         removeConfirmed(context)
         storeReadiness(context)
         resendPending()
+        DispatchQueue.main.async { self.sendPendingGuidedResults() }
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {

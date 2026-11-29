@@ -151,6 +151,23 @@ struct PlanningResearchTests {
         #expect(week == 450 + 6 * 45 + 8 * 35)
     }
 
+    /// A library extra logged with effort and minutes is already among the week's loads (`TrainingMemory` adds it):
+    /// it counts once, at its own effort × minutes, and the gate's effort check compares trainings only.
+    @Test func aRatedExtraCountsOnceInTheWeek() {
+        let tuesday = ActivityLogEntry(day: day(1, hour: 20), kind: .intervals, done: true, workout: .fourByFour, minutes: 30, effort: 9)
+        let thursday = ActivityLogEntry(day: day(3, hour: 20), kind: .intervals, done: true, workout: .fourByFour, minutes: 30, effort: 9)
+        let extras = [tuesday, thursday]
+        let loads = [load(1, 450, effort: 5)] + WorkoutLoad.sessionLoads(extras)
+
+        #expect(PlanProgress.weekLoad(monday, loads: loads, extras: extras, calendar: calendar) == 450 + 2 * 270)
+        #expect(PlanProgress.weekLoad(monday, loads: [load(1, 450, effort: 5)], extras: extras, calendar: calendar) == 450 + 2 * 270)
+
+        let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4, effortByWeekday: [3: 5, 5: 6])
+        let gate = PlanProgress.judge(weekIndex: 0, weekStart: monday, planned: 5, done: 2, target: PlanLoadTarget(low: 800, high: 960),
+                                      anchor: anchor, history: PlanHistory(loads: loads), extras: extras, calendar: calendar)
+        #expect(gate.reason == .completed)
+    }
+
     @Test func preseasonRisesWithinOnePointThreeAndTapers() throws {
         let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4)
         let plan = TrainingPlan(kind: .preseason, start: monday, weeks: 5)
@@ -216,6 +233,44 @@ struct PlanningResearchTests {
         #expect(snapshot.notes.contains(p.weekGoal(1120, 1280) + " " + p.lastWeek(900)))
         #expect(snapshot.notes.contains(p.gateMovesOn(94)))
         #expect(!snapshot.isFinished)
+    }
+
+    @Test func aComebackShowsAtMostThreeExtraWeeks() {
+        let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4)
+        let plan = TrainingPlan(kind: .comeback, start: day(-28), weeks: 3, anchor: anchor)
+        let snapshot = TrainingPlanner.snapshot(plan, today: day(1, hour: 9), teamPerWeek: 2, readiness: .green, loadWellAbove: false,
+                                                log: [], calendar: calendar, language: .en, history: PlanHistory(loads: []))
+        #expect(snapshot.weekIndex == 4)
+        #expect(snapshot.totalWeeks == 6)
+        #expect(snapshot.weekText(in: .en) == "Week 5 of 6")
+    }
+
+    /// Under-load adds work back only without a break (WORKOUTS.md 3.2 B): a comeback or a break is one.
+    @Test func workDoesNotComeBackInAComebackOrABreak() {
+        let calm = ReadinessTrend(mornings: [.green, .green, .green, .green, .green])
+        let back = TrainingAdjustment.decide(readiness: .green, trend: calm, loadWellAbove: false, underLoaded: true)
+        let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4)
+        for plan in [TrainingPlan(kind: .comeback, start: monday, weeks: 3, anchor: anchor),
+                     TrainingPlan(kind: .seasonBreak, start: monday, weeks: 6)] {
+            let snapshot = TrainingPlanner.snapshot(plan, today: day(1, hour: 9), teamPerWeek: 2, readiness: .green, loadWellAbove: false,
+                                                    log: [], calendar: calendar, language: .en, history: PlanHistory(loads: []),
+                                                    adjustment: back)
+            let ease = snapshot.ease, addBack: PlanEase? = .addBack
+            #expect(!snapshot.target.intervals)
+            #expect(ease != addBack)
+        }
+    }
+
+    @Test func noIntervalsAlsoMeansNoHardSessions() {
+        let week = PlanWeekTarget(strength: 2, conditioning: 2, upperCore: 1, mobility: 1, intervals: true, hardSessions: 2)
+        #expect(TrainingAdjustment.decide(readiness: .orange, loadWellAbove: false).apply(week).hardSessions == 0)
+        #expect(TrainingAdjustment.decide(readiness: .red, loadWellAbove: false).apply(week).hardSessions == 0)
+    }
+
+    /// R13: work comes back only with today green; a morning without signs is unknown, never green.
+    @Test func workDoesNotComeBackWithoutAGreenMorning() {
+        let calm = ReadinessTrend(mornings: [.green, .green, .green, .green, .unknown])
+        #expect(!TrainingAdjustment.decide(readiness: .unknown, trend: calm, loadWellAbove: false, underLoaded: true).addBack)
     }
 
     @Test func aComebackEndsWhenTheLastLevelPasses() {
@@ -332,6 +387,15 @@ struct PlanningResearchTests {
         #expect(!FIFA11Plus.lowAdherence([day(-12)], now: now, calendar: calendar))
     }
 
+    /// The dose is two sessions a week: "Done" and "the team did the 11+ today" on one day are one session.
+    @Test func twoCompletionsOnOneDayAreOneSession() {
+        let tuesday = [day(1, hour: 17), day(1, hour: 20)]
+        #expect(FIFA11Plus.completionsThisWeek(tuesday, now: day(2, hour: 9), calendar: calendar) == 1)
+        let reminders = FIFA11Plus.reminderDates(now: day(2, hour: 8), schedule: tueThu, defaultHour: 9, completions: tuesday,
+                                                 matchDays: [], teamDays: [day(1)], calendar: calendar)
+        #expect(reminders.contains { calendar.isDate($0, inSameDayAs: day(3)) })
+    }
+
     @Test func warmUpWordingMakesNoInjuryPromise() {
         for language in AppLanguage.allCases {
             let p = L10n.planning(language)
@@ -422,6 +486,29 @@ struct PlanningResearchTests {
         #expect(ill == red)
         #expect(before == unknown)
         #expect(ReadinessTrend.from(levels, today: day(0, hour: 9), days: 3, calendar: calendar).mornings == [.unknown, .red, .unknown])
+    }
+
+    /// 28 Mar 2027 lasts 23 hours in Prague: a past morning is still judged on its own day, not on the next one.
+    @Test func morningLevelsKeepTheirDayAcrossTheSpringClockChange() throws {
+        var prague = Calendar(identifier: .gregorian)
+        prague.timeZone = TimeZone(identifier: "Europe/Prague")!
+        let monday = try #require(prague.date(from: DateComponents(year: 2027, month: 3, day: 29, hour: 9)))
+        let sunday = try #require(prague.date(from: DateComponents(year: 2027, month: 3, day: 28)))
+        let days = (0..<40).compactMap { prague.date(byAdding: .day, value: -$0, to: sunday) }
+        let sleep = days.map { SleepNight(day: $0, asleepSeconds: 8 * 3600) }
+        let resting = days.map { DailyValue(day: $0, value: 52) }
+
+        let sundayEvening = ReadinessCalculator.evaluate(ReadinessInput(now: sunday.addingTimeInterval(20 * 3600), sleep: sleep,
+                                                                        restingHeartRate: resting), calendar: prague).level
+        // Monday's short night must not colour Sunday.
+        let shortNight = SleepNight(day: prague.startOfDay(for: monday), asleepSeconds: 3 * 3600)
+        let levels = ReadinessCalculator.levels(ReadinessInput(now: monday, sleep: sleep + [shortNight], restingHeartRate: resting),
+                                                from: sunday, calendar: prague)
+
+        let green: ReadinessLevel? = .green
+        let judged = levels[sunday]
+        #expect(sundayEvening == .green)
+        #expect(judged == green)
     }
 
     @Test func theWeekPlanKeepsHardExtrasOutForThreeDays() {

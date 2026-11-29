@@ -80,9 +80,9 @@ struct WeeklyScheduleTests {
         #expect(first == day(1, hour: 16))
         #expect(second == day(3, hour: 9))
 
-        let done = [day(0, hour: 7), day(0, hour: 7).addingTimeInterval(60)]
-        let afterTwo = FIFA11Plus.reminderDates(now: day(0, hour: 8), schedule: schedule, defaultHour: 9, completions: done,
-                                                calendar: calendar, horizonDays: 7)
+        let done = [day(0, hour: 7), day(1, hour: 17)]
+        let afterTwo = FIFA11Plus.reminderDates(now: day(2, hour: 8), schedule: schedule, defaultHour: 9, completions: done,
+                                                calendar: calendar, horizonDays: 5)
         #expect(afterTwo.isEmpty)
     }
 

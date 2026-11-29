@@ -232,14 +232,14 @@ public struct SweatLoss: Sendable, Hashable {
     public var lossKg: Double { before.value - after.value }
     public var percentOfBodyMass: Double { lossKg / before.value * 100 }
     /// Nothing measurable was lost (the scale's resolution).
-    public var isLoss: Bool { lossKg >= Hydration.minimumLossKg }
+    public var isLoss: Bool { lossKg >= Hydration.minimumLossKg - Hydration.slack }
     /// Litres to drink over the next hours: 1.25–1.5 L for each kilogram lost.
     public var fluidLitres: ClosedRange<Double>? {
         guard isLoss else { return nil }
         return lossKg * Hydration.replacementPerKg.lowerBound...lossKg * Hydration.replacementPerKg.upperBound
     }
     /// Losses above 2 % of body mass are where performance starts to suffer.
-    public var isAboveTwoPercent: Bool { percentOfBodyMass > Hydration.performanceLossPercent }
+    public var isAboveTwoPercent: Bool { percentOfBodyMass > Hydration.performanceLossPercent + Hydration.slack }
 }
 
 public struct MorningWeightNote: Sendable, Hashable {
@@ -263,6 +263,8 @@ public enum Hydration {
     public static let minimumBaselineMornings = 3
     /// A first-morning body mass more than 1 % below the usual hints at low fluid (WUT).
     public static let morningDropPercent = 1.0
+    /// Scale values are decimals: 72.6 − 72.4 is 0.19999… in binary, so the thresholds allow this much.
+    static let slack = 1e-9
 
     /// Pre-session reading in the 2 hours before the start, post-session reading in the 2 hours
     /// after the end, both from the same scale.
@@ -303,7 +305,7 @@ public enum Hydration {
         let earlier = BodySourceSelector.daily(sameScale, metric: .mass, choice: .automatic, calendar: calendar).map(\.value)
         guard earlier.count >= minimumBaselineMornings, let usual = Stats.median(earlier), usual > 0 else { return nil }
         let drop = (usual - today.value) / usual * 100
-        guard drop > morningDropPercent else { return nil }
+        guard drop > morningDropPercent + slack else { return nil }
         return MorningWeightNote(today: today, usual: usual, dropPercent: drop)
     }
 }

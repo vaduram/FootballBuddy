@@ -339,20 +339,23 @@ public enum PitchFinder {
     }
 
     /// A pitch the player already has (any source) that holds most of the track: no lookup needed.
+    /// Like `bestMatch`, the smallest of the pitches holding about as much wins, so a small pitch
+    /// inside a big one keeps the sessions played on it.
     public static func savedPitch(matching track: [LocationSample], among pitches: [PitchCalibration],
                                   minimumShare: Double = 0.6) -> PitchCalibration? {
         guard let origin = center(of: track) else { return nil }
         let projection = LocalProjection(origin: origin)
         let points = sampled(track).map { point(projection.meters($0.coordinate)) }
         guard !points.isEmpty else { return nil }
-        let scored = pitches.map { pitch -> (PitchCalibration, Double) in
+        let scored = pitches.map { pitch -> (pitch: PitchCalibration, share: Double, area: Double) in
             let polygon = pitch.corners.map { point(projection.meters($0)) }
             let onPitch = points.filter {
                 PitchGeometry.contains(polygon, $0) || PitchGeometry.distanceToEdges(polygon, $0) <= edgeToleranceMeters
             }.count
-            return (pitch, Double(onPitch) / Double(points.count))
+            return (pitch, Double(onPitch) / Double(points.count), PitchGeometry.area(polygon))
         }
-        return scored.filter { $0.1 >= minimumShare }.max { $0.1 < $1.1 }?.0
+        guard let top = scored.map(\.share).max(), top >= minimumShare else { return nil }
+        return scored.filter { $0.share >= max(minimumShare, top * 0.85) }.min { $0.area < $1.area }?.pitch
     }
 
     /// The rectangle around the track, aligned with its main direction (principal axis).

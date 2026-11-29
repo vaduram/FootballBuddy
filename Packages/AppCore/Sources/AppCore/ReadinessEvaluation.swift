@@ -97,7 +97,7 @@ extension ReadinessCalculator {
         var streak = 0
         for back in 0..<14 {
             guard let day = calendar.date(byAdding: .day, value: -back, to: start),
-                  let date = back == 0 ? input.now : calendar.date(byAdding: .minute, value: 24 * 60 - 1, to: day),
+                  let date = back == 0 ? input.now : calendar.clockTime(24 * 60 - 1, on: day),
                   component(id, input: input, at: date, context: context, calendar: calendar)?.status == .deviation else { break }
             streak += 1
         }

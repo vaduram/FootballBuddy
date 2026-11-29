@@ -232,7 +232,7 @@ public struct MatchReference: Sendable, Hashable {
             reference.load = median
             reference.loadMatches = rated.count
         }
-        if withGPS.count >= minimumMatches, let median = Stats.median(withGPS.map(\.highSpeedMeters)), median > 0 {
+        if withGPS.count >= minimumMatches, let median = Stats.median(withGPS.map(SeasonCalculator.highSpeed)), median > 0 {
             reference.highSpeedMeters = median
             reference.highSpeedMatches = withGPS.count
         }
@@ -363,7 +363,7 @@ public struct LoadCalibration: Sendable, Hashable {
         var mechanical: Double?
         var highSpeed: Double?
         if mechanicalEnabled, session.meters > 0 {
-            let hsr = session.highSpeedMeters / match.highSpeedMeters
+            let hsr = SeasonCalculator.highSpeed(session) / match.highSpeedMeters
             highSpeed = hsr
             if let reference = match.accelerations, let a = session.accelerations, let d = session.decelerations {
                 mechanical = Self.highSpeedWeight * hsr + (1 - Self.highSpeedWeight) * Double(a + d) / reference
