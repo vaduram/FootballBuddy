@@ -303,7 +303,33 @@ struct PainLogTests {
         #expect(draft.level == 1)
     }
 
+    /// A hard fall refers from 4/10; an update to a lower level without the questions keeps the referral
+    /// until the player clears it or answers again (docs/PAIN_LOG.md).
+    @Test func aLowerUpdateKeepsTheHardFallReferral() {
+        var log = makeLog(entry(.knee, level: 5, daysAgo: 1, flags: [.hardImpact]))
+        let update = log.prepared(entry(.knee, level: 3, sinceDaysAgo: 1, asked: false), now: now, calendar: calendar)
+        log.add(update, now: now, calendar: calendar)
+
+        #expect(log.assess(update, now: now, calendar: calendar).rule == .referral)
+        let knee = log.extrasGate(now: now, calendar: calendar)[.knee], locked: Int? = 10
+        #expect(knee == locked)
+
+        let answeredAgain = entry(.knee, level: 3, sinceDaysAgo: 1, flags: [.hardImpact])
+        log.add(answeredAgain, now: now, calendar: calendar)
+        #expect(log.assess(answeredAgain, now: now, calendar: calendar).rule == .mild)
+    }
+
     // MARK: The 3/10 guard and the next-morning check
+
+    /// The latest morning answer counts: "back to how it was" after an earlier "no, worse" lifts the rest.
+    @Test func theLatestMorningAnswerCounts() {
+        let sore = entry(.calf, level: 2, daysAgo: 3)
+        var log = makeLog(sore)
+        log.recordMorningCheck(region: .calf, settled: false, now: day(-2), calendar: calendar)
+        #expect(rule(sore, in: log) == .restArea)
+        log.recordMorningCheck(region: .calf, settled: true, now: day(-1), calendar: calendar)
+        #expect(rule(sore, in: log) == .mild)
+    }
 
     @Test func guidedRoutinesStopAboveThreeOutOfTen() {
         #expect(PainGuard.stopAbove == 3)

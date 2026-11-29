@@ -89,6 +89,8 @@ public struct PainEntry: Codable, Sendable, Hashable, Identifiable {
     /// Self-declared: a doctor or physio has checked it and the player may train. Nothing about the
     /// visit is stored.
     public var clearedAt: Date?
+    /// The level when the questions were last answered, for an update that carried the answers over.
+    public var answeredLevel: Int?
 
     public static let noteLimit = 140
 
@@ -120,13 +122,14 @@ public struct PainEntry: Codable, Sendable, Hashable, Identifiable {
         flags = Set((try c.decodeIfPresent([String].self, forKey: .flags) ?? []).compactMap(PainQuestion.init(rawValue:)))
         asked = try c.decodeIfPresent(Bool.self, forKey: .asked) ?? false
         clearedAt = try c.decodeIfPresent(Date.self, forKey: .clearedAt)
+        answeredLevel = try c.decodeIfPresent(Int.self, forKey: .answeredLevel)
     }
 
     /// The yes answers that still count: cleared entries have none, and a hard fall or collision counts
-    /// only at 4/10 or more (PAIN.md 5.2 row 2).
+    /// only when answered at 4/10 or more (PAIN.md 5.2 row 2); a lower update keeps it until answered again.
     public var openFlags: [PainQuestion] {
         guard clearedAt == nil else { return [] }
-        return PainQuestion.allCases.filter { flags.contains($0) && ($0 != .hardImpact || level >= 4) }
+        return PainQuestion.allCases.filter { flags.contains($0) && ($0 != .hardImpact || (answeredLevel ?? level) >= 4) }
     }
 }
 
@@ -329,6 +332,7 @@ public struct PainLog: Codable, Sendable, Equatable {
         var carried = entry
         carried.flags = previous.flags
         carried.clearedAt = previous.clearedAt
+        carried.answeredLevel = previous.answeredLevel ?? previous.level
         return carried
     }
 
@@ -373,7 +377,8 @@ public struct PainLog: Codable, Sendable, Equatable {
         } == true
         let cleared = entry.clearedAt != nil
         let severe = !cleared && entry.level >= Self.severeLevel
-        let notSettled = morningChecks.contains { $0.region == entry.region && !$0.settled && $0.answeredAt > entry.recordedAt }
+        let notSettled = morningChecks.filter { $0.region == entry.region && $0.answeredAt > entry.recordedAt }
+            .max { $0.answeredAt < $1.answeredAt }.map { !$0.settled } ?? false
         let flags = entry.openFlags
         let sinceDays = Self.days(from: entry.since, to: now, calendar) ?? 0
 
