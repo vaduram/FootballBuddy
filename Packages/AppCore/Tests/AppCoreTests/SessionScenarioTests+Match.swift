@@ -118,6 +118,40 @@ struct SessionMatchScenarioTests {
         return record
     }
 
+    /// The session's own top speed must not move its own thresholds: ingesting it, opening it, entering
+    /// the effort and reindexing all give the same sprints, accelerations and zones.
+    @Test(arguments: [SpeedZoneMode.fixed, .personal])
+    func aSessionGetsTheSameNumbersWhereverItIsAnalysed(mode: SpeedZoneMode) throws {
+        var settings = AppSettings()
+        settings.speedZoneMode = mode
+        let now = Self.start.addingTimeInterval(30 * 86_400)
+        let library = SessionLibrary(store: InMemorySessionStore())
+        for (i, top) in [7.3, 7.4, 7.5, 7.6, 8.0].enumerated() {
+            try library.save(Self.training(day: i, top: top, seed: UInt64(i + 1)), settings: settings, now: now)
+        }
+        // Without its own 31 km/h the MSS is 27.4 km/h, with it 28.8: efforts at 22.5 km/h are sprints only
+        // under the first (80 % = 21.9 vs 23.0 km/h), speed-ups to 4.7 m/s accelerations only under the
+        // first (60 % = 4.56 vs 4.8 m/s).
+        let new = Self.training(day: 10, top: 8.6, efforts: 6.25, seed: 99)
+        var extra = Self.training(day: 10, top: 8.6, efforts: 4.7, seed: 98)
+        extra.id = new.id
+        for record in [new, extra] {
+            let saved = try library.save(record, settings: settings, now: now)
+            let opened = try library.open(record.id, settings: settings, now: now).1
+            #expect(opened.report.movement.sprints.count == saved.sprints)
+            #expect(opened.report.movement.accelerations.count == saved.accelerations)
+            #expect(opened.thresholds == saved.speedThresholds)
+            let edited = try library.updateDetails(record.id, details: SessionDetails(name: "Training", effort: 6),
+                                                   settings: settings, now: now)
+            #expect(edited.sprints == saved.sprints && edited.accelerations == saved.accelerations)
+            try library.reindex(settings: settings, now: now)
+            let all = try library.summaries()
+            let reindexed = try #require(all.first { $0.id == record.id })
+            #expect(reindexed.sprints == saved.sprints && reindexed.accelerations == saved.accelerations)
+            try library.delete(record.id)
+        }
+    }
+
     /// Summaries from an older analysis are recomputed once, and only then join the usual count.
     @Test func olderAnalysesAreRecomputedOnce() throws {
         let settings = AppSettings()
