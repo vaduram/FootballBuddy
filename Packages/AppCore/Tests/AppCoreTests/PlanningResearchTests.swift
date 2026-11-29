@@ -218,6 +218,44 @@ struct PlanningResearchTests {
         #expect(!snapshot.isFinished)
     }
 
+    @Test func aComebackShowsAtMostThreeExtraWeeks() {
+        let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4)
+        let plan = TrainingPlan(kind: .comeback, start: day(-28), weeks: 3, anchor: anchor)
+        let snapshot = TrainingPlanner.snapshot(plan, today: day(1, hour: 9), teamPerWeek: 2, readiness: .green, loadWellAbove: false,
+                                                log: [], calendar: calendar, language: .en, history: PlanHistory(loads: []))
+        #expect(snapshot.weekIndex == 4)
+        #expect(snapshot.totalWeeks == 6)
+        #expect(snapshot.weekText(in: .en) == "Week 5 of 6")
+    }
+
+    /// Under-load adds work back only without a break (WORKOUTS.md 3.2 B): a comeback or a break is one.
+    @Test func workDoesNotComeBackInAComebackOrABreak() {
+        let calm = ReadinessTrend(mornings: [.green, .green, .green, .green, .green])
+        let back = TrainingAdjustment.decide(readiness: .green, trend: calm, loadWellAbove: false, underLoaded: true)
+        let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4)
+        for plan in [TrainingPlan(kind: .comeback, start: monday, weeks: 3, anchor: anchor),
+                     TrainingPlan(kind: .seasonBreak, start: monday, weeks: 6)] {
+            let snapshot = TrainingPlanner.snapshot(plan, today: day(1, hour: 9), teamPerWeek: 2, readiness: .green, loadWellAbove: false,
+                                                    log: [], calendar: calendar, language: .en, history: PlanHistory(loads: []),
+                                                    adjustment: back)
+            let ease = snapshot.ease, addBack: PlanEase? = .addBack
+            #expect(!snapshot.target.intervals)
+            #expect(ease != addBack)
+        }
+    }
+
+    @Test func noIntervalsAlsoMeansNoHardSessions() {
+        let week = PlanWeekTarget(strength: 2, conditioning: 2, upperCore: 1, mobility: 1, intervals: true, hardSessions: 2)
+        #expect(TrainingAdjustment.decide(readiness: .orange, loadWellAbove: false).apply(week).hardSessions == 0)
+        #expect(TrainingAdjustment.decide(readiness: .red, loadWellAbove: false).apply(week).hardSessions == 0)
+    }
+
+    /// R13: work comes back only with today green; a morning without signs is unknown, never green.
+    @Test func workDoesNotComeBackWithoutAGreenMorning() {
+        let calm = ReadinessTrend(mornings: [.green, .green, .green, .green, .unknown])
+        #expect(!TrainingAdjustment.decide(readiness: .unknown, trend: calm, loadWellAbove: false, underLoaded: true).addBack)
+    }
+
     @Test func aComebackEndsWhenTheLastLevelPasses() {
         let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4)
         let plan = TrainingPlan(kind: .comeback, start: day(-21), weeks: 2, anchor: anchor)

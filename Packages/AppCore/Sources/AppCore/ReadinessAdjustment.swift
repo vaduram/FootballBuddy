@@ -100,7 +100,7 @@ public struct TrainingAdjustment: Sendable, Hashable {
         if let trend, trend.lighterWeek { causes.append(.offMornings(trend.offMornings)) }
         causes.sort { $0.step > $1.step }
         let step = causes.first?.step ?? .none
-        let quiet = (trend?.mornings.suffix(3).allSatisfy { $0 != .red } ?? true) && readiness != .orange && readiness != .red
+        let quiet = (trend?.mornings.suffix(3).allSatisfy { $0 != .red } ?? true) && readiness == .green
         return TrainingAdjustment(step: step, causes: causes, addBack: step == .none && underLoaded && quiet)
     }
 
@@ -120,7 +120,10 @@ public struct TrainingAdjustment: Sendable, Hashable {
             t.intervals = true
             return t
         }
-        if step >= .noIntervals { t.intervals = false }
+        if step >= .noIntervals {
+            t.intervals = false
+            t.hardSessions = 0
+        }
         if step >= .fewer {
             t.conditioning = max(0, t.conditioning - 1)
             t.strength = min(t.strength, 1)
