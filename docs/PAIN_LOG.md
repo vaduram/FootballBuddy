@@ -1,0 +1,112 @@
+# Pain log (variant A, wellness scope)
+
+Status: built on `feature/pain-log`, 2026-11-29. Research and sources: [research/algorithms/PAIN.md](research/algorithms/PAIN.md).
+Everything marked **(LI)** is legal interpretation and must be confirmed by a regulatory professional before release.
+
+## What it does
+
+The player logs what hurts: body area (`BodyRegion`), worst pain in the last 24 h (0–10), onset (sudden or gradual),
+since when, an optional note (≤ 140 characters), and answers the safety questions R1–R10 (PAIN.md 1.2) every time an
+episode starts or the level rises. The log then does exactly three things:
+
+1. **Refers.** A yes answer shows only a referral: "have a doctor or physio look at it before you train this area"
+   (today for R1, R2, R10), or the full-screen emergency text with a "Call 112" button for R5 (back pain with saddle
+   numbness or bladder/bowel problems) and R8 (chest pain, fainting, racing heart or unusual breathlessness during
+   exercise). No exercise, no training suggestion for that area, no reassurance. The area stays locked until the
+   player taps "a doctor or physio has checked it and said I may train" (self-declared; nothing about the visit is
+   stored) or answers the questions again.
+2. **Manages load.** Today's suggestion gets lighter and names the reason first:
+   pain 1–3/10 → one step lighter; 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
+   → recovery only plus "see a professional if it persists"; an emergency or a knock to the head → no training
+   suggestion at all (the FIFA 11+ button and today's extras disappear). `AppModel.painLevels` exposes
+   `[BodyRegion: Int]` for the extras gate of the workout library: missing area = free, 10 = keep everything off it
+   (open yes answer; every area after an emergency or a head knock).
+3. **Guards training with pain.** Any guided routine stops above 3/10 (`PainGuard.stopAbove`, stricter than
+   Silbernagel's 5/10 because no clinician is in the loop). The FIFA 11+ screen shows the rule and a
+   "Stop: pain above 3/10" button that does not count the warm-up and opens the pain form. The morning after the
+   player trained with logged pain, the check-in and Today ask whether it settled; "No, worse" leaves recovery only.
+
+### Routing (PainLog.assess, first match wins for the area; the day takes the worst area)
+
+| Rule | When | Area | Day |
+|---|---|---|---|
+| 1 emergency | R5 or R8 | Call 112, full screen | no training, nothing suggested |
+| 2 referral | R1, R2, R3 (90°, pop + swelling, locking/giving way), R4, R6, R7 fall/collision at ≥ 4/10, R9 (≥ 7/10, or ≥ 2 points worse two entries running), R10 | see a doctor or physio; locked | recovery only |
+| 3 head knock | R7 knock to the head | professional decides the return | no training, nothing suggested |
+| 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days; physio if not clearly better in a week | recovery only |
+| 6 rest the area | 4–6/10, or ≥ 2 points worse than the last entry, or not settled the morning after training | extras off this area | recovery only |
+| 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter |
+| 9 persistent (extra line) | sore ≥ 14 days, or a 3rd episode in 8 weeks | "a physio can look at it" | — |
+| 10 pain free | 0/10 | — | usual plan |
+
+Variant A is stricter than the PAIN.md table in three places, as the product owner asked: rows 4 and 6 give
+recovery instead of one step down, row 2 gives recovery instead of light, and row 7 lightens the day instead of
+leaving it. Row 8 (soreness after unusual exercise) is not used: the log does not ask for the inputs it needs.
+An entry without a yes answer stops counting after 14 days without an update; Today then asks how it is.
+Entries older than a year are deleted.
+
+## What it deliberately does not do
+
+- It never suggests, selects, links to or opens an exercise or routine "for" the pain. The body-area programmes live
+  in the extras library (feature/workout-library), which the pain log can only block, never trigger.
+- It never names a diagnosis (no sprain, tear, fracture, concussion, tendinopathy) and never says "it's fine" after
+  a yes answer. A negative screen says: "Nothing on the safety list applies … It can't tell what is wrong."
+- No words treat/treatment, heal, rehab/rehabilitation, therapy, relieve pain, cure, diagnosis in any language;
+  `PainLogTests` checks every pain text in en, cs, de, fr, es, pl.
+- No pain charts, trend alerts or "insights" (PAIN.md 4.2: "monitoring … of an injury" is risky).
+- Nothing leaves the phone except in a backup file or CSV the player makes. Community, league, friends and the
+  watch settings never read it; widgets get only today's suggestion type ("Recovery"), never the area or level;
+  the automatic iCloud Drive copy leaves it out.
+
+## Why it is shaped like this (regulatory reasoning, LI)
+
+Software whose intended purpose includes the "treatment, alleviation of, or compensation for, an injury" is a
+medical device under the EU MDR (Regulation (EU) 2017/745, Art. 2(1)), and the intended purpose is read from the
+label, instructions and all promotional material (Art. 2(12)); software for "life-style and well-being purposes is
+not a medical device" (Recital 19). The Commission's guidance MDCG 2019-11 rev.1 (June 2025) lists as medical device
+software an app that uses a patient's musculoskeletal data and "is intended to alleviate pain … by recommending
+personalised rehabilitation exercises", and names wellness or fitness apps as not medical device software. Choosing
+exercises from what the player says hurts would therefore very likely be medical device software, probably class IIa
+under Annex VIII Rule 11 with a notified body (PAIN.md 4.1–4.2). Variant A keeps the log to referral, load management
+of a fitness plan and a stop rule, and keeps the exercise library generic and player-chosen.
+
+Pain entries are "data concerning health" (GDPR Art. 4(15)), a special category under Art. 9; the realistic basis is
+explicit consent for a stated purpose (Art. 9(2)(a)). Whether GDPR binds the developer for data that never leaves the
+device is not settled, so the app behaves as if it does: a separate opt-in before the first entry (what is stored,
+why, on this iPhone only, never shared with the community or analytics, included in backup files the player makes,
+delete any time), its own SwiftData store that never syncs (`PainLogStore`, outside `PersistenceSchema`), export to
+CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all data" removes it too.
+
+Sources (verified in PAIN.md, section 7): Regulation (EU) 2017/745, OJ L 117, 5.5.2017
+(https://eur-lex.europa.eu/eli/reg/2017/745/oj/eng); MDCG 2019-11 rev.1
+(https://health.ec.europa.eu/document/download/b45335c5-1679-4c71-a91c-fc7a4d37f12b_en?filename=mdcg_2019_11_en.pdf);
+Manual on borderline and classification v5, April 2026; Regulation (EU) 2016/679 Art. 4(15), 9, 35; clinical
+sources for R1–R10: Ottawa ankle and knee rules (Bachmann 2003, 2004), Finucane 2020 spinal red flags, Patricios 2023
+concussion consensus, Silbernagel 2007 pain-monitoring model.
+
+## Needs review before release
+
+1. **Regulatory (MDR):** whether the conditional red-flag screen counts as "information used for diagnosis decisions"
+   (PAIN.md 4.2 rates it low–moderate confidence), and whether "sore area → day lighter, extras paused" stays fitness
+   load management. Get an MDR consultant or notified-body pre-assessment; UK MHRA and US FDA were not researched.
+2. **Clinical (sports physio):** the R1–R10 wording in all six languages, the self-applied Ottawa questions (not
+   validated for self-use), the 3/10 stop rule, the 4/10 recovery threshold, the 72 h / 14 day / 3 episodes / 2 point
+   thresholds (all inferred in PAIN.md), and the "Call 112" copy (112 is the EU number; other markets differ).
+3. **GDPR / privacy:** the consent text, the free-text note (PAIN.md recommends none; kept at 140 characters with a
+   "no other people's details" hint because the brief asked for it), and the backup file, which is **not encrypted or
+   password-protected** today. The consent says so; encrypting the pain section or the file is open work. A DPIA is
+   needed before any sync or server feature.
+4. **Copy and marketing:** App Store text, screenshots and onboarding must follow the same word rules (Art. 2(12)).
+5. **Self-declared clearance:** "a doctor or physio has checked it" lifts the lock on the player's word; a reviewer
+   should confirm that is acceptable.
+
+## Code map
+
+- AppCore: `BodyRegion.swift` (shared with the workout library), `PainLog.swift` (entries, questions, assessment,
+  day adjustment, extras gate, guard, CSV, backup merge), `PainStrings*.swift` (six languages), `AppSettings.painLogConsent`,
+  backup section 11 in `Backup.swift`.
+- iPhone: `PainViews.swift` (Today card, check-in section, consent, form, result, settings, routine guard),
+  `PainModel.swift` (AppModel extension), `Persistence/PainLogStore.swift`; demo screens `painconsent`, `pain`,
+  `painresult`.
+- Tests: `PainLogTests.swift` (every red flag, table rows, guard, morning check, backup with and without the section,
+  banned words in six languages, no exercise returned), `iOSAppTests/PainLogStoreTests.swift`.
