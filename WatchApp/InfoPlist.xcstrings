@@ -89,37 +89,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy saves your football workouts to Health."
+            "value" : "Football Buddy saves your football workouts and guided workouts to Health."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy ukládá tvé fotbalové tréninky do Zdraví."
+            "value" : "Football Buddy ukládá tvé fotbalové tréninky i vedené tréninky do Zdraví."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy speichert deine Fußball-Workouts in Health."
+            "value" : "Football Buddy speichert deine Fußball-Workouts und geführten Einheiten in Health."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy enregistre vos séances de football dans Santé."
+            "value" : "Football Buddy enregistre vos séances de football et vos séances guidées dans Santé."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy guarda tus entrenamientos de fútbol en Salud."
+            "value" : "Football Buddy guarda tus entrenamientos de fútbol y tus entrenamientos guiados en Salud."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy zapisuje treningi piłkarskie w aplikacji Zdrowie."
+            "value" : "Football Buddy zapisuje treningi piłkarskie i treningi z prowadzeniem w aplikacji Zdrowie."
           }
         }
       }
