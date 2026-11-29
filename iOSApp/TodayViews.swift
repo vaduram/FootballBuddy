@@ -15,6 +15,7 @@ struct TodayView: View {
                     AdaptiveColumns {
                         adviceCard
                         TeamWeekCard()
+                        AddTrainingCard()
                         PlanTodayCard()
                         ScheduleSuggestionCard()
                         readinessCard

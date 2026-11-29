@@ -1,0 +1,449 @@
+import AppCore
+import SwiftUI
+
+// "Add a training": activity → goal → today's workouts → detail with the personal numbers → Done.
+// Every text comes from AppCore's WorkoutStrings; the rules are WorkoutRules.
+
+extension WorkoutActivity {
+    var symbol: String {
+        switch self {
+        case .running: "figure.run"
+        case .gym: "dumbbell"
+        case .core: "figure.core.training"
+        case .swimming: "figure.pool.swim"
+        case .cycling: "figure.outdoor.cycle"
+        case .mobility: "figure.yoga"
+        }
+    }
+}
+
+/// On Today: the way into "Add a training", with what today allows.
+struct AddTrainingCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let s = L10n.workouts
+        let planner = model.workoutPlanner
+        NavigationLink(value: Route.addTraining) {
+            Card {
+                HStack {
+                    Label(s.addTraining, systemImage: "plus.circle.fill").font(.headline)
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                }
+                Text(verbatim: WorkoutFormat.headline(planner.context(0), calendar: .current))
+                    .font(.subheadline.weight(.semibold))
+                if let summary = WorkoutFormat.summary(planner) {
+                    Text(verbatim: summary).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct AddTrainingView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let s = L10n.workouts
+        let planner = model.workoutPlanner
+        let today = planner.context(0)
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: WorkoutFormat.headline(today, calendar: .current)).font(.headline)
+                    if let summary = WorkoutFormat.summary(planner) {
+                        Text(verbatim: summary)
+                            .font(.subheadline)
+                            .foregroundStyle(today.painStop ? Theme.heart : Theme.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
+            } header: {
+                HStack {
+                    Text(verbatim: s.todaySection)
+                    Spacer()
+                    if let code = today.matchDayCode { Text(verbatim: code).monospacedDigit() }
+                }
+            }
+            Section {
+                ForEach(WorkoutActivity.allCases) { activity in
+                    NavigationLink(value: Route.trainingGoals(activity)) {
+                        HStack {
+                            Label(activity.title(), systemImage: activity.symbol)
+                            Spacer()
+                            ActivityStatusText(status: planner.status(activity))
+                        }
+                    }
+                }
+            } header: {
+                Text(verbatim: s.whatToDo)
+            }
+            Section {
+                ForEach(WorkoutCatalog.bodyAreas, id: \.self) { id in
+                    let availability = planner.availability(id)
+                    NavigationLink(value: Route.workout(id)) {
+                        WorkoutRow(workout: id.workout, availability: availability,
+                                   nextDay: availability.isAllowed ? nil : planner.nextDay(id))
+                    }
+                }
+            } header: {
+                Text(verbatim: s.bodyAreasTitle)
+            } footer: {
+                Text(verbatim: s.bodyAreasIntro)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle(s.addTraining)
+    }
+}
+
+/// "What do you want to improve?" for one activity, with today's answer per goal.
+struct TrainingGoalsView: View {
+    @Environment(AppModel.self) private var model
+    let activity: WorkoutActivity
+
+    var body: some View {
+        let s = L10n.workouts
+        let planner = model.workoutPlanner
+        List {
+            Section {
+                ForEach(activity.goals) { goal in
+                    let status = planner.status(goal)
+                    NavigationLink(value: Route.trainingOptions(goal)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(verbatim: goal.title()).font(.headline)
+                            Text(verbatim: goal.detail()).font(.subheadline).foregroundStyle(Theme.secondary)
+                            if let block = status.block {
+                                BlockLines(block: block, nextDay: status.nextDay)
+                            } else {
+                                Label(s.fitsToday, systemImage: "checkmark.circle.fill")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            } header: {
+                Text(verbatim: s.whatToImprove)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle(activity.title())
+    }
+}
+
+/// The workouts of one goal: what fits today first, then the rest with the reason and the nearest day.
+struct TrainingOptionsView: View {
+    @Environment(AppModel.self) private var model
+    let goal: WorkoutGoal
+
+    var body: some View {
+        let s = L10n.workouts
+        let planner = model.workoutPlanner
+        let status = planner.status(goal)
+        let allowed = status.options.filter(\.availability.isAllowed)
+        let blocked = status.options.filter { !$0.availability.isAllowed }
+        List {
+            Section {
+                Text(verbatim: goal.detail()).font(.subheadline).foregroundStyle(Theme.secondary)
+            }
+            if !allowed.isEmpty {
+                Section {
+                    ForEach(allowed) { option in
+                        NavigationLink(value: Route.workout(option.id)) {
+                            WorkoutRow(workout: option.workout, availability: option.availability, nextDay: nil)
+                        }
+                    }
+                } header: {
+                    Text(verbatim: s.fitsToday)
+                }
+            }
+            if !blocked.isEmpty {
+                Section {
+                    ForEach(blocked) { option in
+                        NavigationLink(value: Route.workout(option.id)) {
+                            WorkoutRow(workout: option.workout, availability: option.availability, nextDay: option.nextDay)
+                        }
+                    }
+                } header: {
+                    Text(verbatim: s.notToday)
+                }
+            }
+            if !status.alternatives.isEmpty {
+                Section {
+                    ForEach(status.alternatives, id: \.self) { id in
+                        NavigationLink(value: Route.workout(id)) {
+                            WorkoutRow(workout: id.workout, availability: planner.availability(id), nextDay: nil)
+                        }
+                    }
+                } header: {
+                    Text(verbatim: s.insteadToday)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .navigationTitle(goal.title())
+    }
+}
+
+/// A workout in a list: name, length, what it improves and whether it fits today.
+struct WorkoutRow: View {
+    let workout: Workout
+    let availability: WorkoutAvailability
+    let nextDay: Date?
+
+    var body: some View {
+        let s = L10n.workouts
+        let minutes = availability.permit?.minutes(for: workout) ?? workout.minutes
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: workout.title).font(.headline)
+                Spacer()
+                Text(verbatim: s.duration(WorkoutFormat.range(minutes)))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
+            }
+            Text(verbatim: s.workout(workout.id).purpose).font(.subheadline)
+            if let block = availability.block {
+                BlockLines(block: block, nextDay: nextDay)
+            } else {
+                Text(verbatim: availability.permit?.variant == .speedLite ? s.speedLite : s.workoutClass(workout.workoutClass))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// Why not today and, unless a sore area is the reason, the nearest day it fits.
+struct BlockLines: View {
+    let block: WorkoutBlock
+    let nextDay: Date?
+
+    var body: some View {
+        Text(verbatim: WorkoutFormat.block(block)).font(.footnote).foregroundStyle(Theme.heart)
+        if !block.dependsOnSoreness {
+            Text(verbatim: WorkoutFormat.next(nextDay, today: Date(), calendar: .current))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+struct ActivityStatusText: View {
+    let status: ActivityStatus
+
+    var body: some View {
+        let s = L10n.workouts
+        Group {
+            switch status {
+            case .open: Text(verbatim: s.activityOpen).foregroundStyle(Theme.accent)
+            case .easyOnly: Text(verbatim: s.activityEasyOnly).foregroundStyle(Theme.secondary)
+            case .closed: Text(verbatim: s.activityClosed).foregroundStyle(Theme.heart)
+            }
+        }
+        .font(.footnote.weight(.semibold))
+    }
+}
+
+/// One workout: today's verdict, warm-up, main set with personal numbers, cool-down, feel, why, safety, Done.
+struct WorkoutDetailView: View {
+    @Environment(AppModel.self) private var model
+    let id: WorkoutID
+    @State private var logging = false
+    @State private var logged = false
+
+    var body: some View {
+        let s = L10n.workouts
+        let planner = model.workoutPlanner
+        let workout = id.workout
+        let availability = planner.availability(id)
+        let detail = WorkoutFormat.detail(workout, permit: availability.permit, progress: planner.progress(workout),
+                                          anchors: model.workoutAnchors)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card {
+                    Text(verbatim: detail.purpose).font(.title3.bold())
+                    Text(verbatim: [detail.minutes, detail.classLabel, detail.frequency].joined(separator: " · "))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                    if !detail.equipment.isEmpty {
+                        Text(verbatim: s.youNeed + ": " + detail.equipment.joined(separator: ", "))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                }
+                Card {
+                    Text(verbatim: s.todaySection).font(.headline)
+                    if let block = availability.block {
+                        BlockLines(block: block, nextDay: planner.nextDay(id))
+                    } else {
+                        Label(s.fitsToday, systemImage: "checkmark.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                    }
+                    ForEach(detail.today, id: \.self) { line in
+                        Text(verbatim: line).font(.footnote)
+                    }
+                }
+                if !detail.anchorNotes.isEmpty {
+                    Card {
+                        ForEach(detail.anchorNotes, id: \.self) { note in
+                            Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary)
+                        }
+                        if detail.suggestsFitnessTest {
+                            NavigationLink(value: Route.fitnessTests) {
+                                Label(s.fitnessTestLink, systemImage: "stopwatch").font(.subheadline.weight(.semibold))
+                            }
+                        }
+                    }
+                }
+                if !detail.warmUp.isEmpty {
+                    WorkoutStepsCard(title: s.warmUp, lines: detail.warmUp)
+                }
+                WorkoutStepsCard(title: s.mainSet, trailing: detail.level, lines: detail.main,
+                                 notes: detail.mainNotes + [detail.levelNote].compactMap { $0 })
+                if !detail.coolDown.isEmpty {
+                    WorkoutStepsCard(title: s.coolDown, lines: detail.coolDown, notes: [detail.coolDownNote])
+                }
+                Card {
+                    Text(verbatim: s.howItShouldFeel).font(.headline)
+                    Text(verbatim: detail.feel).font(.subheadline)
+                }
+                Card {
+                    Text(verbatim: s.whyItWorks).font(.headline)
+                    Text(verbatim: detail.why).font(.subheadline)
+                    ForEach(detail.whyNotes, id: \.self) { note in
+                        Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    Text(verbatim: detail.source).font(.caption).foregroundStyle(Theme.secondary)
+                    Text(verbatim: detail.evidence).font(.caption).foregroundStyle(Theme.secondary)
+                }
+                Card {
+                    Label(s.safety, systemImage: "exclamationmark.shield").font(.headline)
+                    Text(verbatim: detail.safety).font(.footnote)
+                }
+                if logged {
+                    Label(s.logged, systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                } else if availability.isAllowed {
+                    Button {
+                        logging = true
+                    } label: {
+                        Text(verbatim: s.done)
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accentFill)
+                    .foregroundStyle(Theme.onAccent)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+        .navigationTitle(detail.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $logging) {
+            let planned = availability.permit?.minutes(for: workout) ?? workout.minutes
+            WorkoutLogSheet(workout: workout, minutes: (planned.lowerBound + planned.upperBound) / 2,
+                            effort: workout.targetEffort.upperBound) { minutes, effort in
+                model.logWorkout(id, minutes: minutes, effort: effort)
+                logged = true
+            }
+        }
+    }
+}
+
+struct WorkoutStepsCard: View {
+    let title: String
+    var trailing: String?
+    let lines: [WorkoutStepLine]
+    var notes: [String] = []
+
+    var body: some View {
+        Card {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: title).font(.headline)
+                Spacer()
+                if let trailing {
+                    Text(verbatim: trailing).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+            }
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(verbatim: line.exercise).font(.subheadline.weight(.semibold))
+                        Spacer(minLength: 8)
+                        Text(verbatim: line.dose)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                            .monospacedDigit()
+                            .multilineTextAlignment(.trailing)
+                    }
+                    if !line.intensity.isEmpty {
+                        Text(verbatim: line.intensity.joined(separator: " · ")).font(.footnote)
+                    }
+                    ForEach(line.rest, id: \.self) { rest in
+                        Text(verbatim: rest).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
+            }
+            ForEach(notes, id: \.self) { note in
+                Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+        }
+    }
+}
+
+/// Minutes and effort for the load; preset to the plan.
+struct WorkoutLogSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let workout: Workout
+    @State var minutes: Int
+    @State var effort: Int
+    let onSave: (Int, Int) -> Void
+
+    var body: some View {
+        let s = L10n.workouts
+        NavigationStack {
+            Form {
+                Section {
+                    Stepper(value: $minutes, in: 5...180, step: 5) {
+                        LabeledContent(s.minutesLabel, value: s.duration("\(minutes)"))
+                    }
+                    Stepper(value: $effort, in: 0...10) {
+                        LabeledContent(s.effortLabel, value: "\(effort)")
+                    }
+                } footer: {
+                    Text(verbatim: s.targetEffort(WorkoutFormat.range(workout.targetEffort)))
+                }
+            }
+            .navigationTitle(s.howDidItGo)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(s.save) {
+                        onSave(minutes, effort)
+                        dismiss()
+                    }
+                    .bold()
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
