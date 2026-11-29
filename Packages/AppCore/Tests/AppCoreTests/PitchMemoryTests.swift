@@ -349,6 +349,21 @@ struct PitchMemoryTests {
         #expect(unchanged == settings.pitches)
     }
 
+    /// The map's pitch merged into the player's own outline: the next lookup of that map pitch finds the merged one.
+    @Test func aMergedMapPitchDoesNotComeBack() {
+        let drawn = PitchCalibration(name: "Our half", corners: rectangle(cx: 0, cy: 0, length: 70, width: 45), source: .manual)
+        let mapped = PitchCalibration(name: "Stadion", corners: rectangle(cx: 0, cy: 0), source: .openStreetMap, osmID: 42)
+        let other = PitchCalibration(name: "Club", corners: rectangle(cx: 0, cy: 0, length: 60, width: 40), source: .openStreetMap,
+                                     osmID: 41)
+        for target in [drawn, other] {
+            let merged = PitchMemory.merge(mapped.id, into: target.id, in: [target, mapped])
+            let found = ConfirmedOutline(corners: rectangle(cx: 0, cy: 0), source: .openStreetMap, osmID: 42, confirmedByPlayer: false)
+            let again = PitchMemory.remember(found, into: merged, now: now, strings: english)
+            #expect(again.pitches.count == 1, "\(target.name)")
+            #expect(again.pitchID == target.id)
+        }
+    }
+
     @Test func deletingAPitchLeavesItsSessionsOnTheEstimatedOutline() throws {
         var settings = AppSettings()
         settings.pitches = [DemoData.pitch]

@@ -253,6 +253,21 @@ public struct PainLog: Codable, Sendable, Equatable {
         self.morningChecks = morningChecks
     }
 
+    /// A morning check for a body area a later app version added is skipped rather than failing the whole log.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        entries = try c.decodeIfPresent([PainEntry].self, forKey: .entries) ?? []
+        morningChecks = (try c.decodeIfPresent([Skippable<PainMorningCheck>].self, forKey: .morningChecks) ?? []).compactMap(\.value)
+    }
+
+    private struct Skippable<Value: Decodable>: Decodable {
+        let value: Value?
+
+        init(from decoder: Decoder) throws {
+            value = try? Value(from: decoder)
+        }
+    }
+
     public var isEmpty: Bool { entries.isEmpty && morningChecks.isEmpty }
 
     // MARK: Changes
@@ -362,8 +377,12 @@ public struct PainLog: Codable, Sendable, Equatable {
 
     public func assess(_ entry: PainEntry, now: Date, calendar: Calendar) -> PainAssessment {
         let before = history(entry.region).filter { $0.recordedAt < entry.recordedAt && $0.id != entry.id }
-        let previous = before.last
-        let previousTwo = before.dropLast().last
+        // The trend stays inside the episode: an earlier entry counts while it was still ongoing when the next came.
+        func sameEpisode(_ earlier: PainEntry?, as later: PainEntry) -> PainEntry? {
+            earlier.flatMap { isCurrent($0, now: later.recordedAt, calendar: calendar) ? $0 : nil }
+        }
+        let previous = sameEpisode(before.last, as: entry)
+        let previousTwo = previous.flatMap { sameEpisode(before.dropLast().last, as: $0) }
         let trend: PainTrend
         if let previous, previous.level > 0 {
             let change = entry.level - previous.level

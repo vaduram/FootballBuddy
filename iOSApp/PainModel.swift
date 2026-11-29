@@ -54,10 +54,11 @@ extension AppModel {
         updateWithoutReindex { $0.painLogConsent = nil }
     }
 
-    /// The CSV made for the share sheet goes too, so no copy of the log stays in the app's files.
+    /// The CSV and the backup files made for the share sheet go too, so no copy of the log stays in the app's files.
     func deletePainLog() {
         savePainLog(PainLog())
         try? FileManager.default.removeItem(at: Self.painLogCSVURL)
+        BackupFile.removeTemporaryFiles()
     }
 
     /// Saves the entry (an update that skipped the questions keeps the earlier answers) and returns it as stored.

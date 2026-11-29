@@ -13,6 +13,8 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
     public var savedAt: Date?
     /// Pitches merged into this one: sessions that still point to them use this pitch.
     public var mergedIDs: [UUID]?
+    /// The OpenStreetMap ways or relations of pitches merged into this one, so the map does not bring them back.
+    public var mergedOSMIDs: [Int64]?
     /// The app chose the name (from OpenStreetMap, the address or a number); the player has not renamed it.
     public var namedAutomatically: Bool?
 
@@ -29,7 +31,7 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, corners, source, osmID, savedAt, mergedIDs, namedAutomatically
+        case id, name, corners, source, osmID, savedAt, mergedIDs, mergedOSMIDs, namedAutomatically
     }
 
     /// Pitches saved before `source` existed were marked on the watch.
@@ -42,12 +44,18 @@ public struct PitchCalibration: Codable, Sendable, Hashable, Identifiable {
         osmID = try c.decodeIfPresent(Int64.self, forKey: .osmID)
         savedAt = try c.decodeIfPresent(Date.self, forKey: .savedAt)
         mergedIDs = try c.decodeIfPresent([UUID].self, forKey: .mergedIDs)
+        mergedOSMIDs = try c.decodeIfPresent([Int64].self, forKey: .mergedOSMIDs)
         namedAutomatically = try c.decodeIfPresent(Bool.self, forKey: .namedAutomatically)
     }
 
     /// This pitch, or one merged into it.
     public func answers(to id: UUID) -> Bool {
         self.id == id || mergedIDs?.contains(id) == true
+    }
+
+    /// The OpenStreetMap way or relation is this pitch's, or one merged into it.
+    public func answers(toOSM osmID: Int64) -> Bool {
+        self.osmID == osmID || mergedOSMIDs?.contains(osmID) == true
     }
 
     /// The centre of the four corners.

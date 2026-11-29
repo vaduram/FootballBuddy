@@ -188,6 +188,10 @@ struct WorkoutLibraryTests {
         sore.soreness = 2
         #expect(block(.heavyLegs, sore) == .notReadyAfterMatch)
         #expect(permit(.upperBody, sore) != nil)
+        // WORKOUTS.md 3.2 A: hard work on MD+3 only with readiness green; unknown is not green.
+        let unknown = context(to: 5, since: 3, readiness: .unknown)
+        #expect(block(.fourByFour, unknown) == .notReadyAfterMatch)
+        #expect(permit(.easyRun, unknown) != nil)
     }
 
     @Test func congestedWeekKeepsOnlyRecoveryAndLowLeg() {
@@ -368,6 +372,18 @@ struct WorkoutLibraryTests {
                        readiness: readiness, pain: pain, log: log)
     }
 
+    /// §3.2 A and §4.1: MD-3 takes one hard extra; NHE maintenance is low leg cost, its build-up is hard.
+    @Test func nordicMaintenanceIsNotTheHardExtraOfMatchDayMinusThree() {
+        let morning = ActivityLogEntry(day: day(0, hour: 8), kind: .gymStrength, done: true, workout: .nordic, minutes: 6, effort: 5)
+        let habituated = stride(from: -35, through: -3, by: 4).map { done(.nordic, $0, effort: 5) } + [morning]
+        let maintenance = planner(matches: [3], log: habituated)
+        #expect(maintenance.progress(w(.nordic)).phase == .maintenance)
+        #expect(maintenance.availability(.fourByFour).isAllowed)
+
+        let buildUp = planner(matches: [3], log: [done(.nordic, -6, effort: 5), morning])
+        #expect(buildUp.availability(.fourByFour).block == .oneHardPerDay)
+    }
+
     @Test func tuesdayBeforeASundayMatchOffersRunningAndStrength() {
         let p = planner(matches: [5])
         #expect(p.context(0).daysToMatch == 5)
@@ -480,6 +496,19 @@ struct WorkoutLibraryTests {
         WorkoutProgression.progress(w(id), log: log, on: day(0, hour: 9), pain: pain, redMornings: red, calendar: calendar)
     }
 
+    /// S3: start at 40–60 foot contacts and add about 10 % a step, up to 80–100 a session, single-leg last.
+    @Test func plyometricsRiseAboutTenPercentALevel() {
+        let levels = w(.plyometrics).levels
+        let totals = levels.map { $0.reduce(0) { $0 + $1.contacts } }
+        #expect((40...60).contains(totals[0]))
+        #expect((80...100).contains(totals[totals.count - 1]))
+        for (a, b) in zip(totals, totals.dropFirst()) {
+            let rise = Double(b - a) / Double(a)
+            #expect(rise >= 0.05 && rise <= 0.15, "\(a) → \(b)")
+        }
+        #expect(!levels[0].contains { $0.exercise == .singleLegHop })
+    }
+
     @Test func levelGoesUpAfterTwoSessionsAtTarget() {
         let start = progress(.fourByFour, [])
         #expect(start.level == 0 && start.step == .start)
@@ -491,6 +520,20 @@ struct WorkoutLibraryTests {
         #expect(red.level == 0)
         let sore = progress(.nordic, [done(.nordic, -9, effort: 5), done(.nordic, -4, effort: 5)], pain: [.hamstring: 2])
         #expect(sore.level == 0 && sore.step == .repeatLevel)
+    }
+
+    /// The app finds the red mornings after each logged workout (a day marked ill counts red) and hands them to the planner.
+    @Test func aRedMorningAfterAnExposureHoldsThePlannersLevel() {
+        let log = [done(.fourByFour, -9, effort: 8), done(.fourByFour, -4, effort: 8)]
+        let ill = WellnessEntry(day: day(-3, hour: 7), fatigue: 3, sleepQuality: 3, soreness: 3, stress: 3, mood: 3, ill: true)
+        let elsewhere = WellnessEntry(day: day(-6, hour: 7), fatigue: 3, sleepQuality: 3, soreness: 3, stress: 3, mood: 3, ill: true)
+        let input = ReadinessInput(now: day(0, hour: 9), wellness: [ill, elsewhere])
+        let red = WorkoutProgression.redMornings(after: log, readiness: input, calendar: calendar)
+        #expect(red == [day(-3)])
+        var p = planner(matches: [], log: log)
+        #expect(p.progress(w(.fourByFour)).level == 1)
+        p.redMornings = red
+        #expect(p.progress(w(.fourByFour)).level == 0)
     }
 
     @Test func breakOfTwoWeeksStepsBack() {
