@@ -118,7 +118,7 @@ public enum HabitPatterns {
         case .lateCaffeine: (r.caffeineTitle, s.condCaffeine, s.condNoCaffeine)
         case .outsideStress: (s.habitTitleStress, s.condStressHigh, s.condStressLow)
         }
-        var answered = entries.compactMap { entry in group(kind, entry).map { (entry: entry, with: $0) } }
+        var answered = entries.compactMap { entry in Self.group(kind, entry).map { (entry: entry, with: $0) } }
         var lines: [String] = []
         let withMornings = answered.filter(\.with)
         let weekendWith = withMornings.filter { calendar.isDateInWeekend($0.entry.day) }.count
@@ -170,9 +170,9 @@ public enum HabitPatterns {
         case .sleepQuality: s.metricSleepQuality
         case .checkInWithoutStress: r.metricCheckInWithoutStress
         }
-        let group: @Sendable (String, String, Int) -> String = metric == .checkInWithoutStress ? r.habitGroupMornings : s.habitGroup
-        var text = s.habitLine(label, group(condWith, format(valueWith), valuesWith.count),
-                               group(condWithout, format(valueWithout), valuesWithout.count))
+        let groupText: @Sendable (String, String, Int) -> String = metric == .checkInWithoutStress ? r.habitGroupMornings : s.habitGroup
+        var text = s.habitLine(label, groupText(condWith, format(valueWith), valuesWith.count),
+                               groupText(condWithout, format(valueWithout), valuesWithout.count))
         text += verdict(abs(valueWith - valueWithout) >= swc - 1e-9 ? PatternTest.compare(valuesWith, valuesWithout, swc: 0) : nil,
                         language: language)
 

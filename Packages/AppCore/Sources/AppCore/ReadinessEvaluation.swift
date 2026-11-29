@@ -41,8 +41,8 @@ extension ReadinessCalculator {
             restingHeartRate(today: date, apple: input.restingHeartRate, strap: input.morningHeartRate, context: context,
                              calendar: calendar, language: language),
         ]
-        if let hrv = hrv(today: date, values: input.morningHRV, context: context, calendar: calendar, language: language) {
-            components.append(hrv)
+        if let sign = hrv(today: date, values: input.morningHRV, context: context, calendar: calendar, language: language) {
+            components.append(sign)
         }
         return components
     }

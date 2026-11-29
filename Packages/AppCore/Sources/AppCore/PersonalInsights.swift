@@ -191,8 +191,8 @@ struct Engine {
             guard let change = restingChange(), change >= 3 else { return nil }
             return t.rhRising(change)
         case "hrv":
-            let streak = streak("hrv")
-            return streak >= 3 ? t.hvStreak(streak) : nil
+            let days = streak("hrv")
+            return days >= 3 ? t.hvStreak(days) : nil
         default:
             return nil
         }
@@ -294,18 +294,18 @@ struct Engine {
     }
 
     func readiness() -> PersonalInsight {
-        let evaluated = evaluated
+        let result = evaluated
         let insights: [String: PersonalInsight] = ["wellness": checkIn(), "sleep": sleep(), "restingHR": restingHeartRate(),
                                                    "hrv": hrv() ?? PersonalInsight(id: "hrv", headline: "", tone: .learning)]
         let names: [String: String] = ["wellness": s.signCheckIn, "sleep": s.signSleep, "restingHR": s.signRestingHeartRate, "hrv": s.signHRV]
-        let parts = evaluated.components
+        let parts = result.components
         let off = parts.filter { $0.status == .deviation }.compactMap { names[$0.id] }
         let headline: String
         let tone: InsightTone
-        if evaluated.ill {
+        if result.ill {
             headline = r.illRest; tone = .caution
         } else {
-            switch evaluated.level {
+            switch result.level {
             case .green: headline = t.rdGreen; tone = .good
             case .orange: headline = t.rdOneOff(off.first ?? ""); tone = .caution
             case .red: headline = t.rdSeveralOff(off.count, off.joined(separator: ", ")); tone = .caution
@@ -324,15 +324,15 @@ struct Engine {
                                  usual: first?.usual, tone: tone)
         }
         var meaning: [String] = []
-        if !evaluated.ill {
-            switch evaluated.level {
+        if !result.ill {
+            switch result.level {
             case .green: meaning.append(t.rdMeaningGreen)
             case .orange: meaning.append(t.rdMeaningOff)
             case .red: meaning.append(t.rdMeaningRed)
             case .unknown: break
             }
         }
-        meaning += evaluated.notes.filter { $0 != r.illRest }
+        meaning += result.notes.filter { $0 != r.illRest }
         if let line = recentMatchLine { meaning.append(line) }
         let all = parts.compactMap { insights[$0.id] } + [load()]
         return PersonalInsight(
@@ -621,8 +621,8 @@ struct Engine {
         }
         if let next = daysToNextMatch, next <= 2 { meaning.append(t.slMatchSoon(t.inDays(next))) }
 
-        let streak = streak("sleep")
-        if streak >= 2 { watchOut.append(t.slStreak(streak)) }
+        let offDays = streak("sleep")
+        if offDays >= 2 { watchOut.append(t.slStreak(offDays)) }
         if let average, let median, week.count >= 4, average < median - 0.5 {
             watchOut.append(t.slWeekBelow(hoursText(average), hoursText(median)))
         }
@@ -742,8 +742,8 @@ struct Engine {
                           tone: windows.recent.count < ReadinessCalculator.hrvReliableMin ? .neutral : .good),
         ]
         var watchOut: [String] = []
-        let streak = streak("hrv")
-        if streak >= 3 { watchOut.append(t.hvStreak(streak)) }
+        let offDays = streak("hrv")
+        if offDays >= 3 { watchOut.append(t.hvStreak(offDays)) }
         var improve: [String] = []
         if windows.recent.count < ReadinessCalculator.hrvReliableMin { improve.append(t.hvTipRegular(windows.recent.count)) }
 
