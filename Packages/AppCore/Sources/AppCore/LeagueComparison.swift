@@ -5,14 +5,15 @@ import Foundation
 public enum ComparisonMetric: String, Codable, Sendable, CaseIterable {
     case distance, highSpeed, sprints, topSpeed, accelerations
 
-    /// Per 90 minutes for everything that adds up; top speed is the best 2-s value of the period.
+    /// Per 90 match minutes for everything that adds up; top speed is the best 2-s value of the
+    /// period's matches (of any session for weeks shared before match top speeds existed).
     func value(_ stats: SharedPeriodStats) -> Double {
         switch self {
-        case .distance: stats.per90(stats.distanceMeters)
-        case .highSpeed: stats.per90(stats.highSpeedMeters)
-        case .sprints: stats.per90(Double(stats.sprints))
-        case .topSpeed: stats.topSpeed
-        case .accelerations: stats.per90(Double(stats.accelerations))
+        case .distance: stats.per90(stats.matches.distanceMeters)
+        case .highSpeed: stats.per90(stats.matches.highSpeedMeters)
+        case .sprints: stats.per90(Double(stats.matches.sprints))
+        case .topSpeed: stats.matches.topSpeed > 0 ? stats.matches.topSpeed : stats.topSpeed
+        case .accelerations: stats.per90(Double(stats.matches.accelerations))
         }
     }
 
@@ -169,7 +170,7 @@ public enum LeagueComparison {
         let scorer = Scorer(profiles: profiles, weeks: weeks, since: since, minimumMinutes: minimumMinutes, weights: weights)
         var standings: [PlayerStanding] = profiles.map { p in
             let stats = scorer.periods[p.id] ?? SharedPeriodStats([])
-            return PlayerStanding(profile: p, minutes: stats.minutes, sessions: stats.sessions, status: scorer.status(p),
+            return PlayerStanding(profile: p, minutes: stats.matches.minutes, sessions: stats.sessions, status: scorer.status(p),
                                   metrics: ComparisonMetric.allCases.map {
                                       MetricStanding(metric: $0, value: $0.value(stats), z: nil, weight: scorer.weight($0))
                                   },
@@ -251,7 +252,7 @@ public enum LeagueComparison {
             self.minimumMinutes = minimumMinutes
             self.weights = weights
             ranked = profiles.filter { p in
-                p.position != .goalkeeper && Int((periods[p.id]?.minutes ?? 0).rounded()) >= minimumMinutes
+                p.position != .goalkeeper && Int((periods[p.id]?.matches.minutes ?? 0).rounded()) >= minimumMinutes
             }
         }
 
@@ -259,7 +260,7 @@ public enum LeagueComparison {
 
         func status(_ p: PlayerShareProfile) -> RankingStatus {
             if p.position == .goalkeeper { return .goalkeeper }
-            let minutes = Int((periods[p.id]?.minutes ?? 0).rounded())
+            let minutes = Int((periods[p.id]?.matches.minutes ?? 0).rounded())
             return minutes >= minimumMinutes ? .ranked : .notEnoughMinutes(minutes, minimumMinutes)
         }
 
@@ -318,7 +319,7 @@ public enum LeagueComparison {
             guard spread > 0 else { return 0 }
             let x = (value ?? metric.value(stats)) / adjust(p)
             let raw = (x - middle) / spread
-            let n = max(stats.minutes / 90, 1e-6)
+            let n = max(stats.matches.minutes / 90, 1e-6)
             let within = metric.withinShare * abs(middle)
             let noise = within * within / n
             return (1 - noise / (noise + spread * spread)) * raw

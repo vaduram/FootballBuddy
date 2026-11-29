@@ -128,7 +128,7 @@ public enum PlayerRatingCalculator {
 
         if let per90 = SeasonCalculator.per90(matches) {
             func perNinety(_ list: [SessionSummary], _ value: (SessionSummary) -> Double) -> [Double] {
-                list.map { value($0) / SeasonCalculator.minutes(of: $0) * 90 }
+                list.map { value($0) / SeasonCalculator.playedMinutes(of: $0) * 90 }
             }
             let fast: (SessionSummary) -> Double = { SeasonCalculator.highSpeed($0) - SeasonCalculator.sprintMeters($0) }
             scores[.stamina] = score(.stamina, value: per90.kilometres, perMatch: perNinety(matches) { $0.meters / 1000 },

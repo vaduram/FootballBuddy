@@ -26,6 +26,8 @@ extension InsightStrings {
         labelMeasurementsWeek: "Mediciones esta semana",
         labelThisWeek: "Esta semana",
         labelSessionsWeek: "Sesiones esta semana",
+        labelLast7Days: "Últimos 7 días",
+        labelSessions7Days: "Sesiones, últimos 7 días",
         labelNoEffort: "Sin valoración de esfuerzo (4 semanas)",
         labelSinceMatch: "Desde el último partido",
         labelNextMatch: "Próximo partido",
@@ -112,6 +114,7 @@ extension InsightStrings {
         ldTipEffort: { "\($0) de tus últimas \($1) sesiones no tienen valoración de esfuerzo: valóralas (1–10) para que cuente tu carga." },
         ldTipLearning: { "Tu semana habitual aparece tras 4 semanas con valoraciones: faltan \($0) \(simplePlural($0, "semana", "semanas"))." },
         ldPatternMatchShare: { "Los partidos suponen el \($0) % de tu carga de las últimas 4 semanas." },
+        ldUnrated: { "\($0) \(simplePlural($0, "sesión", "sesiones")) sin valoración de esfuerzo no \(simplePlural($0, "cuenta", "cuentan"))." },
 
         daHeadline: { "Hoy: \($0)" },
         daTipWarmUp: { "FIFA 11+: \($0) de \($1) esta semana; empieza con él tu próximo entrenamiento." },

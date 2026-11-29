@@ -10,6 +10,8 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 - **[Code]**: a fact read from the repository, not from the literature.
 - Only papers I opened or found via an indexed record in this session are cited. Exceptions are marked "(project docs)": those were verified in an earlier research pass (`docs/research/SPORTS_SCIENCE.md`) and were not reopened now.
 
+**Phase (a) bug fixes, 29 Nov 2026.** Issues #1, #2, #3, #5 and #6 of section 3 are fixed in the code. "Today [Code]" below still describes the code as read before them; each affected section has a note.
+
 ---
 
 ## 0. Cross-cutting facts that constrain every metric
@@ -323,6 +325,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - In soccer players, measured HRmax averaged 197.6 ± 9.4 bpm (adults 195 ± 10). Match HRmax has been reported higher than test HRmax in several studies (ResearchGate abstract of "Maximal heart rate in soccer players: measured versus age-predicted"; secondary, Low).
 - 30-15 IFT peak HR was 3.9 bpm lower than treadmill HRmax on average (limits of agreement −11.9 to +4.1) [Cheng 2025, pilot].
 
+*Phase (a): the profile now uses the last 12 months only, and a value above the age estimate counts only when a second session came within 3 bpm of it (`PlayerProfile`). The rest of the proposal below is open.*
+
 **Proposed algorithm** [Inferred design; numbers sourced as marked]
 
 1. Prior: `HRmax_prior = 208 − 0.7·age` (keep Tanaka for continuity). Show "± 11 bpm" while unconfirmed [Nes 2013 SEE].
@@ -356,6 +360,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - `MovementAnalyzer`: a sprint is a run of contiguous 1-s segments ≥ the sprint threshold (25.2 km/h, or 0.85 × top speed in personal mode).
 - `sprintMinDuration` defaults to 1 s, so **one fix is enough**.
 - The track filter only drops implied speeds above 12 m/s (43.2 km/h) and accuracy worse than 20 m.
+
+*Phase (a): a sprint now needs at least 2 consecutive 1-s segments (minimum duration 2 s). Segments from fixes reported worse than 10 m, or whose speed rises from or falls to a neighbouring segment by more than 6 m/s per second, never count. A sprint's peak is its 2-s value. Personal 0.80 × MSS thresholds, the entry-speed rule and merging are still open.*
 
 **Weaknesses**
 
@@ -471,6 +477,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - `PlayerProfile` (zones) uses `sustainedTopSpeed` (all-time max).
 - **`SeasonCalculator.summary`, `PlayerRatingCalculator` (card "speed") and `SharedWeekStats` (league) use the unfiltered single-segment `topSpeed`.** A 1-s GPS jump up to 43 km/h can set "speed 99" and win the league's top-speed metric.
 
+*Phase (a): season, card, league, records, achievements and the session screens now all use the 2-s value (`SessionSummary.robustTopSpeed`), and the profile top speed comes from the last 12 months. MSS as the 2nd-highest or 95th percentile is still open.*
+
 **Weaknesses**
 
 - The inconsistency above.
@@ -507,6 +515,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - Minutes = diary `minutesPlayed` for matches, otherwise `activeSeconds`.
 - Distance, HSR and sprints come from `SessionReport`, built from **all** recorded locations, not only the played intervals.
 - Trend: against the previous season on the same basis, otherwise first half vs second half of the season.
+
+*Phase (a): weakness 1 is fixed. The session report counts only what lies inside the active intervals, and per-90 divides by the recorded active minutes (`SeasonCalculator.playedMinutes`); the diary's minutes stay the displayed minutes played. The league's per-90 values and its minutes threshold use matches only (weakness 3 for the league; the season's fallback to all sessions under 90 match minutes is unchanged).*
 
 **Weaknesses**
 
@@ -663,6 +673,8 @@ If the product owner wants the familiar "70s for a decent amateur" look, a cosme
 
 ## 3. Code-level issues found (worth fixing regardless of the above)
 
+*Phase (a), 29 Nov 2026: #1, #2, #3, #5 and #6 are fixed (see the notes in 2.5, 2.6, 2.9 and 2.10). #4, #7 and #8 are open.*
+
 | # | Where [Code] | Issue | Suggested fix |
 |---|---|---|---|
 | 1 | `Season.swift` `topSpeed: inSeason.map(\.topSpeed).max()`; `PlayerRating.rating(summaries:)`; `Community.swift` `SharedWeekStats.from` | These use the single 1-s segment `topSpeed`, not `sustainedTopSpeed`. A GPS jump (filter allows up to 43.2 km/h) can set the season best, card speed and league top speed. | Use the robust 2-s value everywhere (§2.9). |
@@ -766,9 +778,9 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
 | 2.3 zones | `SpeedThresholds.personal`, `ZoneScale.speed` | Personal: run ≥ 0.8·MAS, HSR ≥ MAS, sprint ≥ 0.8·MSS; if 0.8·MSS < MAS + 1 → MAS + 0.3·(MSS − MAS). A missing anchor keeps its standard value (19.8 / 25.2). Every session also stores standard metres ≥ 19.8, metres ≥ 25.2, sprints ≥ 25.2 km/h held 2 s, and the thresholds it used. The 0.24/0.47/0.65/0.85 shares are gone. | Zones are not versioned per session: changing a setting still recomputes all sessions (existing reindex); a session analysed earlier keeps the thresholds of its time until then. |
 | 2.4 HR | `HeartRateAnalyzer.secondsAtOrAbove`, `SessionSummary.secondsAbove85/90`, `HeartRateZoneMode`, `RestingHeartRateBaseline`, `MaxHeartRateBasis` | Time ≥ 85 % and ≥ 90 % HRmax per session (90 % dimmed while HRmax is an age estimate); optional %HRR zones (rest = median of the last 30 days, ≥ 7 mornings, else %HRmax); label "±11 bpm" for the age estimate, a rougher one for the 190 bpm fallback. | Optical artefact rules (cadence lock, 25 bpm jumps) and hiding zones at low coverage are not coded. |
 | 2.6–2.7 trends | `RunningTrend.swift` | Per-90 value of each match ≥ 30 min; mean of the last 4 against the 4 before; real change only beyond 2·CV·√(2/4). CV default 20 % (HSR) and 30 % (sprint counts, top of Gregson's range [Inferred]); from 6 matches the player's own CV, pooled within 4-match windows so a real shift does not inflate it, floored at 10 % [Inferred]. Personal values only when all compared matches used the same personal thresholds (±0.5 km/h), else standard. | – |
-| 2.10 per-90 | `Season.swift` `SeasonCalculator.per90`, `qualifyingMatches` | Matches only, appearances ≥ 30 min, pooled Σ/Σ × 90, standard bands; 95 % margin 1.96·SD/√n (minutes-weighted SD of per-match rates), shown as "±" until 5 appearances; "no match data yet" instead of switching to training; left-out short appearances are listed. | No training per-hour figures, no match format (7-a-side). Played-interval numerator: phase A. |
+| 2.10 per-90 | `Season.swift` `SeasonCalculator.per90`, `qualifyingMatches` | Matches only, appearances ≥ 30 min, pooled Σ/Σ × 90, standard bands; 95 % margin 1.96·SD/√n (minutes-weighted SD of per-match rates), shown as "±" until 5 appearances; "no match data yet" instead of switching to training; left-out short appearances are listed. | No training per-hour figures, no match format (7-a-side). Numerator and minutes both come from the recorded played intervals (phase A's `playedMinutes`), also for the 30-min cut. |
 | 2.11 card | `PlayerRating.swift`, `CardReferences.swift`, PLAYER_CARD.md | z against Miguel 2022 (position-pooled, per 90) or Gordon (29.1 ± 2.1 km/h), empirical-Bayes shrinkage, T = 50 + 10z, card number 72 + 12z, overall = plain mean of scored running attributes, regularity and accelerations shown but not scored, no position weights, provisional < 3 matches or band > ±5 T. | Speed = mean of the matches' 2-s peaks (the reference is a per-match peak, not MSS). Fast running = 19.8–25.2 km/h and sprints = metres > 25.2 km/h (the study's zones; no overlap, no sprint counts exist). VIFT is not on the card. "≥ 1 capacity" became "speed must be scored". |
-| 2.12 competition | `LeagueComparison.swift`, `SharedWeekStats.from` | Matches ≥ 30 min, 6 weeks, ≥ 180 min; same position from 5 ranked players, otherwise everyone with values divided by the position's Miguel mean (distance, HSR) or the group's position median from 3 players (sprints, top speed, accelerations); robust z (median, 1.4826·MAD; mean/SD under 5 players); shrinkage with n = minutes/90; score 50 + 10·mean z (1–99); rank = 1 + players ≥ 3 points ahead ("level"); no table under 4 ranked players. Demo: 6 weeks of matches, 5 ranked, the demo player wins on distance and loses on fast running. | The hint looks for the smallest rise in one metric in 0.5 SD steps up to 2 SD: with five metrics +0.5 SD moves the score by about 1 point, so it rarely passes anyone 3 points ahead. |
+| 2.12 competition | `LeagueComparison.swift`, `SharedMatchTotals` | Phase A's `matchTotals` now carry only matches ≥ 30 min, standard bands and their best 2-s speed; 6 weeks, ≥ 180 min; same position from 5 ranked players, otherwise everyone with values divided by the position's Miguel mean (distance, HSR) or the group's position median from 3 players (sprints, top speed, accelerations); robust z (median, 1.4826·MAD; mean/SD under 5 players); shrinkage with n = minutes/90; score 50 + 10·mean z (1–99); rank = 1 + players ≥ 3 points ahead ("level"); no table under 4 ranked players. Demo: 6 weeks of matches, 5 ranked, the demo player wins on distance and loses on fast running. | The hint looks for the smallest rise in one metric in 0.5 SD steps up to 2 SD: with five metrics +0.5 SD moves the score by about 1 point, so it rarely passes anyone 3 points ahead. |
 
 **What the player sees** (English base, all six languages in `MetricStrings`, `PlayerCardStrings`,
 `CommunityStrings`, `SeasonStrings`):

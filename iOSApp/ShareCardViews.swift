@@ -137,7 +137,7 @@ struct ShareCardSheet: View {
             result: result,
             heatmap: session?.analysis.heatmap,
             meters: summary.meters,
-            topSpeed: summary.topSpeed,
+            topSpeed: summary.robustTopSpeed,
             sprints: summary.sprints,
             minutes: Int(minutes.rounded()),
             averageHeartRate: summary.averageHeartRate,

@@ -58,7 +58,7 @@ extension Strings {
         reasonSeveralSignsOff: "Kilka wskaźników gotowości odbiega od normy: lekko albo odpoczynek.",
         reasonNotEnoughData: "Na razie za mało danych o gotowości.",
         reasonShortNight: { "Krótka noc (\($0)): krótszy i lżejszy trening." },
-        reasonLoadWellAbove: "Obciążenie w tym tygodniu jest wyraźnie wyższe niż w twoim zwykłym tygodniu: bez dodatkowego ciężkiego treningu.",
+        reasonLoadWellAbove: "Obciążenie z ostatnich 7 dni jest wyraźnie wyższe niż w twoim zwykłym tygodniu: bez dodatkowego ciężkiego treningu.",
         warmUpTip: "Rozgrzewaj się programem FIFA 11+; nordyckie uginanie powinno być w twoim tygodniu.",
 
         signCheckIn: "Ankieta",
@@ -223,9 +223,9 @@ extension MetricGuide {
                 id: "load",
                 title: "Obciążenie treningowe",
                 summary: "Wysiłek × minuty: ile treningu zawierał twój tydzień.",
-                what: "Po każdym treningu oceniasz wysiłek w skali od 1 do 10. Obciążenie jednostki to wysiłek × minuty; obciążenie tego tygodnia sumuje twoje jednostki od poniedziałku.",
+                what: "Po każdym treningu oceniasz wysiłek w skali od 1 do 10. Obciążenie jednostki to wysiłek × minuty; obciążenie tygodniowe sumuje twoje jednostki z ostatnich 7 dni, łącznie z dzisiejszym. Treningi bez oceny nie są liczone, a aplikacja mówi, ile ich jest.",
                 why: "Wysiłek × minuty to najlepiej zweryfikowany sposób mierzenia obciążenia treningowego. Działa dla każdego treningu, także bez zegarka, i pokazuje, jak tydzień wypada na tle tego, do czego twoje ciało jest przyzwyczajone.",
-                howItWorks: "Ten tydzień jest porównywany z twoim zwykłym tygodniem, czyli średnią z czterech poprzednich tygodni. Powyżej \(percent(r.wellAboveUsualLoad)) twojego zwykłego tygodnia aplikacja o tym powie, a dzisiejsza propozycja uniknie kolejnego ciężkiego treningu.",
+                howItWorks: "Ostatnie 7 dni są porównywane z twoim zwykłym tygodniem, czyli średnim tygodniem z czterech poprzednich tygodni. Powyżej \(percent(r.wellAboveUsualLoad)) twojego zwykłego tygodnia aplikacja o tym powie, a dzisiejsza propozycja uniknie kolejnego ciężkiego treningu.",
                 whatToDo: "Oceniaj cały trening około 30 minut po jego zakończeniu, a nie tylko ostatnie ćwiczenie. Zwiększaj obciążenie tygodniowe stopniowo, a nie dużymi skokami.",
                 limits: "Wskaźniki proporcji obciążenia nie przewidują kontuzji pojedynczego zawodnika, dlatego aplikacja tylko opisuje twój tydzień. Twój zwykły tydzień pojawi się po czterech tygodniach treningów z oceną wysiłku.",
                 evidence: "Mocne dla wysiłku × minut jako miary obciążenia; słabe dla jakiegokolwiek progu związanego z kontuzjami."
@@ -236,7 +236,7 @@ extension MetricGuide {
                 summary: "Rodzaj treningu pasujący na dziś, zaplanowany wokół twoich meczów.",
                 what: "Proponowany rodzaj treningu: dzień meczowy, regeneracja, aktywacja, lekki, umiarkowany albo główny dzień treningowy, ze wszystkimi powodami, które do niego doprowadziły.",
                 why: "Mecze to najcięższe obciążenie amatorskiego tygodnia, a regeneracja po nich trwa 48–72 godziny lub dłużej. Dlatego drużyny planują tydzień wokół meczów: regeneracja zaraz po meczu, najcięższy trening trzy–cztery dni przed kolejnym meczem i dzień wcześniej tylko krótka aktywacja.",
-                howItWorks: "Propozycja wychodzi z liczby dni od ostatniego meczu i do następnego (mecze ustawisz w karcie Dziś). Obniża się o stopień, gdy wskaźnik gotowości odbiega od normy, po nocy krótszej niż \(hours(DayPlanner.veryShortNightHours)) godzin, gdy obciążenie tygodnia jest wyraźnie wyższe niż zwykle albo gdy dwa mecze dzieli najwyżej \(congested) \(dni(congested)).",
+                howItWorks: "Propozycja wychodzi z liczby dni od ostatniego meczu i do następnego (mecze ustawisz w karcie Dziś). Obniża się o stopień, gdy wskaźnik gotowości odbiega od normy, po nocy krótszej niż \(hours(DayPlanner.veryShortNightHours)) godzin, gdy obciążenie z ostatnich 7 dni jest wyraźnie wyższe niż zwykle albo gdy dwa mecze dzieli najwyżej \(congested) \(dni(congested)).",
                 whatToDo: "Traktuj ją jako wskazówkę: plan trenera i twoje samopoczucie mają pierwszeństwo.",
                 limits: "Dla amatorów nie istnieje zweryfikowany model. To jawne reguły wywiedzione z badań drużyn zawodowych.",
                 evidence: "Niskie do umiarkowanych: struktura tygodnia meczowego jest dobrze opisana; dokładne reguły są własne aplikacji."

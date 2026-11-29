@@ -137,6 +137,14 @@ final class CloudKitCommunityService: CommunityService {
             record["accelerations"] = week.accelerations as CKRecordValue
             record["sessions"] = week.sessions as CKRecordValue
             record["matches"] = week.matches as CKRecordValue
+            if let match = week.matchTotals {
+                record["matchMinutes"] = match.minutes as CKRecordValue
+                record["matchDistance"] = match.distanceMeters as CKRecordValue
+                record["matchHighSpeed"] = match.highSpeedMeters as CKRecordValue
+                record["matchSprints"] = match.sprints as CKRecordValue
+                record["matchAccelerations"] = match.accelerations as CKRecordValue
+                record["matchTopSpeed"] = match.topSpeed as CKRecordValue
+            }
             return record
         }
         _ = try await database.modifyRecords(saving: records, deleting: [], savePolicy: .allKeys)
@@ -224,7 +232,14 @@ final class CloudKitCommunityService: CommunityService {
             distanceMeters: record["distance"] as? Double ?? 0, highSpeedMeters: record["highSpeed"] as? Double ?? 0,
             sprints: record["sprints"] as? Int ?? 0, topSpeed: record["topSpeed"] as? Double ?? 0,
             accelerations: record["accelerations"] as? Int ?? 0, sessions: record["sessions"] as? Int ?? 0,
-            matches: record["matches"] as? Int ?? 0)
+            matches: record["matches"] as? Int ?? 0,
+            matchTotals: (record["matchMinutes"] as? Double).map { minutes in
+                SharedMatchTotals(minutes: minutes, distanceMeters: record["matchDistance"] as? Double ?? 0,
+                                  highSpeedMeters: record["matchHighSpeed"] as? Double ?? 0,
+                                  sprints: record["matchSprints"] as? Int ?? 0,
+                                  accelerations: record["matchAccelerations"] as? Int ?? 0,
+                                  topSpeed: record["matchTopSpeed"] as? Double ?? 0)
+            })
     }
 
     private static func request(_ record: CKRecord) -> FollowRequest? {

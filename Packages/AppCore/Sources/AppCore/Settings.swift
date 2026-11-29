@@ -26,10 +26,11 @@ public enum Foot: String, Codable, Sendable, CaseIterable {
 }
 
 public enum MaxHeartRateSource: Codable, Sendable, Hashable {
-    /// The age estimate, raised whenever a session measures a higher maximum. Never lowered by
-    /// easy sessions, which don't reach the true maximum.
+    /// The age estimate, raised when two sessions of the last 12 months measure a higher maximum
+    /// within 3 bpm of each other (`PlayerProfile`). Never lowered by easy sessions, which don't
+    /// reach the true maximum.
     case automatic
-    /// Highest heart rate seen in recorded sessions.
+    /// Highest heart rate seen in the sessions of the last 12 months (`PlayerProfile`).
     case measured
     /// Tanaka et al. (2001): 208 − 0.7 × age.
     case estimate
@@ -51,7 +52,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var maxHeartRateSource: MaxHeartRateSource = .automatic
     public var speedZoneMode: SpeedZoneMode = .fixed
     public var heartRateZoneMode: HeartRateZoneMode = .maximum
-    public var sprintMinDuration: Double = 1
+    public var sprintMinDuration: Double = SprintRule.minimumDuration
     public var saveToHealth = true
     public var defaultHalfMinutes = 45
     public var pitches: [PitchCalibration] = []
@@ -123,7 +124,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
         maxHeartRateSource = try c.decodeIfPresent(MaxHeartRateSource.self, forKey: .maxHeartRateSource) ?? .estimate
         speedZoneMode = try c.decodeIfPresent(SpeedZoneMode.self, forKey: .speedZoneMode) ?? d.speedZoneMode
         heartRateZoneMode = (try? c.decodeIfPresent(HeartRateZoneMode.self, forKey: .heartRateZoneMode)) ?? d.heartRateZoneMode
-        sprintMinDuration = try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration
+        // Older versions allowed one-fix sprints (1 s), which a single GPS jump could make.
+        sprintMinDuration = max(SprintRule.minimumDuration,
+                                try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration)
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
         pitches = try c.decodeIfPresent([PitchCalibration].self, forKey: .pitches) ?? d.pitches
@@ -159,7 +162,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         208 - 0.7 * Double(age)
     }
 
-    /// The maximum heart rate the zones use. `measured` is the highest heart rate in any session.
+    /// The maximum heart rate the zones use. `measured` is `PlayerProfile.maxHeartRate`.
     /// Never zero: zones built on it must have strictly increasing bounds.
     public func maxHeartRate(currentYear: Int, measured: Double?) -> Double {
         switch maxHeartRateSource {

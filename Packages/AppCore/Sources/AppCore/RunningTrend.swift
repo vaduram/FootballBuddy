@@ -55,14 +55,14 @@ public enum RunningTrendCalculator {
 
     public static func trend(_ metric: RunningTrend.Metric, summaries: [SessionSummary]) -> RunningTrend? {
         let matches = summaries
-            .filter { $0.kind == .match && SeasonCalculator.minutes(of: $0) >= minimumMinutes }
+            .filter { $0.kind == .match && SeasonCalculator.playedMinutes(of: $0) >= minimumMinutes }
             .sorted { $0.startDate > $1.startDate }
         guard !matches.isEmpty else { return nil }
 
         let compared = Array(matches.prefix(minimumMatches))
         let personal = usesSamePersonalZones(compared)
         func perNinety(_ s: SessionSummary) -> Double {
-            let minutes = SeasonCalculator.minutes(of: s)
+            let minutes = SeasonCalculator.playedMinutes(of: s)
             let value: Double
             switch metric {
             case .highSpeed: value = personal ? s.highSpeedMeters : (s.standardHighSpeedMeters ?? s.highSpeedMeters)

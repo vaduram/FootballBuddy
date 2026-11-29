@@ -237,7 +237,7 @@ struct MatchScheduleTests {
             let day = calendar.startOfDay(for: now).addingTimeInterval(days * 86_400 + 9 * 3600)
             let context = DayContext(today: day, fixtures: season, recordedMatches: [], manualNextMatch: nil,
                                      readiness: Readiness(level: .green, components: []), lastNightHours: 8,
-                                     load: LoadTrend(thisWeek: 0, usual: nil), calendar: calendar)
+                                     load: LoadTrend(lastSevenDays: 0, usual: nil), calendar: calendar)
             return DayPlanner.advise(context, calendar: calendar)
         }
 

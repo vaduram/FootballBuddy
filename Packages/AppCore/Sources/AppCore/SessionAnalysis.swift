@@ -5,7 +5,7 @@ public struct AnalysisContext: Sendable, Hashable {
     public var currentYear: Int
     /// The player's calibrated maximal sprint speed (`PersonalSpeeds.calibratedMSSKmh`), km/h.
     public var personalTopSpeedKmh: Double?
-    /// Highest heart rate over all sessions.
+    /// Highest heart rate of the last 12 months that `PlayerProfile` accepts.
     public var measuredMaxHeartRate: Double?
     /// Maximal aerobic speed from a recent 30-15 IFT (`PersonalSpeeds.masKmh`), km/h.
     public var aerobicSpeedKmh: Double?
@@ -77,14 +77,15 @@ public struct SessionAnalysis: Sendable {
         let filter = TrackFilter()
 
         var report = SessionReport(
-            locations: record.locations, heartRates: record.heartRates, maxHeartRate: maxHeartRate,
-            filter: filter, speedZones: zones, sprintRule: sprintRule
+            locations: record.locations, heartRates: record.heartRates, intervals: record.intervals,
+            maxHeartRate: maxHeartRate, filter: filter, speedZones: zones, sprintRule: sprintRule
         )
+        // Heart rate inside the played intervals only, like the report's own summary.
+        let playedHeartRates = record.intervals.isEmpty
+            ? record.heartRates
+            : record.heartRates.filter { sample in record.intervals.contains { $0.contains(sample.time) } }
         if heartZones != .heartRate(maxHeartRate: maxHeartRate) {
-            report.heartRate = HeartRateAnalyzer.summarize(record.heartRates, zones: heartZones)
-        }
-        if !record.intervals.isEmpty {
-            report.duration = record.activeSeconds
+            report.heartRate = HeartRateAnalyzer.summarize(playedHeartRates, zones: heartZones)
         }
         self.report = report
         maxHeartRateUsed = maxHeartRate
@@ -95,13 +96,12 @@ public struct SessionAnalysis: Sendable {
         periods = (0..<record.periodCount).map { index in
             let intervals = record.intervals(inPeriod: index)
             let inPeriod: (Double) -> Bool = { time in intervals.contains { $0.contains(time) } }
-            let locations = record.locations.filter { inPeriod($0.time) }
             let heartRates = record.heartRates.filter { inPeriod($0.time) }
             return PeriodReport(
                 index: index,
                 activeSeconds: intervals.reduce(0) { $0 + $1.duration },
                 movement: MovementAnalyzer.summarize(
-                    MovementAnalyzer.segments(locations, filter: filter), zones: zones, sprint: sprintRule
+                    MovementAnalyzer.segments(record.locations, within: intervals, filter: filter), zones: zones, sprint: sprintRule
                 ),
                 heartRate: HeartRateAnalyzer.summarize(heartRates, zones: heartZones)
             )
@@ -140,7 +140,8 @@ public struct SessionAnalysis: Sendable {
 
         let standard = thresholds.isStandard && settings.sprintMinDuration >= Self.standardSprintMinDuration
             ? report.movement
-            : MovementAnalyzer.summarize(MovementAnalyzer.segments(record.locations, filter: filter), zones: .footballSpeedKmh,
+            : MovementAnalyzer.summarize(MovementAnalyzer.segments(record.locations, within: record.intervals, filter: filter),
+                                         zones: .footballSpeedKmh,
                                          sprint: SprintRule(thresholdKmh: SpeedThresholds.standardSprintKmh,
                                                             minDuration: Self.standardSprintMinDuration))
         standardHighSpeedMeters = standard.zones
@@ -149,12 +150,12 @@ public struct SessionAnalysis: Sendable {
         standardSprintMeters = standard.zones.filter { $0.band.id == "sprint" }.reduce(0) { $0 + $1.meters }
         standardSprints = standard.sprints.filter { $0.duration >= Self.standardSprintMinDuration }.count
 
-        if record.heartRates.isEmpty {
+        if playedHeartRates.isEmpty {
             secondsAbove85 = nil
             secondsAbove90 = nil
         } else {
-            secondsAbove85 = HeartRateAnalyzer.secondsAtOrAbove(record.heartRates, bpm: 0.85 * maxHeartRate)
-            secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(record.heartRates, bpm: 0.90 * maxHeartRate)
+            secondsAbove85 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.85 * maxHeartRate)
+            secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.90 * maxHeartRate)
         }
     }
 }
@@ -201,6 +202,10 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var diary: MatchDiary?
     /// Guided fitness tests only.
     public var fitnessTest: FitnessTestOutcome?
+
+    /// m/s, the top speed every record, season, card and league figure uses: held for 2 s, so one
+    /// GPS jump cannot set it. Indexes saved before the 2-s value existed fall back to the 1-s one.
+    public var robustTopSpeed: Double { sustainedTopSpeed ?? topSpeed }
 
     public init(record: SessionRecord, analysis: SessionAnalysis) {
         id = record.id

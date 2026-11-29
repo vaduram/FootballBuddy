@@ -11,6 +11,15 @@ struct CommunityTests {
         return calendar.date(byAdding: .weekOfYear, value: -(LeagueComparison.defaultWeeks - 1), to: thisWeek)!
     }
 
+    /// A week of `minutes` of matches (and the same again in the base totals, as a shared week has).
+    private func week(_ id: UUID, minutes: Double = 270, distance: Double, highSpeed: Double = 1200, sprints: Int = 9,
+                      topSpeed: Double = 8, accelerations: Int = 60) -> SharedWeekStats {
+        SharedWeekStats(playerID: id, weekStart: since, minutes: minutes, distanceMeters: distance, highSpeedMeters: highSpeed,
+                        sprints: sprints, topSpeed: topSpeed, accelerations: accelerations, sessions: 3, matches: 3,
+                        matchTotals: SharedMatchTotals(minutes: minutes, distanceMeters: distance, highSpeedMeters: highSpeed,
+                                                       sprints: sprints, accelerations: accelerations, topSpeed: topSpeed))
+    }
+
     private func table() -> LeagueTable {
         LeagueComparison.table(profiles: CommunityDemo.profiles, weeks: CommunityDemo.weeks(now: now, calendar: calendar), since: since)
     }
@@ -77,10 +86,7 @@ struct CommunityTests {
     @Test func fivePlayersInAPositionAreComparedWithinIt() throws {
         let profiles = (0..<5).map { PlayerShareProfile(handle: "#M\($0)", position: .midfielder) }
             + [PlayerShareProfile(handle: "#F", position: .forward)]
-        let weeks = profiles.enumerated().map { i, p in
-            SharedWeekStats(playerID: p.id, weekStart: since, minutes: 270, distanceMeters: 27_000 + Double(i) * 900,
-                            highSpeedMeters: 1200, sprints: 9, topSpeed: 8, accelerations: 60, sessions: 3, matches: 3)
-        }
+        let weeks = profiles.enumerated().map { i, p in week(p.id, distance: 27_000 + Double(i) * 900) }
         let t = LeagueComparison.table(profiles: profiles, weeks: weeks, since: since)
         let midfielder = try #require(t.standing(profiles[0].id))
         let forward = try #require(t.standing(profiles[5].id))
@@ -139,9 +145,8 @@ struct CommunityTests {
         func weeks(minutesOfBest: Double) -> [SharedWeekStats] {
             profiles.enumerated().map { i, p in
                 let minutes = i == 4 ? minutesOfBest : 360
-                return SharedWeekStats(playerID: p.id, weekStart: since, minutes: minutes,
-                                       distanceMeters: (9_000 + Double(i) * 400) * minutes / 90, highSpeedMeters: 400 * minutes / 90,
-                                       sprints: 3, topSpeed: 8, accelerations: 20, sessions: 3, matches: 3)
+                return week(p.id, minutes: minutes, distance: (9_000 + Double(i) * 400) * minutes / 90,
+                            highSpeed: 400 * minutes / 90, sprints: 3, accelerations: 20)
             }
         }
         let few = try #require(LeagueComparison.table(profiles: profiles, weeks: weeks(minutesOfBest: 180), since: since)
@@ -154,10 +159,7 @@ struct CommunityTests {
     @Test func scoresLessThanThreePointsApartShareARank() {
         let profiles = (0..<5).map { PlayerShareProfile(handle: "#P\($0)", position: .defender) }
         let distances = [10_000.0, 9_950, 9_900, 8_000, 7_000]
-        let weeks = zip(profiles, distances).map { p, d in
-            SharedWeekStats(playerID: p.id, weekStart: since, minutes: 270, distanceMeters: d * 3, highSpeedMeters: 1200,
-                            sprints: 9, topSpeed: 8, accelerations: 60, sessions: 3, matches: 3)
-        }
+        let weeks = zip(profiles, distances).map { p, d in week(p.id, distance: d * 3) }
         let t = LeagueComparison.table(profiles: profiles, weeks: weeks, since: since,
                                        weights: [.highSpeed: 0, .sprints: 0, .topSpeed: 0, .accelerations: 0])
         let ranks = profiles.map { t.standing($0.id)?.rank ?? 0 }
@@ -171,10 +173,7 @@ struct CommunityTests {
 
     @Test func fewerThanFourRankedPlayersGetNoTable() {
         let profiles = (0..<3).map { PlayerShareProfile(handle: "#P\($0)", position: .forward) }
-        let weeks = profiles.map {
-            SharedWeekStats(playerID: $0.id, weekStart: since, minutes: 270, distanceMeters: 27_000, highSpeedMeters: 1200,
-                            sprints: 9, topSpeed: 8, accelerations: 60, sessions: 3, matches: 3)
-        }
+        let weeks = profiles.map { week($0.id, distance: 27_000) }
         let t = LeagueComparison.table(profiles: profiles, weeks: weeks, since: since)
         #expect(t.tooFewRanked)
         #expect(t.standings.allSatisfy { $0.rank == nil && $0.score == nil })
@@ -193,9 +192,9 @@ struct CommunityTests {
         let week = SharedWeekStats.from([summary(.match, minutes: 90, meters: 9_500), summary(.match, minutes: 20, meters: 2_500),
                                          summary(.training, minutes: 80, meters: 6_000)],
                                         playerID: CommunityDemo.meID, weekStart: weekStart, calendar: calendar)
-        #expect(week.minutes == 90)
-        #expect(week.distanceMeters == 9_500)
-        #expect(week.matches == 1)
+        #expect(week.matchTotals?.minutes == 90)
+        #expect(week.matchTotals?.distanceMeters == 9_500)
+        #expect(week.matches == 2)
         #expect(week.sessions == 3)
     }
 

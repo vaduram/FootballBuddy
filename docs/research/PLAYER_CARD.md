@@ -24,6 +24,9 @@ ve standardních pásmech (19,8 a 25,2 km/h), aby šly porovnat se studiemi.
 | Výdrž | kilometry na 90 minut | ano |
 | Pravidelnost | tréninky a zápasy za týden v posledních 6 týdnech | ne: ukazuje se jen hodnota „/týd.“ |
 
+Vzdálenost, rychlý běh i sprinty se berou jen z odehraných úseků (bez poločasové přestávky a pauz)
+a dělí se zaznamenanými odehranými minutami, ne minutami z deníku.
+
 Sprinty a rychlý běh se nepřekrývají (dřív „rychlý běh“ zahrnoval i sprinty), takže sprintová vzdálenost
 se v celkovém hodnocení nepočítá dvakrát. Sprinty jsou metry, ne počet: studie uvádějí vzdálenost, počty
 sprintů amatérů jsme nenašli.

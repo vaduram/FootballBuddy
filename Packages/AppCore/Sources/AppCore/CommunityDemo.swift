@@ -54,13 +54,20 @@ public enum CommunityDemo {
             for back in 0..<LeagueComparison.defaultWeeks {
                 guard let start = calendar.date(byAdding: .weekOfYear, value: -back, to: thisWeek) else { continue }
                 let wobble = 1 + 0.04 * sin(Double(index * 7 + back * 3))
-                let minutes = s.5 * (1 + 0.04 * cos(Double(index + back)))
-                let factor = minutes / 90 * wobble
+                let matchMinutes = s.5 * (1 + 0.04 * cos(Double(index + back)))
+                let factor = matchMinutes / 90 * wobble
+                let topSpeed = s.3 / 3.6 * (1 - 0.01 * Double(back))
+                let match = SharedMatchTotals(minutes: matchMinutes, distanceMeters: s.0 * 1000 * factor,
+                                              highSpeedMeters: s.1 * factor, sprints: Int((s.2 * factor).rounded()),
+                                              accelerations: Int((s.4 * factor).rounded()), topSpeed: topSpeed)
+                // Two trainings a week on top, which the comparison leaves out.
+                let training = (minutes: 150.0, meters: 9_000.0, highSpeed: 150.0, sprints: 1, accelerations: 20)
                 out.append(SharedWeekStats(
-                    playerID: player.id, weekStart: start, minutes: minutes,
-                    distanceMeters: s.0 * 1000 * factor, highSpeedMeters: s.1 * factor,
-                    sprints: Int((s.2 * factor).rounded()), topSpeed: s.3 / 3.6 * (1 - 0.01 * Double(back)),
-                    accelerations: Int((s.4 * factor).rounded()), sessions: 3, matches: minutes > 0 ? 1 : 0))
+                    playerID: player.id, weekStart: start, minutes: matchMinutes + training.minutes,
+                    distanceMeters: match.distanceMeters + training.meters, highSpeedMeters: match.highSpeedMeters + training.highSpeed,
+                    sprints: match.sprints + training.sprints, topSpeed: topSpeed,
+                    accelerations: match.accelerations + training.accelerations, sessions: matchMinutes > 0 ? 3 : 2,
+                    matches: matchMinutes > 0 ? 1 : 0, matchTotals: match))
             }
         }
         return out

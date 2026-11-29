@@ -56,7 +56,7 @@ extension Strings {
         reasonSeveralSignsOff: "Several readiness signs are off: keep it easy or rest.",
         reasonNotEnoughData: "Not enough data for readiness yet.",
         reasonShortNight: { "Short night (\($0)): keep it shorter and easier." },
-        reasonLoadWellAbove: "This week's load is well above your usual week: no extra hard session.",
+        reasonLoadWellAbove: "Your load over the last 7 days is well above your usual week: no extra hard session.",
         warmUpTip: "Warm up with the FIFA 11+ programme; Nordic hamstring curls belong in your week.",
 
         signCheckIn: "Check-in",

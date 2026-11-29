@@ -139,8 +139,7 @@ public enum DemoData {
         var time = 0.0
         var heartRate = 110.0
         var x = 52.0, y = 34.0, heading = random.next() * 2 * .pi
-        var effortLeft = 0
-        var effortPeak = 0.0
+        var fastEffort: [Double] = []
         // Phases of walking and running last minutes, as in a real game.
         let wavePeriod = 35 + random.next() * 10
 
@@ -155,15 +154,16 @@ public enum DemoData {
             for second in 0..<periodSeconds {
                 // Fast efforts: most stay at 19.8–25.2 km/h, about a third are short sprints above
                 // 25.2 km/h, so fast running and sprint distance split roughly as in amateur matches.
-                if effortLeft == 0 && random.next() < (kind == .match ? 0.006 : 0.0065) {
+                // A second of run-up and run-out keeps the speed steps physically plausible.
+                if fastEffort.isEmpty && random.next() < (kind == .match ? 0.006 : 0.009) {
                     let sprint = random.next() < 0.35
-                    effortLeft = sprint ? 2 : 3 + Int(random.next() * 3)
-                    effortPeak = sprint ? 25.8 + random.next() * 2.6 : 20.4 + random.next() * 4.2
+                    let peak = sprint ? 25.8 + random.next() * 2.6 : 20.4 + random.next() * 4.2
+                    let held = sprint ? 2 : 3 + Int(random.next() * 3)
+                    fastEffort = [peak - 8] + Array(repeating: peak, count: held) + [peak - 10]
                 }
                 let speedKmh: Double
-                if effortLeft > 0 {
-                    speedKmh = effortPeak + (random.next() - 0.5) * 0.6
-                    effortLeft -= 1
+                if !fastEffort.isEmpty {
+                    speedKmh = fastEffort.removeFirst() + (random.next() - 0.5) * 0.6
                 } else {
                     let wave = 0.5 + 0.5 * sin(Double(second) / wavePeriod)
                     speedKmh = random.next() < 0.12 ? random.next() * 3 : 2 + wave * 7 + random.next() * 3

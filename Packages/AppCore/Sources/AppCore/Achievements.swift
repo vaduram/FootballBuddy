@@ -192,7 +192,7 @@ public enum Achievements {
         set(.firstHRV, firstHRV, progress: firstHRV == nil ? 0 : 1)
 
         // Personal bests
-        let speed = personalBest(sessions, margin: topSpeedMargin) { $0.topSpeed }
+        let speed = personalBest(sessions, margin: topSpeedMargin) { $0.robustTopSpeed }
         set(.topSpeed, speed.record, progress: speed.count, best: speed.best)
         let sprint = personalBest(sessions, margin: sprintMargin) { $0.longestSprintMeters }
         set(.longestSprint, sprint.record, progress: sprint.count, best: sprint.best)

@@ -131,15 +131,16 @@ struct PlayerProfileAuditTests {
         let profile = PlayerProfile([
             summary(top: 11, sustainedTop: 8, maxHR: 230, sustainedHR: 192),
             summary(top: 9, sustainedTop: nil, maxHR: 188, sustainedHR: nil),
-        ])
+        ], now: Date(timeIntervalSince1970: 1_795_900_000), ageEstimate: 195)
         #expect(profile.sessions == 2)
         #expect(isClose(profile.topSpeedKmh ?? 0, 9 * 3.6))
         #expect(profile.maxHeartRate == 192)
     }
 
     @Test func nothingLearnedWithoutData() {
-        let empty = PlayerProfile([])
-        let still = PlayerProfile([summary(top: 0, sustainedTop: 0, maxHR: nil, sustainedHR: nil)])
+        let now = Date(timeIntervalSince1970: 1_795_900_000)
+        let empty = PlayerProfile([], now: now)
+        let still = PlayerProfile([summary(top: 0, sustainedTop: 0, maxHR: nil, sustainedHR: nil)], now: now)
         #expect(empty.topSpeedKmh == nil && empty.maxHeartRate == nil)
         #expect(still.topSpeedKmh == nil)
     }

@@ -27,6 +27,7 @@ struct PlayerRatingTests {
         s.accelerations = accelerations
         s.sustainedTopSpeed = topSpeedKmh / 3.6
         s.topSpeed = topSpeedKmh / 3.6
+        s.sustainedTopSpeed = topSpeedKmh / 3.6
         return s
     }
 

@@ -128,9 +128,9 @@ struct TrendsView: View {
             } else {
                 Chart {
                     ForEach(Array(recent.enumerated()), id: \.offset) { index, summary in
-                        LineMark(x: .value("Session", index), y: .value("km/h", summary.topSpeed * 3.6))
+                        LineMark(x: .value("Session", index), y: .value("km/h", summary.robustTopSpeed * 3.6))
                             .foregroundStyle(Theme.speedZones[3])
-                        PointMark(x: .value("Session", index), y: .value("km/h", summary.topSpeed * 3.6))
+                        PointMark(x: .value("Session", index), y: .value("km/h", summary.robustTopSpeed * 3.6))
                             .foregroundStyle(Theme.speedZones[3])
                     }
                     if let best {

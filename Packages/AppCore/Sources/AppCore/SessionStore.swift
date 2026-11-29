@@ -108,12 +108,15 @@ public final class SessionLibrary {
     /// Resting heart rate for heart-rate-reserve zones; the app sets it once Health data is in.
     public var restingHeartRate: Double?
 
-    public func context(now: Date, excluding id: UUID? = nil) throws -> AnalysisContext {
+    /// `settings` give the age estimate a measured maximum heart rate is checked against. The
+    /// personal speed zones use the robust MSS and MAS of `PersonalSpeeds`.
+    public func context(now: Date, settings: AppSettings? = nil, excluding id: UUID? = nil) throws -> AnalysisContext {
+        let year = calendar.component(.year, from: now)
         let others = try store.summaries().filter { $0.id != id }
-        let profile = PlayerProfile(others)
+        let profile = PlayerProfile(others, now: now, ageEstimate: settings?.estimatedMaxHeartRate(currentYear: year))
         let speeds = PersonalSpeeds(summaries: others, now: now)
         return AnalysisContext(
-            currentYear: calendar.component(.year, from: now),
+            currentYear: year,
             personalTopSpeedKmh: speeds.calibratedMSSKmh,
             measuredMaxHeartRate: profile.maxHeartRate,
             aerobicSpeedKmh: speeds.masKmh,
@@ -142,7 +145,7 @@ public final class SessionLibrary {
     }
 
     public func analyze(_ record: SessionRecord, settings: AppSettings, now: Date) throws -> SessionAnalysis {
-        try SessionAnalysis(record: record, settings: settings, context: context(now: now))
+        try SessionAnalysis(record: record, settings: settings, context: context(now: now, settings: settings))
     }
 
     public func open(_ id: UUID, settings: AppSettings, now: Date) throws -> (SessionRecord, SessionAnalysis) {

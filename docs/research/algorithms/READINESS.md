@@ -243,7 +243,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 - The 7 h consensus is about *habitual* sleep [21]. Using it for single nights flags habitual 6–7 h sleepers every day: a permanently orange light and alarm fatigue.
 - It ignores accumulated debt, even though 1 h of debt needs about 4 days to recover [33].
 - It ignores the type of loss: early waking hurts, a late bedtime much less [19].
-- Naps are not counted (`HealthSourceSelector` keeps only the longest episode per day), yet Craven's definition is ≤ 6 h *per 24 h*.
+- Naps are not counted (`HealthSourceSelector` keeps only the longest episode per day), yet Craven's definition is ≤ 6 h *per 24 h*. *Phase (a), 29 Nov 2026: fixed. The night's total adds the same source's naps and split-night parts of the 24 h up to the wake-up; the source is still picked by its main sleep. No 20-min nap floor.*
 
 **Proposed** (last night TST plus naps ≥ 20 min in the previous 24 h; *inferred* nap rule):
 - **Short night (deviation):** TST₂₄ ≤ 6.0 h, the acute sleep-loss definition with a −7.6 % performance effect [19].
@@ -272,6 +272,8 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 ### 3.4 Check-in sign
 
 **Current:** total (5–25) z-score against the 28-day mean and SD (≥ 10 entries); deviation if z ≤ −1; the worst item is named.
+
+*Phase (a), 29 Nov 2026: the absolute floor and the focal-item rule below are implemented (deviation when T − M ≤ −max(S, 2), or an item ≤ 2 and ≥ 2 below its 28-day median, which is then named). The MD+1/MD+2 handling and the baseline exclusions are open.*
 
 **Weaknesses:**
 - **No absolute floor.** With SD 0.6, a 1-point change is z = −1.7. With SD 0 (identical answers), z is set to 0 and the player is never flagged, even after a 6-point drop.

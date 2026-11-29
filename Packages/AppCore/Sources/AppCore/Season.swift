@@ -121,12 +121,19 @@ public enum SeasonCalculator {
 
     /// Matches of at least `minimumAppearanceMinutes`: the only sessions per-90 numbers use.
     public static func qualifyingMatches(_ summaries: [SessionSummary]) -> [SessionSummary] {
-        summaries.filter { $0.kind == .match && minutes(of: $0) >= minimumAppearanceMinutes }
+        summaries.filter { $0.kind == .match && playedMinutes(of: $0) >= minimumAppearanceMinutes }
     }
 
+    /// Minutes played as the player counts them: the diary's minutes for a match where entered.
     public static func minutes(of summary: SessionSummary) -> Double {
         if summary.kind == .match, let played = summary.diary?.minutesPlayed { return Double(played) }
         return summary.activeSeconds / 60
+    }
+
+    /// The recorded active minutes (half-time and pauses left out). Distance, high-speed running and
+    /// sprints come from exactly this time, so per-90 numbers divide by it, not by the diary's minutes.
+    public static func playedMinutes(of summary: SessionSummary) -> Double {
+        summary.activeSeconds / 60
     }
 
     public static func summary(_ all: [SessionSummary], season: Season, startMonth: Int = Season.defaultStartMonth,
@@ -161,7 +168,7 @@ public enum SeasonCalculator {
         let best = matches.sorted { a, b in
             let ra = a.diary?.rating ?? 0, rb = b.diary?.rating ?? 0
             if ra != rb { return ra > rb }
-            return a.meters / max(minutes(of: a), 1) > b.meters / max(minutes(of: b), 1)
+            return a.meters / max(playedMinutes(of: a), 1) > b.meters / max(playedMinutes(of: b), 1)
         }
 
         return SeasonSummary(
@@ -176,7 +183,7 @@ public enum SeasonCalculator {
             assists: matches.reduce(0) { $0 + ($1.diary?.assists ?? 0) },
             ratingAverage: ratings.isEmpty ? nil : Double(ratings.reduce(0, +)) / Double(ratings.count),
             ratedMatches: ratings.count,
-            topSpeed: inSeason.map(\.topSpeed).max() ?? 0,
+            topSpeed: inSeason.map(\.robustTopSpeed).max() ?? 0,
             load: inSeason.compactMap(\.load).reduce(0, +),
             per90: per90(basisSessions),
             shortAppearances: matches.count - basisSessions.count,
@@ -194,18 +201,18 @@ public enum SeasonCalculator {
     /// Pooled per-90 values of the given sessions (pass `qualifyingMatches`); `nil` when they add
     /// up to less than `minimumMatchMinutes`.
     public static func per90(_ sessions: [SessionSummary]) -> Per90? {
-        let total = sessions.reduce(0) { $0 + minutes(of: $1) }
+        let total = sessions.reduce(0) { $0 + playedMinutes(of: $1) }
         guard total >= minimumMatchMinutes else { return nil }
         let withAccelerations = sessions.filter { $0.accelerations != nil }
         func pooled(_ list: [SessionSummary], _ value: (SessionSummary) -> Double) -> Double? {
-            let m = list.reduce(0) { $0 + minutes(of: $1) }
+            let m = list.reduce(0) { $0 + playedMinutes(of: $1) }
             return m > 0 ? list.reduce(0) { $0 + value($1) } / m * 90 : nil
         }
         func margin(_ list: [SessionSummary], _ value: (SessionSummary) -> Double) -> Double? {
             guard list.count >= 2, let mean = pooled(list, value) else { return nil }
-            let weights = list.map { minutes(of: $0) }
+            let weights = list.map { playedMinutes(of: $0) }
             let weightSum = weights.reduce(0, +)
-            let rates = list.map { value($0) / minutes(of: $0) * 90 }
+            let rates = list.map { value($0) / playedMinutes(of: $0) * 90 }
             let n = Double(list.count)
             let variance = zip(rates, weights).reduce(0) { $0 + $1.1 * ($1.0 - mean) * ($1.0 - mean) } / weightSum * n / (n - 1)
             return 1.96 * variance.squareRoot() / n.squareRoot()
