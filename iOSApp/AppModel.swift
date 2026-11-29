@@ -14,6 +14,7 @@ enum Route: Hashable {
     case compare(UUID)
     case records
     case recovery
+    case fitnessTests
     case speedZones
     case heartRate
     case pitches
@@ -28,6 +29,7 @@ enum Route: Hashable {
     case season
     case bedtime
     case habits
+    case plans
 }
 
 enum AppTab: Hashable {
@@ -125,11 +127,25 @@ final class AppModel {
             settings.club = DemoData.club
             settings.fixtureSource = .calendarLink
             settings.fixtureCalendarURL = "https://example.com/sokol-lipova.ics"
+            let weekCalendar = Trends.weekCalendar()
+            let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
+            let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
+            settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             self.settings = settings
+            let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
+                                                  (5, .mobility)]
+            activityLog = demoLog.compactMap { offset, kind in
+                weekCalendar.date(byAdding: .day, value: offset, to: lastWeek).map { ActivityLogEntry(day: $0, kind: kind, done: true) }
+            }
             fixtures = DemoData.fixtures(now: now)
             if screen != "empty" {
                 for record in DemoData.library(now: now) {
                     try? library.save(record, settings: settings, now: now)
+                }
+                if screen == "fitnesstest" {
+                    for record in DemoData.fitnessTests(now: now) {
+                        try? library.save(record, settings: settings, now: now)
+                    }
                 }
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
                 sleepNights = DemoData.sleepNights(now: now)
@@ -309,9 +325,9 @@ final class AppModel {
             today: Date(), schedule: settings.schedule, fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
-            available: settings.suggestExtraActivities ? settings.extraActivities : [],
+            available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
             readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
-            log: activityLog
+            log: activityLog, plan: activePlanTarget
         ), calendar: calendar)
     }
 
@@ -890,6 +906,7 @@ final class AppModel {
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
+        case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
         case "achievements": tab = .trends; trendsPath = [.achievements]
         case "celebration": celebration = achievements.first { $0.kind == .checkIn30 && $0.isEarned }
         case "settings": tab = .settings
@@ -909,6 +926,7 @@ final class AppModel {
         case "club": tab = .settings; settingsPath = [.club]
         case "schedule": tab = .settings; settingsPath = [.schedule]
         case "week": tab = .settings; settingsPath = [.week]
+        case "plans": tab = .settings; settingsPath = [.plans]
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
         case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
         case "pitchzones":

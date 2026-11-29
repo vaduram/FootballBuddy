@@ -4,8 +4,8 @@ private func nights(_ n: Int) -> String { "\(n) \(czechPlural(n, one: "noc", few
 private func nightsGenitive(_ n: Int) -> String { "\(n) \(n == 1 ? "noci" : "nocí")" }
 private func sessions(_ n: Int) -> String { "\(n) \(czechPlural(n, one: "jednotka", few: "jednotky", many: "jednotek"))" }
 
-extension PlanStrings {
-    static let cs = PlanStrings(
+extension DayPlanStrings {
+    static let cs = DayPlanStrings(
         clock: { hour, minute in "\(hour):\(minute < 10 ? "0" : "")\(minute)" },
 
         targetRange: { "Zátěž dnes \($0)–\($1)" },

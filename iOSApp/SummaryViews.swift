@@ -139,6 +139,15 @@ struct SessionSummaryView: View {
                              value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm")
                 }
 
+                if let outcome = summary.fitnessTest {
+                    FitnessResultCard(summary: summary, outcome: outcome)
+                }
+                if record.kind == .match,
+                   let line = LiteratureBenchmarks.matchContext(position: model.settings.position, meters: movement.meters,
+                                                                activeSeconds: summary.activeSeconds) {
+                    LiteratureContextCard(line: line)
+                }
+
                 AdaptiveColumns(spacing: 16) {
                     Card {
                         HStack {

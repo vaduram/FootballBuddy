@@ -3,8 +3,8 @@ import Foundation
 private func nights(_ n: Int) -> String { n == 1 ? "1 noche" : "\(n) noches" }
 private func sessions(_ n: Int) -> String { n == 1 ? "1 sesión" : "\(n) sesiones" }
 
-extension PlanStrings {
-    static let es = PlanStrings(
+extension DayPlanStrings {
+    static let es = DayPlanStrings(
         clock: { hour, minute in "\(hour):\(minute < 10 ? "0" : "")\(minute)" },
 
         targetRange: { "Carga de hoy \($0)–\($1)" },

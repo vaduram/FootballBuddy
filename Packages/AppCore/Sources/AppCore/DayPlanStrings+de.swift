@@ -4,8 +4,8 @@ private func nights(_ n: Int) -> String { n == 1 ? "1 Nacht" : "\(n) Nächte" }
 private func nightsDative(_ n: Int) -> String { n == 1 ? "1 Nacht" : "\(n) Nächten" }
 private func sessions(_ n: Int) -> String { n == 1 ? "1 Einheit" : "\(n) Einheiten" }
 
-extension PlanStrings {
-    static let de = PlanStrings(
+extension DayPlanStrings {
+    static let de = DayPlanStrings(
         clock: { hour, minute in "\(hour):\(minute < 10 ? "0" : "")\(minute)" },
 
         targetRange: { "Belastung heute \($0)–\($1)" },
