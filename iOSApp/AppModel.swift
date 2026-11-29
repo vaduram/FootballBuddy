@@ -30,6 +30,7 @@ enum Route: Hashable {
     case bedtime
     case habits
     case plans
+    case healthSources
 }
 
 enum AppTab: Hashable {
@@ -349,7 +350,8 @@ final class AppModel {
         guard !demo else { return }
         let dates = settings.warmUpReminder
             ? FIFA11Plus.reminderDates(now: Date(), schedule: settings.schedule,
-                                       defaultHour: Self.warmUpReminderHour, completions: warmUps)
+                                       defaultHour: Self.warmUpReminderHour, completions: warmUps,
+                                       matchDays: fixtures.map(\.kickoff))
             : []
         Task { await Reminders.scheduleWarmUps(at: dates) }
     }
@@ -606,6 +608,7 @@ final class AppModel {
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
         rescheduleBedtimeReminders()
+        rescheduleWarmUpReminders()
         if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
             reload()
         }
@@ -1051,7 +1054,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights"].contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -1096,6 +1099,8 @@ final class AppModel {
         case "schedule": tab = .settings; settingsPath = [.schedule]
         case "week": tab = .settings; settingsPath = [.week]
         case "plans": tab = .settings; settingsPath = [.plans]
+        case "healthsources": tab = .settings; settingsPath = [.healthSources]
+        case "insights": shownExplanation = MetricGuide.sleep
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
         case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
         case "pitchzones":
