@@ -62,6 +62,9 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     public var opponent: String?
     public var goalsFor: Int?
     public var goalsAgainst: Int?
+    /// The club fixture this match was matched to by time (home/away, competition). Optional, so
+    /// older sessions still decode.
+    public var fixture: FixtureLink?
     /// Session RPE on the CR-10 scale, 1...10.
     public var effort: Int?
     public var notes: String
