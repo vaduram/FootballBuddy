@@ -63,6 +63,9 @@ public struct Fixture: Codable, Sendable, Hashable, Identifiable {
 /// Reads a calendar entry title such as "TJ Sokol Lipová - FK Dubina 2:1".
 public enum FixtureTitle {
     static let separators = [" - ", " – ", " — ", " vs. ", " vs ", " v. ", " v ", " x "]
+    /// A result at the end of a title: "2:1", "(2:1)", "2-1", and the half-time score Czech and
+    /// Slovak results add in brackets, "2:1 (1:0)".
+    static let resultPattern = #"\(?\d{1,2}\s*[:\-–]\s*\d{1,2}\)?(\s*\(\d{1,2}\s*[:\-–]\s*\d{1,2}\))?\s*$"#
     /// Words that mark a single-team entry ("Match Dubina") as a match, in the languages of most users.
     static let matchWords: Set<String> = [
         "match", "zapas", "utkani", "spiel", "mecz", "game", "fixture", "partido", "partita", "wedstrijd",
@@ -84,7 +87,7 @@ public enum FixtureTitle {
             if let colon = home.range(of: ": ", options: .backwards) {
                 home = String(home[colon.upperBound...])
             }
-            if let score = away.range(of: #"\s*\(?\d{1,2}\s*[:\-–]\s*\d{1,2}\)?\s*$"#, options: .regularExpression) {
+            if let score = away.range(of: #"\s*"# + resultPattern, options: .regularExpression) {
                 away.removeSubrange(score)
             }
             home = home.trimmingCharacters(in: .whitespaces)

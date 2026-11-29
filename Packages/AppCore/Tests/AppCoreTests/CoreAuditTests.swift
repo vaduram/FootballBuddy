@@ -312,3 +312,21 @@ struct HeartRateVariabilityAuditTests {
         #expect(energyCutShort.rrIntervals.isEmpty)
     }
 }
+
+struct FixtureTitleAuditTests {
+    /// Czech and Slovak results carry the half-time score in brackets: "2:1 (1:0)".
+    @Test func halfTimeScoreInBracketsIsNotTheResult() throws {
+        let title = "TJ Sokol Lipová - FK Dubina 2:1 (1:0)"
+        let score = try #require(FixtureTitle.score(title))
+        let teams = try #require(FixtureTitle.teams(title))
+        #expect(score == FixtureScore(home: 2, away: 1))
+        #expect(teams.away == "FK Dubina")
+    }
+
+    @Test func scoreAloneOrInBracketsStillReads() {
+        #expect(FixtureTitle.score("Sokol Lipová – FK Dubina (0:3)") == FixtureScore(home: 0, away: 3))
+        #expect(FixtureTitle.score("Sokol Lipová - FK Dubina 2-2") == FixtureScore(home: 2, away: 2))
+        #expect(FixtureTitle.score("Sokol Lipová - FK Dubina") == nil)
+        #expect(FixtureTitle.score("Training 2:1") == nil)
+    }
+}

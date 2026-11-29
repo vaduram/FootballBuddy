@@ -43,10 +43,9 @@ extension FixtureTitle {
     /// "Sokol Lipová - FK Dubina 2:1" → 2:1. Only a score at the end of a two-team title counts,
     /// so a team separator like " - " is never read as a result.
     public static func score(_ title: String) -> FixtureScore? {
-        guard teams(title) != nil,
-              let range = title.range(of: #"\(?(\d{1,2})\s*[:\-–]\s*(\d{1,2})\)?\s*$"#, options: .regularExpression) else { return nil }
+        guard teams(title) != nil, let range = title.range(of: resultPattern, options: .regularExpression) else { return nil }
         let digits = title[range].split { !$0.isNumber }.compactMap { Int($0) }
-        guard digits.count == 2 else { return nil }
+        guard digits.count == 2 || digits.count == 4 else { return nil }
         return FixtureScore(home: digits[0], away: digits[1])
     }
 }
