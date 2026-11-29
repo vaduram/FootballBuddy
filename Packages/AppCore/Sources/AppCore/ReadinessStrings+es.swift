@@ -95,6 +95,16 @@ extension ReadinessStrings {
         habitWeekendOnly: "La mayoría de estas mañanas fueron en fin de semana, así que solo se comparan con mañanas de fin de semana.",
         habitContextAlcohol: "En estudios grandes, más alcohol se siguió de una VFC nocturna más baja y un pulso más alto, incluso en cantidades pequeñas.",
         habitNeedMore: { "Aún pocas mañanas: al menos \($2) con y \($2) sin (ahora \($0) y \($1))." },
-        habitExcluded: "Las mañanas después de un partido y los días de enfermedad quedan fuera de ambos grupos."
+        habitExcluded: "Las mañanas después de un partido y los días de enfermedad quedan fuera de ambos grupos.",
+
+        recoveryCheckInAbove: "Último valor por encima de tu rango habitual",
+        recoveryCheckInFocal: "Último valor: una respuesta muy por debajo de lo habitual",
+        recoverySleepDebt: "Por debajo de tu necesidad de sueño en las últimas 3 noches",
+        recoverySleepExpected: "Anoche, lo esperado tras un partido por la noche",
+        recoverySleepLonger: "Anoche más larga de lo habitual",
+        recoveryRestingAcute: { "Por encima de tu rango habitual en \($0) de los últimos 3 días" },
+        recoveryRestingBelow: "Media de 7 días por debajo de tu rango habitual (no cuenta como desviación)",
+        recoveryHRVSharpDrop: "Hoy y ayer claramente por debajo de tu rango habitual",
+        recoveryHRVAbove: "Media de 7 días por encima de tu rango habitual (no cuenta como desviación)"
     )
 }

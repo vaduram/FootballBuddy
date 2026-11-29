@@ -37,7 +37,7 @@ extension InsightStrings {
         labelLast4Weeks: "Ostatnie 4 tygodnie",
         labelWeeksOnTarget: "Tygodnie z 2 lub więcej",
 
-        rdGreen: "Wszystkie Twoje wskaźniki są w zwykłym zakresie",
+        rdGreen: "Żaden wskaźnik nie odbiega",
         rdOneOff: { "Jeden wskaźnik odbiega: \($0)" },
         rdSeveralOff: { "\($0) wskaźniki odbiegają: \($1)" },
         rdLearning: "Wciąż uczę się Twojej normy",
@@ -125,6 +125,10 @@ extension InsightStrings {
         wuMeaning: { "Cel 2× w tygodniu osiągnięty w \($0) z ostatnich 4 tygodni." },
         wuGood: "Robisz ją regularnie dwa razy w tygodniu: tak trzymaj.",
         wuTipNext: "Zacznij od niej następny trening: 20 minut.",
-        wuTipReminder: "Włącz w Ustawieniach przypomnienie FIFA 11+, żeby nie zapomnieć."
+        wuTipReminder: "Włącz w Ustawieniach przypomnienie FIFA 11+, żeby nie zapomnieć.",
+
+        rhLow: { "Poniżej zwykłego zakresu: \($0) ud./min (zwykle \($1))" },
+        rhMeaningLow: "Niższe niż zwykle nigdy nie liczy się jako odchylenie. Po miesiącach treningu tętno spoczynkowe zwykle spada wraz z poprawą formy.",
+        hvHigh: { "Powyżej zwykłego zakresu: \($0) ms (zwykle \($1))" }
     )
 }

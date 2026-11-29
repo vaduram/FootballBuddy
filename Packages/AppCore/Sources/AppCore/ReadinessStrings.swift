@@ -131,4 +131,21 @@ public struct ReadinessStrings: Sendable {
     /// Mornings with, mornings without, the minimum for each.
     public let habitNeedMore: @Sendable (Int, Int, Int) -> String
     public let habitExcluded: String
+
+    // Recovery chart captions: what the latest day is, so the caption never says "inside" for a point
+    // outside the band or "short" for a long night.
+    public let recoveryCheckInAbove: String
+    /// Off for one very low answer while the total is in range.
+    public let recoveryCheckInFocal: String
+    /// Off for the 3-night shortfall only.
+    public let recoverySleepDebt: String
+    public let recoverySleepExpected: String
+    public let recoverySleepLonger: String
+    /// Days above the acute line among the last 3.
+    public let recoveryRestingAcute: @Sendable (Int) -> String
+    /// A low resting heart rate is never off.
+    public let recoveryRestingBelow: String
+    public let recoveryHRVSharpDrop: String
+    /// High HRV is shown, not counted.
+    public let recoveryHRVAbove: String
 }

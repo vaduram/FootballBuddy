@@ -82,13 +82,17 @@ public enum RecoveryTrends {
             return RecoveryPoint(day: day, value: Double(entry.total), usual: checkInBand(day: day, input: input, context: context, calendar: calendar),
                                  status: status, marker: marker(day, context: context, calendar: calendar))
         }
+        let focal = points.last.map {
+            r.wellness(today: $0.day, entries: input.wellness, context: context, calendar: calendar).findings == [.focalItem]
+        } ?? false
+        let latest = state(points.last, off: focal ? L10n.readiness(.current).recoveryCheckInFocal : L10n.s.recoveryCheckInOff,
+                           normal: L10n.s.recoveryCheckInNormal, above: L10n.readiness(.current).recoveryCheckInAbove)
         return RecoverySeries(
             id: "wellness", title: L10n.s.signCheckIn, unit: "/25", valueLabel: L10n.s.recoveryCheckInValue, points: points, references: [],
             caption: caption(points,
                              empty: L10n.s.recoveryCheckInEmpty,
                              learning: L10n.s.recoveryCheckInLearning(r.wellnessMinEntries),
-                             normal: L10n.s.recoveryCheckInNormal,
-                             off: L10n.s.recoveryCheckInOff)
+                             state: latest)
         )
     }
 
@@ -120,7 +124,11 @@ public enum RecoveryTrends {
         let points = days(today: input.now, calendar: calendar).compactMap { day -> RecoveryPoint? in
             guard let night = input.sleep.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return nil }
             let verdict = r.sleepVerdict(day: day, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar)
-            let usual = verdict.median.map { ($0 - r.personalSleepMarginHours)...($0 + r.personalSleepMarginHours) }
+            // Below: the decision line, under which a night is off (6 h, or under 7 h and 1 h under the usual).
+            let usual = verdict.median.map { median -> ClosedRange<Double> in
+                let low = max(r.acuteShortNightHours, min(r.shortNightHours, median - r.personalSleepMarginHours))
+                return low...max(low, median + r.personalSleepMarginHours)
+            }
             return RecoveryPoint(day: day, value: night.hours, usual: usual, status: verdict.status,
                                  marker: marker(day, context: context, calendar: calendar))
         }
@@ -130,14 +138,20 @@ public enum RecoveryTrends {
         if need.basis != .typical {
             references.append(RecoveryReference(value: need.hours, label: L10n.readiness(.current).recoveryNeed(r.hoursText(need.hours))))
         }
+        let findings = points.last.map {
+            r.sleepVerdict(day: $0.day, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar).findings
+        } ?? []
+        let short = findings.contains(.shortNight) || findings.contains(.belowUsual)
+        let latest = points.last?.status == .expected ? L10n.readiness(.current).recoverySleepExpected
+            : state(points.last, off: short ? L10n.s.recoverySleepOff : L10n.readiness(.current).recoverySleepDebt,
+                    normal: L10n.s.recoverySleepNormal, above: L10n.readiness(.current).recoverySleepLonger)
         return RecoverySeries(
             id: "sleep", title: L10n.s.signSleep, unit: "h", valueLabel: L10n.s.recoverySleepValue, points: points,
             references: references,
             caption: sourceNote(caption(points,
                                         empty: L10n.s.recoverySleepEmpty,
                                         learning: L10n.s.recoverySleepLearning(r.sleepMinNights),
-                                        normal: L10n.s.recoverySleepNormal,
-                                        off: L10n.s.recoverySleepOff),
+                                        state: latest),
                                 lastNight: points.last.flatMap { last in input.sleep.first { calendar.isDate($0.day, inSameDayAs: last.day) } })
         )
     }
@@ -170,14 +184,21 @@ public enum RecoveryTrends {
                                  status: verdict.map { $0.findings.isEmpty ? .normal : .deviation } ?? .insufficientData,
                                  alert: verdict?.acuteLine, marker: marker(day, context: context, calendar: calendar))
         }
+        let verdict = points.last.flatMap { last in
+            r.restingVerdict(day: last.day, values: source.isStrap ? values
+                                : r.appleRestingUsable(values, now: moment(last.day, input: input, calendar: calendar), calendar: calendar),
+                             context: context, calendar: calendar)
+        }
+        let sustained = verdict?.findings.contains(.sustainedRise) ?? false
+        let latest = state(points.last, off: sustained ? L10n.s.recoveryRestingOff : L10n.readiness(.current).recoveryRestingAcute(verdict?.acuteHits ?? 0),
+                           normal: L10n.s.recoveryRestingNormal, below: L10n.readiness(.current).recoveryRestingBelow)
         return RecoverySeries(
             id: "restingHR", title: L10n.s.signRestingHeartRate, unit: "bpm", valueLabel: L10n.s.recoveryRestingValue, points: points,
             references: [],
             caption: caption(points,
                              empty: L10n.s.recoveryRestingEmpty,
                              learning: L10n.s.recoveryRestingLearning,
-                             normal: L10n.s.recoveryRestingNormal,
-                             off: L10n.s.recoveryRestingOff)
+                             state: latest)
         )
     }
 
@@ -200,13 +221,15 @@ public enum RecoveryTrends {
                                  usual: usual.map { exp($0.band.lowerBound)...exp($0.band.upperBound) }, status: status,
                                  alert: usual.map { exp($0.acuteLine) }, marker: marker(day, context: context, calendar: calendar))
         }
+        let low = points.last.flatMap { r.hrv(today: $0.day, values: values, context: context, calendar: calendar)?.findings.contains(.belowUsual) }
+        let latest = state(points.last, off: low ?? false ? L10n.s.recoveryHRVOff : L10n.readiness(.current).recoveryHRVSharpDrop,
+                           normal: L10n.s.recoveryHRVNormal, above: L10n.readiness(.current).recoveryHRVAbove)
         return RecoverySeries(
             id: "hrv", title: L10n.s.signHRV, unit: "ms", valueLabel: L10n.s.recoveryHRVValue, points: points, references: [],
             caption: caption(points,
                              empty: L10n.s.recoveryHRVEmpty,
                              learning: L10n.s.recoveryHRVLearning(r.hrvBaselineMin),
-                             normal: L10n.s.recoveryHRVNormal,
-                             off: L10n.s.recoveryHRVOff)
+                             state: latest)
         )
     }
 
@@ -228,15 +251,27 @@ public enum RecoveryTrends {
         return context.matchDays.contains(start) ? .match : nil
     }
 
-    private static func caption(_ points: [RecoveryPoint], empty: String, learning: String, normal: String, off: String) -> String {
+    /// What the caption says about the latest day: the rule that put it off, or where it sits against the
+    /// band, so a caption never says "inside" for a point drawn outside it.
+    private static func state(_ latest: RecoveryPoint?, off: String, normal: String, above: String? = nil,
+                              below: String? = nil) -> String {
+        guard let latest else { return normal }
+        if latest.status == .deviation { return off }
+        if let band = latest.usual {
+            if let above, latest.value > band.upperBound { return above }
+            if let below, latest.value < band.lowerBound { return below }
+        }
+        return normal
+    }
+
+    private static func caption(_ points: [RecoveryPoint], empty: String, learning: String, state: String) -> String {
         guard let latest = points.last else { return empty }
         guard latest.usual != nil else {
-            return latest.status == .deviation ? off + " · " + learning.lowercased() : learning
+            return latest.status == .deviation ? state + " · " + learning.lowercased() : learning
         }
         let judged = points.filter { $0.status != .insufficientData }.count
         let deviations = points.filter { $0.status == .deviation }.count
         let expected = points.filter { $0.status == .expected }.count
-        let state = latest.status == .deviation ? off : normal
         var text = state + " · " + L10n.s.recoveryOffDays(deviations, judged)
         if expected > 0 { text += " · " + L10n.readiness(.current).recoveryExpectedDays(expected) }
         return text

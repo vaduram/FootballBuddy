@@ -476,6 +476,9 @@ extension LocalizationAuditTests {
             "wuGood": probe(s.wuGood),
             "wuTipNext": probe(s.wuTipNext),
             "wuTipReminder": probe(s.wuTipReminder),
+            "rhLow": probe(s.rhLow),
+            "rhMeaningLow": probe(s.rhMeaningLow),
+            "hvHigh": probe(s.hvHigh),
         ]
     }
 
@@ -955,6 +958,15 @@ extension LocalizationAuditTests {
             "habitContextAlcohol": probe(s.habitContextAlcohol),
             "habitNeedMore": probe(s.habitNeedMore),
             "habitExcluded": probe(s.habitExcluded),
+            "recoveryCheckInAbove": probe(s.recoveryCheckInAbove),
+            "recoveryCheckInFocal": probe(s.recoveryCheckInFocal),
+            "recoverySleepDebt": probe(s.recoverySleepDebt),
+            "recoverySleepExpected": probe(s.recoverySleepExpected),
+            "recoverySleepLonger": probe(s.recoverySleepLonger),
+            "recoveryRestingAcute": probe(s.recoveryRestingAcute),
+            "recoveryRestingBelow": probe(s.recoveryRestingBelow),
+            "recoveryHRVSharpDrop": probe(s.recoveryHRVSharpDrop),
+            "recoveryHRVAbove": probe(s.recoveryHRVAbove),
         ]
     }
 }

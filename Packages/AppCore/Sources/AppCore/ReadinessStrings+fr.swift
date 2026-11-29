@@ -95,6 +95,16 @@ extension ReadinessStrings {
         habitWeekendOnly: "La plupart de ces matins tombaient le week-end, ils sont donc comparés uniquement aux matins du week-end.",
         habitContextAlcohol: "Dans de grandes études, plus d’alcool était suivi d’une VFC nocturne plus basse et d’une fréquence cardiaque plus haute, même à faible dose.",
         habitNeedMore: { "Pas encore assez de matins : au moins \($2) avec et \($2) sans (actuellement \($0) et \($1))." },
-        habitExcluded: "Les matins après un match et les jours de maladie sont exclus des deux groupes."
+        habitExcluded: "Les matins après un match et les jours de maladie sont exclus des deux groupes.",
+
+        recoveryCheckInAbove: "Dernière valeur au-dessus de ta zone habituelle",
+        recoveryCheckInFocal: "Dernière valeur : une réponse nettement sous son niveau habituel",
+        recoverySleepDebt: "Sous ton besoin de sommeil sur les 3 dernières nuits",
+        recoverySleepExpected: "Nuit dernière comme prévu après un match en soirée",
+        recoverySleepLonger: "Nuit dernière plus longue que d’habitude",
+        recoveryRestingAcute: { "Au-dessus de ta zone habituelle sur \($0) des 3 derniers jours" },
+        recoveryRestingBelow: "Moyenne sur 7 jours sous ta zone habituelle (pas compté comme un écart)",
+        recoveryHRVSharpDrop: "Aujourd’hui et hier nettement sous ta zone habituelle",
+        recoveryHRVAbove: "Moyenne sur 7 jours au-dessus de ta zone habituelle (pas compté comme un écart)"
     )
 }

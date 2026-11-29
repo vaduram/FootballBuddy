@@ -96,6 +96,16 @@ extension ReadinessStrings {
         habitWeekendOnly: "Most of these mornings were weekends, so they are compared with weekend mornings only.",
         habitContextAlcohol: "In large studies, more alcohol was followed by lower overnight HRV and a higher heart rate, even at low amounts.",
         habitNeedMore: { "Not enough mornings yet: at least \($2) with and \($2) without (now \($0) and \($1))." },
-        habitExcluded: "Mornings after a match and ill days are left out of both groups."
+        habitExcluded: "Mornings after a match and ill days are left out of both groups.",
+
+        recoveryCheckInAbove: "Latest above your usual range",
+        recoveryCheckInFocal: "Latest: one answer well below its usual",
+        recoverySleepDebt: "Short of your sleep need over the last 3 nights",
+        recoverySleepExpected: "Last night as expected after an evening match",
+        recoverySleepLonger: "Last night longer than usual",
+        recoveryRestingAcute: { "Above your usual on \($0) of the last 3 days" },
+        recoveryRestingBelow: "7-day average below your usual range (not counted as off)",
+        recoveryHRVSharpDrop: "Today and yesterday well below your usual",
+        recoveryHRVAbove: "7-day average above your usual range (not counted as off)"
     )
 }
