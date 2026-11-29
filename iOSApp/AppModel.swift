@@ -99,8 +99,7 @@ final class AppModel {
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
-    private static let dismissedSplitsKey = "dismissedHalfTimeSplits"
-    private(set) var dismissedSplits = Set(UserDefaults.standard.stringArray(forKey: AppModel.dismissedSplitsKey) ?? [])
+    private(set) var dismissedSplits: Set<String> = []
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -170,8 +169,8 @@ final class AppModel {
             morningHRV = stores.state.loadMorningHRV()
             fixtures = stores.state.loadFixtures()
             warmUps = stores.state.loadWarmUps()
-            activityLog = (UserDefaults.standard.data(forKey: Self.activityLogKey))
-                .flatMap { try? JSONDecoder().decode([ActivityLogEntry].self, from: $0) } ?? []
+            activityLog = stores.state.loadActivityLog()
+            dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
         }
         reload()
         open(screen: screen)
@@ -386,8 +385,6 @@ final class AppModel {
 
     // MARK: Training week
 
-    private static let activityLogKey = "activityLog"
-
     /// The next seven days: matches, team trainings and, when the player opted in, extra activities.
     var weekPlan: [PlannedDay] {
         let calendar = Calendar.current
@@ -423,8 +420,8 @@ final class AppModel {
         if let cutoff = Calendar.current.date(byAdding: .day, value: -60, to: Date()) {
             activityLog.removeAll { $0.day < cutoff }
         }
-        guard !demo, let data = try? JSONEncoder().encode(activityLog) else { return }
-        UserDefaults.standard.set(data, forKey: Self.activityLogKey)
+        guard !demo else { return }
+        state.saveActivityLog(activityLog)
     }
 
     /// Settings for the watch, with the team's trainings and the next two weeks of matches for the start prompt.
@@ -761,7 +758,7 @@ final class AppModel {
 
     func dismissHalfTimeSplit(_ id: UUID) {
         dismissedSplits.insert(id.uuidString)
-        UserDefaults.standard.set(Array(dismissedSplits), forKey: Self.dismissedSplitsKey)
+        if !demo { state.saveDismissedHalfTimeSplits(dismissedSplits.sorted()) }
     }
 
     func delete(_ id: UUID) {
@@ -790,7 +787,7 @@ final class AppModel {
         state.saveWarmUps(warmUps)
         saveActivityLog()
         dismissedSplits = []
-        if !demo { UserDefaults.standard.removeObject(forKey: Self.dismissedSplitsKey) }
+        if !demo { state.saveDismissedHalfTimeSplits([]) }
         updateWithoutReindex { $0.achievementDates = nil }
         celebration = nil
         reload()
@@ -1012,7 +1009,8 @@ final class AppModel {
     func backupContents() -> BackupContents {
         let records = summaries.compactMap { try? library.store.record($0.id) }
         return BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
-                              wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps)
+                              wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
+                              activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted())
     }
 
     func noteBackup(at date: Date = Date()) {
@@ -1038,7 +1036,8 @@ final class AppModel {
             let (contents, skipped) = try BackupFile.contents(pending.data)
             let result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
-                                           warmUps: warmUps, settingsChoice: settingsChoice)
+                                           warmUps: warmUps, activityLog: activityLog,
+                                           dismissedHalfTimeSplits: dismissedSplits.sorted(), settingsChoice: settingsChoice)
             apply(result)
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
@@ -1064,6 +1063,11 @@ final class AppModel {
         state.saveWellness(wellness)
         state.saveMorningHRV(morningHRV)
         state.saveWarmUps(warmUps)
+        activityLog = result.activityLog
+        saveActivityLog()
+        dismissedSplits = Set(result.dismissedHalfTimeSplits)
+        state.saveDismissedHalfTimeSplits(result.dismissedHalfTimeSplits)
+        halfTimeSplits.removeAll()
         saveFixtures(result.fixtures)
         cache.removeAll()
         update { $0 = result.settings }

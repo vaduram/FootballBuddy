@@ -213,4 +213,38 @@ struct PersistenceTests {
         let settings = SwiftDataStateStore(context: context).loadSettings()
         #expect(settings == nil)
     }
+
+    @Test func activityLogAndDismissedSplitsAreStoredWithoutTouchingSettings() throws {
+        let state = SwiftDataStateStore(context: try context())
+        var settings = AppSettings()
+        settings.club = "TJ Sokol Lipová"
+        state.saveSettings(settings)
+        let log = [ActivityLogEntry(day: now, kind: .swimming, done: true)]
+
+        state.saveActivityLog(log)
+        state.saveDismissedHalfTimeSplits(["A"])
+
+        #expect(state.loadActivityLog() == log)
+        #expect(state.loadDismissedHalfTimeSplits() == ["A"])
+        #expect(state.loadSettings() == settings)
+    }
+
+    @Test func listsMoveFromUserDefaultsOnce() throws {
+        let context = try context()
+        let defaults = freshDefaults()
+        let legacy = UserDefaultsStateStore(defaults: defaults)
+        legacy.saveActivityLog([ActivityLogEntry(day: now, kind: .gymStrength, done: false)])
+        legacy.saveDismissedHalfTimeSplits(["B"])
+
+        LegacyMigration.moveListsIfNeeded(context: context, defaults: defaults)
+
+        let state = SwiftDataStateStore(context: context)
+        #expect(state.loadActivityLog().map(\.kind) == [.gymStrength])
+        #expect(state.loadDismissedHalfTimeSplits() == ["B"])
+        #expect(defaults.bool(forKey: LegacyMigration.listsDoneKey))
+
+        state.saveActivityLog([])
+        LegacyMigration.moveListsIfNeeded(context: context, defaults: defaults)
+        #expect(state.loadActivityLog().isEmpty)
+    }
 }
