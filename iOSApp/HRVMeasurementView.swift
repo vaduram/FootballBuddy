@@ -10,6 +10,8 @@ import SwiftUI
 final class HRVMeasurement {
     enum Phase: Equatable {
         case idle
+        /// The strap connected: the measurement starts by itself unless the player cancels.
+        case countdown(remaining: Int)
         case settling(remaining: Int)
         case recording(remaining: Int)
         case done(rmssd: Double)
@@ -28,21 +30,30 @@ final class HRVMeasurement {
     @ObservationIgnored private var intervals: [Double] = []
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var begun = false
+    @ObservationIgnored private var autoStart = HRVAutoStart(measuredToday: true)
+    @ObservationIgnored private var countdown: Task<Void, Never>?
 
     /// No Bluetooth here: SwiftUI evaluates a `@State` initial value on every view init and
     /// throws the extra instances away, so the strap is started by `begin()` instead.
     init() {
-        strap.onStatus = { [weak self] status in Task { @MainActor in self?.status = status } }
+        strap.onStatus = { [weak self] status in
+            Task { @MainActor in
+                self?.status = status
+                self?.statusChanged()
+            }
+        }
         strap.onCandidates = { [weak self] list in Task { @MainActor in self?.candidates = list } }
         strap.onMeasurement = { [weak self] measurement, _ in
             Task { @MainActor in self?.receive(measurement) }
         }
     }
 
-    /// Reconnects the saved strap or starts searching; once per measurement screen.
-    func begin() {
+    /// Reconnects the saved strap or starts searching; once per measurement screen. With
+    /// `measuredToday` false the measurement starts by itself once the strap connects.
+    func begin(measuredToday: Bool) {
         guard !begun else { return }
         begun = true
+        autoStart = HRVAutoStart(measuredToday: measuredToday)
         if strap.savedIdentifier != nil {
             strap.start()
         } else {
@@ -61,11 +72,49 @@ final class HRVMeasurement {
     /// The strap is only needed while this screen is open; keep it from draining its battery.
     func end() {
         timer?.cancel()
+        countdown?.cancel()
         strap.stop()
         begun = false
     }
 
+    /// The demo `hrvauto` screen: a connected strap, a few seconds before the automatic start.
+    func showDemoCountdown() {
+        begun = true
+        status = .connected("Polar H10")
+        heartRate = 54
+        phase = .countdown(remaining: 7)
+    }
+
+    private func statusChanged() {
+        guard begun else { return }
+        if isConnected {
+            if phase == .idle, autoStart.strapConnected() { runCountdown() }
+        } else if case .countdown = phase {
+            countdown?.cancel()
+            autoStart.strapLost()
+            phase = .idle
+        }
+    }
+
+    private func runCountdown() {
+        countdown?.cancel()
+        phase = .countdown(remaining: autoStart.remaining ?? HRVAutoStart.countdownSeconds)
+        countdown = Task { [weak self] in
+            while true {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled, case .countdown = self.phase else { return }
+                if self.autoStart.tick() {
+                    self.start()
+                    return
+                }
+                self.phase = .countdown(remaining: self.autoStart.remaining ?? 0)
+            }
+        }
+    }
+
     func start() {
+        countdown?.cancel()
+        autoStart.cancel()
         intervals = []
         timer?.cancel()
         timer = Task { [weak self] in
@@ -86,6 +135,8 @@ final class HRVMeasurement {
 
     func cancel() {
         timer?.cancel()
+        countdown?.cancel()
+        autoStart.cancel()
         phase = .idle
     }
 
@@ -127,8 +178,23 @@ struct HRVMeasurementView: View {
             .background(Theme.background)
             .navigationTitle("Morning HRV")
             .navigationBarTitleDisplayMode(.inline)
-            .task { measurement.begin() }
+            .task {
+                if model.demoScreen == "hrvauto" {
+                    measurement.showDemoCountdown()
+                } else {
+                    measurement.begin(measuredToday: model.morningHRV.contains { Calendar.current.isDateInToday($0.day) })
+                }
+            }
             .onDisappear { measurement.end() }
+            .sensoryFeedback(trigger: measurement.phase) { old, new -> SensoryFeedback? in
+                switch (old, new) {
+                case (.idle, .countdown): return .impact(weight: .medium)
+                case (.countdown, .settling): return .start
+                case (.recording, .done): return .success
+                case (_, .failed): return .error
+                default: return nil
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") {
@@ -178,6 +244,38 @@ struct HRVMeasurementView: View {
             }
             .buttonStyle(.plain)
             .disabled(!measurement.isConnected)
+        case .countdown(let remaining):
+            Card {
+                Text("Lie on your back and breathe normally").font(.headline)
+                Text("The measurement starts by itself in \(remaining) s.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
+                ProgressView(value: Double(HRVAutoStart.countdownSeconds - remaining), total: Double(HRVAutoStart.countdownSeconds))
+                    .tint(Theme.accent)
+                HStack(spacing: 10) {
+                    Button {
+                        measurement.start()
+                    } label: {
+                        Text("Start now")
+                            .font(.subheadline.weight(.bold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                            .foregroundStyle(Theme.onAccent)
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        measurement.cancel()
+                    } label: {
+                        Text("Cancel")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
+                            .foregroundStyle(Theme.text)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         case .settling(let remaining):
             progress(title: "Settle down", remaining: remaining, total: HRVMeasurement.settleSeconds)
         case .recording(let remaining):

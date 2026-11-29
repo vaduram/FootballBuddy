@@ -16,6 +16,7 @@ struct TodayView: View {
                         adviceCard
                         TeamWeekCard()
                         PlanTodayCard()
+                        ScheduleSuggestionCard()
                         readinessCard
                     } trailing: {
                         checkInCard

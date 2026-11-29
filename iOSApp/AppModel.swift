@@ -84,8 +84,12 @@ final class AppModel {
     let demo: Bool
     /// Comparison with other players and friends; nothing is shared before the player opts in.
     @ObservationIgnored let community: CommunityModel
-    /// The onboarding step to open; the `clubstep` demo screen starts at the club step.
+    /// The onboarding step to open; the `access` and `clubstep` demo screens start further in.
     let onboardingStartStep: Int
+    /// The `-screen` a demo run opens, for views that stage a moment (the HRV countdown).
+    let demoScreen: String?
+    /// The consent sheet before full recordings are shared.
+    var showRecordingConsent = false
 
     @ObservationIgnored let library: SessionLibrary
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
@@ -101,7 +105,8 @@ final class AppModel {
         demo = arguments.contains("-demo")
         community = CommunityModel(demo: arguments.contains("-demo"))
         let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
-        onboardingStartStep = demo && screen == "clubstep" ? 3 : 0
+        onboardingStartStep = !demo ? 0 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
+        demoScreen = demo ? screen : nil
 
         let stores = demo ? Persistence.makeDemo() : Persistence.make()
         library = SessionLibrary(store: stores.sessions)
@@ -110,15 +115,17 @@ final class AppModel {
 
         if demo {
             var settings = AppSettings()
-            settings.onboardingDone = screen != "welcome" && screen != "clubstep"
+            settings.onboardingDone = !["welcome", "clubstep", "access"].contains(screen)
             settings.birthYear = 1992
             settings.position = .midfielder
             settings.foot = .right
             settings.pitches = [DemoData.pitch]
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
-            settings.schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60),
-                                                          TeamSession(weekday: 5, startMinutes: 18 * 60)])
+            if screen != "routine" {
+                settings.schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60),
+                                                              TeamSession(weekday: 5, startMinutes: 18 * 60)])
+            }
             settings.suggestExtraActivities = true
             settings.extraActivities = [.gymStrength, .swimming, .cycling, .mobility, .easyRun]
             settings.bedtimeReminder = true
@@ -210,6 +217,17 @@ final class AppModel {
         healthSleepSamples = await HealthReader.sleepSamples(days: 60)
         healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
         applyHealthSources()
+        _ = fillBirthYearFromHealth()
+    }
+
+    /// Takes the birth year from the Health app when the player hasn't entered one; returns it
+    /// only when it came from Health.
+    func fillBirthYearFromHealth() -> Int? {
+        guard settings.birthYear == nil else { return nil }
+        let currentYear = Calendar.current.component(.year, from: Date())
+        guard let year = AppSettings.birthYear(fromHealthYear: HealthReader.birthYear(), currentYear: currentYear) else { return nil }
+        update { $0.birthYear = year }
+        return year
     }
 
     /// Recomputes nights and resting heart rate after new samples or a changed source choice.
@@ -221,6 +239,54 @@ final class AppModel {
         publishWidgetSnapshot()
         refreshAchievements()
         rescheduleBedtimeReminders()
+        followWakeUpWithCheckIn()
+    }
+
+    // MARK: Learned from history
+
+    private var wakeTimes: [Date] {
+        sleepNights.compactMap(\.endedAt)
+    }
+
+    /// The usual wake-up of the last two weeks, minutes after midnight.
+    var usualWakeMinutes: Int? {
+        demo ? 6 * 60 + 50 : RoutineLearner.usualWakeMinutes(wakeTimes: wakeTimes, now: Date(), calendar: .current)
+    }
+
+    /// The check-in reminder hour that fits the usual wake-up.
+    var learnedCheckInHour: Int? {
+        demo ? 7 : RoutineLearner.checkInHour(wakeTimes: wakeTimes, now: Date(), calendar: .current)
+    }
+
+    /// Until the player sets the hour by hand, the reminder follows when they usually wake up.
+    private func followWakeUpWithCheckIn() {
+        guard !settings.checkInHourChosen, let current = settings.checkInReminderHour,
+              let learned = learnedCheckInHour, learned != current else { return }
+        updateClub { $0.checkInReminderHour = learned }
+        Task { await Reminders.scheduleCheckIn(hour: learned) }
+    }
+
+    /// The team week the player's trainings suggest, while no schedule is set and the player
+    /// hasn't declined it.
+    var scheduleSuggestion: WeeklySchedule? {
+        guard settings.schedule.sessions.isEmpty, !settings.learnedScheduleDismissed else { return nil }
+        let sessions = summaries.map { RoutineSession(start: $0.startDate, kind: $0.kind, durationMinutes: $0.activeSeconds / 60) }
+        let learned = RoutineLearner.teamSessions(from: sessions, now: Date(), calendar: .current)
+        return learned.isEmpty ? nil : WeeklySchedule(sessions: learned)
+    }
+
+    func acceptScheduleSuggestion() {
+        guard let suggestion = scheduleSuggestion else { return }
+        updateSchedule(suggestion)
+    }
+
+    func dismissScheduleSuggestion() {
+        updateClub { $0.learnedScheduleDismissed = true }
+    }
+
+    /// Consent to share full recordings (GPS track and heart rate); withdrawing clears the date.
+    func setRecordingSharingConsent(_ given: Bool) {
+        updateClub { $0.recordingSharingConsent = given ? Date() : nil }
     }
 
     static let healthSourceWindowDays = 30
@@ -882,6 +948,7 @@ final class AppModel {
             HKQuantityType(.restingHeartRate),
             HKQuantityType(.heartRateVariabilitySDNN),
             HKCategoryType(.sleepAnalysis),
+            HKCharacteristicType(.dateOfBirth),
         ]
         let store = HKHealthStore()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -984,7 +1051,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime"].contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto"].contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -996,7 +1063,8 @@ final class AppModel {
             if let data = try? BackupFile.data(backupContents()) { prepareRestore(data) }
         case "checkin": showCheckIn = true
         case "warmup": showWarmUp = true
-        case "hrv": showHRV = true
+        case "hrv", "hrvauto": showHRV = true
+        case "consent": tab = .settings; showRecordingConsent = true
         case "trends": tab = .trends
         case "bedtime": todayPath = [.bedtime]
         case "habits": tab = .trends; trendsPath = [.habits]
