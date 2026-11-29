@@ -157,6 +157,16 @@ struct FITTests {
         #expect(record.intervals.map(\.end) == [9, 69])
     }
 
+    @Test func compressedTimestampPastTheEndOfFITTimeIsRejected() {
+        var w = FITWriter()
+        w.define(local: 0, global: 20, fields: [FITWriter.timestamp, FITWriter.lat, FITWriter.lon])
+        w.define(local: 1, global: 20, fields: [FITWriter.lat, FITWriter.lon])
+        w.data(local: 0, values: [(0xFFFF_FFFE, 4), (FITWriter.semicircles(50), 4), (FITWriter.semicircles(15), 4)])
+        w.compressed(local: 1, offset: 0, values: [(FITWriter.semicircles(50), 4), (FITWriter.semicircles(15), 4)])
+
+        #expect(throws: GPX.ImportError.unreadable) { try FIT.importSession(w.file, kind: .training) }
+    }
+
     @Test func activityFileRecognisesFIT() throws {
         var w = recordWriter()
         point(&w, second: 0, lat: 50, hr: 120)

@@ -35,7 +35,7 @@ public enum GPX {
         for interval in intervals {
             lines.append("    <trkseg>")
             for fix in locations where interval.contains(fix.time) {
-                var point = "      <trkpt lat=\"\(fix.coordinate.latitude)\" lon=\"\(fix.coordinate.longitude)\"><time>\(time(fix.time))</time>"
+                var point = "      <trkpt lat=\"\(decimal(fix.coordinate.latitude))\" lon=\"\(decimal(fix.coordinate.longitude))\"><time>\(time(fix.time))</time>"
                 if let hr = heartRate(at: fix.time) {
                     point += "<extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>\(hr)</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>"
                 }
@@ -82,6 +82,11 @@ public enum GPX {
         return record
     }
 
+    /// Seven decimals (about 1 cm) without an exponent: GPX coordinates are xsd:decimal.
+    private static func decimal(_ degrees: Double) -> String {
+        String(format: "%.7f", degrees)
+    }
+
     private static func escape(_ text: String) -> String {
         text.replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
@@ -120,7 +125,8 @@ private final class GPXReader: NSObject, XMLParserDelegate {
         case "trk": inTrack = true
         case "trkseg": segments.append([])
         case "trkpt":
-            if let lat = attributeDict["lat"].flatMap(Double.init), let lon = attributeDict["lon"].flatMap(Double.init) {
+            if let lat = attributeDict["lat"].flatMap(Double.init), let lon = attributeDict["lon"].flatMap(Double.init),
+               GeoCoordinate(latitude: lat, longitude: lon).isValid {
                 current = Point(lat: lat, lon: lon)
             }
         default: break

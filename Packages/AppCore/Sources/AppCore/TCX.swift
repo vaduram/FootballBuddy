@@ -24,7 +24,7 @@ public enum TCX {
             ))
             for point in timed {
                 let t = point.time!.timeIntervalSince(start)
-                if let lat = point.lat, let lon = point.lon {
+                if let lat = point.lat, let lon = point.lon, GeoCoordinate(latitude: lat, longitude: lon).isValid {
                     record.locations.append(LocationSample(time: t, coordinate: GeoCoordinate(latitude: lat, longitude: lon)))
                 }
                 if let hr = point.heartRate {

@@ -62,12 +62,17 @@ public enum HeartRateVariability {
 
     /// Drops implausible intervals and sudden jumps (missed or extra beats).
     public static func clean(_ rr: [Double]) -> [Double] {
+        let plausible = rr.filter { plausibleRR.contains($0) }
+        // Starting from the first beat would let one odd beat right after the strap connects
+        // reject every normal beat that follows; the median of the first few is a safe start.
+        var reference = Stats.median(Array(plausible.prefix(5)))
         var result: [Double] = []
-        for interval in rr where plausibleRR.contains(interval) {
-            if let last = result.last, abs(interval - last) / last > maxRelativeChange {
+        for interval in plausible {
+            if let last = reference, abs(interval - last) / last > maxRelativeChange {
                 continue
             }
             result.append(interval)
+            reference = interval
         }
         return result
     }

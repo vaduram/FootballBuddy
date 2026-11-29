@@ -62,7 +62,15 @@ public struct WeeklySchedule: Sendable, Hashable {
 
     public func start(of session: TeamSession, on day: Date, calendar: Calendar) -> Date? {
         guard let minutes = session.startMinutes else { return nil }
-        return calendar.date(byAdding: .minute, value: minutes, to: calendar.startOfDay(for: day))
+        return calendar.clockTime(minutes, on: day)
+    }
+}
+
+extension Calendar {
+    /// `minutes` after midnight as a clock time on that day. Adding the minutes to midnight would
+    /// be an hour off on the days the clocks change.
+    func clockTime(_ minutes: Int, on day: Date) -> Date? {
+        date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)
     }
 }
 
@@ -105,7 +113,7 @@ extension FIFA11Plus {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today), !skipped.contains(day) else { continue }
             guard let session = schedule.sessions(on: day, calendar: calendar).first else { continue }
             let minutes = session.startMinutes.map { max($0 - 120, 7 * 60) } ?? defaultHour * 60
-            guard let date = calendar.date(byAdding: .minute, value: minutes, to: day), date > now else { continue }
+            guard let date = calendar.clockTime(minutes, on: day), date > now else { continue }
             if weekDone, let thisWeek, thisWeek.contains(date) { continue }
             dates.append(date)
         }

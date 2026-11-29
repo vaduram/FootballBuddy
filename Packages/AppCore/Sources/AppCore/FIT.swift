@@ -141,7 +141,11 @@ struct FITReader {
                 // Compressed timestamp header: a 5-bit offset from the last full timestamp.
                 let offset = UInt32(header & 0x1F)
                 var time = (lastTimestamp & ~UInt32(0x1F)) | offset
-                if offset < lastTimestamp & 0x1F { time += 0x20 }
+                if offset < lastTimestamp & 0x1F {
+                    let (carried, overflow) = time.addingReportingOverflow(0x20)
+                    guard !overflow else { throw GPX.ImportError.unreadable }
+                    time = carried
+                }
                 lastTimestamp = time
                 guard let definition = definitions[(header >> 5) & 0x03] else { throw GPX.ImportError.unreadable }
                 i = try readData(definition, at: i, end: end, time: time, lastTimestamp: &lastTimestamp)
