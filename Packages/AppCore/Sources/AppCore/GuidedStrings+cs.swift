@@ -5,6 +5,7 @@ extension GuidedStrings {
         startOnWatch: "Spustit na hodinkách",
         sentToWatch: "Odesláno do hodinek. Otevři v nich Football Buddy a ťukni na Začít.",
         watchAppMissing: "Football Buddy v tvých Apple Watch není.",
+        doneAfterWatch: "Hodinky trénink zapíšou, až ho na nich dokončíš. Na Hotovo ťukni, jen když jsi ho dělal bez hodinek.",
 
         title: "Vedené tréninky",
         newFromPhone: "Nový z iPhonu",

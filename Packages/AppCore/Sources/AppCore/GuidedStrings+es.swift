@@ -5,6 +5,7 @@ extension GuidedStrings {
         startOnWatch: "Iniciar en el reloj",
         sentToWatch: "Enviado a tu reloj. Abre Football Buddy allí y toca Empezar.",
         watchAppMissing: "Football Buddy no está en tu Apple Watch.",
+        doneAfterWatch: "El reloj guarda el entrenamiento cuando lo terminas en él. Toca «Hecho» solo si lo hiciste sin el reloj.",
 
         title: "Entrenamientos guiados",
         newFromPhone: "Nuevo desde el iPhone",

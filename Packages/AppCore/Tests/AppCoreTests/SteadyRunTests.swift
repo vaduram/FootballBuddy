@@ -55,6 +55,15 @@ struct SteadyRunTests {
         #expect(try #require(runs.first).seconds == SteadyRunDetector.maxSeconds)
     }
 
+    /// A run that ends in a GPS gap ends at its last speed: the heart rate is not averaged over the gap.
+    @Test func aRunEndsAtItsLastSpeedNotInATrailingGap() throws {
+        var record = session(Array(repeating: 4, count: 60) + Array(repeating: 10, count: 230) + Array(repeating: 4, count: 120))
+        record.locations.removeAll { $0.time > 260 && $0.time <= 290 }
+        let run = try #require(SteadyRunDetector.runs(record).first)
+        #expect(run.start == 60)
+        #expect(run.seconds == 200)
+    }
+
     @Test func aRunRightAfterRepeatedSprintsIsLeftOut() {
         let record = session(warmUpThenPlay)
         #expect(SteadyRunDetector.runs(record, sprintStarts: [20, 100]).isEmpty)

@@ -209,10 +209,12 @@ public struct GuidedResult: Codable, Sendable, Hashable {
                          partial: completedWork < totalWork ? true : nil)
     }
 
-    /// The log with this result in it; a second delivery of the same result changes nothing.
-    public func adding(to log: [ActivityLogEntry]) -> [ActivityLogEntry] {
+    /// The log with this result in it. A second delivery changes nothing, and neither does a result for a workout
+    /// already logged as done that day ("Done" on the phone): the rules allow each workout once a day.
+    public func adding(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
         let entry = logEntry
-        guard !log.contains(where: { $0.workout == entry.workout && $0.day == entry.day }) else { return log }
+        guard !log.contains(where: { $0.done && $0.workout == entry.workout && calendar.isDate($0.day, inSameDayAs: entry.day) })
+        else { return log }
         return log + [entry]
     }
 

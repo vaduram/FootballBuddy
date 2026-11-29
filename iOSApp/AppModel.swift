@@ -90,6 +90,8 @@ final class AppModel {
     var scrollToSleepStages = false
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
+    /// When each workout last went to the watch; the watch logs it when the player finishes it there.
+    private(set) var sentToWatch: [WorkoutID: Date] = [:]
     var tab: AppTab = .today
     var todayPath: [Route] = []
     var sessionsPath: [Route] = []
@@ -125,6 +127,7 @@ final class AppModel {
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
+    @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool)?
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
     private(set) var dismissedSplits: Set<String> = []
 
@@ -435,7 +438,7 @@ final class AppModel {
             schedule: settings.schedule
         ).with(memory: trainingMemory)
         context.nextMatchImportant = nextMatchImportant
-        context.adjustment = trainingAdjustment
+        context.adjustment = dayAdjustment
         let planned = DayPlanner.advise(context, calendar: calendar)
         return painLog.adjust(planned, now: Date(), calendar: calendar)
     }
@@ -527,6 +530,7 @@ final class AppModel {
         let now = Date()
         let state = readiness
         let memory = trainingMemory
+        let history = plannerHistory
         let context = ActivityPlanContext(
             today: now, schedule: settings.schedule, fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: settings.nextMatchDate,
@@ -538,9 +542,34 @@ final class AppModel {
             lastNightHours: sleepNights.first { calendar.isDateInToday($0.day) }?.hours,
             soreness: wellness.first { calendar.isDateInToday($0.day) }?.soreness,
             restCeiling: RestDayCall.decide(memory, readiness: state)?.ceiling, fatigueLevel: memory.fatigue.level,
-            hardDayStreak: memory.hardDays.streak, loadRatio: loadTrend.ratio, lastMatch: memory.lastMatch,
-            pain: currentPainLevels, log: activityLog
+            hardDayStreak: memory.hardDays.streak, loadRatio: loadTrend.ratio, lowLoadTwoWeeks: history.lowLoadTwoWeeks,
+            lastMatch: memory.lastMatch, pain: currentPainLevels, log: activityLog, redMornings: history.redMornings
         )
+    }
+
+    /// The planner's look-back (WORKOUTS.md 3.6 and 3.2 B): red mornings after logged workouts and two weeks under
+    /// the usual load. Worked out once per hour and per change of the history; Today redraws read it many times.
+    private var plannerHistory: (redMornings: Set<Date>, lowLoadTwoWeeks: Bool) {
+        let now = Date()
+        let calendar = Calendar.current
+        var hasher = Hasher()
+        hasher.combine(calendar.startOfDay(for: now))
+        hasher.combine(calendar.component(.hour, from: now))
+        hasher.combine(summaries)
+        hasher.combine(fixtures)
+        hasher.combine(wellness)
+        hasher.combine(sleepNights)
+        hasher.combine(restingHeartRate)
+        hasher.combine(morningHeartRate)
+        hasher.combine(morningHRV)
+        hasher.combine(activityLog)
+        hasher.combine(settings)
+        let key = hasher.finalize()
+        if let plannerCache, plannerCache.key == key { return (plannerCache.redMornings, plannerCache.lowLoadTwoWeeks) }
+        let red = WorkoutProgression.redMornings(after: activityLog, readiness: readinessInput, calendar: calendar)
+        let lowLoad = dayAdjustment.addBack
+        plannerCache = (key, red, lowLoad)
+        return (red, lowLoad)
     }
 
     /// Current pain per body region (0–10) from the pain log; it only keeps workouts off a sore area.
@@ -568,13 +597,21 @@ final class AppModel {
         let workout = id.workout
         let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout), permit: planner.availability(id).permit,
                                       anchors: workoutAnchors)
-        guard !demo else { return true }
-        return receiver.send(plan)
+        let sent = demo || receiver.send(plan)
+        if sent { sentToWatch[id] = Date() }
+        return sent
     }
 
-    /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue.
+    /// The phone never hears when the player discards the workout on the watch, so after "Start on watch" its
+    /// page keeps Done for the rest of the day only with a note that the watch logs it.
+    func sentToWatchToday(_ id: WorkoutID) -> Bool {
+        sentToWatch[id].map { Calendar.current.isDateInToday($0) } ?? false
+    }
+
+    /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue. A workout the
+    /// player already logged with Done that day is not logged again.
     func logGuidedResult(_ result: GuidedResult) {
-        let updated = result.adding(to: activityLog)
+        let updated = result.adding(to: activityLog, calendar: .current)
         guard updated != activityLog else { return }
         activityLog = updated
         saveActivityLog()
@@ -1394,10 +1431,7 @@ final class AppModel {
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
-            // The pain log stays on this iPhone (its consent says so); only files the player makes carry it.
-            var contents = self.backupContents()
-            contents.painLog = PainLog()
-            if await CloudBackup.save(contents) {
+            if await CloudBackup.save(self.backupContents().withoutPainLog()) {
                 self.noteBackup()
             }
         }
