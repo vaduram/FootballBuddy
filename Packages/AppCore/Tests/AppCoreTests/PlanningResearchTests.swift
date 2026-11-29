@@ -151,6 +151,23 @@ struct PlanningResearchTests {
         #expect(week == 450 + 6 * 45 + 8 * 35)
     }
 
+    /// A library extra logged with effort and minutes is already among the week's loads (`TrainingMemory` adds it):
+    /// it counts once, at its own effort × minutes, and the gate's effort check compares trainings only.
+    @Test func aRatedExtraCountsOnceInTheWeek() {
+        let tuesday = ActivityLogEntry(day: day(1, hour: 20), kind: .intervals, done: true, workout: .fourByFour, minutes: 30, effort: 9)
+        let thursday = ActivityLogEntry(day: day(3, hour: 20), kind: .intervals, done: true, workout: .fourByFour, minutes: 30, effort: 9)
+        let extras = [tuesday, thursday]
+        let loads = [load(1, 450, effort: 5)] + WorkoutLoad.sessionLoads(extras)
+
+        #expect(PlanProgress.weekLoad(monday, loads: loads, extras: extras, calendar: calendar) == 450 + 2 * 270)
+        #expect(PlanProgress.weekLoad(monday, loads: [load(1, 450, effort: 5)], extras: extras, calendar: calendar) == 450 + 2 * 270)
+
+        let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4, effortByWeekday: [3: 5, 5: 6])
+        let gate = PlanProgress.judge(weekIndex: 0, weekStart: monday, planned: 5, done: 2, target: PlanLoadTarget(low: 800, high: 960),
+                                      anchor: anchor, history: PlanHistory(loads: loads), extras: extras, calendar: calendar)
+        #expect(gate.reason == .completed)
+    }
+
     @Test func preseasonRisesWithinOnePointThreeAndTapers() throws {
         let anchor = PlanAnchor(baseline: 1600, baselineWeeks: 4)
         let plan = TrainingPlan(kind: .preseason, start: monday, weeks: 5)
