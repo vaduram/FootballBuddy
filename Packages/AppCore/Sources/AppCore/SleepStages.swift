@@ -269,7 +269,9 @@ public enum SleepStages {
                 largest = max(largest, Double(high))
                 if recent.count >= recentMinimum, let week = Stats.median(recent.compactMap { $0.stages.map { $0.seconds(stage) / 60 } }) {
                     let distance = week - median
-                    if abs(distance) > spread, abs(distance) >= deviationMinutes(stage) {
+                    // Outside the range in the minutes the row shows, so "median 105 min" never sits next to "usually 45–105".
+                    let shown = Int(week.rounded())
+                    if shown < low || shown > high, abs(distance) >= deviationMinutes(stage) {
                         row.deviation = distance > 0 ? .above : .below
                         weekMedian = week
                         largest = max(largest, week)
