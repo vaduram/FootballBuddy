@@ -156,7 +156,7 @@ struct TodayView: View {
             }
             ForEach(Array(readiness.notes.enumerated()), id: \.offset) { index, note in
                 Text(note)
-                    .font(index == 0 && readiness.ill ? .footnote.weight(.semibold) : .footnote)
+                    .font(index == 0 && readiness.ill ? Font.footnote.weight(.semibold) : Font.footnote)
                     .foregroundStyle(index == 0 && readiness.ill ? Theme.text : Theme.secondary)
             }
             Text("Each sign is compared with your own usual values. Two or more off means take it easy.")
