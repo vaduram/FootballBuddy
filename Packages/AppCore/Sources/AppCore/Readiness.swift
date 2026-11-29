@@ -50,12 +50,16 @@ public struct SleepNight: Codable, Sendable, Hashable {
     public var source: HealthSource?
     /// When the last sleep interval of the night ended: the usual wake-up time comes from it.
     public var endedAt: Date?
+    /// Stages of the main sleep; `nil` when the source wrote none (SleepStages.swift).
+    public var stages: SleepStageBreakdown?
 
-    public init(day: Date, asleepSeconds: Double, source: HealthSource? = nil, endedAt: Date? = nil) {
+    public init(day: Date, asleepSeconds: Double, source: HealthSource? = nil, endedAt: Date? = nil,
+                stages: SleepStageBreakdown? = nil) {
         self.day = day
         self.asleepSeconds = asleepSeconds
         self.source = source
         self.endedAt = endedAt
+        self.stages = stages
     }
 
     public var hours: Double { asleepSeconds / 3600 }

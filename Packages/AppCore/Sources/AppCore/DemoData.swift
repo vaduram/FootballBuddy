@@ -245,7 +245,11 @@ extension DemoData {
     public static func sleepNights(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [SleepNight] {
         var random = DemoRandom(seed: 98)
         var wakes = DemoRandom(seed: 94)
+        var stageDraws = DemoRandom(seed: 92)
         let today = calendar.startOfDay(for: now)
+        let lateCaffeine = Set(wellness(now: now, calendar: calendar).filter { $0.lateCaffeine == true }.compactMap {
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.day), to: today).day
+        })
         return (0..<35).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             let beforeMatch = matchDaysAgo.contains(offset) && offset != 0
@@ -254,9 +258,25 @@ extension DemoData {
             let drink = demoDrinkEvenings.contains(offset)
             let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + draw * 0.4 : afterMatch || drink ? 6.9 + draw * 0.4 : 7.2 + draw * 1.3
             let wake = demoWakeMinutes(weekend: calendar.isDateInWeekend(day), &wakes)
+            let stages = demoStages(asleepMinutes: hours * 60, lastNight: offset == 0, alcohol: drink || afterMatch,
+                                    afterMatch: afterMatch, lateCaffeine: lateCaffeine.contains(offset), &stageDraws)
             return SleepNight(day: day, asleepSeconds: hours * 3600,
-                              endedAt: calendar.date(byAdding: .minute, value: wake, to: day))
+                              endedAt: calendar.date(byAdding: .minute, value: wake, to: day), stages: stages)
         }
+    }
+
+    /// Stages that add up to the night: REM shorter after alcohol, deep sleep shorter after late
+    /// caffeine and a little longer after matches, so the stage patterns have something to find; last
+    /// night, before a match, was restless.
+    static func demoStages(asleepMinutes: Double, lastNight: Bool, alcohol: Bool, afterMatch: Bool, lateCaffeine: Bool,
+                           _ random: inout DemoRandom) -> SleepStageBreakdown {
+        let a = random.next(), b = random.next(), c = random.next()
+        let deep = 62 + a * 16 + (afterMatch ? 8 : 0) - (lateCaffeine ? 15 : 0)
+        let rem = asleepMinutes * 0.23 + (b - 0.5) * 12 - (alcohol ? 24 : 0)
+        let awake = lastNight ? 44 : 13 + c * 10 + (alcohol ? 9 : 0)
+        let core = asleepMinutes - deep - rem
+        return SleepStageBreakdown(awakeSeconds: awake * 60, remSeconds: rem * 60, coreSeconds: core * 60, deepSeconds: deep * 60,
+                                   deepFirstHalfSeconds: deep * 60 * (0.72 + a * 0.12), remFirstHalfSeconds: rem * 60 * (0.26 + b * 0.1))
     }
 
     /// FIFA 11+ before most library sessions, so the warm-up streak has progress to show.

@@ -28,6 +28,7 @@ struct LocalizationAuditTests {
               instance: { PlayerCardStrings.strings($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
+        Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -95,6 +96,8 @@ extension LocalizationAuditTests {
         ("FitnessStrings", "trendBasisStrap"), ("FitnessStrings", "trendBasisWatch"),
         ("FitnessStrings", "viftFaster"), ("FitnessStrings", "viftSlower"), ("FitnessStrings", "steadyTrend"),
         ("LoadStrings", "hardDaysWeek"),
+        ("SleepStageStrings", "learning"), ("SleepStageStrings", "patternHeavyDrinks"), ("SleepStageStrings", "patternDrinks"),
+        ("SleepStageStrings", "patternEveningMatch"), ("SleepStageStrings", "patternMatch"), ("SleepStageStrings", "patternCaffeine"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -181,6 +184,7 @@ private func probe(_ f: (Int, Int, String, Int, Int) -> String) -> [String] { [f
 private func probe(_ f: (Int, String, Int, Int) -> String) -> [String] { [f(i1, s1, i2, i3)] }
 private func probe(_ f: (String, Int, Int, String) -> String) -> [String] { [f(s1, i1, i2, s2)] }
 private func probe(_ f: (Int, String, String) -> String) -> [String] { [f(i1, s1, s2)] + Probe.counts.map { f($0, s1, s2) } }
+private func probe(_ f: (String, String, Int, Int) -> String) -> [String] { [f(s1, s2, i1, i2)] + Probe.counts.map { f(s1, s2, i1, $0) } }
 private func probe(_ f: (PlayingPosition) -> String) -> [String] { PlayingPosition.allCases.map(f) }
 private func probe(_ f: (AchievementKind) -> String) -> [String] { AchievementKind.allCases.map(f) }
 private func probe(_ f: (AchievementCategory) -> String) -> [String] { AchievementCategory.allCases.map(f) }
@@ -875,6 +879,62 @@ extension LocalizationAuditTests {
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
             "extrasRestDay": probe(s.extrasRestDay),
             "extrasNoHard": probe(s.extrasNoHard),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: SleepStageStrings) -> [String: [String]] {
+        [
+            "awake": probe(s.awake),
+            "rem": probe(s.rem),
+            "core": probe(s.core),
+            "deep": probe(s.deep),
+            "awakeInSentence": probe(s.awakeInSentence),
+            "remInSentence": probe(s.remInSentence),
+            "coreInSentence": probe(s.coreInSentence),
+            "deepInSentence": probe(s.deepInSentence),
+            "minutes": probe(s.minutes),
+            "share": probe(s.share),
+            "usual": probe(s.usual),
+            "firstHalf": probe(s.firstHalf),
+            "weekAbove": probe(s.weekAbove),
+            "weekBelow": probe(s.weekBelow),
+            "shorterNights": probe(s.shorterNights),
+            "intro": probe(s.intro),
+            "accuracyNote": probe(s.accuracyNote),
+            "learning": probe(s.learning),
+            "noStages": probe(s.noStages),
+            "noStagesSource": probe(s.noStagesSource),
+            "noStagesLastNight": probe(s.noStagesLastNight),
+            "shorter": probe(s.shorter),
+            "longer": probe(s.longer),
+            "patternHeavyDrinks": probe(s.patternHeavyDrinks),
+            "patternDrinks": probe(s.patternDrinks),
+            "patternEveningMatch": probe(s.patternEveningMatch),
+            "patternMatch": probe(s.patternMatch),
+            "patternCaffeine": probe(s.patternCaffeine),
+            "awakeSummary": probe(s.awakeSummary),
+            "awakeWhat": probe(s.awakeWhat),
+            "awakeHelps": probe(s.awakeHelps),
+            "awakeDisrupts": probe(s.awakeDisrupts),
+            "awakeEvidence": probe(s.awakeEvidence),
+            "remSummary": probe(s.remSummary),
+            "remWhat": probe(s.remWhat),
+            "remHelps": probe(s.remHelps),
+            "remDisrupts": probe(s.remDisrupts),
+            "remEvidence": probe(s.remEvidence),
+            "coreSummary": probe(s.coreSummary),
+            "coreWhat": probe(s.coreWhat),
+            "coreHelps": probe(s.coreHelps),
+            "coreDisrupts": probe(s.coreDisrupts),
+            "coreEvidence": probe(s.coreEvidence),
+            "deepSummary": probe(s.deepSummary),
+            "deepWhat": probe(s.deepWhat),
+            "deepHelps": probe(s.deepHelps),
+            "deepDisrupts": probe(s.deepDisrupts),
+            "deepEvidence": probe(s.deepEvidence),
+            "accuracy": probe(s.accuracy),
         ]
     }
 }
