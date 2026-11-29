@@ -62,7 +62,7 @@ public struct WidgetStrings: Sendable {
     }
 
     /// "vs FK Dubina · home" or just the date words when the opponent is unknown.
-    public func matchLine(_ match: ReadinessSnapshot.NextMatch, days: Int) -> String {
+    public func matchLine(_ match: ReadinessSnapshot.NextMatch, days: Int, separator: String = " · ") -> String {
         var parts: [String] = []
         if let opponent = match.opponent, !opponent.isEmpty {
             parts.append(versus(opponent))
@@ -71,7 +71,7 @@ public struct WidgetStrings: Sendable {
             parts.append(isHome ? home : away)
         }
         parts.append(inDays(days))
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: separator)
     }
 }
 

@@ -70,10 +70,13 @@ final class WorkoutController {
     @ObservationIgnored private var lastStrapSample: Date?
     /// Samples are written to flash in batches; transitions and marks go out at once.
     private static let flushInterval: Duration = .seconds(10)
+    /// The controller Siri, Shortcuts and the Action button start and pause (WatchIntents.swift).
+    static weak var current: WorkoutController?
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         capabilities = HardwareProbe.current()
         demo = arguments.contains("-demo")
+        Self.current = self
         if demo {
             setUpDemo(screen: arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil })
             return
@@ -356,6 +359,50 @@ final class WorkoutController {
         guard screen == .start, recorder == nil, !FitnessTestController.isRunning, !GuidedWorkoutController.isRunning else { return }
         self.kind = kind
         begin()
+    }
+
+    /// Siri, Shortcuts or the Action button: the session a tap on the start screen begins, a match
+    /// with the halves from the settings (the phone links it to its fixture by the start time).
+    func startFromIntent(_ style: QuickStartStyle) -> QuickStartDecision {
+        let idle = isIdleForIntent
+        if idle {
+            battery.start()
+        }
+        let decision = QuickStart.decide(style, matches: upcomingMatches, now: Date(), idle: idle,
+                                         batteryLevel: battery.level, charging: battery.isCharging)
+        switch decision {
+        case .start(let kind):
+            if screen == .finished {
+                done()
+            }
+            self.kind = kind
+            begin()
+        case .batteryLow:
+            battery.stop()
+        case .busy:
+            break
+        }
+        return decision
+    }
+
+    /// A finished session waits only for Done; the effort question and pitch marking are still open.
+    private var isIdleForIntent: Bool {
+        guard !FitnessTestController.isRunning, !GuidedWorkoutController.isRunning else { return false }
+        switch screen {
+        case .start, .setup, .strap, .finished: return true
+        case .workout, .halftime, .effort, .pitchMarking: return false
+        }
+    }
+
+    /// Action and side button together on Apple Watch Ultra.
+    func pauseFromIntent() {
+        guard screen == .workout, recorder?.isRecording == true else { return }
+        togglePause()
+    }
+
+    func resumeFromIntent() {
+        guard screen == .workout, isPaused else { return }
+        togglePause()
     }
 
     func choose(_ kind: SessionKind) {

@@ -1,0 +1,178 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+private let utc: Calendar = {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "UTC")!
+    return c
+}()
+/// 07:00 UTC.
+private let morning = Date(timeIntervalSince1970: 1_796_022_000)
+
+struct QuickStartTests {
+    let kickoffSoon = [WatchMatch(kickoff: morning.addingTimeInterval(40 * 60), label: "vs FK Dubina")]
+
+    func decide(_ style: QuickStartStyle, matches: [WatchMatch] = [], idle: Bool = true, battery: Double = 0.8,
+                charging: Bool = false) -> QuickStartDecision {
+        QuickStart.decide(style, matches: matches, now: morning, idle: idle, batteryLevel: battery, charging: charging)
+    }
+
+    @Test func autoRecordsTheMatchTheStartScreenOffers() {
+        #expect(decide(.auto, matches: kickoffSoon) == .start(.match))
+        let inTwoHours = [WatchMatch(kickoff: morning.addingTimeInterval(2 * 3600), label: nil)]
+        #expect(decide(.auto, matches: inTwoHours) == .start(.training))
+        #expect(decide(.auto) == .start(.training))
+    }
+
+    @Test func aChosenKindWinsOverTheFixtures() {
+        #expect(decide(.training, matches: kickoffSoon) == .start(.training))
+        #expect(decide(.match) == .start(.match))
+    }
+
+    @Test func nothingStartsOverAnOpenSession() {
+        #expect(decide(.match, idle: false) == .busy)
+        #expect(decide(.auto, matches: kickoffSoon, idle: false, battery: 0.02) == .busy)
+    }
+
+    @Test func aBatteryAtTheSaveLevelDoesNotStart() {
+        #expect(decide(.training, battery: 0.05) == .batteryLow)
+        #expect(decide(.training, battery: 0.05, charging: true) == .start(.training))
+        #expect(decide(.training, battery: 0.08) == .start(.training))
+        #expect(decide(.training, battery: -1) == .start(.training))
+    }
+
+    @Test func onlyARefusalHasAMessage() {
+        let none: String? = nil
+        #expect(QuickStart.message(.start(.match), language: .en) == none)
+        for language in AppLanguage.allCases {
+            let t = IntentStrings.strings(language)
+            #expect(QuickStart.message(.busy, language: language) == t.watchBusy)
+            #expect(QuickStart.message(.batteryLow, language: language) == t.watchBatteryLow)
+        }
+    }
+}
+
+struct TodayPlanAnswerTests {
+    let dubina = ReadinessSnapshot.NextMatch(date: morning.addingTimeInterval(2 * 86_400), hasKickoffTime: true,
+                                             opponent: "FK Dubina", isHome: true)
+
+    func snapshot(_ type: TrainingType = .light, level: ReadinessSnapshot.Level = .green, match: ReadinessSnapshot.NextMatch?,
+                  checkInDone: Bool = true, at date: Date = morning) -> ReadinessSnapshot {
+        let signs = ["wellness", "sleep", "restingHR", "hrv"].map { ReadinessSnapshot.Sign(id: $0, status: .deviation) }
+        return ReadinessSnapshot(generatedAt: date, level: level, signs: signs, adviceType: type.rawValue, nextMatch: match,
+                                 loadThisWeek: 1500, loadUsual: 1000, checkInDone: checkInDone)
+    }
+
+    @Test func saysTheSuggestionTheNextMatchAndAnOpenCheckIn() {
+        let s = snapshot(match: dubina, checkInDone: false)
+        #expect(IntentAnswers.todayPlan(s, now: morning, calendar: utc, language: .en)
+            == "Today: Light session. Easy session, technique and ball work. Next match: vs FK Dubina, home, in 2 days. "
+            + "Your morning check-in is still open.")
+        #expect(IntentAnswers.todayPlan(s, now: morning, calendar: utc, language: .cs)
+            == "Dnes: Lehký trénink. Lehký trénink, technika a práce s míčem. Další zápas: proti FK Dubina, doma, za 2 dny. "
+            + "Ranní dotazník ještě nemáš vyplněný.")
+    }
+
+    @Test func leavesOutWhatIsNotThere() {
+        #expect(IntentAnswers.todayPlan(snapshot(.recovery, match: nil), now: morning, calendar: utc, language: .en)
+            == "Today: Recovery. Rest, or 20–30 minutes of easy movement.")
+        let played = ReadinessSnapshot.NextMatch(date: morning.addingTimeInterval(-86_400), hasKickoffTime: true,
+                                                 opponent: "FK Dubina", isHome: false)
+        #expect(!IntentAnswers.todayPlan(snapshot(match: played), now: morning, calendar: utc, language: .en).contains("Dubina"))
+    }
+
+    /// Only the headline of Today: the signs, the readiness level and the load never reach Siri.
+    @Test func keepsTheReadinessSignsAndLoadInTheApp() {
+        for language in AppLanguage.allCases {
+            let w = WidgetStrings.strings(language)
+            let text = IntentAnswers.todayPlan(snapshot(level: .red, match: dubina), now: morning, calendar: utc, language: language)
+            for word in [w.signSleep, w.signRestingHR, w.signHRV, w.levelEasyDay, w.readiness, w.loadOfUsual(150)] {
+                #expect(!text.localizedCaseInsensitiveContains(word), "\(language): \(text)")
+            }
+        }
+    }
+
+    @Test func aStaleOrMissingSnapshotAsksToOpenTheApp() {
+        let yesterday = snapshot(match: dubina, at: morning.addingTimeInterval(-86_400))
+        for language in AppLanguage.allCases {
+            let open = IntentStrings.strings(language).openApp
+            #expect(IntentAnswers.todayPlan(yesterday, now: morning, calendar: utc, language: language) == open)
+            #expect(IntentAnswers.todayPlan(nil, now: morning, calendar: utc, language: language) == open)
+        }
+    }
+}
+
+struct LastSessionAnswerTests {
+    func summary(daysAgo: Int, kind: SessionKind = .training, name: String, minutes: Double = 60, meters: Double = 5000,
+                 sprints: Int = 5, fitnessTest: Bool = false) -> SessionSummary {
+        let record = SessionRecord(kind: kind, startDate: morning.addingTimeInterval(Double(-daysAgo) * 86_400 + 3600))
+        var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                         context: AnalysisContext(currentYear: 2026)))
+        s.name = name
+        s.activeSeconds = minutes * 60
+        s.meters = meters
+        s.sprints = sprints
+        s.topSpeed = 9.4
+        s.sustainedTopSpeed = 8.1
+        s.averageHeartRate = 7391
+        s.maxHeartRate = 8462
+        if fitnessTest { s.fitnessTest = FitnessTestOutcome(kind: .submax, complete: true) }
+        return s
+    }
+
+    @Test func tellsTheLatestMatchOrTraining() {
+        let sessions = [
+            summary(daysAgo: 3, name: "Training"),
+            summary(daysAgo: 1, kind: .match, name: "vs FK Dubina", minutes: 82.2, meters: 8400, sprints: 14),
+            summary(daysAgo: 0, name: "Fitness test", fitnessTest: true),
+        ]
+        #expect(IntentAnswers.lastSession(sessions, now: morning, calendar: utc, language: .en)
+            == "Last session: vs FK Dubina, yesterday. 82 minutes, 8.40 km, 14 sprints, top speed 29.2 km/h.")
+        #expect(IntentAnswers.lastSession(sessions, now: morning, calendar: utc, language: .de)
+            == "Zuletzt: vs FK Dubina, gestern. 82 Minuten, 8,40 km, 14 Sprints, Höchstgeschwindigkeit 29,2 km/h.")
+    }
+
+    @Test func neverSaysTheHeartRate() {
+        for language in AppLanguage.allCases {
+            let text = IntentAnswers.lastSession([summary(daysAgo: 0, name: "Training")], now: morning, calendar: utc,
+                                                 language: language)
+            #expect(!text.contains("7391") && !text.contains("8462"), "\(language): \(text)")
+        }
+    }
+
+    @Test func countsInEveryLanguage() {
+        func text(_ minutes: Double, _ sprints: Int, _ language: AppLanguage) -> String {
+            IntentAnswers.lastSession([summary(daysAgo: 4, name: "Trénink", minutes: minutes, sprints: sprints)], now: morning,
+                                      calendar: utc, language: language)
+        }
+        #expect(text(1, 1, .cs) == "Naposledy: Trénink, před 4 dny. 1 minuta, 5,00 km, 1 sprint, nejvyšší rychlost 29,2 km/h.")
+        #expect(text(2, 5, .cs).contains("2 minuty, 5,00 km, 5 sprintů"))
+        #expect(text(22, 22, .pl).contains("22 minuty, 5,00 km, 22 sprinty"))
+        #expect(text(5, 0, .fr).contains("5 minutes, 5,00 km, 0 sprint,"))
+        #expect(text(1, 2, .en).contains("1 minute, 5.00 km, 2 sprints"))
+    }
+
+    @Test func noMatchOrTrainingYet() {
+        let onlyTest = [summary(daysAgo: 0, name: "Fitness test", fitnessTest: true)]
+        for language in AppLanguage.allCases {
+            let none = IntentStrings.strings(language).noSessions
+            #expect(IntentAnswers.lastSession(onlyTest, now: morning, calendar: utc, language: language) == none)
+            #expect(IntentAnswers.lastSession([], now: morning, calendar: utc, language: language) == none)
+        }
+    }
+}
+
+private let (i1, i2) = (Probe.ints[0], Probe.ints[1])
+private let (s1, s2, s3, s4) = (Probe.texts[0], Probe.texts[1], Probe.texts[2], Probe.texts[3])
+
+extension LocalizationAuditTests {
+    static func fields(of s: IntentStrings) -> [String: [String]] {
+        [
+            "watchBusy": [s.watchBusy], "watchBatteryLow": [s.watchBatteryLow], "openApp": [s.openApp],
+            "plan": [s.plan(s1, s2)], "nextMatch": [s.nextMatch(s1)], "checkInOpen": [s.checkInOpen],
+            "noSessions": [s.noSessions],
+            "lastSession": [s.lastSession(s1, s2, i1, s3, i2, s4)] + Probe.counts.map { s.lastSession(s1, s2, $0, s3, $0, s4) },
+        ]
+    }
+}
