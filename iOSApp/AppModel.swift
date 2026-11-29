@@ -53,6 +53,9 @@ final class AppModel {
     /// Why the last fixture refresh found nothing or failed; `nil` when it went fine.
     private(set) var fixtureMessage: String?
     @ObservationIgnored private var lastFixtureRefresh: Date?
+    /// A calendar on the iPhone that looks like the player's match schedule, offered in Club & fixtures.
+    private(set) var calendarSuggestion: FixtureCalendarSuggestion?
+    @ObservationIgnored private var lastCalendarScan: Date?
     var showCheckIn = false
     var showHRV = false
     var showWarmUp = false
@@ -125,7 +128,7 @@ final class AppModel {
             settings.country = "CZ"
             settings.competition = DemoData.competition
             settings.club = DemoData.club
-            settings.fixtureSource = .calendarLink
+            settings.fixtureSource = screen == "calendarsuggest" ? nil : .calendarLink
             settings.fixtureCalendarURL = "https://example.com/sokol-lipova.ics"
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
@@ -422,12 +425,61 @@ final class AppModel {
         var next = settings
         change(&next)
         guard next != settings else { return }
+        let sourceChanged = next.fixtureSource != settings.fixtureSource || next.fixtureCalendarID != settings.fixtureCalendarID
         settings = next
         state.saveSettings(next)
+        if sourceChanged {
+            Task { await findFixtureCalendar(force: true) }
+        }
     }
+
+    /// Looks through the iPhone's calendars for the one with the matches, while none is set up. Only
+    /// with calendar access the player already granted; titles and times stay on the phone.
+    func findFixtureCalendar(force: Bool = false) async {
+        guard !demo else { return }
+        let needed: Bool
+        switch settings.fixtureSource {
+        case nil: needed = true
+        case .deviceCalendar?: needed = settings.fixtureCalendarID == nil
+        default: needed = false
+        }
+        guard needed, FixtureSync.hasCalendarAccess else {
+            calendarSuggestion = nil
+            return
+        }
+        if !force, let last = lastCalendarScan, Date().timeIntervalSince(last) < 30 * 60 { return }
+        lastCalendarScan = Date()
+        let now = Date()
+        let dismissed = Set(UserDefaults.standard.stringArray(forKey: Self.dismissedCalendarsKey) ?? [])
+        let candidates = await Task.detached(priority: .utility) {
+            FixtureCalendarDetector.candidates(FixtureSync.scanCalendars(around: now))
+        }.value
+        calendarSuggestion = candidates.first { !dismissed.contains($0.calendarID) }
+    }
+
+    func useSuggestedCalendar(_ suggestion: FixtureCalendarSuggestion) {
+        calendarSuggestion = nil
+        updateClub { settings in
+            settings.fixtureSource = .deviceCalendar
+            settings.fixtureCalendarID = suggestion.calendarID
+            if settings.club?.isEmpty ?? true { settings.club = suggestion.club }
+        }
+        Task { await refreshFixtures(force: true) }
+    }
+
+    func dismissCalendarSuggestion() {
+        guard let suggestion = calendarSuggestion else { return }
+        calendarSuggestion = nil
+        guard !demo else { return }
+        let dismissed = (UserDefaults.standard.stringArray(forKey: Self.dismissedCalendarsKey) ?? []) + [suggestion.calendarID]
+        UserDefaults.standard.set(Array(dismissed.suffix(20)), forKey: Self.dismissedCalendarsKey)
+    }
+
+    private static let dismissedCalendarsKey = "dismissedFixtureCalendars"
 
     /// Downloads the calendar link or reads the iPhone calendar. `force` skips the half-hour throttle.
     func refreshFixtures(force: Bool = false) async {
+        await findFixtureCalendar()
         guard !demo, let source = settings.fixtureSource else { return }
         if !force, let last = lastFixtureRefresh, Date().timeIntervalSince(last) < 30 * 60 { return }
         let kept = fixtures.filter { $0.source == .manual || $0.source == source }
@@ -453,6 +505,9 @@ final class AppModel {
                 events = FixtureSync.events(calendarID: id, around: Date())
             case .manual:
                 return
+            }
+            if settings.club?.isEmpty ?? true, let club = FixtureCalendarDetector.club(in: events.map(\.summary)) {
+                updateClub { $0.club = club }
             }
             let incoming = Fixtures.fixtures(from: events, club: settings.club ?? "", competition: settings.competition, source: source)
             saveFixtures(Fixtures.replacing(source, in: kept, with: incoming))
@@ -485,6 +540,32 @@ final class AppModel {
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
         rescheduleBedtimeReminders()
+        if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
+            reload()
+        }
+    }
+
+    /// Matches get what the fixtures know: opponent, name, home/away and competition once, the score as
+    /// soon as the calendar title carries it. Runs when a match arrives and whenever the fixtures change.
+    /// Returns whether a session changed; the caller reloads.
+    private func fillFromFixtures(_ ids: [UUID]) -> Bool {
+        guard !demo, !fixtures.isEmpty else { return false }
+        var changed = false
+        for id in ids {
+            guard var record = try? library.store.record(id), record.kind == .match else { continue }
+            let original = record.details
+            if let filled = FixtureAutofill.fill(record, fixtures: fixtures, calendar: .current) {
+                record.details = filled
+            }
+            if let scored = FixtureAutofill.laterScore(record, fixtures: fixtures, calendar: .current) {
+                record.details = scored
+            }
+            guard record.details != original,
+                  (try? library.updateDetails(id, details: record.details, settings: settings, now: Date())) != nil else { continue }
+            cache[id] = nil
+            changed = true
+        }
+        return changed
     }
 
     func setNextMatch(_ date: Date?) {
@@ -525,6 +606,7 @@ final class AppModel {
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
             }
             let isNew = !summaries.contains(where: { $0.id == summary.id })
+            _ = fillFromFixtures([summary.id])
             reload()
             if isNew { offerDiary(for: summary.id) }
         } catch {
@@ -715,16 +797,29 @@ final class AppModel {
     }
 
     /// A session recorded by another watch, exported as GPX or TCX.
-    func importActivity(from url: URL, kind: SessionKind) {
+    /// Without a `kind` the fixtures and the training week decide match or training; returns `false`
+    /// when they cannot tell and the player has to say.
+    @discardableResult
+    func importActivity(from url: URL, kind: SessionKind?) -> Bool {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            var record = try ActivityFile.importSession(Data(contentsOf: url), kind: kind)
+            let data = try Data(contentsOf: url)
+            var record = try ActivityFile.importSession(data, kind: kind ?? .training)
+            let guess = FixtureAutofill.importKind(start: record.startDate, fixtures: fixtures, schedule: settings.schedule,
+                                                   calendar: .current)
+            guard let chosen = kind ?? guess?.kind else { return false }
+            if chosen != record.kind {
+                record = try ActivityFile.importSession(data, kind: chosen)
+            }
             if summaries.contains(where: { abs($0.startDate.timeIntervalSince(record.startDate)) < 60 }) {
                 errorMessage = String(localized: "A session starting at the same time is already in the app.")
-                return
+                return true
             }
             record.details.pitchID = nil
+            if chosen == .match, let fixture = guess?.fixture {
+                record.details = FixtureAutofill.fill(record.details, from: fixture)
+            }
             try library.save(record, settings: settings, now: Date())
             reload()
             sessionsPath = [.summary(record.id)]
@@ -733,6 +828,7 @@ final class AppModel {
         } catch {
             errorMessage = String(localized: "This file has no GPS track Football Buddy can read.")
         }
+        return true
     }
 
     func csvExport() -> String {
@@ -924,6 +1020,11 @@ final class AppModel {
             }
         case "fixtures": tab = .settings; settingsPath = [.fixtures]
         case "club": tab = .settings; settingsPath = [.club]
+        case "calendarsuggest":
+            tab = .settings
+            settingsPath = [.club]
+            calendarSuggestion = FixtureCalendarSuggestion(calendarID: "demo-calendar", calendarTitle: "Sokol Lipová – muži",
+                                                           club: DemoData.club, matchCount: 14)
         case "schedule": tab = .settings; settingsPath = [.schedule]
         case "week": tab = .settings; settingsPath = [.week]
         case "plans": tab = .settings; settingsPath = [.plans]

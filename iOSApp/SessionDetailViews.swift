@@ -124,6 +124,12 @@ struct DetailsView: View {
                             set: { details.wrappedValue.opponent = $0.isEmpty ? nil : $0 }
                         ))
                     }
+                    if let link = details.wrappedValue.fixture {
+                        Label(Self.fixtureCaption(link), systemImage: "calendar")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                            .padding(.top, -10)
+                    }
                     HStack {
                         Text("Score").font(.subheadline.weight(.semibold))
                         Spacer()
@@ -230,6 +236,18 @@ struct DetailsView: View {
     }
 
     /// Words of the CR-10 scale used for session RPE.
+    /// "From your fixtures: Home · I. A třída".
+    static func fixtureCaption(_ link: FixtureLink) -> String {
+        let side: String? = switch link.isHome {
+        case true?: String(localized: "Home")
+        case false?: String(localized: "Away")
+        case nil: nil
+        }
+        let parts = [side, link.competition].compactMap { $0 }
+        return parts.isEmpty ? String(localized: "From your fixtures")
+            : String(localized: "From your fixtures: \(parts.joined(separator: " · "))")
+    }
+
     static func effortLabel(_ value: Int) -> String {
         switch value {
         case 1: String(localized: "Very easy")

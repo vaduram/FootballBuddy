@@ -42,6 +42,7 @@ Legenda: náročnost **S** = do dne, **M** = pár dní, **L** = týden a víc. P
 
 1. **Zápas z rozpisu všude (M).** Co ubere: volba Zápas/Trénink při startu, soupeř, doma/venku, název, typ při importu.
    Náčrt: přidat nejbližší zápasy (±1 den) do `WatchSettings` (application context už existuje); `StartView` předvybere „Zápas“ a délku poločasu; `AppModel.ingest` po příjmu záznamu najde fixture podle `startDate` (±3 h) a vyplní `details.name/opponent/isHome`; import použije stejnou funkci. Logika v AppCore (`Fixtures.match(for:)`) s testy.
+   **Stav (#95):** hotovo. Hodinky nabídnou zápas od hodiny před výkopem do půl hodiny po něm (soupeř, čas výkopu, délka poločasu). Zápas z hodinek po synchronizaci dostane soupeře, název, doma/venku, soutěž a skóre (`FixtureAutofill` nad `MatchDiaryPrefill.fixture`, ±3 h). Import GPX/TCX/FIT pozná typ podle rozpisu a tréninkového týdne a ptá se jen, když neví. Druh zvolený na hodinkách aplikace nemění.
 2. **Start v pravou chvíli (M).** Co ubere: hledání aplikace na hodinkách.
    Náčrt: iPhone naplánuje lokální notifikaci 20 min před výkopem a v obvyklý čas tréninku (z historie) s akcí, která zavolá `HKHealthStore.startWatchApp(with:)` s konfigurací fotbal/venku; hodinky v `handle(_ workoutConfiguration:)` otevřou předvybraný start. Komplikace: `TimelineEntryRelevance` na čas výkopu, na watchOS 26 RelevanceKit podle času a místa. Ověřit na zařízení hlášený problém s výchozí konfigurací.
 3. **Poločas a konec bez klepání (M).** Co ubere: zapomenuté „Half-time“/„End“ a rozbité statistiky poločasů.
@@ -54,6 +55,7 @@ Legenda: náročnost **S** = do dne, **M** = pár dní, **L** = týden a víc. P
    Náčrt: AppCore funkce nad historií (dny v týdnu s tréninkem ve ≥ 50 % z 6 týdnů); čas dotazníku = medián probuzení ze spánku + 15 min; nabídnout jednou k potvrzení, pak udržovat.
 7. **Rozpis najde aplikace sama (M).** Co ubere: hledání odkazu a psaní názvu klubu, ruční zadávání skóre.
    Náčrt: po povolení kalendáře projít kalendáře, spočítat události s fotbalovým názvem (`FixtureTitle`), nabídnout ten nejlepší a nejčastější název týmu jako klub; skóre převzít z aktualizovaného názvu události.
+   **Stav (#101):** hotovo. Když je kalendář povolený a rozpis není nastavený, Klub a zápasy nabídne nalezený kalendář i s klubem (`FixtureCalendarDetector`). Klub se doplní i z ICS odkazu. Skóre z názvu události se po obnovení rozpisu propíše do zápasu, pokud ho hráč nezadal.
 8. **Hřiště samo (rozpracováno) + přiřazení k tréninku (S).** Co ubere: obchůzku rohů a výběr hřiště v detailu.
    Náčrt: automatickou detekci dělá jiný agent; doplnit přiřazení nejbližšího uloženého hřiště podle polohy při příjmu záznamu.
 9. **Pás a ranní HRV bez ovládání (S).** Co ubere: párování v šatně a spouštění měření.

@@ -20,6 +20,7 @@ struct ClubForm: View {
     @State private var calendarDenied = false
 
     var body: some View {
+        CalendarSuggestionSection()
         Section {
             Picker("Country", selection: Binding(
                 get: { model.settings.country },
@@ -59,6 +60,7 @@ struct ClubForm: View {
                         Task {
                             calendarDenied = !(await FixtureSync.requestCalendarAccess())
                             calendars = FixtureSync.calendars()
+                            await model.findFixtureCalendar(force: true)
                         }
                     }
                 } else {

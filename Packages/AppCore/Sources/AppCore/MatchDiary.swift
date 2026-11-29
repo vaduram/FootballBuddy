@@ -55,25 +55,34 @@ public enum MatchDiaryPrefill {
     /// How far a fixture's kickoff may be from the session start and still be the same match.
     public static let window: TimeInterval = 3 * 3600
 
-    /// The fixture a match recorded at `start` belongs to, the closest within `window`.
-    public static func fixture(for start: Date, in fixtures: [Fixture]) -> Fixture? {
-        fixtures
-            .filter { abs($0.kickoff.timeIntervalSince(start)) <= window }
+    /// The fixture a match recorded at `start` belongs to: the closest kickoff within `window`, else
+    /// an all-day fixture (kickoff time unknown) on the same day.
+    public static func fixture(for start: Date, in fixtures: [Fixture], calendar: Calendar = .current) -> Fixture? {
+        let timed = fixtures
+            .filter { $0.hasKickoffTime && abs($0.kickoff.timeIntervalSince(start)) <= window }
             .min { abs($0.kickoff.timeIntervalSince(start)) < abs($1.kickoff.timeIntervalSince(start)) }
+        return timed ?? fixtures.first { !$0.hasKickoffTime && calendar.isDate($0.kickoff, inSameDayAs: start) }
+    }
+
+    /// What the fixture itself says: the opponent and, once the calendar title carries it, the score.
+    /// Anything the player already entered stays.
+    public static func applyFixture(_ details: SessionDetails, fixture: Fixture) -> SessionDetails {
+        var out = details
+        if out.opponent?.isEmpty ?? true {
+            out.opponent = fixture.opponent
+        }
+        if out.goalsFor == nil, out.goalsAgainst == nil, let score = fixture.score, let isHome = fixture.isHome {
+            let result = score.forClub(isHome: isHome)
+            out.goalsFor = result.goalsFor
+            out.goalsAgainst = result.goalsAgainst
+        }
+        return out
     }
 
     /// Fills what the recording and the fixture know; anything the player already entered stays.
     public static func prefill(_ details: SessionDetails, activeSeconds: Double, fixture: Fixture?,
                                position: PlayingPosition?) -> SessionDetails {
-        var out = details
-        if out.opponent?.isEmpty ?? true, let fixture {
-            out.opponent = fixture.opponent
-        }
-        if out.goalsFor == nil, out.goalsAgainst == nil, let fixture, let score = fixture.score, let isHome = fixture.isHome {
-            let result = score.forClub(isHome: isHome)
-            out.goalsFor = result.goalsFor
-            out.goalsAgainst = result.goalsAgainst
-        }
+        var out = fixture.map { applyFixture(details, fixture: $0) } ?? details
         if out.diary == nil {
             out.diary = MatchDiary(minutesPlayed: Int((activeSeconds / 60).rounded()), position: position,
                                    isHome: fixture?.isHome)
