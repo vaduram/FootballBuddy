@@ -191,7 +191,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Beta: shots and passes")
                 } footer: {
-                    Text("Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match). Mark your shots on the watch: the marks label the data that kick detection will learn from. Uses more battery.")
+                    Text("Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match) for the coming shot and pass detection. Nothing to tap during play. Uses more battery.")
                 }
 
                 Section {
