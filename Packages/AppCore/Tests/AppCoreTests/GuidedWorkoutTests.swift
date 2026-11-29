@@ -1,0 +1,442 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// Guided extras on the watch: the plan the phone sends, its timeline, the guidance and the result.
+struct GuidedWorkoutTests {
+    let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateMeasured: true, viftKmh: 19)
+    let created = Date(timeIntervalSince1970: 1_796_000_000)
+
+    func progress(_ id: WorkoutID, level: Int, deload: Bool = false) -> WorkoutProgress {
+        WorkoutProgress(level: level, levels: id.workout.levels.count, exposures: 3, lastDone: nil, step: .repeatLevel,
+                        phase: .standard, deloadWeek: deload)
+    }
+
+    func plan(_ id: WorkoutID, level: Int = 0, anchors: WorkoutAnchors? = nil, permit: WorkoutPermit? = nil,
+              deload: Bool = false) -> GuidedPlan {
+        GuidedPlanner.plan(id.workout, progress: progress(id, level: level, deload: deload), permit: permit,
+                           anchors: anchors ?? self.anchors, created: created)
+    }
+
+    func main(_ plan: GuidedPlan) -> [GuidedStep] { plan.steps.filter { $0.part == .main } }
+
+    func mainBlocks(_ plan: GuidedPlan) -> [GuidedBlock] { plan.blocks.filter { $0.part == .main } }
+
+    // MARK: Plan per workout family
+
+    @Test func fourByFourHoldsTheHeartRateBandWithAJogBetween() throws {
+        let plan = plan(.fourByFour, level: 1)
+        let step = try #require(main(plan).first)
+        let expected = 171...181
+        let jog = 124...143
+        #expect(step.sets == 1)
+        #expect(step.bouts == 4)
+        #expect(step.seconds == 240)
+        #expect(step.heartRate == expected)
+        #expect(step.rest == 180)
+        #expect(step.restKind == .easyJog)
+        #expect(step.restHeartRate == jog)
+        let blocks = mainBlocks(plan)
+        #expect(blocks.map(\.kind) == [.work, .rest, .work, .rest, .work, .rest, .work])
+        #expect(blocks.allSatisfy { $0.seconds == ($0.kind == .work ? 240 : 180) })
+        #expect(blocks.filter { $0.kind == .rest }.allSatisfy { $0.restHeartRate == jog })
+        #expect(GuidedFormat.counter(blocks[2], language: .en) == "Rep 2 of 4")
+        #expect(GuidedFormat.dose(step, language: .en) == "4 × 4 min")
+        #expect(plan.level == 2)
+        #expect(plan.usesGPS)
+        // Warm-up: 9 min jog, 5 min drills, then the progressive runs on one Done.
+        let warmUp = plan.blocks.filter { $0.part == .warmUp }
+        #expect(warmUp.map(\.seconds) == [540, 300, nil])
+        #expect(plan.blocks.last?.part == .coolDown)
+        #expect(plan.blocks.last?.seconds == 420)
+    }
+
+    @Test func fifteenFifteenDistancesComeFromVIFT() throws {
+        let plan = plan(.fifteenFifteen, level: 0)
+        let step = try #require(main(plan).first)
+        let meters = 75...75
+        #expect(step.sets == 2)
+        #expect(step.bouts == 12)
+        #expect(step.seconds == 15)
+        #expect(step.rest == 15)
+        #expect(step.setRest == 180)
+        #expect(step.setRestKind == .walk)
+        #expect(step.meters == meters)
+        let pace = try #require(step.paceKmh)
+        #expect(abs(pace.lowerBound - 18.05) < 0.06)
+        let blocks = mainBlocks(plan)
+        #expect(blocks.filter { $0.kind == .work }.count == 24)
+        #expect(blocks.filter { $0.kind == .rest && $0.seconds == 180 }.count == 1)
+        #expect(blocks.filter { $0.kind == .rest && $0.seconds == 15 }.count == 22)
+        let first = try #require(blocks.first)
+        #expect(GuidedFormat.name(first, in: plan, language: .en) == "Run")
+        #expect(GuidedFormat.counter(first, language: .en) == "Set 1 of 2 · Rep 1 of 12")
+        #expect(GuidedFormat.intensity(step, language: .en).contains("75 m in 15 s"))
+    }
+
+    @Test func fifteenFifteenWithoutATestRunsOnFeel() throws {
+        let plan = plan(.fifteenFifteen, anchors: WorkoutAnchors(maxHeartRate: 190))
+        let step = try #require(main(plan).first)
+        #expect(step.meters == nil)
+        #expect(step.paceKmh == nil)
+        #expect(step.cues.contains(.fastNotSprint))
+        let effort = 8...9
+        #expect(step.effort == effort)
+    }
+
+    @Test func thirtyThirtyShuttlesGetDistanceButNoPace() throws {
+        let plan = plan(.thirtyThirty, level: 1)
+        let step = try #require(main(plan).first)
+        #expect(step.seconds == 30)
+        #expect(step.bouts == 10)
+        #expect(step.paceKmh == nil)
+        #expect(step.cues.contains(.shuttle))
+        let low = WorkoutFormat.meters(percent: 90, viftKmh: 19, seconds: 30, shuttle: true)
+        let high = WorkoutFormat.meters(percent: 93, viftKmh: 19, seconds: 30, shuttle: true)
+        #expect(step.meters == low...high)
+    }
+
+    @Test func sprintsWaitForDoneAndRestFully() throws {
+        let plan = plan(.maxSpeed, level: 1)
+        let step = try #require(main(plan).first)
+        let thirty = 30...30
+        #expect(step.seconds == nil)
+        #expect(step.meters == thirty)
+        #expect(step.bouts == 4)
+        #expect(step.rest == 150)
+        #expect(step.restKind == .walkBack)
+        let blocks = mainBlocks(plan)
+        #expect(blocks.map(\.kind) == [.work, .rest, .work, .rest, .work, .rest, .work])
+        #expect(blocks.filter { $0.kind == .work }.allSatisfy { $0.isManual })
+        #expect(GuidedFormat.manualDose(blocks[0], in: plan, language: .en) == "30 m")
+        // Hill sprints then free sprints: a full rest between the two exercises too.
+        let acceleration = mainBlocks(self.plan(.acceleration))
+        #expect(acceleration.filter { $0.kind == .work }.count == 9)
+        #expect(acceleration.filter { $0.kind == .rest }.count == 8)
+    }
+
+    @Test func repeatedSprintsRunOnTheClock() throws {
+        let plan = plan(.repeatedSprints, level: 1)
+        let step = try #require(main(plan).first)
+        #expect(step.sets == 3)
+        #expect(step.bouts == 6)
+        #expect(step.seconds == 4)
+        #expect(step.rest == 20)
+        #expect(step.setRest == 270)
+        let blocks = mainBlocks(plan)
+        #expect(blocks.filter { $0.kind == .work }.count == 18)
+        #expect(blocks.allSatisfy { !$0.isManual })
+        #expect(GuidedFormat.dose(step, language: .en) == "3 × 6 × 20 m")
+    }
+
+    @Test func strengthSetsWaitForDoneWithTheRestBetween() throws {
+        let plan = plan(.heavyLegs, level: 1)
+        let steps = main(plan)
+        #expect(steps.map(\.exercise) == [.squat, .splitSquatRearFoot, .nordic, .standingCalfRaise])
+        #expect(steps.map(\.sets) == [4, 3, 2, 3])
+        #expect(steps.map(\.setRest) == [180, 120, 60, 60])
+        let squatReps = 4...4
+        #expect(steps[0].reps == squatReps)
+        #expect(steps[0].cues == [.repsInReserve(1...2)])
+        let blocks = mainBlocks(plan)
+        #expect(blocks.filter { $0.kind == .work }.count == 12)
+        #expect(blocks.filter { $0.kind == .work }.allSatisfy { $0.isManual })
+        // Squat sets 1–4 with three rests, then the rest before the split squat.
+        #expect(blocks.prefix(8).map(\.kind) == [.work, .rest, .work, .rest, .work, .rest, .work, .rest])
+        #expect(blocks[7].seconds == 180)
+        #expect(blocks[8].step == blocks[0].step + 1)
+        #expect(GuidedFormat.manualDose(blocks[0], in: plan, language: .en) == "4")
+        #expect(GuidedFormat.counter(blocks[2], language: .en) == "Set 2 of 4")
+        #expect(GuidedFormat.next(after: 0, in: plan.blocks.filter { $0.part == .main }, plan: plan, language: .en) == "Next: Rest 3 min")
+        #expect(GuidedFormat.next(after: 1, in: plan.blocks.filter { $0.part == .main }, plan: plan, language: .en)
+                == "Next: Half or back squat, or trap-bar deadlift · Set 2 of 4")
+        let warmUpSets = try #require(plan.steps.first { $0.exercise == .warmUpSets })
+        #expect(GuidedFormat.dose(warmUpSets, language: .en) == "2 ×")
+        #expect(plan.activity == .gym)
+        #expect(!plan.usesGPS)
+    }
+
+    @Test func timedHoldsWithoutAStatedRestGetTheDefault() throws {
+        let knee = plan(.kneeStrength)
+        let wallSit = try #require(main(knee).first)
+        #expect(wallSit.bouts == 4)
+        #expect(wallSit.rest == GuidedPlanner.strengthSetRest)
+        let balance = plan(.ankleBalance)
+        let stance = try #require(main(balance).first)
+        #expect(stance.rest == GuidedPlanner.mobilitySetRest)
+        #expect(mainBlocks(balance).prefix(3).map { $0.side } == [1, 2, nil])
+    }
+
+    @Test func circuitsGoRoundByRound() throws {
+        let home = plan(.homeLegs)
+        #expect(home.rounds == 2)
+        #expect(home.exerciseRest == nil)
+        #expect(home.roundRest == 75)
+        let blocks = mainBlocks(home)
+        #expect(blocks.filter { $0.kind == .work }.count == 12)
+        #expect(blocks.filter { $0.kind == .rest }.map(\.seconds) == [75])
+        #expect(blocks[6].kind == .rest)
+        #expect(blocks[7].round == 2)
+        #expect(home.steps[blocks[7].step].exercise == .splitSquat)
+
+        let core = plan(.coreCircuit)
+        let coreBlocks = mainBlocks(core)
+        // Side plank and single-leg balance are timed once per side.
+        let sides = coreBlocks.filter { $0.kind == .work && $0.side != nil }
+        #expect(sides.count == 2 * 2 * 2)
+        #expect(coreBlocks.filter { $0.kind == .rest }.allSatisfy { $0.seconds == 30 })
+        #expect(GuidedFormat.counter(sides[0], language: .en) == "Round 1 of 2 · Side 1 of 2")
+    }
+
+    @Test func cyclingIntervalsAndEasySpinFitTodaysLimit() throws {
+        let bike = plan(.bikeFourByFour, level: 1)
+        #expect(main(bike).first?.restKind == .easySpin)
+        #expect(!bike.usesGPS)
+        var permit = WorkoutPermit()
+        permit.minutesCap = 25
+        let spin = plan(.easySpin, permit: permit)
+        #expect(main(spin).first?.seconds == 25 * 60)
+        #expect(spin.plannedMinutes <= 25)
+        let free = plan(.easySpin)
+        #expect(main(free).first?.seconds == 30 * 60)
+    }
+
+    @Test func speedLiteUsesTheShortSprintSetAndNoLevel() throws {
+        var permit = WorkoutPermit()
+        permit.variant = .speedLite
+        let lite = plan(.acceleration, permit: permit)
+        #expect(lite.variant == .speedLite)
+        #expect(lite.level == nil)
+        #expect(main(lite).map(\.exercise) == [.flatAcceleration])
+        #expect(main(lite).first?.bouts == 6)
+    }
+
+    @Test func deloadWeekCutsSets() throws {
+        let normal = plan(.heavyLegs, level: 0)
+        let light = plan(.heavyLegs, level: 0, deload: true)
+        #expect(light.deload)
+        #expect(main(light).map(\.sets) == [3, 2, 1, 2])
+        #expect(light.workBlockCount < normal.workBlockCount)
+    }
+
+    @Test func swimmingIsNotGuided() {
+        #expect(!GuidedPlan.supports(WorkoutID.easySwim.workout))
+        #expect(!GuidedPlan.supports(WorkoutID.swimIntervals.workout))
+        #expect(GuidedPlan.supports(WorkoutID.fourByFour.workout))
+    }
+
+    @Test func everyGuidedWorkoutExpandsAtEveryLevelWithTextInEveryLanguage() {
+        for workout in WorkoutCatalog.all where GuidedPlan.supports(workout) {
+            for level in workout.levels.indices {
+                let plan = plan(workout.id, level: level)
+                let blocks = plan.blocks
+                #expect(!blocks.isEmpty, "\(workout.id.code)")
+                #expect(blocks.contains { $0.part == .main && $0.kind == .work }, "\(workout.id.code)")
+                #expect(blocks.first?.kind == .work, "\(workout.id.code)")
+                #expect(blocks.last?.kind == .work, "\(workout.id.code)")
+                for block in blocks where block.kind == .rest {
+                    #expect((block.seconds ?? 0) > 0, "\(workout.id.code)")
+                }
+                for (a, b) in zip(blocks, blocks.dropFirst()) {
+                    #expect(!(a.kind == .rest && b.kind == .rest), "\(workout.id.code): two rests in a row")
+                }
+                #expect(plan.plannedMinutes > 0)
+                for language in AppLanguage.allCases {
+                    #expect(!GuidedFormat.lines(plan, language: language).contains { $0.title.isEmpty || $0.dose.isEmpty },
+                            "\(workout.id.code) \(language)")
+                    for index in blocks.indices {
+                        #expect(!GuidedFormat.name(blocks[index], in: plan, language: language).isEmpty)
+                        #expect(!GuidedFormat.next(after: index, in: blocks, plan: plan, language: language).isEmpty)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Transfer
+
+    @Test func everyPlanFitsInEightKilobytesAndSurvivesTheTrip() throws {
+        var largest = 0
+        for workout in WorkoutCatalog.all where GuidedPlan.supports(workout) {
+            for level in workout.levels.indices {
+                for deload in [false, true] {
+                    let plan = plan(workout.id, level: level, deload: deload)
+                    let data = try plan.encoded()
+                    largest = max(largest, data.count)
+                    #expect(data.count <= 8 * 1024, "\(workout.id.code) level \(level): \(data.count) bytes")
+                    let info = try plan.userInfo()
+                    let back = GuidedPlan(userInfo: info)
+                    #expect(back == plan, "\(workout.id.code)")
+                }
+            }
+        }
+        #expect(largest > 0)
+        #expect(largest <= 2 * 1024, "the largest plan is \(largest) bytes")
+    }
+
+    @Test func unknownCuesFromANewerPhoneAreDropped() throws {
+        let json = #"{"p":"m","e":"squat","s":3,"c":["ri1-2","zz9","lw3"]}"#
+        let step = try JSONDecoder().decode(GuidedStep.self, from: Data(json.utf8))
+        #expect(step.cues == [.repsInReserve(1...2), .lowering(3)])
+        #expect(step.sets == 3)
+        for cue: GuidedCue in [.maxIntent, .talkTest, .fastNotSprint, .shuttle, .lowering(3), .hold(5), .repsInReserve(1...3),
+                               .percentEffort(90...95), .cadence(80...95)] {
+            #expect(GuidedCue(code: cue.code) == cue)
+        }
+    }
+
+    @Test func theWatchKeepsTheLastFivePlansAndTheNewestOfEachWorkout() {
+        var plans: [GuidedPlan] = []
+        let ids: [WorkoutID] = [.fourByFour, .fifteenFifteen, .maxSpeed, .heavyLegs, .nordic, .coreCircuit, .easySpin]
+        for (n, id) in ids.enumerated() {
+            var plan = plan(id)
+            plan.created = created.addingTimeInterval(Double(n) * 60)
+            plans = GuidedPlanInbox.adding(plan, to: plans)
+        }
+        #expect(plans.count == GuidedPlanInbox.capacity)
+        #expect(plans.map(\.workout) == [.easySpin, .coreCircuit, .nordic, .heavyLegs, .maxSpeed])
+        var again = plan(.nordic, level: 1)
+        again.created = created.addingTimeInterval(3600)
+        plans = GuidedPlanInbox.adding(again, to: plans)
+        #expect(plans.count == 5)
+        #expect(plans.first?.id == again.id)
+        #expect(plans.filter { $0.workout == .nordic }.count == 1)
+        let stored = GuidedPlanInbox.decode(GuidedPlanInbox.encode(plans))
+        #expect(stored == plans)
+        #expect(GuidedPlanInbox.decode(Data("garbage".utf8)).isEmpty)
+    }
+
+    // MARK: Timeline
+
+    /// Ticks every 0.25 s (exact in binary) from `from` to `to`, collecting the cues.
+    func run(_ run: inout GuidedRun, from: Double, to: Double) -> [GuidedEvent] {
+        var events: [GuidedEvent] = []
+        var i = 0
+        while from + Double(i) * 0.25 <= to {
+            events += run.tick(at: from + Double(i) * 0.25)
+            i += 1
+        }
+        return events
+    }
+
+    @Test func theCountdownClicksThenWorkStarts() {
+        var guided = GuidedRun(blocks: plan(.fourByFour).blocks)
+        let events = run(&guided, from: 0, to: 5.1)
+        #expect(events == [.countdown(3), .countdown(2), .countdown(1), .started(.work)])
+        #expect(guided.index == 0)
+        #expect(!guided.isCountingDown(at: 5.1))
+    }
+
+    @Test func blocksAdvanceOnTheirClockAndWaitForDone() throws {
+        let plan = plan(.fourByFour, level: 1)
+        var guided = GuidedRun(blocks: plan.blocks)
+        _ = run(&guided, from: 0, to: 5)
+        // 9 min jog, 5 min drills, then the progressive runs wait for Done.
+        _ = run(&guided, from: 5.25, to: 5 + 540 + 300 + 60)
+        #expect(guided.index == 2)
+        #expect(guided.current?.isManual == true)
+        #expect(guided.remaining(at: 905) == nil)
+        #expect(guided.complete(at: 905) == [.started(.work)])
+        // First 4-min bout, then a 3-min jog with clicks before the next bout.
+        _ = run(&guided, from: 905.25, to: 905 + 240 + 1)
+        #expect(guided.current?.kind == .rest)
+        let restRemaining = try #require(guided.remaining(at: 905 + 300))
+        #expect(abs(restRemaining - 120) < 0.01)
+        let events = run(&guided, from: 905 + 241.25, to: 905 + 420)
+        #expect(events == [.countdown(3), .countdown(2), .countdown(1), .started(.work)])
+        #expect(guided.current?.kind == .work)
+        #expect(guided.completedWork == 4)
+        // The rest of the plan: three more bouts with their rests and the cool-down.
+        let end = 905 + 420 + 3 * 240 + 2 * 180 + 420
+        let rest = run(&guided, from: 905 + 420.25, to: Double(end) + 1)
+        #expect(rest.last == .finished)
+        #expect(guided.isFinished)
+        #expect(guided.completedWork == guided.totalWork)
+    }
+
+    @Test func skippingCountsSeparatelyAndASuspendedWatchCatchesUp() {
+        var guided = GuidedRun(blocks: plan(.fourByFour).blocks)
+        #expect(guided.skip(at: 1) == [.started(.work)])
+        #expect(guided.tick(at: 1.2).isEmpty)
+        _ = guided.skip(at: 2)
+        #expect(guided.skippedWork == 1)
+        #expect(guided.index == 1)
+        // Woken up long after: every timed block that ran out is passed at once.
+        let events = guided.tick(at: 2 + 300 + 1)
+        #expect(events == [.started(.work)])
+        #expect(guided.completedWork == 1)
+    }
+
+    // MARK: Guidance
+
+    @Test func heartRateIsJudgedAfterItHadTimeToRise() {
+        let band = 171...181
+        #expect(GuidedGuide.heart(176, target: band) == .inRange)
+        #expect(GuidedGuide.heart(160, target: band) == .below)
+        #expect(GuidedGuide.heart(185, target: band) == .above)
+        #expect(GuidedGuide.heart(nil, target: band) == .noSignal)
+        #expect(GuidedGuide.heart(90, target: 0...124) == .inRange)
+        var nudger = GuidedNudger()
+        #expect(nudger.check(.below, elapsedInBlock: 60, blockSeconds: 240, now: 60) == nil)
+        #expect(nudger.check(.below, elapsedInBlock: 121, blockSeconds: 240, now: 121) == .below)
+        #expect(nudger.check(.below, elapsedInBlock: 140, blockSeconds: 240, now: 140) == nil)
+        #expect(nudger.check(.inRange, elapsedInBlock: 160, blockSeconds: 240, now: 160) == nil)
+        #expect(nudger.check(.above, elapsedInBlock: 152, blockSeconds: 240, now: 152) == .above)
+        var short = GuidedNudger()
+        #expect(short.check(.below, elapsedInBlock: 14, blockSeconds: 15, now: 14) == nil)
+        let settle = GuidedGuide.settleSeconds(blockSeconds: 1800)
+        let longRun: Double? = 180
+        #expect(settle == longRun)
+    }
+
+    @Test func paceAndDistanceFromTheTrack() throws {
+        let target = 18.0...18.0
+        #expect(GuidedGuide.pace(18.5, target: target) == .onPace)
+        #expect(GuidedGuide.pace(16.5, target: target) == .tooSlow)
+        #expect(GuidedGuide.pace(19.5, target: target) == .tooFast)
+        #expect(GuidedGuide.pace(nil, target: target) == .noSignal)
+        #expect(GuidedGuide.paceWindow(blockSeconds: 15) == 7.5)
+        // 5 m/s due north for 20 s.
+        let samples = (0...20).map { t in
+            LocationSample(time: Double(t), coordinate: GeoCoordinate(latitude: 50 + Double(t) * 5 / 111_195, longitude: 14),
+                           horizontalAccuracy: 5)
+        }
+        let meters = try #require(GuidedGuide.meters(samples, from: 5, to: 20))
+        #expect(abs(meters - 75) < 2)
+    }
+
+    // MARK: Result
+
+    @Test func theResultIsLoggedLikeDoneOnThePhone() throws {
+        let end = Date(timeIntervalSince1970: 1_796_010_000)
+        let result = GuidedResult(planID: UUID(), workout: .fourByFour, end: end, minutes: GuidedResult.minutes(activeSeconds: 2290),
+                                  effort: 8, completedWork: 4, totalWork: 4)
+        #expect(result.minutes == 38)
+        let log = result.adding(to: [])
+        let expected = ActivityLogEntry(day: end, kind: .intervals, done: true, workout: .fourByFour, minutes: 38, effort: 8)
+        #expect(log == [expected])
+        #expect(result.adding(to: log) == log)
+        let loads = WorkoutLoad.sessionLoads(log)
+        #expect(loads.count == 1)
+        let load = try #require(loads.first).load
+        #expect(load == 304)
+        let progress = WorkoutProgression.progress(WorkoutID.fourByFour.workout, log: log, on: end, calendar: Calendar(identifier: .gregorian))
+        #expect(progress.exposures == 1)
+        let info = try result.userInfo()
+        let back = GuidedResult(userInfo: info)
+        #expect(back == result)
+        // Effort is kept on the 1–10 scale of the effort screen.
+        let clamped = GuidedResult(planID: UUID(), workout: .nordic, end: end, minutes: 6, effort: 14, completedWork: 2, totalWork: 2)
+        #expect(clamped.effort == 10)
+    }
+
+    @Test func aCheckpointLogsWhatWasDoneWithoutEffort() {
+        let checkpoint = GuidedCheckpoint(planID: UUID(), workout: .heavyLegs, activeSeconds: 1500, completedWork: 7,
+                                          totalWork: 12, savedAt: created)
+        let entry = checkpoint.result.logEntry
+        #expect(entry.minutes == 25)
+        #expect(entry.effort == nil)
+        #expect(entry.kind == .gymStrength)
+        #expect(WorkoutLoad.sessionLoads([entry]).isEmpty)
+    }
+}
