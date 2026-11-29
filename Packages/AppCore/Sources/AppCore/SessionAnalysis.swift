@@ -48,11 +48,12 @@ public struct SessionAnalysis: Sendable {
         let maxHeartRate = settings.maxHeartRate(currentYear: context.currentYear, measured: context.measuredMaxHeartRate)
         let zones = settings.speedZones(personalTopSpeedKmh: context.personalTopSpeedKmh)
         let sprintRule = settings.sprintRule(personalTopSpeedKmh: context.personalTopSpeedKmh)
+        let speedChange = SpeedChangeRule(topSpeedKmh: context.personalTopSpeedKmh)
         let filter = TrackFilter()
 
         var report = SessionReport(
             locations: record.locations, heartRates: record.heartRates, maxHeartRate: maxHeartRate,
-            filter: filter, speedZones: zones, sprintRule: sprintRule
+            filter: filter, speedZones: zones, sprintRule: sprintRule, speedChangeRule: speedChange
         )
         if !record.intervals.isEmpty {
             report.duration = record.activeSeconds
@@ -69,7 +70,7 @@ public struct SessionAnalysis: Sendable {
                 index: index,
                 activeSeconds: intervals.reduce(0) { $0 + $1.duration },
                 movement: MovementAnalyzer.summarize(
-                    MovementAnalyzer.segments(locations, filter: filter), zones: zones, sprint: sprintRule
+                    MovementAnalyzer.segments(locations, filter: filter), zones: zones, sprint: sprintRule, speedChange: speedChange
                 ),
                 heartRate: HeartRateAnalyzer.summarize(heartRates, zones: .heartRate(maxHeartRate: maxHeartRate))
             )
@@ -130,8 +131,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var steadyRuns: [SteadyRun]?
     public var effort: Int?
     public var load: Double?
-    /// Speed changes of at least 2 m/s² (optional: older indexes lack them).
+    /// Gains of 9+ km/h within 3 s up to 60 % of the top speed (optional: older indexes lack them).
     public var accelerations: Int?
+    /// Kept in the data; the app does not show them, 1 Hz GPS measures them worse still.
     public var decelerations: Int?
     /// From the details and the match diary, for the season (optional: older indexes lack them).
     public var opponent: String?

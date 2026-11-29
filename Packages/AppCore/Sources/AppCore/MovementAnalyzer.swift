@@ -17,11 +17,14 @@ public struct TrackSegment: Sendable, Hashable {
     public var start: Double
     public var end: Double
     public var meters: Double
+    /// The worse reported accuracy of the two fixes, meters; `nil` when a fix had none.
+    public var accuracy: Double?
 
-    public init(start: Double, end: Double, meters: Double) {
+    public init(start: Double, end: Double, meters: Double, accuracy: Double? = nil) {
         self.start = start
         self.end = end
         self.meters = meters
+        self.accuracy = accuracy
     }
 
     public var duration: Double { end - start }
