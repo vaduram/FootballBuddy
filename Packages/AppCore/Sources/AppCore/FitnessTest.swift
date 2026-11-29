@@ -18,12 +18,16 @@ public struct FitnessTestRecord: Codable, Sendable, Hashable {
     public var submax: SubmaxProtocol?
     /// Submax: stages run to the end. IFT: the last stage completed, as the player entered it.
     public var completedStages: Int
+    /// `nil` in tests recorded before the source was stored: those used the watch sensor.
+    public var heartRateSource: FitnessHeartRateSource?
 
-    public init(kind: FitnessTestKind, start: Double, submax: SubmaxProtocol? = nil, completedStages: Int) {
+    public init(kind: FitnessTestKind, start: Double, submax: SubmaxProtocol? = nil, completedStages: Int,
+                heartRateSource: FitnessHeartRateSource? = nil) {
         self.kind = kind
         self.start = start
         self.submax = kind == .submax ? (submax ?? .standard) : nil
         self.completedStages = max(0, completedStages)
+        self.heartRateSource = heartRateSource
     }
 }
 
@@ -266,9 +270,11 @@ public struct FitnessTestOutcome: Codable, Sendable, Hashable {
     /// All stages of the protocol were run.
     public var complete: Bool
     public var temperatureC: Double?
+    public var heartRateSource: FitnessHeartRateSource?
 
     public init(kind: FitnessTestKind, stages: [SubmaxStageResult] = [], recoveryDrop: Double? = nil, viftKmh: Double? = nil,
-                lastCompletedStage: Int? = nil, complete: Bool, temperatureC: Double? = nil) {
+                lastCompletedStage: Int? = nil, complete: Bool, temperatureC: Double? = nil,
+                heartRateSource: FitnessHeartRateSource? = nil) {
         self.kind = kind
         self.stages = stages
         self.recoveryDrop = recoveryDrop
@@ -276,7 +282,11 @@ public struct FitnessTestOutcome: Codable, Sendable, Hashable {
         self.lastCompletedStage = lastCompletedStage
         self.complete = complete
         self.temperatureC = temperatureC
+        self.heartRateSource = heartRateSource
     }
+
+    /// Old tests without a stored source all used the watch sensor.
+    public var effectiveHeartRateSource: FitnessHeartRateSource { heartRateSource ?? .watch }
 
     /// The fastest stage that counts: the speed the trend compares.
     public var keyStage: SubmaxStageResult? {
@@ -301,7 +311,8 @@ public enum FitnessTestScorer {
         case .ift3015:
             let stage = test.completedStages >= 1 ? min(test.completedStages, IFT3015.maxStage) : nil
             return FitnessTestOutcome(kind: .ift3015, viftKmh: stage.flatMap { IFT3015.vift(lastCompletedStage: $0) },
-                                      lastCompletedStage: stage, complete: stage != nil, temperatureC: temperature)
+                                      lastCompletedStage: stage, complete: stage != nil, temperatureC: temperature,
+                                      heartRateSource: test.heartRateSource)
         case .submax:
             let plan = test.submax ?? .standard
             let heartRates = record.heartRates.sorted { $0.time < $1.time }
@@ -326,7 +337,8 @@ public enum FitnessTestScorer {
                 }
             }
             return FitnessTestOutcome(kind: .submax, stages: stages, recoveryDrop: drop,
-                                      complete: done == plan.speedsKmh.count && done > 0, temperatureC: temperature)
+                                      complete: done == plan.speedsKmh.count && done > 0, temperatureC: temperature,
+                                      heartRateSource: test.heartRateSource)
         }
     }
 
@@ -367,6 +379,8 @@ public struct FitnessTestComparison: Sendable, Equatable {
     public var verdict: FitnessTrendVerdict
     /// Temperature or time of day differ enough to move the heart rate on their own.
     public var conditionsDiffer: Bool
+    /// One test measured with the chest strap, the other with the watch sensor.
+    public var sourcesDiffer: Bool = false
 
     public var changePercent: Double { (laterBpm - earlierBpm) / earlierBpm * 100 }
 }
@@ -403,7 +417,8 @@ public enum FitnessTestTrend {
         let verdict: FitnessTrendVerdict = change <= -threshold ? .fitter : change >= threshold ? .lessFit : .withinNoise
         let days = calendar.dateComponents([.day], from: earlier.date, to: later.date).day ?? 0
         return FitnessTestComparison(speedKmh: speed, earlierBpm: before, laterBpm: after, days: days, verdict: verdict,
-                                     conditionsDiffer: conditionsDiffer(earlier, later, calendar: calendar))
+                                     conditionsDiffer: conditionsDiffer(earlier, later, calendar: calendar),
+                                     sourcesDiffer: earlier.outcome.effectiveHeartRateSource != later.outcome.effectiveHeartRateSource)
     }
 
     /// The latest submax test against the first one it can be compared with.
