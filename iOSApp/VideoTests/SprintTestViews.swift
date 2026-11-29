@@ -14,7 +14,10 @@ struct SprintTestView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let latest = tests.last, let result = latest.result {
                     SprintResultCard(test: latest, result: result)
-                    SprintProfileCard(result: result)
+                    if let shown = model.videoTests.techniqueTest, let technique = shown.technique {
+                        SprintTechniqueCard(test: shown, technique: technique, showsRun: shown.id != latest.id)
+                    }
+                    SprintProfileCard(test: latest, result: result)
                     SprintTrendCard(tests: tests)
                 } else {
                     Card {
@@ -149,6 +152,7 @@ struct SplitTable: View {
 }
 
 struct SprintProfileCard: View {
+    let test: SprintTest
     let result: SprintResult
 
     var body: some View {
@@ -177,6 +181,7 @@ struct SprintProfileCard: View {
                 if result.profileApproximate {
                     Text(verbatim: s.approximateNote).font(.footnote).foregroundStyle(Theme.secondary)
                 }
+                Text(verbatim: s.air(test)).font(.footnote).foregroundStyle(Theme.secondary)
             } else {
                 Text(verbatim: s.profileMissing).font(.subheadline).foregroundStyle(Theme.secondary)
             }
@@ -407,6 +412,9 @@ struct SprintCaptureFlow: View {
                 Text(verbatim: setup == .wholeRun ? s.setupWholeRunDetail : s.setupFinishZoneDetail)
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
+                Label { Text(verbatim: L10n.technique.setupNote) } icon: { Image(systemName: "figure.run") }
+                    .font(.footnote)
+                    .foregroundStyle(setup == .finishZone ? Theme.accent : Theme.secondary)
                 SprintSetupDiagram(setup: setup, spacing: spacing, distance: nil)
             }
             Section {
@@ -572,10 +580,38 @@ struct SprintCaptureFlow: View {
             let videoStart = chosen.setup == .wholeRun ? SprintDetector.movementOnset(positions: positions, clock: clock) : nil
             let crossings = SprintDetector.crossings(positions: positions, clock: clock, markers: distances, after: videoStart)
             let gates = zip(distances, crossings).map { SprintGateTime(distance: $0, time: $1) }
+            let samples = Array(zip(fine, track)).compactMap { frame, point in
+                point.flatMap { frame.body(at: $0) }.map { $0.poseSample(time: frame.time) }
+            }
+            let technique = await Self.technique(clip: clip, lane: lane, gates: gates, samples: samples, fps: fineFPS, crop: crop,
+                                                 resume: Array(zip(fine, track)))
             let test = SprintTest(date: clip.recordingStart, setup: chosen.setup, spacing: chosen.spacing, fps: info.fps, gates: gates,
-                                  videoStart: videoStart, bodyMassKg: chosen.mass, heightM: chosen.height)
+                                  videoStart: videoStart, bodyMassKg: chosen.mass, heightM: chosen.height, technique: technique)
             stage = .review(SprintDraft(test: test, clip: clip, clapCandidate: clap))
         }
+    }
+
+    /// Technique hints read the 20–30 m zone again at the full frame rate when the run pass skipped
+    /// frames: around touchdown the shin turns several degrees per 120 fps frame [Inferred].
+    private static func technique(clip: SprintClip, lane: LaneMapping, gates: [SprintGateTime], samples: [PoseSample], fps: Double,
+                                  crop: CGFloat, resume: [(PoseFrame, ImagePoint?)]) async -> SprintTechnique {
+        let info = clip.info
+        let quick = TechniqueAnalyzer.analyze(samples, fps: fps, lane: lane)
+        if quick.notice == .runnerTooSmall || quick.notice == .zoneNotSeen { return quick }
+        let times = gates.reduce(into: [Double: Double]()) { result, gate in result[gate.distance] = gate.time }
+        guard info.fps > fps + 1, let entry = times[TechniqueAnalyzer.zone.lowerBound],
+              let exit = times[TechniqueAnalyzer.zone.upperBound], exit > entry else { return quick }
+        let range = max(0, entry - 0.4)...min(info.duration, exit + 0.4)
+        guard let from = resume.last(where: { $0.0.time <= range.lowerBound && $0.1 != nil })?.1,
+              let full = try? await VideoPoseReader.poses(clip.url, info: info, range: range, stride: 1,
+                                                          follow: CGPoint(x: from.x, y: from.y), cropSide: crop),
+              !full.isEmpty else { return quick }
+        let ppm = lane.pixelsPerMeter
+        let track = PersonTracker.track(full.map(\.torsoPoints), near: from, maxStep: 12 / info.fps * ppm * 1.5 + 10)
+        let fullSamples = Array(zip(full, track)).compactMap { frame, point in
+            point.flatMap { frame.body(at: $0) }.map { $0.poseSample(time: frame.time) }
+        }
+        return TechniqueAnalyzer.analyze(fullSamples, fps: info.fps, lane: lane)
     }
 
     private func save(_ test: SprintTest) {
@@ -720,6 +756,9 @@ struct SprintReviewView: View {
                     }
                 } else {
                     Text(verbatim: s.noRunner).foregroundStyle(Theme.heart)
+                }
+                if let technique = draft.test.technique {
+                    SprintTechniqueCard(test: draft.test, technique: technique, clip: draft.clip)
                 }
                 ForEach(draft.test.gates.filter { $0.time == nil }, id: \.distance) { gate in
                     Text(verbatim: s.markerMissed(Fmt.number(gate.distance, digits: 0) + " m")).font(.footnote).foregroundStyle(Theme.heart)

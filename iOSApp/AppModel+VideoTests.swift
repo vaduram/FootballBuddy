@@ -19,11 +19,38 @@ extension AppModel {
         saveVideoTests(log)
     }
 
-    /// A watch session that already reached the phone refines the start right away.
+    /// A watch session that already reached the phone refines the start right away and gives the
+    /// air temperature.
     func saveSprintTest(_ test: SprintTest) {
         var log = videoTests
-        log.add(refinedWithStoredSessions(test))
+        log.add(withSessionTemperature(refinedWithStoredSessions(test)))
         saveVideoTests(log)
+    }
+
+    /// A session's temperature changed (its weather arrived or the player set it): sprint tests it
+    /// covers use it for the air resistance.
+    func updateSprintTemperatures(from sessionID: UUID) {
+        guard !videoTests.sprints.isEmpty, let record = try? library.store.record(sessionID) else { return }
+        var log = videoTests
+        var changed = false
+        for test in log.sprints {
+            let updated = test.withAirTemperature(from: record)
+            if updated != test {
+                log.add(updated)
+                changed = true
+            }
+        }
+        if changed { saveVideoTests(log) }
+    }
+
+    private func withSessionTemperature(_ test: SprintTest) -> SprintTest {
+        let earliest = test.date.addingTimeInterval(-6 * 3600)
+        for summary in summaries where summary.startDate >= earliest && summary.startDate <= test.date {
+            guard let record = try? library.store.record(summary.id), SprintWatchStart.covers(record, test: test),
+                  record.details.effectiveTemperatureC != nil else { continue }
+            return test.withAirTemperature(from: record)
+        }
+        return test
     }
 
     func deleteVideoTest(_ id: UUID) {

@@ -77,13 +77,21 @@ extension TechniqueStrings {
         }
     }
 
+    /// The card's line: what was seen, in one sentence.
+    public func summary(_ hint: TechniqueHint, language: AppLanguage = .current) -> String {
+        switch hint.check {
+        case .footAhead: footAheadSeen(Format.number(hint.value, digits: 0, language: language), hint.flagged, hint.steps)
+        }
+    }
+
+    /// The detail sheet's text: the summary and the supporting numbers.
     public func seen(_ hint: TechniqueHint, language: AppLanguage = .current) -> String {
+        var text = summary(hint, language: language)
         switch hint.check {
         case .footAhead:
-            var text = footAheadSeen(Format.number(hint.value, digits: 0, language: language), hint.flagged, hint.steps)
             if let ahead = hint.aheadOfHips, ahead > 0 { text += " " + aheadOfHips(Int((ahead * 100).rounded())) }
-            return text
         }
+        return text
     }
 
     public func example(_ hint: TechniqueHint, language: AppLanguage = .current) -> String {
