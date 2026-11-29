@@ -8,6 +8,11 @@ public struct GeoCoordinate: Sendable, Hashable, Codable {
         self.latitude = latitude
         self.longitude = longitude
     }
+
+    /// False for NaN, infinity and values off the globe, which files from other apps sometimes contain.
+    var isValid: Bool {
+        (-90...90).contains(latitude) && (-180...180).contains(longitude)
+    }
 }
 
 public enum Geo {
