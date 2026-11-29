@@ -130,6 +130,8 @@ struct SettingsView: View {
 
                 BackupSection()
 
+                BodySettingsSection()
+
                 Section {
                     Toggle("Morning check-in", isOn: Binding(
                         get: { model.settings.checkInReminderHour != nil },

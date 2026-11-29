@@ -7,37 +7,37 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Football Buddy reads your workouts, heart rate, resting heart rate, HRV, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones."
+            "value": "Football Buddy reads your workouts, heart rate, resting heart rate, HRV, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones. If you turn on body measurements, it also reads body mass, body fat and lean body mass from your scale for trends."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy čte tvoje tréninky, tep, klidový tep, HRV, spánek a datum narození, aby vyhodnotil trénink a regeneraci a odhadl tvoje tepové zóny."
+            "value": "Football Buddy čte tvoje tréninky, tep, klidový tep, HRV, spánek a datum narození, aby vyhodnotil trénink a regeneraci a odhadl tvoje tepové zóny. Když zapneš tělesná měření, čte pro trendy i hmotnost, tělesný tuk a beztukovou hmotu z tvé váhy."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy liest deine Trainings, Herzfrequenz, Ruhepuls, HRV, deinen Schlaf und dein Geburtsdatum, um Training und Erholung auszuwerten und deine Herzfrequenzzonen zu schätzen."
+            "value": "Football Buddy liest deine Trainings, Herzfrequenz, Ruhepuls, HRV, deinen Schlaf und dein Geburtsdatum, um Training und Erholung auszuwerten und deine Herzfrequenzzonen zu schätzen. Wenn du Körpermessungen einschaltest, liest es für Trends auch Gewicht, Körperfett und fettfreie Masse deiner Waage."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lit vos entraînements, votre fréquence cardiaque, votre fréquence au repos, votre VFC, votre sommeil et votre date de naissance pour évaluer l'entraînement et la récupération et estimer vos zones cardiaques."
+            "value": "Football Buddy lit vos entraînements, votre fréquence cardiaque, votre fréquence au repos, votre VFC, votre sommeil et votre date de naissance pour évaluer l'entraînement et la récupération et estimer vos zones cardiaques. Si vous activez les mesures corporelles, il lit aussi la masse, la masse grasse et la masse maigre de votre balance pour les tendances."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lee tus entrenamientos, frecuencia cardiaca, frecuencia en reposo, VFC, sueño y fecha de nacimiento para evaluar el entrenamiento y la recuperación y estimar tus zonas de frecuencia cardiaca."
+            "value": "Football Buddy lee tus entrenamientos, frecuencia cardiaca, frecuencia en reposo, VFC, sueño y fecha de nacimiento para evaluar el entrenamiento y la recuperación y estimar tus zonas de frecuencia cardiaca. Si activas las mediciones corporales, también lee la masa, la grasa corporal y la masa magra de tu báscula para las tendencias."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy odczytuje Twoje treningi, tętno, tętno spoczynkowe, HRV, sen i datę urodzenia, aby ocenić trening i regenerację oraz oszacować Twoje strefy tętna."
+            "value": "Football Buddy odczytuje Twoje treningi, tętno, tętno spoczynkowe, HRV, sen i datę urodzenia, aby ocenić trening i regenerację oraz oszacować Twoje strefy tętna. Jeśli włączysz pomiary ciała, odczytuje też masę ciała, tkankę tłuszczową i masę beztłuszczową z Twojej wagi do trendów."
           }
         }
       }

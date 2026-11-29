@@ -146,6 +146,7 @@ struct SessionSummaryView: View {
                 if let outcome = summary.fitnessTest {
                     FitnessResultCard(summary: summary, outcome: outcome)
                 }
+                SessionFluidCard(record: record)
                 if record.kind == .match,
                    let line = LiteratureBenchmarks.matchContext(position: model.settings.position, meters: movement.meters,
                                                                 activeSeconds: summary.activeSeconds) {

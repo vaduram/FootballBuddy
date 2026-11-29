@@ -22,6 +22,7 @@ struct TodayView: View {
                         checkInCard
                         loadCard
                         nextMatchCard
+                        TodayBodyNote()
                         if let plan = model.bedtimePlan {
                             BedtimeCard(plan: plan)
                         }

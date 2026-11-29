@@ -26,6 +26,9 @@ struct TrendsView: View {
                                        String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
                                    })
                         TrendsLink(route: .recovery, symbol: "bed.double", title: "Recovery", subtitle: recoverySubtitle)
+                        if model.settings.body.enabled {
+                            TrendsLink(route: .body, symbol: "scalemass", title: "Body", subtitle: model.bodyTrendsSubtitle)
+                        }
                         TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle)
                         TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements",
                                    subtitle: String(localized: "\(model.achievements.filter(\.isEarned).count) of \(model.achievements.count) earned"))
