@@ -396,7 +396,7 @@ public enum TrainingPlanner {
             return progresses ? min(maxLevel, projected) : projected
         }
         let repeats = gates.compactMap { $0 }.filter { !$0.advances }.count
-        let total: Int? = finishIndex ?? (plan.kind == .comeback && progresses ? n + repeats : plan.weeks)
+        let total: Int? = finishIndex ?? (plan.kind == .comeback && progresses ? n + min(repeats, PlanProgress.maximumExtraWeeks) : plan.weeks)
         let finished = total.map { index >= $0 } ?? false
         let shownIndex = total.map { min(index, $0 - 1) } ?? index
         let currentLevel = level(shownIndex)
@@ -409,7 +409,9 @@ public enum TrainingPlanner {
             base = shaped.target
             if let note = shaped.note { notes.append(note.text(language, calendar: calendar)) }
         }
-        let adjustment = adjustment ?? TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove)
+        var adjustment = adjustment ?? TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove)
+        // Under-load brings work back only without a break (WORKOUTS.md 3.2 B); these plans are the break.
+        if plan.kind == .comeback || plan.kind == .seasonBreak { adjustment.addBack = false }
         let (target, ease) = finished ? (week.target, nil) : Self.ease(base, adjustment: adjustment)
 
         var load: PlanLoadTarget?

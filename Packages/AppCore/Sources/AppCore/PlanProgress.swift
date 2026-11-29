@@ -166,15 +166,21 @@ public enum PlanProgress {
         }
     }
 
+    /// A library extra logged with effort and minutes counts as rated (`WorkoutLoad`); others at the kind defaults.
     static func extraLoad(_ entry: ActivityLogEntry) -> Double {
-        entry.done ? Double(extraEffort(entry.kind) * entry.kind.defaultMinutes) : 0
+        guard entry.done else { return 0 }
+        if let rated = WorkoutLoad.sessionLoads([entry]).first { return rated.load }
+        return Double(extraEffort(entry.kind) * entry.kind.defaultMinutes)
     }
 
-    /// Effort × minutes of the calendar week starting `weekStart`, sessions and done extras.
+    /// Effort × minutes of the calendar week starting `weekStart`, sessions and done extras. An extra already
+    /// among `loads` (`TrainingMemory` adds the rated ones) counts once.
     public static func weekLoad(_ weekStart: Date, loads: [SessionLoad], extras: [ActivityLogEntry], calendar: Calendar) -> Double {
         let end = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
+        let counted = Set(loads.map(\.id))
         return loads.filter { $0.start >= weekStart && $0.start < end }.reduce(0) { $0 + $1.load }
-            + extras.filter { $0.day >= weekStart && $0.day < end }.reduce(0) { $0 + extraLoad($1) }
+            + extras.filter { $0.day >= weekStart && $0.day < end && !counted.contains(WorkoutLoad.id($0)) }
+                .reduce(0) { $0 + extraLoad($1) }
     }
 
     // MARK: Anchor
@@ -280,8 +286,9 @@ public enum PlanProgress {
         var efforts: [Double] = []
         var usuals: [Double] = []
         if let anchor {
+            let extraIDs = Set(extras.map(WorkoutLoad.id))
             for session in history.loads where session.kind == .training && session.source == .rated
-                && session.start >= weekStart && session.start < end {
+                && session.start >= weekStart && session.start < end && !extraIDs.contains(session.id) {
                 guard let effort = session.effort else { continue }
                 let weekday = calendar.component(.weekday, from: session.start)
                 guard let usual = anchor.effortByWeekday[weekday] ?? anchor.effortOverall else { continue }

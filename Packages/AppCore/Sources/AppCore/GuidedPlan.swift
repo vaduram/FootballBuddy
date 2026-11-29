@@ -375,7 +375,7 @@ public enum GuidedPlanner {
             plan.exerciseRest = last.rest.map { restSeconds($0.seconds) }
             plan.roundRest = (last.setRest ?? last.rest).map { restSeconds($0.seconds) } ?? strengthSetRest
         }
-        if let permit {
+        if let permit, permit.minutesCap != nil || permit.minutesScale < 1 {
             plan.fit(minutes: permit.minutes(for: workout).upperBound)
         }
         return plan

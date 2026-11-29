@@ -100,7 +100,7 @@ public struct TrainingAdjustment: Sendable, Hashable {
         if let trend, trend.lighterWeek { causes.append(.offMornings(trend.offMornings)) }
         causes.sort { $0.step > $1.step }
         let step = causes.first?.step ?? .none
-        let quiet = (trend?.mornings.suffix(3).allSatisfy { $0 != .red } ?? true) && readiness != .orange && readiness != .red
+        let quiet = (trend?.mornings.suffix(3).allSatisfy { $0 != .red } ?? true) && readiness == .green
         return TrainingAdjustment(step: step, causes: causes, addBack: step == .none && underLoaded && quiet)
     }
 
@@ -120,7 +120,10 @@ public struct TrainingAdjustment: Sendable, Hashable {
             t.intervals = true
             return t
         }
-        if step >= .noIntervals { t.intervals = false }
+        if step >= .noIntervals {
+            t.intervals = false
+            t.hardSessions = 0
+        }
         if step >= .fewer {
             t.conditioning = max(0, t.conditioning - 1)
             t.strength = min(t.strength, 1)
@@ -163,7 +166,7 @@ extension ReadinessCalculator {
         var day = calendar.startOfDay(for: start)
         var result: [Date: ReadinessLevel] = [:]
         while day <= today {
-            let date = day == today ? input.now : calendar.date(byAdding: .minute, value: 24 * 60 - 1, to: day) ?? day
+            let date = day == today ? input.now : calendar.clockTime(24 * 60 - 1, on: day) ?? day
             let ill = input.wellness.contains { calendar.isDate($0.day, inSameDayAs: day) && $0.ill == true }
             result[day] = ill ? .red : readiness(components(input, at: date, context: context, calendar: calendar)).level
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }

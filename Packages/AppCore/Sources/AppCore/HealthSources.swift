@@ -126,7 +126,7 @@ public enum HealthSourceSelector {
             var totals: [Date: TimeInterval] = [:]
             for episode in all {
                 let day = calendar.startOfDay(for: episode.end)
-                guard let night = main[day], let noon = calendar.date(byAdding: .hour, value: 12, to: day) else { continue }
+                guard let night = main[day], let noon = calendar.clockTime(12 * 60, on: day) else { continue }
                 if episode.end <= night.end || episode.end < noon {
                     totals[day, default: 0] += episode.asleep
                 } else if let next = calendar.date(byAdding: .day, value: 1, to: day), let nextNight = main[next],

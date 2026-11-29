@@ -95,7 +95,8 @@ public enum RunningTrendCalculator {
             result.changePercent = change
             result.verdict = change > threshold ? .up : change < -threshold ? .down : .steady
         } else {
-            result.verdict = mean > 0 ? .up : .steady
+            // No relative change from zero: the range is shown without an up or down.
+            result.verdict = .steady
         }
         return result
     }

@@ -36,6 +36,15 @@ struct RunningTrendTests {
         #expect(isClose(trend.thresholdPercent, 28.28, tolerance: 0.01))
     }
 
+    /// A relative change from nothing has no size: no "0 % more" line.
+    @Test func sprintsAfterFourMatchesWithoutAnyAreNotAPercentRise() throws {
+        let older = [5.0, 6, 7, 8].map { match($0 * 7, hsr: 400, sprints: 0) }
+        let recent = zip([1.0, 2, 3, 4], [1, 0, 0, 0]).map { match($0 * 7, hsr: 400, sprints: $1) }
+        let trend = try #require(RunningTrendCalculator.trend(.sprints, summaries: older + recent))
+
+        #expect(trend.verdict == .steady)
+    }
+
     @Test func aChangeInsideTheNoiseIsSteady() throws {
         let older = zip([5.0, 6, 7, 8], [350.0, 450, 380, 420]).map { match($0 * 7, hsr: $1) }
         let recent = zip([1.0, 2, 3, 4], [400.0, 520, 430, 490]).map { match($0 * 7, hsr: $1) }

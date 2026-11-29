@@ -224,6 +224,14 @@ struct RestingHeartRateSignTests {
         #expect(c.detail.hasPrefix("56 bpm, above your usual 48–54 on 2 of the last 3 days."))
     }
 
+    /// The sentence quotes a high day, not a normal latest value.
+    @Test func theAcuteRiseQuotesTheHighestHighDay() {
+        let c = judge(baseline + recent([-5: 51, -4: 51, -3: 51, -2: 57, -1: 56, 0: 50]), at: day(0, hour: 15))
+
+        #expect(c.findings.contains(.acuteRise))
+        #expect(c.detail.hasPrefix("57 bpm, above your usual 48–54 on 2 of the last 3 days."))
+    }
+
     @Test func oneHighDayIsNoise() {
         let c = judge(baseline + recent([-6: 51, -5: 51, -4: 51, -3: 51, -2: 51, -1: 58]))
         #expect(c.status == .normal)

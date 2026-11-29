@@ -145,6 +145,15 @@ struct PersonalZonesTests {
         #expect(analysis.standardSprints == 1)
         #expect(isClose(analysis.standardSprintMeters, 22.5))
     }
+
+    @Test func standardSprintsIgnoreTheLongerSprintThePlayerChose() {
+        var settings = AppSettings()
+        settings.sprintMinDuration = 3
+        let record = SessionRecord(kind: .match, startDate: now, locations: Fixture.run(speeds: [3, 7.5, 3, 7.5, 7.5, 3]))
+        let analysis = SessionAnalysis(record: record, settings: settings, context: AnalysisContext(currentYear: 2026))
+        #expect(analysis.standardSprints == 1)
+        #expect(analysis.sprints.isEmpty)
+    }
 }
 
 struct HeartRateMinutesTests {

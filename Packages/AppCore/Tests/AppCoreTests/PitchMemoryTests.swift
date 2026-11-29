@@ -255,6 +255,21 @@ struct PitchMemoryTests {
         #expect(PitchMemory.check(SessionDetails(name: "x"), track: short, pitches: pitches) == .assign(training.id))
     }
 
+    @Test func afterSyncASmallPitchInsideABigOneKeepsTheSessionsPlayedOnIt() {
+        let home = pitch("Home", cx: 0)
+        let small = pitch("Five-a-side", cx: 30, length: 40, width: 20)
+        let onSmall = track(cx: 30, cy: 0, length: 36, width: 18)
+        let onHome = track(cx: 0, cy: 0)
+        var chosen = SessionDetails(name: "Training", pitchID: small.id)
+        chosen.pitchChoice = .automatic
+
+        for pitches in [[home, small], [small, home]] {
+            #expect(PitchMemory.check(chosen, track: onSmall, pitches: pitches) == .keep)
+            #expect(PitchMemory.check(SessionDetails(name: "x"), track: onSmall, pitches: pitches) == .assign(small.id))
+            #expect(PitchMemory.check(chosen, track: onHome, pitches: pitches) == .assign(home.id))
+        }
+    }
+
     @Test func theWatchGetsTheNearestPitchesToWhereThePlayerPlayedLast() throws {
         var pitches: [PitchCalibration] = []
         for i in 0..<12 {

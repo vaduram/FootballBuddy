@@ -280,7 +280,7 @@ struct Engine {
     func component(_ id: String, on date: Date? = nil) -> ReadinessComponent? {
         let moment: Date
         if let date, !calendar.isDate(date, inSameDayAs: input.today) {
-            moment = calendar.date(byAdding: .minute, value: 24 * 60 - 1, to: calendar.startOfDay(for: date)) ?? date
+            moment = calendar.clockTime(24 * 60 - 1, on: calendar.startOfDay(for: date)) ?? date
         } else {
             moment = input.today
         }

@@ -115,6 +115,7 @@ public enum MovementAnalyzer {
         var current: SprintEvent?
         var currentSegments = 0
         let usable = sprintUsable(segments)
+        let plausible = sprintUsable(segments, checksAccuracy: false)
 
         func closeSprint() {
             if let event = current, currentSegments >= SprintRule.minimumSegments, event.duration >= sprint.minDuration {
@@ -154,9 +155,9 @@ public enum MovementAnalyzer {
             meters: segments.reduce(0) { $0 + $1.meters },
             trackedSeconds: segments.reduce(0) { $0 + $1.duration },
             topSpeed: segments.map(\.speed).max() ?? 0,
-            sustainedTopSpeed: zip(segments, segments.dropFirst())
-                .filter { $0.end == $1.start }
-                .map { min($0.speed, $1.speed) }
+            sustainedTopSpeed: segments.indices.dropFirst()
+                .filter { segments[$0 - 1].end == segments[$0].start && plausible[$0 - 1] && plausible[$0] }
+                .map { min(segments[$0 - 1].speed, segments[$0].speed) }
                 .max() ?? 0,
             zones: zones.bands.indices.map {
                 SpeedZoneTotal(band: zones.bands[$0], seconds: zoneSeconds[$0], meters: zoneMeters[$0])
@@ -169,10 +170,10 @@ public enum MovementAnalyzer {
 
     /// Per segment, whether a sprint may use it: its fixes are reported accurate enough, and its speed
     /// neither jumps up from nor falls away to a touching neighbour faster than `SprintRule.maxSpeedChange`.
-    static func sprintUsable(_ segments: [TrackSegment]) -> [Bool] {
+    static func sprintUsable(_ segments: [TrackSegment], checksAccuracy: Bool = true) -> [Bool] {
         segments.indices.map { i in
             let segment = segments[i]
-            if let accuracy = segment.accuracy, accuracy > SprintRule.maxHorizontalAccuracy { return false }
+            if checksAccuracy, let accuracy = segment.accuracy, accuracy > SprintRule.maxHorizontalAccuracy { return false }
             func change(to other: TrackSegment) -> Double {
                 let seconds = abs((segment.start + segment.end) - (other.start + other.end)) / 2
                 return seconds > 0 ? (segment.speed - other.speed) / seconds : 0

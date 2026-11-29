@@ -224,6 +224,8 @@ public enum WorkoutRules {
     public static let highLoadScale = 0.9
     /// Readiness soreness item at or below this counts as sore legs (§3.2 B).
     public static let soreLegsItem = 2
+    /// Recovery extras a week in total (§3.2 D); each also keeps its own `weeklyMax`.
+    public static let recoveryWeeklyMax = 3
     /// The recovery options left when something hurts at 4/10 or more.
     public static let painStopOptions: [WorkoutID] = [.mobility, .easySpin, .easySwim]
 
@@ -249,7 +251,8 @@ public enum WorkoutRules {
         case .nordic, .copenhagen: return phase == .buildUp ? 2 : 1
         case .upperBody: return t <= 1 ? 2 : 1
         case .easy: return workout.weeklyMax + extra
-        case .core, .recovery, .topUp, .bodyArea: return workout.weeklyMax
+        case .recovery: return recoveryWeeklyMax
+        case .core, .topUp, .bodyArea: return workout.weeklyMax
         }
     }
 
@@ -374,6 +377,9 @@ public enum WorkoutRules {
         if cap == 0 && workout.category == .hardMetabolic { return .blocked(.teamCarriesIntervals(teamSessions: c.teamSessionsPerWeek)) }
         let usedCount = used(workout, history: history)
         if usedCount >= cap { return .blocked(.weeklyLimit(usedCount)) }
+        if workout.category == .recovery, history.count(workout.id) >= workout.weeklyMax {
+            return .blocked(.weeklyLimit(history.count(workout.id)))
+        }
         if workout.isNovelEccentric && progress.exposures < 2 {
             if (to ?? 99) < 4 { return .blocked(.newExercise) }
             permit.notes.append(.firstSessions)

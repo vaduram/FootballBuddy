@@ -284,6 +284,10 @@ public enum BackupMerge {
             mergedSettings.onboardingDone = true
         }
         mergedSettings.achievementDates = mergeAchievementDates(settings.achievementDates, backup.settings?.achievementDates)
+        // Sessions of both sides point to their pitches: the kept settings' pitches win, the other side adds the rest.
+        let otherPitches = settingsChoice == .replace && backup.settings != nil ? settings.pitches : backup.settings?.pitches ?? []
+        let keptPitches = mergedSettings.pitches
+        mergedSettings.pitches += otherPitches.filter { pitch in !keptPitches.contains { $0.answers(to: pitch.id) } }
 
         return Result(
             newSessions: newSessions,

@@ -100,6 +100,7 @@ struct LoadChannelTests {
         var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
                                                                         context: AnalysisContext(currentYear: 2026)))
         s.highSpeedMeters = highSpeed
+        s.standardHighSpeedMeters = highSpeed
         s.meters = meters
         s.accelerations = accelerations
         s.decelerations = accelerations.map { _ in 0 }
@@ -161,6 +162,21 @@ struct LoadChannelTests {
         #expect(abs((mixed.mechanical ?? 0) - 0.5) < 1e-9)
         calibration.mechanicalEnabled = false
         #expect(calibration.load(fast).mechanical == nil)
+    }
+
+    /// LOAD.md 3.1c: high-speed running for the mechanical load is the standard band (19.8 km/h and faster),
+    /// whatever zones the player shows; personal zones from a 30-15 test start lower.
+    @Test func mechanicalLoadUsesTheStandardHighSpeedBand() {
+        var personal = summary(-1, highSpeed: 900, meters: 6000)
+        personal.standardHighSpeedMeters = 300
+        #expect(abs((LoadCalibration().load(personal).mechanical ?? 0) - 0.6) < 1e-9)
+
+        let matches = [-2, -9, -16].map { offset -> SessionSummary in
+            var s = summary(offset, kind: .match, effort: 7, minutes: 90, highSpeed: 900, meters: 9000)
+            s.standardHighSpeedMeters = 450
+            return s
+        }
+        #expect(MatchReference.learn(matches, now: now).highSpeedMeters == 450)
     }
 
     @Test func matchReferenceNeedsThreeLongMatches() {
