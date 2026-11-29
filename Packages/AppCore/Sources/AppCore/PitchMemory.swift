@@ -254,16 +254,16 @@ public enum PitchMemory {
 
     /// Sessions per saved pitch and the latest of them, merged pitches included.
     public static func usage(of pitches: [PitchCalibration], summaries: [SessionSummary]) -> [UUID: PitchUsage] {
-        var usage: [UUID: PitchUsage] = [:]
+        var counted: [UUID: PitchUsage] = [:]
         for summary in summaries {
             guard let id = summary.pitchLink?.pitchID,
                   let pitch = pitches.first(where: { $0.id == id }) ?? pitches.first(where: { $0.answers(to: id) }) else { continue }
-            var entry = usage[pitch.id] ?? PitchUsage()
+            var entry = counted[pitch.id] ?? PitchUsage()
             entry.sessions += 1
             entry.lastUsed = max(entry.lastUsed ?? summary.startDate, summary.startDate)
-            usage[pitch.id] = entry
+            counted[pitch.id] = entry
         }
-        return usage
+        return counted
     }
 
     /// Most recently played first; a pitch without sessions counts from when it was saved.
@@ -367,12 +367,12 @@ public enum PitchMemory {
         PitchGeometry.Point(x: meters.x, y: meters.y)
     }
 
-    /// Sutherland–Hodgman: the part of `subject` inside the convex polygon `clip` (both anticlockwise).
-    static func clip(_ subject: [PitchGeometry.Point], to clip: [PitchGeometry.Point]) -> [PitchGeometry.Point] {
+    /// Sutherland–Hodgman: the part of `subject` inside the convex polygon `window` (both anticlockwise).
+    static func clip(_ subject: [PitchGeometry.Point], to window: [PitchGeometry.Point]) -> [PitchGeometry.Point] {
         var output = subject
-        for i in clip.indices {
+        for i in window.indices {
             guard !output.isEmpty else { break }
-            let a = clip[i], b = clip[(i + 1) % clip.count]
+            let a = window[i], b = window[(i + 1) % window.count]
             func inside(_ p: PitchGeometry.Point) -> Bool {
                 (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= 0
             }
