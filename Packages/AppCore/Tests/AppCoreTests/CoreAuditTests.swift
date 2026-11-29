@@ -1,0 +1,288 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+struct FormatAuditTests {
+    @Test func durationRoundsAndNeverGoesNegative() {
+        let values = [0, 59.4, 59.5, 3599.6, 3600, 3661, -5].map(Format.duration)
+        #expect(values == ["0:00", "0:59", "1:00", "1:00:00", "1:00:00", "1:01:01", "0:00"])
+    }
+
+    @Test func heartRateIsAWholeNumber() {
+        #expect(Format.bpm(151.5) == "152 bpm")
+        #expect(Format.bpm(0) == "0 bpm")
+    }
+
+    @Test func everyLanguageButEnglishWritesADecimalComma() {
+        for language in AppLanguage.allCases {
+            #expect(Format.number(1.75, digits: 1, language: language) == (language == .en ? "1.8" : "1,8"))
+            #expect(Format.kilometers(12_345, language: language).hasSuffix(" km"))
+        }
+    }
+}
+
+struct SettingsAuditTests {
+    @Test func maxHeartRateFallsBackStepByStep() {
+        var settings = AppSettings()
+        settings.birthYear = 1996
+        settings.maxHeartRateSource = .custom(0)
+        let customZero = settings.maxHeartRate(currentYear: 2026, measured: 201)
+        settings.maxHeartRateSource = .custom(185)
+        let custom = settings.maxHeartRate(currentYear: 2026, measured: 201)
+        settings.maxHeartRateSource = .measured
+        let measured = settings.maxHeartRate(currentYear: 2026, measured: 201)
+        let notMeasuredYet = settings.maxHeartRate(currentYear: 2026, measured: nil)
+        settings.birthYear = nil
+        let noAge = settings.maxHeartRate(currentYear: 2026, measured: nil)
+        settings.birthYear = 2030
+        let futureBirth = settings.maxHeartRate(currentYear: 2026, measured: 0)
+
+        #expect(customZero == 187)
+        #expect(custom == 185)
+        #expect(measured == 201)
+        #expect(notMeasuredYet == 187)
+        #expect(noAge == AppSettings.fallbackMaxHeartRate)
+        #expect(futureBirth == AppSettings.fallbackMaxHeartRate)
+    }
+
+    @Test func personalSpeedZonesNeedATopSpeed() {
+        var settings = AppSettings()
+        settings.speedZoneMode = .personal
+        let none = settings.speedZones(personalTopSpeedKmh: nil)
+        let zero = settings.speedZones(personalTopSpeedKmh: 0)
+        let personal = settings.speedZones(personalTopSpeedKmh: 30)
+        #expect(none == .footballSpeedKmh)
+        #expect(zero == .footballSpeedKmh)
+        #expect(personal.bands.map { ($0.lowerBound * 10).rounded() / 10 } == [0, 7.2, 14.1, 19.5, 25.5])
+        #expect(isClose(settings.sprintRule(personalTopSpeedKmh: 30).thresholdKmh, 25.5))
+    }
+
+    @Test func zonesStayValidForEveryMaxHeartRateTheSettingsCanGive() {
+        var settings = AppSettings()
+        for year in [1900, 1950, 2010, 2026, 2100] {
+            settings.birthYear = year
+            let max = settings.maxHeartRate(currentYear: 2026, measured: nil)
+            #expect(max > 0, "\(year)")
+            _ = ZoneScale.heartRate(maxHeartRate: max)
+        }
+    }
+
+    @Test func settingsFromAnOlderVersionLoad() throws {
+        let old = Data(#"{"onboardingDone":true,"birthYear":1990,"trainingDays":[3,5],"extraActivities":["gymStrength","unknownSport"]}"#.utf8)
+        let settings = try JSONDecoder().decode(AppSettings.self, from: old)
+        #expect(settings.onboardingDone)
+        #expect(settings.defaultHalfMinutes == 45)
+        #expect(settings.schedule.weekdays == [3, 5])
+        #expect(settings.extraActivities == [.gymStrength])
+        #expect(settings.sleepSource == .automatic)
+    }
+
+    @Test func settingsSurviveARoundTrip() throws {
+        var settings = AppSettings()
+        settings.maxHeartRateSource = .custom(193)
+        settings.teamSessions = [TeamSession(weekday: 3, startMinutes: 1080)]
+        settings.sleepSource = .source("com.ouraring.oura")
+        settings.fixtureSource = .manual
+        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
+        #expect(back == settings)
+    }
+}
+
+struct WatchSettingsAuditTests {
+    @Test func applicationContextRoundTrip() throws {
+        var app = AppSettings()
+        app.defaultHalfMinutes = 35
+        app.collectKickData = true
+        app.teamSessions = [TeamSession(weekday: 2, startMinutes: 1110)]
+        let match = WatchMatch(kickoff: Date(timeIntervalSince1970: 1_796_000_000), label: "vs FK Dubina")
+        let settings = WatchSettings(settings: app, maxHeartRate: 188, upcomingMatches: [match])
+
+        let back = WatchSettings(context: try settings.context())
+
+        #expect(back == settings)
+        #expect(back?.halfMinutes == 35)
+        #expect(back?.teamSessions?.first?.startMinutes == 1110)
+    }
+
+    @Test func olderPhoneOrBrokenContextIsHandled() throws {
+        let olderPhone = Data(#"{"maxHeartRate":190,"halfMinutes":45}"#.utf8)
+        let decoded = WatchSettings(context: [WatchSettings.contextKey: olderPhone])
+        #expect(decoded == WatchSettings(maxHeartRate: 190, halfMinutes: 45))
+        #expect(WatchSettings(context: [:]) == nil)
+        #expect(WatchSettings(context: [WatchSettings.contextKey: Data("{".utf8)]) == nil)
+        #expect(WatchSettings(context: [WatchSettings.contextKey: "not data"]) == nil)
+    }
+}
+
+struct PlayerProfileAuditTests {
+    func summary(top: Double, sustainedTop: Double?, maxHR: Double?, sustainedHR: Double?) -> SessionSummary {
+        let record = SessionRecord(kind: .training, startDate: Date(timeIntervalSince1970: 1_795_860_000))
+        var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                         context: AnalysisContext(currentYear: 2026)))
+        s.topSpeed = top
+        s.sustainedTopSpeed = sustainedTop
+        s.maxHeartRate = maxHR
+        s.sustainedMaxHeartRate = sustainedHR
+        return s
+    }
+
+    @Test func learnsFromTheRobustValues() {
+        let profile = PlayerProfile([
+            summary(top: 11, sustainedTop: 8, maxHR: 230, sustainedHR: 192),
+            summary(top: 9, sustainedTop: nil, maxHR: 188, sustainedHR: nil),
+        ])
+        #expect(profile.sessions == 2)
+        #expect(isClose(profile.topSpeedKmh ?? 0, 9 * 3.6))
+        #expect(profile.maxHeartRate == 192)
+    }
+
+    @Test func nothingLearnedWithoutData() {
+        let empty = PlayerProfile([])
+        let still = PlayerProfile([summary(top: 0, sustainedTop: 0, maxHR: nil, sustainedHR: nil)])
+        #expect(empty.topSpeedKmh == nil && empty.maxHeartRate == nil)
+        #expect(still.topSpeedKmh == nil)
+    }
+}
+
+struct TrackSegmenterAuditTests {
+    func fix(_ t: Double, _ meters: Double, accuracy: Double? = 5) -> LocationSample {
+        LocationSample(time: t, coordinate: Fixture.north(meters), horizontalAccuracy: accuracy)
+    }
+
+    @Test func dropsBadFixesAndKeepsMeasuringFromTheLastGoodOne() {
+        var segmenter = TrackSegmenter()
+        let results = [
+            fix(0, 0),
+            fix(1, 4, accuracy: -1),   // invalid accuracy
+            fix(1, 4, accuracy: 30),   // too inaccurate
+            fix(1, 4),
+            fix(1, 5),                 // same time
+            fix(2, 200),               // GPS jump
+            fix(3, 12),
+            fix(20, 20),               // after a gap: new track
+            fix(21, 24),
+        ].map { segmenter.add($0)?.meters }
+
+        #expect(results.map { $0.map { Int($0.rounded()) } } == [nil, nil, nil, 4, nil, nil, 8, nil, 4])
+    }
+
+    @Test func resetStartsANewTrack() {
+        var segmenter = TrackSegmenter()
+        _ = segmenter.add(fix(0, 0))
+        segmenter.reset()
+        #expect(segmenter.add(fix(1, 3)) == nil)
+        #expect(segmenter.add(fix(2, 6)) != nil)
+    }
+}
+
+struct HeartRateAuditTests {
+    let zones = ZoneScale.heartRate(maxHeartRate: 200)
+
+    @Test func singleSampleIsItsOwnAverage() {
+        let summary = HeartRateAnalyzer.summarize([HeartRateSample(time: 5, bpm: 140)], zones: zones)
+        #expect(summary?.average == 140)
+        #expect(summary?.maximum == 140)
+        #expect(summary?.sustainedMaximum == nil)
+        #expect(summary?.zones.allSatisfy { $0.seconds == 0 } == true)
+    }
+
+    @Test func dropoutHoldsAtMostThirtySecondsAndOrderDoesNotMatter() {
+        let samples = [HeartRateSample(time: 600, bpm: 180), HeartRateSample(time: 0, bpm: 120), HeartRateSample(time: 10, bpm: 160)]
+        let summary = HeartRateAnalyzer.summarize(samples, zones: zones)
+        #expect(summary.map { isClose($0.average, (120 * 10 + 160 * 30) / 40.0) } == true)
+        #expect(summary?.zones.reduce(0) { $0 + $1.seconds } == 40)
+    }
+
+    @Test func noSamplesNoSummary() {
+        #expect(HeartRateAnalyzer.summarize([], zones: zones) == nil)
+    }
+}
+
+struct TrendsAuditTests {
+    let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "Europe/Prague")!)
+
+    func summary(_ date: Date, kind: SessionKind = .training, load: Double? = nil, meters: Double = 0) -> SessionSummary {
+        let record = SessionRecord(kind: kind, startDate: date)
+        var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                         context: AnalysisContext(currentYear: 2026)))
+        s.load = load
+        s.meters = meters
+        return s
+    }
+
+    func date(_ month: Int, _ day: Int, _ hour: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+    }
+
+    /// The week of 23–29 March 2026 has only 167 hours; a Sunday-evening session still belongs to it.
+    @Test func weekWithAClockChangeKeepsItsSundayEvening() {
+        let sessions = [summary(date(3, 29, 22), load: 300), summary(date(3, 30, 0), kind: .match, load: 500),
+                        summary(date(3, 23, 0), load: 100)]
+        let weeks = Trends.weekly(sessions, weeks: 2, now: date(4, 1, 12), calendar: calendar) { $0.load }
+        #expect(weeks.map(\.training) == [400, 0])
+        #expect(weeks.map(\.match) == [0, 500])
+    }
+
+    @Test func recordsIgnoreEmptyValuesAndFindTheHeaviestWeek() {
+        let sessions = [summary(date(11, 2, 18), load: 300, meters: 6000), summary(date(11, 4, 18), load: 400),
+                        summary(date(11, 10, 18), load: 650, meters: 9000)]
+        let records = Trends.records(sessions, calendar: calendar)
+        let byID = Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0) })
+        #expect(byID["topSpeed"] == nil)
+        #expect(byID["distance"]?.value == 9)
+        #expect(byID["weeklyLoad"]?.value == 700)
+        #expect(byID["weeklyLoad"]?.date == calendar.dateInterval(of: .weekOfYear, for: date(11, 2, 18))?.start)
+    }
+
+    @Test func noWeeksAskedNoWeeksGiven() {
+        #expect(Trends.weekly([], weeks: 0, now: Date(), calendar: calendar) { _ in 1 }.isEmpty)
+    }
+
+    @Test func comparisonLeavesOutRowsOneSessionLacks() {
+        var a = summary(date(11, 2, 18), meters: 6000)
+        let b = summary(date(11, 4, 18), meters: 5000)
+        a.averageHeartRate = 150
+        a.effort = 7
+        let rows = Trends.compare(a, b)
+        #expect(rows.count == 4)
+        #expect(isClose(rows[0].delta, 1))
+    }
+}
+
+struct SessionRecordAuditTests {
+    let match: SessionRecord = {
+        var r = SessionRecord(kind: .match, startDate: Date(timeIntervalSince1970: 1_795_860_000), plannedPeriods: 2, plannedPeriodMinutes: 45)
+        r.intervals = [ActiveInterval(period: 0, start: 0, end: 1200), ActiveInterval(period: 0, start: 1500, end: 3000),
+                       ActiveInterval(period: 1, start: 3900, end: 6600)]
+        return r
+    }()
+
+    @Test func pausesAndHalfTimeAreNotPlayingTime() {
+        #expect(match.activeSeconds == 5400)
+        #expect(match.periodCount == 2)
+        #expect(match.period(at: 1300) == nil)
+        #expect(match.period(at: 3600) == nil)
+        #expect(match.activeTime(at: 1300) == 1200)
+        #expect(match.activeTime(at: 9999) == 5400)
+    }
+
+    @Test func secondHalfClockStartsAtTheHalfLength() {
+        #expect(match.matchClock(at: 3900) == 2700)
+        #expect(match.matchClock(at: 4500) == 3300)
+        #expect(match.matchClock(at: 3000) == 2700)
+    }
+
+    @Test func intervalWithEndBeforeStartCountsAsNothing() {
+        #expect(ActiveInterval(period: 0, start: 10, end: 5).duration == 0)
+    }
+
+    @Test func newerSchemaIsRefusedOlderLoads() throws {
+        var json = try JSONSerialization.jsonObject(with: SessionCodec.encode(match)) as! [String: Any]
+        json["schemaVersion"] = SessionRecord.currentSchemaVersion + 1
+        let newer = try JSONSerialization.data(withJSONObject: json)
+        #expect(throws: SessionCodecError.unsupportedSchema(SessionRecord.currentSchemaVersion + 1)) { try SessionCodec.decode(newer) }
+        #expect(throws: (any Error).self) { try SessionCodec.decode(Data("FBS1".utf8)) }
+        #expect(throws: (any Error).self) { try SessionCodec.decode(Data()) }
+        #expect(try SessionCodec.decode(SessionCodec.encode(match)) == match)
+    }
+}
