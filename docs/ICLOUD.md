@@ -20,8 +20,9 @@
 Formát: `Packages/AppCore/Sources/AppCore/Backup.swift` – „FBBK“, verze formátu, pak sekce (tag, délka,
 obsah); neznámé sekce se přeskočí, vyšší verze formátu se odmítne s hláškou „aktualizuj aplikaci“,
 poškozený trénink se přeskočí a započítá. Na iPhonu je soubor navíc zabalený v LZFSE (`FBZ1`).
-Sekce 8 (záznam aktivit) a 9 (odmítnuté návrhy poločasu) přibyly ve verzi formátu 1: starší aplikace je
-přeskočí, starší záloha bez nich se obnoví jako dřív.
+Sekce 8 (záznam aktivit), 9 (odmítnuté návrhy poločasu) a 10 (fotka na kartě hráče: bajt příznaku
+„vyříznutá“ + PNG/JPEG) přibyly ve verzi formátu 1: starší aplikace je přeskočí, starší záloha bez nich se
+obnoví jako dřív. Při obnově vyhrává fotka, která už je v telefonu.
 
 ## Automatická záloha do iCloud Drive (připravená, zatím vypnutá)
 

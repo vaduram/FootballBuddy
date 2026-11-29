@@ -24,6 +24,8 @@ struct LocalizationAuditTests {
         Table(name: "FitnessStrings", fields: { fields(of: L10n.fitness($0)) }, instance: { L10n.fitness($0) }),
         Table(name: "MotivationStrings", fields: { fields(of: L10n.motivation($0)) }, instance: { L10n.motivation($0) }),
         Table(name: "PlanStrings", fields: { fields(of: L10n.plans($0)) }, instance: { L10n.plans($0) }),
+        Table(name: "PlayerCardStrings", fields: { fields(of: PlayerCardStrings.strings($0)) },
+              instance: { PlayerCardStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -182,6 +184,7 @@ private func probe(_ v: [String]) -> [String] { v }
 private func probe(_ v: [ActivitySlot: String]) -> [String] { ActivitySlot.allCases.map { v[$0] ?? "" } }
 private func probe(_ v: [PlanFocus: String]) -> [String] { PlanFocus.allCases.map { v[$0] ?? "" } }
 private func probe(_ v: [TrainingPlanKind: String]) -> [String] { TrainingPlanKind.allCases.map { v[$0] ?? "" } }
+private func probe(_ v: [CardAttribute: String]) -> [String] { CardAttribute.allCases.map { v[$0] ?? "" } }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
 
@@ -699,6 +702,21 @@ extension LocalizationAuditTests {
             "shorterSessions": probe(s.shorterSessions),
             "teamPaused": probe(s.teamPaused),
             "reasonIntervals": probe(s.reasonIntervals),
+        ]
+    }
+
+    static func fields(of s: PlayerCardStrings) -> [String: [String]] {
+        [
+            "names": probe(s.names),
+            "explanations": probe(s.explanations),
+            "provisional": probe(s.provisional),
+            "goalkeeperNote": probe(s.goalkeeperNote),
+            "notEnoughData": probe(s.notEnoughData),
+            "scaleNote": probe(s.scaleNote),
+            "overallNote": probe(s.overallNote),
+            "overallNoteNoPosition": probe(s.overallNoteNoPosition),
+            "photoPrivacy": probe(s.photoPrivacy),
+            "photoNoPerson": probe(s.photoNoPerson),
         ]
     }
 }

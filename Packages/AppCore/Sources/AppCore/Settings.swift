@@ -103,6 +103,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var learnedScheduleDismissed = false
     /// When the player agreed to share full recordings (GPS track and heart rate); `nil` = no consent.
     public var recordingSharingConsent: Date?
+    /// The name printed on the player card; empty or `nil` prints none.
+    public var cardName: String?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -148,6 +150,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         checkInHourChosen = try c.decodeIfPresent(Bool.self, forKey: .checkInHourChosen) ?? d.checkInHourChosen
         learnedScheduleDismissed = try c.decodeIfPresent(Bool.self, forKey: .learnedScheduleDismissed) ?? d.learnedScheduleDismissed
         recordingSharingConsent = try c.decodeIfPresent(Date.self, forKey: .recordingSharingConsent)
+        cardName = try c.decodeIfPresent(String.self, forKey: .cardName)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

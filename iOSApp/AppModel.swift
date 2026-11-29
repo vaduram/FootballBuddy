@@ -35,7 +35,7 @@ enum Route: Hashable {
 }
 
 enum AppTab: Hashable {
-    case today, sessions, trends, settings
+    case today, sessions, trends, community, settings
 }
 
 /// App state for the iPhone: settings, the session library and navigation.
@@ -81,6 +81,7 @@ final class AppModel {
     var todayPath: [Route] = []
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
+    var communityPath: [Route] = []
     var settingsPath: [Route] = []
     var errorMessage: String?
     let demo: Bool
@@ -92,6 +93,9 @@ final class AppModel {
     let demoScreen: String?
     /// The consent sheet before full recordings are shared.
     var showRecordingConsent = false
+    /// The player card's photo; on this phone and in backups only.
+    private(set) var playerPhoto: PlayerPhoto?
+    var showCardEditor = false
 
     @ObservationIgnored let library: SessionLibrary
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
@@ -142,6 +146,7 @@ final class AppModel {
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.cardName = "Martin V."
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
                                                   (5, .mobility)]
@@ -172,6 +177,7 @@ final class AppModel {
             warmUps = stores.state.loadWarmUps()
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
+            playerPhoto = PlayerPhotoStore.load()
         }
         reload()
         open(screen: screen)
@@ -863,7 +869,7 @@ final class AppModel {
 
     private var isSheetShown: Bool {
         showCheckIn || showHRV || showWarmUp || showRecordingConsent || shownExplanation != nil || pendingRestore != nil
-            || editingPitch != nil || diaryEntry != nil || shareCard != nil
+            || editingPitch != nil || diaryEntry != nil || shareCard != nil || showCardEditor
     }
 
     /// The details with what the recording and the fixture list know filled in; nothing is saved
@@ -894,6 +900,27 @@ final class AppModel {
 
     func seasonSummary(_ season: Season) -> SeasonSummary {
         SeasonCalculator.summary(summaries, season: season)
+    }
+
+    /// Everything the player card draws for a season, read before rendering so the card needs no environment.
+    func playerCard(for season: Season) -> PlayerCardData {
+        PlayerCardData(
+            summary: seasonSummary(season),
+            rating: PlayerRatingCalculator.rating(summaries: summaries, season: season, position: settings.position, now: Date()),
+            position: settings.position,
+            club: settings.club,
+            name: settings.cardName,
+            photo: playerPhoto.flatMap { photo in UIImage(data: photo.image).map { (image: $0, isCutout: photo.isCutout) } }
+        )
+    }
+
+    var currentPlayerCard: PlayerCardData { playerCard(for: seasons[0]) }
+
+    /// Saves (or with `nil` removes) the card photo on this phone; demo runs keep it in memory.
+    func setPlayerPhoto(_ photo: PlayerPhoto?) {
+        playerPhoto = photo
+        guard !demo else { return }
+        PlayerPhotoStore.save(photo)
     }
 
     /// The latest earlier session of the same kind, the default to compare with.
@@ -1064,7 +1091,8 @@ final class AppModel {
         let records = summaries.compactMap { try? library.store.record($0.id) }
         return BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
                               wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
-                              activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted())
+                              activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted(),
+                              playerPhoto: playerPhoto)
     }
 
     func noteBackup(at date: Date = Date()) {
@@ -1091,7 +1119,8 @@ final class AppModel {
             let result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
                                            warmUps: warmUps, activityLog: activityLog,
-                                           dismissedHalfTimeSplits: dismissedSplits.sorted(), settingsChoice: settingsChoice)
+                                           dismissedHalfTimeSplits: dismissedSplits.sorted(), playerPhoto: playerPhoto,
+                                           settingsChoice: settingsChoice)
             apply(result)
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
@@ -1122,6 +1151,7 @@ final class AppModel {
         dismissedSplits = Set(result.dismissedHalfTimeSplits)
         state.saveDismissedHalfTimeSplits(result.dismissedHalfTimeSplits)
         halfTimeSplits.removeAll()
+        if result.playerPhoto != playerPhoto { setPlayerPhoto(result.playerPhoto) }
         saveFixtures(result.fixtures)
         cache.removeAll()
         update { $0 = result.settings }
@@ -1155,8 +1185,10 @@ final class AppModel {
         }
         switch screen {
         case "explain": shownExplanation = MetricGuide.readiness
-        case "league": tab = .settings; settingsPath = [.community, .league]
-        case "friends": tab = .settings; settingsPath = [.community, .friends]
+        case "community": tab = .community
+        case "league": tab = .community; communityPath = [.league]
+        case "friends": tab = .community; communityPath = [.friends]
+        case "playercard": tab = .community; showCardEditor = true
         case "backup":
             tab = .settings
             if let data = try? BackupFile.data(backupContents()) { prepareRestore(data) }

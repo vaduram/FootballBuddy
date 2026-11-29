@@ -9,6 +9,10 @@ Stav k 28. 11. 2026. Issues #77 (žebříček), #79 (kamarádi), epic „Komunit
 
 ## Co aplikace umí teď
 
+Komunita má vlastní záložku (Dnes, Tréninky, Trendy, Komunita, Nastavení). Nahoře je vlastní karta
+hráče (docs/research/PLAYER_CARD.md), pod ní souhlas se sdílením, soutěž a kamarádi; v Nastavení zůstal
+jen řádek, který do záložky přepne. Karta ani fotka se nesdílí.
+
 **Bez placeného účtu:** v demo režimu a v paměti funguje všechno:
 - 7 vymyšlených hráčů z „I. A třída, skupina B“, obrazovky `league` a `friends`,
 - souhlas se sdílením, přezdívka a ID,

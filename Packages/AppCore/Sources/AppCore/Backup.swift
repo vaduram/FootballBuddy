@@ -1,7 +1,7 @@
 import Foundation
 
 /// Everything a player would lose with the phone: sessions, settings, check-ins, morning HRV,
-/// fixtures, warm-ups, the week plan's done/skipped log and dismissed half-time suggestions.
+/// fixtures, warm-ups, the week plan's done/skipped log, dismissed half-time suggestions and the card photo.
 /// Sleep and resting heart rate live in Apple Health, which has its own backup.
 public struct BackupContents: Sendable, Equatable {
     public var createdAt: Date
@@ -16,10 +16,12 @@ public struct BackupContents: Sendable, Equatable {
     public var activityLog: [ActivityLogEntry]
     /// Session ids whose "Half-time at N′?" suggestion the player turned down.
     public var dismissedHalfTimeSplits: [String]
+    /// The player card's photo.
+    public var playerPhoto: PlayerPhoto?
 
     public init(createdAt: Date, appVersion: String, sessions: [SessionRecord] = [], settings: AppSettings? = nil,
                 wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = [],
-                activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = []) {
+                activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = [], playerPhoto: PlayerPhoto? = nil) {
         self.createdAt = createdAt
         self.appVersion = appVersion
         self.sessions = sessions
@@ -30,6 +32,7 @@ public struct BackupContents: Sendable, Equatable {
         self.warmUps = warmUps
         self.activityLog = activityLog
         self.dismissedHalfTimeSplits = dismissedHalfTimeSplits
+        self.playerPhoto = playerPhoto
     }
 }
 
@@ -71,6 +74,8 @@ public enum BackupArchive {
         /// Added later in format version 1: older apps skip these two, older backups lack them.
         case activityLog = 8
         case dismissedHalfTimeSplits = 9
+        /// Also added in format version 1; raw bytes, not JSON.
+        case playerPhoto = 10
     }
 
     public static func isBackup(_ data: Data) -> Bool {
@@ -94,6 +99,9 @@ public enum BackupArchive {
         }
         if !contents.dismissedHalfTimeSplits.isEmpty {
             section(.dismissedHalfTimeSplits, try json(contents.dismissedHalfTimeSplits), to: &w)
+        }
+        if let photo = contents.playerPhoto {
+            section(.playerPhoto, photo.encoded(), to: &w)
         }
         for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
             section(.session, try CompactSessionCodec.encode(record), to: &w)
@@ -139,6 +147,7 @@ public enum BackupArchive {
             case .warmUps: contents.warmUps = try decodeJSON([Date].self, payload)
             case .activityLog: contents.activityLog = try decodeJSON([ActivityLogEntry].self, payload)
             case .dismissedHalfTimeSplits: contents.dismissedHalfTimeSplits = try decodeJSON([String].self, payload)
+            case .playerPhoto: contents.playerPhoto = PlayerPhoto.decode(payload)
             case nil: continue
             }
         }
@@ -202,6 +211,8 @@ public enum BackupMerge {
         public var warmUps: [Date]
         public var activityLog: [ActivityLogEntry]
         public var dismissedHalfTimeSplits: [String]
+        /// The phone's photo wins; the backup's comes in only when the phone has none.
+        public var playerPhoto: PlayerPhoto?
     }
 
     /// A phone that has not been set up yet takes the backup's settings by default.
@@ -212,6 +223,7 @@ public enum BackupMerge {
     public static func merge(_ backup: BackupContents, existingSessionIDs: Set<UUID>, settings: AppSettings,
                              wellness: [WellnessEntry], morningHRV: [DailyValue], fixtures: [Fixture], warmUps: [Date],
                              activityLog: [ActivityLogEntry] = [], dismissedHalfTimeSplits: [String] = [],
+                             playerPhoto: PlayerPhoto? = nil,
                              settingsChoice: SettingsChoice, calendar: Calendar = Calendar(identifier: .gregorian)) -> Result {
         var seen = existingSessionIDs
         var newSessions: [SessionRecord] = []
@@ -254,7 +266,8 @@ public enum BackupMerge {
             fixtures: mergedFixtures,
             warmUps: Array(mergedWarmUps),
             activityLog: mergeActivityLog(phone: activityLog, other: backup.activityLog, calendar: calendar),
-            dismissedHalfTimeSplits: Array(Set(dismissedHalfTimeSplits).union(backup.dismissedHalfTimeSplits)).sorted()
+            dismissedHalfTimeSplits: Array(Set(dismissedHalfTimeSplits).union(backup.dismissedHalfTimeSplits)).sorted(),
+            playerPhoto: playerPhoto ?? backup.playerPhoto
         )
     }
 

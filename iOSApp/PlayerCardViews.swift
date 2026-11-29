@@ -1,0 +1,380 @@
+import AppCore
+import CoreImage
+import PhotosUI
+import SwiftUI
+import Vision
+
+/// What the player card draws, read from the model before rendering, so the card also works
+/// inside `ImageRenderer` without an environment.
+struct PlayerCardData {
+    var summary: SeasonSummary
+    var rating: PlayerRating
+    var position: PlayingPosition?
+    var club: String?
+    var name: String?
+    var photo: (image: UIImage, isCutout: Bool)?
+}
+
+/// The player's own rating card: overall number and position on the left, their photo (or a
+/// silhouette) on the right over mown-pitch stripes, six numbers from the watch below. Fixed dark
+/// colours, so it looks the same in both appearances and in shared images.
+struct PlayerCard: View {
+    let data: PlayerCardData
+
+    static let size = CGSize(width: 300, height: 420)
+    private static let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+    private static let rows: [[CardAttribute]] = [[.speed, .sprints, .fastRunning], [.bursts, .stamina, .regularity]]
+
+    var body: some View {
+        let strings = PlayerCardStrings.current
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                portrait
+                    .frame(width: 210, height: 232)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(data.rating.overall.map(String.init) ?? "—")
+                        .font(.system(size: 58, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.accentFill)
+                        .accessibilityLabel(Text("Overall"))
+                    Text(data.position.map(Self.short) ?? "—")
+                        .font(.system(size: 20, weight: .heavy))
+                    Rectangle().fill(Theme.accentFill).frame(width: 34, height: 2).padding(.vertical, 4)
+                    Text(data.summary.season.label).font(.caption.weight(.semibold)).opacity(0.75)
+                }
+                .padding(.top, 4)
+            }
+            .frame(height: 232)
+
+            VStack(alignment: .leading, spacing: 2) {
+                if let name = data.name, !name.isEmpty {
+                    Text(name)
+                        .font(.system(size: 22, weight: .heavy))
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                if let club = data.club, !club.isEmpty {
+                    Text(club)
+                        .font(.caption2.weight(.semibold))
+                        .textCase(.uppercase)
+                        .kerning(0.8)
+                        .lineLimit(1)
+                        .opacity(0.7)
+                }
+            }
+            .padding(.top, 6)
+
+            Spacer(minLength: 8)
+            Rectangle().fill(Theme.accentFill.opacity(0.45)).frame(height: 1)
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 10) {
+                ForEach(0..<Self.rows.count, id: \.self) { row in
+                    GridRow {
+                        ForEach(Self.rows[row], id: \.self) { attribute in
+                            stat(data.rating.value(attribute), strings.name(attribute))
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 10)
+            Rectangle().fill(Theme.accentFill.opacity(0.45)).frame(height: 1)
+            HStack {
+                Text("Matches \(data.summary.matches) · \(Int(data.summary.matchMinutes.rounded())) min")
+                    .font(.caption.weight(.semibold))
+                    .opacity(0.75)
+                Spacer()
+                if data.rating.isProvisional {
+                    Text("Provisional")
+                        .font(.caption2.weight(.heavy))
+                        .textCase(.uppercase)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .overlay(Capsule().strokeBorder(Theme.accentFill.opacity(0.7)))
+                }
+            }
+            .padding(.top, 8)
+        }
+        .padding(20)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+        .background(background)
+        .clipShape(Self.shape)
+        .overlay(Self.shape.strokeBorder(Theme.accentFill.opacity(0.7), lineWidth: 1.5))
+        .foregroundStyle(Theme.onPitch)
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var portrait: some View {
+        if let photo = data.photo {
+            if photo.isCutout {
+                Image(uiImage: photo.image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .shadow(color: .black.opacity(0.45), radius: 10, y: 6)
+            } else {
+                Image(uiImage: photo.image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 168, height: 220)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accentFill.opacity(0.5)))
+                    .mask(LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom))
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+        } else {
+            Image(systemName: "figure.soccer")
+                .resizable()
+                .scaledToFit()
+                .padding(.vertical, 22)
+                .padding(.leading, 40)
+                .foregroundStyle(Theme.heat.opacity(0.85))
+        }
+    }
+
+    /// Mown stripes and a centre-circle arc: the pitch the card comes from.
+    private var background: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x2A4A2F), Theme.pitch, Color(hex: 0x0B0E0C)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            Canvas { context, size in
+                let stripe = size.width / 7
+                for i in stride(from: -4, to: 12, by: 2) {
+                    var path = Path()
+                    let x = CGFloat(i) * stripe
+                    path.move(to: CGPoint(x: x, y: 0))
+                    path.addLine(to: CGPoint(x: x + stripe, y: 0))
+                    path.addLine(to: CGPoint(x: x + stripe + size.height * 0.36, y: size.height))
+                    path.addLine(to: CGPoint(x: x + size.height * 0.36, y: size.height))
+                    path.closeSubpath()
+                    context.fill(path, with: .color(.white.opacity(0.035)))
+                }
+                let circle = Path(ellipseIn: CGRect(x: size.width * 0.38, y: -size.width * 0.1, width: size.width * 0.8, height: size.width * 0.8))
+                context.stroke(circle, with: .color(.white.opacity(0.08)), lineWidth: 1.5)
+            }
+            LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
+        }
+    }
+
+    private func stat(_ value: Int?, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value.map(String.init) ?? "—")
+                .font(.system(size: 24, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+            Text(label)
+                .font(.caption2.weight(.semibold))
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .opacity(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    static func short(_ position: PlayingPosition) -> String {
+        switch position {
+        case .goalkeeper: String(localized: "GK")
+        case .defender: String(localized: "DEF")
+        case .midfielder: String(localized: "MID")
+        case .forward: String(localized: "FWD")
+        }
+    }
+}
+
+/// Photo, name and an explanation of every number.
+struct PlayerCardEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var pickedItem: PhotosPickerItem?
+    @State private var processing = false
+    @State private var noPersonFound = false
+    @State private var name = ""
+
+    var body: some View {
+        let card = model.currentPlayerCard
+        let strings = PlayerCardStrings.current
+        NavigationStack {
+            List {
+                Section {
+                    PlayerCard(data: card)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                }
+                Section {
+                    PhotosPicker(selection: $pickedItem, matching: .images) {
+                        Label(model.playerPhoto == nil ? LocalizedStringKey("Choose photo") : LocalizedStringKey("Change photo"),
+                              systemImage: "person.crop.square")
+                    }
+                    if processing {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("Cutting out the background…").foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    if model.playerPhoto != nil {
+                        Button("Remove photo", role: .destructive) {
+                            noPersonFound = false
+                            model.setPlayerPhoto(nil)
+                        }
+                    }
+                } header: {
+                    Text("Photo")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if noPersonFound { Text(strings.photoNoPerson) }
+                        Text(strings.photoPrivacy)
+                    }
+                }
+                Section {
+                    TextField("Name on card", text: $name)
+                        .textInputAutocapitalization(.words)
+                        .onSubmit(saveName)
+                } header: {
+                    Text("Name on card")
+                }
+                Section {
+                    ForEach(CardAttribute.allCases, id: \.self) { attribute in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(strings.name(attribute)).font(.subheadline.weight(.semibold))
+                                Text(strings.explanation(attribute)).font(.footnote).foregroundStyle(Theme.secondary)
+                            }
+                            Spacer()
+                            Text(card.rating.value(attribute).map(String.init) ?? "—")
+                                .font(.title3.weight(.heavy))
+                                .monospacedDigit()
+                        }
+                    }
+                } header: {
+                    Text("How the numbers work")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(strings.scaleNote)
+                        if card.position == .goalkeeper {
+                            Text(strings.goalkeeperNote)
+                        } else if let position = card.position {
+                            Text(strings.overallNote(position.title))
+                        } else {
+                            Text(strings.overallNoteNoPosition)
+                        }
+                        if card.rating.attributes.isEmpty {
+                            Text(strings.notEnoughData)
+                        } else if card.rating.isProvisional {
+                            Text(strings.provisional(Int(PlayerRatingCalculator.provisionalMinutes)))
+                        }
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .navigationTitle("Player card")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        saveName()
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear { name = model.settings.cardName ?? "" }
+            .onDisappear(perform: saveName)
+            .onChange(of: pickedItem) { _, item in
+                guard let item else { return }
+                Task { await load(item) }
+            }
+        }
+    }
+
+    private func saveName() {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value: String? = trimmed.isEmpty ? nil : String(trimmed.prefix(24))
+        if value != model.settings.cardName {
+            model.update { $0.cardName = value }
+        }
+    }
+
+    private func load(_ item: PhotosPickerItem) async {
+        processing = true
+        defer {
+            processing = false
+            pickedItem = nil
+        }
+        guard let data = try? await item.loadTransferable(type: Data.self),
+              let photo = await PlayerPhotoProcessor.process(data) else { return }
+        noPersonFound = !photo.isCutout
+        model.setPlayerPhoto(photo)
+    }
+}
+
+/// Cuts the player out of the picked photo with Vision's subject lifting
+/// (`VNGenerateForegroundInstanceMaskRequest`, iOS 17), or keeps the photo as it is when nothing
+/// stands out (also in the Simulator, which may not run the model).
+enum PlayerPhotoProcessor {
+    static let maxSide: CGFloat = 1200
+
+    static func process(_ data: Data) async -> PlayerPhoto? {
+        await Task.detached(priority: .userInitiated) { processNow(data) }.value
+    }
+
+    static func processNow(_ data: Data) -> PlayerPhoto? {
+        guard let source = UIImage(data: data) else { return nil }
+        let image = downscaled(source)
+        if let cg = image.cgImage, let cutout = cutOut(cg) {
+            return PlayerPhoto(image: cutout, isCutout: true)
+        }
+        return image.jpegData(compressionQuality: 0.85).map { PlayerPhoto(image: $0, isCutout: false) }
+    }
+
+    /// PNG of the foreground instances cropped to their extent, transparent elsewhere.
+    static func cutOut(_ image: CGImage) -> Data? {
+        let request = VNGenerateForegroundInstanceMaskRequest()
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        do {
+            try handler.perform([request])
+            guard let result = request.results?.first, !result.allInstances.isEmpty else { return nil }
+            let buffer = try result.generateMaskedImage(ofInstances: result.allInstances, from: handler,
+                                                        croppedToInstancesExtent: true)
+            let masked = CIImage(cvPixelBuffer: buffer)
+            guard let output = CIContext().createCGImage(masked, from: masked.extent) else { return nil }
+            return UIImage(cgImage: output).pngData()
+        } catch {
+            return nil
+        }
+    }
+
+    /// Upright and at most `maxSide` points on the long side; keeps the file and the mask small.
+    static func downscaled(_ image: UIImage) -> UIImage {
+        let scale = min(1, maxSide / max(image.size.width, image.size.height, 1))
+        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+}
+
+/// The card photo as one file in Application Support; part of backups, never synced or shared.
+enum PlayerPhotoStore {
+    static var url: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("PlayerCard", isDirectory: true)
+            .appendingPathComponent("photo.bin")
+    }
+
+    static func load() -> PlayerPhoto? {
+        (try? Data(contentsOf: url)).flatMap(PlayerPhoto.decode)
+    }
+
+    static func save(_ photo: PlayerPhoto?) {
+        guard let photo else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? photo.encoded().write(to: url, options: [.atomic, .completeFileProtection])
+    }
+}

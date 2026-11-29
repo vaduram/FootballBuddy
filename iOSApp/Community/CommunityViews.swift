@@ -1,7 +1,20 @@
 import AppCore
 import SwiftUI
 
-/// Settings → Community: what the player shares, their handle and ID, and the way to stop.
+/// The Community tab: the player's own card, comparison with their competition and friends.
+struct CommunityTabView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationStack(path: $model.communityPath) {
+            CommunityHubView()
+                .navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+    }
+}
+
+/// The tab's root: the player's card, what they share, their handle and ID, and the way to stop.
 struct CommunityHubView: View {
     @Environment(AppModel.self) private var model
     @State private var showConsent = false
@@ -11,6 +24,21 @@ struct CommunityHubView: View {
 
     var body: some View {
         List {
+            Section {
+                Button {
+                    model.showCardEditor = true
+                } label: {
+                    PlayerCard(data: model.currentPlayerCard)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Edit card"))
+                .listRowBackground(Color.clear)
+            } header: {
+                Text("Your card")
+            } footer: {
+                Text("Tap the card to add your photo and name. The card stays on this iPhone; others see only what you share below.")
+            }
             if let profile = community.profile, community.isSharing {
                 Section {
                     LabeledContent("Handle", value: profile.handle)
