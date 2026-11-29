@@ -70,10 +70,13 @@ public struct PersonalInsightInput: Sendable {
     public var warmUpReminder: Bool
     /// The day suggestion the app shows; computed from the other inputs when `nil`.
     public var advice: TrainingAdvice?
+    /// Hard days and leftover fatigue (HardDays.swift), for the load card's second ledger.
+    public var memory: TrainingMemory?
 
     public init(today: Date, wellness: [WellnessEntry] = [], sleep: [SleepNight] = [], restingHeartRate: [DailyValue] = [],
                 morningHRV: [DailyValue] = [], sessions: [SessionSummary] = [], fixtures: [Fixture] = [],
-                warmUps: [Date] = [], warmUpReminder: Bool = false, advice: TrainingAdvice? = nil) {
+                warmUps: [Date] = [], warmUpReminder: Bool = false, advice: TrainingAdvice? = nil,
+                memory: TrainingMemory? = nil) {
         self.today = today
         self.wellness = wellness
         self.sleep = sleep
@@ -84,6 +87,7 @@ public struct PersonalInsightInput: Sendable {
         self.warmUps = warmUps
         self.warmUpReminder = warmUpReminder
         self.advice = advice
+        self.memory = memory
     }
 }
 
@@ -675,6 +679,13 @@ struct Engine {
         var meaning: [String] = []
         var watchOut: [String] = []
         var improve: [String] = []
+        if let memory = input.memory {
+            let l = L10n.load(language)
+            numbers.append(InsightNumber(id: "hardDays", label: l.hardDaysTitle, value: "\(memory.hardDays.lastSevenDays)",
+                                         usual: memory.hardDays.usualPerWeek.map { _ in t.usually(memory.usualText(language)) },
+                                         tone: memory.hardDays.streak >= memory.limits.light ? .caution : .neutral))
+            meaning.append(l.ledgerNote)
+        }
         let headline: String
         let tone: InsightTone
         if let ratio = trend.ratio {
@@ -715,7 +726,7 @@ struct Engine {
             today: input.today, fixtures: input.fixtures,
             recordedMatches: input.sessions.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: nil,
             readiness: readiness, lastNightHours: lastNightHours, load: loadTrend, calendar: calendar
-        ), calendar: calendar)
+        ).with(memory: input.memory), calendar: calendar)
         var numbers: [InsightNumber] = []
         if let since = daysSinceLastMatch, let matchDay = matchDays.first {
             numbers.append(InsightNumber(id: "since", label: t.labelSinceMatch,
