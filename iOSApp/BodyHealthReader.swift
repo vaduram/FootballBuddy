@@ -11,8 +11,8 @@ enum BodyHealthReader {
         (.mass, .bodyMass), (.fatPercentage, .bodyFatPercentage), (.leanMass, .leanBodyMass),
     ]
 
-    static var readTypes: Set<HKObjectType> {
-        Set(types.map { HKQuantityType($0.identifier) as HKObjectType })
+    static func readTypes(_ metrics: [BodyMetric]) -> Set<HKObjectType> {
+        Set(types.filter { metrics.contains($0.metric) }.map { HKQuantityType($0.identifier) as HKObjectType })
     }
 
     /// Twelve weeks of trends and their 7-day averages; a year when the readings go into backups.
@@ -20,11 +20,11 @@ enum BodyHealthReader {
         includeInBackups ? 400 : 100
     }
 
-    static func readings(days: Int, calendar: Calendar = .current) async -> [BodyReading] {
+    static func readings(_ metrics: [BodyMetric], days: Int, calendar: Calendar = .current) async -> [BodyReading] {
         guard HKHealthStore.isHealthDataAvailable(),
               let start = calendar.date(byAdding: .day, value: -days, to: Date()) else { return [] }
         var out: [BodyReading] = []
-        for type in types {
+        for type in types where metrics.contains(type.metric) {
             let descriptor = HKSampleQueryDescriptor(
                 predicates: [.quantitySample(type: HKQuantityType(type.identifier),
                                              predicate: HKQuery.predicateForSamples(withStart: start, end: nil))],

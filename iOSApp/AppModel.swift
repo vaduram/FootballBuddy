@@ -153,7 +153,7 @@ final class AppModel {
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.cardName = "Martin V."
-            settings.body.enabled = ["body", "trends"].contains(screen)
+            if ["body", "trends"].contains(screen) { settings.body = BodySettings.demo }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
                                                   (5, .mobility)]
@@ -1155,7 +1155,7 @@ final class AppModel {
             HKCategoryType(.sleepAnalysis),
             HKCharacteristicType(.dateOfBirth),
         ]
-        if settings.body.enabled { read.formUnion(BodyHealthReader.readTypes) }
+        read.formUnion(BodyHealthReader.readTypes(BodyComposition.readMetrics(settings, now: Date(), calendar: .current)))
         let store = HKHealthStore()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             store.requestAuthorization(toShare: nil, read: read) { _, _ in continuation.resume() }

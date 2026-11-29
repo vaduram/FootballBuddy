@@ -4,20 +4,37 @@ import Foundation
 /// Opt-in body measurements (AppCore BodyComposition): read from Health only while turned on,
 /// never shared with the community, in backups only when the player includes them.
 extension AppModel {
+    /// What is read from Health now: nothing while off, body mass, and body fat and lean mass with
+    /// their own switch (never under 18).
+    var bodyMetrics: [BodyMetric] {
+        BodyComposition.readMetrics(settings, now: Date(), calendar: .current)
+    }
+
+    var isBodyMinor: Bool {
+        BodyComposition.isMinor(birthYear: settings.birthYear, now: Date(), calendar: .current)
+    }
+
     func refreshBody() async {
         guard !demo else { return }
-        guard settings.body.enabled else {
+        let metrics = bodyMetrics
+        guard !metrics.isEmpty else {
             bodyReadings = []
             return
         }
         let days = BodyHealthReader.historyDays(includeInBackups: settings.body.includeInBackups)
-        let fromHealth = await BodyHealthReader.readings(days: days)
-        bodyReadings = BodyComposition.mergeRestored(fromHealth, BodyArchiveStore.load())
+        let fromHealth = await BodyHealthReader.readings(metrics, days: days)
+        bodyReadings = BodyComposition.mergeRestored(fromHealth, BodyArchiveStore.load().filter { metrics.contains($0.metric) })
     }
 
-    /// Turning it on asks Health for the body types first (only those not asked before show up).
+    /// Turning a level on asks Health for its types first (only those not asked before show up).
     func setBodyTracking(_ on: Bool) async {
         updateWithoutReindex { $0.body.enabled = on }
+        if on && !demo { await requestHealthAccess() }
+        await refreshBody()
+    }
+
+    func setBodyComposition(_ on: Bool) async {
+        updateWithoutReindex { $0.body.composition = on }
         if on && !demo { await requestHealthAccess() }
         await refreshBody()
     }
@@ -32,7 +49,7 @@ extension AppModel {
     }
 
     func bodyOverview(weeks: Int) -> BodyOverview? {
-        BodyComposition.overview(settings: settings.body, readings: bodyReadings, sessions: summaries.map(\.bodySessionWindow),
+        BodyComposition.overview(settings: settings, readings: bodyReadings, sessions: summaries.map(\.bodySessionWindow),
                                  weeks: weeks, now: Date(), calendar: .current)
     }
 
@@ -55,7 +72,8 @@ extension AppModel {
     func restoreBody(_ readings: [BodyReading]) {
         guard !readings.isEmpty else { return }
         if !demo { BodyArchiveStore.save(BodyComposition.mergeRestored(BodyArchiveStore.load(), readings)) }
-        if settings.body.enabled { bodyReadings = BodyComposition.mergeRestored(bodyReadings, readings) }
+        let metrics = bodyMetrics
+        bodyReadings = BodyComposition.mergeRestored(bodyReadings, readings.filter { metrics.contains($0.metric) })
     }
 
     /// Delete all data: restored readings go and the feature turns off; Health keeps its own data.

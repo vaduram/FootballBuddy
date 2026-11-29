@@ -19,7 +19,16 @@ struct BodyView: View {
                 if let note = overview?.morningNote {
                     BodyMorningNoteCard(note: note)
                 }
-                if let overview, overview.hasReadings {
+                if let overview, overview.hasReadings, overview.isMinor {
+                    Card {
+                        Text(verbatim: s.minorNote)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    BodyFluidCard(losses: overview.sweatLosses, showsKilograms: false)
+                    BodyAccuracyCard()
+                    sourceCard
+                } else if let overview, overview.hasReadings {
                     Picker("Period", selection: $weeks) {
                         Text("4 weeks").tag(4)
                         Text("12 weeks").tag(12)
@@ -27,13 +36,13 @@ struct BodyView: View {
                     .pickerStyle(.segmented)
                     AdaptiveColumns {
                         ForEach(overview.trends) { BodyTrendCard(trend: $0) }
-                        if overview.trends.count == 1 {
+                        if model.settings.body.composition && overview.trends.count == 1 {
                             Text(verbatim: s.massOnly)
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
                         }
                     } trailing: {
-                        BodyFluidCard(losses: overview.sweatLosses)
+                        BodyFluidCard(losses: overview.sweatLosses, showsKilograms: true)
                         BodyAccuracyCard()
                         sourceCard
                     }
@@ -128,8 +137,10 @@ struct BodyTrendCard: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
             }
-            Text(verbatim: s.change(trend))
-                .font(.subheadline.weight(.semibold))
+            if trend.metric == .mass {
+                Text(verbatim: s.change(trend))
+                    .font(.subheadline.weight(.semibold))
+            }
             if trend.points.count >= 2 {
                 chart
                     .frame(height: 140)
@@ -205,6 +216,7 @@ struct BodyTrendCard: View {
 struct BodyFluidCard: View {
     @Environment(AppModel.self) private var model
     let losses: [SweatLoss]
+    let showsKilograms: Bool
 
     var body: some View {
         let s = L10n.body
@@ -225,7 +237,7 @@ struct BodyFluidCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: sessionTitle(loss.sessionID))
                             .font(.subheadline.weight(.semibold))
-                        ForEach(s.fluidLines(loss), id: \.self) { line in
+                        ForEach(s.fluidLines(loss, showsKilograms: showsKilograms), id: \.self) { line in
                             Text(verbatim: line).font(.subheadline)
                         }
                     }
@@ -310,7 +322,7 @@ struct SessionFluidCard: View {
                     Image(systemName: "drop")
                 }
                 .font(.headline)
-                ForEach(s.fluidLines(loss), id: \.self) { line in
+                ForEach(s.fluidLines(loss, showsKilograms: !model.isBodyMinor), id: \.self) { line in
                     Text(verbatim: line).font(.subheadline)
                 }
                 Text(verbatim: s.fluidSource)
@@ -338,6 +350,14 @@ struct BodySettingsSection: View {
                 NavigationLink(value: Route.body) {
                     Text(verbatim: s.title)
                 }
+                if !model.isBodyMinor {
+                    Toggle(isOn: Binding(
+                        get: { model.settings.body.composition },
+                        set: { on in Task { await model.setBodyComposition(on) } }
+                    )) {
+                        Text(verbatim: s.compositionToggle)
+                    }
+                }
                 Toggle(isOn: Binding(
                     get: { model.settings.body.includeInBackups },
                     set: { on in Task { await model.setBodyInBackups(on) } }
@@ -351,6 +371,7 @@ struct BodySettingsSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: s.settingsFooter)
                 if model.settings.body.enabled {
+                    Text(verbatim: model.isBodyMinor ? s.minorNote : s.compositionFooter)
                     Text(verbatim: s.backupFooter)
                 }
             }
@@ -362,6 +383,7 @@ extension AppModel {
     /// The Trends link's second line.
     var bodyTrendsSubtitle: String {
         let s = L10n.body
+        if isBodyMinor { return s.fluidTitle }
         guard let mass = bodyOverview(weeks: 4)?.trends.first(where: { $0.metric == .mass }),
               let average = mass.weekAverage ?? mass.latest?.value else { return s.trendsNoReadings }
         return s.weekAverage(s.value(.mass, average))
