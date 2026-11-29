@@ -124,6 +124,10 @@ struct RouteView: View {
         case .habits: HabitPatternsView()
         case .plans: PlansView()
         case .healthSources: HealthSourcesView()
+        case .addTraining: AddTrainingView()
+        case .trainingGoals(let activity): TrainingGoalsView(activity: activity)
+        case .trainingOptions(let goal): TrainingOptionsView(goal: goal)
+        case .workout(let id): WorkoutDetailView(id: id)
         }
     }
 }

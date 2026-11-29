@@ -30,6 +30,7 @@ struct LocalizationAuditTests {
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
+        Table(name: "WorkoutStrings", fields: { fields(of: L10n.workouts($0)) }, instance: { L10n.workouts($0) }),
         Table(name: "PainStrings", fields: { fields(of: L10n.pain($0)) }, instance: { L10n.pain($0) }),
         Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
     ]
@@ -99,12 +100,18 @@ extension LocalizationAuditTests {
         ("FitnessStrings", "trendBasisStrap"), ("FitnessStrings", "trendBasisWatch"),
         ("FitnessStrings", "viftFaster"), ("FitnessStrings", "viftSlower"), ("FitnessStrings", "steadyTrend"),
         ("LoadStrings", "hardDaysWeek"),
+        ("WorkoutStrings", "matchIn"), ("WorkoutStrings", "inDays"), ("WorkoutStrings", "blockBeforeMatch"),
+        ("WorkoutStrings", "blockAfterMatch"), ("WorkoutStrings", "blockTeamCarries"), ("WorkoutStrings", "blockHardStreak"),
+        ("WorkoutStrings", "blockWeeklyLimit"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
     static let invariant: Set<String> = [
         "hvTipRegular en", "hvTipRegular de", "hvTipRegular fr", "hvTipRegular cs", "hvLearning cs",
         "scopePosition cs", "scopePosition pl", "streakNow pl", "offForDays pl",
+        // "dni" for 2 and 5 days, "treningach" for 2 and 5 sessions; "2-mal", "2 fois".
+        "matchIn pl", "inDays pl", "blockBeforeMatch pl", "blockAfterMatch pl", "blockTeamCarries pl",
+        "blockWeeklyLimit de", "blockWeeklyLimit fr",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.
@@ -202,6 +209,15 @@ private func probe(_ v: [ActivitySlot: String]) -> [String] { ActivitySlot.allCa
 private func probe(_ v: [PlanFocus: String]) -> [String] { PlanFocus.allCases.map { v[$0] ?? "" } }
 private func probe(_ v: [TrainingPlanKind: String]) -> [String] { TrainingPlanKind.allCases.map { v[$0] ?? "" } }
 private func probe(_ v: [CardAttribute: String]) -> [String] { CardAttribute.allCases.map { v[$0] ?? "" } }
+private func probe(_ f: (WorkoutActivity) -> String) -> [String] { WorkoutActivity.allCases.map(f) }
+private func probe(_ f: (WorkoutGoal) -> String) -> [String] { WorkoutGoal.allCases.map(f) }
+private func probe(_ f: (WorkoutID) -> WorkoutText) -> [String] { WorkoutID.allCases.flatMap { f($0).all } }
+private func probe(_ f: (Exercise) -> String) -> [String] { Exercise.allCases.map(f) }
+private func probe(_ f: (WorkoutClass) -> String) -> [String] { WorkoutClass.allCases.map(f) }
+private func probe(_ f: (WorkoutEquipment) -> String) -> [String] { WorkoutEquipment.allCases.map(f) }
+private func probe(_ f: (EvidenceLevel) -> String) -> [String] { EvidenceLevel.allCases.map(f) }
+private func probe(_ f: (StudyPopulation) -> String) -> [String] { StudyPopulation.allCases.map(f) }
+private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
 
@@ -937,6 +953,138 @@ extension LocalizationAuditTests {
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
             "extrasRestDay": probe(s.extrasRestDay),
             "extrasNoHard": probe(s.extrasNoHard),
+        ]
+    }
+
+    static func fields(of s: WorkoutStrings) -> [String: [String]] {
+        [
+            "addTraining": probe(s.addTraining),
+            "whatToDo": probe(s.whatToDo),
+            "whatToImprove": probe(s.whatToImprove),
+            "bodyAreasTitle": probe(s.bodyAreasTitle),
+            "bodyAreasIntro": probe(s.bodyAreasIntro),
+            "fitsToday": probe(s.fitsToday),
+            "notToday": probe(s.notToday),
+            "insteadToday": probe(s.insteadToday),
+            "todaySection": probe(s.todaySection),
+            "warmUp": probe(s.warmUp),
+            "mainSet": probe(s.mainSet),
+            "coolDown": probe(s.coolDown),
+            "howItShouldFeel": probe(s.howItShouldFeel),
+            "whyItWorks": probe(s.whyItWorks),
+            "yourLevel": probe(s.yourLevel),
+            "safety": probe(s.safety),
+            "youNeed": probe(s.youNeed),
+            "coolDownNote": probe(s.coolDownNote),
+            "safetyNote": probe(s.safetyNote),
+            "painStopMessage": probe(s.painStopMessage),
+            "recoveryOptional": probe(s.recoveryOptional),
+            "swimmingNote": probe(s.swimmingNote),
+            "matchIn": probe(s.matchIn),
+            "matchTodayHeadline": probe(s.matchTodayHeadline),
+            "matchTomorrowHeadline": probe(s.matchTomorrowHeadline),
+            "dayAfterMatchHeadline": probe(s.dayAfterMatchHeadline),
+            "noMatchHeadline": probe(s.noMatchHeadline),
+            "hardFitsToday": probe(s.hardFitsToday),
+            "easyOnlyToday": probe(s.easyOnlyToday),
+            "activityOpen": probe(s.activityOpen),
+            "activityEasyOnly": probe(s.activityEasyOnly),
+            "activityClosed": probe(s.activityClosed),
+            "activity": probe(s.activity),
+            "goal": probe(s.goal),
+            "goalDetail": probe(s.goalDetail),
+            "workout": probe(s.workout),
+            "exercise": probe(s.exercise),
+            "workoutClass": probe(s.workoutClass),
+            "equipment": probe(s.equipment),
+            "evidence": probe(s.evidence),
+            "population": probe(s.population),
+            "restKind": probe(s.restKind),
+            "source": probe(s.source),
+            "duration": probe(s.duration),
+            "perWeek": probe(s.perWeek),
+            "onWeekday": probe(s.onWeekday),
+            "inDays": probe(s.inDays),
+            "nextPossible": probe(s.nextPossible),
+            "notSoon": probe(s.notSoon),
+            "unitMinutes": probe(s.unitMinutes),
+            "perSide": probe(s.perSide),
+            "perLeg": probe(s.perLeg),
+            "rest": probe(s.rest),
+            "betweenSets": probe(s.betweenSets),
+            "percentMaxHR": probe(s.percentMaxHR),
+            "belowPercentMaxHR": probe(s.belowPercentMaxHR),
+            "bpm": probe(s.bpm),
+            "percentVIFT": probe(s.percentVIFT),
+            "metersIn": probe(s.metersIn),
+            "shuttleNote": probe(s.shuttleNote),
+            "effort": probe(s.effort),
+            "repsInReserve": probe(s.repsInReserve),
+            "percentEffort": probe(s.percentEffort),
+            "maxIntent": probe(s.maxIntent),
+            "talkTest": probe(s.talkTest),
+            "lowering": probe(s.lowering),
+            "hold": probe(s.hold),
+            "cadence": probe(s.cadence),
+            "fastNotSprint": probe(s.fastNotSprint),
+            "contactsTotal": probe(s.contactsTotal),
+            "noVIFT": probe(s.noVIFT),
+            "viftBasis": probe(s.viftBasis),
+            "maxHREstimated": probe(s.maxHREstimated),
+            "maxHRMeasured": probe(s.maxHRMeasured),
+            "bikeHeartRate": probe(s.bikeHeartRate),
+            "fitnessTestLink": probe(s.fitnessTestLink),
+            "level": probe(s.level),
+            "levelStart": probe(s.levelStart),
+            "levelAdvance": probe(s.levelAdvance),
+            "levelRepeat": probe(s.levelRepeat),
+            "levelRestart": probe(s.levelRestart),
+            "levelRestartFirst": probe(s.levelRestartFirst),
+            "levelTop": probe(s.levelTop),
+            "deloadWeek": probe(s.deloadWeek),
+            "maintenance": probe(s.maintenance),
+            "speedLite": probe(s.speedLite),
+            "timingAfterTeam": probe(s.timingAfterTeam),
+            "timingAfterTeamOrApart": probe(s.timingAfterTeamOrApart),
+            "timingAfterTeamWithoutSprints": probe(s.timingAfterTeamWithoutSprints),
+            "noteBreaststroke": probe(s.noteBreaststroke),
+            "noteShortLever": probe(s.noteShortLever),
+            "noteConsiderBike": probe(s.noteConsiderBike),
+            "noteFirstSessions": probe(s.noteFirstSessions),
+            "minutesToday": probe(s.minutesToday),
+            "blockPainStop": probe(s.blockPainStop),
+            "blockSore": probe(s.blockSore),
+            "blockMatchDay": probe(s.blockMatchDay),
+            "blockMatchTomorrow": probe(s.blockMatchTomorrow),
+            "blockCongested": probe(s.blockCongested),
+            "blockTeamAfterMatch": probe(s.blockTeamAfterMatch),
+            "blockDayAfterMatch": probe(s.blockDayAfterMatch),
+            "blockBeforeMatch": probe(s.blockBeforeMatch),
+            "blockAfterMatch": probe(s.blockAfterMatch),
+            "blockNotReadyAfterMatch": probe(s.blockNotReadyAfterMatch),
+            "blockSpeedLite": probe(s.blockSpeedLite),
+            "blockNotShortAppearance": probe(s.blockNotShortAppearance),
+            "blockTeamDay": probe(s.blockTeamDay),
+            "blockTeamCarries": probe(s.blockTeamCarries),
+            "blockReadinessRed": probe(s.blockReadinessRed),
+            "blockReadinessOrange": probe(s.blockReadinessOrange),
+            "blockShortNight": probe(s.blockShortNight),
+            "blockSoreLegs": probe(s.blockSoreLegs),
+            "blockRestRecovery": probe(s.blockRestRecovery),
+            "blockRestLight": probe(s.blockRestLight),
+            "blockHardStreak": probe(s.blockHardStreak),
+            "blockLoadHigh": probe(s.blockLoadHigh),
+            "blockOneHardPerDay": probe(s.blockOneHardPerDay),
+            "blockWeeklyLimit": probe(s.blockWeeklyLimit),
+            "blockNewExercise": probe(s.blockNewExercise),
+            "blockAlreadyDone": probe(s.blockAlreadyDone),
+            "done": probe(s.done),
+            "howDidItGo": probe(s.howDidItGo),
+            "minutesLabel": probe(s.minutesLabel),
+            "effortLabel": probe(s.effortLabel),
+            "targetEffort": probe(s.targetEffort),
+            "save": probe(s.save),
+            "logged": probe(s.logged),
         ]
     }
 }

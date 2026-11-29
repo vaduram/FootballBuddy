@@ -1,0 +1,574 @@
+import Foundation
+
+// Which library workouts fit a day (docs/research/algorithms/WORKOUTS.md §3.2–3.5). Every row of the
+// decision table is checked and the most restrictive one wins: the match calendar, then the state of
+// the player (readiness, residual fatigue and hard-day streak from LOAD.md 3.6 / PLANNING.md R3, the
+// weekly load), the sore-region gate and the in-season weekly caps. Thresholds without a study are app
+// defaults (evidence D in the research). Two product decisions: a low-volume speed session on MD-2,
+// and hard intervals after team training for players with one team session a week at most.
+
+/// Why a workout does not fit; the first rule that applies.
+public enum WorkoutBlock: Sendable, Hashable {
+    case painStop
+    case sore(BodyRegion)
+    case matchDay
+    case matchTomorrow
+    case congested
+    case teamAfterMatch
+    case dayAfterMatch
+    /// Needs this many days before the next match.
+    case beforeMatch(needed: Int)
+    /// Needs this many days after the last match.
+    case afterMatch(needed: Int)
+    case notReadyAfterMatch
+    case speedLiteNeedsGreen
+    case notShortAppearance
+    case teamDay
+    /// Three or more team sessions a week carry the hard running.
+    case teamCarriesIntervals(teamSessions: Int)
+    case readinessRed
+    case readinessOrange
+    case shortNight
+    case soreLegs
+    case restDay(TrainingType)
+    case hardStreak(Int)
+    case loadHigh
+    case oneHardPerDay
+    case weeklyLimit(Int)
+    case newExercise
+    case alreadyDone
+
+    /// A sore area is the reason: the screens give no "next possible" day for it.
+    public var dependsOnSoreness: Bool {
+        switch self {
+        case .painStop, .sore: true
+        default: false
+        }
+    }
+
+    /// Calendar reasons pass by themselves; the others depend on how the player is.
+    public var isCalendar: Bool {
+        switch self {
+        case .matchDay, .matchTomorrow, .congested, .teamAfterMatch, .dayAfterMatch, .beforeMatch, .afterMatch,
+             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .newExercise, .alreadyDone:
+            true
+        default:
+            false
+        }
+    }
+}
+
+public enum WorkoutVariant: String, Sendable, Hashable {
+    case standard
+    /// R7-lite on MD-2 (product decision; evidence D).
+    case speedLite
+    /// NHE after the build-up: 2 × 5 once a week.
+    case maintenance
+}
+
+public enum WorkoutTiming: String, Sendable, Hashable {
+    case afterTeam, afterTeamOrApart, afterTeamWithoutSprints
+}
+
+public enum WorkoutNote: String, Sendable, Hashable {
+    case avoidBreaststrokeKick, shortLever, considerBike, firstSessions
+}
+
+public struct WorkoutPermit: Sendable, Hashable {
+    public var variant: WorkoutVariant = .standard
+    /// Today at most this long (MD-1 mobility 15, MD-2 easy 30, MD+1 spin 25).
+    public var minutesCap: Int?
+    /// LOAD.md 3.7: 0.8 after a light-fatigue day, 0.9 with the week well above usual.
+    public var minutesScale: Double = 1
+    public var timing: WorkoutTiming?
+    public var notes: [WorkoutNote] = []
+
+    public init() {}
+
+    /// The planned length, after the cap and the scale.
+    public func minutes(for workout: Workout) -> ClosedRange<Int> {
+        func adjust(_ value: Int) -> Int {
+            let scaled = Int((Double(value) * minutesScale).rounded())
+            return minutesCap.map { min($0, scaled) } ?? scaled
+        }
+        if variant == .speedLite { return 20...25 }
+        let low = adjust(workout.minutes.lowerBound), high = adjust(workout.minutes.upperBound)
+        return min(low, high)...high
+    }
+}
+
+public enum WorkoutAvailability: Sendable, Hashable {
+    case allowed(WorkoutPermit)
+    case blocked(WorkoutBlock)
+
+    public var permit: WorkoutPermit? {
+        if case .allowed(let permit) = self { return permit }
+        return nil
+    }
+
+    public var block: WorkoutBlock? {
+        if case .blocked(let block) = self { return block }
+        return nil
+    }
+
+    public var isAllowed: Bool { permit != nil }
+}
+
+/// One day as the rules see it.
+public struct WorkoutDayContext: Sendable, Hashable {
+    public var day: Date
+    /// 0 = today. Readiness, sleep, soreness and the streak are only known for today.
+    public var offset: Int
+    public var daysToMatch: Int?
+    public var daysSinceMatch: Int?
+    public var teamSession: Bool
+    public var teamSessionsPerWeek: Int
+    public var readiness: ReadinessLevel
+    public var lastNightHours: Double?
+    /// The check-in's soreness item, 1–5 with 5 = not sore.
+    public var soreness: Int?
+    /// The rest-day ceiling (`RestDayCall`): light keeps hard extras out today and tomorrow, recovery
+    /// leaves only recovery today.
+    public var restCeiling: TrainingType?
+    /// Residual fatigue reached the recovery tier today: no hard intervals for the rest of the week.
+    public var fatigueRecoveryThisWeek: Bool
+    public var hardDayStreak: Int
+    /// The last 7 days against the usual (A7/U7), for days of the current week.
+    public var loadRatio: Double?
+    /// The last two weeks were well below the usual: one more conditioning extra (LOAD.md 3.7).
+    public var lowLoadTwoWeeks: Bool
+    /// The last match was a short appearance (< 45 min or < half the usual match load).
+    public var shortAppearance: Bool
+    /// Current pain per region, 0–10.
+    public var pain: [BodyRegion: Int]
+
+    public init(day: Date, offset: Int = 0, daysToMatch: Int?, daysSinceMatch: Int?, teamSession: Bool = false,
+                teamSessionsPerWeek: Int = 2, readiness: ReadinessLevel = .green, lastNightHours: Double? = nil,
+                soreness: Int? = nil, restCeiling: TrainingType? = nil, fatigueRecoveryThisWeek: Bool = false,
+                hardDayStreak: Int = 0, loadRatio: Double? = nil, lowLoadTwoWeeks: Bool = false,
+                shortAppearance: Bool = false, pain: [BodyRegion: Int] = [:]) {
+        self.day = day
+        self.offset = offset
+        self.daysToMatch = daysToMatch
+        self.daysSinceMatch = daysSinceMatch
+        self.teamSession = teamSession
+        self.teamSessionsPerWeek = teamSessionsPerWeek
+        self.readiness = readiness
+        self.lastNightHours = lastNightHours
+        self.soreness = soreness
+        self.restCeiling = restCeiling
+        self.fatigueRecoveryThisWeek = fatigueRecoveryThisWeek
+        self.hardDayStreak = hardDayStreak
+        self.loadRatio = loadRatio
+        self.lowLoadTwoWeeks = lowLoadTwoWeeks
+        self.shortAppearance = shortAppearance
+        self.pain = pain
+    }
+
+    /// Some region at 4/10 or more: recovery only, and "see a professional if it persists".
+    public var painStop: Bool { pain.values.contains { $0 >= WorkoutRules.painStopLevel } }
+
+    /// Every area at the stop level: the pain log's way of saying "no suggestions at all" (emergency, head knock).
+    public var painBlocksAll: Bool { BodyRegion.allCases.allSatisfy { (pain[$0] ?? 0) >= WorkoutRules.painStopLevel } }
+
+    public var soreRegions: [BodyRegion] { BodyRegion.allCases.filter { (pain[$0] ?? 0) >= 1 } }
+
+    /// "MD-3", "MD+1" for the screens.
+    public var matchDayCode: String? { ActivitySuggester.code(to: daysToMatch, since: daysSinceMatch) }
+}
+
+/// What the player has done that counts against the rules for a day.
+public struct WorkoutHistory: Sendable {
+    /// Done extras in the day's calendar week, the day itself included.
+    public var week: [ActivityLogEntry]
+    /// Done extras on the day itself.
+    public var today: [ActivityLogEntry]
+    /// Done extras in the 24 hours before the day (yesterday and today).
+    public var lastDay: [ActivityLogEntry]
+
+    public init(week: [ActivityLogEntry] = [], today: [ActivityLogEntry] = [], lastDay: [ActivityLogEntry] = []) {
+        self.week = week
+        self.today = today
+        self.lastDay = lastDay
+    }
+
+    /// A logged entry's category: from its workout, or from the old activity kinds.
+    static func category(_ entry: ActivityLogEntry) -> WorkoutCategory {
+        if let workout = entry.workout { return WorkoutCatalog.workout(workout).category }
+        switch entry.kind {
+        case .gymStrength: return .lowerStrength
+        case .intervals: return .hardMetabolic
+        case .gymUpperCore: return .upperBody
+        case .easyRun: return .easy
+        case .swimming, .cycling, .mobility: return .recovery
+        }
+    }
+
+    static func isHard(_ entry: ActivityLogEntry) -> Bool {
+        if let workout = entry.workout { return WorkoutCatalog.workout(workout).workoutClass.isHard }
+        return entry.kind == .gymStrength || entry.kind == .intervals
+    }
+
+    func count(_ category: WorkoutCategory) -> Int { week.filter { Self.category($0) == category }.count }
+    func count(_ id: WorkoutID) -> Int { week.filter { $0.workout == id }.count }
+}
+
+public enum WorkoutRules {
+    /// WORKOUTS.md §3.3: any region at 4/10 or more stops everything but recovery.
+    public static let painStopLevel = 4
+    /// Easy extras on MD-2 stay at 30 minutes or less (§3.2 A).
+    public static let matchMinus2EasyMinutes = 30
+    public static let matchMinus1MobilityMinutes = 15
+    public static let dayAfterMatchSpinMinutes = 25
+    public static let lightFatigueScale = 0.8
+    public static let highLoadScale = 0.9
+    /// Readiness soreness item at or below this counts as sore legs (§3.2 B).
+    public static let soreLegsItem = 2
+    /// The recovery options left when something hurts at 4/10 or more.
+    public static let painStopOptions: [WorkoutID] = [.mobility, .easySpin, .easySwim]
+
+    /// The class and match window after the build-up phase is taken into account (§4.1: NHE build-up is
+    /// hard on the legs, its maintenance is not; Copenhagen's first two weeks keep 3 days to matches).
+    public static func effective(_ workout: Workout, phase: WorkoutPhase) -> (WorkoutClass, MatchWindow) {
+        switch (workout.id, phase) {
+        case (.nordic, .maintenance): (.lowLeg, MatchWindow(before: 2, after: 2))
+        case (.copenhagen, .buildUp): (.lowLeg, MatchWindow(before: 3, after: 3))
+        default: (workout.workoutClass, workout.window)
+        }
+    }
+
+    /// WORKOUTS.md §3.2 D, in-season, with T team sessions a week.
+    public static func weeklyCap(_ workout: Workout, teamSessions t: Int, goal: WorkoutGoal?, phase: WorkoutPhase,
+                                 lowLoadTwoWeeks: Bool, history: WorkoutHistory) -> Int {
+        let extra = lowLoadTwoWeeks ? 1 : 0
+        switch workout.category {
+        case .lowerStrength: return t <= 1 ? 2 : t == 2 ? (goal == .legStrength ? 2 : 1) : 1
+        case .hardMetabolic: return (t <= 1 ? 2 : t == 2 ? 1 : 0) + extra
+        case .plyometrics: return t <= 1 ? 2 : t == 2 ? 1 : (history.count(.lowerStrength) == 0 ? 1 : 0)
+        case .sprints: return t <= 1 ? 2 : 1
+        case .nordic, .copenhagen: return phase == .buildUp ? 2 : 1
+        case .upperBody: return t <= 1 ? 2 : 1
+        case .easy: return workout.weeklyMax + extra
+        case .core, .recovery, .topUp, .bodyArea: return workout.weeklyMax
+        }
+    }
+
+    /// How many done entries count against the cap.
+    static func used(_ workout: Workout, history: WorkoutHistory) -> Int {
+        switch workout.category {
+        case .core, .bodyArea, .easy, .topUp: history.count(workout.id)
+        case .recovery: history.count(.recovery)
+        default: history.count(workout.category)
+        }
+    }
+
+    // swiftlint:disable:next cyclomatic_complexity
+    public static func evaluate(_ workout: Workout, on c: WorkoutDayContext, goal: WorkoutGoal? = nil,
+                                progress: WorkoutProgress = .fresh, history: WorkoutHistory = WorkoutHistory()) -> WorkoutAvailability {
+        let (cls, window) = effective(workout, phase: progress.phase)
+        let to = c.daysToMatch, since = c.daysSinceMatch
+        var permit = WorkoutPermit()
+        if progress.phase == .maintenance && workout.id == .nordic { permit.variant = .maintenance }
+
+        // C. Sore regions first: safety wins over everything (§3.3).
+        let sore = Set(c.soreRegions)
+        if c.painStop {
+            guard !c.painBlocksAll, painStopOptions.contains(workout.id), workout.regions.isDisjoint(with: sore) else {
+                return .blocked(.painStop)
+            }
+        } else if let region = BodyRegion.allCases.first(where: { sore.contains($0) && workout.regions.contains($0) }) {
+            return .blocked(.sore(region))
+        }
+        if sore.contains(.groin) && [.easySwim, .swimIntervals].contains(workout.id) { permit.notes.append(.avoidBreaststrokeKick) }
+        if sore.contains(.knee) && workout.id == .copenhagen { permit.notes.append(.shortLever) }
+
+        // A. Match calendar.
+        if to == 0 || since == 0 { return .blocked(.matchDay) }
+        if to == 1 {
+            guard workout.id == .mobility else { return .blocked(.matchTomorrow) }
+            permit.minutesCap = matchMinus1MobilityMinutes
+        }
+        if let to, let since, to + since <= DayPlanner.congestedMatchDays, ![.recovery, .lowLeg].contains(cls) {
+            return .blocked(.congested)
+        }
+        if since == 2 && c.teamSession { return .blocked(.teamAfterMatch) }
+        if since == 1 {
+            if cls == .topUp {
+                guard c.shortAppearance else { return .blocked(.notShortAppearance) }
+            } else if cls != .recovery {
+                return .blocked(.dayAfterMatch)
+            }
+            if workout.id == .easySpin { permit.minutesCap = dayAfterMatchSpinMinutes }
+        }
+        if since == 2 {
+            if cls == .topUp {
+                guard c.shortAppearance else { return .blocked(.notShortAppearance) }
+            } else if ![.recovery, .lowLeg].contains(cls) {
+                return .blocked(.afterMatch(needed: max(3, window.after)))
+            }
+        }
+        if cls == .topUp && !(c.shortAppearance && (1...2).contains(since ?? 0)) { return .blocked(.notShortAppearance) }
+        var speedLite = false
+        if to == 2 {
+            if workout.id == .acceleration {
+                guard c.readiness == .green, (since ?? 99) >= 3 else { return .blocked(.speedLiteNeedsGreen) }
+                speedLite = true
+                permit.variant = .speedLite
+            } else if cls.isHard {
+                return .blocked(.beforeMatch(needed: max(3, window.before)))
+            } else if cls == .easy {
+                permit.minutesCap = matchMinus2EasyMinutes
+            }
+        }
+        if since == 3 && cls.isHard
+            && ([.orange, .red].contains(c.readiness) || (c.soreness ?? 5) <= soreLegsItem) {
+            return .blocked(.notReadyAfterMatch)
+        }
+        if let to, to < window.before, !speedLite { return .blocked(.beforeMatch(needed: window.before)) }
+        if let since, since < window.after { return .blocked(.afterMatch(needed: window.after)) }
+
+        // Team-training day (§3.2 B, §4.1, product decision 2).
+        if c.teamSession {
+            switch workout.teamDay {
+            case .no:
+                return .blocked(.teamDay)
+            case .afterIfSingleTeamWeek:
+                guard c.teamSessionsPerWeek <= 1 else {
+                    return .blocked(c.teamSessionsPerWeek >= 3 ? .teamCarriesIntervals(teamSessions: c.teamSessionsPerWeek) : .teamDay)
+                }
+                guard (to ?? 99) >= 3, (since ?? 99) >= 3 else { return .blocked(.beforeMatch(needed: 3)) }
+                permit.timing = .afterTeam
+            case .after: permit.timing = .afterTeam
+            case .afterOrApart: permit.timing = .afterTeamOrApart
+            case .afterWithoutTeamSprints: permit.timing = .afterTeamWithoutSprints
+            case .yes: break
+            }
+        }
+
+        // B. State overlays (readiness and fatigue are known for today only).
+        let hardLike = cls.isHard || speedLite
+        if c.readiness == .red && cls != .recovery { return .blocked(.readinessRed) }
+        if hardLike {
+            if c.readiness == .orange { return .blocked(.readinessOrange) }
+            if let hours = c.lastNightHours, hours < DayPlanner.veryShortNightHours { return .blocked(.shortNight) }
+            if let soreness = c.soreness, soreness <= soreLegsItem { return .blocked(.soreLegs) }
+        }
+        if c.offset == 0 && c.restCeiling == .recovery && cls != .recovery { return .blocked(.restDay(.recovery)) }
+        if c.restCeiling != nil && c.offset <= 1 {
+            if hardLike { return .blocked(.restDay(.light)) }
+            permit.minutesScale = min(permit.minutesScale, lightFatigueScale)
+        }
+        if c.fatigueRecoveryThisWeek && cls == .hardMetabolic { return .blocked(.restDay(.recovery)) }
+        if c.offset == 0 && hardLike && c.hardDayStreak >= 2 { return .blocked(.hardStreak(c.hardDayStreak)) }
+        if let ratio = c.loadRatio, ratio > ReadinessCalculator.wellAboveUsualLoad {
+            // The weekly strength session stays: one a week is the maintenance dose (Rønnestad 2011).
+            let maintenanceStrength = workout.category == .lowerStrength && history.count(.lowerStrength) == 0
+            if hardLike && !maintenanceStrength { return .blocked(.loadHigh) }
+            permit.minutesScale = min(permit.minutesScale, highLoadScale)
+        }
+
+        // D. One hard extra on MD-3, weekly caps, new eccentric work, the same workout twice.
+        if to == 3 && hardLike && history.today.contains(where: WorkoutHistory.isHard) { return .blocked(.oneHardPerDay) }
+        let cap = weeklyCap(workout, teamSessions: c.teamSessionsPerWeek, goal: goal, phase: progress.phase,
+                            lowLoadTwoWeeks: c.lowLoadTwoWeeks, history: history)
+        if cap == 0 && workout.category == .hardMetabolic { return .blocked(.teamCarriesIntervals(teamSessions: c.teamSessionsPerWeek)) }
+        let usedCount = used(workout, history: history)
+        if usedCount >= cap { return .blocked(.weeklyLimit(usedCount)) }
+        if workout.isNovelEccentric && progress.exposures < 2 {
+            if (to ?? 99) < 4 { return .blocked(.newExercise) }
+            permit.notes.append(.firstSessions)
+        }
+        if history.today.contains(where: { $0.workout == workout.id }) { return .blocked(.alreadyDone) }
+        if workout.activity == .running && hardLike && history.lastDay.contains(where: { WorkoutHistory.category($0) == .lowerStrength }) {
+            permit.notes.append(.considerBike)
+        }
+        return .allowed(permit)
+    }
+}
+
+/// Today's planner input: the match calendar, the team week, the player's state and the log.
+public struct WorkoutPlanner: Sendable {
+    public var today: Date
+    public var calendar: Calendar
+    public var matchDays: Set<Date>
+    public var schedule: WeeklySchedule
+    public var readiness: ReadinessLevel
+    public var lastNightHours: Double?
+    public var soreness: Int?
+    public var restCeiling: TrainingType?
+    public var fatigueLevel: FatigueLevel
+    public var hardDayStreak: Int
+    public var loadRatio: Double?
+    public var lowLoadTwoWeeks: Bool
+    public var lastMatch: MatchExposure?
+    public var pain: [BodyRegion: Int]
+    public var log: [ActivityLogEntry]
+    /// Mornings with red readiness, for the progression gate.
+    public var redMornings: Set<Date>
+
+    public init(today: Date, calendar: Calendar, matchDays: Set<Date>, schedule: WeeklySchedule,
+                readiness: ReadinessLevel = .unknown, lastNightHours: Double? = nil, soreness: Int? = nil,
+                restCeiling: TrainingType? = nil, fatigueLevel: FatigueLevel = .none, hardDayStreak: Int = 0,
+                loadRatio: Double? = nil, lowLoadTwoWeeks: Bool = false, lastMatch: MatchExposure? = nil,
+                pain: [BodyRegion: Int] = [:], log: [ActivityLogEntry] = [], redMornings: Set<Date> = []) {
+        self.today = today
+        self.calendar = calendar
+        self.matchDays = Set(matchDays.map { calendar.startOfDay(for: $0) })
+        self.schedule = schedule
+        self.readiness = readiness
+        self.lastNightHours = lastNightHours
+        self.soreness = soreness
+        self.restCeiling = restCeiling
+        self.fatigueLevel = fatigueLevel
+        self.hardDayStreak = hardDayStreak
+        self.loadRatio = loadRatio
+        self.lowLoadTwoWeeks = lowLoadTwoWeeks
+        self.lastMatch = lastMatch
+        self.pain = pain
+        self.log = log
+        self.redMornings = redMornings
+    }
+
+    /// The same match days the weekly suggester uses: fixtures, recorded matches and the manual date.
+    public static func matchDays(_ context: ActivityPlanContext, calendar: Calendar) -> Set<Date> {
+        ActivitySuggester.matchDays(context, calendar: calendar)
+    }
+
+    /// How far ahead the screens look for "the nearest day it fits".
+    public static let horizonDays = 14
+
+    var startOfToday: Date { calendar.startOfDay(for: today) }
+
+    func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: startOfToday) ?? startOfToday }
+
+    private func gap(_ from: Date, _ to: Date) -> Int? {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day
+    }
+
+    private var weekCalendar: Calendar { Trends.weekCalendar(timeZone: calendar.timeZone) }
+
+    private func sameWeek(_ a: Date, _ b: Date) -> Bool { weekCalendar.isDate(a, equalTo: b, toGranularity: .weekOfYear) }
+
+    public func context(_ offset: Int) -> WorkoutDayContext {
+        let date = day(offset)
+        let next = matchDays.filter { $0 >= date }.min()
+        let last = matchDays.filter { $0 < date }.max()
+        let to = next.flatMap { gap(date, $0) }
+        let since = last.flatMap { gap($0, date) }
+        let team = to != 0 && !schedule.sessions(on: date, calendar: calendar).isEmpty
+        let short = lastMatch.map { match in
+            match.isShortAppearance && last.map { calendar.isDate($0, inSameDayAs: match.day) } == true
+        } ?? false
+        let thisWeek = sameWeek(date, startOfToday)
+        return WorkoutDayContext(
+            day: date, offset: offset, daysToMatch: to, daysSinceMatch: since, teamSession: team,
+            teamSessionsPerWeek: schedule.perWeek, readiness: offset == 0 ? readiness : .unknown,
+            lastNightHours: offset == 0 ? lastNightHours : nil, soreness: offset == 0 ? soreness : nil,
+            restCeiling: offset <= 1 ? restCeiling : nil,
+            fatigueRecoveryThisWeek: thisWeek && fatigueLevel == .recovery,
+            hardDayStreak: offset == 0 ? hardDayStreak : 0, loadRatio: thisWeek ? loadRatio : nil,
+            lowLoadTwoWeeks: thisWeek && lowLoadTwoWeeks, shortAppearance: short, pain: pain)
+    }
+
+    public func history(_ offset: Int) -> WorkoutHistory {
+        let date = day(offset)
+        let done = log.filter(\.done)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: date) ?? date
+        return WorkoutHistory(
+            week: done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date },
+            today: done.filter { calendar.isDate($0.day, inSameDayAs: date) },
+            lastDay: done.filter { calendar.isDate($0.day, inSameDayAs: date) || calendar.isDate($0.day, inSameDayAs: yesterday) })
+    }
+
+    public func progress(_ workout: Workout, offset: Int = 0) -> WorkoutProgress {
+        WorkoutProgression.progress(workout, log: log.filter { calendar.startOfDay(for: $0.day) < day(offset) || offset == 0 },
+                                    on: day(offset), pain: pain, redMornings: redMornings, calendar: calendar)
+    }
+
+    public func availability(_ id: WorkoutID, goal: WorkoutGoal? = nil, offset: Int = 0) -> WorkoutAvailability {
+        let workout = WorkoutCatalog.workout(id)
+        return WorkoutRules.evaluate(workout, on: context(offset), goal: goal, progress: progress(workout, offset: offset),
+                                     history: history(offset))
+    }
+
+    /// The nearest later day within two weeks that the workout fits, from the calendar and the log.
+    public func nextDay(_ id: WorkoutID, goal: WorkoutGoal? = nil) -> Date? {
+        (1...Self.horizonDays).lazy.first { availability(id, goal: goal, offset: $0).isAllowed }.map(day)
+    }
+
+    /// Candidate workouts for a goal, ordered by WORKOUTS.md §3.5: allowed first in menu order, then
+    /// the rest with their reason and the nearest day they fit.
+    public func options(_ goal: WorkoutGoal) -> [WorkoutOption] {
+        var order = goal.workouts
+        if goal == .legStrength && schedule.perWeek >= 2 { order = [.minimalLegs, .heavyLegs] }
+        let candidates = order.map { id in
+            let workout = WorkoutCatalog.workout(id)
+            let result = availability(id, goal: goal)
+            return WorkoutOption(workout: workout, availability: result,
+                                 nextDay: result.isAllowed ? nil : nextDay(id, goal: goal),
+                                 progress: progress(workout))
+        }
+        return candidates.filter(\.availability.isAllowed) + candidates.filter { !$0.availability.isAllowed }
+    }
+
+    public func status(_ goal: WorkoutGoal) -> GoalStatus {
+        let candidates = options(goal)
+        let allowed = candidates.filter(\.availability.isAllowed)
+        guard allowed.isEmpty else { return GoalStatus(goal: goal, options: candidates, block: nil, nextDay: nil, alternatives: []) }
+        let nearest = candidates.compactMap(\.nextDay).min()
+        let lead = candidates.first { $0.nextDay == nearest && nearest != nil } ?? candidates.first
+        return GoalStatus(goal: goal, options: candidates, block: lead?.availability.block, nextDay: nearest,
+                          alternatives: alternatives(for: goal.activity))
+    }
+
+    /// "Offers the nearest allowed item" (§3.4): easy work of the same activity first, then spin, core, mobility.
+    public func alternatives(for activity: WorkoutActivity) -> [WorkoutID] {
+        let sameActivity = WorkoutCatalog.all.filter { $0.activity == activity && !$0.isBodyArea && !$0.workoutClass.isHard }.map(\.id)
+        let fallback: [WorkoutID] = [.easySpin, .coreCircuit, .easySwim, .mobility]
+        var seen = Set<WorkoutID>()
+        return (sameActivity + fallback).filter { seen.insert($0).inserted && availability($0).isAllowed }.prefix(2).map { $0 }
+    }
+
+    public func status(_ activity: WorkoutActivity) -> ActivityStatus {
+        let allowed = activity.goals.flatMap(\.workouts).filter { availability($0).isAllowed }.map(WorkoutCatalog.workout)
+        if allowed.isEmpty { return .closed }
+        return allowed.contains { $0.workoutClass.isHard } ? .open : .easyOnly
+    }
+
+    /// The most informative reason hard extras are out today, when they are.
+    public var hardBlockToday: WorkoutBlock? {
+        let probes: [WorkoutID] = [.fourByFour, .heavyLegs, .plyometrics, .maxSpeed, .bikeFourByFour]
+        let results = probes.map { availability($0) }
+        guard !results.contains(where: \.isAllowed) else { return nil }
+        let blocks = results.compactMap(\.block)
+        return blocks.first { !$0.isCalendar || [.matchDay, .matchTomorrow, .congested, .teamAfterMatch, .dayAfterMatch].contains($0) }
+            ?? blocks.first
+    }
+}
+
+public struct WorkoutOption: Sendable, Identifiable {
+    public var workout: Workout
+    public var availability: WorkoutAvailability
+    public var nextDay: Date?
+    public var progress: WorkoutProgress
+
+    public var id: WorkoutID { workout.id }
+}
+
+public struct GoalStatus: Sendable {
+    public var goal: WorkoutGoal
+    public var options: [WorkoutOption]
+    /// Why nothing of this goal fits today; `nil` when something does.
+    public var block: WorkoutBlock?
+    public var nextDay: Date?
+    public var alternatives: [WorkoutID]
+
+    public var isAllowed: Bool { block == nil }
+}
+
+public enum ActivityStatus: String, Sendable, Hashable {
+    /// Hard sessions fit too.
+    case open
+    case easyOnly
+    case closed
+}
