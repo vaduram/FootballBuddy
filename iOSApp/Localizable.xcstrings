@@ -14846,6 +14846,278 @@
           }
         }
       }
+    },
+    "Achievements": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odznaky"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfolge"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Succès"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logros"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odznaki"
+          }
+        }
+      }
+    },
+    "%lld of %lld earned": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Získáno %1$lld z %2$lld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld erreicht"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld succès sur %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logros: %1$lld de %2$lld"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odznaki: %1$lld z %2$lld"
+          }
+        }
+      }
+    },
+    "Earned %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Získáno %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreicht am %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenu le %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conseguido el %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdobyte %@"
+          }
+        }
+      }
+    },
+    "Achievements reward doing the basics regularly. None of them asks you to train harder.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odznaky odměňují pravidelnost v základních věcech. Žádný z nich po tobě nechce trénovat tvrději."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfolge belohnen, dass du die Grundlagen regelmäßig machst. Keiner verlangt, dass du härter trainierst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les succès récompensent la régularité sur l’essentiel. Aucun ne vous demande de vous entraîner plus dur."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los logros premian hacer lo básico con regularidad. Ninguno te pide entrenar más duro."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odznaki nagradzają regularność w podstawach. Żadna nie wymaga cięższego treningu."
+          }
+        }
+      }
+    },
+    "Swap attacking direction": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prohodit směr útoku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angriffsrichtung tauschen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inverser le sens d’attaque"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invertir la dirección de ataque"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamień kierunek ataku"
+          }
+        }
+      }
+    },
+    "Swapped for this session. Tap again to go back.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prohozeno pro tuto jednotku. Dalším klepnutím se vrátíš."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Einheit getauscht. Tipp erneut, um es zurückzusetzen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inversé pour cette séance. Touchez à nouveau pour revenir."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invertido para esta sesión. Vuelve a tocar para deshacerlo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamienione dla tego treningu. Stuknij ponownie, aby cofnąć."
+          }
+        }
+      }
+    },
+    "Football Buddy assumes you attack up in the first half. If the heatmap shows the opposite, swap it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy předpokládá, že v prvním poločase útočíš nahoru. Pokud heatmapa ukazuje opak, prohoď směr."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy nimmt an, dass du in der ersten Halbzeit nach oben angreifst. Zeigt die Heatmap das Gegenteil, tausche die Richtung."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy suppose que vous attaquez vers le haut en première période. Si la carte de chaleur montre l’inverse, inversez le sens."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy supone que atacas hacia arriba en la primera parte. Si el mapa de calor muestra lo contrario, invierte la dirección."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy zakłada, że w pierwszej połowie atakujesz w górę. Jeśli mapa ciepła pokazuje odwrotnie, zamień kierunek."
+          }
+        }
+      }
+    },
+    "Measure": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veličina"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messgröße"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesure"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medida"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miara"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

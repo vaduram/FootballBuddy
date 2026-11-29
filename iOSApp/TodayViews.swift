@@ -61,6 +61,22 @@ struct TodayView: View {
                         }
                 }
             }
+            .overlay(alignment: .top) {
+                if let celebration = model.celebration {
+                    AchievementToast(achievement: celebration) { model.openAchievements() }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 6)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .task(id: celebration.id) {
+                            // The demo screen keeps it for the screenshot.
+                            guard !model.demo else { return }
+                            try? await Task.sleep(for: .seconds(6))
+                            withAnimation { model.celebration = nil }
+                        }
+                }
+            }
+            .animation(.spring(duration: 0.45), value: model.celebration?.id)
+            .sensoryFeedback(.success, trigger: model.celebration?.id) { _, new in new != nil }
         }
     }
 

@@ -90,6 +90,7 @@ struct RouteView: View {
         case .pitches: PitchesView()
         case .club: ClubSettingsView()
         case .fixtures: FixturesView()
+        case .achievements: AchievementsView()
         }
     }
 }
