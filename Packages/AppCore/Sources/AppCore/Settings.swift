@@ -196,9 +196,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
         return SprintRule(thresholdKmh: threshold, minDuration: sprintMinDuration)
     }
 
+    /// A merged-away pitch's id leads to the pitch it was merged into.
     public func pitch(_ id: UUID?) -> PitchCalibration? {
         guard let id else { return nil }
-        return pitches.first { $0.id == id }
+        return pitches.first { $0.id == id } ?? pitches.first { $0.answers(to: id) }
     }
 }
 
