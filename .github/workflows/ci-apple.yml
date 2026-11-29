@@ -63,7 +63,7 @@ jobs:
     if: ${{ !github.event.repository.private || inputs.paid_run }}
     runs-on: ${{ inputs.device == 'duo' && 'xcode-27' || 'macos-26' }}
     # The full screenshot set (all) is about 65 screens; core/ios/watch subsets finish well before this.
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.device == 'duo' && 90 || 45 }}
     steps:
       - uses: actions/checkout@v5
 
