@@ -101,20 +101,27 @@ public struct Readiness: Sendable, Equatable {
     public var deviations: Int { components.filter { $0.status == .deviation }.count }
 }
 
-/// This week's session load compared with the player's usual week. Descriptive only.
+/// The session load of the last 7 days compared with the player's usual 7 days. Descriptive only.
+/// Rolling, not a calendar week, so Monday does not start again from zero.
 public struct LoadTrend: Sendable, Equatable {
-    public var thisWeek: Double
-    /// Average of the four previous weeks; `nil` until four weeks of history exist.
+    /// Load of the rated sessions in the last 7 days, today included.
+    public var lastSevenDays: Double
+    /// Mean 7-day load of the 4 weeks before (days 8–35 back, not overlapping the last 7 days);
+    /// `nil` until the history reaches that far.
     public var usual: Double?
+    /// Sessions of the last 7 days without an effort rating. They have no load, so they count on
+    /// neither side instead of as zero; the screens say how many were left out.
+    public var unrated: Int
 
-    public init(thisWeek: Double, usual: Double?) {
-        self.thisWeek = thisWeek
+    public init(lastSevenDays: Double, usual: Double?, unrated: Int = 0) {
+        self.lastSevenDays = lastSevenDays
         self.usual = usual
+        self.unrated = unrated
     }
 
     public var ratio: Double? {
         guard let usual, usual > 0 else { return nil }
-        return thisWeek / usual
+        return lastSevenDays / usual
     }
 
     public var isWellAbove: Bool {
@@ -141,6 +148,9 @@ public enum ReadinessCalculator {
     public static let restingBandSD = 1.0
     /// App default for "well above your usual week"; a description of training, not a risk zone.
     public static let wellAboveUsualLoad = 1.3
+    public static let loadRecentDays = 7
+    /// The usual 7 days are the mean of this many weeks before the last 7 days.
+    public static let loadUsualWeeks = 4
 
     public static func wellness(today: Date, entries: [WellnessEntry], calendar: Calendar) -> ReadinessComponent {
         let day = calendar.startOfDay(for: today)
@@ -277,18 +287,27 @@ public enum ReadinessCalculator {
         return Readiness(level: level, components: components)
     }
 
+    /// The last 7 days (today included) against the mean 7-day load of days 8–35 back.
     public static func loadTrend(_ summaries: [SessionSummary], now: Date, calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
-        let weeks = Trends.weekly(summaries, weeks: 5, now: now, calendar: calendar) { $0.load }
-        let thisWeek = weeks.last?.total ?? 0
-        let previous = weeks.dropLast()
-        // The usual week needs history in all four previous weeks, the first one included.
-        let firstSession = summaries.map(\.startDate).min()
-        guard let first = previous.first, let firstSession,
-              let firstWeekEnd = calendar.date(byAdding: .weekOfYear, value: 1, to: first.start),
-              firstSession < firstWeekEnd else {
-            return LoadTrend(thisWeek: thisWeek, usual: nil)
+        let today = calendar.startOfDay(for: now)
+        guard let recentStart = calendar.date(byAdding: .day, value: -(loadRecentDays - 1), to: today),
+              let recentEnd = calendar.date(byAdding: .day, value: 1, to: today),
+              let usualStart = calendar.date(byAdding: .day, value: -7 * loadUsualWeeks, to: recentStart),
+              let firstUsualWeekEnd = calendar.date(byAdding: .day, value: 7, to: usualStart) else {
+            return LoadTrend(lastSevenDays: 0, usual: nil)
         }
-        return LoadTrend(thisWeek: thisWeek, usual: previous.reduce(0) { $0 + $1.total } / Double(previous.count))
+        let recent = summaries.filter { $0.startDate >= recentStart && $0.startDate < recentEnd }
+        let lastSevenDays = recent.compactMap(\.load).reduce(0, +)
+        let unrated = recent.filter { $0.load == nil }.count
+        // The usual needs history in all four weeks, the first one included.
+        guard let firstSession = summaries.map(\.startDate).min(), firstSession < firstUsualWeekEnd else {
+            return LoadTrend(lastSevenDays: lastSevenDays, usual: nil, unrated: unrated)
+        }
+        let usualLoad = summaries
+            .filter { $0.startDate >= usualStart && $0.startDate < recentStart }
+            .compactMap(\.load)
+            .reduce(0, +)
+        return LoadTrend(lastSevenDays: lastSevenDays, usual: usualLoad / Double(loadUsualWeeks), unrated: unrated)
     }
 
     private static func worstItem(_ e: WellnessEntry) -> String {
