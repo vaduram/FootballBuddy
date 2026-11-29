@@ -1,4 +1,5 @@
 import AppCore
+import CoreLocation
 import Foundation
 import os
 
@@ -61,5 +62,19 @@ actor PitchLookup {
         guard let data = try? JSONEncoder().encode(cache) else { return }
         try? FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: cacheURL, options: .atomic)
+    }
+}
+
+/// The address a new pitch is named after when the map has no name for it: the street, else the
+/// district, else the town. Only the pitch's centre goes to Apple's geocoder.
+enum PitchPlaces {
+    static func place(at center: GeoCoordinate) async -> String? {
+        let location = CLLocation(latitude: center.latitude, longitude: center.longitude)
+        // CLGeocoder is deprecated from iOS 26 in favour of MKReverseGeocodingRequest, which returns
+        // no separate street; it still answers, and the app supports iOS 17.
+        guard let placemark = try? await CLGeocoder().reverseGeocodeLocation(location).first else { return nil }
+        return [placemark.thoroughfare, placemark.subLocality, placemark.locality, placemark.name]
+            .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty }
     }
 }

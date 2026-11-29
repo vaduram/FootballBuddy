@@ -67,6 +67,24 @@ public enum DemoData {
         )
     }
 
+    /// The training pitch 130 m north of the home ground, where the library's trainings are played;
+    /// named from its street, as the app names a pitch the map does not know.
+    public static var trainingPitch: PitchCalibration {
+        let o = Offsetter(origin: Offsetter(origin: pitchOrigin).coordinate(x: 0, y: trainingPitchNorth))
+        return PitchCalibration(
+            id: UUID(uuidString: "6F1D8E2A-3C41-4B7E-9A55-0D2C7B1E9F02")!,
+            name: PitchStrings.current.pitchAt("Polní"),
+            corners: [o.coordinate(x: 0, y: 0), o.coordinate(x: 105, y: 0), o.coordinate(x: 105, y: 68), o.coordinate(x: 0, y: 68)],
+            source: .manual,
+            namedAutomatically: true
+        )
+    }
+
+    /// Both demo pitches, as the pitch list shows them.
+    public static var pitches: [PitchCalibration] { [pitch, trainingPitch] }
+
+    static let trainingPitchNorth = 130.0
+
     public static let club = "TJ Sokol Lipová"
     public static let competition = "I. A třída, skupina B"
 
@@ -111,6 +129,15 @@ public enum DemoData {
             guard let day = calendar.date(byAdding: .day, value: -entry.daysAgo, to: today),
                   let start = calendar.date(byAdding: .hour, value: entry.kind == .match ? 10 : 18, to: day) else { return nil }
             var record = session(kind: entry.kind, startDate: start, effort: entry.effort, seed: entry.seed)
+            if entry.kind == .training {
+                let shift = Offsetter(origin: pitchOrigin).coordinate(x: 0, y: trainingPitchNorth).latitude - pitchOrigin.latitude
+                record.locations = record.locations.map { sample in
+                    var moved = sample
+                    moved.coordinate = GeoCoordinate(latitude: sample.coordinate.latitude + shift, longitude: sample.coordinate.longitude)
+                    return moved
+                }
+                record.details.pitchID = trainingPitch.id
+            }
             record.details.weather = weather(for: record, temperatureC: 8 + Double(entry.seed % 7), humidity: 62 + Double(entry.seed % 5) * 6)
             if let diary = diaryPlan[entry.daysAgo] {
                 record.details.opponent = diary.opponent

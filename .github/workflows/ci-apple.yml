@@ -140,7 +140,7 @@ jobs:
           esac
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
-          ALL_IOS="today explain insights sleepstages checkin warmup hrv hrvauto sessions summary pitch pitchzones sprints details compare matchdiary share trends season achievements celebration records recovery fitnesstest bedtime habits plans routine settings speedzones heartrate healthsources consent welcome access empty fixtures club clubstep calendarsuggest backup pitchsetup pitchedit pitches schedule week community playercard league friends"
+          ALL_IOS="today explain insights checkin painconsent pain painresult warmup hrv hrvauto sessions summary pitch pitchzones sprints details compare matchdiary share trends season achievements celebration records recovery fitnesstest bedtime habits plans routine settings speedzones heartrate healthsources consent welcome access empty fixtures club clubstep calendarsuggest backup pitchsetup pitchedit pitches schedule week addtraining workout community playercard league friends body sleepstages"
           ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnesscourse fitnessgps fitnessrun fitnessift fitnessend fitnessdone"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;

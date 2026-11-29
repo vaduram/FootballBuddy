@@ -27,6 +27,7 @@ struct RootView: View {
             .sheet(item: $model.diaryEntry) { MatchDiarySheet(id: $0.id) }
             .sheet(item: $model.shareCard) { ShareCardSheet(target: $0) }
             .sheet(isPresented: $model.showCardEditor) { PlayerCardEditor() }
+            .sheet(item: $model.painSheet) { PainFlowSheet(start: $0) }
             .alert("Backup", isPresented: Binding(
                 get: { model.backupMessage != nil }, set: { if !$0 { model.backupMessage = nil } }
             )) {
@@ -106,6 +107,7 @@ struct RouteView: View {
         case .compare(let id): CompareView(id: id)
         case .records: RecordsView()
         case .recovery: RecoveryView()
+        case .body: BodyView()
         case .fitnessTests: FitnessTestsView()
         case .speedZones: SpeedZonesView()
         case .heartRate: HeartRateSettingsView()
@@ -123,6 +125,10 @@ struct RouteView: View {
         case .habits: HabitPatternsView()
         case .plans: PlansView()
         case .healthSources: HealthSourcesView()
+        case .addTraining: AddTrainingView()
+        case .trainingGoals(let activity): TrainingGoalsView(activity: activity)
+        case .trainingOptions(let goal): TrainingOptionsView(goal: goal)
+        case .workout(let id): WorkoutDetailView(id: id)
         }
     }
 }

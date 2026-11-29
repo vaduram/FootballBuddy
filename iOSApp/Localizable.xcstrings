@@ -1847,40 +1847,6 @@
     },
     "B": {},
     "BETA": {},
-    "Before a match · %lld min": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Před zápasem · %lld min"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vor dem Spiel · %lld Min."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avant un match · %lld min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Antes de un partido · %lld min"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przed meczem · %lld min"
-          }
-        }
-      }
-    },
     "Beta: shots and passes": {
       "localizations": {
         "cs": {
@@ -3715,40 +3681,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eksportuj treningi (CSV)"
-          }
-        }
-      }
-    },
-    "FIFA 11+ cut injuries in amateur football in randomised trials. Twice a week for training; before a match only the running parts. The FIFA 11+ manual shows how to do each exercise.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FIFA 11+ v randomizovaných studiích snížil počet zranění v amatérském fotbale. Dvakrát týdně při tréninku; před zápasem jen běžecké části. Jak cvičit, ukazuje manuál FIFA 11+."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FIFA 11+ hat in randomisierten Studien Verletzungen im Amateurfußball reduziert. Zweimal pro Woche im Training; vor dem Spiel nur die Laufteile. Das FIFA-11+-Handbuch zeigt jede Übung."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le FIFA 11+ a réduit les blessures dans le football amateur lors d'essais randomisés. Deux fois par semaine à l'entraînement ; avant un match, seulement les parties de course. Le manuel FIFA 11+ montre chaque exercice."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El FIFA 11+ redujo las lesiones en el fútbol amateur en ensayos aleatorizados. Dos veces por semana en el entrenamiento; antes de un partido, solo las partes de carrera. El manual FIFA 11+ muestra cada ejercicio."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FIFA 11+ w badaniach z randomizacją zmniejszył liczbę kontuzji w piłce amatorskiej. Dwa razy w tygodniu na treningu; przed meczem tylko części biegowe. Każde ćwiczenie pokazuje podręcznik FIFA 11+."
           }
         }
       }
@@ -7950,6 +7882,40 @@
         }
       }
     },
+    "Body": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tělo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Körper"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuerpo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciało"
+          }
+        }
+      }
+    },
     "Relaxed": {
       "localizations": {
         "cs": {
@@ -9896,40 +9862,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dziś trening? Zacznij od 20-minutowej rozgrzewki FIFA 11+."
-          }
-        }
-      }
-    },
-    "Training · %lld min": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trénink · %lld min"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Training · %lld Min."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entraînement · %lld min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entrenamiento · %lld min"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trening · %lld min"
           }
         }
       }
@@ -23682,36 +23614,36 @@
         }
       }
     },
-    "Sessions, check-ins, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.": {
+    "Sessions, check-ins, the pain log, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, ranní HRV, rozcvičky a odznaky. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne."
+            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, deník bolesti, ranní HRV, rozcvičky a odznaky. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einheiten, Morgen-Check-ins, morgendliche HRV, Aufwärmprogramme und Erfolge werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen."
+            "value": "Einheiten, Morgen-Check-ins, das Schmerztagebuch, morgendliche HRV, Aufwärmprogramme und Erfolge werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les séances, les check-ins du matin, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et vos sauvegardes ne sont pas touchées."
+            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et vos sauvegardes ne sont pas touchées."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, la VFC matutina, los calentamientos y los logros. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan."
+            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, el registro de dolor, la VFC matutina, los calentamientos y los logros. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, poranne HRV, rozgrzewki i odznaki. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte."
+            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, dziennik bólu, poranne HRV, rozgrzewki i odznaki. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte."
           }
         }
       }
@@ -24982,6 +24914,686 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wysyła do Open-Meteo zaokrągloną pozycję i czas treningu, nic o tobie."
+          }
+        }
+      }
+    },
+    "Sessions, check-ins, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, ranní HRV, rozcvičky a odznaky. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheiten, Morgen-Check-ins, morgendliche HRV, Aufwärmprogramme und Erfolge werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les séances, les check-ins du matin, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et vos sauvegardes ne sont pas touchées."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, la VFC matutina, los calentamientos y los logros. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, poranne HRV, rozgrzewki i odznaki. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte."
+          }
+        }
+      }
+    },
+    "Don't remember this pitch": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepamatovat si toto hřiště"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Platz nicht merken"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne pas mémoriser ce terrain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recordar este campo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie zapamiętuj tego boiska"
+          }
+        }
+      }
+    },
+    "Only this session uses this outline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrys platí jen pro tento trénink."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur diese Einheit nutzt diesen Umriss."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seule cette séance utilise ce contour."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo esta sesión usa este contorno."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tego obrysu używa tylko ten trening."
+          }
+        }
+      }
+    },
+    "Football Buddy remembers this pitch and picks it by itself next time you play here. Without a name, it takes one from the map or the address.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy si hřiště zapamatuje a příště, až tu budeš hrát, ho vybere sám. Bez názvu ho pojmenuje podle mapy nebo adresy."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy merkt sich den Platz und wählt ihn selbst, wenn du das nächste Mal hier spielst. Ohne Namen nimmt er einen aus der Karte oder der Adresse."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy mémorise ce terrain et le choisit tout seul la prochaine fois que vous jouez ici. Sans nom, il en prend un sur la carte ou d’après l’adresse."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy recuerda este campo y lo elige solo la próxima vez que juegues aquí. Sin nombre, toma uno del mapa o de la dirección."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football Buddy zapamięta to boisko i następnym razem, gdy tu zagrasz, wybierze je sam. Bez nazwy nada ją z mapy lub adresu."
+          }
+        }
+      }
+    },
+    "Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seřazeno podle posledního použití. Football Buddy si pamatuje každé hřiště, které potvrdíš, a když tam hraješ znovu, vybere ho sám. Rohy můžeš označit i na hodinkách přes Označit hřiště."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach letzter Nutzung sortiert. Football Buddy merkt sich jeden Platz, den du bestätigst, und wählt ihn selbst, wenn du wieder dort spielst. Die Ecken kannst du auch auf der Uhr mit „Platz markieren“ setzen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triés par dernière utilisation. Football Buddy mémorise chaque terrain que vous confirmez et le choisit tout seul quand vous y rejouez. Vous pouvez aussi marquer les coins sur la montre avec « Marquer un terrain »."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenados por último uso. Football Buddy recuerda cada campo que confirmas y lo elige solo cuando vuelves a jugar allí. También puedes marcar las esquinas en el reloj con «Marcar campo»."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posortowane według ostatniego użycia. Football Buddy zapamiętuje każde potwierdzone boisko i sam je wybiera, gdy znów tam grasz. Narożniki możesz też zaznaczyć na zegarku przez „Oznacz boisko”."
+          }
+        }
+      }
+    },
+    "Rename pitch": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přejmenovat hřiště"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platz umbenennen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer le terrain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renombrar campo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmień nazwę boiska"
+          }
+        }
+      }
+    },
+    "Merge %@ into %@?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sloučit %1$@ do %2$@?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ in %2$@ zusammenführen?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusionner %1$@ dans %2$@ ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Fusionar %1$@ en %2$@?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączyć %1$@ z %2$@?"
+          }
+        }
+      }
+    },
+    "Merge": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sloučit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenführen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusionner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusionar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połącz"
+          }
+        }
+      }
+    },
+    "Its sessions move to %@, which keeps its outline and name.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeho tréninky přejdou na %@, které si nechá svůj obrys i název."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seine Einheiten wechseln zu %@, das Umriss und Namen behält."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses séances passent à %@, qui garde son contour et son nom."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus sesiones pasan a %@, que conserva su contorno y su nombre."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jego treningi przejdą do %@, które zachowa swój obrys i nazwę."
+          }
+        }
+      }
+    },
+    "Delete %@?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat %@?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ löschen?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer %@ ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar %@?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunąć %@?"
+          }
+        }
+      }
+    },
+    "Sessions on this pitch go back to the outline estimated from their track.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tréninky na tomto hřišti se vrátí k obrysu odhadnutému z trasy."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheiten auf diesem Platz nutzen wieder den aus ihrer Strecke geschätzten Umriss."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les séances sur ce terrain reviennent au contour estimé d’après leur tracé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las sesiones en este campo vuelven al contorno estimado a partir de su recorrido."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treningi na tym boisku wrócą do obrysu oszacowanego z trasy."
+          }
+        }
+      }
+    },
+    "Adjust on the map": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit na mapě"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Karte anpassen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuster sur la carte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar en el mapa"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopasuj na mapie"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přejmenovat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbenennen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renombrar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmień nazwę"
+          }
+        }
+      }
+    },
+    "Merge into": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sloučit do"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenführen mit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusionner avec"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusionar con"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połącz z"
+          }
+        }
+      }
+    },
+    "Pitch options": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Možnosti hřiště"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platzoptionen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options du terrain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opciones del campo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcje boiska"
+          }
+        }
+      }
+    },
+    "%@ · last %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · naposledy %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · zuletzt %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · dernière fois %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · última vez %2$@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · ostatnio %2$@"
+          }
+        }
+      }
+    },
+    "After a session the app looks the pitch up on OpenStreetMap and names a new pitch after its street from Apple Maps. Only the place of the pitch is sent, nothing about you. Pitch outlines © OpenStreetMap contributors (ODbL).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po tréninku aplikace vyhledá hřiště na OpenStreetMap a nové hřiště pojmenuje podle ulice z map Apple. Odesílá se jen místo hřiště, nic o tobě. Obrysy hřišť © přispěvatelé OpenStreetMap (ODbL)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einer Einheit sucht die App den Platz auf OpenStreetMap und benennt einen neuen Platz nach seiner Straße aus Apple Karten. Gesendet wird nur der Ort des Platzes, nichts über dich. Platzumrisse © OpenStreetMap-Mitwirkende (ODbL)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après une séance, l’app recherche le terrain sur OpenStreetMap et nomme un nouveau terrain d’après sa rue dans Plans d’Apple. Seul l’emplacement du terrain est envoyé, rien sur vous. Contours des terrains © contributeurs d’OpenStreetMap (ODbL)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de una sesión, la app busca el campo en OpenStreetMap y nombra un campo nuevo según su calle en Mapas de Apple. Solo se envía la ubicación del campo, nada sobre ti. Contornos de campos © colaboradores de OpenStreetMap (ODbL)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po treningu aplikacja wyszukuje boisko w OpenStreetMap i nazywa nowe boisko według ulicy z Map Apple. Wysyłane jest tylko miejsce boiska, nic o Tobie. Obrysy boisk © współtwórcy OpenStreetMap (ODbL)."
+          }
+        }
+      }
+    },
+    "Before a match · %lld min": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Před zápasem · %lld min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor dem Spiel · %lld Min."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant un match · %lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de un partido · %lld min"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przed meczem · %lld min"
+          }
+        }
+      }
+    },
+    "FIFA 11+ cut injuries in amateur football in randomised trials. Twice a week for training; before a match only the running parts. The FIFA 11+ manual shows how to do each exercise.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FIFA 11+ v randomizovaných studiích snížil počet zranění v amatérském fotbale. Dvakrát týdně při tréninku; před zápasem jen běžecké části. Jak cvičit, ukazuje manuál FIFA 11+."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FIFA 11+ hat in randomisierten Studien Verletzungen im Amateurfußball reduziert. Zweimal pro Woche im Training; vor dem Spiel nur die Laufteile. Das FIFA-11+-Handbuch zeigt jede Übung."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le FIFA 11+ a réduit les blessures dans le football amateur lors d'essais randomisés. Deux fois par semaine à l'entraînement ; avant un match, seulement les parties de course. Le manuel FIFA 11+ montre chaque exercice."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El FIFA 11+ redujo las lesiones en el fútbol amateur en ensayos aleatorizados. Dos veces por semana en el entrenamiento; antes de un partido, solo las partes de carrera. El manual FIFA 11+ muestra cada ejercicio."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FIFA 11+ w badaniach z randomizacją zmniejszył liczbę kontuzji w piłce amatorskiej. Dwa razy w tygodniu na treningu; przed meczem tylko części biegowe. Każde ćwiczenie pokazuje podręcznik FIFA 11+."
+          }
+        }
+      }
+    },
+    "Training · %lld min": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trénink · %lld min"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training · %lld Min."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement · %lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento · %lld min"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trening · %lld min"
           }
         }
       }

@@ -175,7 +175,9 @@ public final class SessionLibrary {
     /// and new sessions are counted the same way. Returns whether it did.
     @discardableResult
     public func reindexIfOutdated(settings: AppSettings, now: Date) throws -> Bool {
-        guard try store.summaries().contains(where: { ($0.analysisVersion ?? 0) < SessionSummary.currentAnalysisVersion || $0.needsHeartRateProfile }) else {
+        guard try store.summaries().contains(where: {
+            ($0.analysisVersion ?? 0) < SessionSummary.currentAnalysisVersion || $0.needsHeartRateProfile || $0.pitchLink == nil
+        }) else {
             return false
         }
         try reindex(settings: settings, now: now)

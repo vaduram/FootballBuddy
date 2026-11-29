@@ -137,7 +137,7 @@ public enum MetricGuide {
             return MetricExplanation(id: e.id, title: e.title, summary: e.summary, what: e.what, why: e.why,
                                      howItWorks: e.howItWorks + " " + load.dayAdviceAddendum, whatToDo: e.whatToDo,
                                      limits: e.limits, evidence: e.evidence)
-        } + load.metrics()
+        }.map(L10n.planning(language).adjust) + L10n.planning(language).metrics() + load.metrics()
     }
 
     public static var all: [MetricExplanation] { all(in: .current) }
@@ -157,6 +157,7 @@ public enum MetricGuide {
     public static var heartRateLoad: MetricExplanation { find("heartRateLoad") }
     public static var freshness: MetricExplanation { find("freshness") }
     public static var hardDays: MetricExplanation { find("hardDays") }
+    public static var trainingPlan: MetricExplanation { find("trainingPlan") }
 
     /// The explanation for a `ReadinessComponent.id`.
     public static func explanation(forComponent id: String, language: AppLanguage = .current) -> MetricExplanation? {

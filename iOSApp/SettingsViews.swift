@@ -52,7 +52,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Pitches")
                 } footer: {
-                    Text("After a session the app looks the pitch up on OpenStreetMap. Only the area around the session is sent, nothing about you. Pitch outlines © OpenStreetMap contributors (ODbL).")
+                    Text("After a session the app looks the pitch up on OpenStreetMap and names a new pitch after its street from Apple Maps. Only the place of the pitch is sent, nothing about you. Pitch outlines © OpenStreetMap contributors (ODbL).")
                 }
 
                 TrainingWeekSection()
@@ -136,11 +136,15 @@ struct SettingsView: View {
                         .confirmationDialog("Delete all your data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
                             Button("Delete all", role: .destructive) { model.deleteAll() }
                         } message: {
-                            Text("Sessions, check-ins, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.")
+                            Text("Sessions, check-ins, the pain log, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.")
                         }
                 }
 
+                PainSettingsSection()
+
                 BackupSection()
+
+                BodySettingsSection()
 
                 Section {
                     Toggle("Morning check-in", isOn: Binding(
@@ -440,34 +444,33 @@ struct HeartRateSettingsView: View {
 
 struct PitchesView: View {
     @Environment(AppModel.self) private var model
+    @State private var renaming: PitchCalibration?
+    @State private var draftName = ""
+    @State private var merging: PitchMerge?
+    @State private var deleting: PitchCalibration?
+
+    struct PitchMerge {
+        var source: PitchCalibration
+        var target: PitchCalibration
+    }
 
     var body: some View {
+        let usage = model.pitchUsage
+        let pitches = PitchMemory.sortedByLastUse(model.settings.pitches, usage: usage)
         List {
-            if model.settings.pitches.isEmpty {
+            if pitches.isEmpty {
                 Text("No saved pitches yet. After a session the app finds the pitch on its own; you can also add one on the map.")
                     .foregroundStyle(Theme.secondary)
             }
-            ForEach(model.settings.pitches) { pitch in
-                Button {
-                    model.editingPitch = .saved(pitch.id)
-                } label: {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text(pitch.name).font(.headline)
-                            Spacer()
-                            Text("\(Int(pitch.size.length.rounded())) × \(Int(pitch.size.width.rounded())) m")
-                                .foregroundStyle(Theme.secondary)
+            ForEach(pitches) { pitch in
+                row(pitch, usage: usage[pitch.id], others: pitches.filter { $0.id != pitch.id })
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            deleting = pitch
+                        } label: {
+                            Label("Delete", systemImage: "trash")
                         }
-                        PitchSourceText(pitch: pitch).font(.footnote).foregroundStyle(Theme.secondary)
-                        PitchOutline(pitch: pitch).frame(height: 160)
                     }
-                    .padding(.vertical, 6)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            .onDelete { offsets in
-                model.update { $0.pitches.remove(atOffsets: offsets) }
             }
             Section {
                 Button {
@@ -476,13 +479,98 @@ struct PitchesView: View {
                     Label("Add pitch on the map", systemImage: "plus")
                 }
             } footer: {
-                Text("Tap a pitch to adjust it on the map. You can also mark the corners on the watch with Mark a pitch.")
+                Text("Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch.")
             }
         }
         .scrollContentBackground(.hidden)
         .readableWidth()
         .background(Theme.background)
         .navigationTitle("Pitches")
+        .alert("Rename pitch", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Pitch name", text: $draftName)
+            Button("Save") {
+                if let renaming { model.renamePitch(renaming.id, to: draftName) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog(Text("Merge \(merging?.source.name ?? "") into \(merging?.target.name ?? "")?"),
+                            isPresented: Binding(get: { merging != nil }, set: { if !$0 { merging = nil } }),
+                            titleVisibility: .visible) {
+            Button("Merge") {
+                if let merging { model.mergePitch(merging.source.id, into: merging.target.id) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Its sessions move to \(merging?.target.name ?? ""), which keeps its outline and name.")
+        }
+        .confirmationDialog(Text("Delete \(deleting?.name ?? "")?"),
+                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                if let deleting { model.deletePitch(deleting.id) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Sessions on this pitch go back to the outline estimated from their track.")
+        }
+    }
+
+    private func row(_ pitch: PitchCalibration, usage: PitchUsage?, others: [PitchCalibration]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(pitch.name).font(.headline)
+                Spacer()
+                Text("\(Int(pitch.size.length.rounded())) × \(Int(pitch.size.width.rounded())) m")
+                    .foregroundStyle(Theme.secondary)
+                Menu {
+                    Button {
+                        model.editingPitch = .saved(pitch.id)
+                    } label: {
+                        Label("Adjust on the map", systemImage: "map")
+                    }
+                    Button {
+                        draftName = pitch.name
+                        renaming = pitch
+                    } label: {
+                        Label("Rename", systemImage: "pencil")
+                    }
+                    if !others.isEmpty {
+                        Menu {
+                            ForEach(others) { other in
+                                Button(other.name) { merging = PitchMerge(source: pitch, target: other) }
+                            }
+                        } label: {
+                            Label("Merge into", systemImage: "arrow.triangle.merge")
+                        }
+                    }
+                    Button(role: .destructive) {
+                        deleting = pitch
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.title3)
+                        .foregroundStyle(Theme.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityLabel(Text("Pitch options"))
+            }
+            usageLine(usage)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondary)
+            PitchSourceText(pitch: pitch).font(.footnote).foregroundStyle(Theme.secondary)
+            PitchOutline(pitch: pitch)
+                .frame(height: 160)
+                .contentShape(Rectangle())
+                .onTapGesture { model.editingPitch = .saved(pitch.id) }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func usageLine(_ usage: PitchUsage?) -> Text {
+        guard let usage, usage.sessions > 0, let last = usage.lastUsed else { return Text("No sessions yet") }
+        return Text("\(L10n.s.sessionsCount(usage.sessions)) · last \(last.formatted(date: .abbreviated, time: .omitted))")
     }
 }
 

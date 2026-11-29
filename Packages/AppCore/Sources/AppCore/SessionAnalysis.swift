@@ -210,6 +210,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var diary: MatchDiary?
     /// Guided fitness tests only.
     public var fitnessTest: FitnessTestOutcome?
+    /// The saved pitch the session counts for, for the pitch list (optional: older indexes lack it
+    /// until `reindexIfOutdated` fills it).
+    public var pitchLink: SessionPitchLink?
     /// The analysis that produced this summary; older ones are recomputed when it changes.
     public var analysisVersion: Int?
 
@@ -256,6 +259,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         goalsAgainst = record.details.goalsAgainst
         diary = record.details.diary
         fitnessTest = FitnessTestScorer.outcome(record)
+        pitchLink = SessionPitchLink(record.details)
         analysisVersion = Self.currentAnalysisVersion
         heartRateProfile = analysis.heartRateProfile
     }

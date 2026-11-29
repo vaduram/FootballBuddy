@@ -77,6 +77,10 @@ public struct DayContext: Sendable {
     public var schedule: WeeklySchedule?
     /// Hard-day streak and leftover fatigue (HardDays.swift); `nil` keeps the schedule-only rules.
     public var memory: TrainingMemory?
+    /// The player marked the next match as important: the week before it tapers (PLANNING.md R7).
+    public var nextMatchImportant = false
+    /// Readiness trend and under-load (ReadinessAdjustment.swift, R13); `nil` keeps today's readiness rule only.
+    public var adjustment: TrainingAdjustment?
 
     public init(today: Date, lastMatch: Date?, nextMatch: Date?, readiness: Readiness, lastNightHours: Double?, load: LoadTrend,
                 nextMatchLabel: String? = nil) {
@@ -132,6 +136,7 @@ public enum DayPlanner {
         } else if toMatch == 1 {
             type = .activation
             reasons.append(s.reasonMatchTomorrow(opponent))
+            if c.teamSession == nil { reasons.append(L10n.planning(language).reasonSoloActivation) }
         } else if sinceMatch == 2 {
             if c.teamSession != nil {
                 type = .moderate
@@ -155,6 +160,9 @@ public enum DayPlanner {
             reasons += base.reasons
         }
         let scheduleType = type
+        if c.nextMatchImportant, let toMatch, (1...MatchTaper.windowDays).contains(toMatch) {
+            reasons.append(L10n.planning(language).reasonTaper(toMatch, opponent))
+        }
 
         if let last = c.lastMatch, let next = c.nextMatch, let since = sinceMatch, let to = toMatch,
            since >= 1, to >= 1, let gap = days(from: last, to: next, calendar), gap <= congestedMatchDays {
@@ -187,6 +195,19 @@ public enum DayPlanner {
             break
         }
 
+        // Readiness trend (PLANNING.md R13): two red mornings make a recovery day; a run of off mornings rules out the main day.
+        if let adjustment = c.adjustment {
+            let p = L10n.planning(language)
+            if adjustment.causes.contains(.redTwoMornings), type.intensity > TrainingType.recovery.intensity {
+                type = .recovery
+                reasons.append(p.reasonRedTwoMornings)
+            } else if case .offMornings(let n)? = adjustment.causes.first(where: \.isOffMornings),
+                      type.intensity > TrainingType.moderate.intensity {
+                type = .moderate
+                reasons.append(p.reasonOffMornings(n))
+            }
+        }
+
         if let hours = c.lastNightHours, hours < veryShortNightHours, type.intensity > TrainingType.light.intensity {
             type = .light
             reasons.append(s.reasonShortNight(ReadinessCalculator.hoursText(hours, language: language)))
@@ -197,8 +218,19 @@ public enum DayPlanner {
             reasons.append(s.reasonLoadWellAbove)
         }
 
+        // Work comes back after two weeks under the usual load with every sign normal (R13): a free day can be harder.
+        if c.adjustment?.addBack == true, c.readiness.level == .green, c.teamSession == nil, type == .moderate,
+           scheduleType == .moderate, (toMatch ?? 99) >= 3, (sinceMatch ?? 99) >= 3 {
+            type = .main
+            reasons.append(L10n.planning(language).reasonAddBack)
+        }
+
         if let session = c.teamSession, sinceMatch != 0 {
             reasons.append(L10n.schedule(language).reasonTeamTrainingToday(session.timeText(in: language)))
+            if type.intensity >= scheduleType.intensity, let to = toMatch, let share = MatchTaper.teamCeilingShare(toMatch: to) {
+                // PLANNING.md R7/R2: on the team days just before a match, a ceiling for the player's own effort.
+                reasons.append(L10n.planning(language).reasonTeamCeiling(to, Int((share * 100).rounded())))
+            }
             if type.intensity < scheduleType.intensity {
                 // Never "skip the team session": say how to go there instead (PLANNING.md R1 step 5).
                 if type == .recovery {
