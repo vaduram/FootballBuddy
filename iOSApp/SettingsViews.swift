@@ -136,12 +136,35 @@ struct SettingsView: View {
                                            ? String(localized: "Not set") : ScheduleText.summary(model.settings.schedule))
                         }
                     }
+                    Toggle("Bedtime", isOn: Binding(
+                        get: { model.settings.bedtimeReminder },
+                        set: { value in
+                            model.updateWithoutReindex { $0.bedtimeReminder = value }
+                            model.rescheduleBedtimeReminders()
+                        }
+                    ))
                 } header: {
                     Text("Reminders")
                 } footer: {
-                    if model.settings.warmUpReminder {
-                        Text("Two hours before each team training, until you have done the warm-up twice that week.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if model.settings.warmUpReminder {
+                            Text("Two hours before each team training, until you have done the warm-up twice that week.")
+                        }
+                        if model.settings.bedtimeReminder {
+                            Text("30 minutes before the suggested bedtime, worked out from your sleep need and tomorrow's kickoff.")
+                        }
                     }
+                }
+
+                Section {
+                    Toggle("Habit questions", isOn: Binding(
+                        get: { model.settings.habitQuestions },
+                        set: { value in model.updateWithoutReindex { $0.habitQuestions = value } }
+                    ))
+                } header: {
+                    Text("Check-in")
+                } footer: {
+                    Text("Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Trends then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.")
                 }
 
                 Section {

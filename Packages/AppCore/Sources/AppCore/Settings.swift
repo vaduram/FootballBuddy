@@ -86,6 +86,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Which Health writer (watch, ring …) sleep and resting heart rate come from.
     public var sleepSource: HealthSourceChoice = .automatic
     public var restingHeartRateSource: HealthSourceChoice = .automatic
+    /// Evening reminder before the suggested bedtime; off by default.
+    public var bedtimeReminder = false
+    /// Three optional extra check-in questions (alcohol, late caffeine, stress outside football).
+    public var habitQuestions = false
     /// The training plan the player started; `nil` when none runs.
     public var trainingPlan: TrainingPlan?
     /// The last plan suggestion the player turned down.
@@ -127,6 +131,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         extraActivities = Set((try? c.decodeIfPresent([String].self, forKey: .extraActivities))?.compactMap(ActivityKind.init(rawValue:)) ?? [])
         sleepSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .sleepSource)) ?? d.sleepSource
         restingHeartRateSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .restingHeartRateSource)) ?? d.restingHeartRateSource
+        bedtimeReminder = try c.decodeIfPresent(Bool.self, forKey: .bedtimeReminder) ?? d.bedtimeReminder
+        habitQuestions = try c.decodeIfPresent(Bool.self, forKey: .habitQuestions) ?? d.habitQuestions
         trainingPlan = try? c.decodeIfPresent(TrainingPlan.self, forKey: .trainingPlan)
         dismissedPlanSuggestion = try? c.decodeIfPresent(PlanDismissal.self, forKey: .dismissedPlanSuggestion)
     }

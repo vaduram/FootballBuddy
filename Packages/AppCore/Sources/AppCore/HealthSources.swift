@@ -78,7 +78,7 @@ public enum HealthSourceSelector {
     public static func sleepNights(_ samples: [HealthSleepSample], choice: HealthSourceChoice,
                                    calendar: Calendar) -> [SleepNight] {
         nightsBySource(samples, calendar: calendar).compactMap { day, candidates in
-            pick(candidates, choice: choice).map { SleepNight(day: day, asleepSeconds: $0.seconds, source: $0.source) }
+            pick(candidates, choice: choice).map { SleepNight(day: day, asleepSeconds: $0.seconds, source: $0.source, endedAt: $0.end) }
         }
         .sorted { $0.day < $1.day }
     }
@@ -94,17 +94,18 @@ public enum HealthSourceSelector {
         return ordered(Array(counts.values))
     }
 
-    /// Per day and source, the asleep time of that source's main sleep episode ending on that day.
-    static func nightsBySource(_ samples: [HealthSleepSample],
-                               calendar: Calendar) -> [Date: [String: (source: HealthSource, seconds: TimeInterval)]] {
-        var result: [Date: [String: (source: HealthSource, seconds: TimeInterval)]] = [:]
+    typealias Night = (source: HealthSource, seconds: TimeInterval, end: Date)
+
+    /// Per day and source, the asleep time and wake-up of that source's main sleep episode ending on that day.
+    static func nightsBySource(_ samples: [HealthSleepSample], calendar: Calendar) -> [Date: [String: Night]] {
+        var result: [Date: [String: Night]] = [:]
         let bySource = Dictionary(grouping: samples.filter { $0.isAsleep && $0.end > $0.start }, by: \.source.id)
         for sourceSamples in bySource.values {
             let source = sourceSamples[0].source
             for episode in episodes(merged(sourceSamples.map { ($0.start, $0.end) })) {
                 let day = calendar.startOfDay(for: episode.end)
                 if (result[day]?[source.id]?.seconds ?? 0) < episode.asleep {
-                    result[day, default: [:]][source.id] = (source, episode.asleep)
+                    result[day, default: [:]][source.id] = (source, episode.asleep, episode.end)
                 }
             }
         }
@@ -141,8 +142,7 @@ public enum HealthSourceSelector {
         return out
     }
 
-    static func pick(_ candidates: [String: (source: HealthSource, seconds: TimeInterval)],
-                     choice: HealthSourceChoice) -> (source: HealthSource, seconds: TimeInterval)? {
+    static func pick(_ candidates: [String: Night], choice: HealthSourceChoice) -> Night? {
         if case .source(let id) = choice, let chosen = candidates[id] { return chosen }
         guard let longest = candidates.values.map(\.seconds).max() else { return nil }
         return candidates.values

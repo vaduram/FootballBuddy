@@ -20,6 +20,7 @@ struct TrendsView: View {
 
                     AdaptiveColumns {
                         SeasonCompactCard()
+                        TrainingStatusCard(status: model.trainingStatus)
                         TrendsLink(route: .records, symbol: "trophy", title: "Personal records",
                                    subtitle: model.records.first(where: { $0.id == "topSpeed" }).map {
                                        String(localized: "Top speed \(Fmt.number($0.value, digits: 1)) km/h on \(Fmt.day($0.date))")
@@ -28,6 +29,10 @@ struct TrendsView: View {
                         TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle)
                         TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements",
                                    subtitle: String(localized: "\(model.achievements.filter(\.isEarned).count) of \(model.achievements.count) earned"))
+                        if model.settings.habitQuestions || model.habitMornings > 0 {
+                            TrendsLink(route: .habits, symbol: "list.bullet.clipboard", title: "Habits in your data",
+                                       subtitle: String(localized: "Mornings with answers in 90 days: \(model.habitMornings)"))
+                        }
                         loadCard
                     } trailing: {
                         fitnessCard
