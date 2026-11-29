@@ -14,6 +14,7 @@ struct TodayView: View {
                         .foregroundStyle(Theme.secondary)
                     AdaptiveColumns {
                         adviceCard
+                        WeekReviewCard()
                         TeamWeekCard()
                         AddTrainingCard()
                         PlanTodayCard()
@@ -216,7 +217,7 @@ struct TodayView: View {
                     Text("usually \(Int(usual.rounded()))").font(.subheadline).foregroundStyle(Theme.secondary)
                 }
             }
-            Text(loadSentence(trend)).font(.footnote).foregroundStyle(Theme.secondary)
+            Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
             if trend.unrated > 0 {
                 Text("\(trend.unrated) sessions without effort not counted").font(.footnote).foregroundStyle(Theme.secondary)
             }
@@ -300,19 +301,6 @@ struct TodayView: View {
         }
     }
 
-    private func loadSentence(_ trend: LoadTrend) -> String {
-        guard let ratio = trend.ratio else {
-            return String(localized: "Your usual week appears after four weeks of sessions with an effort rating.")
-        }
-        if trend.isWellAbove {
-            return String(localized: "Well above your usual week (\(Int((ratio * 100).rounded())) %). A description of your training, not a warning.")
-        }
-        if ratio < 0.7 {
-            return String(localized: "Lighter than your usual week (\(Int((ratio * 100).rounded())) %).")
-        }
-        return String(localized: "Close to your usual week (\(Int((ratio * 100).rounded())) %).")
-    }
-
     private func icon(_ status: ComponentStatus) -> String {
         switch status {
         case .normal: "checkmark.circle.fill"
@@ -329,6 +317,22 @@ struct TodayView: View {
         case .deviation: Theme.heartZones[3]
         case .insufficientData: Theme.secondary
         }
+    }
+}
+
+extension LoadTrend {
+    /// The week against the usual one, on Today's load card and in the weekly review.
+    var comparisonSentence: String {
+        guard let ratio else {
+            return String(localized: "Your usual week appears after four weeks of sessions with an effort rating.")
+        }
+        if isWellAbove {
+            return String(localized: "Well above your usual week (\(Int((ratio * 100).rounded())) %). A description of your training, not a warning.")
+        }
+        if ratio < 0.7 {
+            return String(localized: "Lighter than your usual week (\(Int((ratio * 100).rounded())) %).")
+        }
+        return String(localized: "Close to your usual week (\(Int((ratio * 100).rounded())) %).")
     }
 }
 

@@ -184,6 +184,7 @@ struct SettingsView: View {
                             model.rescheduleBedtimeReminders()
                         }
                     ))
+                    WeeklyReviewReminderRows()
                 } header: {
                     Text("Reminders")
                 } footer: {
@@ -193,6 +194,9 @@ struct SettingsView: View {
                         }
                         if model.settings.bedtimeReminder {
                             Text("30 minutes before the suggested bedtime, worked out from your sleep need and tomorrow's kickoff.")
+                        }
+                        if model.settings.weeklyReviewReminder {
+                            Text(verbatim: L10n.weekReview.reminderFooter)
                         }
                     }
                 }
