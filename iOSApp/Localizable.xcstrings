@@ -17037,7 +17037,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trainingsplan"
+            "value": "Trainingszeiten"
           }
         },
         "fr": {
@@ -22741,13 +22741,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gewohnheiten in deinen Daten"
+            "value": "Deine Gewohnheiten"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habitudes dans tes données"
+            "value": "Tes habitudes"
           }
         },
         "es": {
