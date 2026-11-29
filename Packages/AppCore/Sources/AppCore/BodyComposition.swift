@@ -361,6 +361,14 @@ public enum BodyComposition {
     }
 }
 
+extension BackupContents {
+    public func including(bodyReadings readings: [BodyReading]) -> BackupContents {
+        var copy = self
+        copy.bodyReadings = readings
+        return copy
+    }
+}
+
 extension SessionRecord {
     /// From the start to the end of the last active interval, pauses included.
     public var bodySessionWindow: BodySessionWindow {

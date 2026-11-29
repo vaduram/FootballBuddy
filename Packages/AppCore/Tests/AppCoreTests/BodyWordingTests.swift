@@ -121,7 +121,7 @@ extension LocalizationAuditTests {
             "leanTitle": [s.leanTitle], "kg": text(s.kg), "percent": text(s.percent), "litres": texts(s.litres),
             "weekAverage": text(s.weekAverage), "latest": texts(s.latest), "up": textCount(s.up), "down": textCount(s.down),
             "aboutTheSame": textCount(s.aboutTheSame), "needsMore": count(s.needsMore), "legendReadings": [s.legendReadings],
-            "legendAverage": [s.legendAverage], "accuracyTitle": [s.accuracyTitle], "accuracyNote": [s.accuracyNote],
+            "legendAverage": [s.legendAverage], "estimateNote": [s.estimateNote], "accuracyTitle": [s.accuracyTitle], "accuracyNote": [s.accuracyNote],
             "tipsTitle": [s.tipsTitle], "tips": s.tips, "noReadings": [s.noReadings], "massOnly": [s.massOnly],
             "fluidTitle": [s.fluidTitle], "fluidHowTo": [s.fluidHowTo], "fluidLoss": texts(s.fluidLoss),
             "fluidNoLoss": [s.fluidNoLoss], "fluidDrink": text(s.fluidDrink), "fluidAboveTwoPercent": [s.fluidAboveTwoPercent],
