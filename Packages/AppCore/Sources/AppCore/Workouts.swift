@@ -383,7 +383,7 @@ public enum WorkoutCatalog {
         WorkoutStep(.dynamicDrills, .minutes(3...3)),
     ]
     static let warmUpRuns = warmUp + [
-        WorkoutStep(.progressiveRuns, reps: 3...3, .meters(60...60), [.percentEffort(60...90)]),
+        WorkoutStep(.progressiveRuns, reps: 3...3, .meters(60...60)),
     ]
     static let coolDown = [WorkoutStep(.easyCoolDown, .minutes(5...10), [.effort(1...2)])]
     static let walkDown = [WorkoutStep(.walk, .minutes(5...5))]
