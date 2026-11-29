@@ -266,7 +266,7 @@ struct SpeedZonesView: View {
                 Stepper(value: Binding(
                     get: { model.settings.sprintMinDuration },
                     set: { value in model.update { $0.sprintMinDuration = value } }
-                ), in: 0.5...3, step: 0.5) {
+                ), in: SprintRule.minimumDuration...4, step: 0.5) {
                     LabeledContent("Sprint counts after", value: String(localized: "\(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s"))
                 }
             } footer: {

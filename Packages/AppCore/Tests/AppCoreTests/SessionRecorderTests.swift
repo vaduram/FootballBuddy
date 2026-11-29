@@ -120,7 +120,8 @@ struct SessionRecorderTests {
         let analysed = MovementAnalyzer.summarize(MovementAnalyzer.segments(record.locations))
 
         #expect(r.metrics(at: 10).sprints == analysed.sprints.count)
-        #expect(analysed.sprints.count == 3)
+        // The last 7.5 m/s second is a single fix, too short for a sprint.
+        #expect(analysed.sprints.count == 2)
     }
 
     @Test func secondHalfMinutesStartAtHalfLength() {

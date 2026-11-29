@@ -50,7 +50,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var foot: Foot?
     public var maxHeartRateSource: MaxHeartRateSource = .automatic
     public var speedZoneMode: SpeedZoneMode = .fixed
-    public var sprintMinDuration: Double = 1
+    public var sprintMinDuration: Double = SprintRule.minimumDuration
     public var saveToHealth = true
     public var defaultHalfMinutes = 45
     public var pitches: [PitchCalibration] = []
@@ -121,7 +121,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
         // Settings saved before `automatic` existed used the estimate unless the player chose otherwise.
         maxHeartRateSource = try c.decodeIfPresent(MaxHeartRateSource.self, forKey: .maxHeartRateSource) ?? .estimate
         speedZoneMode = try c.decodeIfPresent(SpeedZoneMode.self, forKey: .speedZoneMode) ?? d.speedZoneMode
-        sprintMinDuration = try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration
+        // Older versions allowed one-fix sprints (1 s), which a single GPS jump could make.
+        sprintMinDuration = max(SprintRule.minimumDuration,
+                                try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration)
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
         pitches = try c.decodeIfPresent([PitchCalibration].self, forKey: .pitches) ?? d.pitches
