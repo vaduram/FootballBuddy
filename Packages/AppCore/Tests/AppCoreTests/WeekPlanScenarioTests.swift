@@ -145,7 +145,7 @@ struct WeekPlanScenarioTests {
                     if i == 0 && w.readiness == .red && kind != .mobility { fail(w, i, "\(kind) on a red morning") }
                     if i == 0 && w.restDay == .recovery && kind != .mobility { fail(w, i, "\(kind) on a rest day") }
                     if i <= 1 && w.restDay != nil && Self.hardKinds.contains(kind) { fail(w, i, "\(kind) while the hard days settle") }
-                    let shortNight = (w.night ?? 8) < DayPlanner.veryShortNightHours
+                    let shortNight = ReadinessCalculator.isShortNight(w.night ?? 8)
                     if i == 0 && (w.readiness == .orange || shortNight) && [.gymStrength, .intervals, .easyRun, .gymUpperCore].contains(kind) {
                         fail(w, i, "\(kind) on an orange morning or after a short night")
                     }
@@ -262,7 +262,7 @@ struct WeekPlanScenarioTests {
                     } else if note == s.reasonTodayOrange {
                         if i != 0 || w.readiness != .orange { fail(w, i, "'today orange' note") }
                     } else if note == s.reasonShortNight {
-                        if i != 0 || (w.night ?? 8) >= DayPlanner.veryShortNightHours { fail(w, i, "'short night' note") }
+                        if i != 0 || !ReadinessCalculator.isShortNight(w.night ?? 8) { fail(w, i, "'short night' note") }
                     } else if note == s.noteDayOff {
                         if since != 2 || !day.teamSessions.isEmpty { fail(w, i, "'day off' note") }
                     } else if note == s.reasonLoadHigh {

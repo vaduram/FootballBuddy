@@ -138,7 +138,7 @@ struct WorkoutRulesScenarioTests {
             case .teamCarriesIntervals(let n): n == c.teamSessionsPerWeek && n >= 3
             case .readinessRed: c.readiness == .red
             case .readinessOrange: c.readiness == .orange
-            case .shortNight: (c.lastNightHours ?? 8) < DayPlanner.veryShortNightHours
+            case .shortNight: ReadinessCalculator.isShortNight(c.lastNightHours ?? 8)
             case .soreLegs: (c.soreness ?? 5) <= WorkoutRules.soreLegsItem
             case .restDay(let ceiling): ceiling == .recovery ? (c.restCeiling == .recovery || c.fatigueRecoveryThisWeek) : c.restCeiling != nil
             case .hardStreak(let n): n == c.hardDayStreak && n >= 2
