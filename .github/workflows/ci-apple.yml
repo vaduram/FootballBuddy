@@ -100,6 +100,25 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
+      - name: Privacy manifests in the built bundles (temporary check)
+        run: |
+          missing=0
+          while IFS= read -r bundle; do
+            name=$(basename "$bundle"); name=${name%.*}
+            manifest="$bundle/PrivacyInfo.xcprivacy"
+            if [ -f "$manifest" ]; then
+              plutil -lint "$manifest"
+              if cmp -s "$manifest" "PrivacyManifests/$name/PrivacyInfo.xcprivacy"; then same=same; else same=DIFFERENT; fi
+              echo "OK $bundle ($same as PrivacyManifests/$name)"
+            else
+              echo "MISSING $manifest"; missing=1
+            fi
+          done < <(find build/Build/Products \( -name '*.app' -o -name '*.appex' \) -type d)
+          echo "--- frameworks and resource bundles in the products"
+          find build/Build/Products \( -name '*.framework' -o -name '*.bundle' \) -type d || true
+          plutil -p build/Build/Products/Debug-iphonesimulator/iOSApp.app/PrivacyInfo.xcprivacy || true
+          exit $missing
+
       # ---- feature/swiftdata: iPhone persistence tests (input tests=yes; ~4 min, the full core run hit 19 min) ----
       - name: Test iPhone persistence
         if: env.TESTS == 'yes'
