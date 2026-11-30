@@ -437,7 +437,7 @@ final class GuidedWorkoutController {
         heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
         let finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end,
                                     minutes: GuidedResult.minutes(activeSeconds: max(0, active)), effort: nil,
-                                    completedWork: run.completedWork, totalWork: run.totalWork)
+                                    completedWork: run.completedWork, totalWork: run.totalWork, mobility: plan.mobility)
         result = finished
         if !demo {
             saveCheckpoint(at: end)
@@ -499,7 +499,8 @@ final class GuidedWorkoutController {
     private func saveCheckpoint(at date: Date) {
         guard !demo, let plan else { return }
         let checkpoint = GuidedCheckpoint(planID: plan.id, workout: plan.workout, activeSeconds: max(0, activeTime(at: date)),
-                                          completedWork: run.completedWork, totalWork: run.totalWork, savedAt: date)
+                                          completedWork: run.completedWork, totalWork: run.totalWork, savedAt: date,
+                                          mobility: plan.mobility)
         UserDefaults.standard.set(try? JSONEncoder().encode(checkpoint), forKey: Self.checkpointKey)
     }
 
@@ -604,6 +605,14 @@ final class GuidedWorkoutController {
             let legs = plans[1]
             show(legs, block: mainWork(legs, 1), into: 20)
             heartRate = 118
+        case "guidedmobility":
+            plan = GuidedPlanner.mobilityPlan(MobilityCatalog.set(.hips, .short), created: Date())
+            screen = .overview
+        case "guidedhold":
+            // The second side of the kneeling hip flexor stretch, 12 s in.
+            let hips = GuidedPlanner.mobilityPlan(MobilityCatalog.set(.hips, .short), created: Date())
+            show(hips, block: 6, into: 12)
+            heartRate = 84
         case "guideddone":
             plan = fourByFour
             result = GuidedResult(planID: fourByFour.id, workout: .fourByFour, end: Date(), minutes: 38, effort: 8,
