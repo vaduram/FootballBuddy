@@ -109,16 +109,19 @@ struct ShareCardSheet: View {
         }
     }
 
-    @ViewBuilder
+    /// Shared images have a fixed size and look the same whatever text size the phone uses.
     private var card: some View {
-        switch target {
-        case .session:
-            if let data = sessionData {
-                SessionShareCard(data: data, format: format, includeHeartRate: includeHeartRate)
+        Group {
+            switch target {
+            case .session:
+                if let data = sessionData {
+                    SessionShareCard(data: data, format: format, includeHeartRate: includeHeartRate)
+                }
+            case .season(let season):
+                SeasonShareCard(card: model.playerCard(for: season), format: format)
             }
-        case .season(let season):
-            SeasonShareCard(card: model.playerCard(for: season), format: format)
         }
+        .dynamicTypeSize(.large)
     }
 
     private var sessionData: SessionShareData? {

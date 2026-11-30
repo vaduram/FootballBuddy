@@ -67,6 +67,17 @@ extension PlanWeekProgress.State {
         }
     }
 
+    /// The state in words for VoiceOver; the symbol shows it on screen.
+    var spokenName: LocalizedStringKey {
+        switch self {
+        case .done: "Done"
+        case .partial: "Partly done"
+        case .missed: "Missed"
+        case .current: "This week"
+        case .upcoming: "Upcoming"
+        }
+    }
+
     var tint: Color {
         switch self {
         case .done, .partial, .current: Theme.accent
@@ -216,6 +227,7 @@ struct PlansView: View {
                     Image(systemName: week.state.symbol)
                         .foregroundStyle(week.state.tint)
                         .frame(width: 22)
+                        .accessibilityLabel(Text(week.state.spokenName))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: "\(L10n.plans().week(week.index + 1)) · \(week.focus.title())"
                              + (week.repeated ? " · \(L10n.planning().repeatedWeek)" : ""))
@@ -297,7 +309,7 @@ struct PlanKindRow: View {
                         .foregroundStyle(Theme.onAccent)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
             }
             Text(kind.summary()).font(.footnote).foregroundStyle(Theme.secondary)
         }
@@ -427,7 +439,7 @@ struct PlanTodayCard: View {
                     HStack {
                         Text(snapshot.title).font(.headline)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                     }
                     Text(verbatim: snapshot.isFinished ? L10n.plans().finished : "\(snapshot.weekText()) · \(snapshot.week.focus.title())")
                         .font(.subheadline.weight(.semibold))
@@ -452,7 +464,7 @@ struct PlanTodayCard: View {
                     HStack {
                         Label("Suggested plan", systemImage: "sparkles").font(.headline)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                     }
                     Text(suggestion.title).font(.subheadline.weight(.semibold))
                     Text(suggestion.reason).font(.footnote).foregroundStyle(Theme.secondary)
