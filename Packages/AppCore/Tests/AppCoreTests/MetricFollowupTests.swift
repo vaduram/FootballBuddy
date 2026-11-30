@@ -245,4 +245,59 @@ struct MetricFollowupTests {
         let c = WorkoutDayContext(day: now, daysToMatch: 5, daysSinceMatch: 5, readiness: .green, hardDayStreak: 2, hardStreakLimit: 3)
         #expect(WorkoutRules.evaluate(intervals, on: c, progress: Self.seasoned).isAllowed)
     }
+
+    // MARK: Add-back respects R8 and gives way to the taper
+
+    static let addBack = TrainingAdjustment(step: .none, causes: [], addBack: true)
+
+    /// PLANNING.md R8: pre-season weeks 1–2 are an aerobic base without intervals; work that comes back after two
+    /// lighter weeks adds a conditioning session there, not intervals. From the build week on it may.
+    @Test func addBackKeepsIntervalsOutOfThePreseasonBaseWeeks() {
+        let monday = AdviceWorld.day(-2)
+        for weeks in [4, 5, 6] {
+            let plan = TrainingPlan(kind: .preseason, start: monday, weeks: weeks)
+            for index in 0..<weeks {
+                let today = calendar.date(byAdding: .day, value: 7 * index + 1, to: monday)!
+                let plain = TrainingPlanner.snapshot(plan, today: today, teamPerWeek: 2, readiness: .green, loadWellAbove: false, log: [],
+                                                     calendar: calendar, language: .en)
+                let back = TrainingPlanner.snapshot(plan, today: today, teamPerWeek: 2, readiness: .green, loadWellAbove: false, log: [],
+                                                    calendar: calendar, language: .en, adjustment: Self.addBack)
+                if back.week.focus == .base {
+                    #expect(!back.target.intervals, "\(weeks) weeks, week \(index + 1)")
+                    #expect(back.target.conditioning >= plain.target.conditioning)
+                } else if plain.week.focus == .build {
+                    #expect(back.target.intervals, "\(weeks) weeks, week \(index + 1)")
+                }
+            }
+        }
+        #expect(Self.addBack.apply(.unplanned(teamPerWeek: 2)).intervals)
+    }
+
+    /// Before an important match the day advice says the taper, never also "today can be a harder session again".
+    @Test func theTaperWinsOverAddBack() {
+        for language in AppLanguage.allCases {
+            let p = L10n.planning(language)
+            for toMatch in 3...9 {
+                for important in [false, true] {
+                    var c = DayContext(today: now, lastMatch: day(-6, hour: 15), nextMatch: day(toMatch, hour: 15),
+                                       readiness: AdviceWorld.readiness(.green), lastNightHours: 8,
+                                       load: LoadTrend(lastSevenDays: 400, usual: 1000))
+                    c.schedule = WeeklySchedule(sessions: [TeamSession(weekday: calendar.component(.weekday, from: day(1)), startMinutes: 18 * 60)])
+                    c.nextMatchImportant = important
+                    c.adjustment = Self.addBack
+                    let advice = DayPlanner.advise(c, calendar: calendar, language: language)
+                    let taper = advice.reasons.contains(p.reasonTaper(toMatch, ""))
+                    let back = advice.reasons.contains(p.reasonAddBack)
+                    #expect(!(taper && back), "\(language) MD-\(toMatch): \(advice.reasons)")
+                    #expect(taper == (important && toMatch <= MatchTaper.windowDays))
+                    if taper { #expect(advice.type != .main) }
+                    if !important { #expect(back == (toMatch >= 3), "\(language) MD-\(toMatch): \(advice.reasons)") }
+                }
+            }
+        }
+        let tapered = Self.addBack.respectingTaper(daysToImportantMatch: 5)
+        #expect(!tapered.addBack)
+        #expect(Self.addBack.respectingTaper(daysToImportantMatch: 8).addBack)
+        #expect(Self.addBack.respectingTaper(daysToImportantMatch: nil).addBack)
+    }
 }

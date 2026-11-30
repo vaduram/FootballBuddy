@@ -124,12 +124,23 @@ public struct TrainingAdjustment: Sendable, Hashable {
         return copy
     }
 
+    /// Before an important match the taper decides the week (PLANNING.md R7): no work comes back in its 7 days, so the
+    /// day advice, the week plan and the library show the taper alone. `daysToImportantMatch`: days to the next match
+    /// when the player marked it important.
+    public func respectingTaper(daysToImportantMatch days: Int?) -> TrainingAdjustment {
+        guard addBack, let days, (1...MatchTaper.windowDays).contains(days) else { return self }
+        var copy = self
+        copy.addBack = false
+        return copy
+    }
+
     /// The week's extras after this step. Strength keeps one session: once a week is the smallest dose that holds it.
-    public func apply(_ target: PlanWeekTarget) -> PlanWeekTarget {
+    /// `focus`: the plan week's; a pre-season base week keeps intervals out even when work comes back (PLANNING.md R8).
+    public func apply(_ target: PlanWeekTarget, focus: PlanFocus? = nil) -> PlanWeekTarget {
         var t = target
         if addBack {
             t.conditioning = min(2, t.conditioning + 1)
-            t.intervals = true
+            if focus != .base { t.intervals = true }
             return t
         }
         if step >= .noIntervals {

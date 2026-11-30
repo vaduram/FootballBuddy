@@ -241,7 +241,9 @@ public enum DayPlanner {
         }
 
         // Work comes back after two weeks under the usual load with every sign normal (R13): a free day can be harder.
-        if c.adjustment?.addBack == true, c.readiness.level == .green, c.teamSession == nil, type == .moderate,
+        // Not in the 7 days before an important match: the taper decides those (R7).
+        let tapering = c.nextMatchImportant && (1...MatchTaper.windowDays).contains(toMatch ?? 0)
+        if c.adjustment?.addBack == true, !tapering, c.readiness.level == .green, c.teamSession == nil, type == .moderate,
            scheduleType == .moderate, (toMatch ?? 99) >= 3, (sinceMatch ?? 99) >= 3 {
             type = .main
             reasons.append(L10n.planning(language).reasonAddBack)
