@@ -311,7 +311,7 @@ Ratio   = A7 / Usual           wording: < 0.7 lighter than usual, 0.7–1.3 abou
 
 **Pitfalls.**
 - Holidays: a 2-week gap pulls Usual down, so the first normal week then reads "well above". Suppress the wording for 14 days after a ≥ 10-day gap and say why. *Inferred.*
-  - *Implemented 30 Nov 2026 (`LoadTrend.pause`):* 10+ days without a recorded session, then for 14 days from the first session back the load card shows its numbers with "Back after N days without a session … returns in M days" instead of lighter/usual/well above, and nothing acts on the ratio (day advice, budget, under-load, library, widget). With nothing in days 8–35 and nothing since, it says the break is still running; with only unrated sessions in days 8–35 it says to rate them (the completeness gate), never "Learning your usual week" once the history reaches back 28 days. Logged extras do not end a gap.
+  - *Implemented 30 Nov 2026 (`LoadTrend.pause`):* 10+ days without a recorded session, then for 14 days from the first session back the load card shows its numbers with "Back after N days without a session … returns in M days" instead of lighter/usual/well above, and nothing acts on the ratio (day advice, budget, under-load, library, widget). While the break is still running it pauses the same way ("No session for N days: the comparison … returns two weeks after you are back", `LoadPause.onBreak`): from the morning after 10 full days without a session (today not counted, so a session that day comes back "after 10 days" and the card does not flip to "lighter than usual"), whether or not days 8–35 hold training; the running break wins over an earlier return. *Changed 30 Nov 2026 (audit):* before, the running break paused only once days 8–35 were empty too, so days 11–35 of a break read "lighter than usual" and the under-load rule (3.7) could bring a harder session back. With only unrated sessions in days 8–35 it says to rate them (the completeness gate), never "Learning your usual week" once the history reaches back 28 days. Logged extras do not end a gap.
 - Weeks with two matches are legitimately high; name the matches in the explanation.
 
 ### 3.3 Load trend (short term)
@@ -513,6 +513,7 @@ Under-load: A7/Usual < 0.7 for 14+ days without a break or illness flag →
 
 - Easing removes the **hardest** extras first: intervals, then lower-body strength volume, then conditioning. One strength session a week is kept as the maintenance dose (Rønnestad 2011; Spiering 2021; in WEEK_PLANNING §1, §6).
 - The under-load rule is inferred from detraining evidence (WEEK_PLANNING §6: Mujika & Padilla 2000; Joo 2018).
+  - *Implemented (PLANNING.md R13):* the break flag includes a break still running (10+ full days without a session) and the 14 days after the return (3.2 pitfalls, `LoadTrend.pause`): no usual week then, so a holiday never reads as under-load.
 
 **What the player sees.** "This week's extras are lighter: your last 7 days were 40 % above usual, so no interval session until Friday."
 

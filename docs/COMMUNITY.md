@@ -117,13 +117,21 @@ obrazovka `iOSApp/Community/LevelsView.swift` (z karty, z editoru karty, demo `l
 | `CommunityIdentity` | ID hráče: zdroj pravdy je `AppSettings.communityPlayerID`, starší verze ho předají z uloženého profilu; profil s ID cizího účtu pokračuje pod novým ID |
 | `CommunityStrings` | texty v 6 jazycích (oddělené od `Strings`, aby se tabulky nebily s jinými větvemi) |
 
-**ID hráče a blokování v nastavení:** `AppSettings.communityPlayerID` a `communityBlocked` jsou v nastavení,
-takže je nese záloha `.footballbuddy` i automatická záloha do iCloud Drive.
+**ID hráče a blokování v nastavení:** `AppSettings.communityPlayerID`, `communityBlocked` a
+`communityRetiredIDs` (ID, pod kterými hráč sdílená data smazal) jsou v nastavení, takže je nese záloha
+`.footballbuddy` i automatická záloha do iCloud Drive.
 
-- Po obnově vyhrává ID, které už v telefonu je. Telefon bez ID převezme ID ze zálohy.
+- Po obnově vyhrává ID, které už v telefonu je. Telefon bez ID převezme ID ze zálohy, ale nikdy ID, které
+  je mezi smazanými. Seznam smazaných ID se při obnově slučuje (jako blokování).
 - Profil (přezdívka, volby, souhlas) zůstává jen v telefonu (`UserDefaults`). Po obnově hráč souhlas
   potvrdí znovu a pokračuje pod stejným ID.
 - Dokud souhlas nepotvrdí, záložka Komunita nabízí smazání dat sdílených pod obnoveným ID.
+
+**Změny v Nastavení:** když hráč sdílí a změní klub, soutěž, pozici nebo zemi (třeba po přestupu),
+profil se pošle znovu s novými hodnotami (`PlayerShareProfile.updated(from:)`, stejná pole jako při
+souhlasu) a týdny ve srovnání (posledních 6) se pošlou znovu pod novou soutěží, takže se další týdny
+počítají do ní. Souhlas tato pole pokrývá; nic dalšího z Nastavení se do profilu nedostane. Při psaní
+názvu klubu se profil pošle 2 s po poslední změně. Když odeslání selže, pošle ho záložka Komunita.
 
 ## Pravidla zápisu a čtení (platí pro každý backend)
 
@@ -151,6 +159,14 @@ takže je nese záloha `.footballbuddy` i automatická záloha do iCloud Drive.
 6. **Blokování zná jen blokující telefon** (a jeho zálohy). Blokující smaže svoji žádost, odmítne
    přijatou žádost blokovaného a jeho další žádosti nevidí.
 7. **`schemaVersion` v každém záznamu:** čtenář přeskočí záznam novějšího schématu.
+8. **Pole, která zmizí, se mažou výslovně.** Uložení s `.allKeys` přepíše jen klíče, které záznam nastaví;
+   klíče, které lokální záznam nemá, zůstanou na serveru beze změny ([Apple: allKeys](https://developer.apple.com/documentation/cloudkit/ckmodifyrecordsoperation/recordsavepolicy/allkeys):
+   „It's possible for a server record to contain keys that aren't present locally … saving that same
+   record modifies only those keys that you include in the fetch and any keys you add to the record after
+   that“). Hodnota `nil` pole smaže ([Apple: setObject(_:forKey:)](https://developer.apple.com/documentation/cloudkit/ckrecord/setobject(_:forkey:)):
+   „If you specify nil, CloudKit removes any object that the record associates with the key“). Týden,
+   který přišel o zápas, proto posílá všechna pole `match…` jako `nil` (`SharedWeekStats.recordFields`);
+   jinak by soutěž dál počítala starý zápas.
 
 ## Smazání sdílených dat
 
@@ -158,6 +174,10 @@ takže je nese záloha `.footballbuddy` i automatická záloha do iCloud Drive.
   Blokování se vymaže z telefonu. Když smazání selže, nic se lokálně nezahodí a hráč dostane hlášku.
 - **Nové ID:** po smazání dostane hráč při dalším souhlasu nové UUID. Záznamy jiných hráčů se starým
   UUID pak nejsou spojené s žádným profilem.
+  - Staré ID se vyřadí (`CommunityIdentity.retire` → `communityRetiredIDs`), takže ho nevrátí ani obnova
+    zálohy z doby před smazáním (test `aDeletedCommunityIDDoesNotComeBackFromAnOlderBackup`).
+  - Hranice: seznam zná jen telefon a zálohy pořízené po smazání. Kdo telefon vymaže a obnoví jen
+    starší zálohu, dostane staré ID zpět (aplikace bez serveru nemá jak to poznat).
 - **Úklid u druhé strany:** když klient najde svoji žádost na hráče, který už neexistuje, nebo svoji
   odpověď na žádost, která zmizela, smaže je (`FollowRecords.Assembly.staleRequests` a `staleAnswers`).
   Stane se to ale až ve chvíli, kdy ten druhý hráč otevře aplikaci.

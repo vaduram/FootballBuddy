@@ -243,25 +243,10 @@ final class CloudKitCommunityService: CommunityService {
     static func record(_ week: SharedWeekStats, groupKey: String?) -> CKRecord {
         let name = "\(week.playerID.uuidString)-\(Int(week.weekStart.timeIntervalSince1970))"
         let record = CKRecord(recordType: RecordType.week, recordID: CKRecord.ID(recordName: name))
-        record["schema"] = CommunityRecords.schemaVersion as CKRecordValue
-        record["playerID"] = week.playerID.uuidString as CKRecordValue
-        record["groupKey"] = (groupKey ?? "") as CKRecordValue
-        record["weekStart"] = week.weekStart as CKRecordValue
-        record["minutes"] = week.minutes as CKRecordValue
-        record["distance"] = week.distanceMeters as CKRecordValue
-        record["highSpeed"] = week.highSpeedMeters as CKRecordValue
-        record["sprints"] = week.sprints as CKRecordValue
-        record["topSpeed"] = week.topSpeed as CKRecordValue
-        record["accelerations"] = week.accelerations as CKRecordValue
-        record["sessions"] = week.sessions as CKRecordValue
-        record["matches"] = week.matches as CKRecordValue
-        if let match = week.matchTotals {
-            record["matchMinutes"] = match.minutes as CKRecordValue
-            record["matchDistance"] = match.distanceMeters as CKRecordValue
-            record["matchHighSpeed"] = match.highSpeedMeters as CKRecordValue
-            record["matchSprints"] = match.sprints as CKRecordValue
-            record["matchAccelerations"] = match.accelerations as CKRecordValue
-            record["matchTopSpeed"] = match.topSpeed as CKRecordValue
+        // `.allKeys` saves only the keys a record sets, so a field without a value is set to nil to clear it
+        // (`SharedWeekStats.recordFields`).
+        for field in week.recordFields(groupKey: groupKey) {
+            record[field.key] = field.value?.cloudValue
         }
         return record
     }
@@ -331,5 +316,16 @@ final class CloudKitCommunityService: CommunityService {
 private extension Array {
     func chunked(_ size: Int) -> [[Element]] {
         stride(from: 0, to: count, by: size).map { Array(self[$0..<Swift.min($0 + size, count)]) }
+    }
+}
+
+private extension CommunityRecordField.Value {
+    var cloudValue: CKRecordValue {
+        switch self {
+        case .int(let value): return value as CKRecordValue
+        case .double(let value): return value as CKRecordValue
+        case .string(let value): return value as CKRecordValue
+        case .date(let value): return value as CKRecordValue
+        }
     }
 }

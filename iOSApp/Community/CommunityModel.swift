@@ -27,6 +27,8 @@ final class CommunityModel {
     /// Whether the profile reached the backend since launch. Readers drop weeks and follows that no profile vouches
     /// for (`CommunityRecords`, `FollowRecords`), so a profile whose save failed goes again on the next refresh.
     @ObservationIgnored private var profileSent = false
+    /// The profile send after a Settings change, waiting for the typing to stop.
+    @ObservationIgnored private var pendingProfile: Task<Void, Never>?
 
     private static let profileKey = "community.profile.v1"
 
@@ -108,17 +110,41 @@ final class CommunityModel {
     /// Saves the player's choices; `consented` is the moment they agreed on the consent screen.
     func enable(handle: String, sharing: SharingOptions, settings: AppSettings, consented: Date) async {
         guard let normalized = CommunityHandle.normalize(handle) else { return }
-        var updated = profile ?? PlayerShareProfile(id: settings.communityPlayerID ?? UUID(), handle: normalized)
+        let base = profile ?? PlayerShareProfile(id: settings.communityPlayerID ?? UUID(), handle: normalized)
+        var updated = base.updated(from: settings)
         updated.handle = normalized
-        updated.country = settings.country
-        updated.competition = settings.competition
-        updated.club = settings.club
-        updated.position = settings.position
         updated.sharing = sharing
         updated.consentedAt = updated.consentedAt ?? consented
         store(updated)
         profileSent = false
         await run { try await self.sendProfile(updated) }
+    }
+
+    /// Country, competition, club or position changed in Settings. The consent covers sharing them, so while the player
+    /// shares, the profile follows and the following weeks count for the new competition. Typing a club name changes
+    /// the settings on every key, so the profile goes once the typing stops.
+    func settingsChanged(_ settings: AppSettings) {
+        guard !demo, let current = profile, isSharing else { return }
+        let updated = current.updated(from: settings)
+        guard updated != current else { return }
+        store(updated)
+        profileSent = false
+        lastPublished = nil
+        if updated.groupKey != current.groupKey {
+            groupProfiles = []
+            groupWeeks = []
+        }
+        pendingProfile?.cancel()
+        pendingProfile = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self, let profile = self.profile, self.isSharing else { return }
+            do {
+                if !self.profileSent { try await self.sendProfile(profile) }
+                if let summaries = self.app?.summaries { try await self.sendWeeks(summaries) }
+            } catch {
+                // Quiet, as after a session sync: the Community tab sends both again (`profileSent`, `lastPublished`).
+            }
+        }
     }
 
     private func sendProfile(_ profile: PlayerShareProfile) async throws {
@@ -177,8 +203,8 @@ final class CommunityModel {
         }
     }
 
-    /// Stops sharing and removes everything the player shared. A later opt-in starts under a new ID,
-    /// so what other players' records still say about the old one is tied to nobody.
+    /// Stops sharing and removes everything the player shared. A later opt-in starts under a new ID, even after an
+    /// older backup is restored, so what other players' records still say about the old one is tied to nobody.
     func deleteMyData() async {
         guard let id = profile?.id ?? app?.settings.communityPlayerID else { return }
         do {
@@ -197,10 +223,7 @@ final class CommunityModel {
         known = [:]
         lastPublished = nil
         store(nil)
-        app?.updateWithoutReindex {
-            $0.communityPlayerID = nil
-            $0.communityBlocked = []
-        }
+        app?.updateWithoutReindex { CommunityIdentity.retire(id, in: &$0) }
     }
 
     // MARK: Friends

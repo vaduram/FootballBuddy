@@ -371,6 +371,52 @@ struct MetricFollowupTests {
         #expect(trend.pause == nil)
     }
 
+    /// Three sessions a week for months, then nothing for 13 days while the usual weeks still hold training. Compared,
+    /// the empty last 7 days read "lighter than usual" and the two weeks under the usual load would bring a harder
+    /// session back in the middle of the break. The running break pauses the comparison as the return after it does.
+    @Test func aBreakStillRunningPausesTheComparison() throws {
+        let before = stride(from: -90, through: -13, by: 1).filter { [1, 3, 5].contains(($0 + 91) % 7) }
+        #expect(before.max() == -13)
+        let sessions = trainingWeek(before)
+        let loads = before.map { LoadScenario.load(end: day($0, hour: 19), load: 450, intensity: .moderate, minutes: 75) }
+        let trend = ReadinessCalculator.loadTrend(sessions, now: now, calendar: calendar)
+        let usual = try #require(trend.usual)
+        #expect(usual > 0)
+        #expect(TrainingAdjustment.underLoaded(loads, usualWeek: usual, now: now, calendar: calendar), "compared, it is under-loaded")
+
+        #expect(trend.pause == .onBreak(days: 13))
+        #expect(trend.ratio == nil && !trend.isWellBelow && trend.comparableUsual == nil)
+        let underLoaded = TrainingAdjustment.underLoaded(loads, trend: trend, now: now, calendar: calendar)
+        #expect(!underLoaded)
+        #expect(!TrainingAdjustment.decide(readiness: .green, loadWellAbove: trend.isWellAbove, underLoaded: underLoaded).addBack)
+        for language in AppLanguage.allCases {
+            let text = try #require(trend.pauseSentence(language: language))
+            #expect(text == L10n.insights(language).ldOnBreak(13), "\(language): \(text)")
+        }
+        let insight = try #require(PersonalInsights.insight("load", PersonalInsightInput(today: now, sessions: sessions), calendar: calendar,
+                                                            language: .en))
+        #expect(insight.headline == L10n.insights(.en).ldPaused)
+    }
+
+    /// The running break starts on the morning a session would come back "after 10 days without a session", so the card
+    /// never says "lighter than usual" in the morning and "back after a break" once that day's session is in.
+    @Test func aRunningBreakPausesFromTheDayAReturnWouldCountAsOne() {
+        for last in [10, 11] {
+            let history = trainingWeek(Array(stride(from: -last - 70, through: -last, by: 2)))
+            let idle = ReadinessCalculator.loadTrend(history, now: now, calendar: calendar)
+            let back = ReadinessCalculator.loadTrend(history + trainingWeek([0]), now: now, calendar: calendar)
+            if last == 10 {
+                #expect(idle.pause == nil && back.pause == nil, "\(String(describing: idle.pause)) \(String(describing: back.pause))")
+            } else {
+                #expect(idle.pause == .onBreak(days: 11))
+                #expect(back.pause == .afterBreak(days: 10, daysLeft: 14))
+            }
+        }
+        // Gone again after one session back: the break that runs now, not "the comparison returns in 2 days".
+        let again = trainingWeek(Array(stride(from: -90, through: -40, by: 2)) + [-12])
+        #expect(ReadinessCalculator.loadTrend(again, now: now, calendar: calendar).pause == .onBreak(days: 12))
+    }
+
     /// Days 8–35 without a rated session while older history exists: not "learning, 1 more week".
     @Test func anEmptyUsualWindowWithOldHistoryIsNotLearning() throws {
         let old = trainingWeek(stride(from: -80, through: -40, by: 2).map { $0 })

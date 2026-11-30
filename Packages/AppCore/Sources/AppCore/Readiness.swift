@@ -167,7 +167,8 @@ public enum LoadPause: Sendable, Equatable {
     /// Back after `days` (10 or more) without a session: the break pulled the usual week down, so the first weeks back
     /// would read as heavy. The comparison returns `daysLeft` days from today (14 days after the first session back).
     case afterBreak(days: Int, daysLeft: Int)
-    /// No session for `days`, none in the usual weeks either: nothing to compare with until two weeks after the return.
+    /// The last session was `days` days ago, with 10 or more full days since: the break is still running, so the empty
+    /// last week is not "lighter than usual" and the comparison returns two weeks after the return.
     case onBreak(days: Int)
     /// The usual weeks have sessions, none of them rated: rate them to compare (the completeness gate).
     case unratedUsual
@@ -791,11 +792,16 @@ public enum ReadinessCalculator {
     /// ... so the wording is left out for this many days after the first session back.
     public static let loadAfterBreakDays = 14
 
-    /// The last return after 10+ days without a session, while it is less than 14 days ago; or, with nothing in the
-    /// usual weeks and nothing since, the break still running.
+    /// The break still running after 10+ full days without a session; or the last return after one, while it is less
+    /// than 14 days ago.
     static func loadPause(_ sessions: [SessionSummary], today: Date, calendar: Calendar) -> LoadPause? {
         let days = Set(sessions.map { calendar.startOfDay(for: $0.startDate) }).sorted()
         func count(_ from: Date, _ to: Date) -> Int { calendar.dateComponents([.day], from: from, to: to).day ?? 0 }
+        guard let last = days.last else { return nil }
+        let idle = count(last, today)
+        // Today is not over: it starts counting once a session today would come back after the same gap, so the card
+        // does not switch from the break to "lighter than usual" when that session arrives.
+        if idle - 1 >= loadBreakDays { return .onBreak(days: idle) }
         var i = days.count - 1
         while i > 0 {
             let back = days[i]
@@ -805,10 +811,7 @@ public enum ReadinessCalculator {
             if gap >= loadBreakDays { return .afterBreak(days: gap, daysLeft: loadAfterBreakDays - since) }
             i -= 1
         }
-        guard let last = days.last else { return nil }
-        let idle = count(last, today)
-        // Ongoing: only when the usual weeks are empty too, else "lighter than usual" is simply true.
-        return idle >= 7 * (loadUsualWeeks + 1) ? .onBreak(days: idle) : nil
+        return nil
     }
 
     static func itemNames(_ language: AppLanguage) -> [String] {

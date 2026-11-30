@@ -256,7 +256,8 @@ public enum SleepPlanner {
         guard chosen.count >= minimumMornings, let median = Stats.median(chosen.map(\.minutes)) else {
             return (typicalWakeMinutes, .typical)
         }
-        return (Int((median / 5).rounded()) * 5, .usual(mornings: chosen.count))
+        // From 23:58 the 5 minutes round to 24:00, which is 00:00 on the clock.
+        return (Int((median / 5).rounded()) * 5 % (24 * 60), .usual(mornings: chosen.count))
     }
 
     /// The usual bedtime on the evening of `day`: the need before the usual wake-up of the next morning, without the

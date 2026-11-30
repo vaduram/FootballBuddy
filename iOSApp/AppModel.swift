@@ -721,6 +721,7 @@ final class AppModel {
         let sourceChanged = next.fixtureSource != settings.fixtureSource || next.fixtureCalendarID != settings.fixtureCalendarID
         settings = next
         state.saveSettings(next)
+        community.settingsChanged(next)
         if sourceChanged {
             Task { await findFixtureCalendar(force: true) }
         }
@@ -1297,6 +1298,7 @@ final class AppModel {
         guard next != settings else { return }
         settings = next
         state.saveSettings(next)
+        community.settingsChanged(next)
         try? library.reindex(settings: next, now: Date())
         cache.removeAll()
         reload()
