@@ -2,8 +2,8 @@ import Foundation
 
 extension DemoData {
     /// Three jump tests and three sprint tests over six weeks, for the `jumptest` and `sprinttest` screens.
-    /// The latest whole run was filmed at 1080p, too small for technique; a finish-zone run just
-    /// before it carries the technique hint.
+    /// The latest whole run was filmed at 1080p, too small for the 20–30 m technique but with its
+    /// first steps measured; a finish-zone run just before it carries the technique hint.
     public static func videoTests(now: Date, calendar: Calendar = Trends.weekCalendar()) -> VideoTestLog {
         let today = calendar.startOfDay(for: now)
         func day(_ daysAgo: Int, hour: Int) -> Date {
@@ -40,12 +40,13 @@ extension DemoData {
             sprint(daysAgo: 26, seed: 941, vmax: 8.35, tau: 1.08, watch: true),
             finishZoneSprint(date: day(3, hour: 18).addingTimeInterval(-12 * 60), fps: fps),
             sprint(daysAgo: 3, seed: 942, vmax: 8.55, tau: 1.04, watch: true,
-                   technique: SprintTechnique(notice: .runnerTooSmall, analysedFPS: fps / 2)),
+                   technique: SprintTechnique(notice: .runnerTooSmall, analysedFPS: fps / 2, measures: [startLean(at: 6.2 + 0.95)])),
         ]
         return VideoTestLog(jumps: jumps, sprints: sprints)
     }
 
-    /// Phone at 25 m, watch start, and one medium-confidence hint: the ankle lands in front of the knee.
+    /// Phone at 25 m, watch start, one medium-confidence hint (the ankle lands in front of the knee) and
+    /// the contact times.
     static func finishZoneSprint(date: Date, fps: Double) -> SprintTest {
         let start = 4.1, vmax = 8.6, tau = 1.04
         let gates = SprintTest.markers(setup: .finishZone, spacing: 5).map { distance in
@@ -61,10 +62,33 @@ extension DemoData {
         let hint = TechniqueHint(check: .footAhead, confidence: .medium, value: 9, threshold: TechniqueAnalyzer.shinThreshold,
                                  steps: 5, flagged: 4, frameTime: start + SprintModel.time(at: 24.2, vmax: vmax, tau: tau),
                                  distance: 24.2, aheadOfHips: 0.34, figure: figure)
+        let toeOff = TechniqueFigure(points: [
+            PoseJoint.root.rawValue: ImagePoint(x: 0, y: 0), PoseJoint.leftHip.rawValue: ImagePoint(x: 0, y: 0),
+            PoseJoint.rightHip.rawValue: ImagePoint(x: 0, y: 0), PoseJoint.neck.rawValue: ImagePoint(x: 0.08, y: 0.5),
+            PoseJoint.leftShoulder.rawValue: ImagePoint(x: 0.08, y: 0.5), PoseJoint.rightShoulder.rawValue: ImagePoint(x: 0.08, y: 0.5),
+            PoseJoint.rightKnee.rawValue: ImagePoint(x: -0.24, y: -0.4), PoseJoint.rightAnkle.rawValue: ImagePoint(x: -0.5, y: -0.76),
+            PoseJoint.leftKnee.rawValue: ImagePoint(x: 0.3, y: -0.3), PoseJoint.leftAnkle.rawValue: ImagePoint(x: 0.02, y: -0.55),
+        ], highlight: [PoseJoint.rightKnee.rawValue, PoseJoint.rightAnkle.rawValue])
+        let contactAt = start + SprintModel.time(at: 26.1, vmax: vmax, tau: tau)
+        let contact = TechniqueMeasure(kind: .contact, confidence: .high, value: 0.118, flight: 0.112, count: 5, frameTime: contactAt,
+                                       distance: 26.1, figures: [figure, toeOff])
         let technique = SprintTechnique(hints: [hint], analysedFPS: fps, stepsFound: 5, steps: 5, speed: 8.4, stepRate: 4.4,
-                                        stepLength: 1.91, trunkLean: 7, shinAngle: 9)
+                                        stepLength: 1.91, trunkLean: 7, shinAngle: 9, measures: [contact])
         return SprintTest(id: DemoRandom.uuid(seed: 943), date: date, setup: .finishZone, spacing: 5, fps: fps, gates: gates,
                           videoStart: nil, watchStart: start, clapTime: start - 3.1, watchChecked: true, watchNote: .used,
                           bodyMassKg: 76, heightM: 1.80, temperatureC: 11, technique: technique)
+    }
+
+    /// The first steps of a whole run: trunk 38° forward, measured small in the picture (medium confidence).
+    static func startLean(at time: Double) -> TechniqueMeasure {
+        let figure = TechniqueFigure(points: [
+            PoseJoint.root.rawValue: ImagePoint(x: 0, y: 0), PoseJoint.leftHip.rawValue: ImagePoint(x: 0, y: 0),
+            PoseJoint.rightHip.rawValue: ImagePoint(x: 0, y: 0), PoseJoint.neck.rawValue: ImagePoint(x: 0.31, y: 0.39),
+            PoseJoint.leftShoulder.rawValue: ImagePoint(x: 0.31, y: 0.39), PoseJoint.rightShoulder.rawValue: ImagePoint(x: 0.31, y: 0.39),
+            PoseJoint.rightKnee.rawValue: ImagePoint(x: 0.24, y: -0.38), PoseJoint.rightAnkle.rawValue: ImagePoint(x: 0.02, y: -0.78),
+            PoseJoint.leftKnee.rawValue: ImagePoint(x: -0.22, y: -0.4), PoseJoint.leftAnkle.rawValue: ImagePoint(x: -0.52, y: -0.72),
+        ], highlight: [PoseJoint.root.rawValue, PoseJoint.neck.rawValue])
+        return TechniqueMeasure(kind: .startLean, confidence: .medium, value: 38, count: 92, frameTime: time, distance: 2.9,
+                                figures: [figure])
     }
 }

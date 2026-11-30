@@ -25,6 +25,8 @@ struct SyntheticSprinter {
     var from = 16.5
     var to = 33.5
     var seed: UInt64 = 1
+    /// The tapped markers: the finish zone by default, 0–30 m for the whole run.
+    var markers = [20.0, 25, 30]
 
     let hipHeight = 0.95, ankleHeight = 0.1, thigh = 0.44, shank = 0.44
 
@@ -32,13 +34,13 @@ struct SyntheticSprinter {
 
     /// Lane metres and height in metres → picture pixels.
     func pixel(_ x: Double, _ y: Double) -> ImagePoint {
-        let dx = direction * (x - 20) * ppm, dy = -y * ppm
+        let dx = direction * (x - markers[0]) * ppm, dy = -y * ppm
         let a = roll * .pi / 180
         return ImagePoint(x: origin.x + dx * cos(a) - dy * sin(a), y: origin.y + dx * sin(a) + dy * cos(a))
     }
 
     var lane: LaneMapping {
-        LaneMapping(markers: [20.0, 25, 30].map { (point: pixel($0, 0), distance: $0) })!
+        LaneMapping(markers: markers.map { (point: pixel($0, 0), distance: $0) })!
     }
 
     var duration: Double { (to - from) / speed }
@@ -61,11 +63,18 @@ struct SyntheticSprinter {
             let a = degrees * .pi / 180
             return (ankle.0 - shank * sin(a), ankle.1 + shank * cos(a))
         }
+        func hipAt(_ time: Double) -> (Double, Double) { (hipX(time), hipHeight + 0.015 * cos(2 * .pi * stepRate * time)) }
         if t <= toeOff {
             let p = (t - touchdown(n)) / contact
             let late = max(0, p - 0.7) / 0.3
             let ankle = (landing(n) + 0.04 * late, ankleHeight + 0.03 * late)
-            return (ankle, stanceKnee(ankle, shinAtTouchdown + (-35 - shinAtTouchdown) * p))
+            // The knee bends a little after touchdown and straightens until toe-off, where the shank
+            // leans 35° forward.
+            let ankleDown = (landing(n), ankleHeight), ankleOff = (landing(n) + 0.04, ankleHeight + 0.03)
+            let bentDown = Self.interior(hipAt(touchdown(n)), stanceKnee(ankleDown, shinAtTouchdown), ankleDown)
+            let bentOff = Self.interior(hipAt(toeOff), stanceKnee(ankleOff, -35), ankleOff)
+            let bent = bentDown + (bentOff - bentDown) * p - 8 * .pi / 180 * sin(.pi * p)
+            return (ankle, Self.knee(hip: hip, ankle: ankle, interior: bent, shank: shank))
         }
         let start = (landing(n) + 0.04, ankleHeight + 0.03), end = (landing(n + 2), ankleHeight)
         let s = (t - toeOff) / (touchdown(n + 2) - toeOff)
@@ -76,7 +85,41 @@ struct SyntheticSprinter {
             let w = (s - 0.8) / 0.2, target = stanceKnee(ankle, shinAtTouchdown)
             knee = (knee.0 + (target.0 - knee.0) * w, knee.1 + (target.1 - knee.1) * w)
         }
-        return (ankle, knee)
+        guard s < 0.75 else { return (ankle, knee) }
+        // Early swing: the knee bends at once after toe-off and the heel comes up behind, so the
+        // straightest knee of the step is at toe-off. Angles from straight down, forward positive.
+        let hip0 = (hipX(toeOff), hipHeight + 0.015 * cos(2 * .pi * stepRate * toeOff))
+        let knee0 = stanceKnee(start, -35)
+        let thigh0 = (knee0.0 - hip0.0, knee0.1 - hip0.1)
+        let phi0 = atan2(thigh0.0, -thigh0.1), psi0 = atan2(start.0 - knee0.0, -(start.1 - knee0.1))
+        let theta0 = Double.pi - (phi0 - psi0)
+        let length0 = (thigh0.0 * thigh0.0 + thigh0.1 * thigh0.1).squareRoot()
+        let theta = theta0 - (theta0 - 45 * .pi / 180) * sin(.pi / 2 * min(1, s / 0.35))
+        let phi = phi0 + (55 * .pi / 180 - phi0) * (1 - cos(.pi * min(1, s / 0.65))) / 2
+        let length = length0 + (thigh - length0) * min(1, s / 0.3)
+        let swingKnee = (hip.0 + length * sin(phi), hip.1 - length * cos(phi))
+        let psi = phi - (.pi - theta)
+        let swingAnkle = (swingKnee.0 + shank * sin(psi), swingKnee.1 - shank * cos(psi))
+        let w = max(0, min(1, (s - 0.55) / 0.2))
+        return ((swingAnkle.0 + (ankle.0 - swingAnkle.0) * w, swingAnkle.1 + (ankle.1 - swingAnkle.1) * w),
+                (swingKnee.0 + (knee.0 - swingKnee.0) * w, swingKnee.1 + (knee.1 - swingKnee.1) * w))
+    }
+
+    /// Radians at `b` between the lines to `a` and `c`.
+    static func interior(_ a: (Double, Double), _ b: (Double, Double), _ c: (Double, Double)) -> Double {
+        let u = (a.0 - b.0, a.1 - b.1), v = (c.0 - b.0, c.1 - b.1)
+        return acos((u.0 * v.0 + u.1 * v.1) / ((u.0 * u.0 + u.1 * u.1).squareRoot() * (v.0 * v.0 + v.1 * v.1).squareRoot()))
+    }
+
+    /// The knee `shank` above the ankle, in front of the ankle–hip line, with the knee angle `interior`.
+    static func knee(hip: (Double, Double), ankle: (Double, Double), interior: Double, shank: Double) -> (Double, Double) {
+        let dx = hip.0 - ankle.0, dy = hip.1 - ankle.1
+        let d = (dx * dx + dy * dy).squareRoot()
+        let atHip = asin(min(1, shank * sin(interior) / d))
+        let atAnkle = Double.pi - interior - atHip
+        let c = cos(atAnkle), s = sin(atAnkle)
+        let forward = ((dx * c + dy * s) / d, (-dx * s + dy * c) / d)
+        return (ankle.0 + shank * forward.0, ankle.1 + shank * forward.1)
     }
 
     static func inverseKinematics(hip: (Double, Double), ankle: (Double, Double), thigh: Double, shank: Double) -> (Double, Double) {
@@ -211,6 +254,117 @@ struct VideoTechniqueTests {
         #expect(Set(technique.hints.map(\.check)).count == technique.hints.count)
     }
 
+    // MARK: Measured, not judged
+
+    @Test func contactAndFlightTimesFromTheStraightestKnee() throws {
+        let runner = SyntheticSprinter()
+        let technique = runner.analyze()
+        let contact = try #require(technique.measure(.contact))
+        #expect(abs(contact.value - runner.contact) <= 1.5 / runner.fps, "\(contact.value)")
+        let flight = try #require(contact.flight)
+        let truth = 1 / runner.stepRate - runner.contact
+        #expect(abs(flight - truth) <= 1.5 / runner.fps, "\(flight) vs \(truth)")
+        #expect(contact.confidence == .high)
+        #expect(contact.count >= 4)
+        #expect(contact.figures.count == 2)
+        #expect(TechniqueAnalyzer.zone.contains(contact.distance))
+    }
+
+    /// A longer contact at a lower speed, so the hips travel about as far over the planted foot.
+    @Test func longerContactsMeasureLonger() throws {
+        for (truth, speed) in [(0.09, 8.0), (0.13, 7.0)] {
+            let contact = try #require(SyntheticSprinter(speed: speed, contact: truth).analyze().measure(.contact), "\(truth)")
+            #expect(abs(contact.value - truth) <= 1.5 / 240, "\(truth): \(contact.value)")
+        }
+    }
+
+    @Test func contactTimesAt120FramesPerSecondAreMediumConfidence() throws {
+        let runner = SyntheticSprinter(fps: 120)
+        let contact = try #require(runner.analyze().measure(.contact))
+        #expect(abs(contact.value - runner.contact) <= 1.5 / runner.fps, "\(contact.value)")
+        #expect(contact.confidence == .medium)
+    }
+
+    /// 3 px keypoint noise moves the straightest-knee frame by a few frames at most.
+    @Test func noisyContactTimesStayClose() {
+        for seed: UInt64 in 1...4 {
+            let runner = SyntheticSprinter(noise: 3, seed: seed)
+            guard let contact = runner.analyze().measure(.contact) else {
+                Issue.record("seed \(seed): no contact time")
+                continue
+            }
+            #expect(abs(contact.value - runner.contact) <= 3 / runner.fps, "seed \(seed): \(contact.value)")
+        }
+    }
+
+    @Test func footUnderTheBodyIsShownAsAMeasure() throws {
+        let technique = SyntheticSprinter(shinAtTouchdown: -4, footAhead: 0.12).analyze()
+        #expect(technique.hints.isEmpty)
+        let touchdown = try #require(technique.measure(.touchdown))
+        #expect(abs(touchdown.value - -4) < 2.5, "\(touchdown.value)")
+        let ahead = try #require(touchdown.aheadOfHips)
+        #expect(abs(ahead - 0.12) < 0.05, "\(ahead)")
+        #expect(touchdown.confidence == .high)
+        #expect(touchdown.figures.count == 1)
+    }
+
+    @Test func theHintCoversTheTouchdownMeasure() {
+        let technique = SyntheticSprinter().analyze()
+        #expect(technique.hints.first?.check == .footAhead)
+        #expect(technique.measure(.touchdown) == nil)
+    }
+
+    /// The whole-run picture at 1080p: about 58 px per metre, a trunk of about 30 px.
+    static func wholeRunStart(lean: Double = 35, direction: Double = 1, roll: Double = 0, ppm: Double = 58,
+                              confidence: Double = 0.85, noise: Double = 1) -> SyntheticSprinter {
+        SyntheticSprinter(speed: 5, stepRate: 4, trunkLean: lean, fps: 120, ppm: ppm, direction: direction, roll: roll, noise: noise,
+                          confidence: confidence, from: -0.3, to: 7, markers: [0, 5, 10, 15, 20, 25, 30])
+    }
+
+    @Test func trunkLeanInTheFirstSteps() throws {
+        for (direction, roll) in [(1.0, 0.0), (-1.0, 4.0), (1.0, -5.0)] {
+            let runner = Self.wholeRunStart(direction: direction, roll: roll)
+            let lean = try #require(TechniqueAnalyzer.startLean(runner.samples(), lane: runner.lane), "\(direction) \(roll)")
+            #expect(abs(lean.value - 35) < 1.5, "\(direction) \(roll): \(lean.value)")
+            #expect(lean.confidence == .medium)
+            #expect(TechniqueAnalyzer.startZone.contains(lean.distance))
+            #expect(lean.figures.first?.highlight == [PoseJoint.root.rawValue, PoseJoint.neck.rawValue])
+        }
+    }
+
+    /// 3 px noise on a 30 px trunk tilts single frames by up to about 10°; the median holds.
+    @Test func noisyTrunkLeanHoldsInTheMedian() throws {
+        let runner = Self.wholeRunStart(noise: 3)
+        let lean = try #require(TechniqueAnalyzer.startLean(runner.samples(), lane: runner.lane))
+        #expect(abs(lean.value - 35) < 2.5, "\(lean.value)")
+    }
+
+    @Test func trunkLeanIsHighConfidenceWhenTheRunnerIsBig() throws {
+        let runner = Self.wholeRunStart(ppm: 120)
+        let lean = try #require(TechniqueAnalyzer.startLean(runner.samples(), lane: runner.lane))
+        #expect(lean.confidence == .high)
+    }
+
+    @Test func noTrunkLeanWhenItCannotBeMeasured() {
+        let tiny = Self.wholeRunStart(ppm: 40)
+        #expect(TechniqueAnalyzer.startLean(tiny.samples(), lane: tiny.lane) == nil, "trunk about 20 px")
+        let blurred = Self.wholeRunStart(confidence: 0.4)
+        #expect(TechniqueAnalyzer.startLean(blurred.samples(), lane: blurred.lane) == nil)
+        let finishZone = SyntheticSprinter()
+        #expect(TechniqueAnalyzer.startLean(finishZone.samples(), lane: finishZone.lane) == nil, "1–5 m not filmed")
+    }
+
+    @Test func measuresKeepTheirOrderAndReplaceTheirKind() {
+        var technique = SprintTechnique(analysedFPS: 240)
+        let lean = TechniqueMeasure(kind: .startLean, confidence: .medium, value: 30, count: 50, frameTime: 3, distance: 3)
+        let contact = TechniqueMeasure(kind: .contact, confidence: .high, value: 0.11, count: 5, frameTime: 5, distance: 24)
+        technique.add(lean)
+        technique.add(contact)
+        technique.add(TechniqueMeasure(kind: .startLean, confidence: .high, value: 32, count: 60, frameTime: 3, distance: 3))
+        #expect(technique.measures?.map(\.kind) == [.contact, .startLean])
+        #expect(technique.measure(.startLean)?.value == 32)
+    }
+
     // MARK: Nothing to say, and why
 
     @Test func lowFrameRateGivesNoHints() {
@@ -256,6 +410,13 @@ struct VideoTechniqueTests {
         old["technique"] = nil
         let older = try JSONDecoder().decode(SprintTest.self, from: JSONSerialization.data(withJSONObject: old))
         #expect(older.technique == nil)
+        // Saved before the measures existed.
+        #expect(technique.measures?.isEmpty == false)
+        var stored = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(technique)) as? [String: Any])
+        stored["measures"] = nil
+        let beforeMeasures = try JSONDecoder().decode(SprintTechnique.self, from: JSONSerialization.data(withJSONObject: stored))
+        #expect(beforeMeasures.measures == nil)
+        #expect(beforeMeasures.hints == technique.hints)
     }
 
     @Test func resultsShowTheLatestMeasuredTechnique() {
@@ -271,6 +432,13 @@ struct VideoTechniqueTests {
         log.sprints.removeFirst()
         #expect(log.techniqueTest?.technique?.notice == .runnerTooSmall)
         #expect(VideoTestLog().techniqueTest == nil)
+        #expect(log.startLeanTest == nil)
+        var withStart = small
+        withStart.add(TechniqueMeasure(kind: .startLean, confidence: .medium, value: 33, count: 80, frameTime: 3.2, distance: 3))
+        log.sprints.append(test(30, withStart))
+        log.sprints.append(test(40, measured))
+        #expect(log.startLeanTest?.date == day.addingTimeInterval(30 * 60))
+        #expect(log.techniqueTest?.date == day.addingTimeInterval(40 * 60))
     }
 
     // MARK: Air temperature
