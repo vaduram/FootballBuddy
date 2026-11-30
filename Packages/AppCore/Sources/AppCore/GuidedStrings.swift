@@ -38,6 +38,8 @@ public struct GuidedStrings: Sendable {
     public let newFromPhone: String
     /// Opened by the phone before its plan arrived.
     public let waitingForPlan: String
+    /// The button on the waiting screen: opens the list of the plans already on the watch.
+    public let plansOnWatch: String
     public let emptyList: String
     public let aboutMinutes: @Sendable (Int) -> String
     public let start: String

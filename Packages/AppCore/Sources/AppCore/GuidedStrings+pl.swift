@@ -14,6 +14,7 @@ extension GuidedStrings {
         title: "Treningi z prowadzeniem",
         newFromPhone: "Nowy z iPhone'a",
         waitingForPlan: "Pobieram trening z iPhone'a…",
+        plansOnWatch: "Treningi na zegarku",
         emptyList: "Wybierz trening na iPhonie i stuknij „Uruchom na zegarku”. Pięć ostatnich zostaje tutaj, także bez telefonu.",
         aboutMinutes: { "ok. \($0) min" },
         start: "Start",

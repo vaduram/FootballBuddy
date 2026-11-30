@@ -14,6 +14,7 @@ extension GuidedStrings {
         title: "Geführte Einheiten",
         newFromPhone: "Neu vom iPhone",
         waitingForPlan: "Einheit kommt vom iPhone …",
+        plansOnWatch: "Einheiten auf der Uhr",
         emptyList: "Wähle auf dem iPhone eine Einheit und tippe auf „Auf der Watch starten“. Die letzten fünf bleiben hier, auch ohne iPhone.",
         aboutMinutes: { "etwa \($0) min" },
         start: "Starten",
