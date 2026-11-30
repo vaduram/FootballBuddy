@@ -7,9 +7,16 @@ struct CommunityTabView: View {
 
     var body: some View {
         @Bindable var model = model
+        let community = model.community
         NavigationStack(path: $model.communityPath) {
             CommunityHubView()
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+        // One alert for every screen of the tab, so a failed delete on the hub shows as a failed request does.
+        .alert("Community", isPresented: Binding(get: { community.message != nil }, set: { if !$0 { community.message = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(community.message ?? "")
         }
     }
 }
@@ -496,11 +503,6 @@ struct FriendsView: View {
         .onSubmit(of: .search) { Task { results = await community.search(query) } }
         .onChange(of: query) { _, newValue in
             if newValue.isEmpty { results = [] }
-        }
-        .alert("Friends", isPresented: Binding(get: { community.message != nil }, set: { if !$0 { community.message = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(community.message ?? "")
         }
         .task { await community.refresh() }
     }

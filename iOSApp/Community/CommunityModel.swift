@@ -142,9 +142,10 @@ final class CommunityModel {
         lastPublished = (profile.groupKey, weeks)
     }
 
+    /// Every screen of the tab refreshes when it appears; why sharing is off is already in the tab's footer.
     func refresh() async {
         guard let profile, isSharing else { return }
-        await run {
+        await run(passive: true) {
             if let summaries = self.app?.summaries { try await self.sendWeeks(summaries) }
             if let key = profile.groupKey, profile.sharing.appearInCompetition {
                 let group = try await self.service.competition(key, since: self.since)
@@ -279,11 +280,14 @@ final class CommunityModel {
         }
     }
 
-    private func run(_ work: () async throws -> Void) async {
+    /// `passive`: a refresh the player did not ask for, which never clears a message an action left.
+    private func run(passive: Bool = false, _ work: () async throws -> Void) async {
         do {
             try await work()
         } catch {
-            message = CommunityError.message(for: error)
+            if let text = passive ? CommunityError.refreshMessage(for: error) : CommunityError.message(for: error) {
+                message = text
+            }
         }
     }
 }

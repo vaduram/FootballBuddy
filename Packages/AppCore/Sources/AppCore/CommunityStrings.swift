@@ -358,4 +358,13 @@ extension CommunityError {
         case nil: return s.communityUnreachable
         }
     }
+
+    /// What a refresh the player did not ask for says: nothing while sharing is off for a reason the Community tab
+    /// already shows in its footer (`CommunityAvailability`), else the same as `message(for:)`.
+    public static func refreshMessage(for error: any Error, language: AppLanguage = .current) -> String? {
+        switch error as? CommunityError {
+        case .notConfigured?, .notSignedIn?: return nil
+        default: return message(for: error, language: language)
+        }
+    }
 }
