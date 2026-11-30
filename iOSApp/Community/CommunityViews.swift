@@ -61,7 +61,7 @@ struct CommunityHubView: View {
                 } header: {
                     Text("Your profile")
                 } footer: {
-                    Text("Friends find you by your handle or ID. Others see your handle, club, competition, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.")
+                    Text("Friends find you by your handle or ID. Others see your handle, country, club, competition, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.")
                 }
                 Section {
                     if profile.sharing.appearInCompetition {
@@ -167,7 +167,7 @@ struct CommunityConsentView: View {
                     Toggle("Let friends ask to follow me", isOn: $followers)
                 }
                 Section("Shared") {
-                    Label("Handle, club, competition and position", systemImage: "checkmark.circle")
+                    Label("Handle, country, club, competition and position", systemImage: "checkmark.circle")
                     Label("Weekly minutes, distance, high-speed running, sprints, top speed and accelerations", systemImage: "checkmark.circle")
                     Label(LevelStrings.current.consentMedians(LeagueLevels.minimumPlayers), systemImage: "checkmark.circle")
                 }
