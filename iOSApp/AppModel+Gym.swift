@@ -1,0 +1,132 @@
+import AppCore
+import Foundation
+
+/// The gym section (docs/research/GYM.md, docs/research/algorithms/GYM_IMPLEMENTED.md): the builder's set, the set
+/// in progress and the diary. The rules, the generator and the load engine live in AppCore.
+extension AppModel {
+    static let gymDemoScreens: Set<String> = ["gym", "gymswap", "gymsession", "gymsummary", "gymhistory"]
+
+    func saveGymLog(_ log: GymLog) {
+        gymLog = log
+        guard !demo else { return }
+        state.saveGymLog(log)
+    }
+
+    /// The Nordic and Copenhagen levels, for their card doses inside a set.
+    var gymProgress: [WorkoutID: WorkoutProgress] {
+        let planner = workoutPlanner
+        return Dictionary(uniqueKeysWithValues: [WorkoutID.nordic, .copenhagen].map { ($0, planner.progress(WorkoutCatalog.workout($0))) })
+    }
+
+    /// The set the builder shows: the player's edited one for this choice, or a fresh one.
+    var gymPlan: GymSetPlan {
+        if let gymDraft, gymDraft.request == gymRequest { return gymDraft }
+        return GymGenerator.generate(gymRequest, disliked: gymLog.dislikedSet, recent: gymLog.lastDone, progress: gymProgress)
+    }
+
+    var gymVerdict: GymVerdict { GymRules.evaluate(gymPlan, planner: workoutPlanner) }
+
+    var gymNextDay: Date? { GymRules.nextDay(gymPlan, planner: workoutPlanner) }
+
+    func setGymRequest(_ request: GymSetRequest) {
+        var request = request
+        let variants = GymGenerator.variants(for: request.part, place: request.place)
+        if !variants.contains(request.variant), let first = variants.first { request.variant = first }
+        gymRequest = request
+        gymDraft = nil
+        if request.place != gymLog.place {
+            var log = gymLog
+            log.place = request.place
+            saveGymLog(log)
+        }
+    }
+
+    func swapGymExercise(_ old: Exercise, with new: Exercise) {
+        gymDraft = GymGenerator.swap(gymPlan, replacing: old, with: new, progress: gymProgress)
+    }
+
+    func removeGymExercise(_ exercise: Exercise) {
+        gymDraft = GymGenerator.remove(gymPlan, exercise)
+    }
+
+    /// "Don't suggest this exercise again": marked, and replaced in today's set by the first alternative.
+    func dislikeGymExercise(_ exercise: Exercise) {
+        let options = GymGenerator.swaps(for: exercise, in: gymPlan, disliked: gymLog.dislikedSet.union([exercise]),
+                                         timesDone: gymLog.timesDone)
+        var log = gymLog
+        log.setDisliked(exercise, true)
+        saveGymLog(log)
+        if let replacement = options.samePattern.first ?? options.samePart.first {
+            swapGymExercise(exercise, with: replacement)
+        } else {
+            removeGymExercise(exercise)
+        }
+    }
+
+    func undislikeGymExercise(_ exercise: Exercise) {
+        var log = gymLog
+        log.setDisliked(exercise, false)
+        saveGymLog(log)
+    }
+
+    func startGymSession() {
+        gymSession = GymSessionState(plan: gymPlan, started: Date())
+    }
+
+    func logGymSet(_ set: GymSetLog, at index: Int) {
+        gymSession?.log(set, at: index)
+    }
+
+    func undoGymSet(at index: Int) {
+        gymSession?.removeLastSet(at: index)
+    }
+
+    func selectGymExercise(_ index: Int) {
+        gymSession?.current = index
+    }
+
+    /// The finished set goes to the diary and to the activity log, where it counts for load, fatigue and the caps.
+    @discardableResult
+    func finishGymSession(minutes: Int, effort: Int) -> UUID? {
+        guard let running = gymSession else { return nil }
+        gymSession = nil
+        let session = running.finished(minutes: minutes, effort: effort, at: Date())
+        guard !session.exercises.isEmpty else { return nil }
+        var log = gymLog
+        log.add(session)
+        saveGymLog(log)
+        logActivity(GymRules.logEntry(session, plan: running.plan))
+        gymDraft = nil
+        return session.id
+    }
+
+    func discardGymSession() {
+        gymSession = nil
+    }
+
+    // MARK: Demo screens
+
+    func openGymDemo(_ screen: String) {
+        todayPath = [.addTraining, .gym]
+        switch screen {
+        case "gymswap":
+            // The research's example: swapping the single-leg exercise (the player dislikes lunges).
+            gymSwapping = gymPlan.exercises.first { $0.info?.pattern == .singleLeg }?.exercise
+        case "gymsession":
+            var running = GymSessionState(plan: gymPlan, started: Date().addingTimeInterval(-22 * 60))
+            for rating in [SetRating.right, .easy] {
+                guard let suggestion = running.suggestion(0, log: gymLog) else { break }
+                running.log(GymSetLog(load: suggestion.load, reps: suggestion.reps, rating: rating, suggested: suggestion.load,
+                                      target: suggestion.reps), at: 0)
+            }
+            gymSession = running
+            todayPath.append(.gymSession)
+        case "gymsummary":
+            if let last = gymLog.sessions.last { todayPath.append(.gymSummary(last.id)) }
+        case "gymhistory":
+            todayPath = [.addTraining, .gymHistory, .gymExercise(.backSquat)]
+        default:
+            break
+        }
+    }
+}
