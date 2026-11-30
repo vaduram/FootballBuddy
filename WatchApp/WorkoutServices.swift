@@ -31,7 +31,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
     /// session mode, but will not start the session activity" (HealthKit header, `prepare`); then "the app can
     /// continue to run in the background, even after the user lowers their wrist" (docs, HKWorkoutSessionState.prepared).
     func prepare(_ configuration: HKWorkoutConfiguration) throws {
-        guard session == nil else { return }
+        if let session, session.state != .ended { return }
         let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
         session.delegate = self
         self.session = session
