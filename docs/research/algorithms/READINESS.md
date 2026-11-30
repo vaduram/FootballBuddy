@@ -371,6 +371,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 **Current:**
 - Need: median TST of nights rated sleep quality ≥ 4 (≥ 5 nights in 60 days), else median of all nights (≥ 7), else 8 h; clamped 7–10 h.
 - Wake: median wake (28 days, weekday vs weekend). Matches: wake ≥ 3 h before kickoff.
+  - *Fixed 30 Nov 2026 (audit):* the median is rounded to 5 minutes, so wake-ups at 23:58 or later rounded to 24:00, which is no clock time, and no bedtime was computed. It now wraps to 00:00.
 - Bedtime = wake − need − 15 min; −30 min before a match. A 3-night shortfall ≥ 1.5 h is mentioned.
 
 **Weaknesses:**

@@ -221,6 +221,23 @@ struct SleepPlanSweepTests {
         }
     }
 
+    /// Wake-ups at 23:58 and 23:59: the median rounds to 24:00, which is no clock time. It is 00:00, so tonight's
+    /// bedtime, the usual bedtime and the caffeine cut-off are still there.
+    @Test func aWakeUpMedianAtMidnightStillGivesABedtime() throws {
+        let evening = S.day(0, hour: 21)
+        let tomorrow = S.day(1)
+        for minute in [58, 59] {
+            let nights = (0..<7).map { SleepNight(day: S.day(-$0), asleepSeconds: 7.5 * 3600,
+                                                   endedAt: S.day(-$0).addingTimeInterval(Double(23 * 3600 + minute * 60))) }
+            let (wake, _) = SleepPlanner.usualWakeMinutes(nights: nights, before: evening, tomorrow: tomorrow, calendar: S.utc)
+            #expect(wake == 0, "23:\(minute)")
+            let plan = try #require(SleepPlanner.plan(night: evening, nights: nights, wellness: [], fixtures: [], today: evening, calendar: S.utc))
+            #expect(plan.wake == tomorrow, "23:\(minute)")
+            let bedtime = SleepPlanner.usualBedtime(evening: evening, nights: nights, wellness: [], today: evening, calendar: S.utc)
+            #expect(bedtime != nil, "23:\(minute)")
+        }
+    }
+
     /// A match tomorrow or in two days never moves the bedtime later.
     @Test func aMatchNeverMovesTheBedtimeLater() throws {
         var random = ReadinessSweepRandom(seed: 105)
