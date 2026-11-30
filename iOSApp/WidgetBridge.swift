@@ -16,8 +16,10 @@ extension AppModel {
             }
             return ReadinessSnapshot.NextMatch(date: date, hasKickoffTime: false, opponent: nil, isHome: nil)
         }
-        return ReadinessSnapshot(readiness: readiness, advice: advice, nextMatch: match, load: loadTrend,
-                                 checkInDone: todayCheckIn != nil, now: now)
+        let light = readiness
+        return ReadinessSnapshot(readiness: light, advice: advice, nextMatch: match, load: loadTrend,
+                                 checkInDone: todayCheckIn != nil, now: now,
+                                 score: ReadinessScoring.score(light, input: readinessInput, calendar: calendar))
     }
 
     func publishWidgetSnapshot() {
