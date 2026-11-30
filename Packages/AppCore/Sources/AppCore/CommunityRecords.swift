@@ -78,6 +78,52 @@ public enum CommunityIdentity {
     }
 }
 
+/// One field of a shared record as a backend stores it.
+public struct CommunityRecordField: Sendable, Equatable {
+    public enum Value: Sendable, Equatable {
+        case int(Int), double(Double), string(String), date(Date)
+    }
+
+    public let key: String
+    /// `nil` clears the field.
+    public let value: Value?
+}
+
+extension SharedWeekStats {
+    /// The fields of the week's `WeekStats` record. A week without match totals names the match fields too, empty: a
+    /// save writes only the fields a record names, so a week that lost its match would keep the old totals on the
+    /// backend and the league would go on counting that match (docs/COMMUNITY.md, rule 8).
+    public func recordFields(groupKey: String?) -> [CommunityRecordField] {
+        func field(_ key: String, _ value: CommunityRecordField.Value?) -> CommunityRecordField {
+            CommunityRecordField(key: key, value: value)
+        }
+        var fields = [
+            field("schema", .int(CommunityRecords.schemaVersion)),
+            field("playerID", .string(playerID.uuidString)),
+            field("groupKey", .string(groupKey ?? "")),
+            field("weekStart", .date(weekStart)),
+            field("minutes", .double(minutes)),
+            field("distance", .double(distanceMeters)),
+            field("highSpeed", .double(highSpeedMeters)),
+            field("sprints", .int(sprints)),
+            field("topSpeed", .double(topSpeed)),
+            field("accelerations", .int(accelerations)),
+            field("sessions", .int(sessions)),
+            field("matches", .int(matches)),
+        ]
+        let match = matchTotals
+        fields += [
+            field("matchMinutes", match.map { .double($0.minutes) }),
+            field("matchDistance", match.map { .double($0.distanceMeters) }),
+            field("matchHighSpeed", match.map { .double($0.highSpeedMeters) }),
+            field("matchSprints", match.map { .int($0.sprints) }),
+            field("matchAccelerations", match.map { .int($0.accelerations) }),
+            field("matchTopSpeed", match.map { .double($0.topSpeed) }),
+        ]
+        return fields
+    }
+}
+
 /// `CompetitionMedians` is also the summary record a backend can keep per competition, so the app
 /// reads one record per competition instead of every player's weeks (docs/COMMUNITY.md).
 extension CompetitionMedians: Codable {

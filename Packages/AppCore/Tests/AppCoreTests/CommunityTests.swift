@@ -322,4 +322,21 @@ struct CommunityTests {
         }
         #expect(CommunityError.message(for: CommunityError.notSignedIn, language: .en).contains("sign in to iCloud"))
     }
+
+    /// A week saved again after its match was deleted or shortened under 30 minutes has no match totals. The backend
+    /// writes only the fields a record names (CloudKit `.allKeys`), so the record names every match field, empty, and
+    /// the league stops counting the old match.
+    @Test func aWeekThatLostItsMatchClearsTheMatchFields() {
+        let id = UUID()
+        let withMatch = week(id, distance: 9_500)
+        var without = withMatch
+        without.matchTotals = nil
+        let full = withMatch.recordFields(groupKey: "cz|i. a trida")
+        let cleared = without.recordFields(groupKey: "cz|i. a trida")
+        #expect(full.map(\.key) == cleared.map(\.key))
+        #expect(full.allSatisfy { $0.value != nil })
+        let matchKeys = ["matchMinutes", "matchDistance", "matchHighSpeed", "matchSprints", "matchAccelerations", "matchTopSpeed"]
+        #expect(cleared.filter { $0.value == nil }.map(\.key) == matchKeys)
+        #expect(full.first { $0.key == "matchSprints" }?.value == .int(9))
+    }
 }

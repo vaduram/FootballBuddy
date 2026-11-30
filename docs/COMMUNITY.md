@@ -159,6 +159,14 @@ názvu klubu se profil pošle 2 s po poslední změně. Když odeslání selže,
 6. **Blokování zná jen blokující telefon** (a jeho zálohy). Blokující smaže svoji žádost, odmítne
    přijatou žádost blokovaného a jeho další žádosti nevidí.
 7. **`schemaVersion` v každém záznamu:** čtenář přeskočí záznam novějšího schématu.
+8. **Pole, která zmizí, se mažou výslovně.** Uložení s `.allKeys` přepíše jen klíče, které záznam nastaví;
+   klíče, které lokální záznam nemá, zůstanou na serveru beze změny ([Apple: allKeys](https://developer.apple.com/documentation/cloudkit/ckmodifyrecordsoperation/recordsavepolicy/allkeys):
+   „It's possible for a server record to contain keys that aren't present locally … saving that same
+   record modifies only those keys that you include in the fetch and any keys you add to the record after
+   that“). Hodnota `nil` pole smaže ([Apple: setObject(_:forKey:)](https://developer.apple.com/documentation/cloudkit/ckrecord/setobject(_:forkey:)):
+   „If you specify nil, CloudKit removes any object that the record associates with the key“). Týden,
+   který přišel o zápas, proto posílá všechna pole `match…` jako `nil` (`SharedWeekStats.recordFields`);
+   jinak by soutěž dál počítala starý zápas.
 
 ## Smazání sdílených dat
 
