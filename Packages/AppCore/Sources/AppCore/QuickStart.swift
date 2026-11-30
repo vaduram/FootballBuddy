@@ -8,19 +8,30 @@ public enum QuickStartStyle: String, Sendable, CaseIterable {
     case training
 }
 
+/// What is open on the watch besides the start screen. A start from Siri, a control or a training prompt
+/// records nothing over it: the watch keeps showing it.
+public enum WatchActivity: Sendable, Equatable, CaseIterable {
+    /// A match or training records, or its effort question or pitch marking is open.
+    case session
+    /// On screen (the list, a plan, waiting for the plan from the phone, the result), holding a prepared
+    /// workout session, running, or with its result not sent yet.
+    case guidedWorkout
+    /// On screen (the choice, the intro, the cone check, the result) or running.
+    case fitnessTest
+}
+
 public enum QuickStartDecision: Sendable, Equatable {
     case start(SessionKind)
-    /// A session, fitness test, guided workout or pitch marking is open on the watch.
-    case busy
+    case busy(WatchActivity)
     /// `BatteryGuard` would save and end the session at its first check.
     case batteryLow
 }
 
 public enum QuickStart {
-    /// `batteryLevel` is 0...1, negative when unknown.
-    public static func decide(_ style: QuickStartStyle, matches: [WatchMatch], now: Date, idle: Bool,
+    /// `open`: what is open on the watch, `nil` on the start screen. `batteryLevel` is 0...1, negative when unknown.
+    public static func decide(_ style: QuickStartStyle, matches: [WatchMatch], now: Date, open: WatchActivity?,
                               batteryLevel: Double, charging: Bool) -> QuickStartDecision {
-        guard idle else { return .busy }
+        if let open { return .busy(open) }
         var battery = BatteryGuard()
         if battery.check(level: batteryLevel, charging: charging) == .saveAndEnd { return .batteryLow }
         switch style {
@@ -35,7 +46,9 @@ public enum QuickStart {
         let t = IntentStrings.strings(language)
         switch decision {
         case .start: return nil
-        case .busy: return t.watchBusy
+        case .busy(.session): return t.watchBusy
+        case .busy(.guidedWorkout): return t.watchGuidedOpen
+        case .busy(.fitnessTest): return t.watchFitnessTestOpen
         case .batteryLow: return t.watchBatteryLow
         }
     }

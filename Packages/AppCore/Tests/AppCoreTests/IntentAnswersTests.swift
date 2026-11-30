@@ -13,9 +13,9 @@ private let morning = Date(timeIntervalSince1970: 1_796_022_000)
 struct QuickStartTests {
     let kickoffSoon = [WatchMatch(kickoff: morning.addingTimeInterval(40 * 60), label: "vs FK Dubina")]
 
-    func decide(_ style: QuickStartStyle, matches: [WatchMatch] = [], idle: Bool = true, battery: Double = 0.8,
+    func decide(_ style: QuickStartStyle, matches: [WatchMatch] = [], open: WatchActivity? = nil, battery: Double = 0.8,
                 charging: Bool = false) -> QuickStartDecision {
-        QuickStart.decide(style, matches: matches, now: morning, idle: idle, batteryLevel: battery, charging: charging)
+        QuickStart.decide(style, matches: matches, now: morning, open: open, batteryLevel: battery, charging: charging)
     }
 
     @Test func autoRecordsTheMatchTheStartScreenOffers() {
@@ -31,8 +31,17 @@ struct QuickStartTests {
     }
 
     @Test func nothingStartsOverAnOpenSession() {
-        #expect(decide(.match, idle: false) == .busy)
-        #expect(decide(.auto, matches: kickoffSoon, idle: false, battery: 0.02) == .busy)
+        #expect(decide(.match, open: .session) == .busy(.session))
+        #expect(decide(.auto, matches: kickoffSoon, open: .session, battery: 0.02) == .busy(.session))
+    }
+
+    /// A guided workout or fitness test only on screen (or waiting for the plan with a prepared workout session)
+    /// counts like a running one: a recording started under it would stay hidden and end its workout session.
+    @Test func nothingStartsOverAnOpenGuidedWorkoutOrFitnessTest() {
+        for style in QuickStartStyle.allCases {
+            #expect(decide(style, matches: kickoffSoon, open: .guidedWorkout) == .busy(.guidedWorkout))
+            #expect(decide(style, open: .fitnessTest, battery: 0.02) == .busy(.fitnessTest))
+        }
     }
 
     @Test func aBatteryAtTheSaveLevelDoesNotStart() {
@@ -47,8 +56,18 @@ struct QuickStartTests {
         #expect(QuickStart.message(.start(.match), language: .en) == none)
         for language in AppLanguage.allCases {
             let t = IntentStrings.strings(language)
-            #expect(QuickStart.message(.busy, language: language) == t.watchBusy)
+            #expect(QuickStart.message(.busy(.session), language: language) == t.watchBusy)
+            #expect(QuickStart.message(.busy(.guidedWorkout), language: language) == t.watchGuidedOpen)
+            #expect(QuickStart.message(.busy(.fitnessTest), language: language) == t.watchFitnessTestOpen)
             #expect(QuickStart.message(.batteryLow, language: language) == t.watchBatteryLow)
+        }
+    }
+
+    /// Siri names what is open, so the player knows what to finish or close.
+    @Test func eachOpenActivityHasItsOwnMessage() {
+        for language in AppLanguage.allCases {
+            let messages = WatchActivity.allCases.compactMap { QuickStart.message(.busy($0), language: language) }
+            #expect(Set(messages).count == WatchActivity.allCases.count, "\(language): \(messages)")
         }
     }
 }
@@ -169,7 +188,8 @@ private let (s1, s2, s3, s4) = (Probe.texts[0], Probe.texts[1], Probe.texts[2], 
 extension LocalizationAuditTests {
     static func fields(of s: IntentStrings) -> [String: [String]] {
         [
-            "watchBusy": [s.watchBusy], "watchBatteryLow": [s.watchBatteryLow], "openApp": [s.openApp],
+            "watchBusy": [s.watchBusy], "watchGuidedOpen": [s.watchGuidedOpen], "watchFitnessTestOpen": [s.watchFitnessTestOpen],
+            "watchBatteryLow": [s.watchBatteryLow], "openApp": [s.openApp],
             "plan": [s.plan(s1, s2)], "nextMatch": [s.nextMatch(s1)], "checkInOpen": [s.checkInOpen],
             "noSessions": [s.noSessions],
             "lastSession": [s.lastSession(s1, s2, i1, s3, i2, s4)] + Probe.counts.map { s.lastSession(s1, s2, $0, s3, $0, s4) },

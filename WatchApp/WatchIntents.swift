@@ -94,7 +94,7 @@ struct ResumeSessionIntent: ResumeWorkoutIntent {
 }
 
 /// Start match and Start training in Control Center, the Smart Stack or on the Action button (watchOS 26).
-/// The control has opened the app, so during a session it only shows that session.
+/// The control has opened the app, so with a session, a guided workout or a fitness test open it only shows that.
 enum StartControlRunner {
     @MainActor
     static func start(_ style: StartStyle) throws {
@@ -107,7 +107,7 @@ enum IntentStart {
     static func run(_ style: QuickStartStyle, quietWhenBusy: Bool) throws {
         guard let controller = WorkoutController.current else { return }
         let decision = controller.startFromIntent(style)
-        if decision == .busy && quietWhenBusy { return }
+        if case .busy = decision, quietWhenBusy { return }
         if let message = QuickStart.message(decision) {
             throw IntentMessage(text: message)
         }
