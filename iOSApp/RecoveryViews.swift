@@ -222,11 +222,13 @@ struct RecoveryChart: View {
         return typeSize.isAccessibilitySize ? stride * 2 : stride
     }
 
-    /// The day under the finger: the nearest day with a value.
+    /// The day under the finger: that day when it has a value, else the nearest one (marks sit at midday).
     private var selectedPoint: RecoveryPoint? {
         guard let date = selection?.wrappedValue else { return nil }
-        return series.points.min { abs($0.day.addingTimeInterval(12 * 3600).timeIntervalSince(date))
-            < abs($1.day.addingTimeInterval(12 * 3600).timeIntervalSince(date)) }
+        let day = Calendar.current.startOfDay(for: date)
+        return series.points.first { $0.day == day } ?? series.points.min {
+            abs($0.day.addingTimeInterval(12 * 3600).timeIntervalSince(date)) < abs($1.day.addingTimeInterval(12 * 3600).timeIntervalSince(date))
+        }
     }
 
     private var domain: ClosedRange<Double> {
@@ -272,8 +274,21 @@ struct RecoveryLegend: View {
 
     private var averaged: Bool { series.points.contains { $0.measured != nil } }
 
+    /// Beside each other while they fit, else one under another so none is cut off at large text sizes.
     var body: some View {
-        HStack(spacing: 14) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { legendItems }
+            VStack(alignment: .leading, spacing: 4) { legendItems }
+        }
+        .font(.caption2)
+        .foregroundStyle(Theme.secondary)
+        // The chart's own summary and the day list say what the marks mean.
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var legendItems: some View {
+        Group {
             legendItem(Text(series.valueLabel)) {
                 Capsule().fill(Theme.accent).frame(width: 14, height: 3)
             }
@@ -301,10 +316,7 @@ struct RecoveryLegend: View {
                 }
             }
         }
-        .font(.caption2)
-        .foregroundStyle(Theme.secondary)
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
     }
 
     private func legendItem<Swatch: View>(_ label: Text, @ViewBuilder swatch: () -> Swatch) -> some View {
@@ -407,10 +419,7 @@ struct RecoveryDayRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-        layout {
+        AdaptiveStack(verticalAlignment: .top, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 statusSymbol.frame(width: 14)
                 VStack(alignment: .leading, spacing: 3) {
@@ -438,7 +447,7 @@ struct RecoveryDayRow: View {
                     }
                 }
             }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                 Text(series.valueText(point.value)).font(.subheadline.bold()).monospacedDigit()
                 if let measured = point.measured {
@@ -478,11 +487,12 @@ extension RecoverySeries {
         return unit.hasPrefix("/") ? number + unit : number + " " + unit
     }
 
-    /// The value with its unit written out where Foundation has a name for it.
+    /// The value with its unit written out, as VoiceOver says it.
     func spokenValue(_ value: Double) -> String {
         switch unit {
-        case "h": spoken(value, UnitDuration.hours, digits: 1)
-        case "ms": spoken(value, UnitDuration.milliseconds, digits: 0)
+        case "h": Spoken.measurement(value, UnitDuration.hours, digits: 1)
+        case "ms": Spoken.measurement(value, UnitDuration.milliseconds, digits: 0)
+        case "bpm": Spoken.bpm(value)
         case "/25": String(localized: "\(Int(value.rounded())) of 25")
         default: valueText(value)
         }
@@ -503,12 +513,5 @@ extension RecoverySeries {
             parts.append(String(localized: "Match"))
         }
         return parts.joined(separator: ", ")
-    }
-
-    private func spoken<U: Dimension>(_ value: Double, _ unit: U, digits: Int) -> String {
-        Measurement(value: value, unit: unit).formatted(.measurement(
-            width: .wide, usage: .asProvided,
-            numberFormatStyle: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(digits))
-        ))
     }
 }

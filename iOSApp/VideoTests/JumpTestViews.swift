@@ -72,13 +72,16 @@ struct JumpResultCard: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(verbatim: Fmt.number(best.heightCm, digits: 1))
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .scaledFont(size: 40, weight: .bold, design: .rounded)
                     .foregroundStyle(Theme.accent)
                     .monospacedDigit()
                 Text(verbatim: "cm").font(.title3.weight(.semibold)).foregroundStyle(Theme.secondary)
                 Spacer()
                 Text(verbatim: s.best).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: s.best))
+            .accessibilityValue(Text(verbatim: Spoken.centimeters(best.heightCm, digits: 1)))
             HStack(spacing: 8) {
                 ForEach(Array(test.trials.enumerated()), id: \.offset) { index, trial in
                     VStack(spacing: 2) {
@@ -90,6 +93,10 @@ struct JumpResultCard: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
                     .background(trial.id == best.id ? Theme.accent.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: s.jumpNumber(index + 1)))
+                    .accessibilityValue(Text(verbatim: (trial.isPlausible ? Spoken.centimeters(trial.heightCm, digits: 1) : "–")
+                        + (trial.id == best.id ? ", " + s.best : "")))
                 }
             }
             Text(verbatim: s.flightTime(Fmt.number(best.flightTime, digits: 3)) + " · " + s.filmedAt(Int(best.fps.rounded())))
@@ -122,8 +129,11 @@ struct JumpTrendCard: View {
                 Chart {
                     ForEach(Array(points.enumerated()), id: \.offset) { _, point in
                         LineMark(x: .value("Date", point.date), y: .value("cm", point.cm)).foregroundStyle(Theme.accent)
+                            .accessibilityHidden(true)
                         PointMark(x: .value("Date", point.date), y: .value("cm", point.cm))
                             .foregroundStyle(Theme.accent)
+                            .accessibilityLabel(Text(verbatim: Fmt.day(point.date)))
+                            .accessibilityValue(Text(verbatim: Spoken.centimeters(point.cm, digits: 1)))
                             .annotation(position: .top) {
                                 Text(verbatim: Fmt.number(point.cm, digits: 1)).font(.caption2).foregroundStyle(Theme.secondary)
                             }
@@ -142,6 +152,7 @@ struct JumpHistoryRow: View {
     var body: some View {
         HStack {
             Image(systemName: "figure.jumprope").foregroundStyle(Theme.accent).frame(width: 24)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(Fmt.day(test.date)).font(.subheadline.weight(.semibold))
                 Text(verbatim: test.trials.filter(\.isPlausible).map { Fmt.number($0.heightCm, digits: 1) }.joined(separator: " · "))
@@ -150,8 +161,10 @@ struct JumpHistoryRow: View {
             }
             Spacer()
             Text(verbatim: test.bestHeightCm.map { Fmt.number($0, digits: 1) + " cm" } ?? "–").font(.subheadline.bold()).monospacedDigit()
+                .accessibilityLabel(Text(verbatim: test.bestHeightCm.map { Spoken.centimeters($0, digits: 1) } ?? "–"))
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -416,10 +429,12 @@ struct JumpReviewView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: Fmt.number(trial.heightCm, digits: 1))
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .scaledFont(size: 40, weight: .bold, design: .rounded)
                         .foregroundStyle(trial.isPlausible ? Theme.accent : Theme.secondary)
                         .monospacedDigit()
+                        .accessibilityLabel(Text(verbatim: Spoken.centimeters(trial.heightCm, digits: 1)))
                     Text(verbatim: "cm").font(.title3.weight(.semibold)).foregroundStyle(Theme.secondary)
+                        .accessibilityHidden(true)
                     Spacer()
                     Text(verbatim: s.flightTime(Fmt.number(trial.flightTime, digits: 3))).font(.footnote).foregroundStyle(Theme.secondary)
                 }
@@ -504,12 +519,13 @@ struct CameraTestRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).font(.subheadline.weight(.semibold))
                 Text(verbatim: detail).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())

@@ -77,7 +77,7 @@ struct PainCheckInSection: View {
                         Text(s.anythingHurtingDetail).font(.caption).foregroundStyle(Theme.secondary)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -108,7 +108,7 @@ struct PainStatusRow: View {
                 Text(PainLog.status(assessment.rule)).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())
@@ -302,7 +302,8 @@ struct PainEntryForm: View {
             if let region {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(s.level(level)).font(.system(size: 34, weight: .bold)).monospacedDigit()
+                        Text(s.level(level)).scaledFont(size: 34, weight: .bold).monospacedDigit()
+                            .accessibilityHidden(true)
                         Slider(value: Binding(get: { Double(level) }, set: { level = Int($0.rounded()) }), in: 0...10, step: 1)
                             .tint(level > PainGuard.stopAbove ? Theme.heart : Theme.accent)
                             .accessibilityLabel(s.levelQuestion)
