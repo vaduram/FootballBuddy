@@ -146,4 +146,86 @@ struct RecoveryTrendsTests {
         #expect(firstDay == day(RecoveryTrends.windowDays - 1))
         #expect(series.deviations == 0)
     }
+
+    @Test func checkInDaysSayWhyTheyAreOff() throws {
+        var entries = (1...60).map { entry($0, total: $0 % 3 == 0 ? 17 : 19) }
+        entries.append(entry(0, total: 12))
+
+        let series = RecoveryTrends.checkIn(today: today, entries: entries, calendar: calendar)
+
+        let latest = try #require(series.points.last)
+        let usual = try #require(series.points.first { $0.status == .normal && $0.usual?.contains($0.value) == true })
+        #expect(latest.note == "Below your usual range")
+        #expect(usual.note == "Inside your usual range")
+
+        let learning = RecoveryTrends.checkIn(today: today, entries: (0..<5).map { entry($0, total: 18) }, calendar: calendar)
+        #expect(learning.points.allSatisfy { $0.note == "Still learning your usual" })
+    }
+
+    @Test func sleepDaysNameTheRuleThatFired() throws {
+        let hours = [0: 5.5, 10: 6.3, 20: 9.0]
+        let nights = (0..<90).map { SleepNight(day: day($0), asleepSeconds: (hours[$0] ?? 7.5) * 3600) }
+
+        let series = RecoveryTrends.sleep(today: today, nights: nights, calendar: calendar)
+
+        func note(_ offset: Int) -> String? { series.points.first { $0.day == day(offset) }?.note }
+        #expect(note(0) == "Short night: 6 h or less")
+        #expect(note(10) == "Under 7 h and more than 1 h under your usual")
+        #expect(note(20) == "Longer than usual")
+        #expect(note(5) == "Inside your usual range")
+    }
+
+    @Test func restingHeartRateDayNamesBothRules() throws {
+        var values = (7...40).map { DailyValue(day: day($0), value: $0 % 2 == 0 ? 52 : 54) }
+        values += (0..<7).map { DailyValue(day: day($0), value: 60) }
+
+        let series = RecoveryTrends.restingHeartRate(today: today.addingTimeInterval(4 * 3600), days: values, calendar: calendar)
+
+        let latest = try #require(series.points.last)
+        let note = try #require(latest.note)
+        #expect(note.hasPrefix("7-day average above your usual range"))
+        #expect(note.contains("on 3 of the last 3 days"))
+    }
+
+    /// Every day carries a note, and an off day never reads as inside the range.
+    @Test func everyDayOfTheDemoIsExplained() {
+        let now = Date()
+        let local = Calendar(identifier: .gregorian)
+        let all = RecoveryTrends.all(
+            today: now, entries: DemoData.wellness(now: now), nights: DemoData.sleepNights(now: now),
+            restingHeartRate: DemoData.restingHeartRate(now: now), hrv: DemoData.morningHRV(now: now), calendar: local
+        )
+        let quiet: Set<String?> = [L10n.readiness(.current).recoveryDayInside, L10n.s.recoveryRestingNormal, L10n.s.recoveryHRVNormal,
+                                   L10n.readiness(.current).recoveryDayLearning]
+
+        for series in all {
+            for point in series.points {
+                #expect(point.note?.isEmpty == false, "\(series.id) \(point.day)")
+                if point.status == .deviation || point.status == .expected {
+                    #expect(!quiet.contains(point.note), "\(series.id) \(point.day): \(point.note ?? "")")
+                }
+            }
+        }
+    }
+
+    /// The three-month view judges its last four weeks exactly like the four-week charts.
+    @Test func longerPeriodKeepsTheLastFourWeeks() throws {
+        let entries = (0..<150).map { entry($0, total: $0 % 4 == 0 ? 15 : 19) }
+        let nights = (0..<180).map { SleepNight(day: day($0), asleepSeconds: ($0 % 5 == 0 ? 6.2 : 7.6) * 3600) }
+        let resting = (0..<180).map { DailyValue(day: day($0), value: $0 % 6 == 0 ? 58 : 52) }
+        let hrv = (0..<180).map { DailyValue(day: day($0), value: log($0 % 6 == 0 ? 48 : 62)) }
+        let input = ReadinessInput(now: today.addingTimeInterval(4 * 3600), wellness: entries, sleep: nights,
+                                   restingHeartRate: resting, morningHRV: hrv)
+
+        let short = RecoveryTrends.all(input, calendar: calendar)
+        let long = RecoveryTrends.all(input, calendar: calendar, days: RecoveryTrends.historyDays)
+
+        #expect(long.map(\.id) == short.map(\.id))
+        for (four, three) in zip(short, long) {
+            let first = try #require(three.points.first)
+            #expect(first.day == day(RecoveryTrends.historyDays - 1), "\(three.id)")
+            #expect(three.points.count > four.points.count, "\(three.id)")
+            #expect(Array(three.points.suffix(four.points.count)) == four.points, "\(three.id)")
+        }
+    }
 }
