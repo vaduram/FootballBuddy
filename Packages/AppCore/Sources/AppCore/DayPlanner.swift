@@ -60,6 +60,19 @@ public struct TrainingAdvice: Sendable, Equatable {
     /// Why, in plain words, so the player can judge and ignore it.
     public var reasons: [String]
     public var tip: String
+    /// "Match in 4 days: room for your hardest session." and the same without the promise, for a day that ends lower.
+    var matchRoom: MatchRoom? = nil
+
+    struct MatchRoom: Sendable, Equatable {
+        var full: String
+        var plain: String
+    }
+
+    /// The room for the hardest session is promised only while the day stays a main day.
+    mutating func keepMatchRoomHonest() {
+        guard type != .main, let room = matchRoom, let index = reasons.firstIndex(of: room.full) else { return }
+        reasons[index] = room.plain
+    }
 }
 
 public struct DayContext: Sendable {
@@ -107,6 +120,7 @@ public enum DayPlanner {
         let toMatch = c.nextMatch.flatMap { days(from: today, to: $0, calendar) }
         var reasons: [String] = []
         var type: TrainingType
+        var matchRoom: TrainingAdvice.MatchRoom?
         let opponent = c.nextMatchLabel.map { " (\($0))" } ?? ""
 
         // An ill day rests, whatever the schedule or the signs say.
@@ -152,8 +166,13 @@ public enum DayPlanner {
             let base = DayBase.ordinary(c, today: today, toMatch: toMatch, calendar: calendar, language: language)
             type = base.type
             if let toMatch {
-                reasons.append(base.type == .main ? s.reasonMatchInDays(toMatch, opponent)
-                    : L10n.load(language).reasonMatchInDaysPlain(toMatch, opponent))
+                let plain = L10n.load(language).reasonMatchInDaysPlain(toMatch, opponent)
+                if base.type == .main {
+                    matchRoom = TrainingAdvice.MatchRoom(full: s.reasonMatchInDays(toMatch, opponent), plain: plain)
+                    reasons.append(s.reasonMatchInDays(toMatch, opponent))
+                } else {
+                    reasons.append(plain)
+                }
             } else {
                 reasons.append(s.reasonNoMatchSoon)
             }
@@ -244,7 +263,9 @@ public enum DayPlanner {
             }
         }
 
-        return TrainingAdvice(type: type, reasons: reasons, tip: s.warmUpTip)
+        var advice = TrainingAdvice(type: type, reasons: reasons, tip: s.warmUpTip, matchRoom: matchRoom)
+        advice.keepMatchRoomHonest()
+        return advice
     }
 
     public static var tip: String { L10n.s.warmUpTip }

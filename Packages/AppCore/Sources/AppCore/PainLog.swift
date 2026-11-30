@@ -494,6 +494,7 @@ public struct PainLog: Codable, Sendable, Equatable {
             if effect.stepDown { result.type = advice.type.oneStepDown }
             result.reasons = effect.reasons + advice.reasons
         }
+        result.keepMatchRoomHonest()
         return result
     }
 

@@ -50,4 +50,39 @@ struct MetricFollowupTests {
         #expect(budget.lowered && !budget.planGoal)
         #expect(target.basisLines(language: .en).last == L10n.load(.en).budgetLowered(Int(budget.projected.rounded()), 1500))
     }
+
+    // MARK: "Room for your hardest session" only on a main day (DayPlanner)
+
+    func advice(toMatch: Int, readiness: ReadinessLevel = .green, nightHours: Double? = nil,
+                load: LoadTrend = LoadTrend(lastSevenDays: 1000, usual: 1000), language: AppLanguage) -> TrainingAdvice {
+        let c = DayContext(today: now, lastMatch: day(-6, hour: 15), nextMatch: day(toMatch, hour: 15),
+                           readiness: AdviceWorld.readiness(readiness), lastNightHours: nightHours, load: load)
+        return DayPlanner.advise(c, calendar: calendar, language: language)
+    }
+
+    @Test func roomForTheHardestSessionGoesWhenALaterStepLowersTheDay() {
+        for language in AppLanguage.allCases {
+            let room = L10n.strings(language).reasonMatchInDays(4, "")
+            let plain = L10n.load(language).reasonMatchInDaysPlain(4, "")
+            let main = advice(toMatch: 4, language: language)
+            #expect(main.type == .main && main.reasons.contains(room), "\(language): \(main.reasons)")
+            let lowered = [advice(toMatch: 4, load: LoadTrend(lastSevenDays: 1500, usual: 1000), language: language),
+                           advice(toMatch: 4, readiness: .orange, language: language),
+                           advice(toMatch: 4, readiness: .red, language: language),
+                           advice(toMatch: 4, nightHours: 5, language: language)]
+            for advice in lowered {
+                #expect(advice.type != .main)
+                #expect(!advice.reasons.contains(room), "\(language) \(advice.type): \(advice.reasons)")
+                #expect(advice.reasons.contains(plain), "\(language) \(advice.type): \(advice.reasons)")
+            }
+        }
+    }
+
+    @Test func painStepDownAlsoDropsTheRoomForTheHardestSession() {
+        let pain = AdviceWorld.pain(2)
+        let main = advice(toMatch: 4, language: .en)
+        let adjusted = pain.adjust(main, now: now, calendar: calendar, language: .en)
+        #expect(main.type == .main && adjusted.type != .main)
+        #expect(!adjusted.reasons.contains(L10n.strings(.en).reasonMatchInDays(4, "")), "\(adjusted.reasons)")
+    }
 }
