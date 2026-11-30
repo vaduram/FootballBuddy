@@ -62,6 +62,9 @@ private struct SprintRow: View {
     let sprint: SprintDetail
     let longest: Double
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var minuteWidth: CGFloat = 36
+    @ScaledMetric(relativeTo: .subheadline) private var metersWidth: CGFloat = 48
+    @ScaledMetric(relativeTo: .subheadline) private var speedWidth: CGFloat = 84
 
     var body: some View {
         Group {
@@ -77,10 +80,10 @@ private struct SprintRow: View {
                 }
             } else {
                 HStack(spacing: 8) {
-                    minute.frame(width: 36, alignment: .leading)
+                    minute.frame(width: minuteWidth, alignment: .leading)
                     bar
-                    Text("\(Int(sprint.meters.rounded())) m").frame(width: 48, alignment: .trailing)
-                    Text("\(Fmt.kmh(sprint.topSpeed)) km/h").frame(width: 84, alignment: .trailing)
+                    Text("\(Int(sprint.meters.rounded())) m").frame(width: metersWidth, alignment: .trailing)
+                    Text("\(Fmt.kmh(sprint.topSpeed)) km/h").frame(width: speedWidth, alignment: .trailing)
                 }
             }
         }

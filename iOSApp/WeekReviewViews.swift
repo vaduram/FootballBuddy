@@ -47,6 +47,7 @@ extension AppModel {
 
 struct WeekReviewView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let review = model.weeklyReview
@@ -153,13 +154,15 @@ struct WeekReviewView: View {
             if review.sessions.isEmpty {
                 Text(verbatim: w.noSessions).font(.subheadline).foregroundStyle(Theme.secondary)
             } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 2),
+                          spacing: 10) {
                     ReviewTile(label: w.matches, value: "\(t.matches)")
                     ReviewTile(label: w.trainings, value: "\(t.trainings)")
                     ReviewTile(label: w.minutes, value: "\(Int(t.minutes.rounded()))", unit: "min")
-                    ReviewTile(label: w.distance, value: Fmt.km(t.meters), unit: "km")
+                    ReviewTile(label: w.distance, value: Fmt.km(t.meters), unit: "km", spoken: Spoken.km(t.meters))
                     ReviewTile(label: w.sprints, value: "\(t.sprints)")
-                    ReviewTile(label: w.topSpeed, value: t.topSpeed.map(Fmt.kmh) ?? "--", unit: "km/h")
+                    ReviewTile(label: w.topSpeed, value: t.topSpeed.map(Fmt.kmh) ?? "--", unit: "km/h",
+                               spoken: t.topSpeed.map { Spoken.kmh($0) })
                     ReviewTile(label: w.accelerations, value: t.accelerations.map { "\($0)" } ?? "--")
                 }
                 ForEach(review.sessions) { session in
@@ -168,7 +171,8 @@ struct WeekReviewView: View {
                             Text(session.startDate.formatted(.dateTime.weekday(.abbreviated)))
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(Theme.secondary)
-                                .frame(width: 36, alignment: .leading)
+                                .fixedSize()
+                                .frame(minWidth: 36, alignment: .leading)
                             KindChip(kind: session.kind)
                             Text(verbatim: session.name).font(.subheadline).lineLimit(1)
                             Spacer(minLength: 4)
@@ -288,7 +292,8 @@ struct WeekReviewView: View {
                     Text(day.day.formatted(.dateTime.weekday(.abbreviated)))
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.secondary)
-                        .frame(width: 36, alignment: .leading)
+                        .fixedSize()
+                        .frame(minWidth: 36, alignment: .leading)
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(day.fixtures) { fixture in
                             HStack(spacing: 6) {
@@ -354,10 +359,12 @@ private struct ReviewTile: View {
     let label: String
     let value: String
     var unit: String?
+    /// The value with its unit as VoiceOver says it.
+    var spoken: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: label).font(.footnote).foregroundStyle(Theme.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(verbatim: label).font(.footnote).foregroundStyle(Theme.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(verbatim: value).font(.title2.bold()).monospacedDigit()
                 if let unit {
@@ -371,6 +378,9 @@ private struct ReviewTile: View {
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityValue(Text(verbatim: spoken ?? [value, unit].compactMap { $0 }.joined(separator: " ")))
     }
 }
 
