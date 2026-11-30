@@ -20,7 +20,8 @@ episode starts or the level rises. The log then does exactly three things:
    → recovery only plus "see a professional if it persists"; an emergency or a knock to the head → no training
    suggestion at all (the FIFA 11+ button and today's extras disappear). `AppModel.painLevels` exposes
    `[BodyRegion: Int]` for the extras gate of the workout library: missing area = free, 10 = keep everything off it
-   (open yes answer; every area after an emergency or a head knock).
+   (open yes answer; every area after an emergency or a head knock), at least 4 for an area that leaves the day at
+   recovery (a worse trend or a morning that did not settle below 4/10), so the library offers recovery only too.
 3. **Guards training with pain.** Any guided routine stops above 3/10 (`PainGuard.stopAbove`, stricter than
    Silbernagel's 5/10 because no clinician is in the loop). The FIFA 11+ screen shows the rule and a
    "Stop: pain above 3/10" button that does not count the warm-up and opens the pain form. The morning after the

@@ -276,13 +276,13 @@ public enum PlanProgress {
     // MARK: Gate
 
     /// PLANNING.md R8/R11: advance only after ≥ 70 % of the planned extras or of the week's load, at most one
-    /// red morning, and trainings no more than 1.5 effort points above the pre-break median for their weekday.
+    /// red morning, and the week's median training effort no more than 1.5 points above the pre-break median for
+    /// those weekdays. The two medians are the numbers the plan quotes ("felt like a 7 instead of your usual 5").
     public static func judge(weekIndex: Int, weekStart: Date, planned: Int, done: Int, target: PlanLoadTarget?,
                              anchor: PlanAnchor?, history: PlanHistory, extras: [ActivityLogEntry], calendar: Calendar) -> PlanGate {
         let end = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
         let load = weekLoad(weekStart, loads: history.loads, extras: extras, calendar: calendar)
         let redDays = history.readiness.filter { $0.key >= weekStart && $0.key < end && $0.value == .red }.count
-        var rises: [Double] = []
         var efforts: [Double] = []
         var usuals: [Double] = []
         if let anchor {
@@ -292,7 +292,6 @@ public enum PlanProgress {
                 guard let effort = session.effort else { continue }
                 let weekday = calendar.component(.weekday, from: session.start)
                 guard let usual = anchor.effortByWeekday[weekday] ?? anchor.effortOverall else { continue }
-                rises.append(Double(effort) - usual)
                 efforts.append(Double(effort))
                 usuals.append(usual)
             }
@@ -303,7 +302,7 @@ public enum PlanProgress {
             gate.reason = .tooLittle
         } else if redDays > maximumRedDays {
             gate.reason = .redDays
-        } else if let rise = Stats.median(rises), rise > maximumEffortRise {
+        } else if let effort = gate.effort, let usual = gate.usualEffort, effort - usual > maximumEffortRise {
             gate.reason = .effort
         }
         return gate

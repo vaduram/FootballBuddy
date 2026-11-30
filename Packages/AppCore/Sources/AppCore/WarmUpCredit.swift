@@ -81,19 +81,19 @@ extension FIFA11Plus {
     }
 
     /// The part 2 level to offer: one up after `sessionsPerLevel` full sessions since the current level was chosen.
-    public static func suggestedLevel(current: Int, since: Date?, completions: [Date]) -> Int? {
+    /// Like the weekly dose, a day counts once (the team's warm-up and the player's own on one day are one session).
+    public static func suggestedLevel(current: Int, since: Date?, completions: [Date], calendar: Calendar = Trends.weekCalendar()) -> Int? {
         guard current < 3 else { return nil }
-        let count = completions.filter { date in since.map { date >= $0 } ?? true }.count
-        return count >= sessionsPerLevel ? current + 1 : nil
+        let days = Set(completions.filter { date in since.map { date >= $0 } ?? true }.map { calendar.startOfDay(for: $0) })
+        return days.count >= sessionsPerLevel ? current + 1 : nil
     }
 
-    /// Fewer than two full sessions in each of the last three finished weeks, after at least one session ever.
+    /// Fewer than two full sessions (days) in each of the last three finished weeks, after at least one session ever.
     public static func lowAdherence(_ completions: [Date], now: Date, calendar: Calendar = Trends.weekCalendar()) -> Bool {
         guard let first = completions.min(), let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return false }
         return (1...lowAdherenceWeeks).allSatisfy { back in
-            guard let start = calendar.date(byAdding: .weekOfYear, value: -back, to: thisWeek), first < start,
-                  let week = calendar.dateInterval(of: .weekOfYear, for: start) else { return false }
-            return completions.filter { week.contains($0) }.count < sessionsPerWeek
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -back, to: thisWeek), first < start else { return false }
+            return completionsThisWeek(completions, now: start, calendar: calendar) < sessionsPerWeek
         }
     }
 }

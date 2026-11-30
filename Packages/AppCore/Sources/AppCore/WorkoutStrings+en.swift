@@ -23,7 +23,7 @@ extension WorkoutStrings {
         youNeed: "You need",
         coolDownNote: "Optional. A cool-down doesn't speed up recovery or reduce soreness.",
         safetyNote: "If something hurts, skip the session that loads it. Sharp pain, swelling or limping: see a physio or doctor.",
-        painStopMessage: "Something is sore at 4/10 or more: only easy recovery today. See a professional if it persists.",
+        painStopMessage: "Pain log: only easy recovery today. See a professional if it persists.",
         recoveryOptional: "Optional. Studies don't show that easy movement beats rest.",
         swimmingNote: "Good for easy movement and general fitness, but it doesn't build running fitness much.",
 
@@ -203,7 +203,7 @@ extension WorkoutStrings {
         noteFirstSessions: "New exercise: the first two sessions stay at level 1.",
         minutesToday: { "Today \($0) min." },
 
-        blockPainStop: "Something is sore at 4/10 or more: only easy recovery today. See a professional if it persists.",
+        blockPainStop: "Pain log: only easy recovery today. See a professional if it persists.",
         blockSore: { "\($0) is marked as sore and this workout loads it, so not now." },
         blockMatchDay: "Match day: nothing extra.",
         blockMatchTomorrow: "Match tomorrow: only up to 15 minutes of mobility.",

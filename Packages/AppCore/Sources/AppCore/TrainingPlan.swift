@@ -306,6 +306,7 @@ public enum TrainingPlanner {
         if !target.teamPaused && kind != .inSeason && teamPerWeek >= 3 {
             target.conditioning = max(0, target.conditioning - (teamPerWeek - 2))
             target.intervals = false
+            target.hardSessions = 0
         }
         return PlanWeek(index: index, focus: focus, target: target)
     }
@@ -527,7 +528,9 @@ public enum TrainingPlanner {
                 case .completed:
                     lines.append(p.gateMovesOn(Int((min(gate.completedShare, 1) * 100).rounded())))
                 case .tooLittle:
-                    lines.append(p.gateTooLittle(Int((gate.completedShare * 100).rounded())))
+                    // 69.6 % must not read as the 70 % that moves the plan on.
+                    let percent = min(Int((gate.completedShare * 100).rounded()), PlanningNumbers.completionPercent - 1)
+                    lines.append(p.gateTooLittle(percent))
                 case .redDays:
                     lines.append(p.gateRedDays(gate.redDays))
                 case .effort:
@@ -584,6 +587,8 @@ public enum TrainingPlanner {
 
         let plan: TrainingPlan
         let reason: String
+        // "First match in 3 weeks" quotes the time to the match, not the plan's calendar weeks (which count this one).
+        let weeksToMatch = toNext.map { max(1, Int((Double($0) / 7).rounded())) } ?? 0
         if let toNext, toNext <= breakDays {
             if let sinceFootball, sinceFootball >= comebackDays {
                 let weeks = comebackWeeks(daysOff: sinceFootball)
@@ -597,11 +602,11 @@ public enum TrainingPlanner {
             let range = TrainingPlanKind.preseasonWeeks
             let weeks = min(max(weeksBetween(thisWeek, weekStart(next, calendar), calendar), range.lowerBound), range.upperBound)
             plan = TrainingPlan(kind: .preseason, start: thisWeek, weeks: weeks)
-            reason = s.reasonPreseason(weeks)
+            reason = s.reasonPreseason(weeksToMatch)
         } else if let toNext {
             let weeks = max(1, (toNext - preseasonLeadDays) / 7)
             plan = TrainingPlan(kind: .seasonBreak, start: thisWeek, weeks: weeks)
-            reason = s.reasonBreakUntil(toNext / 7)
+            reason = s.reasonBreakUntil(weeksToMatch)
         } else if let sinceLast, sinceLast <= staleCalendarDays {
             plan = TrainingPlan(kind: .seasonBreak, start: thisWeek, weeks: nil)
             reason = s.reasonBreak

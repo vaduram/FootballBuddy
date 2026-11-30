@@ -185,8 +185,11 @@ public enum DayPlanner {
                 reasons.append(s.reasonOneSignOff)
             }
         case .red:
+            // At most light, and never easier than one sign off: a day that is already light goes one step down too.
             if type.intensity > TrainingType.light.intensity {
                 type = .light
+            } else {
+                type = type.oneStepDown
             }
             reasons.append(s.reasonSeveralSignsOff)
         case .unknown:

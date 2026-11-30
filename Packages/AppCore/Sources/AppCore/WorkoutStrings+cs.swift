@@ -23,7 +23,7 @@ extension WorkoutStrings {
         youNeed: "Potřebuješ",
         coolDownNote: "Nepovinné. Vyklusání neurychlí zotavení a nesníží svalovou bolestivost.",
         safetyNote: "Když něco bolí, vynech trénink, který to místo zatěžuje. Ostrá bolest, otok nebo kulhání: zajdi k fyzioterapeutovi nebo lékaři.",
-        painStopMessage: "Něco bolí na 4/10 nebo víc: dnes jen lehké zotavení. Pokud to nepřejde, zajdi za odborníkem.",
+        painStopMessage: "Deník bolesti: dnes jen lehké zotavení. Pokud to nepřejde, zajdi za odborníkem.",
         recoveryOptional: "Nepovinné. Studie neukazují, že by lehký pohyb byl lepší než odpočinek.",
         swimmingNote: "Dobré na lehký pohyb a obecnou kondici, běžeckou kondici ale moc nebuduje.",
 
@@ -203,7 +203,7 @@ extension WorkoutStrings {
         noteFirstSessions: "Nový cvik: první dva tréninky zůstávají na úrovni 1.",
         minutesToday: { "Dnes \($0) min." },
 
-        blockPainStop: "Něco bolí na 4/10 nebo víc: dnes jen lehké zotavení. Pokud to nepřejde, zajdi za odborníkem.",
+        blockPainStop: "Deník bolesti: dnes jen lehké zotavení. Pokud to nepřejde, zajdi za odborníkem.",
         blockSore: { "\($0): označeno jako bolavé a tento trénink to místo zatěžuje, teď tedy ne." },
         blockMatchDay: "Den zápasu: nic navíc.",
         blockMatchTomorrow: "Zítra zápas: jen do 15 minut mobility.",

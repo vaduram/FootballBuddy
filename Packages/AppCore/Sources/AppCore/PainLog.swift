@@ -435,7 +435,9 @@ public struct PainLog: Codable, Sendable, Equatable {
     // MARK: What it changes
 
     /// Pain level per area for the extras gate: an area that is not in the map is free. Areas with an open
-    /// yes answer report 10, and an emergency or a knock to the head reports 10 for every area.
+    /// yes answer report 10, and an emergency or a knock to the head reports 10 for every area. An area that
+    /// leaves the day at recovery (a worse trend or a morning that did not settle, also under 4/10) reports at
+    /// least 4, so the library offers no more than Today: recovery only.
     public func extrasGate(now: Date, calendar: Calendar) -> [BodyRegion: Int] {
         let current = assessments(now: now, calendar: calendar)
         if current.contains(where: \.blocksAllSuggestions) {
@@ -443,7 +445,8 @@ public struct PainLog: Codable, Sendable, Equatable {
         }
         var levels: [BodyRegion: Int] = [:]
         for assessment in current where assessment.rule != .painFree {
-            levels[assessment.region] = assessment.rule <= .headKnock ? 10 : assessment.level
+            levels[assessment.region] = assessment.rule <= .headKnock ? 10
+                : assessment.rule.limitsToRecovery ? max(assessment.level, Self.recoveryLevel) : assessment.level
         }
         return levels
     }

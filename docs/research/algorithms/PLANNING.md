@@ -705,6 +705,7 @@ Branch `feature/planning-research`: R7–R13 as the product owner decided ("impl
 - **Add work back:** the last 14 days below **0.7 × two usual weeks** with today green and no red in the last 3 mornings → the week's caps get one more conditioning session with intervals allowed, and a free "moderate" day ≥ 3 days from matches becomes a main day. Not while a comeback or break plan runs, and not after a day marked ill in those 14 days (LOAD.md 3.7: "without a break or illness flag"); the extras library's +1 conditioning slot follows the same decision.
 - **Player sees:** "Several readiness signs off two mornings in a row: take a recovery day. This week's extras drop to one strength session and mobility." · "Your readiness was below usual on 3 of the last 5 mornings: a lighter week, so no main day and no hard extras for the next 3 days." · "Two weeks below your usual load and your readiness signs are normal: today can be a harder session again."
 - Not implemented from R13: "expected after Sunday's match" wording for an orange morning after a match (needs the personal response B6).
+- *Change (scenario tests, 30 Nov 2026):* red today takes the day to light **and** at least one step down, so on a day the schedule already makes light (MD+2 without team training) red gives recovery like orange does; before, one sign off gave recovery and several signs off kept light.
 
 ### Threshold sources
 

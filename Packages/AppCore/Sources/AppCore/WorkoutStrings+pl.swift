@@ -23,7 +23,7 @@ extension WorkoutStrings {
         youNeed: "Potrzebujesz",
         coolDownNote: "Opcjonalne. Schłodzenie nie przyspiesza regeneracji ani nie zmniejsza zakwasów.",
         safetyNote: "Jeśli coś boli, pomiń trening, który obciąża to miejsce. Ostry ból, obrzęk albo utykanie: idź do fizjoterapeuty lub lekarza.",
-        painStopMessage: "Coś boli na 4/10 lub więcej: dziś tylko lekka regeneracja. Jeśli to nie minie, skonsultuj się ze specjalistą.",
+        painStopMessage: "Dziennik bólu: dziś tylko lekka regeneracja. Jeśli to nie minie, skonsultuj się ze specjalistą.",
         recoveryOptional: "Opcjonalne. Badania nie pokazują, że lekki ruch jest lepszy od odpoczynku.",
         swimmingNote: "Dobre na lekki ruch i ogólną kondycję, ale kondycji biegowej buduje niewiele.",
 
@@ -203,7 +203,7 @@ extension WorkoutStrings {
         noteFirstSessions: "Nowe ćwiczenie: pierwsze dwa treningi zostają na poziomie 1.",
         minutesToday: { "Dziś \($0) min." },
 
-        blockPainStop: "Coś boli na 4/10 lub więcej: dziś tylko lekka regeneracja. Jeśli to nie minie, skonsultuj się ze specjalistą.",
+        blockPainStop: "Dziennik bólu: dziś tylko lekka regeneracja. Jeśli to nie minie, skonsultuj się ze specjalistą.",
         blockSore: { "\($0): oznaczone jako obolałe, a ten trening obciąża to miejsce, więc nie teraz." },
         blockMatchDay: "Dzień meczu: nic dodatkowego.",
         blockMatchTomorrow: "Jutro mecz: tylko do 15 minut mobilności.",
