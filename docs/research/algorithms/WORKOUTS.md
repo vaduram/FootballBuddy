@@ -817,7 +817,7 @@ During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-mi
 | Rule | Value | Why |
 |---|---|---|
 | Only after the heart rate had time to rise | bouts of 3–10 min: the last 2 min; continuous parts ≥ 10 min: after 3 min; bouts under 3 min: colour only | R3: HR rises during the first 1–2 min and is judged in the last 2 min [Helgerud]; the 3 min for long runs is D |
-| Off the band | ≥ 3 bpm past its edge, held 15 s | A wrist reading scatters about ±7 bpm around a chest strap (95 % limits of agreement −7.19 to 6.64 bpm, mean bias −0.27 bpm; Lambe 2026, meta-analysis of 82 studies). One reading past the edge says little. 3 bpm and 15 s are D |
+| Off the band | ≥ 3 bpm past its edge, held 15 s | A wrist reading scatters several bpm around a chest strap or ECG: the 95 % limits of agreement are roughly ±6 to ±9 bpm depending on conditions (Lambe 2026, meta-analysis of 82 studies; secondary summaries quote different pooled values, not checked against the full text). One reading past the edge says little. 3 bpm and 15 s are D |
 | Back on the band (hysteresis) | inside the band again | A reading wobbling within 3 bpm of the edge never taps (D) |
 | Minimum gap between taps | 60 s | D |
 | The same direction again | 180 s, unless the heart rate came back onto the band in between | D: a 45-min easy run 12 bpm too high taps every 3 min, not every tick |
@@ -924,7 +924,7 @@ To check on a real watch: the app comes to the front without a tap; the first la
 50. Silva JR, Rumpf MC, Hertzog M, et al. Acute and residual soccer match-related fatigue: a systematic review and meta-analysis. *Sports Med*. 2018;48(3):539–583. doi:10.1007/s40279-017-0798-8
 51. Silbernagel KG, Thomeé R, Eriksson BI, Karlsson J. Continued sports activity, using a pain-monitoring model, during rehabilitation in patients with Achilles tendinopathy: a randomized controlled study. *Am J Sports Med*. 2007;35(6):897–906. doi:10.1177/0363546506298279 (abstract; the ≤ 5/10 rule via secondary sources)
 52. Bull FC, Al-Ansari SS, Biddle S, et al. World Health Organization 2020 guidelines on physical activity and sedentary behaviour. *Br J Sports Med*. 2020;54(24):1451–1462. doi:10.1136/bjsports-2020-102955
-53. Lambe R, Baldwin M, O'Grady B, Schumann M, Caulfield B, Doherty C. The accuracy of Apple Watch measurements: a living systematic review and meta-analysis. *NPJ Digit Med*. 2026. doi:10.1038/s41746-025-02238-1 (abstract)
+53. Lambe R, Baldwin M, O'Grady B, Schumann M, Caulfield B, Doherty C. The accuracy of Apple Watch measurements: a living systematic review and meta-analysis. *NPJ Digit Med*. 2026. 9(1):63. doi:10.1038/s41746-025-02238-1 (PMID 41513748; full text not read)
 
 **Reused from the repo, not re-checked here:**
 - Martín-García 2018 (microcycle load), Milanović 2015 and Tundidor-Duque 2026 (PLANNING.md §7);
