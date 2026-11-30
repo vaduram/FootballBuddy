@@ -1,10 +1,14 @@
 import AppCore
+import PhotosUI
 import SwiftUI
 
 struct SeasonView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selected: Season?
+    @State private var pickedItem: PhotosPickerItem?
+    @State private var processing = false
+    @State private var noPersonFound = false
 
     var body: some View {
         let seasons = model.seasons
@@ -21,12 +25,7 @@ struct SeasonView: View {
 
                 VStack(spacing: 8) {
                     PlayerCard(data: model.playerCard(for: season))
-                    Button {
-                        model.showCardEditor = true
-                    } label: {
-                        Label("Edit card", systemImage: "pencil")
-                            .font(.subheadline.weight(.semibold))
-                    }
+                    cardButtons
                 }
                 .frame(maxWidth: .infinity)
 
@@ -78,6 +77,56 @@ struct SeasonView: View {
                 Label("Share card", systemImage: "square.and.arrow.up")
             }
         }
+        .loadsPlayerPhoto($pickedItem, processing: $processing) { photo in
+            noPersonFound = !photo.isCutout
+            model.setPlayerPhoto(photo)
+        }
+    }
+
+    /// The card editor and the photo, which is the player card's own: changing it here changes it there.
+    private var cardButtons: some View {
+        let hasPhoto = model.playerPhoto != nil
+        let edit = Button {
+            model.showCardEditor = true
+        } label: {
+            Label("Edit card", systemImage: "pencil")
+        }
+        let pick = PhotosPicker(selection: $pickedItem, matching: .images) {
+            Label(hasPhoto ? LocalizedStringKey("Change photo") : LocalizedStringKey("Choose photo"),
+                  systemImage: "person.crop.square")
+        }
+        .disabled(processing)
+        return VStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 24) {
+                    edit
+                    pick
+                }
+                VStack(spacing: 8) {
+                    edit
+                    pick
+                }
+            }
+            if hasPhoto {
+                Button(role: .destructive) {
+                    noPersonFound = false
+                    model.setPlayerPhoto(nil)
+                } label: {
+                    Label("Remove photo", systemImage: "trash")
+                }
+                .disabled(processing)
+            }
+            if processing {
+                PhotoProcessingRow()
+            }
+            if noPersonFound {
+                Text(PlayerCardStrings.current.photoNoPerson)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
     }
 
     private func per90Card(_ summary: SeasonSummary) -> some View {

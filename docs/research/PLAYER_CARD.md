@@ -93,7 +93,8 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
 
 ## Fotka
 
-- PhotosPicker, fotka je volitelná, dá se změnit i odebrat.
+- PhotosPicker, fotka je volitelná, dá se změnit i odebrat v editoru karty i pod kartou na obrazovce
+  Sezóna (tatáž fotka, `PlayerPhotoStore`).
 - Pozadí se odstraní přes Vision `VNGenerateForegroundInstanceMaskRequest` (iOS 17.0+) a
   `VNInstanceMaskObservation.generateMaskedImage(ofInstances:from:croppedToInstancesExtent:)`, které vrací
   obrázek, kde je „vše průhledně černé kromě zadaných instancí“ [6, 7]. Když se nic nenajde (nebo model
@@ -101,7 +102,21 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
 - Fotka se zmenší na 1 200 bodů delší strany a uloží do Application Support (`PlayerCard/photo.bin`,
   ochrana souboru `complete`). Je v záloze (sekce 10). Nikam se neposílá, není součástí sdílení s
   komunitou; na obrázku se objeví jen ve sdílecí kartě, kterou hráč pošle sám.
+- Na kartě je fotka v rámu širokém 184 bodů (silueta 210), aby široký výřez nepřekryl celkové číslo.
 - Demo nemá fotku skutečného člověka: místo fotky je silueta `figure.soccer`.
+
+## Fotka na obrázku ke sdílení
+
+- List „Karta ke sdílení“ (trénink i sezóna) má přepínač „Zahrnout moji fotku“. Je zapnutý, když je
+  fotka na kartě; bez ní je tam „Přidat moji fotku“.
+- „Použít jinou fotku“ vybere fotku jen pro tento obrázek. Projde stejným vyřezáním
+  (`PlayerPhotoProcessor`), ale drží se jen v paměti listu: neukládá se, nejde do zálohy a po zavření
+  listu zmizí. Rozhodnutí: druhý uložený soubor by znamenal další data v telefonu i v záloze a
+  mazání, které by hráč musel hlídat; cena je, že jinou fotku musí příště vybrat znovu.
+- Rozvržení (návrhové rozhodnutí): na příběhu (1080 × 1920) stojí hráč vpravo vedle heatmapy, hřiště
+  se zmenší z 290 na 254 bodů výšky a čísla zůstanou pod ním přes celou šířku. Na čtverci
+  (1080 × 1080) není místo na hřiště, čísla i postavu, takže fotka nahradí heatmapu a čísla jsou vlevo.
+  Bez fotky jsou oba formáty beze změny. Sezóna kreslí kartu hráče, takže fotka je tam jako na kartě.
 
 ## Co se změnilo proti první verzi (kotvy 72 = amatér)
 
