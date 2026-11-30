@@ -133,7 +133,7 @@ public enum GuidedFormat {
                 copy.sets = 1
                 copy.bouts = 1
             }
-            return GuidedLine(part: step.part, title: w.exercise(step.exercise), dose: dose(copy, language: language),
+            return GuidedLine(part: step.part, title: L10n.guided(language).shortExercise(step.exercise), dose: dose(copy, language: language),
                               details: details, index: index)
         }
     }
@@ -143,12 +143,7 @@ public enum GuidedFormat {
     public static func name(_ block: GuidedBlock, in plan: GuidedPlan, language: AppLanguage = .current) -> String {
         let g = L10n.guided(language)
         guard block.kind == .work else { return g.rest }
-        switch plan.steps[block.step].exercise {
-        case .run15: return g.run
-        case .shuttle30: return g.shuttleRun
-        case .repeatedSprint: return g.sprint
-        case let exercise: return L10n.workouts(language).exercise(exercise)
-        }
+        return g.shortExercise(plan.steps[block.step].exercise)
     }
 
     /// "walk back", "easy jog" under a rest.

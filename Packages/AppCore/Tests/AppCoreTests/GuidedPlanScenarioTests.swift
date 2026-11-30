@@ -173,19 +173,43 @@ struct GuidedPlanScenarioTests {
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
     }
 
-    /// The planned length stays near the card's minutes (the watch estimates tap-to-finish blocks). Known gaps,
-    /// listed for the product owner rather than changed: R4's card says 30–40 min (WORKOUTS.md R4) but its top
-    /// levels are 3 × 10 min of runs plus warm-up and cool-down (about 58 min); the Copenhagen card is a flat
-    /// 5 min while 1 × 5 per side takes about a minute.
-    static let knownLengthGaps: Set<String> = ["R4-4", "R4-5", "S5-2", "S5-4"]
+    /// The catalogue's range (WORKOUTS.md "Duration") spans the planned length of every level. Known gap, listed for
+    /// the product owner rather than changed: the body-area routines of PAIN.md §3 say 6–10 min, but the watch's
+    /// default rest between sets (60 s for strength, 30 s for mobility) makes them 10–27 min.
+    static let knownLengthGaps: Set<WorkoutID> = [.ankleBalance, .calfStrength, .kneeStrength, .backTrunk]
 
-    @Test func plannedLengthIsNearTheCard() {
+    @Test func theCatalogueRangeSpansEveryLevelsPlannedLength() {
         var failures: [String] = []
         for (workout, variant, anchors, plan) in Self.plans where variant == .standard && !plan.deload && anchors.maxHeartRate == 190 && anchors.viftKmh == 19.5 {
-            guard !Self.knownLengthGaps.contains("\(workout.id.code)-\(plan.level ?? 0)") else { continue }
-            let card = workout.minutes
-            if plan.plannedMinutes < card.lowerBound / 2 || plan.plannedMinutes > card.upperBound + 15 {
-                failures.append("\(workout.id.code) level \(plan.level.map(String.init) ?? "-"): \(plan.plannedMinutes) min on the watch, card \(card)")
+            guard !Self.knownLengthGaps.contains(workout.id), !workout.minutes.contains(plan.plannedMinutes) else { continue }
+            failures.append("\(workout.id.code) level \(plan.level.map(String.init) ?? "-"): \(plan.plannedMinutes) min planned, catalogue \(workout.minutes)")
+        }
+        #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+    }
+
+    /// The library card, the workout page and the watch's plan screen state the same minutes: the plan's timeline at
+    /// the player's level, after today's limit.
+    @Test func theCardThePageAndTheWatchShowTheSameMinutes() {
+        var failures: [String] = []
+        var capped = WorkoutPermit()
+        capped.minutesCap = 25
+        var shorter = WorkoutPermit()
+        shorter.minutesScale = 0.8
+        let anchors = WorkoutAnchors(maxHeartRate: 190, viftKmh: 19.5)
+        for workout in WorkoutCatalog.all where GuidedPlan.supports(workout) {
+            for level in 0..<workout.levels.count {
+                let progress = WorkoutProgress(level: level, levels: workout.levels.count, exposures: 4, lastDone: nil, step: .start,
+                                               phase: .standard, deloadWeek: false)
+                for permit in [nil, WorkoutPermit(), capped, shorter] {
+                    let plan = GuidedPlanner.plan(workout, progress: progress, permit: permit, anchors: anchors)
+                    let minutes = plan.plannedMinutes
+                    let card = WorkoutDuration.minutes(workout, progress: progress, permit: permit, anchors: anchors)
+                    let page = WorkoutFormat.detail(workout, permit: permit, progress: progress, anchors: anchors, language: .en).minutes
+                    let watch = GuidedFormat.subtitle(plan, language: .en)
+                    if card != minutes...minutes || page != "\(minutes) min" || !watch.hasSuffix("about \(minutes) min") {
+                        failures.append("\(workout.id.code) level \(level + 1): plan \(minutes), card \(card), page \(page), watch \(watch)")
+                    }
+                }
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")

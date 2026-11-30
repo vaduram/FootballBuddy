@@ -388,9 +388,14 @@ final class WorkoutController {
     /// A finished session waits only for Done; the effort question and pitch marking are still open.
     private var isIdleForIntent: Bool {
         guard !FitnessTestController.isRunning, !GuidedWorkoutController.isRunning else { return false }
+        return !hasOpenSession
+    }
+
+    /// A match or training is recording, or its effort question or pitch marking is still open.
+    var hasOpenSession: Bool {
         switch screen {
-        case .start, .setup, .strap, .finished: return true
-        case .workout, .halftime, .effort, .pitchMarking: return false
+        case .start, .setup, .strap, .finished: return false
+        case .workout, .halftime, .effort, .pitchMarking: return true
         }
     }
 

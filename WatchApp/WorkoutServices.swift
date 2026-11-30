@@ -27,12 +27,38 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         }
     }
 
+    /// After "Start on watch" on the phone, before the player taps Start. "A prepared session will put the system in
+    /// session mode, but will not start the session activity" (HealthKit header, `prepare`); then "the app can
+    /// continue to run in the background, even after the user lowers their wrist" (docs, HKWorkoutSessionState.prepared).
+    func prepare(_ configuration: HKWorkoutConfiguration) throws {
+        if let session, session.state != .ended { return }
+        let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
+        session.delegate = self
+        self.session = session
+        session.prepare()
+    }
+
+    /// Ends a prepared session that never started; nothing reaches Health.
+    func cancelPrepared() {
+        guard let session, session.state == .prepared || session.state == .notStarted else { return }
+        session.end()
+        self.session = nil
+        builder = nil
+    }
+
     func start(at date: Date, activity: HKWorkoutActivityType = .soccer,
                location: HKWorkoutSessionLocationType = .outdoor) async throws {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = activity
         configuration.locationType = location
-        let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
+        let session: HKWorkoutSession
+        if let prepared = self.session, prepared.state == .prepared || prepared.state == .notStarted,
+           prepared.workoutConfiguration.activityType == activity, prepared.workoutConfiguration.locationType == location {
+            session = prepared
+        } else {
+            cancelPrepared()
+            session = try HKWorkoutSession(healthStore: store, configuration: configuration)
+        }
         let builder = session.associatedWorkoutBuilder()
         builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
         session.delegate = self

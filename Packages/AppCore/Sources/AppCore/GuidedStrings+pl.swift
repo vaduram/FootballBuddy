@@ -5,10 +5,15 @@ extension GuidedStrings {
         startOnWatch: "Uruchom na zegarku",
         sentToWatch: "Wysłano na zegarek. Otwórz tam Football Buddy i stuknij Start.",
         watchAppMissing: "Na twoim Apple Watch nie ma Football Buddy.",
+        openingOnWatch: "Otwieram Football Buddy na zegarku…",
+        openedOnWatch: "Football Buddy jest otwarty na zegarku. Sprawdź tam plan i stuknij Start.",
+        watchNotPaired: "Z tym iPhone'em nie jest sparowany żaden Apple Watch.",
+        watchNotReached: "Zegarek nie otworzył aplikacji. Wybudź go i trzymaj blisko iPhone'a: trening czeka w Football Buddy w „Treningach z prowadzeniem”.",
         doneAfterWatch: "Zegarek zapisze trening, gdy go na nim skończysz. Stuknij „Zrobione” tylko wtedy, gdy robiłeś go bez zegarka.",
 
         title: "Treningi z prowadzeniem",
         newFromPhone: "Nowy z iPhone'a",
+        waitingForPlan: "Pobieram trening z iPhone'a…",
         emptyList: "Wybierz trening na iPhonie i stuknij „Uruchom na zegarku”. Pięć ostatnich zostaje tutaj, także bez telefonu.",
         aboutMinutes: { "ok. \($0) min" },
         start: "Start",
@@ -21,9 +26,7 @@ extension GuidedStrings {
         rest: "Przerwa",
         next: { "Dalej: \($0)" },
         lastBlock: "Ostatni",
-        run: "Bieg",
-        shuttleRun: "Bieg wahadłowy",
-        sprint: "Sprint",
+        shortExercise: polishShortExercise,
         repsLabel: "powtórzenia",
         tapDone: "Stuknij Gotowe, gdy skończysz.",
         goWhenReady: "Ruszaj, kiedy chcesz.",
@@ -50,4 +53,87 @@ extension GuidedStrings {
         countsInLoad: "Na iPhonie liczy się do obciążenia i zmęczenia jak każdy dodatkowy trening.",
         waitsForPhone: "Trafi na iPhone'a, gdy będzie w pobliżu."
     )
+}
+
+private let polishShortExercise: @Sendable (Exercise) -> String = { exercise in
+    switch exercise {
+    case .easyJogOrBike: "Trucht lub rower"
+    case .dynamicDrills: "Ćwiczenia dynamiczne"
+    case .progressiveRuns: "Biegi narastające"
+    case .buildUps: "Rozbiegi"
+    case .warmUpSets: "Serie rozgrzewkowe"
+    case .submaxJumps: "Skoki próbne"
+    case .armShoulderWarmUp: "Rozgrzewka ramion"
+    case .easyCoolDown: "Lekkie schłodzenie"
+    case .walk: "Marsz"
+    case .easySpin: "Lekkie kręcenie"
+    case .easySwim: "Lekkie pływanie"
+    case .waterWalking: "Chodzenie w wodzie"
+    case .easyRun: "Lekki bieg"
+    case .recoveryJog: "Bardzo lekki trucht"
+    case .hardRun: "Mocny bieg"
+    case .run15: "Bieg"
+    case .shuttle30: "Bieg wahadłowy"
+    case .flyingSprint: "Sprint lotny"
+    case .hillSprint: "Sprint pod górę"
+    case .freeSprint: "Sprint, różne starty"
+    case .flatAcceleration: "Przyspieszenie"
+    case .repeatedSprint: "Sprint"
+    case .uphillRun: "Bieg pod górę"
+    case .smallSidedGame: "Gra w małych grupach"
+    case .strides: "Przebieżki"
+    case .squat: "Przysiad"
+    case .splitSquatRearFoot: "Przysiad bułgarski"
+    case .nordic: "Nordic curl"
+    case .standingCalfRaise: "Wspięcia na palce"
+    case .splitSquat: "Przysiad w wykroku"
+    case .countermovementJump: "Wyskok z zamachem"
+    case .broadJump: "Skok w dal"
+    case .lateralBound: "Skok w bok"
+    case .pogoHops: "Sprężyste podskoki"
+    case .singleLegHop: "Skok na jednej nodze"
+    case .sideLyingAdduction: "Przywodzenie bokiem"
+    case .copenhagenShort: "Kopenhaski, kolano"
+    case .copenhagenLong: "Kopenhaski, kostka"
+    case .singleLegDeadlift: "Martwy ciąg 1 noga"
+    case .stepUp: "Wejście na stopień"
+    case .singleLegCalfRaise: "Wspięcia 1 noga"
+    case .singleLegBridge: "Mostek 1 noga"
+    case .squatJump: "Wyskok z przysiadu"
+    case .benchPress: "Ławka lub pompki"
+    case .row: "Wiosłowanie"
+    case .chinUp: "Podciąganie"
+    case .overheadPress: "Wyciskanie nad głowę"
+    case .coreCircuit: "Obwód core"
+    case .frontPlank: "Plank"
+    case .sidePlank: "Podpór bokiem"
+    case .birdDog: "Bird-dog"
+    case .deadBug: "Dead bug"
+    case .singleLegBalance: "Stanie na 1 nodze"
+    case .pallofPress: "Pallof press"
+    case .suitcaseCarry: "Spacer z ciężarem"
+    case .rollout: "Rollout"
+    case .rotationalThrow: "Rzut z rotacją"
+    case .hardSwim: "Mocne pływanie"
+    case .hardBike: "Mocno na rowerze"
+    case .bikeSprint: "Sprint na rowerze"
+    case .hardMinute: "Mocna minuta"
+    case .hipStretches: "Rozciąganie bioder"
+    case .thoracicRotation: "Rotacje tułowia"
+    case .ankleMobility: "Mobilność kostek"
+    case .gluteBridge: "Mostek biodrowy"
+    case .legSwings: "Wymachy nóg"
+    case .oneLegStance: "Stanie na 1 nodze"
+    case .oneLegStanceEyesClosed: "Oczy zamknięte"
+    case .oneLegStanceCushion: "Stanie na poduszce"
+    case .calfRaise: "Wspięcia obunóż"
+    case .smallHops: "Małe podskoki"
+    case .stepCalfRaise: "Wspięcia na stopniu"
+    case .slowLowering: "Powolne opuszczanie"
+    case .seatedCalfRaise: "Wspięcia siedząc"
+    case .reboundCalfRaise: "Sprężyste wspięcia"
+    case .wallSit: "Krzesełko"
+    case .stepDown: "Zejście ze stopnia"
+    case .catCamel: "Koci grzbiet"
+    }
 }

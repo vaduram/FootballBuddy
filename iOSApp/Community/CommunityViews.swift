@@ -54,7 +54,7 @@ struct CommunityHubView: View {
                 } header: {
                     Text("Your profile")
                 } footer: {
-                    Text("Friends find you by your handle or ID. Others see your handle, club, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.")
+                    Text("Friends find you by your handle or ID. Others see your handle, club, competition, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.")
                 }
                 Section {
                     if profile.sharing.appearInCompetition {
@@ -90,13 +90,27 @@ struct CommunityHubView: View {
                     }
                     .padding(.vertical, 6)
                 }
+                if community.hasEarlierSharing {
+                    Section {
+                        Button("Stop sharing and delete my shared data", role: .destructive) { confirmDelete = true }
+                    }
+                }
             }
-            if community.availability == .needsICloud {
+            switch community.availability {
+            case .notConfigured:
                 Section {
                     Text("Sharing with other players starts once the app has iCloud, which needs the paid Apple developer account. Until then your choices stay on this iPhone.")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }
+            case .notSignedIn:
+                Section {
+                    Text("Sharing starts once the app has iCloud. Your choices are saved on this iPhone.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            case .ready:
+                EmptyView()
             }
         }
         .scrollContentBackground(.hidden)

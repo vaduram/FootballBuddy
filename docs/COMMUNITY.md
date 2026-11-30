@@ -1,6 +1,7 @@
 # Komunita: srovnání v soutěži a kamarádi
 
-Stav k 28. 11. 2026. Issues #77 (žebříček), #79 (kamarádi), epic „Komunita a srovnání“.
+Stav k 30. 11. 2026. Issues #77 (žebříček), #79 (kamarádi), #256 (opravy vypnutého kódu), #237 (souhrnné
+záznamy), epic „Komunita a srovnání“.
 
 ## Co Martin rozhodl
 
@@ -23,6 +24,13 @@ jen řádek, který do záložky přepne. Karta ani fotka se nesdílí.
 - hledání, žádosti, schválení, sledování, blokování, smazání.
 
 **Synchronizace mezi hráči:** připravená přes CloudKit (veřejná databáze), ale vypnutá (`CloudKitCommunityService.isEnabled = false`). iCloud v aplikaci vyžaduje placený Apple Developer Program.
+
+**Nezávislé na backendu:** rozhraní `CommunityService` je v AppCore (`CommunityService.swift`). Implementují
+ho `CloudKitCommunityService` (iOSApp) a `InMemoryCommunityService` (AppCore, demo a testy). Paměťová verze
+dodržuje stejná pravidla jako veřejná databáze CloudKitu (záznam mění a maže jen jeho autor), takže testy
+v AppCore (`CommunityServiceTests`) ověřují celé toky: žádost, odpověď, nová žádost po odmítnutí, odebrání
+sledujícího, blokování, smazání a úklid po smazání. Jiný backend (např. vlastní server) jen implementuje
+stejné rozhraní.
 
 ## Rešerše
 
@@ -90,7 +98,7 @@ obrazovka `iOSApp/Community/LevelsView.swift` (z karty, z editoru karty, demo `l
 - **Zdravotní data:** jestli jsou kroky nebo vzdálenost zdravotní údaj, záleží na kontextu. Ve spojení s tepem nebo hodnocením zdraví se jimi stávají ([GDPRhub čl. 9](https://gdprhub.eu/Article_9_GDPR), [GDPR Local](https://gdprlocal.com/gdpr-for-wearable-technology/)). Proto **nesdílíme tep, HRV, spánek ani dotazníky** a sdílené metriky neprovazujeme se zdravím.
 - **Výslovný souhlas:** obrazovka přesně vyjmenuje, co se sdílí a co ne. Bez souhlasu se nic neodešle.
 - **Minimalizace:** jen týdenní součty a přezdívka. Nesdílí se jméno, datum narození, poloha, trasy, hřiště, názvy tréninků ani soupeři.
-- **Smazání na žádost:** „Přestat sdílet a smazat sdílená data“ odstraní profil, týdny, žádosti i sledování.
+- **Smazání na žádost:** „Přestat sdílet a smazat sdílená data“ odstraní vše, co hráč vytvořil (profil, týdny, žádosti, odpovědi). Co o něm vytvořili jiní, smazat nesmí; podrobně v kapitole „Smazání sdílených dat“ níže.
 - Obecné zásady GDPR (souhlas, minimalizace, právo na výmaz) uvádím z obecné znalosti. Před vydáním je potřeba ověřit znění a připravit informaci o zpracování.
 
 ## Datový model (AppCore)
@@ -100,30 +108,117 @@ obrazovka `iOSApp/Community/LevelsView.swift` (z karty, z editoru karty, demo `l
 | `PlayerShareProfile` | náhodné stabilní UUID, `#přezdívka`, krátké ID `FB-XXXXXX` (Crockford base32 z celého UUID), země, soutěž, klub, pozice, volby sdílení, čas souhlasu |
 | `SharedWeekStats` | týden hráče: minuty, vzdálenost, rychlý běh, sprinty, nejvyšší rychlost, zrychlení, počet tréninků a zápasů, zvlášť součty zápasů (`matchTotals`). Bez tepu. |
 | `LeagueComparison` | tabulka, robustní z se smrštěním, skóre, pořadí se shodami, `improvement` |
-| `FollowGraph` | žádosti (čeká / přijato / odmítnuto), jednosměrné sledování, vzájemné jen při dvou přijatých žádostech, blokování, `forget` |
+| `FollowGraph` | žádosti (čeká / přijato / odmítnuto), jednosměrné sledování, vzájemné jen při dvou přijatých žádostech, blokování, `forget`. Nová žádost po odmítnutí má nové ID. |
+| `FollowAnswer` | odpověď na žádost: ID žádosti, kdo odpovídá (cíl), přijato/odmítnuto, datum. Je to vlastní záznam cíle, žádost patří žadateli. |
+| `CommunityService` | rozhraní backendu podle záměrů: `publish`, `competition`, `competitionMedians`, `search`, `profiles`, `weeks(of:)`, `follows`, `send`, `withdraw`, `answer`, `deleteAll`. Obecné chyby: `notConfigured`, `notSignedIn`, `rateLimited(retryAfter:)`, `notOwner`. |
+| `FollowRecords` | sestaví graf sledování ze záznamů backendu, zahodí záznamy od cizího účtu a vrátí vlastní záznamy k úklidu |
+| `CommunityRecords` | `schemaVersion`, ověření týdnů (autor = účet hráče, fyzicky možné hodnoty) |
+| `CompetitionMedians` | mediány soutěže; zároveň souhrnný záznam, který může backend uložit po soutěžích (`Codable` se `schemaVersion`) |
+| `CommunityIdentity` | ID hráče: zdroj pravdy je `AppSettings.communityPlayerID`, starší verze ho předají z uloženého profilu; profil s ID cizího účtu pokračuje pod novým ID |
 | `CommunityStrings` | texty v 6 jazycích (oddělené od `Strings`, aby se tabulky nebily s jinými větvemi) |
+
+**ID hráče a blokování v nastavení:** `AppSettings.communityPlayerID` a `communityBlocked` jsou v nastavení,
+takže je nese záloha `.footballbuddy` i automatická záloha do iCloud Drive.
+
+- Po obnově vyhrává ID, které už v telefonu je. Telefon bez ID převezme ID ze zálohy.
+- Profil (přezdívka, volby, souhlas) zůstává jen v telefonu (`UserDefaults`). Po obnově hráč souhlas
+  potvrdí znovu a pokračuje pod stejným ID.
+- Dokud souhlas nepotvrdí, záložka Komunita nabízí smazání dat sdílených pod obnoveným ID.
+
+## Pravidla zápisu a čtení (platí pro každý backend)
+
+1. **Každý zapisuje jen svoje záznamy.** Veřejný záznam CloudKitu smí měnit a mazat jen jeho autor (role
+   Creator). Proto:
+   - odpověď na žádost je `FollowAnswer` cíle, ne změna žádosti,
+   - odebrání sledujícího je odmítnutí, které zapíše cíl,
+   - odvolání žádosti nebo zrušení sledování smaže žadatel svoji žádost.
+2. **Čtenář ověřuje autora.** Kdokoli přihlášený může vytvořit záznam s cizím ID hráče. Klient proto
+   bere týden, žádost nebo odpověď jen tehdy, když autor záznamu (`creatorUserRecordID`) je stejný účet,
+   který vytvořil profil daného hráče (u odpovědi profil cíle).
+3. **Nemožné hodnoty se zahazují:** rychlost nad 45 km/h, víc než 16 km za 90 minut zápasu, záporné
+   nebo nekonečné hodnoty, rychlý běh delší než celá vzdálenost. Prahy jsou výchozí hodnoty aplikace
+   z `docs/research/BACKEND_ARCHITECTURE.md` kap. 6.3. Smyšlené, ale možné hodnoty pozná jen server.
+4. **Dotazy bez OR, po stránkách.** CloudKit z logických spojek umí jen `AND` a `NOT`.
+   - Graf sledování jsou dva dotazy (`from`, `to`).
+   - Soutěž jsou dva stránkované dotazy: hráči a týdny se `groupKey`.
+   - Týdny kamarádů jsou jeden dotaz `IN` na nejvýš 100 hráčů (výchozí hodnota aplikace, Apple limit
+     neuvádí).
+   - Klient čte všechny stránky (kurzor).
+5. **Výsledek každého záznamu se kontroluje.** Veřejná databáze nezná atomické dávky a hlásí chybu
+   u každého záznamu zvlášť. Dávky mají nejvýš 400 položek (doporučení Apple u `limitExceeded`).
+6. **Blokování zná jen blokující telefon** (a jeho zálohy). Blokující smaže svoji žádost, odmítne
+   přijatou žádost blokovaného a jeho další žádosti nevidí.
+7. **`schemaVersion` v každém záznamu:** čtenář přeskočí záznam novějšího schématu.
+
+## Smazání sdílených dat
+
+- **Co se smaže hned:** všechno, co hráčův účet vytvořil: profil, týdny, jeho žádosti a jeho odpovědi.
+  Blokování se vymaže z telefonu. Když smazání selže, nic se lokálně nezahodí a hráč dostane hlášku.
+- **Nové ID:** po smazání dostane hráč při dalším souhlasu nové UUID. Záznamy jiných hráčů se starým
+  UUID pak nejsou spojené s žádným profilem.
+- **Úklid u druhé strany:** když klient najde svoji žádost na hráče, který už neexistuje, nebo svoji
+  odpověď na žádost, která zmizela, smaže je (`FollowRecords.Assembly.staleRequests` a `staleAnswers`).
+  Stane se to ale až ve chvíli, kdy ten druhý hráč otevře aplikaci.
+- **Co chybí:** okamžitý a úplný výmaz záznamů, které o hráči vytvořili jiní (jejich žádosti na něj).
+  - Umí ho jen serverový job se server-to-server klíčem.
+  - Apple u mazání účtu chce smazat i obsah sdílený s ostatními. Když výmaz trvá, má aplikace říct, jak
+    dlouho ([5.1.1(v) Offering account deletion](https://developer.apple.com/support/offering-account-deletion-in-your-app/)).
+  - Text potvrzení („odstraní se pro všechny“) proto před zapnutím upravit podle rozhodnutí o jobu.
+
+## Co zbývá a čeká na rozhodnutí
+
+| Problém | Proč zůstal |
+|---|---|
+| Kdo koho sleduje, může dotazem zjistit kdokoli přihlášený (rešerše kap. 1.2, bod 5) | Oprávnění se nastavují jen pro typ záznamu a cíl žádost číst musí. Možnosti: (a) přijmout; (b) šifrovat žadatele veřejným klíčem cíle (CryptoKit HPKE, iOS 17) a klíč držet v iCloud Keychain; (c) kamarádi přes `CKShare` ze soukromé databáze (jiný postup než žádost → schválení); (d) vlastní backend s řízením přístupu (#252). Odpovědi už žadatele neobsahují. |
+| Týdny hráčů, kteří sdílejí jen s kamarády, jsou ve veřejné databázi čitelné pro všechny | Správná cesta je `CKShare` (bod 4 seznamu níže) nebo vlastní backend. Do rozhodnutí se týdny posílají jako dřív; souhlas říká, že je ostatní vidí. |
+| Mediány soutěží stahují týdny všech sdílejících (#237) | Už bez dotazu na každého hráče, ale objem roste s počtem hráčů. Rozhraní vrací souhrny (`competitionMedians`), takže přechod na záznamy `CompetitionMedians` od serverového jobu se týká jen `CloudKitCommunityService`. Job je rozhodnutí (#237, #252). |
+| Smyšlené, ale možné hodnoty | Zachytí jen server. |
+| Obsazení názvu záznamu | `WeekStats` (`UUID-týden`) a `FollowAnswer` (`answer-ID žádosti`) mají předvídatelné názvy. Kdokoli přihlášený může takový záznam vytvořit dřív a pravý autor ho pak nezapíše (`notOwner`). Čtenáři cizí záznam zahodí, škodou je jen chybějící týden nebo odpověď. Řešení: náhodné názvy a dotaz na vlastní záznamy, nebo server. |
+| Záloha obnovená pod jiným Apple ID | Staré záznamy patří starému účtu a nový je nesmí změnit ani smazat. Aplikace pokračuje pod novým ID (`CommunityIdentity.publish`). Staré záznamy zůstanou, dokud je nesmaže starý účet nebo serverový job. |
+| ID v telefonu vyhrává nad ID ze zálohy | Kdo na novém telefonu začne sdílet dřív, než obnoví zálohu, pokračuje pod novým ID a staré záznamy aplikace nenajde. |
 
 ## Schéma CloudKit (až po zaplacení účtu)
 
-| Typ záznamu | recordName | Pole | Indexy |
+| Typ záznamu | recordName | Pole | Indexy (queryable) |
 |---|---|---|---|
-| `Player` | UUID hráče | handle, handleKey, shortID, groupKey, country, competition, club, position, inCompetition (0/1), acceptsFollowers (0/1) | queryable: groupKey, handleKey, shortID, inCompetition, acceptsFollowers |
-| `WeekStats` | `UUID-epochZačátkuTýdne` | playerID, weekStart, minutes, distance, highSpeed, sprints, topSpeed, accelerations, sessions, matches, matchMinutes, matchDistance, matchHighSpeed, matchSprints, matchAccelerations | queryable: playerID, weekStart |
-| `FollowRequest` | UUID žádosti | from, to, date, status | queryable: from, to |
+| `Player` | UUID hráče | schema, handle, handleKey, shortID, groupKey, country, competition, club, position, inCompetition (0/1), acceptsFollowers (0/1) | groupKey, handleKey, shortID, inCompetition, acceptsFollowers |
+| `WeekStats` | `UUID-epochZačátkuTýdne` | schema, playerID, groupKey, weekStart, minutes, distance, highSpeed, sprints, topSpeed, accelerations, sessions, matches, matchMinutes, matchDistance, matchHighSpeed, matchSprints, matchAccelerations, matchTopSpeed | playerID, groupKey, weekStart |
+| `FollowRequest` | UUID žádosti | schema, from, to, date | from, to |
+| `FollowAnswer` | `answer-UUID žádosti` | schema, request, by, accepted (0/1), date | by |
+
+Jestli rozsah `weekStart >= …` potřebuje kromě „queryable“ i „sortable“ index, jsem v dokumentaci
+nenašel. Ověřit v CloudKit Console při prvním dotazu.
 
 ## Než se CloudKit zapne (kontrolní seznam)
 
 1. Apple Developer Program, App ID s iCloud (CloudKit), kontejner `iCloud.com.martin.footballbuddy` (stejný jako v `docs/ICLOUD.md`), entitlementy v `project.yml`.
-2. V CloudKit Dashboardu vytvořit typy záznamů a indexy podle tabulky:
+2. V CloudKit Console vytvořit typy záznamů a indexy podle tabulky:
    - `Player` a `WeekStats`: World read, Authenticated create, Creator write.
-   - `FollowRequest`: Authenticated read/create, Creator write.
-   - Před nasazením odškrtnout zbytečná oprávnění Authenticated a nasadit schéma do produkce.
-3. **Odpověď na žádost:** veřejný záznam smí měnit jen jeho autor, takže cíl nemůže přepsat `status` v žádosti. Doplnit typ `FollowAnswer` (vytváří ho cíl). Klient přijme odpověď jen tehdy, když `creatorUserRecordID` odpovědi patří cílovému hráči.
-4. **Data jen pro kamarády:** `WeekStats` posílat do veřejné databáze jen při `appearInCompetition`. Pro hráče, kteří sdílejí jen s kamarády, použít sdílenou zónu (`CKShare`) a schválené sledující přidávat jako účastníky.
+   - `FollowRequest` a `FollowAnswer`: Authenticated read/create, Creator write, World bez čtení.
+   - Před nasazením odškrtnout zbytečná oprávnění Authenticated, vypnout indexy, které dotazy
+     nepoužívají, a nasadit schéma do produkce.
+3. **Odpověď na žádost:** hotovo. `FollowAnswer` vytváří cíl a klient ji přijme, jen když ji vytvořil účet cíle.
+4. **Data jen pro kamarády:** `WeekStats` posílat do veřejné databáze jen při `appearInCompetition`. Pro hráče, kteří sdílejí jen s kamarády, použít sdílenou zónu (`CKShare`) a schválené sledující přidávat jako účastníky. Čeká na rozhodnutí (tabulka výše).
 5. Přezdívky nejsou ve veřejné databázi unikátní (CloudKit nemá unikátní omezení). Hledání proto ukazuje i krátké ID a klub.
-6. **Mediány soutěží:** `competitions(since:)` teď čte všechny hráče s `inCompetition == 1` a jejich
-   týdny (jeden dotaz na hráče). Data jsou ve veřejné databázi stejně čitelná, ale stahovat je kvůli
-   mediánům je zbytečné a s více hráči pomalé: před větším spuštěním přejít na souhrnné záznamy
-   (např. `CompetitionMedians` po soutěžích, které zapisuje a podepisuje jediný zdroj), nebo aspoň
-   filtrovat podle země.
-7. Nastavit `CloudKitCommunityService.isEnabled = true` a otestovat se dvěma Apple ID: souhlas, srovnání, žádost, schválení, odmítnutí, blokování, smazání.
+6. **Mediány soutěží:** dva stránkované dotazy místo dotazu na každého hráče. Před větším spuštěním
+   souhrnné záznamy `CompetitionMedians` od serverového jobu (#237).
+7. **Ověřit naostro** (z dokumentace jsem to nepotvrdil, jistota střední):
+   - `creatorUserRecordID` vlastních záznamů má v jedné odpovědi u všech vlastních záznamů stejné jméno
+     (porovnávání autorů na tom stojí),
+   - zápis cizího záznamu končí `permissionFailure` (aplikace ho převádí na `notOwner`).
+8. Nastavit `CloudKitCommunityService.isEnabled = true` a otestovat se dvěma Apple ID: souhlas, srovnání,
+   žádost, schválení, odmítnutí, nová žádost po odmítnutí, odebrání sledujícího, blokování, smazání
+   (u druhého hráče pak zmizí žádosti i odpovědi), obnova zálohy na stejném a na jiném Apple ID.
+
+### Zdroje Apple k pravidlům výše (čteno 30. 11. 2026)
+
+- Operátory dotazů (`AND`, `NOT`, žádné `OR`; `IN`; `BEGINSWITH` rozlišuje velikost písmen): [CKQuery](https://developer.apple.com/documentation/cloudkit/ckquery)
+- Role World, Authenticated, Creator a oprávnění pro typ záznamu: [Designing apps using CloudKit](https://developer.apple.com/icloud/cloudkit/designing)
+- Veřejná databáze je „world readable, owner writable“, role se nastavují jen ve webovém rozhraní: [CKDatabase.Scope.public](https://developer.apple.com/documentation/cloudkit/ckdatabase/scope/public)
+- Zápis bez oprávnění: [CKError.Code.permissionFailure](https://developer.apple.com/documentation/cloudkit/ckerror/code/permissionfailure)
+- Autor záznamu: [CKRecord.creatorUserRecordID](https://developer.apple.com/documentation/cloudkit/ckrecord/creatoruserrecordid)
+- Kurzor u dotazů: [CKDatabase.records(matching:inZoneWith:desiredKeys:resultsLimit:)](https://developer.apple.com/documentation/cloudkit/ckdatabase/records(matching:inzonewith:desiredkeys:resultslimit:))
+- Výsledek každého záznamu zvlášť, atomicky jen v zónách s touto schopností: [CKDatabase.modifyRecords(saving:deleting:savePolicy:atomically:)](https://developer.apple.com/documentation/cloudkit/ckdatabase/modifyrecords(saving:deleting:savepolicy:atomically:))
+- 400 položek na operaci: [CKError.Code.limitExceeded](https://developer.apple.com/documentation/cloudkit/ckerror/code/limitexceeded)
+- Mazání účtu a sdíleného obsahu: [Offering account deletion in your app](https://developer.apple.com/support/offering-account-deletion-in-your-app/)
+- Sdílení ze soukromé databáze: [CKShare](https://developer.apple.com/documentation/cloudkit/ckshare)

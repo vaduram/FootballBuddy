@@ -221,6 +221,7 @@ final class AppModel {
         }
         library.guidedSprintSpeeds = videoTests.guidedSprintSpeeds
         reload()
+        community.attach(to: self)
         migrateTrainingPlan()
         open(screen: screen)
 
@@ -594,16 +595,21 @@ final class AppModel {
         saveActivityLog()
     }
 
-    /// "Start on watch": the workout at today's level with the personal numbers, queued for the watch.
-    /// False when Football Buddy is not on a paired watch.
-    func sendToWatch(_ id: WorkoutID) -> Bool {
+    /// "Start on watch": the workout at today's level with the personal numbers, queued for the watch, then the
+    /// watch app woken to show it (`GuidedLaunch`).
+    func sendToWatch(_ id: WorkoutID) async -> GuidedLaunchOutcome {
+        if demo {
+            sentToWatch[id] = Date()
+            return .opened
+        }
+        guard receiver.isPaired else { return .notPaired }
         let planner = workoutPlanner
         let workout = id.workout
         let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout), permit: planner.availability(id).permit,
                                       anchors: workoutAnchors)
-        let sent = demo || receiver.send(plan)
-        if sent { sentToWatch[id] = Date() }
-        return sent
+        guard receiver.send(plan) else { return .appMissing }
+        sentToWatch[id] = Date()
+        return await WatchAppLauncher.open(plan.activity)
     }
 
     /// The phone never hears when the player discards the workout on the watch, so after "Start on watch" its
@@ -897,7 +903,11 @@ final class AppModel {
             _ = fillFromFixtures([summary.id])
             reload()
             refineSprintStarts(with: summary.id)
-            if isNew { offerDiary(for: summary.id) }
+            if isNew {
+                offerDiary(for: summary.id)
+                let summaries = self.summaries
+                Task { await community.publishWeeksQuietly(from: summaries) }
+            }
         } catch {
             Self.log.error("Session transfer \(key, privacy: .public) unreadable: \(String(describing: error), privacy: .public)")
             guard !failedTransfers.contains(key) else { return }
@@ -1420,6 +1430,7 @@ final class AppModel {
         saveFixtures(result.fixtures)
         cache.removeAll()
         update { $0 = result.settings }
+        community.attach(to: self)
         reload()
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
