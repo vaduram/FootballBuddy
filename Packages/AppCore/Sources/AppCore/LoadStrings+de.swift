@@ -43,6 +43,8 @@ extension LoadStrings {
         ledgerNote: "Die Belastung zählt, wie viel du trainiert hast, die harten Tage, wie hart. Vier lockere Einheiten können die Belastung von zwei harten ergeben, ermüden dich aber nicht gleich und halten dein Tempo nicht gleich.",
         noHardDays: "In den letzten 7 Tagen nichts Hartes: Eine harte Einheit hält Tempo und Fitness.",
         manyHardDays: { "Mehr harte Tage als üblich (\($0), meist \($1)), auch wenn die Belastung normal aussieht." },
+        manyHardDaysLoadHigh: { "Mehr harte Tage als üblich (\($0), meist \($1)), und auch die Belastung liegt deutlich über dem Üblichen." },
+        manyHardDaysPlain: { "Mehr harte Tage als üblich (\($0), meist \($1))." },
         freshnessLine: { "Restmüdigkeit: etwa \($0) % vom Morgen nach deinem typischen Spiel." },
         freshnessLow: "Restmüdigkeit: gering, du bist frisch.",
         freshnessTypical: "Nach typischen Erholungszeiten, bis die App deine aus den Morgen-Check-ins gelernt hat.",
@@ -58,13 +60,13 @@ extension LoadStrings {
         sensorOptical: "Herzfrequenz vom Handgelenk: bei hoher Intensität weniger genau.",
         restingAssumed: "Als Ruhepuls gilt 60 Schläge/min, bis Health zwei Wochen davon hat.",
 
-        metrics: { LoadStrings.germanMetrics() },
-        dayAdviceAddendum: "Zwei harte Tage in Folge oder eine Restmüdigkeit nahe dem Morgen nach einem Spiel begrenzen den Tag auf locker; drei, oder mehr Müdigkeit als nach einem Spiel, machen ihn zum Regenerationstag. Ohne nahes Spiel ist das härteste Teamtraining der Haupttag, andere Teamtrainings sind normale Einheiten und freie Tage freiwillig. An Teamtagen sagt der Vorschlag, wie hart du trainierst; er ersetzt nie das Training des Trainers.",
+        metrics: { LoadStrings.germanMetrics($0) },
+        dayAdviceAddendum: { "Harte Tage in Folge: ab \($0), oder mit einer Restmüdigkeit nahe dem Morgen nach einem Spiel, ist der Tag höchstens locker; ab \($1), oder mit mehr Müdigkeit als nach einem Spiel, wird er zum Regenerationstag. Ohne nahes Spiel ist das härteste Teamtraining der Haupttag, andere Teamtrainings sind normale Einheiten und freie Tage freiwillig. An Teamtagen sagt der Vorschlag, wie hart du trainierst; er ersetzt nie das Training des Trainers." },
         extrasRestDay: "Nach deinen harten Tagen ist ein Ruhetag fällig: heute höchstens Mobilität.",
         extrasNoHard: "Heute und morgen kein Krafttraining und keine Intervalle: Lass die harten Tage erst abklingen."
     )
 
-    static func germanMetrics() -> [MetricExplanation] {
+    static func germanMetrics(_ limits: StreakLimits = .typical) -> [MetricExplanation] {
         let n = LoadGuideNumbers.self
         return [
             MetricExplanation(
@@ -95,7 +97,7 @@ extension LoadStrings {
                 summary: "Wie hart deine Woche war, getrennt davon gezählt, wie viel du trainiert hast.",
                 what: "Ein Tag ist hart mit einem Spiel ab \(Int(HardDays.matchMinutes)) Minuten, einer Einheit mit Anstrengung ab \(HardDays.hardEffort) und mindestens \(Int(HardDays.hardEffortMinutes)) Minuten oder einer Tagesbelastung von mindestens \(n.matchSharePercent) % deines typischen Spiels. Ohne Bewertung zählen \(Int(HardDays.heartRateHardMinutes)) harte Minuten nach Herzfrequenz.",
                 why: "Vier lockere Einheiten können dieselbe Belastung ergeben wie zwei harte, ermüden dich aber nicht gleich und halten Tempo und Fitness nicht gleich. Deshalb führt die App zwei Konten: die Belastung für wie viel, die harten Tage für wie hart.",
-                howItWorks: "Nach \(StreakLimits.typical.light) harten Tagen in Folge ist der heutige Vorschlag höchstens locker; nach \(StreakLimits.typical.recovery) ist ein Ruhetag fällig. Diese Grenzen folgen aus dem Modell der Restmüdigkeit, daher widersprechen sich beide nie, und sie verschieben sich um einen Tag, sobald die App gelernt hat, wie schnell du dich erholst. An einem Teamtrainingstag sagt dir die App nie, dass du es auslassen sollst: Sie sagt, wie hart du dort trainierst und ob Zusatzeinheiten passen.",
+                howItWorks: "Harte Tage in Folge: ab \(limits.light) ist der heutige Vorschlag höchstens locker, ab \(limits.recovery) ist ein Ruhetag fällig. Diese Grenzen folgen aus dem Modell der Restmüdigkeit, daher widersprechen sich beide nie, und sie verschieben sich um einen Tag, sobald die App gelernt hat, wie schnell du dich erholst. An einem Teamtrainingstag sagt dir die App nie, dass du es auslassen sollst: Sie sagt, wie hart du dort trainierst und ob Zusatzeinheiten passen.",
                 whatToDo: "Harte Tage hart, lockere Tage locker. Wenn der Trainer an einem Tag hart trainieren lässt, an dem die App locker vorschlägt, trainier mit, setz aber bei der härtesten Übung aus und lass Zusatzeinheiten weg.",
                 limits: "Keine Studie hat eine Regel wie „nach drei harten Tagen Pause“ im Amateurfußball geprüft; sie ist ein vorsichtiger Standardwert aus der Erholungsforschung. Spiele und Einheiten, die du nicht aufgezeichnet hast, zählen nicht.",
                 evidence: "Mittel dafür, dass für Müdigkeit und Fitness die Intensität mehr zählt als der Umfang; schwach für die genaue Definition und die Grenzen, die Standardwerte der App sind."

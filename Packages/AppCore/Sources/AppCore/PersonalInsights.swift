@@ -256,7 +256,7 @@ struct Engine {
     }
 
     var lastNightHours: Double? {
-        input.sleep.first { calendar.isDate($0.day, inSameDayAs: day) }?.hours
+        ReadinessCalculator.lastNightHours(input.sleep, on: day, calendar: calendar)
     }
 
     private func hoursText(_ hours: Double) -> String {
@@ -423,7 +423,7 @@ struct Engine {
         if low {
             if let line = recentMatchLine {
                 meaning += [line, t.ciAfterMatch]
-            } else if let hours = lastNightHours, hours < ReadinessCalculator.shortNightHours {
+            } else if let hours = lastNightHours, ReadinessCalculator.isShortNight(hours) {
                 meaning.append(t.ciShortNight(hoursText(hours)))
             } else {
                 meaning.append(t.ciNoReason)
@@ -573,7 +573,7 @@ struct Engine {
 
     private func lastNights(_ count: Int) -> [SleepNight] {
         let start = dayOffset(-(count - 1), from: day)
-        return input.sleep.filter { $0.day >= start && $0.day <= input.today }
+        return input.sleep.filter { $0.countsAsNight && $0.day >= start && $0.day <= input.today }
     }
 
     /// The trend message that replaced the daily flag for habitual sleep under 7 hours.
@@ -820,7 +820,10 @@ struct Engine {
         }
         let headline: String
         let tone: InsightTone
-        if let percent = trend.percent {
+        if trend.pause != nil {
+            headline = t.ldPaused; tone = .neutral
+            meaning.append(trend.pauseSentence(language: language) ?? "")
+        } else if let percent = trend.percent {
             if trend.isWellAbove {
                 headline = t.ldAbove(percent); tone = .caution; meaning.append(t.ldMeaningAbove)
             } else if trend.isWellBelow {
@@ -830,9 +833,7 @@ struct Engine {
             }
         } else {
             headline = t.ldLearning; tone = .learning
-            let first = input.sessions.filter { $0.load != nil }.map(\.startDate).min()
-            let weeksSoFar = first.map { max(0, daysBetween($0, day) / 7) } ?? 0
-            improve.append(t.ldTipLearning(max(1, 4 - weeksSoFar)))
+            if let weeks = trend.learningWeeksLeft { improve.append(t.ldTipLearning(weeks)) }
         }
         if trend.unrated > 0 { meaning.append(t.ldUnrated(trend.unrated)) }
         if let gap = congestedGap { watchOut.append(t.ldCongested(gap)) }

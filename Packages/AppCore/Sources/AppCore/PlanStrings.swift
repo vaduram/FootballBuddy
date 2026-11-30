@@ -205,9 +205,9 @@ extension PlanStrings {
         titleOffSeason: "Intersaison",
         summaries: [
             .preseason: "Les semaines avant le premier match : d’abord une base facile, puis des courses plus dures et deux séances de force, et une dernière semaine plus légère pour démarrer frais.",
-            .inSeason: "Un match chaque semaine : une séance de force vous garde fort, les extras se placent autour des entraînements et des matchs.",
+            .inSeason: "Un match chaque semaine : une séance de force te garde fort, les extras se placent autour des entraînements et des matchs.",
             .seasonBreak: "Pas d’entraînement d’équipe : moins de séances et plus courtes, mais certaines intenses, pour perdre moins de condition avant la préparation.",
-            .comeback: "Après deux semaines ou plus sans football : d’abord plus court et plus facile, retour à votre semaine habituelle en 2 à 4 semaines. Ce n’est pas un plan de rééducation : après une blessure, suivez votre kiné.",
+            .comeback: "Après deux semaines ou plus sans football : d’abord plus court et plus facile, retour à ta semaine habituelle en 2 à 4 semaines. Ce n’est pas un plan de rééducation : après une blessure, suis ton kiné.",
         ],
         bases: [
             .preseason: "Les clubs prennent en général 4 à 6 semaines de préparation. La dernière semaine réduit le volume et garde l’intensité, comme le suggèrent les études sur l’affûtage (Bosquet 2007).",
@@ -226,7 +226,7 @@ extension PlanStrings {
             .keepFit: "Court mais intense : deux séances courtes et intenses et une ou deux séances de force.",
             .easeIn: "Plus court et plus facile : se réhabituer à courir.",
             .rebuild: "Un peu plus, toujours rien de dur.",
-            .backToNormal: "Le fractionné revient ; après cette semaine, votre plan habituel.",
+            .backToNormal: "Le fractionné revient ; après cette semaine, ton plan habituel.",
         ],
         slotTitles: [.strength: "Force", .conditioning: "Course et cardio", .upperCore: "Haut du corps et gainage", .mobility: "Mobilité"],
         weekOf: { "Semaine \($0) sur \($1)" },
@@ -235,16 +235,16 @@ extension PlanStrings {
         finished: "Plan terminé",
         easeOrange: "Un signe de forme est hors norme aujourd’hui : pas de fractionné pour l’instant.",
         easeRed: "Plusieurs signes de forme sont hors norme aujourd’hui : une séance de moins et pas de fractionné pour l’instant.",
-        easeLoad: "La charge des 7 derniers jours est bien au-dessus de votre normale : une séance de moins et rien de dur en plus.",
+        easeLoad: "La charge des 7 derniers jours est bien au-dessus de ta normale : une séance de moins et rien de dur en plus.",
         reasonPreseason: { "Premier match dans \($0) semaines : place à une montée en charge progressive." },
         reasonInSeason: "Un match chaque semaine : la force une fois par semaine et les extras autour.",
-        reasonBreak: "Pas de match dans les trois prochaines semaines : entretenez votre condition.",
-        reasonBreakUntil: { "Prochain match dans \($0) semaines : restez en forme maintenant, la préparation commence environ cinq semaines avant." },
-        reasonComeback: { days, weeks in "\(days) jours sans football : reprenez en douceur sur \(weeks) semaines." },
+        reasonBreak: "Pas de match dans les trois prochaines semaines : entretiens ta condition.",
+        reasonBreakUntil: { "Prochain match dans \($0) semaines : reste en forme maintenant, la préparation commence environ cinq semaines avant." },
+        reasonComeback: { days, weeks in "\(days) jours sans football : reprends en douceur sur \(weeks) semaines." },
         withIntervals: "dont une séance de fractionné",
         shorterSessions: { "Séances environ \($0) % plus courtes" },
         teamPaused: "Les entraînements d’équipe sont mis de côté pendant le plan.",
-        reasonIntervals: "Votre plan prévoit une séance de fractionné cette semaine : des efforts courts et intenses entretiennent votre condition de match."
+        reasonIntervals: "Ton plan prévoit une séance de fractionné cette semaine : des efforts courts et intenses entretiennent ta condition de match."
     )
 
     static let es = PlanStrings(

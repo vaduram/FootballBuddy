@@ -8,6 +8,8 @@ public struct WidgetStrings: Sendable {
     public let levelGoEasier: String
     public let levelEasyDay: String
     public let levelLearning: String
+    /// Marked ill today: shown instead of the level and the count of signs.
+    public let levelIll: String
     public let today: String
     public let nextMatch: String
     public let noMatchPlanned: String
@@ -40,6 +42,16 @@ public struct WidgetStrings: Sendable {
         case .es: .es
         case .pl: .pl
         }
+    }
+
+    /// The level's word, or rest on a day marked ill.
+    public func title(_ snapshot: ReadinessSnapshot) -> String {
+        snapshot.isIll ? levelIll : level(snapshot.level)
+    }
+
+    /// "1 of 3 signs off", or rest on a day marked ill: an ill day is not judged by its signs.
+    public func signsLine(_ snapshot: ReadinessSnapshot) -> String {
+        snapshot.isIll ? levelIll : signsOff(snapshot.signsOff, snapshot.signsCounted)
     }
 
     public func level(_ level: ReadinessSnapshot.Level) -> String {
@@ -87,7 +99,7 @@ extension WidgetStrings {
 
     static let en = WidgetStrings(
         readiness: "Readiness",
-        levelReady: "Ready", levelGoEasier: "Go easier", levelEasyDay: "Easy day", levelLearning: "Learning",
+        levelReady: "Ready", levelGoEasier: "Go easier", levelEasyDay: "Easy day", levelLearning: "Learning", levelIll: "Rest today",
         today: "Today", nextMatch: "Next match", noMatchPlanned: "No match planned",
         checkInPrompt: "Morning check-in", checkInAction: "Tap to answer",
         openToUpdate: "Open Football Buddy to update",
@@ -101,7 +113,7 @@ extension WidgetStrings {
 
     static let cs = WidgetStrings(
         readiness: "Připravenost",
-        levelReady: "Připraven", levelGoEasier: "Ubrat", levelEasyDay: "Lehký den", levelLearning: "Učím se",
+        levelReady: "Připraven", levelGoEasier: "Ubrat", levelEasyDay: "Lehký den", levelLearning: "Učím se", levelIll: "Dnes odpočinek",
         today: "Dnes", nextMatch: "Další zápas", noMatchPlanned: "Žádný zápas v plánu",
         checkInPrompt: "Ranní dotazník", checkInAction: "Klepni a vyplň",
         openToUpdate: "Otevři Football Buddy pro aktualizaci",
@@ -115,7 +127,7 @@ extension WidgetStrings {
 
     static let de = WidgetStrings(
         readiness: "Bereitschaft",
-        levelReady: "Bereit", levelGoEasier: "Etwas ruhiger", levelEasyDay: "Lockerer Tag", levelLearning: "Lernt noch",
+        levelReady: "Bereit", levelGoEasier: "Etwas ruhiger", levelEasyDay: "Lockerer Tag", levelLearning: "Lernt noch", levelIll: "Heute Ruhe",
         today: "Heute", nextMatch: "Nächstes Spiel", noMatchPlanned: "Kein Spiel geplant",
         checkInPrompt: "Morgen-Check-in", checkInAction: "Tippen zum Ausfüllen",
         openToUpdate: "Football Buddy öffnen zum Aktualisieren",
@@ -129,13 +141,13 @@ extension WidgetStrings {
 
     static let fr = WidgetStrings(
         readiness: "Forme du jour",
-        levelReady: "Prêt", levelGoEasier: "Allez-y doucement", levelEasyDay: "Journée facile", levelLearning: "Apprentissage",
+        levelReady: "Prêt", levelGoEasier: "Vas-y doucement", levelEasyDay: "Journée facile", levelLearning: "Apprentissage", levelIll: "Repos aujourd’hui",
         today: "Aujourd’hui", nextMatch: "Prochain match", noMatchPlanned: "Aucun match prévu",
-        checkInPrompt: "Check-in du matin", checkInAction: "Touchez pour répondre",
-        openToUpdate: "Ouvrez Football Buddy pour actualiser",
+        checkInPrompt: "Check-in du matin", checkInAction: "Touche pour répondre",
+        openToUpdate: "Ouvre Football Buddy pour actualiser",
         signCheckIn: "Check-in", signSleep: "Sommeil", signRestingHR: "FC au repos", signHRV: "VFC",
         home: "domicile", away: "extérieur",
-        signsOff: { off, counted in "\(off) sur \(counted) hors de votre norme" },
+        signsOff: { off, counted in "\(off) sur \(counted) hors de ta norme" },
         inDays: { n in n == 0 ? "aujourd’hui" : n == 1 ? "demain" : "dans \(n) jours" },
         versus: { "contre \($0)" },
         loadOfUsual: { "Charge \($0) % de l’habitude" }
@@ -143,7 +155,7 @@ extension WidgetStrings {
 
     static let es = WidgetStrings(
         readiness: "Preparación",
-        levelReady: "Listo", levelGoEasier: "Más suave", levelEasyDay: "Día suave", levelLearning: "Aprendiendo",
+        levelReady: "Listo", levelGoEasier: "Más suave", levelEasyDay: "Día suave", levelLearning: "Aprendiendo", levelIll: "Hoy descanso",
         today: "Hoy", nextMatch: "Próximo partido", noMatchPlanned: "Sin partido previsto",
         checkInPrompt: "Check-in matutino", checkInAction: "Toca para responder",
         openToUpdate: "Abre Football Buddy para actualizar",
@@ -157,7 +169,7 @@ extension WidgetStrings {
 
     static let pl = WidgetStrings(
         readiness: "Gotowość",
-        levelReady: "Gotowy", levelGoEasier: "Zwolnij", levelEasyDay: "Lekki dzień", levelLearning: "Uczę się",
+        levelReady: "Gotowy", levelGoEasier: "Zwolnij", levelEasyDay: "Lekki dzień", levelLearning: "Uczę się", levelIll: "Dziś odpoczynek",
         today: "Dziś", nextMatch: "Następny mecz", noMatchPlanned: "Brak zaplanowanego meczu",
         checkInPrompt: "Poranna ankieta", checkInAction: "Dotknij, aby wypełnić",
         openToUpdate: "Otwórz Football Buddy, aby odświeżyć",

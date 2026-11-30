@@ -78,7 +78,7 @@ extension ReadinessStrings {
             "Den po zápase máš klidový tep o \(bpm) tepů/min nad normálem"
                 + (back <= 4 ? ", zpět v normálu \(back). den" : " a ještě 4. den výš") + " (\(matches(n)))."
         },
-        loadNextMorning: { "Po nejtěžší třetině tréninků máš ranní dotazník o \($0) bodu níž než po nejlehčí třetině (\($1) a \($2) tréninků)." },
+        loadNextMorning: { "Po nejtěžší třetině dnů máš ranní dotazník o \($0) bodu níž než po nejlehčí třetině (\($1) a \($2) dnů)." },
 
         caffeineTitle: "Pozdní kofein",
         condOneOrTwo: "po 1–2 drincích",

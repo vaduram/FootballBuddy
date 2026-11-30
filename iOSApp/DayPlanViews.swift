@@ -12,7 +12,7 @@ extension AppModel {
     var loadTarget: LoadTarget? {
         let snapshot = planSnapshot.flatMap { $0.isFinished ? nil : $0 }
         var context = TargetContext(memory: trainingMemory, readiness: readiness, schedule: settings.schedule,
-                                    usualWeek: loadTrend.usual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
+                                    usualWeek: loadTrend.comparableUsual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
         context.weekLimit = snapshot?.load?.high
         context.importantMatches = settings.importantMatchDays
         // The manual next-match date counts as a match day, as it does for the day advice.
@@ -48,10 +48,11 @@ extension AppModel {
         return wellness.filter { $0.day > start && ($0.alcohol != nil || $0.lateCaffeine != nil || $0.outsideStress != nil) }.count
     }
 
-    /// "1:30 pm": coffee after this would be within 9 hours of the usual bedtime (Gardiner 2023).
+    /// "1:30 pm": coffee after this would be within 9 hours of yesterday's usual bedtime (Gardiner 2023), not of
+    /// tonight's plan, which moves earlier before a match.
     var caffeineCutoffText: String? {
-        guard let plan = bedtimePlan else { return nil }
-        let cutoff = SleepPlanner.caffeineCutoff(bedtime: plan.bedtime, calendar: .current)
+        guard let cutoff = SleepPlanner.caffeineCutoff(nights: sleepNights, wellness: wellness, today: Date(), calendar: .current,
+                                                       context: readinessContext) else { return nil }
         return L10n.plan.clock(cutoff.hour, cutoff.minute)
     }
 

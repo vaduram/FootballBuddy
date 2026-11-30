@@ -128,6 +128,11 @@ struct ReadinessWidgetView: View {
         }
     }
 
+    /// The level's symbol, or a bed on a day marked ill (as the Today badge).
+    private func symbol(_ snapshot: ReadinessSnapshot) -> String {
+        snapshot.isIll ? "bed.double.fill" : levelSymbol(snapshot.level)
+    }
+
     private func statusSymbol(_ status: ReadinessSnapshot.SignStatus) -> String {
         switch status {
         case .normal: "checkmark.circle.fill"
@@ -169,11 +174,11 @@ struct ReadinessWidgetView: View {
             AccessoryWidgetBackground()
             if let s = current {
                 VStack(spacing: 0) {
-                    Image(systemName: levelSymbol(s.level))
+                    Image(systemName: symbol(s))
                         .font(.title3.weight(.bold))
                         .foregroundStyle(levelColor(s.level))
                         .widgetAccentable()
-                    if s.signsCounted > 0 {
+                    if s.signsCounted > 0 && !s.isIll {
                         Text("\(s.signsOff)/\(s.signsCounted)").font(.caption2).monospacedDigit()
                     }
                 }
@@ -181,7 +186,7 @@ struct ReadinessWidgetView: View {
                 Image(systemName: "soccerball").font(.title3)
             }
         }
-        .accessibilityLabel(current.map { strings.level($0.level) } ?? strings.openToUpdate)
+        .accessibilityLabel(current.map { strings.title($0) } ?? strings.openToUpdate)
     }
 
     private var rectangular: some View {
@@ -189,10 +194,10 @@ struct ReadinessWidgetView: View {
             if let s = current {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 4) {
-                        Image(systemName: levelSymbol(s.level))
+                        Image(systemName: symbol(s))
                             .foregroundStyle(levelColor(s.level))
                             .widgetAccentable()
-                        Text(strings.level(s.level)).font(.headline).lineLimit(1)
+                        Text(strings.title(s)).font(.headline).lineLimit(1)
                     }
                     Text(s.adviceTitle).font(.body).lineLimit(1)
                     Text(matchOrCheckInLine(s)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -207,7 +212,7 @@ struct ReadinessWidgetView: View {
     @ViewBuilder
     private var inline: some View {
         if let s = current {
-            Label("\(strings.level(s.level)) · \(s.adviceTitle)", systemImage: levelSymbol(s.level))
+            Label("\(strings.title(s)) · \(s.adviceTitle)", systemImage: symbol(s))
         } else {
             Label(strings.openToUpdate, systemImage: "soccerball")
         }
@@ -215,19 +220,20 @@ struct ReadinessWidgetView: View {
 
     #if os(watchOS)
     private var corner: some View {
-        Image(systemName: current.map { levelSymbol($0.level) } ?? "soccerball")
+        Image(systemName: current.map { symbol($0) } ?? "soccerball")
             .font(.title3.weight(.bold))
             .foregroundStyle(current.map { levelColor($0.level) } ?? Theme.accent)
             .widgetAccentable()
-            .widgetLabel(current.map { "\(strings.level($0.level)) · \($0.adviceTitle)" } ?? strings.readiness)
+            .widgetLabel(current.map { "\(strings.title($0)) · \($0.adviceTitle)" } ?? strings.readiness)
     }
     #endif
 
     // MARK: Home screen (iPhone)
 
     #if os(iOS)
-    private func badge(_ level: ReadinessSnapshot.Level) -> some View {
-        Label(strings.level(level), systemImage: levelSymbol(level))
+    private func badge(_ snapshot: ReadinessSnapshot) -> some View {
+        let level = snapshot.level
+        return Label(strings.title(snapshot), systemImage: symbol(snapshot))
             .font(.caption.weight(.bold))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
@@ -240,11 +246,11 @@ struct ReadinessWidgetView: View {
         Group {
             if let s = current {
                 VStack(alignment: .leading, spacing: 6) {
-                    badge(s.level)
+                    badge(s)
                     Spacer(minLength: 0)
                     Text(strings.today.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Theme.secondary)
                     Text(s.adviceTitle).font(.headline).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.8)
-                    Text(s.checkInDone ? strings.signsOff(s.signsOff, s.signsCounted) : strings.checkInPrompt)
+                    Text(s.checkInDone ? strings.signsLine(s) : strings.checkInPrompt)
                         .font(.caption).foregroundStyle(s.checkInDone ? Theme.secondary : Theme.accent).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -259,7 +265,7 @@ struct ReadinessWidgetView: View {
             if let s = current {
                 HStack(alignment: .top, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
-                        badge(s.level)
+                        badge(s)
                         Spacer(minLength: 0)
                         Text(strings.today.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(Theme.secondary)
                         Text(s.adviceTitle).font(.headline).foregroundStyle(Theme.text).lineLimit(2)

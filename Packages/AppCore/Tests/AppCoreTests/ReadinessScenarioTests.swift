@@ -268,12 +268,18 @@ struct SleepSignSweepTests {
             let c = R.sleep(today: S.now, nights: nights, wellness: [], context: .none, calendar: S.utc, language: .en)
             let last = nights[0].hours
             let lastText = R.hoursText(last, language: .en)
+            // Under 3 hours is a nap or a fragment, not a night: the sign has no night to judge (READINESS.md 3.3).
+            guard last >= 3 else {
+                #expect(c.status == .insufficientData && c.detail == L10n.strings(.en).sleepMissing, "run \(run): \(lastText): \(c.detail)")
+                continue
+            }
             #expect(c.detail.hasPrefix("Last night \(lastText)"), "run \(run): \(c.detail)")
 
-            let previous = nights.filter { $0.day < S.day(0) && $0.day >= S.day(-28) }.map(\.hours)
+            let counted = nights.filter { $0.hours >= 3 }
+            let previous = counted.filter { $0.day < S.day(0) && $0.day >= S.day(-28) }.map(\.hours)
             let median = previous.count >= 14 ? S.median(previous) : nil
             let need = SleepPlanner.need(nights: nights, wellness: [], today: S.now, calendar: S.utc).hours
-            let debt = nights.filter { $0.day > S.day(-3) }.reduce(0.0) { $0 + max(0, need - $1.hours) }
+            let debt = counted.filter { $0.day > S.day(-3) }.reduce(0.0) { $0 + max(0, need - $1.hours) }
             // The 6-hour rule is judged on the minutes the sentence shows (READINESS.md 3.3).
             let short = S.minutes(last) <= 360
             let below = median.map { last < 7 && last < $0 - 1 } ?? false
@@ -318,7 +324,7 @@ struct SleepSignSweepTests {
                 SleepNight(day: S.day(-k), asleepSeconds: (evenings.contains(-k - 1) ? usual - random.double(0.5...2.5) : Self.hours(&random, usual: usual)) * 3600)
             }
             let context = ReadinessContext(matches: evenings.map { PlayedMatch(kickoff: S.day($0, hour: 19.5)) }, calendar: S.utc)
-            let last = random.double(2...9)
+            let last = random.double(3...9)
             let before = R.sleep(today: S.now, nights: history + [SleepNight(day: S.day(0), asleepSeconds: last * 3600)], wellness: [],
                                  context: context, calendar: S.utc)
             let after = R.sleep(today: S.now, nights: history + [SleepNight(day: S.day(0), asleepSeconds: (last + random.double(0.05...2)) * 3600)],
@@ -665,7 +671,7 @@ struct ReadinessExtremeValueTests {
         let long = R.sleep(today: S.now, nights: usualSleep + [SleepNight(day: S.day(0), asleepSeconds: 30 * 3600)], calendar: S.utc)
         #expect(long.status == .normal && long.detail.hasPrefix("Last night 30 h 0 min"))
         let zero = R.sleep(today: S.now, nights: usualSleep + [SleepNight(day: S.day(0), asleepSeconds: 0)], calendar: S.utc)
-        #expect(zero.findings.contains(.shortNight) && zero.detail.hasPrefix("Last night 0 h 0 min"))
+        #expect(zero.status == .insufficientData && zero.findings.isEmpty, "a 0-hour night is no night (under 3 h)")
 
         let usualHR = (8...37).map { DailyValue(day: S.day(-$0), value: 55) }
         let spike = R.restingHeartRate(today: S.day(0, hour: 15), days: usualHR + (0...2).map { DailyValue(day: S.day(-$0), value: 250) },

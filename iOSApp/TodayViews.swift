@@ -96,7 +96,7 @@ struct TodayView: View {
             HStack {
                 Text("SUGGESTED TODAY").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
                 Spacer()
-                MetricInfoButton(explanation: MetricGuide.dayAdvice)
+                MetricInfoButton(explanation: MetricGuide.dayAdvice(limits: model.trainingMemory.limits))
                     .padding(.vertical, -12)
             }
             Text(advice.type.title).font(.title.bold())
@@ -224,11 +224,11 @@ struct TodayView: View {
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {
                 Text(L10n.load.hardDaysTitle).font(.subheadline.weight(.semibold))
-                MetricInfoButton(explanation: MetricGuide.hardDays)
+                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))
                     .padding(.vertical, -12)
                 Spacer()
             }
-            ForEach(model.trainingMemory.ledgerLines(), id: \.self) { line in
+            ForEach(model.trainingMemory.ledgerLines(load: trend), id: \.self) { line in
                 Text(line).font(.footnote)
             }
             Text(L10n.load.ledgerNote).font(.caption).foregroundStyle(Theme.secondary)
@@ -323,13 +323,14 @@ struct TodayView: View {
 extension LoadTrend {
     /// The week against the usual one, on Today's load card and in the weekly review.
     var comparisonSentence: String {
+        if let pause = pauseSentence() { return pause }
         guard let ratio else {
             return String(localized: "Your usual week appears after four weeks of sessions with an effort rating.")
         }
         if isWellAbove {
             return String(localized: "Well above your usual week (\(Int((ratio * 100).rounded())) %). A description of your training, not a warning.")
         }
-        if ratio < 0.7 {
+        if isWellBelow {
             return String(localized: "Lighter than your usual week (\(Int((ratio * 100).rounded())) %).")
         }
         return String(localized: "Close to your usual week (\(Int((ratio * 100).rounded())) %).")

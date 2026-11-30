@@ -16,7 +16,7 @@ struct BodyWordingTests {
         .de: ["ideal", "ideale", "idealgewicht", "ziel", "zielgewicht", "übergewicht", "untergewicht", "adipös", "gesund",
               "gesunde", "normal", "normalgewicht", "gut", "gute", "schlecht", "besser", "schlechter", "solltest", "schlank"],
         .fr: ["idéal", "idéale", "objectif", "cible", "surpoids", "obèse", "obésité", "sain", "saine", "normal", "normale",
-              "bon", "bonne", "mauvais", "mauvaise", "meilleur", "pire", "devriez", "mince"],
+              "bon", "bonne", "mauvais", "mauvaise", "meilleur", "pire", "devriez", "devrais", "mince"],
         .es: ["ideal", "objetivo", "meta", "sobrepeso", "obeso", "obesa", "obesidad", "sano", "sana", "saludable", "normal",
               "bueno", "buena", "malo", "mala", "mejor", "peor", "deberías", "delgado", "delgada"],
         .pl: ["idealny", "idealna", "idealne", "cel", "celu", "nadwaga", "nadwagi", "otyłość", "niedowaga", "zdrowa",

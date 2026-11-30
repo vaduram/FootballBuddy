@@ -90,7 +90,7 @@ struct TrendsView: View {
             .frame(height: 160)
             HStack(spacing: 0) {
                 Text(model.trainingMemory.ledgerLines().first ?? "").font(.subheadline.weight(.semibold))
-                MetricInfoButton(explanation: MetricGuide.hardDays)
+                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))
                     .padding(.vertical, -12)
                 Spacer()
             }

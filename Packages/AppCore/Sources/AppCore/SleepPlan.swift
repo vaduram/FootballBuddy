@@ -259,6 +259,29 @@ public enum SleepPlanner {
         return (Int((median / 5).rounded()) * 5, .usual(mornings: chosen.count))
     }
 
+    /// The usual bedtime on the evening of `day`: the need before the usual wake-up of the next morning, without the
+    /// earlier nights before a match or after an evening match. The caffeine cut-off counts from it
+    /// (IMPLEMENTED_READINESS.md: "usual bedtime − 9 h").
+    public static func usualBedtime(evening day: Date, nights: [SleepNight], wellness: [WellnessEntry], today: Date,
+                                    calendar: Calendar, context: ReadinessContext = .none) -> Date? {
+        let evening = calendar.startOfDay(for: day)
+        guard let morning = calendar.date(byAdding: .day, value: 1, to: evening) else { return nil }
+        let need = need(nights: nights, wellness: wellness, today: today, calendar: calendar, context: context)
+        let (wakeMinutes, _) = usualWakeMinutes(nights: nights, before: today, tomorrow: morning, calendar: calendar)
+        guard let wake = calendar.clockTime(wakeMinutes, on: morning) else { return nil }
+        let raw = wake.addingTimeInterval(-Double(Int((need.hours * 60).rounded()) + fallAsleepMinutes) * 60)
+        return raw.addingTimeInterval(-raw.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 300))
+    }
+
+    /// The check-in's "caffeine after …" time for yesterday: the usual bedtime of yesterday evening − 9 h.
+    public static func caffeineCutoff(nights: [SleepNight], wellness: [WellnessEntry], today: Date, calendar: Calendar,
+                                      context: ReadinessContext = .none) -> (hour: Int, minute: Int)? {
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: today)),
+              let bedtime = usualBedtime(evening: yesterday, nights: nights, wellness: wellness, today: today, calendar: calendar,
+                                         context: context) else { return nil }
+        return caffeineCutoff(bedtime: bedtime, calendar: calendar)
+    }
+
     /// Caffeine within this many hours of bedtime costs sleep (Gardiner 2023: about 8.8 h for a coffee).
     public static let caffeineHoursBeforeBed = 9
 

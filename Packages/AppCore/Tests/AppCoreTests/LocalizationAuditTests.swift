@@ -243,6 +243,7 @@ private func probe(_ f: (StudyLevel) -> String) -> [String] { StudyLevel.allCase
 private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
+private func probe(_ f: (StreakLimits) -> [MetricExplanation]) -> [String] { ["metrics"] }
 
 extension LocalizationAuditTests {
     static func fields(of s: Strings) -> [String: [String]] {
@@ -461,6 +462,10 @@ extension LocalizationAuditTests {
             "ldBelow": probe(s.ldBelow),
             "ldUsual": probe(s.ldUsual),
             "ldLearning": probe(s.ldLearning),
+            "ldPaused": probe(s.ldPaused),
+            "ldAfterBreak": probe(s.ldAfterBreak),
+            "ldOnBreak": probe(s.ldOnBreak),
+            "ldUnratedUsual": probe(s.ldUnratedUsual),
             "ldMeaningAbove": probe(s.ldMeaningAbove),
             "ldMeaningUsual": probe(s.ldMeaningUsual),
             "ldMeaningBelow": probe(s.ldMeaningBelow),
@@ -600,6 +605,7 @@ extension LocalizationAuditTests {
             "levelGoEasier": probe(s.levelGoEasier),
             "levelEasyDay": probe(s.levelEasyDay),
             "levelLearning": probe(s.levelLearning),
+            "levelIll": probe(s.levelIll),
             "today": probe(s.today),
             "nextMatch": probe(s.nextMatch),
             "noMatchPlanned": probe(s.noMatchPlanned),
@@ -850,6 +856,7 @@ extension LocalizationAuditTests {
             "names": probe(s.names),
             "explanations": probe(s.explanations),
             "provisional": probe(s.provisional),
+            "provisionalUneven": probe(s.provisionalUneven),
             "goalkeeperNote": probe(s.goalkeeperNote),
             "notEnoughData": probe(s.notEnoughData),
             "scaleNote": probe(s.scaleNote),
@@ -1010,6 +1017,8 @@ extension LocalizationAuditTests {
             "ledgerNote": probe(s.ledgerNote),
             "noHardDays": probe(s.noHardDays),
             "manyHardDays": probe(s.manyHardDays),
+            "manyHardDaysLoadHigh": probe(s.manyHardDaysLoadHigh),
+            "manyHardDaysPlain": probe(s.manyHardDaysPlain),
             "freshnessLine": probe(s.freshnessLine),
             "freshnessLow": probe(s.freshnessLow),
             "freshnessTypical": probe(s.freshnessTypical),

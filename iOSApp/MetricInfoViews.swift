@@ -197,8 +197,10 @@ struct PersonalInsightSection: View {
 
 /// Every explanation in one place, reachable from the Today tab.
 struct MetricGuideView: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
-        List(MetricGuide.all) { explanation in
+        List(MetricGuide.all(in: .current, limits: model.trainingMemory.limits)) { explanation in
             NavigationLink {
                 MetricInfoView(explanation: explanation)
             } label: {

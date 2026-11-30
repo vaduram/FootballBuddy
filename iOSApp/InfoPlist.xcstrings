@@ -25,7 +25,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lit vos entraînements, votre fréquence cardiaque, votre fréquence au repos, votre VFC, votre sommeil et votre date de naissance pour évaluer l'entraînement et la récupération et estimer vos zones cardiaques. Si vous activez les mesures corporelles, il lit aussi la masse de votre balance et, avec un réglage à part, la masse grasse et la masse maigre."
+            "value": "Football Buddy lit tes entraînements, ta fréquence cardiaque, ta fréquence au repos, ta VFC, ton sommeil et ta date de naissance pour évaluer l'entraînement et la récupération et estimer tes zones cardiaques. Si tu actives les mesures corporelles, il lit aussi la masse de ta balance et, avec un réglage à part, la masse grasse et la masse maigre."
           }
         },
         "es": {
@@ -66,7 +66,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy enregistre vos séances de football dans Santé."
+            "value": "Football Buddy enregistre tes séances de football dans Santé."
           }
         },
         "es": {
@@ -107,7 +107,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy se connecte à votre ceinture cardio pour mesurer votre VFC du matin."
+            "value": "Football Buddy se connecte à ta ceinture cardio pour mesurer ta VFC du matin."
           }
         },
         "es": {
@@ -148,7 +148,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lit le calendrier des matchs de votre équipe pour planifier l'entraînement en fonction."
+            "value": "Football Buddy lit le calendrier des matchs de ton équipe pour planifier l'entraînement en fonction."
           }
         },
         "es": {
@@ -189,7 +189,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy filme vos tests de saut et de sprint au ralenti. La vidéo est analysée sur cet iPhone puis supprimée, sauf si vous l'enregistrez dans Photos."
+            "value": "Football Buddy filme tes tests de saut et de sprint au ralenti. La vidéo est analysée sur cet iPhone puis supprimée, sauf si tu l'enregistres dans Photos."
           }
         },
         "es": {
@@ -230,7 +230,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy enregistre une vidéo de test dans Photos seulement si vous le demandez."
+            "value": "Football Buddy enregistre une vidéo de test dans Photos seulement si tu le demandes."
           }
         },
         "es": {

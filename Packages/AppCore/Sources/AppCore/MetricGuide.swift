@@ -62,7 +62,7 @@ public enum MetricGuide {
             summary: "Total sleep last night: the main time your body recovers.",
             what: "How long you slept in the 24 hours up to waking, naps included, from Apple Watch or another device that writes sleep to Apple Health (for example a smart ring).",
             why: "Sleep is when your body repairs and your brain recovers. In a large analysis of studies, sleeping 6 hours or less lowered sports performance by about 7.6 % on average, most of all in afternoon and evening sessions.",
-            howItWorks: "The sign is off after \(hours(ReadinessCalculator.acuteShortNightHours)) hours or less, the level at which studies found lower performance; or under \(hours(ReadinessCalculator.shortNightHours)) hours when that is also more than \(hours(ReadinessCalculator.personalSleepMarginHours)) hour below your usual night (the middle value of your last \(ReadinessCalculator.sleepWindowNights) nights; needs at least \(ReadinessCalculator.sleepMinNights)); or when the last \(ReadinessCalculator.debtNights) nights together fell at least \(hours(ReadinessCalculator.debtHours)) hours short of your sleep need. A shorter night after an evening match counts as expected when it is within your own usual for such nights. Sleeping under 7 hours as a habit shows as a trend message, not as a daily warning. After a night under \(hours(DayPlanner.veryShortNightHours)) hours, today's suggestion also becomes shorter and easier.",
+            howItWorks: "The sign is off after \(hours(ReadinessCalculator.acuteShortNightHours)) hours or less, the level at which studies found lower performance; or under \(hours(ReadinessCalculator.shortNightHours)) hours when that is also more than \(hours(ReadinessCalculator.personalSleepMarginHours)) hour below your usual night (the middle value of your last \(ReadinessCalculator.sleepWindowNights) nights; needs at least \(ReadinessCalculator.sleepMinNights)); or when the last \(ReadinessCalculator.debtNights) nights together fell at least \(hours(ReadinessCalculator.debtHours)) hours short of your sleep need. A shorter night after an evening match counts as expected when it is within your own usual for such nights. Sleeping under 7 hours as a habit shows as a trend message, not as a daily warning. After a night of \(hours(DayPlanner.veryShortNightHours)) hours or less, today's suggestion also becomes shorter and easier.",
             whatToDo: "One short night is no reason to skip training: keep it shorter and less intense. After several short nights, protect your sleep before adding more training. Wear the watch at night with Sleep turned on, or nights are missing.",
             limits: "Watches measure total sleep well but sleep stages (deep, REM) much less accurately, so the readiness sign uses total sleep only and stages are shown only against your own usual range. For adults, a link between sleep and injuries is not proven.",
             evidence: "Strong for lower performance after 6 hours or less (a meta-analysis of 69 publications). The 7-hour line is an expert consensus for habitual sleep; the personal margin and the debt rule are the app's own choices. Weak for injuries in adults."
@@ -110,7 +110,7 @@ public enum MetricGuide {
             summary: "The type of session that fits today, planned around your matches.",
             what: "A suggested session type: match day, recovery, activation, light, moderate or main training day, with every reason that led to it.",
             why: "Matches are the hardest load of an amateur week, and recovery after one takes 48–72 hours or more. Teams therefore plan the week around matches: recovery right after, the hardest session three to four days before the next match, and only a short activation the day before.",
-            howItWorks: "The suggestion starts from the days since your last match and until the next one (set its date on the Today tab). It steps down when a readiness sign is off, after a night under \(hours(DayPlanner.veryShortNightHours)) hours, when your load over the last 7 days is well above usual, or when two matches are \(DayPlanner.congestedMatchDays) days or less apart.",
+            howItWorks: "The suggestion starts from the days since your last match and until the next one (set its date on the Today tab). It steps down when a readiness sign is off, after a night of \(hours(DayPlanner.veryShortNightHours)) hours or less, when your load over the last 7 days is well above usual, or when two matches are \(DayPlanner.congestedMatchDays) days or less apart.",
             whatToDo: "Use it as a guide: your coach's plan and how you feel come first.",
             limits: "No validated model exists for amateur players. These are open rules drawn from research on professional teams.",
             evidence: "Low to moderate: the match-week structure is well described; the exact rules are the app's own."
@@ -130,14 +130,23 @@ public enum MetricGuide {
         return [readiness, checkIn, sleep, restingHeartRate, hrv, load, dayAdvice, warmUp]
     }
 
-    public static func all(in language: AppLanguage) -> [MetricExplanation] {
+    /// `limits`: the player's hard days in a row before a light and a recovery day, quoted in the texts.
+    public static func all(in language: AppLanguage, limits: StreakLimits = .typical) -> [MetricExplanation] {
         let load = L10n.load(language)
         return L10n.strings(language).metrics().map { e in
             guard e.id == "dayAdvice" else { return e }
             return MetricExplanation(id: e.id, title: e.title, summary: e.summary, what: e.what, why: e.why,
-                                     howItWorks: e.howItWorks + " " + load.dayAdviceAddendum, whatToDo: e.whatToDo,
+                                     howItWorks: e.howItWorks + " " + load.dayAdviceAddendum(limits.light, limits.recovery), whatToDo: e.whatToDo,
                                      limits: e.limits, evidence: e.evidence)
-        }.map(L10n.planning(language).adjust) + L10n.planning(language).metrics() + load.metrics()
+        }.map(L10n.planning(language).adjust) + L10n.planning(language).metrics() + load.metrics(limits)
+    }
+
+    public static func dayAdvice(limits: StreakLimits) -> MetricExplanation {
+        all(in: .current, limits: limits).first { $0.id == "dayAdvice" }!
+    }
+
+    public static func hardDays(limits: StreakLimits) -> MetricExplanation {
+        all(in: .current, limits: limits).first { $0.id == "hardDays" }!
     }
 
     public static var all: [MetricExplanation] { all(in: .current) }

@@ -323,8 +323,9 @@ public enum TrainingPlanner {
         ease(target, adjustment: TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove))
     }
 
-    public static func ease(_ target: PlanWeekTarget, adjustment: TrainingAdjustment) -> (PlanWeekTarget, PlanEase?) {
-        (adjustment.apply(target), adjustment.planEase)
+    public static func ease(_ target: PlanWeekTarget, adjustment: TrainingAdjustment,
+                            focus: PlanFocus? = nil) -> (PlanWeekTarget, PlanEase?) {
+        (adjustment.apply(target, focus: focus), adjustment.planEase)
     }
 
     // MARK: Progress
@@ -413,7 +414,7 @@ public enum TrainingPlanner {
         }
         let adjustment = (adjustment ?? TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove))
             .respectingBreaks(running: plan.kind, wellness: [], now: today, calendar: calendar)
-        let (target, ease) = finished ? (week.target, nil) : Self.ease(base, adjustment: adjustment)
+        let (target, ease) = finished ? (week.target, nil) : Self.ease(base, adjustment: adjustment, focus: week.focus)
 
         var load: PlanLoadTarget?
         var lastWeekLoad: Double?

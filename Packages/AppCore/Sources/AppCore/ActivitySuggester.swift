@@ -100,6 +100,8 @@ public struct ActivityPlanContext: Sendable {
     /// Today's ceiling from the hard-day streak and leftover fatigue (`RestDayCall`): light keeps gym and
     /// intervals out today and tomorrow, recovery leaves only mobility today (LOAD.md 3.7).
     public var restDay: TrainingType?
+    /// Marked ill in today's check-in: today rests, nothing is suggested, as on Today (`Readiness.ill`).
+    public var ill = false
 
     public init(today: Date, schedule: WeeklySchedule, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
                 available: Set<ActivityKind>, readiness: ReadinessLevel, lastNightHours: Double?, loadWellAbove: Bool,
@@ -124,8 +126,6 @@ public struct ActivityPlanContext: Sendable {
 /// strength session a week keeps strength in season, extra conditioning only for players who train with
 /// the team at most twice a week. App defaults, not a validated model; every suggestion says why.
 public enum ActivitySuggester {
-    static let shortNightHours = DayPlanner.veryShortNightHours
-
     public static func week(_ c: ActivityPlanContext, calendar: Calendar, days: Int = 7,
                             language: AppLanguage = .current) -> [PlannedDay] {
         let s = L10n.schedule(language)
@@ -173,7 +173,7 @@ public enum ActivitySuggester {
         }
 
         let todayRed = c.readiness == .red
-        let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map { $0 < shortNightHours } ?? false)
+        let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map(ReadinessCalculator.isShortNight) ?? false)
         var assigned: [Int: ActivitySuggestion] = [:]
         var strengthDays: [Date] = c.log.filter { $0.done && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day) }
 
@@ -182,6 +182,7 @@ public enum ActivitySuggester {
             let info = infos[i]
             guard c.available.contains(kind), !info.isMatch, assigned[i] == nil,
                   !logged(info.day).contains(where: { $0.kind == kind }), capLeft(kind, info.day) else { return false }
+            if i == 0 && c.ill { return false }
             if i == 0 && (todayRed || restToday) && kind != .mobility { return false }
             let hard = kind == .gymStrength || kind == .intervals
             if hard && (c.loadWellAbove || (i == 0 && todayEasyOnly) || (i <= 1 && c.restDay != nil)) { return false }
@@ -200,7 +201,7 @@ public enum ActivitySuggester {
         // Day after a match: easy movement, optional. Not when it is also the day before the next match (at most
         // 15 minutes of mobility, below), and not on a red morning or a rest day (mobility only today).
         for (i, info) in infos.enumerated() where info.since == 1 && !info.isMatch && info.team.isEmpty && info.to != 1 {
-            if i == 0 && (todayRed || restToday) { continue }
+            if i == 0 && (todayRed || restToday || c.ill) { continue }
             for kind in [ActivityKind.swimming, .cycling, .mobility] where c.available.contains(kind) && assigned[i] == nil
                 && !logged(info.day).contains(where: { $0.kind == kind }) {
                 assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: kind == .mobility ? 20 : 25,
@@ -270,7 +271,9 @@ public enum ActivitySuggester {
 
         return infos.enumerated().map { i, info in
             var note: String?
-            if info.isMatch {
+            if i == 0 && c.ill {
+                note = L10n.readiness(language).reasonIll
+            } else if info.isMatch {
                 note = s.noteMatchDay
             } else if assigned[i] == nil {
                 if i == 0 && todayRed {

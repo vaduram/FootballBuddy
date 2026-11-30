@@ -314,10 +314,10 @@ struct HardDayPlanningTests {
         let m = memory([session(-3), session(-2, kind: .match, minutes: 90, hour: 15), session(-1, effort: nil, heartRate: [(75, 170)])])
         for language in AppLanguage.allCases {
             let l = L10n.load(language)
-            var texts = m.ledgerLines(language: language) + [m.fatigueBasis(language: language), l.ledgerNote, l.dayAdviceAddendum]
+            var texts = m.ledgerLines(language: language) + [m.fatigueBasis(language: language), l.ledgerNote, l.dayAdviceAddendum(2, 3)]
             texts += advise(m, language: language).reasons
             texts += m.loads.flatMap { $0.lines(calibration: calibration, language: language) }
-            texts += l.metrics().flatMap { [$0.title, $0.summary, $0.what, $0.why, $0.howItWorks, $0.whatToDo, $0.limits, $0.evidence] }
+            texts += l.metrics(.typical).flatMap { [$0.title, $0.summary, $0.what, $0.why, $0.howItWorks, $0.whatToDo, $0.limits, $0.evidence] }
             let all = texts.joined(separator: " ").lowercased()
             for phrase in (forbiddenClaimPhrases[language] ?? []) + risk {
                 #expect(!all.contains(phrase), "\(language) says \"\(phrase)\"")
@@ -330,7 +330,7 @@ struct HardDayPlanningTests {
         let hardDays = MetricGuide.hardDays
         #expect(hardDays.what.contains("45 minutes"))
         #expect(hardDays.what.contains("65 %"))
-        #expect(hardDays.howItWorks.contains("After 2 hard days"))
+        #expect(hardDays.howItWorks.contains("Hard days in a row: from 2"))
         let freshness = MetricGuide.freshness
         #expect(freshness.howItWorks.contains("33 hours after a hard one"))
         #expect(freshness.howItWorks.contains("From 90 %"))

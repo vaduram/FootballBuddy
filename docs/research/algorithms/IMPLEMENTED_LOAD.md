@@ -82,7 +82,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 ## 5. Target load (LOAD.md 3.4, PLANNING.md R2)
 
 - **Fatigue override:** the rest-day rule above, applied to the type the plan is computed for (idempotent with DayPlanner's).
-- **Weekly budget:** `projected = done (Mon…yesterday, rated + estimated) + today's upper bound + usual session × team sessions still scheduled until Sunday (match days left out)`; if `projected > 1.3 × usual week × planFactor` the type steps down one level and the upper bound is cut to the room left (never below the lower bound). planFactor: pre-season build 1.1, sharpen 0.6, comeback week 1 0.7, else 1.0 (LOAD.md 3.4, inferred). The usual week is the number the load card shows (`LoadTrend.usual`).
+- **Weekly budget:** `projected = done (Mon…yesterday, rated + estimated) + today's upper bound + usual session × team sessions still scheduled until Sunday (match days left out)`; if `projected > 1.3 × usual week × planFactor` the type steps down one level and the upper bound is cut to the room left (never below the lower bound). planFactor: pre-season build 1.1, sharpen 0.6, comeback week 1 0.7, else 1.0 (LOAD.md 3.4, inferred). The usual week is the number the load card shows (`LoadTrend.usual`). When a plan factor other than 1.0 sets the line, the sentence quotes that limit ("against this week's plan of about …"), not the usual week: in a sharpen week 1463 can be over the line and still under the usual 1500.
   - *Interpretation:* LOAD.md's `A7_yesterday + high + planned` only adds up to a 7-day sum if "A7_yesterday" means the calendar week so far, so the budget uses the calendar week. *Inferred.*
   - *Known inconsistency:* `done` counts estimated sessions; whether the usual week does depends on phase A. Revisit after the merge.
 - **Hints** (LOAD.md 3.4 step 4, inferred bands): hard minutes main 10–25, moderate 5–12, light ≤ 5, activation ≤ 5 in short bursts, recovery 0 — only with a heart-rate session in the last 42 days; high-speed running main 0.3–0.6, moderate ≤ 0.3, light ≤ 0.15, activation ≤ 0.1 match equivalents — only after 3 own matches. Example: "Load today 450–560 · for example 70 min at effort 7–8 · with 10–25 hard minutes".
@@ -90,7 +90,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 
 ## 6. Two ledgers (PLANNING.md R4)
 
-- Today's load card: the weekly load as before, then **hard days** ("2 hard days in the last 7 days · usually 2"), the streak when ≥ 2, "more hard days than usual" (≥ usual + 2) or "nothing hard in the last 7 days", leftover fatigue, and one sentence: "Load counts how much you trained, hard days how hard. Four easy sessions can add up to the load of two hard ones, but they don't tire you or keep your speed the same way."
+- Today's load card: the weekly load as before, then **hard days** ("2 hard days in the last 7 days · usually 2"), the streak when ≥ 2, "more hard days than usual" (≥ usual + 2; it adds "even if the load looks normal" only when the load card is not well above usual, "and the load is well above usual too" when it is, and nothing without a usual load week) or "nothing hard in the last 7 days", leftover fatigue, and one sentence: "Load counts how much you trained, hard days how hard. Four easy sessions can add up to the load of two hard ones, but they don't tire you or keep your speed the same way."
 - Trends' weekly load card: the hard-day line and the same sentence. The load insight (PersonalInsights) shows hard days as a number.
 - Usual hard days = median count per 7 days over the six weeks before (needs four complete windows).
 - Test: 4 × 225 (900 AU) vs 2 × 455 (910 AU) — equal load, 0 vs 2 hard days, fatigue ≈ 2.65× (LOAD.md: 2.9× at 15 h).
@@ -106,7 +106,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 | Typical match (L, HSR, acc/dec) | 720 AU, 500 m, none | last ≤ 8 matches ≥ 60 min | ≥ 3 |
 | τ_hard | 2.0 d | grid fit vs fatigue + soreness | ≥ 30 qualifying check-ins |
 | Recovery threshold | 1.2 (light 0.9) | z = −1 crossing | ≥ 30 pairs with a baseline |
-| Streak limits | 2 / 3 | follow the two rows above | — |
+| Streak limits | 2 / 3 | follow the two rows above; the guide and the day-advice text quote the player's own limits | — |
 | Hard weekday | none | median training L per weekday, 42 days | ≥ 2 weekdays × 2 sessions |
 
 ## 8. Still inferred or open

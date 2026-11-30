@@ -136,6 +136,13 @@ public struct InsightStrings: Sendable {
     public let ldBelow: @Sendable (Int) -> String
     public let ldUsual: @Sendable (Int) -> String
     public let ldLearning: String
+    /// Headline while the comparison with the usual week pauses.
+    public let ldPaused: String
+    /// Days without a session before the return, days until the comparison returns.
+    public let ldAfterBreak: @Sendable (Int, Int) -> String
+    /// Days without a session so far.
+    public let ldOnBreak: @Sendable (Int) -> String
+    public let ldUnratedUsual: String
     public let ldMeaningAbove: String
     public let ldMeaningUsual: String
     public let ldMeaningBelow: String

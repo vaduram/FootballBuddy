@@ -60,6 +60,19 @@ public struct TrainingAdvice: Sendable, Equatable {
     /// Why, in plain words, so the player can judge and ignore it.
     public var reasons: [String]
     public var tip: String
+    /// "Match in 4 days: room for your hardest session." and the same without the promise, for a day that ends lower.
+    var matchRoom: MatchRoom? = nil
+
+    struct MatchRoom: Sendable, Equatable {
+        var full: String
+        var plain: String
+    }
+
+    /// The room for the hardest session is promised only while the day stays a main day.
+    mutating func keepMatchRoomHonest() {
+        guard type != .main, let room = matchRoom, let index = reasons.firstIndex(of: room.full) else { return }
+        reasons[index] = room.plain
+    }
 }
 
 public struct DayContext: Sendable {
@@ -97,7 +110,7 @@ public struct DayContext: Sendable {
 /// Transparent rules from docs/research/SPORTS_SCIENCE.md, table 6.2. No validated model for
 /// amateurs exists, so every rule says why it applied.
 public enum DayPlanner {
-    public static let veryShortNightHours = 6.0
+    public static let veryShortNightHours = ReadinessCalculator.acuteShortNightHours
     public static let congestedMatchDays = 4
 
     public static func advise(_ c: DayContext, calendar: Calendar, language: AppLanguage = .current) -> TrainingAdvice {
@@ -107,6 +120,7 @@ public enum DayPlanner {
         let toMatch = c.nextMatch.flatMap { days(from: today, to: $0, calendar) }
         var reasons: [String] = []
         var type: TrainingType
+        var matchRoom: TrainingAdvice.MatchRoom?
         let opponent = c.nextMatchLabel.map { " (\($0))" } ?? ""
 
         // An ill day rests, whatever the schedule or the signs say.
@@ -152,8 +166,13 @@ public enum DayPlanner {
             let base = DayBase.ordinary(c, today: today, toMatch: toMatch, calendar: calendar, language: language)
             type = base.type
             if let toMatch {
-                reasons.append(base.type == .main ? s.reasonMatchInDays(toMatch, opponent)
-                    : L10n.load(language).reasonMatchInDaysPlain(toMatch, opponent))
+                let plain = L10n.load(language).reasonMatchInDaysPlain(toMatch, opponent)
+                if base.type == .main {
+                    matchRoom = TrainingAdvice.MatchRoom(full: s.reasonMatchInDays(toMatch, opponent), plain: plain)
+                    reasons.append(s.reasonMatchInDays(toMatch, opponent))
+                } else {
+                    reasons.append(plain)
+                }
             } else {
                 reasons.append(s.reasonNoMatchSoon)
             }
@@ -211,7 +230,7 @@ public enum DayPlanner {
             }
         }
 
-        if let hours = c.lastNightHours, hours < veryShortNightHours, type.intensity > TrainingType.light.intensity {
+        if let hours = c.lastNightHours, ReadinessCalculator.isShortNight(hours), type.intensity > TrainingType.light.intensity {
             type = .light
             reasons.append(s.reasonShortNight(ReadinessCalculator.hoursText(hours, language: language)))
         }
@@ -222,7 +241,9 @@ public enum DayPlanner {
         }
 
         // Work comes back after two weeks under the usual load with every sign normal (R13): a free day can be harder.
-        if c.adjustment?.addBack == true, c.readiness.level == .green, c.teamSession == nil, type == .moderate,
+        // Not in the 7 days before an important match: the taper decides those (R7).
+        let tapering = c.nextMatchImportant && (1...MatchTaper.windowDays).contains(toMatch ?? 0)
+        if c.adjustment?.addBack == true, !tapering, c.readiness.level == .green, c.teamSession == nil, type == .moderate,
            scheduleType == .moderate, (toMatch ?? 99) >= 3, (sinceMatch ?? 99) >= 3 {
             type = .main
             reasons.append(L10n.planning(language).reasonAddBack)
@@ -244,7 +265,9 @@ public enum DayPlanner {
             }
         }
 
-        return TrainingAdvice(type: type, reasons: reasons, tip: s.warmUpTip)
+        var advice = TrainingAdvice(type: type, reasons: reasons, tip: s.warmUpTip, matchRoom: matchRoom)
+        advice.keepMatchRoomHonest()
+        return advice
     }
 
     public static var tip: String { L10n.s.warmUpTip }

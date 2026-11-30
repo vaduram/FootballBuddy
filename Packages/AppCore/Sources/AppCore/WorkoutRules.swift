@@ -9,6 +9,8 @@ import Foundation
 
 /// Why a workout does not fit; the first rule that applies.
 public enum WorkoutBlock: Sendable, Hashable {
+    /// Marked ill in today's check-in: rest, nothing from the library (as on Today).
+    case ill
     case painStop
     case sore(BodyRegion)
     case matchDay
@@ -133,6 +135,8 @@ public struct WorkoutDayContext: Sendable, Hashable {
     /// Residual fatigue reached the recovery tier today: no hard intervals for the rest of the week.
     public var fatigueRecoveryThisWeek: Bool
     public var hardDayStreak: Int
+    /// Hard days in a row from which today is at most light: the player's own limit (`TrainingMemory.limits.light`, 1–3).
+    public var hardStreakLimit: Int
     /// The last 7 days against the usual (A7/U7), for days of the current week.
     public var loadRatio: Double?
     /// The last two weeks were well below the usual: one more conditioning extra (LOAD.md 3.7).
@@ -141,12 +145,14 @@ public struct WorkoutDayContext: Sendable, Hashable {
     public var shortAppearance: Bool
     /// Current pain per region, 0–10.
     public var pain: [BodyRegion: Int]
+    /// Marked ill in today's check-in (today only): rest.
+    public var ill = false
 
     public init(day: Date, offset: Int = 0, daysToMatch: Int?, daysSinceMatch: Int?, teamSession: Bool = false,
                 teamSessionsPerWeek: Int = 2, readiness: ReadinessLevel = .green, lastNightHours: Double? = nil,
                 soreness: Int? = nil, restCeiling: TrainingType? = nil, fatigueRecoveryThisWeek: Bool = false,
-                hardDayStreak: Int = 0, loadRatio: Double? = nil, lowLoadTwoWeeks: Bool = false,
-                shortAppearance: Bool = false, pain: [BodyRegion: Int] = [:]) {
+                hardDayStreak: Int = 0, hardStreakLimit: Int = StreakLimits.typical.light, loadRatio: Double? = nil,
+                lowLoadTwoWeeks: Bool = false, shortAppearance: Bool = false, pain: [BodyRegion: Int] = [:]) {
         self.day = day
         self.offset = offset
         self.daysToMatch = daysToMatch
@@ -159,6 +165,7 @@ public struct WorkoutDayContext: Sendable, Hashable {
         self.restCeiling = restCeiling
         self.fatigueRecoveryThisWeek = fatigueRecoveryThisWeek
         self.hardDayStreak = hardDayStreak
+        self.hardStreakLimit = hardStreakLimit
         self.loadRatio = loadRatio
         self.lowLoadTwoWeeks = lowLoadTwoWeeks
         self.shortAppearance = shortAppearance
@@ -295,6 +302,9 @@ public enum WorkoutRules {
         if sore.contains(.groin) && [.easySwim, .swimIntervals].contains(workout.id) { permit.notes.append(.avoidBreaststrokeKick) }
         if sore.contains(.knee) && workout.id == .copenhagen { permit.notes.append(.shortLever) }
 
+        // Ill today: rest, as the day advice says; nothing from the library, not even a recovery spin.
+        if c.offset == 0 && c.ill { return .blocked(.ill) }
+
         // A. Match calendar.
         if to == 0 || since == 0 { return .blocked(.matchDay) }
         if to == 1 {
@@ -365,7 +375,7 @@ public enum WorkoutRules {
         if c.readiness == .red && cls != .recovery { return .blocked(.readinessRed) }
         if hardLike {
             if c.readiness == .orange { return .blocked(.readinessOrange) }
-            if let hours = c.lastNightHours, hours < DayPlanner.veryShortNightHours { return .blocked(.shortNight) }
+            if let hours = c.lastNightHours, ReadinessCalculator.isShortNight(hours) { return .blocked(.shortNight) }
             if let soreness = c.soreness, soreness <= soreLegsItem { return .blocked(.soreLegs) }
         }
         if c.offset == 0 && c.restCeiling == .recovery && cls != .recovery { return .blocked(.restDay(.recovery)) }
@@ -374,7 +384,7 @@ public enum WorkoutRules {
             permit.minutesScale = min(permit.minutesScale, lightFatigueScale)
         }
         if c.fatigueRecoveryThisWeek && cls == .hardMetabolic { return .blocked(.restDay(.recovery)) }
-        if c.offset == 0 && hardLike && c.hardDayStreak >= 2 { return .blocked(.hardStreak(c.hardDayStreak)) }
+        if c.offset == 0 && hardLike && c.hardDayStreak >= c.hardStreakLimit { return .blocked(.hardStreak(c.hardDayStreak)) }
         if LoadTrend.isWellAbove(ratio: c.loadRatio) {
             // The weekly strength session stays: one a week is the maintenance dose (Rønnestad 2011).
             let maintenanceStrength = workout.category == .lowerStrength && history.count(.lowerStrength) == 0
@@ -416,6 +426,8 @@ public struct WorkoutPlanner: Sendable {
     public var restCeiling: TrainingType?
     public var fatigueLevel: FatigueLevel
     public var hardDayStreak: Int
+    /// The player's own light limit of hard days in a row, as the day advice uses it.
+    public var hardStreakLimit: Int
     public var loadRatio: Double?
     public var lowLoadTwoWeeks: Bool
     public var lastMatch: MatchExposure?
@@ -423,12 +435,15 @@ public struct WorkoutPlanner: Sendable {
     public var log: [ActivityLogEntry]
     /// Mornings with red readiness, for the progression gate.
     public var redMornings: Set<Date>
+    /// Marked ill in today's check-in (`Readiness.ill`): today rests.
+    public var ill = false
 
     public init(today: Date, calendar: Calendar, matchDays: Set<Date>, schedule: WeeklySchedule,
                 readiness: ReadinessLevel = .unknown, lastNightHours: Double? = nil, soreness: Int? = nil,
                 restCeiling: TrainingType? = nil, fatigueLevel: FatigueLevel = .none, hardDayStreak: Int = 0,
-                loadRatio: Double? = nil, lowLoadTwoWeeks: Bool = false, lastMatch: MatchExposure? = nil,
-                pain: [BodyRegion: Int] = [:], log: [ActivityLogEntry] = [], redMornings: Set<Date> = []) {
+                hardStreakLimit: Int = StreakLimits.typical.light, loadRatio: Double? = nil, lowLoadTwoWeeks: Bool = false,
+                lastMatch: MatchExposure? = nil, pain: [BodyRegion: Int] = [:], log: [ActivityLogEntry] = [],
+                redMornings: Set<Date> = []) {
         self.today = today
         self.calendar = calendar
         self.matchDays = Set(matchDays.map { calendar.startOfDay(for: $0) })
@@ -439,6 +454,7 @@ public struct WorkoutPlanner: Sendable {
         self.restCeiling = restCeiling
         self.fatigueLevel = fatigueLevel
         self.hardDayStreak = hardDayStreak
+        self.hardStreakLimit = hardStreakLimit
         self.loadRatio = loadRatio
         self.lowLoadTwoWeeks = lowLoadTwoWeeks
         self.lastMatch = lastMatch
@@ -478,14 +494,16 @@ public struct WorkoutPlanner: Sendable {
             match.isShortAppearance && last.map { calendar.isDate($0, inSameDayAs: match.day) } == true
         } ?? false
         let thisWeek = sameWeek(date, startOfToday)
-        return WorkoutDayContext(
+        var context = WorkoutDayContext(
             day: date, offset: offset, daysToMatch: to, daysSinceMatch: since, teamSession: team,
             teamSessionsPerWeek: schedule.perWeek, readiness: offset == 0 ? readiness : .unknown,
             lastNightHours: offset == 0 ? lastNightHours : nil, soreness: offset == 0 ? soreness : nil,
             restCeiling: offset <= 1 ? restCeiling : nil,
             fatigueRecoveryThisWeek: thisWeek && fatigueLevel == .recovery,
-            hardDayStreak: offset == 0 ? hardDayStreak : 0, loadRatio: thisWeek ? loadRatio : nil,
+            hardDayStreak: offset == 0 ? hardDayStreak : 0, hardStreakLimit: hardStreakLimit, loadRatio: thisWeek ? loadRatio : nil,
             lowLoadTwoWeeks: thisWeek && lowLoadTwoWeeks, shortAppearance: short, pain: pain)
+        context.ill = offset == 0 && ill
+        return context
     }
 
     public func history(_ offset: Int) -> WorkoutHistory {

@@ -59,6 +59,15 @@ public struct PlayerRating: Hashable, Sendable {
     public func score(_ attribute: CardAttribute) -> AttributeScore? { scores[attribute] }
 }
 
+extension PlayerRating {
+    /// Why the card is still provisional: too few matches, or matches that still differ too much (`settledBand`);
+    /// `nil` when it is settled.
+    public func provisionalNote(_ s: PlayerCardStrings) -> String? {
+        guard isProvisional else { return nil }
+        return matches < PlayerRatingCalculator.settledMatches ? s.provisional(PlayerRatingCalculator.settledMatches) : s.provisionalUneven
+    }
+}
+
 /// Standardised scores against published amateur match data (docs/research/PLAYER_CARD.md,
 /// FITNESS.md §2.11). For each attribute with a reference: z = (value − reference mean) /
 /// reference SD, shrunk towards 0 for few matches with B = (σw²/n) / (σw²/n + σb²) [Efron & Morris

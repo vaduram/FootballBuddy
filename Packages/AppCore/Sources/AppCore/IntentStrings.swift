@@ -76,11 +76,11 @@ extension IntentStrings {
 
     static let fr = IntentStrings(
         watchBusy: "Un enregistrement est déjà en cours sur la montre.",
-        watchBatteryLow: "La batterie est trop faible pour enregistrer. Rechargez d’abord la montre.",
-        openApp: "Ouvrez Football Buddy pour voir le programme du jour.",
+        watchBatteryLow: "La batterie est trop faible pour enregistrer. Recharge d’abord la montre.",
+        openApp: "Ouvre Football Buddy pour voir le programme du jour.",
         plan: { "Aujourd’hui : \($0). \($1)" },
         nextMatch: { "Prochain match : \($0)." },
-        checkInOpen: "Votre check-in du matin n’est pas encore fait.",
+        checkInOpen: "Ton check-in du matin n’est pas encore fait.",
         noSessions: "Aucune séance pour l’instant.",
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Dernière séance : \(name), \(when). \(minutes) \(minutes <= 1 ? "minute" : "minutes"), \(distance), "

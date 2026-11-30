@@ -71,8 +71,12 @@ public struct LoadStrings: Sendable {
     public let hardDaysStreak: @Sendable (Int) -> String
     public let ledgerNote: String
     public let noHardDays: String
-    /// This week's hard days, the usual as text.
+    /// This week's hard days, the usual as text; the load of the last 7 days is not well above usual.
     public let manyHardDays: @Sendable (Int, String) -> String
+    /// Same, with the load of the last 7 days well above usual too.
+    public let manyHardDaysLoadHigh: @Sendable (Int, String) -> String
+    /// Same, without a usual load week to compare with.
+    public let manyHardDaysPlain: @Sendable (Int, String) -> String
     public let freshnessLine: @Sendable (Int) -> String
     public let freshnessLow: String
     public let freshnessTypical: String
@@ -92,10 +96,10 @@ public struct LoadStrings: Sendable {
     public let sensorOptical: String
     public let restingAssumed: String
 
-    // Metric explanations added by this work
-    public let metrics: @Sendable () -> [MetricExplanation]
-    /// Appended to the day suggestion's "how it works".
-    public let dayAdviceAddendum: String
+    // Metric explanations added by this work, with the player's hard-day limits
+    public let metrics: @Sendable (StreakLimits) -> [MetricExplanation]
+    /// Appended to the day suggestion's "how it works": the light and the recovery limit of hard days in a row.
+    public let dayAdviceAddendum: @Sendable (Int, Int) -> String
 
     // Extras in the week plan
     public let extrasRestDay: String
@@ -153,14 +157,16 @@ extension SessionLoad {
 }
 
 extension TrainingMemory {
-    /// The intensity ledger next to the weekly load: hard days, the streak, leftover fatigue.
-    public func ledgerLines(language: AppLanguage = .current) -> [String] {
+    /// The intensity ledger next to the weekly load: hard days, the streak, leftover fatigue. `load` is the load card's
+    /// trend, so the many-hard-days line says what the load does instead of assuming it looks normal.
+    public func ledgerLines(load: LoadTrend? = nil, language: AppLanguage = .current) -> [String] {
         let l = L10n.load(language)
         let count = l.hardDaysWeek(hardDays.lastSevenDays)
         var lines = [hardDays.usualPerWeek == nil ? count : count + " · " + l.hardDaysUsual(usualText(language))]
         if hardDays.streak >= 2 { lines.append(l.hardDaysStreak(hardDays.streak)) }
         if let usual = hardDays.usualPerWeek, Double(hardDays.lastSevenDays) >= usual + 2 {
-            lines.append(l.manyHardDays(hardDays.lastSevenDays, usualText(language)))
+            let text = load?.isWellAbove == true ? l.manyHardDaysLoadHigh : load?.ratio == nil ? l.manyHardDaysPlain : l.manyHardDays
+            lines.append(text(hardDays.lastSevenDays, usualText(language)))
         } else if hardDays.lastSevenDays == 0 && !loads.isEmpty {
             lines.append(l.noHardDays)
         }

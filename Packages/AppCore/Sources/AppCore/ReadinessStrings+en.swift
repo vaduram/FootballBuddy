@@ -80,7 +80,7 @@ extension ReadinessStrings {
             "The day after matches your resting heart rate is \(bpm) bpm above your usual"
                 + (back <= 4 ? ", back in range by day \(back)" : " and still above on day 4") + " (\(matches(n)))."
         },
-        loadNextMorning: { "After your hardest third of sessions your next-morning check-in is \($0) points lower than after the easiest third (\($1) and \($2) sessions)." },
+        loadNextMorning: { "After your hardest third of days your next-morning check-in is \($0) points lower than after the easiest third (\($1) and \($2) days)." },
 
         caffeineTitle: "Late caffeine",
         condOneOrTwo: "after 1–2 drinks",

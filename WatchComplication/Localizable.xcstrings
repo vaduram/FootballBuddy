@@ -89,7 +89,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Démarrez un match ou un entraînement."
+            "value" : "Démarre un match ou un entraînement."
           }
         },
         "es" : {
@@ -129,7 +129,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre forme du jour et la séance conseillée."
+            "value" : "Ta forme du jour et la séance conseillée."
           }
         },
         "es" : {

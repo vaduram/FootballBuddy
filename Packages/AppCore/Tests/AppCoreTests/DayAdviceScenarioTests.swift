@@ -245,7 +245,7 @@ struct DayAdviceScenarioTests {
                 if cell.todayLevel == .red && advice.type.intensity > TrainingType.light.intensity {
                     fail(cell, advice, "red readiness above light")
                 }
-                if let hours = cell.night, hours < DayPlanner.veryShortNightHours, advice.type.intensity > TrainingType.light.intensity {
+                if let hours = cell.night, ReadinessCalculator.isShortNight(hours), advice.type.intensity > TrainingType.light.intensity {
                     fail(cell, advice, "short night above light")
                 }
                 if cell.loadHigh && advice.type.intensity > TrainingType.moderate.intensity {
@@ -339,7 +339,7 @@ struct DayAdviceScenarioTests {
                 fail(cell, "'two red mornings' without them")
             }
             if reasons.contains(where: { $0.hasPrefix("Short night") }) {
-                if let hours = cell.night, hours < DayPlanner.veryShortNightHours {
+                if let hours = cell.night, ReadinessCalculator.isShortNight(hours) {
                     if !has(s.reasonShortNight(ReadinessCalculator.hoursText(hours, language: .en))) { fail(cell, "short night quotes other hours") }
                 } else {
                     fail(cell, "short night without one")
