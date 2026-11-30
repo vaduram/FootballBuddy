@@ -2,8 +2,8 @@ import AppCore
 import SwiftUI
 
 extension AppModel {
-    /// Today's number with its sentences; it restates the light and nothing else reads it.
-    var readinessScoreReport: ReadinessScoreReport {
+    /// Today's number with its sentences for `readiness`, the light already on screen; nothing else reads it.
+    func readinessScoreReport(for readiness: Readiness) -> ReadinessScoreReport {
         ReadinessScoring.report(readiness, input: readinessInput, calendar: .current)
     }
 

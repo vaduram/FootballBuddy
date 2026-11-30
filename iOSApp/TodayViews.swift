@@ -152,7 +152,7 @@ struct TodayView: View {
                 Spacer()
                 ReadinessBadge(level: readiness.level, ill: readiness.ill)
             }
-            ReadinessScoreSection(report: model.readinessScoreReport, readiness: readiness)
+            ReadinessScoreSection(report: model.readinessScoreReport(for: readiness), readiness: readiness)
             Divider().overlay(Theme.divider)
             ForEach(readiness.components) { component in
                 HStack(alignment: .top, spacing: 10) {

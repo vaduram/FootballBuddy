@@ -110,6 +110,7 @@ struct ReadinessScoreChart: View {
 
     var body: some View {
         let label = L10n.score.legendNumber
+        let axisValues: [Int] = [0] + ReadinessScoring.colourLines.sorted() + [100]
         Chart {
             ForEach(trend.markers, id: \.day) { marked in
                 RuleMark(x: .value("Day", marked.day, unit: .day))
@@ -145,7 +146,7 @@ struct ReadinessScoreChart: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: [0] + ReadinessScoring.colourLines.reversed() + [100]) { _ in
+            AxisMarks(position: .leading, values: axisValues) { _ in
                 AxisGridLine().foregroundStyle(Theme.divider)
                 AxisValueLabel()
             }
