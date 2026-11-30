@@ -1881,6 +1881,142 @@
         }
       }
     },
+    "Beta: rep counting": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta: počítání opakování"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta: Wiederholungen zählen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bêta : comptage des répétitions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta: conteo de repeticiones"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beta: liczenie powtórzeń"
+          }
+        }
+      }
+    },
+    "Help improve rep counting": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomoct vylepšit počítání opakování"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Verbessern der Wiederholungszählung helfen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aider à améliorer le comptage des répétitions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayudar a mejorar el conteo de repeticiones"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomóż ulepszyć liczenie powtórzeń"
+          }
+        }
+      }
+    },
+    "In guided strength sets the watch counts the reps of some exercises from wrist motion, and you confirm or correct the number after each set. With this on, the watch also keeps the motion of each counted set with your number (about 40 kB a set), to tune the counting. It stays on your watch and iPhone and leaves them only if you share your recordings yourself.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve vedených silových sériích hodinky u některých cviků počítají opakování podle pohybu zápěstí a ty po každé sérii počet potvrdíš nebo opravíš. Když je tohle zapnuté, hodinky si navíc uloží pohyb každé spočítané série s tvým číslem (asi 40 kB na sérii), aby šlo počítání vyladit. Zůstává v hodinkách a iPhonu a odejde z nich, jen když nahrávky sám sdílíš."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In geführten Kraftsätzen zählt die Uhr bei manchen Übungen die Wiederholungen anhand der Handgelenkbewegung, und du bestätigst oder korrigierst die Zahl nach jedem Satz. Ist das hier an, speichert die Uhr zusätzlich die Bewegung jedes gezählten Satzes mit deiner Zahl (etwa 40 kB pro Satz), um das Zählen abzustimmen. Sie bleibt auf Uhr und iPhone und verlässt sie nur, wenn du deine Aufzeichnungen selbst teilst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant les séries de force guidées, la montre compte les répétitions de certains exercices d’après le mouvement du poignet, et tu confirmes ou corriges le nombre après chaque série. Si c’est activé, la montre garde aussi le mouvement de chaque série comptée avec ton nombre (environ 40 Ko par série) pour affiner le comptage. Il reste sur ta montre et ton iPhone et n’en sort que si tu partages toi-même tes enregistrements."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En las series de fuerza guiadas, el reloj cuenta las repeticiones de algunos ejercicios según el movimiento de la muñeca, y tú confirmas o corriges el número después de cada serie. Con esto activado, el reloj guarda además el movimiento de cada serie contada con tu número (unos 40 kB por serie) para ajustar el conteo. Se queda en tu reloj y tu iPhone y solo sale de ellos si compartes tú mismo tus grabaciones."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W prowadzonych seriach siłowych zegarek liczy powtórzenia niektórych ćwiczeń z ruchu nadgarstka, a Ty po każdej serii potwierdzasz lub poprawiasz liczbę. Gdy to jest włączone, zegarek zapisuje też ruch każdej policzonej serii z Twoją liczbą (ok. 40 kB na serię), żeby dostroić liczenie. Zostaje na zegarku i iPhonie i opuszcza je tylko wtedy, gdy sam udostępnisz swoje nagrania."
+          }
+        }
+      }
+    },
+    "The wrist motion of counted strength sets and your rep numbers, if Help improve rep counting is on": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pohyb zápěstí ve spočítaných silových sériích a tvoje počty opakování, pokud je zapnuté Pomoct vylepšit počítání opakování"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Handgelenkbewegung gezählter Kraftsätze und deine Wiederholungszahlen, wenn „Beim Verbessern der Wiederholungszählung helfen“ an ist"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mouvement du poignet des séries de force comptées et tes nombres de répétitions, si « Aider à améliorer le comptage des répétitions » est activé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El movimiento de la muñeca de las series de fuerza contadas y tus números de repeticiones, si «Ayudar a mejorar el conteo de repeticiones» está activado"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruch nadgarstka w policzonych seriach siłowych i Twoje liczby powtórzeń, jeśli włączone jest „Pomóż ulepszyć liczenie powtórzeń”"
+          }
+        }
+      }
+    },
     "Bluetooth is off or not allowed for Football Buddy.": {
       "localizations": {
         "cs": {

@@ -67,6 +67,7 @@ struct RecordingConsentSheet: View {
                         ConsentItem(symbol: "heart.fill", text: "Your heart rate during the session")
                         ConsentItem(symbol: "pencil", text: "What you entered: name, opponent, score, effort, notes and the pitch outline")
                         ConsentItem(symbol: "applewatch", text: "Which sensors your watch has, and wrist-motion bursts if kick data collection is on")
+                        ConsentItem(symbol: "dumbbell", text: "The wrist motion of counted strength sets and your rep numbers, if Help improve rep counting is on")
                     }
                     Card {
                         Text("Not included").font(.headline)
