@@ -42,6 +42,7 @@ struct LocalizationAuditTests {
         Table(name: "TechniqueStrings", fields: { fields(of: L10n.technique($0)) }, instance: { L10n.technique($0) }),
         Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
         Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
+        Table(name: "RepStrings", fields: { fields(of: L10n.reps($0)) }, instance: { L10n.reps($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -1360,6 +1361,21 @@ extension LocalizationAuditTests {
             "warmUpHowItWorks": probe(s.warmUpHowItWorks),
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
             "metrics": probe(s.metrics),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: RepStrings) -> [String: [String]] {
+        [
+            "beta": probe(s.beta),
+            "ofTarget": probe(s.ofTarget),
+            "bothSides": probe(s.bothSides),
+            "confirmTitle": probe(s.confirmTitle),
+            "confirmHint": probe(s.confirmHint),
+            "counted": probe(s.counted),
+            "save": probe(s.save),
+            "countingOff": probe(s.countingOff),
         ]
     }
 }
