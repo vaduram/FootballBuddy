@@ -266,6 +266,9 @@ struct RecoveryDayBubble: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .background(Theme.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        // Above the chart there is room for a few lines only (AX3 cut the date off); the day list below
+        // carries the same text at full size.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
