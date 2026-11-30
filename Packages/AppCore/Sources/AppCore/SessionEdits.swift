@@ -12,6 +12,7 @@ public enum SessionDetailsEdit {
         if edited.goalsAgainst != original.goalsAgainst { out.goalsAgainst = edited.goalsAgainst }
         if edited.effort != original.effort { out.effort = edited.effort }
         if edited.notes != original.notes { out.notes = edited.notes }
+        if edited.drankLitres != original.drankLitres { out.drankLitres = edited.drankLitres }
         // Picking a pitch also drops the session's own outline: the two travel together.
         if edited.pitchID != original.pitchID || edited.pitchOverride != original.pitchOverride {
             out.pitchID = edited.pitchID

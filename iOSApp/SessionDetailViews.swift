@@ -194,6 +194,10 @@ struct DetailsView: View {
                     TextField("How did it go?", text: details.notes, axis: .vertical).lineLimit(3...6)
                 }
 
+                if model.settings.body.enabled {
+                    drankField(details)
+                }
+
                 field("Pitch") {
                     // Picking a pitch here replaces this session's own outline from the map.
                     // A merged or deleted pitch shows as the pitch it went into, or as the guess.
@@ -232,6 +236,26 @@ struct DetailsView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
+        }
+    }
+
+    /// With body measurements on: litres drunk during the session, for the sweat estimate around weigh-ins.
+    private func drankField(_ details: Binding<SessionDetails>) -> some View {
+        let s = L10n.body
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: s.drankTitle).font(.subheadline.weight(.semibold))
+            Stepper(value: Binding(
+                get: { details.wrappedValue.drankLitres ?? 0 },
+                set: { details.wrappedValue.drankLitres = $0 > 0.05 ? ($0 * 10).rounded() / 10 : nil }
+            ), in: 0...3, step: 0.1) {
+                Text(verbatim: details.wrappedValue.drankLitres.map { s.litre($0) } ?? s.drankNotEntered)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 48)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+            Text(verbatim: s.drankFooter)
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
         }
     }
 
