@@ -300,4 +300,32 @@ struct MetricFollowupTests {
         #expect(Self.addBack.respectingTaper(daysToImportantMatch: 8).addBack)
         #expect(Self.addBack.respectingTaper(daysToImportantMatch: nil).addBack)
     }
+
+    // MARK: Under-load compares like with like (LOAD.md 3.2, 3.7)
+
+    /// Three sessions a week of 400 for five weeks, only one of them rated; now two sessions in 14 days. The load card's
+    /// usual week counts the rated one (400), but the 14 days and the usual must both count rated and estimated
+    /// sessions, or six sessions a fortnight dropping to two would not read as under-load.
+    @Test func underLoadCountsEstimatedSessionsOnBothSides() {
+        func session(_ offset: Int, rated: Bool) -> SessionLoad {
+            LoadScenario.load(end: day(offset, hour: 19), load: 400, intensity: .moderate, source: rated ? .rated : .duration,
+                              effort: rated ? 5 : nil)
+        }
+        var before: [SessionLoad] = []
+        for week in 0..<5 {
+            let monday = -38 + 7 * week
+            before += [session(monday, rated: true), session(monday + 2, rated: false), session(monday + 4, rated: false)]
+        }
+        let older = before.filter { $0.start < day(-13) }
+        let recent = [session(-10, rated: true), session(-3, rated: true)]
+        let ratedUsual = older.filter { $0.start >= day(-34) && $0.start < day(-6) && $0.source == .rated }.reduce(0) { $0 + $1.load } / 4
+        let card = LoadTrend(lastSevenDays: 400, usual: ratedUsual)
+        #expect(ratedUsual > 0 && !TrainingAdjustment.underLoaded(older + recent, usualWeek: ratedUsual, now: now, calendar: calendar))
+        #expect(TrainingAdjustment.underLoaded(older + recent, trend: card, now: now, calendar: calendar))
+        // The same history kept up: not under-loaded, whether the sessions are rated or not.
+        let kept = older + [-13, -11, -9, -6, -4, -2].map { session($0, rated: $0 % 2 == 0) }
+        #expect(!TrainingAdjustment.underLoaded(kept, trend: card, now: now, calendar: calendar))
+        // No usual week on the load card yet: never under-loaded.
+        #expect(!TrainingAdjustment.underLoaded(older + recent, trend: LoadTrend(lastSevenDays: 400, usual: nil), now: now, calendar: calendar))
+    }
 }

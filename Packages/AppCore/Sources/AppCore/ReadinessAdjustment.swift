@@ -112,6 +112,26 @@ public struct TrainingAdjustment: Sendable, Hashable {
         return sum < underLoadShare * usualWeek * Double(underLoadDays) / 7
     }
 
+    /// The app's under-load check: the 14 days and the usual week both from the same `loads`, rated and estimated
+    /// sessions and logged extras (LOAD.md 3.2 D(day); 3.7: a missing rating must not read as low load). The usual week
+    /// is their mean 7-day load over the load card's window (days 8–35 back); `trend` only gates it, so nothing comes
+    /// back while the load card has no usual week.
+    public static func underLoaded(_ loads: [SessionLoad], trend: LoadTrend, now: Date, calendar: Calendar) -> Bool {
+        guard trend.usual != nil else { return false }
+        return underLoaded(loads, usualWeek: usualWeek(loads, now: now, calendar: calendar), now: now, calendar: calendar)
+    }
+
+    /// Mean 7-day load of days 8–35 back (the load card's usual window) from these loads.
+    static func usualWeek(_ loads: [SessionLoad], now: Date, calendar: Calendar) -> Double {
+        let today = calendar.startOfDay(for: now)
+        guard let recentStart = calendar.date(byAdding: .day, value: -(ReadinessCalculator.loadRecentDays - 1), to: today),
+              let usualStart = calendar.date(byAdding: .day, value: -7 * ReadinessCalculator.loadUsualWeeks, to: recentStart) else {
+            return 0
+        }
+        return loads.filter { $0.start >= usualStart && $0.start < recentStart }.reduce(0) { $0 + $1.load }
+            / Double(ReadinessCalculator.loadUsualWeeks)
+    }
+
     /// Under-load brings work back only without a break or illness flag (LOAD.md 3.7, WORKOUTS.md 3.2 B): not
     /// while a comeback or break plan runs (`running`), and not after a day marked ill in the under-load window.
     public func respectingBreaks(running kind: TrainingPlanKind?, wellness: [WellnessEntry], now: Date,
