@@ -32,6 +32,7 @@ struct LocalizationAuditTests {
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
         Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
         Table(name: "BodyStrings", fields: { fields(of: L10n.body($0)) }, instance: { L10n.body($0) }),
+        Table(name: "NutritionStrings", fields: { fields(of: L10n.nutrition($0)) }, instance: { L10n.nutrition($0) }),
         Table(name: "WorkoutStrings", fields: { fields(of: L10n.workouts($0)) }, instance: { L10n.workouts($0) }),
         Table(name: "PainStrings", fields: { fields(of: L10n.pain($0)) }, instance: { L10n.pain($0) }),
         Table(name: "WeatherStrings", fields: { fields(of: L10n.weather($0)) }, instance: { L10n.weather($0) }),
@@ -120,6 +121,7 @@ extension LocalizationAuditTests {
         ("WeekReviewStrings", "hardDays"), ("WeekReviewStrings", "extrasDone"), ("WeekReviewStrings", "sleepAverage"),
         ("WeekReviewStrings", "gateRedDays"), ("WeekReviewStrings", "highlightActiveWeeks"), ("WeekReviewStrings", "highlightWarmUps"),
         ("WeekReviewStrings", "highlightSleep"),
+        ("NutritionStrings", "nextInHours"), ("NutritionStrings", "nextInDays"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -131,6 +133,8 @@ extension LocalizationAuditTests {
         "blockWeeklyLimit de", "blockWeeklyLimit fr",
         // "Spieler" for 1 and 7, "zawodników" for 2 and 5.
         "players de", "players pl",
+        // "za 2 dni", "za 5 dni".
+        "nextInDays pl",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.
