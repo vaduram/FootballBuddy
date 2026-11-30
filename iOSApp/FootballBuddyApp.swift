@@ -84,6 +84,7 @@ struct RootView: View {
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
             .onChange(of: scenePhase, initial: true) { oldPhase, phase in
                 if phase == .active {
+                    model.openRequestedScreen()
                     model.rescheduleWarmUpReminders()
                     model.rescheduleWeeklyReview()
                     model.publishWidgetSnapshot()
