@@ -16,7 +16,7 @@ Nic z toho zatím neběželo na skutečném iPhonu ani hodinkách. Ověřené je
 | Zátěž a únava | sRPE a tepové kanály, zbývající únava, těžké dny, týdenní zátěž proti obvyklé; pauza ≥ 10 dní pozastaví srovnání |
 | Připravenost | Ranní dotazník, spánek (fáze, potřeba, večerka), klidový tep, HRV, semafor proti vlastnímu normálu, nemoc, deník návyků |
 | Plánování | Doporučení dne podle zápasů, týdenní plán, tréninkové plány a ladění formy, knihovna extra tréninků s osobní intenzitou, FIFA 11+ |
-| Vedené tréninky | Plán z iPhonu na hodinky (intervaly, sprinty, posilovna), hodinky se po odeslání otevřou samy, krátké názvy, délka z plánu, haptika s hysterezí |
+| Vedené tréninky | Plán z iPhonu na hodinky (intervaly, sprinty, posilovna), hodinky se po odeslání otevřou samy, krátké názvy, délka z plánu, haptika s hysterezí, vlastní tempo běhů s ťuknutím 1×/2× nebo rytmem, pauza do poklesu tepu |
 | Kondiční testy | 30-15 IFT na hodinkách (automatický konec, trať podle vápna), výskok a sprint na 30 m z kamery iPhonu, nápověda k technice sprintu (beta) |
 | Bolest a tělo | Deník bolesti s bezpečnostními otázkami a souhlasem (čl. 9 GDPR), jen v telefonu, žádné cviky na bolest; měření z chytré váhy (dobrovolné) |
 | Zápasy klubu | Země, soutěž, klub; zápasy z ICS odkazu, kalendáře iPhonu nebo ručně; hřiště se pamatují a poznají sama; počasí se doplní samo |
@@ -50,6 +50,8 @@ Hodinky musí mít watchOS 10 nebo novější (Series 3 nestačí). Ovládání 
 - [ ] Konec bez telefonu v dosahu: trénink počká v odchozí složce a po návratu se přenese.
 - [ ] Always On překresluje jen po 15 s; označení hřiště sedí na několik metrů.
 - [ ] Vedený trénink: „Spustit na hodinkách“ hodinky opravdu otevře (`startWatchApp`), připravená session se nespustí dvakrát, haptika při tepu mimo pásmo neotravuje.
+- [ ] Tempo běhu: 1 a 2 ťuknutí jdou při běhu rozlišit, rytmus (5 cvaknutí) hodinky přehrají celý; při stálém tempu na dráze žádné falešné ťuknutí, při zpomalení o 15 % ťuknutí do 2 minut; tunel nebo les nic nespustí.
+- [ ] Pauza podle tepu: po sprintu začne úsek až po plánované pauze, u sérií 15/15 dřív, když tep klesne; bez tepu podle času.
 - [ ] Ovládání (watchOS 26): oba prvky jsou v Ovládacím centru a ve Smart Stacku, klepnutí otevře aplikaci a záznam začne i ze zavřené aplikace.
 - [ ] Siri a Action button při otevřeném vedeném tréninku nic nespustí.
 - [ ] Komplikace ve všech čtyřech rodinách a ve Smart Stacku.
