@@ -824,6 +824,16 @@ During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-mi
 
 Rests (the 4×4 jog at about 70 %) show their band without taps. Result: at most one tap per 4-min bout of R3; a sweep of random heart rates in the tests never breaks the rule.
 
+### 5.3 "Start on watch" opens the watch app
+
+1. The phone queues the plan through WatchConnectivity (`transferUserInfo`, as before), then calls `HKHealthStore.startWatchApp(with:completion:)` with the plan's HealthKit configuration. Apple: the system "launches or wakes the corresponding Watch app in the background" and calls `handle(_ workoutConfiguration:)` on the app delegate ([WKApplicationDelegate docs](https://developer.apple.com/documentation/watchkit/wkapplicationdelegate/handle(_:)-1pfoc)).
+2. The watch prepares a workout session (`HKWorkoutSession.prepare()`). Apple's header says a prepared session "will put the system in session mode"; that this brings the app to the front is inferred, to verify on a watch. Start then runs the same session; one that never starts ends after 10 min or at Cancel (D).
+3. The watch opens the newest plan made at most 10 min before the launch and not started yet (`GuidedLaunch`, D). If it has not landed, a waiting screen opens it when it does. The plan is matched by time, not by the configuration: a developer reported that the watch received the default configuration instead of the one sent ([Apple forum, 2020](https://developer.apple.com/forums/thread/662634), unconfirmed by Apple).
+4. A match, a fitness test or a guided workout already open on the watch: the launch is ignored, so its session is not ended.
+5. The phone says what happened: opened; no paired watch or Football Buddy not on the watch (nothing sent); or not reached (watch asleep, locked, out of reach, or no answer within 15 s, D), with the plan waiting in the watch's list. HealthKit gives no reason for a failed launch.
+
+To check on a real watch: the app comes to the front without a tap; the first launch before Health access was granted; whether the configuration still arrives as the default one.
+
 ---
 
 ## 6. Wording rules for the app

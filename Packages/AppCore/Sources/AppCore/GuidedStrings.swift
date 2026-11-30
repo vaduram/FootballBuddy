@@ -24,12 +24,20 @@ public struct GuidedStrings: Sendable {
     public let startOnWatch: String
     public let sentToWatch: String
     public let watchAppMissing: String
+    /// While the phone waits for the watch app to open (`GuidedLaunchOutcome`).
+    public let openingOnWatch: String
+    public let openedOnWatch: String
+    public let watchNotPaired: String
+    /// The plan is queued but the watch app did not open.
+    public let watchNotReached: String
     /// Under Done after the workout went to the watch: the watch logs it, Done is for doing it without the watch.
     public let doneAfterWatch: String
 
     // Watch: the plans from the phone
     public let title: String
     public let newFromPhone: String
+    /// Opened by the phone before its plan arrived.
+    public let waitingForPlan: String
     public let emptyList: String
     public let aboutMinutes: @Sendable (Int) -> String
     public let start: String

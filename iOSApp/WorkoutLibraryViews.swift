@@ -273,8 +273,9 @@ struct WorkoutDetailView: View {
     let id: WorkoutID
     @State private var logging = false
     @State private var logged = false
-    /// After "Start on watch": sent, or the watch app is missing.
-    @State private var sentToWatch: Bool?
+    /// "Start on watch" is waiting for the watch app to open.
+    @State private var openingOnWatch = false
+    @State private var launch: GuidedLaunchOutcome?
 
     var body: some View {
         let s = L10n.workouts
@@ -348,7 +349,13 @@ struct WorkoutDetailView: View {
                     Text(verbatim: detail.safety).font(.footnote)
                 }
                 if availability.isAllowed && !logged && GuidedPlan.supports(workout) {
-                    StartOnWatchButton(sent: onWatch ? true : sentToWatch) { sentToWatch = model.sendToWatch(id) }
+                    StartOnWatchButton(sentToday: onWatch, opening: openingOnWatch, outcome: launch) {
+                        openingOnWatch = true
+                        Task {
+                            launch = await model.sendToWatch(id)
+                            openingOnWatch = false
+                        }
+                    }
                 }
                 if logged {
                     Label(s.logged, systemImage: "checkmark.circle.fill")
@@ -398,19 +405,34 @@ struct WorkoutDetailView: View {
     }
 }
 
-/// Sends the workout to the watch, which guides it; the result comes back as a logged extra.
+/// Sends the workout to the watch and opens the app there, which guides it; the result comes back as a logged
+/// extra. When the watch did not open, the reason stays above the button, which tries again.
 struct StartOnWatchButton: View {
-    let sent: Bool?
+    /// Sent earlier today, before the page was opened again.
+    let sentToday: Bool
+    let opening: Bool
+    let outcome: GuidedLaunchOutcome?
     let action: () -> Void
 
     var body: some View {
         let g = L10n.guided
-        if let sent {
-            Label(sent ? g.sentToWatch : g.watchAppMissing,
-                  systemImage: sent ? "applewatch.radiowaves.left.and.right" : "applewatch.slash")
+        if opening {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text(verbatim: g.openingOnWatch)
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.secondary)
+        } else if outcome == .opened || (outcome == nil && sentToday) {
+            Label(outcome == .opened ? g.openedOnWatch : g.sentToWatch, systemImage: "applewatch.radiowaves.left.and.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(sent ? Theme.accent : Theme.secondary)
+                .foregroundStyle(Theme.accent)
         } else {
+            if let outcome {
+                Label(outcome.message(), systemImage: "applewatch.slash")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(outcome == .notReached ? Theme.warningFill : Theme.secondary)
+            }
             Button(action: action) {
                 Label(g.startOnWatch, systemImage: "applewatch")
                     .font(.headline)

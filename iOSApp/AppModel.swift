@@ -594,16 +594,21 @@ final class AppModel {
         saveActivityLog()
     }
 
-    /// "Start on watch": the workout at today's level with the personal numbers, queued for the watch.
-    /// False when Football Buddy is not on a paired watch.
-    func sendToWatch(_ id: WorkoutID) -> Bool {
+    /// "Start on watch": the workout at today's level with the personal numbers, queued for the watch, then the
+    /// watch app woken to show it (`GuidedLaunch`).
+    func sendToWatch(_ id: WorkoutID) async -> GuidedLaunchOutcome {
+        if demo {
+            sentToWatch[id] = Date()
+            return .opened
+        }
+        guard receiver.isPaired else { return .notPaired }
         let planner = workoutPlanner
         let workout = id.workout
         let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout), permit: planner.availability(id).permit,
                                       anchors: workoutAnchors)
-        let sent = demo || receiver.send(plan)
-        if sent { sentToWatch[id] = Date() }
-        return sent
+        guard receiver.send(plan) else { return .appMissing }
+        sentToWatch[id] = Date()
+        return await WatchAppLauncher.open(plan.activity)
     }
 
     /// The phone never hears when the player discards the workout on the watch, so after "Start on watch" its

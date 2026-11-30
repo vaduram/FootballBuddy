@@ -11,6 +11,7 @@ struct GuidedRootView: View {
         Group {
             switch guided.screen {
             case .closed, .list: GuidedListView()
+            case .waiting: GuidedWaitingView()
             case .overview: GuidedOverviewView()
             case .running: GuidedLiveView()
             case .effort: GuidedEffortView()
@@ -43,6 +44,36 @@ struct GuidedListView: View {
                 }
                 Button("Cancel", role: .cancel) { guided.close() }
                     .padding(.top, 4)
+            }
+        }
+    }
+}
+
+/// Opened by "Start on watch" before the plan arrived; the plan opens by itself when it lands.
+struct GuidedWaitingView: View {
+    @Environment(GuidedWorkoutController.self) private var guided
+
+    var body: some View {
+        let s = guided.strings
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(verbatim: s.title)
+                    .font(.headline)
+                    .foregroundStyle(Theme.accent)
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .frame(width: 24)
+                    Text(verbatim: s.waitingForPlan)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button {
+                    guided.open()
+                } label: {
+                    Label { Text(verbatim: s.title) } icon: { Image(systemName: "list.bullet.clipboard") }
+                        .frame(maxWidth: .infinity)
+                }
+                Button("Cancel", role: .cancel) { guided.close() }
             }
         }
     }
