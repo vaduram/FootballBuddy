@@ -397,4 +397,38 @@ struct MetricFollowupTests {
         let almost = ReadinessCalculator.loadTrend(trainingWeek([-27, -1]), now: now, calendar: calendar)
         #expect(almost.usual == nil && almost.learningWeeksLeft == 1)
     }
+
+    // MARK: Texts that quote the code's own numbers
+
+    @Test func lowFrameRateQuotesTheFrameRateTheAnalysisNeeds() {
+        let needed = Int(TechniqueAnalyzer.minimumFPS)
+        #expect(needed == 100)
+        for language in AppLanguage.allCases {
+            let text = L10n.technique(language).notice(SprintTechnique(notice: .lowFrameRate, analysedFPS: 60), recordedFPS: 60) ?? ""
+            #expect(text.contains("\(needed)") && !text.contains("120"), "\(language): \(text)")
+        }
+    }
+
+    /// The pattern groups days (two sessions on one day are one day), so the counts it quotes are days.
+    @Test func loadToNextMorningCountsDays() throws {
+        var sessions: [SessionSummary] = []
+        var wellness: [WellnessEntry] = []
+        for (i, offset) in stride(from: -60, through: -2, by: 2).enumerated() {
+            let hard = i % 3 == 0
+            sessions.append(LoadScenario.summary(start: day(offset, hour: 10), effort: hard ? 8 : 4, minutes: hard ? 75 : 50))
+            if hard { sessions.append(LoadScenario.summary(start: day(offset, hour: 18), effort: 5, minutes: 60)) }
+            let item = hard ? 3 : 4
+            wellness.append(WellnessEntry(day: day(offset + 1, hour: 7), fatigue: item, sleepQuality: item, soreness: item, stress: item, mood: item))
+        }
+        let days = 30, third = days / 3
+        for language in AppLanguage.allCases {
+            let insight = try #require(PersonalInsights.insight("load", PersonalInsightInput(today: now, wellness: wellness, sessions: sessions),
+                                                                calendar: calendar, language: language))
+            let parts = L10n.readiness(language).loadNextMorning("§", third, third).components(separatedBy: "§")
+            let line = try #require(insight.patterns.first { $0.text.hasPrefix(parts[0]) }, "\(language)").text
+            #expect(line.contains(parts[1]), "\(language): \(line)")
+        }
+        let english = L10n.readiness(.en).loadNextMorning("5", third, third)
+        #expect(english.contains("(\(third) and \(third) days)") && !english.contains("sessions"))
+    }
 }

@@ -79,7 +79,7 @@ extension ReadinessStrings {
             "Am Tag nach Spielen liegt dein Ruhepuls \(bpm) bpm über deinem Normalwert"
                 + (back <= 4 ? ", ab Tag \(back) wieder im Bereich" : " und an Tag 4 noch darüber") + " (\(matches(n)))."
         },
-        loadNextMorning: { "Nach deinem härtesten Drittel der Einheiten liegt dein Check-in am nächsten Morgen \($0) Punkte niedriger als nach dem leichtesten Drittel (\($1) und \($2) Einheiten)." },
+        loadNextMorning: { "Nach deinem härtesten Drittel der Tage liegt dein Check-in am nächsten Morgen \($0) Punkte niedriger als nach dem leichtesten Drittel (\($1) und \($2) Tage)." },
 
         caffeineTitle: "Spätes Koffein",
         condOneOrTwo: "nach 1–2 Drinks",

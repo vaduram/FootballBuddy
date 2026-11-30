@@ -112,7 +112,7 @@ public struct ReadinessStrings: Sendable {
     public let hrvAfterMatch: @Sendable (Int, Int, Int) -> String
     /// Beats above the usual the day after matches, day back in range, matches.
     public let restingAfterMatch: @Sendable (Int, Int, Int) -> String
-    /// Points lower after the hardest third of sessions, sessions in that third, sessions in the easiest third.
+    /// Points lower after the hardest third of days by load, days in that third, days in the easiest third.
     public let loadNextMorning: @Sendable (String, Int, Int) -> String
 
     // Habits

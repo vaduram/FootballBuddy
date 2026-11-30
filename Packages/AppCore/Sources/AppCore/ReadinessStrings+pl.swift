@@ -79,7 +79,7 @@ extension ReadinessStrings {
             "Dzień po meczu twoje tętno spoczynkowe jest o \(bpm) ud./min powyżej normy"
                 + (back <= 4 ? ", wraca do normy w dniu \(back)" : " i w 4. dniu wciąż wyżej") + " (\(matches(n)))."
         },
-        loadNextMorning: { "Po najcięższej jednej trzeciej treningów twoja poranna ankieta jest o \($0) pkt niżej niż po najlżejszej (\($1) i \($2) treningów)." },
+        loadNextMorning: { "Po najcięższej jednej trzeciej dni twoja poranna ankieta jest o \($0) pkt niżej niż po najlżejszej (\($1) i \($2) dni)." },
 
         caffeineTitle: "Późna kofeina",
         condOneOrTwo: "po 1–2 drinkach",

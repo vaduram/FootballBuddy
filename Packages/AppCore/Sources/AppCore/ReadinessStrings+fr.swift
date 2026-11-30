@@ -79,7 +79,7 @@ extension ReadinessStrings {
             "Le lendemain des matchs, ta FC au repos est \(bpm) bpm au-dessus de ton habituel"
                 + (back <= 4 ? ", de retour dans ta zone au jour \(back)" : " et encore au-dessus au jour 4") + " (\(matches(n)))."
         },
-        loadNextMorning: { "Après ton tiers de séances le plus dur, ton questionnaire du lendemain est \($0) points plus bas qu’après le tiers le plus facile (\($1) et \($2) séances)." },
+        loadNextMorning: { "Après ton tiers de journées le plus dur, ton questionnaire du lendemain est \($0) points plus bas qu’après le tiers le plus facile (\($1) et \($2) journées)." },
 
         caffeineTitle: "Caféine tardive",
         condOneOrTwo: "après 1–2 verres",
