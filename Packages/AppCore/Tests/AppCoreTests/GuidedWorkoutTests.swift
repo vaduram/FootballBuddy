@@ -208,7 +208,44 @@ struct GuidedWorkoutTests {
         var shorter = WorkoutPermit()
         shorter.minutesScale = 0.8
         let scaled = plan(.easyRun, level: 4, permit: shorter)
-        #expect(scaled.plannedMinutes <= 40)
+        // 0.8 of the card's 59 min: the run is cut so the whole plan fits 47 min.
+        #expect(scaled.plannedMinutes == 47)
+        #expect(run.plannedMinutes == 59)
+    }
+
+    /// Last night's findings: R4's top levels took about 58 min against a 30–40 min card, Copenhagen 1 × 5 per side
+    /// about a minute against 5 min. The plan's timeline now sets the minutes everywhere.
+    @Test func lengthComesFromThePlansTimeline() throws {
+        let top = plan(.fifteenFifteen, level: 4)
+        #expect(top.plannedMinutes == 60)
+        #expect(WorkoutID.fifteenFifteen.workout.minutes == 40...60)
+        let copenhagen = plan(.copenhagen, level: 1)
+        #expect(copenhagen.plannedMinutes == 1)
+        // 4 × 4: 9 min jog, 5 min drills, 3 runs, 4 bouts with 3 jogs, 7 min cool-down, 4 moves of 15 s, the countdown.
+        let fourByFour = plan(.fourByFour, level: 1)
+        #expect(fourByFour.plannedSeconds == 5 + 540 + 300 + 180 + 4 * 240 + 3 * 180 + 420 + 4 * GuidedPlan.transitionSeconds)
+        // A strength set: 10 s to set up and 3 s a rep, or the lowering plus 2 s, both legs for a per-leg set.
+        let legs = plan(.heavyLegs, level: 1)
+        let blocks = legs.blocks.filter { $0.part == .main && $0.kind == .work }
+        #expect(legs.estimatedSeconds(blocks[0]) == 10 + 4 * 3)
+        let split = try #require(blocks.first { legs.steps[$0.step].exercise == .splitSquatRearFoot })
+        #expect(legs.estimatedSeconds(split) == 10 + 6 * 3 * 2)
+        let nordic = try #require(blocks.first { legs.steps[$0.step].exercise == .nordic })
+        #expect(legs.estimatedSeconds(nordic) == 10 + 6 * 5)
+    }
+
+    /// "Today 25 min." only when today's limit really shortened the plan; set-based workouts keep their length.
+    @Test func todaysLineAppearsOnlyWhenThePlanIsShorter() {
+        var capped = WorkoutPermit()
+        capped.minutesCap = 25
+        let progress = WorkoutProgress.fresh
+        let spin = WorkoutFormat.detail(WorkoutID.easySpin.workout, permit: capped, progress: progress, anchors: anchors, language: .en)
+        #expect(spin.today.contains("Today 25 min."))
+        #expect(spin.minutes == "25 min")
+        var shorter = WorkoutPermit()
+        shorter.minutesScale = 0.8
+        let legs = WorkoutFormat.detail(WorkoutID.heavyLegs.workout, permit: shorter, progress: progress, anchors: anchors, language: .en)
+        #expect(!legs.today.contains { $0.hasPrefix("Today") })
     }
 
     @Test func speedLiteUsesTheShortSprintSetAndNoLevel() throws {

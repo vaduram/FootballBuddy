@@ -63,7 +63,7 @@ struct WorkoutLibraryTests {
             #expect(!workout.sources.isEmpty, "\(code) has no source")
             #expect((0...10).contains(workout.targetEffort.lowerBound) && (0...10).contains(workout.targetEffort.upperBound))
             #expect(workout.weeklyMax >= 1, "\(code)")
-            #expect(workout.minutes.lowerBound >= 5 && workout.minutes.upperBound <= 60, "\(code) \(workout.minutes)")
+            #expect(workout.minutes.lowerBound >= 1 && workout.minutes.upperBound <= 60, "\(code) \(workout.minutes)")
             #expect(workout.window.before >= 1 && workout.window.after >= 1, "\(code) may sit on match day")
             for step in workout.levels.joined() {
                 #expect(step.sets != nil || step.reps != nil || step.work != nil, "\(code) \(step.exercise) has no dose")

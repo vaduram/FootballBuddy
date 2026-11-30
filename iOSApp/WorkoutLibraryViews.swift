@@ -49,6 +49,7 @@ struct AddTrainingView: View {
         let s = L10n.workouts
         let planner = model.workoutPlanner
         let today = planner.context(0)
+        let anchors = model.workoutAnchors
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
@@ -84,7 +85,7 @@ struct AddTrainingView: View {
                 ForEach(WorkoutCatalog.bodyAreas, id: \.self) { id in
                     let availability = planner.availability(id)
                     NavigationLink(value: Route.workout(id)) {
-                        WorkoutRow(workout: id.workout, availability: availability,
+                        WorkoutRow(workout: id.workout, availability: availability, minutes: planner.plannedMinutes(id, anchors: anchors),
                                    nextDay: availability.isAllowed ? nil : planner.nextDay(id))
                     }
                 }
@@ -148,6 +149,7 @@ struct TrainingOptionsView: View {
         let status = planner.status(goal)
         let allowed = status.options.filter(\.availability.isAllowed)
         let blocked = status.options.filter { !$0.availability.isAllowed }
+        let anchors = model.workoutAnchors
         List {
             Section {
                 Text(verbatim: goal.detail()).font(.subheadline).foregroundStyle(Theme.secondary)
@@ -163,7 +165,8 @@ struct TrainingOptionsView: View {
                 Section {
                     ForEach(allowed) { option in
                         NavigationLink(value: Route.workout(option.id)) {
-                            WorkoutRow(workout: option.workout, availability: option.availability, nextDay: nil)
+                            WorkoutRow(workout: option.workout, availability: option.availability,
+                                       minutes: planner.plannedMinutes(option.id, anchors: anchors), nextDay: nil)
                         }
                     }
                 } header: {
@@ -174,7 +177,8 @@ struct TrainingOptionsView: View {
                 Section {
                     ForEach(blocked) { option in
                         NavigationLink(value: Route.workout(option.id)) {
-                            WorkoutRow(workout: option.workout, availability: option.availability, nextDay: option.nextDay)
+                            WorkoutRow(workout: option.workout, availability: option.availability,
+                                       minutes: planner.plannedMinutes(option.id, anchors: anchors), nextDay: option.nextDay)
                         }
                     }
                 } header: {
@@ -185,7 +189,8 @@ struct TrainingOptionsView: View {
                 Section {
                     ForEach(status.alternatives, id: \.self) { id in
                         NavigationLink(value: Route.workout(id)) {
-                            WorkoutRow(workout: id.workout, availability: planner.availability(id), nextDay: nil)
+                            WorkoutRow(workout: id.workout, availability: planner.availability(id),
+                                       minutes: planner.plannedMinutes(id, anchors: anchors), nextDay: nil)
                         }
                     }
                 } header: {
@@ -199,15 +204,16 @@ struct TrainingOptionsView: View {
     }
 }
 
-/// A workout in a list: name, length, what it improves and whether it fits today.
+/// A workout in a list: name, length at today's level (`WorkoutPlanner.plannedMinutes`), what it improves and
+/// whether it fits today.
 struct WorkoutRow: View {
     let workout: Workout
     let availability: WorkoutAvailability
+    let minutes: ClosedRange<Int>
     let nextDay: Date?
 
     var body: some View {
         let s = L10n.workouts
-        let minutes = availability.permit?.minutes(for: workout) ?? workout.minutes
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: workout.title).font(.headline)
@@ -382,7 +388,7 @@ struct WorkoutDetailView: View {
         .navigationTitle(detail.title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $logging) {
-            let planned = availability.permit?.minutes(for: workout) ?? workout.minutes
+            let planned = planner.plannedMinutes(id, anchors: model.workoutAnchors)
             WorkoutLogSheet(workout: workout, minutes: (planned.lowerBound + planned.upperBound) / 2,
                             effort: workout.targetEffort.upperBound) { minutes, effort in
                 model.logWorkout(id, minutes: minutes, effort: effort)

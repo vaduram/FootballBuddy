@@ -224,7 +224,7 @@ public enum WorkoutFormat {
         let text = s.workout(workout.id)
         let variant = permit?.variant ?? (progress.phase == .maintenance && workout.id == .nordic ? .maintenance : .standard)
         let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant)
-        let planned = permit?.minutes(for: workout) ?? workout.minutes
+        let planned = WorkoutDuration.minutes(workout, progress: progress, permit: permit, anchors: anchors)
 
         var mainNotes: [String] = []
         if workout.id == .plyometrics || main.contains(where: { $0.exercise == .countermovementJump }) {
@@ -272,7 +272,9 @@ public enum WorkoutFormat {
             case .afterTeamWithoutSprints: today.append(s.timingAfterTeamWithoutSprints)
             case nil: break
             }
-            if planned != workout.minutes { today.append(s.minutesToday(range(planned))) }
+            if planned != WorkoutDuration.fullMinutes(workout, progress: progress, permit: permit, anchors: anchors) {
+                today.append(s.minutesToday(range(planned)))
+            }
             for note in permit.notes {
                 switch note {
                 case .avoidBreaststrokeKick: today.append(s.noteBreaststroke)

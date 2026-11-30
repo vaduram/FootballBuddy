@@ -408,7 +408,7 @@ public enum WorkoutCatalog {
         switch id {
         // MARK: Running
         case .easyRun:
-            return w(.running, .easy, .easy, 30...50, warmUp: warmUpShort,
+            return w(.running, .easy, .easy, 39...59, warmUp: warmUpShort,
                      (0...4).map { [WorkoutStep(.easyRun, .minutes((25 + 5 * $0)...(25 + 5 * $0)), [.heartRate(60...75), .effort(3...4), .talkTest])] },
                      coolDown: walkDown, effort: 3...4, weekly: 2, window: MatchWindow(before: 2, after: 2), team: .no,
                      regions: [.ankle, .calf], sources: "Helgerud 2007", populations: [.nonFootball], evidence: .c, log: .easyRun)
@@ -419,14 +419,14 @@ public enum WorkoutCatalog {
                      effort: 2...3, weekly: 2, window: MatchWindow(before: 2, after: 1), team: .no,
                      regions: legs, sources: "Van Hooren & Peake 2018", evidence: .c, log: .easyRun)
         case .fourByFour:
-            return w(.running, .hardMetabolic, .hardMetabolic, 35...40, warmUp: warmUpRuns,
+            return w(.running, .hardMetabolic, .hardMetabolic, 43...50, warmUp: warmUpRuns,
                      [3, 4].map { [WorkoutStep(.hardRun, sets: $0...$0, .minutes(4...4), [.heartRate(90...95), .effort(8...8)], rest: jog70)] },
                      coolDown: coolDown, effort: 7...8, weekly: 1, window: hard, team: .afterIfSingleTeamWeek,
                      regions: [.hamstring, .calf, .ankle], sources: "Helgerud 2001; Helgerud 2007",
                      populations: [.youth, .nonFootball], evidence: .a, log: .intervals)
         case .fifteenFifteen:
             let plan: [(Int, Int, Int)] = [(2, 6, 95), (2, 8, 95), (3, 8, 95), (3, 10, 95), (3, 10, 100)]
-            return w(.running, .hardMetabolic, .hardMetabolic, 30...40, warmUp: warmUpRuns,
+            return w(.running, .hardMetabolic, .hardMetabolic, 40...60, warmUp: warmUpRuns,
                      plan.map { series, minutes, percent in
                          [WorkoutStep(.run15, sets: series...series, .minutes(minutes...minutes),
                                       [.vift(percent...percent, seconds: 15, shuttle: false), .effort(8...9)],
@@ -436,7 +436,7 @@ public enum WorkoutCatalog {
                      regions: [.hamstring, .calf, .ankle], sources: "Dupont 2004; Buchheit 2008",
                      populations: [.pro, .youth], evidence: .b, log: .intervals)
         case .thirtyThirty:
-            return w(.running, .hardMetabolic, .hardMetabolic, 35...40, warmUp: warmUpRuns,
+            return w(.running, .hardMetabolic, .hardMetabolic, 43...51, warmUp: warmUpRuns,
                      [8, 10, 12].map { [WorkoutStep(.shuttle30, sets: 2...2, .minutes($0...$0),
                                                     [.vift(90...93, seconds: 30, shuttle: true), .effort(8...8)],
                                                     setRest: StepRest(180...180, .walk))] },
@@ -449,7 +449,7 @@ public enum WorkoutCatalog {
                 [WorkoutStep(.flyingSprint, reps: 4...4, .meters(30...30), [.maxIntent], rest: StepRest(120...180, .walkBack))],
                 [WorkoutStep(.flyingSprint, reps: 5...5, .meters(40...40), [.maxIntent], rest: StepRest(120...180, .walkBack))],
             ]
-            return w(.running, .hardNeuromuscular, .sprints, 25...30,
+            return w(.running, .hardNeuromuscular, .sprints, 35...41,
                      warmUp: warmUpRuns + [WorkoutStep(.buildUps, reps: 4...4, .meters(20...20), [.percentEffort(70...85)])],
                      levels, coolDown: coolDown, effort: 5...7, weekly: 1, window: hard, team: .afterWithoutTeamSprints,
                      regions: [.hamstring, .calf, .ankle, .knee, .hip], sources: "Rumpf 2016; Mendiguchia 2020",
@@ -460,7 +460,7 @@ public enum WorkoutCatalog {
                  WorkoutStep(.freeSprint, reps: (hills >= 8 ? 4 : 3)...(hills >= 8 ? 4 : 3), .meters(metres...metres), [.maxIntent],
                              rest: StepRest(60...90, .walkBack))]
             }
-            return w(.running, .hardNeuromuscular, .sprints, 25...25, warmUp: warmUp, levels, coolDown: coolDown,
+            return w(.running, .hardNeuromuscular, .sprints, 34...39, warmUp: warmUp, levels, coolDown: coolDown,
                      effort: 5...7, weekly: 1, window: hard, team: .afterWithoutTeamSprints,
                      regions: [.hamstring, .groin, .calf, .ankle, .knee, .hip], equipment: [.hillOrSled],
                      sources: "Nicholson 2021", evidence: .a, log: .intervals)
@@ -469,12 +469,12 @@ public enum WorkoutCatalog {
                 [WorkoutStep(.repeatedSprint, sets: sets...sets, reps: 6...6, .meters(metres...metres), [.maxIntent, .effort(9...9)],
                              rest: StepRest(15...20), setRest: StepRest(240...300, .walk))]
             }
-            return w(.running, .hardMetabolic, .hardMetabolic, 25...30, warmUp: warmUpRuns, levels, coolDown: coolDown,
+            return w(.running, .hardMetabolic, .hardMetabolic, 34...41, warmUp: warmUpRuns, levels, coolDown: coolDown,
                      effort: 8...9, weekly: 1, window: hard, team: .afterIfSingleTeamWeek,
                      regions: [.hamstring, .calf, .ankle, .knee, .hip], sources: "Taylor 2015; Bishop 2011",
                      evidence: .a, log: .intervals)
         case .sprintIntervals:
-            return w(.running, .hardMetabolic, .hardMetabolic, 25...30, warmUp: warmUp,
+            return w(.running, .hardMetabolic, .hardMetabolic, 34...42, warmUp: warmUp,
                      [4, 5, 6].map { [WorkoutStep(.uphillRun, reps: $0...$0, .seconds(30...30), [.effort(9...10)],
                                                   rest: StepRest(180...240, .walk))] },
                      coolDown: coolDown, effort: 9...10, weekly: 1, window: hard, team: .afterIfSingleTeamWeek,
@@ -527,7 +527,7 @@ public enum WorkoutCatalog {
                     + (dose.singleLeg == 0 ? [] : [WorkoutStep(.singleLegHop, sets: dose.singleLeg...dose.singleLeg, reps: 4...4,
                                                                side: .perLeg, [.maxIntent], setRest: betweenSets)])
             }
-            return w(.gym, .hardNeuromuscular, .plyometrics, 20...25,
+            return w(.gym, .hardNeuromuscular, .plyometrics, 26...32,
                      warmUp: warmUp + [WorkoutStep(.submaxJumps, sets: 2...2, reps: 5...5)], levels,
                      effort: 5...7, weekly: 2, window: hard, team: .after,
                      regions: [.knee, .ankle, .calf, .hamstring, .hip], sources: "van de Hoef 2020; Ramirez-Campillo 2022",
@@ -536,7 +536,7 @@ public enum WorkoutCatalog {
             let levels: [[WorkoutStep]] = [(2, 4), (2, 5), (3, 5), (3, 6)].map { sets, reps in
                 [WorkoutStep(.nordic, sets: sets...sets, reps: reps...reps, [.lowering(seconds: 3)], setRest: StepRest(60...90))]
             }
-            return w(.gym, .hardNeuromuscular, .nordic, 5...8, warmUp: warmUpShort, levels,
+            return w(.gym, .hardNeuromuscular, .nordic, 11...13, warmUp: warmUpShort, levels,
                      effort: 4...6, weekly: 2, window: hard, team: .after,
                      regions: [.hamstring, .knee], equipment: [.partnerOrAnchor],
                      sources: "van der Horst 2015; Cuthbert 2020; Impellizzeri 2021", evidence: .a, log: .gymStrength,
@@ -549,7 +549,7 @@ public enum WorkoutCatalog {
                 [WorkoutStep(.copenhagenLong, sets: 1...1, reps: 5...5, side: .perSide, [.lowering(seconds: 3)])],
                 [WorkoutStep(.copenhagenLong, sets: 2...2, reps: 8...10, side: .perSide, [.lowering(seconds: 3)])],
             ]
-            return w(.gym, .lowLeg, .copenhagen, 5...5, levels, effort: 3...5, weekly: 1,
+            return w(.gym, .lowLeg, .copenhagen, 1...5, levels, effort: 3...5, weekly: 1,
                      window: MatchWindow(before: 2, after: 2), team: .yes, regions: [.groin, .hip], equipment: [.bench],
                      sources: "Harøy 2019; Ishøi 2016", populations: [.semiPro, .youth], evidence: .a, log: .gymUpperCore,
                      novel: true, restart: true, bodyArea: true)
@@ -573,12 +573,12 @@ public enum WorkoutCatalog {
                  WorkoutStep(.singleLegCalfRaise, sets: rounds, reps: 15...15, side: .perLeg),
                  WorkoutStep(.squatJump, sets: rounds, reps: 5...5, [.maxIntent], setRest: StepRest(60...90))]
             }
-            return w(.gym, .hardNeuromuscular, .lowerStrength, 25...30, warmUp: warmUp, levels,
+            return w(.gym, .hardNeuromuscular, .lowerStrength, 34...44, warmUp: warmUp, levels,
                      effort: 5...7, weekly: 2, window: hard, team: .afterOrApart,
                      regions: [.knee, .hamstring, .groin, .calf, .ankle, .hip],
                      sources: "Lauersen 2014; Lauersen 2018; Thorborg 2017", evidence: .a, log: .gymStrength)
         case .upperBody:
-            return w(.gym, .lowLeg, .upperBody, 30...35,
+            return w(.gym, .lowLeg, .upperBody, 41...41,
                      warmUp: [WorkoutStep(.armShoulderWarmUp, .minutes(5...5))],
                      [[WorkoutStep(.benchPress, sets: 3...3, reps: 6...10, [.repsInReserve(1...3)], setRest: StepRest(90...120)),
                        WorkoutStep(.row, sets: 3...3, reps: 8...10, [.repsInReserve(1...3)], setRest: StepRest(90...120)),
@@ -597,11 +597,11 @@ public enum WorkoutCatalog {
                  WorkoutStep(.deadBug, sets: rounds...rounds, reps: 8...8, side: .perSide),
                  WorkoutStep(.singleLegBalance, sets: rounds...rounds, .seconds(30...30), side: .perLeg, rest: StepRest(30...30))]
             }
-            return w(.core, .lowLeg, .core, 10...12, levels, effort: 4...5, weekly: 3,
+            return w(.core, .lowLeg, .core, 15...24, levels, effort: 4...5, weekly: 3,
                      window: MatchWindow(before: 2, after: 1), team: .yes, regions: [],
                      sources: "Reed 2012; Luo 2022; Lauersen 2014", evidence: .c, log: .gymUpperCore)
         case .loadedTrunk:
-            return w(.core, .lowLeg, .core, 15...15,
+            return w(.core, .lowLeg, .core, 18...18,
                      [[WorkoutStep(.pallofPress, sets: 3...3, reps: 8...8, side: .perSide),
                        WorkoutStep(.suitcaseCarry, sets: 3...3, .meters(20...20), side: .perSide),
                        WorkoutStep(.rollout, sets: 3...3, reps: 6...8),
@@ -632,7 +632,7 @@ public enum WorkoutCatalog {
                      regions: [.knee], equipment: [.bike], sources: "Wilson 2012; Van Hooren & Peake 2018",
                      populations: [.nonFootball], evidence: .c, log: .cycling)
         case .bikeFourByFour:
-            return w(.cycling, .hardMetabolic, .hardMetabolic, 38...42,
+            return w(.cycling, .hardMetabolic, .hardMetabolic, 34...41,
                      warmUp: [WorkoutStep(.easySpin, .minutes(10...10), [.effort(2...3)])],
                      [3, 4].map { [WorkoutStep(.hardBike, sets: $0...$0, .minutes(4...4), [.heartRate(90...95), .effort(8...8)],
                                                rest: StepRest(180...180, .easySpin))] },
@@ -640,7 +640,7 @@ public enum WorkoutCatalog {
                      regions: [.knee], equipment: [.bike], sources: "Helgerud 2001; Helgerud 2007; Wilson 2012",
                      populations: [.youth, .nonFootball], evidence: .a, log: .cycling)
         case .bikeSprints:
-            return w(.cycling, .hardMetabolic, .hardMetabolic, 30...35,
+            return w(.cycling, .hardMetabolic, .hardMetabolic, 23...37,
                      warmUp: [WorkoutStep(.easySpin, .minutes(8...8), [.effort(2...3)])],
                      [3, 4, 5, 6].map { [WorkoutStep(.bikeSprint, reps: $0...$0, .seconds(30...30), [.maxIntent, .effort(9...10)],
                                                      rest: StepRest(240...240, .easySpin))] },
@@ -648,7 +648,7 @@ public enum WorkoutCatalog {
                      regions: [.knee], equipment: [.bike], sources: "Gist 2014", populations: [.nonFootball],
                      evidence: .a, log: .cycling)
         case .topUp:
-            return w(.cycling, .topUp, .topUp, 25...30, warmUp: warmUp,
+            return w(.cycling, .topUp, .topUp, 42...42, warmUp: warmUp,
                      [[WorkoutStep(.hardMinute, reps: 6...8, .minutes(1...1), [.effort(7...7), .heartRate(85...90)],
                                    rest: StepRest(60...60, .easySpin)),
                        WorkoutStep(.strides, reps: 4...4, .meters(20...20), [.percentEffort(80...90)])]],
