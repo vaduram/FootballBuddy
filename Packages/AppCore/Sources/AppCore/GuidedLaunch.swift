@@ -28,6 +28,13 @@ public enum GuidedLaunch {
         if busy { return .ignore }
         return plan(for: requested, in: plans, lastStarted: lastStarted).map(Action.open) ?? .wait
     }
+
+    /// A plan that lands after the launch opened `shown` and is newer takes its place while nothing has started: the
+    /// player sent another workout within `planWindow`, and its launch came before its plan.
+    public static func replacement(for shown: GuidedPlan, requested: Date, in plans: [GuidedPlan], lastStarted: UUID?) -> GuidedPlan? {
+        guard let newest = plan(for: requested, in: plans, lastStarted: lastStarted), newest.created > shown.created else { return nil }
+        return newest
+    }
 }
 
 /// What "Start on watch" achieved, as the phone tells the player.

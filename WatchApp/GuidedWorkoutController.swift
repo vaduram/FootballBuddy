@@ -141,6 +141,8 @@ final class GuidedWorkoutController {
     func open() {
         if !demo { plans = GuidedPlanStore.load() }
         errorMessage = nil
+        // The player picks from the list now: a plan landing for a launch no longer opens by itself.
+        launchRequested = nil
         screen = .list
     }
 
@@ -173,7 +175,7 @@ final class GuidedWorkoutController {
         case .ignore:
             return
         case .open(let plan):
-            launchRequested = nil
+            launchRequested = request.requested
             result = nil
             open(plan)
             prepareSession(plan.activity.healthConfiguration)
@@ -186,12 +188,18 @@ final class GuidedWorkoutController {
         }
     }
 
+    /// A plan for the launch that lands late opens by itself: on the waiting screen, or over an older unstarted plan
+    /// the launch opened while its own was still on the way.
     private func plansChanged() {
         plans = GuidedPlanStore.load()
-        guard screen == .waiting, let requested = launchRequested,
-              let plan = GuidedLaunch.plan(for: requested, in: plans, lastStarted: lastStartedPlan) else { return }
-        launchRequested = nil
-        open(plan)
+        guard let requested = launchRequested else { return }
+        var next: GuidedPlan?
+        if screen == .waiting {
+            next = GuidedLaunch.plan(for: requested, in: plans, lastStarted: lastStartedPlan)
+        } else if screen == .overview, let shown = plan {
+            next = GuidedLaunch.replacement(for: shown, requested: requested, in: plans, lastStarted: lastStartedPlan)
+        }
+        if let next { open(next) }
     }
 
     private var lastStartedPlan: UUID? { lastStartedID.flatMap { UUID(uuidString: $0) } }

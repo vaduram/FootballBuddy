@@ -29,6 +29,29 @@ struct GuidedLaunchTests {
         #expect(GuidedLaunch.action(requested: requested, plans: [sent], lastStarted: nil, busy: true) == .ignore)
     }
 
+    /// "Start on watch" on one workout, then on another a few minutes later: the second launch can land before its
+    /// plan, so the watch opens the first, still unstarted plan. When the second plan lands it takes over.
+    @Test func aPlanLandingAfterItsLaunchReplacesTheOlderOneOpened() throws {
+        var first = plan(.fourByFour)
+        first.created = created
+        let requested = created.addingTimeInterval(4 * 60)
+        #expect(GuidedLaunch.action(requested: requested, plans: [first], lastStarted: nil, busy: false) == .open(first))
+        var second = plan(.heavyLegs)
+        second.created = requested.addingTimeInterval(-2)
+        let replacement = try #require(GuidedLaunch.replacement(for: first, requested: requested, in: [second, first], lastStarted: nil))
+        #expect(replacement.id == second.id)
+        // The plan the launch was for is open: an older one landing late changes nothing.
+        let afterSecond = GuidedLaunch.replacement(for: second, requested: requested, in: [second, first], lastStarted: nil)
+        #expect(afterSecond == nil)
+        // A plan from before the launch's window never takes over.
+        var old = plan(.nordic)
+        old.created = requested.addingTimeInterval(-GuidedLaunch.planWindow - 60)
+        var older = plan(.fourByFour)
+        older.created = old.created.addingTimeInterval(-60)
+        let outside = GuidedLaunch.replacement(for: older, requested: requested, in: [old, older], lastStarted: nil)
+        #expect(outside == nil)
+    }
+
     @Test func thePhoneSaysWhatTheLaunchDid() {
         for language in AppLanguage.allCases {
             let messages = GuidedLaunchOutcome.allCases.map { $0.message(language) }
