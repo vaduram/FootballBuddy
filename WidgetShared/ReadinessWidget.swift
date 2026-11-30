@@ -67,6 +67,12 @@ struct ReadinessWidgetView: View {
     let entry: ReadinessEntry
 
     private var strings: WidgetStrings { .current }
+    private var scoreStrings: ScoreStrings { L10n.score }
+
+    /// "82 · Ready" with a number, else the level's word.
+    private func headline(_ snapshot: ReadinessSnapshot) -> String {
+        scoreStrings.headline(snapshot, widget: strings)
+    }
 
     /// `nil` when there is nothing to show or the snapshot is from another day.
     private var current: ReadinessSnapshot? {
@@ -169,7 +175,24 @@ struct ReadinessWidgetView: View {
 
     // MARK: Accessory (lock screen, watch face, Smart Stack)
 
+    @ViewBuilder
     private var circular: some View {
+        if let s = current, let score = s.score, !s.isIll {
+            Gauge(value: Double(score), in: 0...100) {
+                Image(systemName: symbol(s))
+            } currentValueLabel: {
+                Text(String(score)).monospacedDigit()
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .tint(levelColor(s.level))
+            .widgetAccentable()
+            .accessibilityLabel(scoreStrings.widgetAccessibility(s, widget: strings) ?? strings.title(s))
+        } else {
+            levelCircle
+        }
+    }
+
+    private var levelCircle: some View {
         ZStack {
             AccessoryWidgetBackground()
             if let s = current {
@@ -197,7 +220,7 @@ struct ReadinessWidgetView: View {
                         Image(systemName: symbol(s))
                             .foregroundStyle(levelColor(s.level))
                             .widgetAccentable()
-                        Text(strings.title(s)).font(.headline).lineLimit(1)
+                        Text(headline(s)).font(.headline).lineLimit(1)
                     }
                     Text(s.adviceTitle).font(.body).lineLimit(1)
                     Text(matchOrCheckInLine(s)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -212,19 +235,30 @@ struct ReadinessWidgetView: View {
     @ViewBuilder
     private var inline: some View {
         if let s = current {
-            Label("\(strings.title(s)) · \(s.adviceTitle)", systemImage: symbol(s))
+            Label("\(headline(s)) · \(s.adviceTitle)", systemImage: symbol(s))
         } else {
             Label(strings.openToUpdate, systemImage: "soccerball")
         }
     }
 
     #if os(watchOS)
+    @ViewBuilder
     private var corner: some View {
-        Image(systemName: current.map { symbol($0) } ?? "soccerball")
-            .font(.title3.weight(.bold))
-            .foregroundStyle(current.map { levelColor($0.level) } ?? Theme.accent)
-            .widgetAccentable()
-            .widgetLabel(current.map { "\(strings.title($0)) · \($0.adviceTitle)" } ?? strings.readiness)
+        if let s = current, let score = s.score, !s.isIll {
+            Text(String(score))
+                .font(.title3.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(levelColor(s.level))
+                .widgetAccentable()
+                .widgetLabel("\(strings.title(s)) · \(s.adviceTitle)")
+                .accessibilityLabel(scoreStrings.widgetAccessibility(s, widget: strings) ?? strings.title(s))
+        } else {
+            Image(systemName: current.map { symbol($0) } ?? "soccerball")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(current.map { levelColor($0.level) } ?? Theme.accent)
+                .widgetAccentable()
+                .widgetLabel(current.map { "\(strings.title($0)) · \($0.adviceTitle)" } ?? strings.readiness)
+        }
     }
     #endif
 
@@ -233,7 +267,7 @@ struct ReadinessWidgetView: View {
     #if os(iOS)
     private func badge(_ snapshot: ReadinessSnapshot) -> some View {
         let level = snapshot.level
-        return Label(strings.title(snapshot), systemImage: symbol(snapshot))
+        return Label(headline(snapshot), systemImage: symbol(snapshot))
             .font(.caption.weight(.bold))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
@@ -280,6 +314,13 @@ struct ReadinessWidgetView: View {
                                     .foregroundStyle(statusColor(sign.status))
                                     .frame(width: 16)
                                 Text(strings.sign(sign.id)).font(.caption).foregroundStyle(Theme.text).lineLimit(1)
+                                Spacer(minLength: 4)
+                                if let points = s.points(of: sign.id) {
+                                    Text(ReadinessScoring.signed(points))
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(Theme.text)
+                                        .monospacedDigit()
+                                }
                             }
                         }
                         if let ratio = s.loadRatio {
