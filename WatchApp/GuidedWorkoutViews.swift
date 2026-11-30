@@ -353,7 +353,8 @@ private struct GuidedTimedContent: View {
             GuidedHeader(block: block, color: Theme.accent)
             Text(verbatim: GuidedFormat.name(block, in: plan)).font(.footnote.weight(.semibold)).lineLimit(2)
             GuidedBigNumber(text: Format.duration(guided.run.remaining(at: guided.now) ?? 0),
-                            color: guided.isPaused ? Theme.pause : Theme.accent)
+                            color: guided.isPaused ? Theme.pause : Theme.accent,
+                            spoken: Spoken.duration(guided.run.remaining(at: guided.now) ?? 0))
             if let target = step.heartRate {
                 GuidedHeartRow(bpm: guided.heartRate, target: target,
                                rising: GuidedGuide.settleSeconds(blockSeconds: block.seconds).map { guided.run.elapsed(at: guided.now) < $0 } ?? false)
@@ -440,7 +441,8 @@ private struct GuidedRestContent: View {
         if let rest = block.heartRateRest {
             GuidedHeartRateRest(rest: rest)
         } else {
-            GuidedBigNumber(text: Format.duration(guided.run.remaining(at: guided.now) ?? 0), color: Theme.pause)
+            GuidedBigNumber(text: Format.duration(guided.run.remaining(at: guided.now) ?? 0), color: Theme.pause,
+                            spoken: Spoken.duration(guided.run.remaining(at: guided.now) ?? 0))
             GuidedHeartRow(bpm: guided.heartRate, target: block.restHeartRate, rising: false)
         }
         if let meters = guided.lastRepMeters {
@@ -467,8 +469,8 @@ private struct GuidedHeartRateRest: View {
         let run = guided.run
         let elapsed = run.elapsed(at: guided.now)
         let ready = run.endsEarly
-        GuidedBigNumber(text: Format.duration(ready ? run.remaining(at: guided.now) ?? 0 : elapsed),
-                        color: ready ? Theme.accent : Theme.pause)
+        let shown = ready ? run.remaining(at: guided.now) ?? 0 : elapsed
+        GuidedBigNumber(text: Format.duration(shown), color: ready ? Theme.accent : Theme.pause, spoken: Spoken.duration(shown))
         GuidedHeartRow(bpm: guided.heartRate, target: rest.band, rising: false, recovering: true)
         Group {
             if ready {
@@ -513,10 +515,14 @@ private struct GuidedHeartRow: View {
         let status = GuidedGuide.heart(bpm, target: target)
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Image(systemName: "heart.fill").foregroundStyle(Theme.heart).font(.caption)
+                .accessibilityHidden(true)
             Text(verbatim: bpm.map { "\(Int($0.rounded()))" } ?? "--")
                 .font(.system(size: 24, weight: .bold, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(color(status))
+                .accessibilityLabel(Text(verbatim: bpm.map { Spoken.bpm($0) } ?? "--"))
             if let target {
                 VStack(alignment: .leading, spacing: 0) {
                     if let label = statusLabel(status) {
@@ -528,6 +534,7 @@ private struct GuidedHeartRow: View {
                 .minimumScaleFactor(0.7)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func statusLabel(_ status: GuidedHeartStatus) -> String? {
@@ -558,12 +565,17 @@ private struct GuidedPaceRow: View {
             Text(verbatim: speedKmh.map { Format.number($0, digits: 1) } ?? "--")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(status == .onPace ? Theme.accent : status == .noSignal ? Theme.text : Theme.warningFill)
+                .accessibilityLabel(Text(verbatim: speedKmh.map { Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: 1) } ?? "--"))
             Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
             Spacer(minLength: 2)
             Text(verbatim: label(status, s)).font(.caption2.bold()).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(status == .onPace ? Theme.accent : Theme.secondary)
         }
+        .accessibilityElement(children: .combine)
         Text(verbatim: L10n.guided.target(GuidedFormat.pace(target))).font(.caption2).foregroundStyle(Theme.secondary)
     }
 
@@ -618,6 +630,7 @@ private struct GuidedControlButton: View {
                     .foregroundStyle(color)
                     .frame(width: 36, height: 36)
                     .background(color.opacity(0.2), in: Circle())
+                    .accessibilityHidden(true)
                 Text(verbatim: title).font(.system(size: 10)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
@@ -700,6 +713,8 @@ struct GuidedSummaryView: View {
 private struct GuidedBigNumber: View {
     let text: String
     let color: Color
+    /// The value as VoiceOver says it, e.g. a clock as "1 minute, 20 seconds".
+    var spoken: String?
 
     var body: some View {
         Text(verbatim: text)
@@ -708,5 +723,6 @@ private struct GuidedBigNumber: View {
             .foregroundStyle(color)
             .minimumScaleFactor(0.6)
             .lineLimit(1)
+            .accessibilityLabel(Text(verbatim: spoken ?? text))
     }
 }

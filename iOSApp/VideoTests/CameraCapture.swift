@@ -203,6 +203,7 @@ struct CameraUnavailableView: View {
             Image(systemName: denied ? "video.slash" : "video")
                 .font(.largeTitle)
                 .foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
             Text(verbatim: denied ? s.cameraDenied : s.cameraUnavailable)
                 .multilineTextAlignment(.center)
             if denied, let url = URL(string: UIApplication.openSettingsURLString) {
