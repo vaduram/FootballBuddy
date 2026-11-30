@@ -279,18 +279,21 @@ private struct MobilityExercisesCard: View {
             }
             ForEach(Array(set.items.enumerated()), id: \.offset) { _, item in
                 NavigationLink(value: Route.mobilityExercise(item.exercise)) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(verbatim: item.exercise.title())
-                            .font(.subheadline.weight(.semibold))
-                            .multilineTextAlignment(.leading)
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: item.exercise.title())
+                                .font(.subheadline.weight(.semibold))
+                                .multilineTextAlignment(.leading)
+                            Text(verbatim: MobilityFormat.dose(item))
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.accent)
+                                .monospacedDigit()
+                                .multilineTextAlignment(.leading)
+                        }
                         Spacer(minLength: 8)
-                        Text(verbatim: MobilityFormat.dose(item))
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.accent)
-                            .monospacedDigit()
-                            .multilineTextAlignment(.trailing)
                         Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Theme.secondary)
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }

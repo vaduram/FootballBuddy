@@ -1542,7 +1542,7 @@ final class AppModel {
         case "addtraining": todayPath = [.addTraining]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "mobility": todayPath = [.addTraining, .mobilityAreas]
-        case "mobilityset": todayPath = [.addTraining, .mobilitySets, .mobilitySet(.recovery)]
+        case "mobilityset": todayPath = [.addTraining, .mobilitySets, .mobilitySet(.evening)]
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
