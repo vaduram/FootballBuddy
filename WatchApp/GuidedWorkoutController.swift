@@ -234,10 +234,10 @@ final class GuidedWorkoutController {
     /// Heart rate against the band (a tap after it had time to rise), pace and distance for runs.
     private func guide(at time: Double, wall: Double) {
         guard let block = run.current, let step = currentStep, !run.isCountingDown(at: time) else { return }
-        let target = block.kind == .work ? step.heartRate : block.restHeartRate
-        let status = GuidedGuide.heart(heartRate, target: target)
+        // Rests only show their band; the wrist is tapped in work blocks (GuidedNudger has the rule).
         if block.kind == .work,
-           let nudge = nudger.check(status, elapsedInBlock: run.elapsed(at: time), blockSeconds: block.seconds, now: time) {
+           let nudge = nudger.check(heartRate, target: step.heartRate, elapsedInBlock: run.elapsed(at: time),
+                                    blockSeconds: block.seconds, now: time) {
             let haptic: WKHapticType = nudge == .below ? .directionUp : .directionDown
             play(haptic)
         }

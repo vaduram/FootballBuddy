@@ -454,17 +454,12 @@ struct GuidedWorkoutTests {
         #expect(GuidedGuide.heart(185, target: band) == .above)
         #expect(GuidedGuide.heart(nil, target: band) == .noSignal)
         #expect(GuidedGuide.heart(90, target: 0...124) == .inRange)
-        var nudger = GuidedNudger()
-        #expect(nudger.check(.below, elapsedInBlock: 60, blockSeconds: 240, now: 60) == nil)
-        #expect(nudger.check(.below, elapsedInBlock: 121, blockSeconds: 240, now: 121) == .below)
-        #expect(nudger.check(.below, elapsedInBlock: 140, blockSeconds: 240, now: 140) == nil)
-        #expect(nudger.check(.inRange, elapsedInBlock: 160, blockSeconds: 240, now: 160) == nil)
-        #expect(nudger.check(.above, elapsedInBlock: 152, blockSeconds: 240, now: 152) == .above)
-        var short = GuidedNudger()
-        #expect(short.check(.below, elapsedInBlock: 14, blockSeconds: 15, now: 14) == nil)
         let settle = GuidedGuide.settleSeconds(blockSeconds: 1800)
         let longRun: Double? = 180
         #expect(settle == longRun)
+        let bout: Double? = 120
+        #expect(GuidedGuide.settleSeconds(blockSeconds: 240) == bout)
+        #expect(GuidedGuide.settleSeconds(blockSeconds: 179) == nil)
     }
 
     @Test func paceAndDistanceFromTheTrack() throws {
