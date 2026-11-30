@@ -11,7 +11,7 @@ Code: AppCore `ExerciseAnimation.swift` (model, playback, interpolation), `Exerc
 exercises), `ExerciseAnimationStrings*.swift`; iPhone `iOSApp/ExerciseAnimationViews.swift`. Entry points: Add a
 training → *Exercise technique*, and *How to do it* under a workout step whose exercise has a drawing.
 Demo screens: `exercises` (list + one frame mid-movement), `exercise` (Nordic, paused mid-lowering),
-`exercisestill` (reverse lunge, Reduce Motion pictures), `workoutlegs` (S1 workout with *How to do it*).
+`exercisestill` (reverse lunge, Reduce Motion pictures), `workoutmobility` (M1 workout with *How to do it*).
 
 ## Model
 

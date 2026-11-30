@@ -94,6 +94,11 @@ struct AddTrainingView: View {
             } footer: {
                 Text(verbatim: s.bodyAreasIntro)
             }
+            Section {
+                NavigationLink(value: Route.exerciseTechnique) {
+                    Label { Text(verbatim: L10n.exerciseAnimation.title) } icon: { Image(systemName: "figure.strengthtraining.traditional") }
+                }
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -276,6 +281,7 @@ struct WorkoutDetailView: View {
     /// "Start on watch" is waiting for the watch app to open.
     @State private var openingOnWatch = false
     @State private var launch: GuidedLaunchOutcome?
+    @State private var technique: ExerciseAnimationID?
 
     var body: some View {
         let s = L10n.workouts
@@ -324,12 +330,12 @@ struct WorkoutDetailView: View {
                     }
                 }
                 if !detail.warmUp.isEmpty {
-                    WorkoutStepsCard(title: s.warmUp, lines: detail.warmUp)
+                    WorkoutStepsCard(title: s.warmUp, lines: detail.warmUp, technique: $technique)
                 }
                 WorkoutStepsCard(title: s.mainSet, trailing: detail.level, lines: detail.main,
-                                 notes: detail.mainNotes + [detail.levelNote].compactMap { $0 })
+                                 notes: detail.mainNotes + [detail.levelNote].compactMap { $0 }, technique: $technique)
                 if !detail.coolDown.isEmpty {
-                    WorkoutStepsCard(title: s.coolDown, lines: detail.coolDown, notes: [detail.coolDownNote])
+                    WorkoutStepsCard(title: s.coolDown, lines: detail.coolDown, notes: [detail.coolDownNote], technique: $technique)
                 }
                 Card {
                     Text(verbatim: s.howItShouldFeel).font(.headline)
@@ -394,6 +400,7 @@ struct WorkoutDetailView: View {
         .background(Theme.background)
         .navigationTitle(detail.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $technique) { ExerciseAnimationSheet(id: $0) }
         .sheet(isPresented: $logging) {
             let planned = planner.plannedMinutes(id, anchors: model.workoutAnchors)
             WorkoutLogSheet(workout: workout, minutes: (planned.lowerBound + planned.upperBound) / 2,
@@ -449,6 +456,8 @@ struct WorkoutStepsCard: View {
     var trailing: String?
     let lines: [WorkoutStepLine]
     var notes: [String] = []
+    /// Set to open the drawing of a line's exercise.
+    @Binding var technique: ExerciseAnimationID?
 
     var body: some View {
         Card {
@@ -475,6 +484,17 @@ struct WorkoutStepsCard: View {
                     }
                     ForEach(line.rest, id: \.self) { rest in
                         Text(verbatim: rest).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    if let animation = line.animation {
+                        Button {
+                            technique = animation
+                        } label: {
+                            Label { Text(verbatim: L10n.exerciseAnimation.howTo) } icon: { Image(systemName: "figure.walk.motion") }
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 2)
                     }
                 }
             }
