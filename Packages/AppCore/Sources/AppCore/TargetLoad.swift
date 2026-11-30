@@ -104,7 +104,8 @@ public struct WeeklyBudget: Sendable, Equatable {
     /// done + today's upper bound + planned, before any change.
     public var projected: Double
     public var lowered: Bool
-    /// The limit is the training plan's weekly goal, not 1.3 x the usual week (PLANNING.md R8, R11).
+    /// The limit comes from the training plan: its weekly goal (PLANNING.md R8, R11), or 1.3 x the usual week scaled by
+    /// the plan week's factor (a sharpen or ease-in week). The text then quotes the limit, not the usual week.
     public var planGoal = false
 
     /// App default, the same "clearly above usual" line as elsewhere; a description, not a zone.
@@ -354,7 +355,7 @@ public enum TargetLoad {
         let limit = context.weekLimit ?? WeeklyBudget.wellAbove * usualWeek * context.planFactor
         let projected = done + high + planned
         return WeeklyBudget(done: done, planned: planned, usualWeek: usualWeek, limit: limit, projected: projected,
-                            lowered: projected > limit, planGoal: context.weekLimit != nil)
+                            lowered: projected > limit, planGoal: context.weekLimit != nil || context.planFactor != 1)
     }
 
     /// Today's training sessions against the target; `nil` until there is one.
