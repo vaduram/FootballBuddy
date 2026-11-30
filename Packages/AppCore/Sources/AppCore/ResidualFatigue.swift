@@ -71,8 +71,12 @@ public struct FatigueState: Sendable, Hashable {
 
     public var percent: Int { Int((index * 100).rounded()) }
 
+    /// Judged on the whole percent the player reads: "about 120 %" is a recovery day, as the guide says,
+    /// even when the unrounded index is a hair below 1.2.
     public var level: FatigueLevel {
-        index >= parameters.recoveryThreshold ? .recovery : index >= parameters.lightThreshold ? .light : .none
+        let shown = (index * 100).rounded()
+        return shown >= (parameters.recoveryThreshold * 100).rounded() ? .recovery
+            : shown >= (parameters.lightThreshold * 100).rounded() ? .light : .none
     }
 }
 

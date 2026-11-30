@@ -182,8 +182,23 @@ public struct LoadTrend: Sendable, Equatable {
         return lastSevenDays / usual
     }
 
-    public var isWellAbove: Bool {
-        (ratio ?? 0) > ReadinessCalculator.wellAboveUsualLoad
+    /// The ratio as the whole percent the screens show.
+    public var percent: Int? {
+        ratio.map { Int(($0 * 100).rounded()) }
+    }
+
+    public var isWellAbove: Bool { Self.isWellAbove(ratio: ratio) }
+
+    /// Below the lighter-week band, on the whole percent shown.
+    public var isWellBelow: Bool {
+        guard let ratio else { return false }
+        return (ratio * 100).rounded() < (ReadinessCalculator.wellBelowUsualLoad * 100).rounded()
+    }
+
+    /// Judged on the whole percent the player reads, so "130 %" is never called well above "more than 130 %".
+    public static func isWellAbove(ratio: Double?) -> Bool {
+        guard let ratio else { return false }
+        return (ratio * 100).rounded() > (ReadinessCalculator.wellAboveUsualLoad * 100).rounded()
     }
 }
 
@@ -263,6 +278,8 @@ public enum ReadinessCalculator {
 
     /// App default for "well above your usual week"; a description of training, not a risk zone.
     public static let wellAboveUsualLoad = 1.3
+    /// App default for "lighter than usual".
+    public static let wellBelowUsualLoad = 0.7
     public static let loadRecentDays = 7
     /// The usual 7 days are the mean of this many weeks before the last 7 days.
     public static let loadUsualWeeks = 4

@@ -8,7 +8,7 @@ extension LoadStrings {
         reasonStreakRecovery: { "Pora na dzień wolny: \(hardDays($0)) z rzędu (\($1)). Spokojny ruch jest w porządku." },
         reasonFatigueLight: { "Ostatnie treningi wciąż zostawiają około \($0) % zmęczenia z poranka po typowym meczu: dziś tylko lekko." },
         reasonFatigueRecovery: { "Pora na dzień wolny: po ostatnich treningach jesteś tak zmęczony jak rano po meczu albo bardziej (\($0) %)." },
-        reasonLegsLight: { "Nogi wciąż niosą około \($0) % szybkiego biegania i przyspieszeń z typowego meczu: dziś tylko lekko." },
+        reasonLegsLight: { "Nogi wciąż niosą około \($0) % szybkiego biegania i przyspieszeń z poranka po typowym meczu: dziś tylko lekko." },
         reasonLegsRecovery: { "Pora na dzień wolny: nogi niosą tyle szybkiego biegania co rano po meczu albo więcej (\($0) %)." },
         reasonCoping: "Wszystkie twoje wskaźniki gotowości są w normie, więc zamiast odpoczynku wystarczy lekki trening.",
         reasonSignOff: "Do tego jeden wskaźnik gotowości odbiega od normy: zrób dzień regeneracji.",

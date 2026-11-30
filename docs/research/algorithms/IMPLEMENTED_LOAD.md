@@ -48,7 +48,7 @@ R_mech_ref = e^(−0.625/2.5) = 0.78
 FI = max(R_int/R_int_ref, R_mech/R_mech_ref), read at 07:00 local
 ```
 
-- **Defaults** τ easy 1.0 d, moderate 1.5 d, hard 2.0 d, mechanical 2.5 d; reference 0.625 d (15 h) after the match; light threshold **0.9**, recovery threshold **1.2** (light = 0.75 × recovery). All from LOAD.md 3.6; the τ anchors are recovery time courses (Stanley 2013, Seiler 2007, Silva 2018, Marqués-Jiménez 2025), the thresholds are app choices.
+- **Defaults** τ easy 1.0 d, moderate 1.5 d, hard 2.0 d, mechanical 2.5 d; reference 0.625 d (15 h) after the match; light threshold **0.9**, recovery threshold **1.2** (light = 0.75 × recovery). All from LOAD.md 3.6; the τ anchors are recovery time courses (Stanley 2013, Seiler 2007, Silva 2018, Marqués-Jiménez 2025), the thresholds are app choices. The level is judged on the whole percent the player reads, so an index of 1.196 ("about 120 %") is a recovery day, as the guide says.
 - **Tests reproduce LOAD.md's table:** 1 hard → 333 AU / 0.63; 2 hard → 535 / 1.02 (light); 3 hard → 657 / 1.25 (recovery); 4 light → 187 / 0.35; Mon + Thu → 407 / 0.77; three trainings at 0.4 ME → mechanical 0.85.
 - *Inferred:* session end = start + active time (breaks between halves are not stored in the index); the morning reading at 07:00. Evening sessions ending around 19:30 are therefore ~11.5 h before the reading, not the 15 h of LOAD.md's examples, so two 75-minute sessions at effort 7 (525 AU each) already reach 1.25. With LOAD.md's hard session (effort 7 × 65 min) two days give 1.09 (light) and three 1.33 (recovery).
 - The player sees "Leftover fatigue: about 110 % of the morning after your typical match" on the Today load card, and "Based on typical recovery times…" until the fit has run.
