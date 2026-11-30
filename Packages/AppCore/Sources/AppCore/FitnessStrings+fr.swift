@@ -9,7 +9,7 @@ extension FitnessStrings {
         iftSubtitle: "Test navette maximal avec bips",
 
         submaxSteps: [
-            "Échauffe-toi d'abord 10 minutes.",
+            "Échauffe-toi de la même façon 10 minutes avant chaque test et pars quand tu as repris ton souffle : ta FC est le résultat.",
             "Cours sur un parcours plat et dégagé : piste ou tours de terrain.",
             "La montre tapote quand accélérer ou ralentir.",
             "Reste immobile pendant les pauses d'une minute et une minute à la fin.",

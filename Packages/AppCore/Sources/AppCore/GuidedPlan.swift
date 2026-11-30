@@ -175,14 +175,17 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     public var rounds: Int?
     public var exerciseRest: Int?
     public var roundRest: Int?
+    /// The max heart rate the bpm were computed from, for the watch's default rest target; `nil` in plans from older phones.
+    public var maxHeartRate: Double?
 
     enum CodingKeys: String, CodingKey {
         case id, workout = "w", created = "t", level = "l", levels = "n", variant = "v", deload = "d", steps = "s"
-        case rounds = "r", exerciseRest = "er", roundRest = "rr"
+        case rounds = "r", exerciseRest = "er", roundRest = "rr", maxHeartRate = "mh"
     }
 
     public init(id: UUID = UUID(), workout: WorkoutID, created: Date, level: Int?, levels: Int, variant: WorkoutVariant = .standard,
-                deload: Bool = false, steps: [GuidedStep], rounds: Int? = nil, exerciseRest: Int? = nil, roundRest: Int? = nil) {
+                deload: Bool = false, steps: [GuidedStep], rounds: Int? = nil, exerciseRest: Int? = nil, roundRest: Int? = nil,
+                maxHeartRate: Double? = nil) {
         self.id = id
         self.workout = workout
         self.created = created
@@ -194,6 +197,7 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
         self.rounds = rounds
         self.exerciseRest = exerciseRest
         self.roundRest = roundRest
+        self.maxHeartRate = maxHeartRate
     }
 
     public var activity: WorkoutActivity { workout.workout.activity }
@@ -237,8 +241,21 @@ public struct GuidedBlock: Sendable, Hashable {
     public var restKind: RestKind?
     /// Rests with a target (the 4×4 jog at about 70 %).
     public var restHeartRate: ClosedRange<Int>?
+    /// What a rest separates.
+    public var restRole: GuidedRestRole?
+    /// A rest that ends when the heart rate is down (`GuidedPlan.blocks(restUntil:)`); `seconds` is then its longest.
+    public var heartRateRest: HeartRateRest?
 
     public var isManual: Bool { seconds == nil }
+}
+
+public enum GuidedRestRole: String, Sendable, Hashable {
+    /// Between bouts of a set ("15 s between runs").
+    case bouts
+    /// Between sets or series, or after a step before the next exercise.
+    case sets
+    /// Between the exercises or rounds of a circuit.
+    case circuit
 }
 
 extension GuidedPlan {
@@ -257,7 +274,8 @@ extension GuidedPlan {
                 out += stepBlocks(i)
                 let step = steps[i]
                 if n < main.count - 1, step.sets * step.bouts > 1, !step.grouped, let rest = step.setRest ?? step.rest {
-                    out.append(restBlock(i, rest, step.setRest != nil ? step.setRestKind : step.restKind, heartRate: step.restHeartRate))
+                    out.append(restBlock(i, rest, step.setRest != nil ? step.setRestKind : step.restKind, .sets,
+                                         heartRate: step.restHeartRate))
                 }
             }
         }
@@ -265,10 +283,12 @@ extension GuidedPlan {
         return out
     }
 
-    private func restBlock(_ step: Int, _ seconds: Int, _ kind: RestKind, heartRate: ClosedRange<Int>? = nil) -> GuidedBlock {
+    private func restBlock(_ step: Int, _ seconds: Int, _ kind: RestKind, _ role: GuidedRestRole,
+                           heartRate: ClosedRange<Int>? = nil) -> GuidedBlock {
         var block = GuidedBlock(kind: .rest, part: steps[step].part, step: step, seconds: seconds)
         block.restKind = kind
         block.restHeartRate = heartRate
+        block.restRole = role
         return block
     }
 
@@ -290,11 +310,12 @@ extension GuidedPlan {
             for bout in 1...max(1, step.bouts) {
                 out += work(i, set: set, sets: step.sets, bout: bout, bouts: step.bouts)
                 if bout < step.bouts, let rest = step.rest, rest > 0 {
-                    out.append(restBlock(i, rest, step.restKind, heartRate: step.restHeartRate))
+                    out.append(restBlock(i, rest, step.restKind, .bouts, heartRate: step.restHeartRate))
                 }
             }
             if set < step.sets, let rest = step.setRest ?? step.rest, rest > 0 {
-                out.append(restBlock(i, rest, step.setRest != nil ? step.setRestKind : step.restKind, heartRate: step.restHeartRate))
+                out.append(restBlock(i, rest, step.setRest != nil ? step.setRestKind : step.restKind, .sets,
+                                     heartRate: step.restHeartRate))
             }
         }
         return out
@@ -310,9 +331,9 @@ extension GuidedPlan {
                     block.rounds = rounds
                     return block
                 }
-                if n < main.count - 1, let rest = exerciseRest, rest > 0 { out.append(restBlock(i, rest, .passive)) }
+                if n < main.count - 1, let rest = exerciseRest, rest > 0 { out.append(restBlock(i, rest, .passive, .circuit)) }
             }
-            if round < rounds, let rest = roundRest, let last = main.last { out.append(restBlock(last, rest, .passive)) }
+            if round < rounds, let rest = roundRest, let last = main.last { out.append(restBlock(last, rest, .passive, .circuit)) }
         }
         return out
     }
@@ -387,7 +408,8 @@ public enum GuidedPlanner {
         var plan = GuidedPlan(id: id, workout: workout.id, created: created,
                               level: showsLevel ? min(max(0, progress.level), workout.levels.count - 1) + 1 : nil,
                               levels: workout.levels.count, variant: variant, deload: progress.deloadWeek && variant == .standard,
-                              steps: convert(warmUp, .warmUp) + convert(main, .main) + convert(workout.coolDown, .coolDown))
+                              steps: convert(warmUp, .warmUp) + convert(main, .main) + convert(workout.coolDown, .coolDown),
+                              maxHeartRate: anchors.maxHeartRate)
         if circuits.contains(workout.id), variant == .standard, let last = main.last {
             plan.rounds = main.map { $0.sets?.upperBound ?? 1 }.max()
             plan.exerciseRest = last.rest.map { restSeconds($0.seconds) }
