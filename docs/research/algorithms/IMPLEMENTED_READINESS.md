@@ -2,9 +2,9 @@
 
 Implementation record for [READINESS.md](READINESS.md) (sections 2, 3.1–3.9 and 4). Branch `feature/metrics-readiness`, November 2026. Reference numbers [n] point to the list in READINESS.md. **Inferred** marks a number or rule that is our own design choice, not a tested threshold.
 
-Product-owner decisions applied: every proposal is implemented except the items under *Not done*; the light stays a transparent count of signs; red at 2 or more signs off (our choice, not tested against outcomes); the light is labelled provisional when today's check-in is missing; no composite hidden score.
+Product-owner decisions applied: every proposal is implemented except the items under *Not done*; the light stays a transparent count of signs; red at 2 or more signs off (our choice, not tested against outcomes); the light is labelled provisional when today's check-in is missing. The earlier "no composite hidden score" is replaced (story #284, November 2026) by: **one number 0–100 that restates the light and is never hidden**. Every sign's points are shown and add up to it, its bands are the light's colours, and no rule reads it (section 3a). Why: Martin asked for one number; a weighted average of the signs would let a good night hide an HRV drop and put some green days below orange ones (READINESS_SCORE.md 1.4, 2.11), so the number keeps the light's decision and only fine-tunes inside it.
 
-Code: `Packages/AppCore/Sources/AppCore/` — `Readiness.swift` (signs), `ReadinessContext.swift` (matches, ill days), `ReadinessEvaluation.swift` (light and notes), `HRVRecording.swift`, `SleepPlan.swift`, `RecoveryTrends.swift`, `PersonalInsights.swift`, `Habits.swift`, `PatternTest.swift`, texts in `ReadinessStrings+xx.swift` and `MetricGuide`. Tests: `ReadinessSignsTests.swift`, `ReadinessPatternsTests.swift` and the updated older suites.
+Code: `Packages/AppCore/Sources/AppCore/` — `Readiness.swift` (signs), `ReadinessContext.swift` (matches, ill days), `ReadinessEvaluation.swift` (light and notes), `ReadinessScore.swift` and `ReadinessScoreReport.swift` (the number, its sentences and its 28 days; texts in `ScoreStrings+xx.swift`), `HRVRecording.swift`, `SleepPlan.swift`, `RecoveryTrends.swift`, `PersonalInsights.swift`, `Habits.swift`, `PatternTest.swift`, texts in `ReadinessStrings+xx.swift` and `MetricGuide`. Tests: `ReadinessSignsTests.swift`, `ReadinessPatternsTests.swift`, `ReadinessScoreTests.swift` and the updated older suites.
 
 ## 1. Context used by every sign
 
@@ -78,6 +78,48 @@ Note: READINESS.md defines the windows as days −6…0 and −60…−8 (restin
 - **Persistence**: a sign off ≥ 3 days in a row adds "HRV off for 4 days in a row." (past days judged on the whole day's data).
 - **Basis**: "Based on 3 of 4 signs."
 - The widget snapshot maps *expected* to normal.
+
+## 3a. Readiness number 0–100 (story #284)
+
+Formula A of [READINESS_SCORE.md](../READINESS_SCORE.md) (chapter 2), with the defaults that document recommends for every open decision of its chapter 5. Martin may change them: each is one constant in `ReadinessScoring` (`ReadinessScore.swift`). Every number below is our own design choice; none comes from a study.
+
+**Position of a sign** (`ReadinessScoring.position`, the same baselines and functions as the sign's verdict and the Recovery chart). 0 = the player's usual value, −1 = the line under which the sign is off, +1 = the top of the band; higher is better.
+
+| Sign | Value | Usual (0) | One unit | Notes |
+|---|---|---|---|---|
+| Check-in | today's total | 28-day mean without MD+1/MD+2 and ill days | max(SD, 2 points) | the focal-item rule is invisible to the position: off → −1 |
+| Sleep | last night | median of 28 nights; before 14 nights 7 h | below: usual − line (line = max(6 h, min(7 h, median − 1 h)); before 14 nights 6 h), at least 20 min; above: 1 h | the 3-night debt rule: off → −1 |
+| Resting HR | 7-day mean (strap or Apple, as the sign) | median of days −37…−8 | max(1 spread, 3 bpm), sign flipped (lower is better) | the acute 2-of-3 rule: off → −1 |
+| HRV | 7-day mean lnRMSSD | mean of days −60…−8 | max(0.5 SD, 0.03) | the sharp-drop rule: off → −1 |
+
+A sign off by any rule counts −1; every other position is clipped to −1…+1.
+
+**Number.** Ā = Σ wᵢ·aᵢ / Σ wᵢ over the signs with a result; n = signs off. `number = 85 + 15 × Ā − 30 × min(n, 2)`, rounded half up. Green is always 70–100, orange 40–65, red 10–30 (`ReadinessScoring.band`); 66–69 and 31–39 never occur, so rounding cannot change the colour. A sign crossing its line drops the number by about 30 at the moment the light changes.
+
+**Points per sign** (`ScoreContribution`): 15 × wᵢ × aᵢ, plus −30 × min(n, 2) / n for a sign off, rounded by the largest remainder so they add up to `number − 85` exactly. The card lists them, signs off first, then by size.
+
+| Decision (READINESS_SCORE.md 5) | Default used | Constant |
+|---|---|---|
+| 1 Introduce the number | yes, never hidden: points always shown, light thresholds unchanged | — |
+| 2 Formula | A: the light plus a fine part of ±15 | `usualDay` 85, `spread` 15, `offPenalty` 30, `maxPenalisedSigns` 2 |
+| 3 Weights | check-in 1/3, sleep 1/3, heart 1/3 (resting HR and HRV 1/6 each; the heart signs share the third, so without an HRV result resting HR has 1/3); signs without a result are left out and the rest renormalised | `weights` |
+| 4 Day after a match | the check-in (and the night after an evening match) sits against the usual day: an expected dip costs up to −5 while the light stays green | `afterMatchAgainstUsualDay = true` |
+| 5 Better than usual | HRV above and resting HR below the usual add points up to the top of the band | `betterThanUsualAddsPoints = true` |
+| 6 Ill | no number ("You marked yourself ill: no number today. Rest.") | `illDayCap = nil` (a value caps the number and adds an "ill" points line) |
+| 7 Precision | whole numbers | — |
+| 8 Minimum | 2 signs with a result; the light still shows with 1 | `minimumSigns = 2` |
+| 9 Where | Today card, iPhone widgets, watch complications and Smart Stack at once; the medium widget shows each sign's points | — |
+| 10 Name | "Football readiness" (cs „Připravenost na fotbal“, de „Fußball-Bereitschaft“, fr « Forme pour le foot », es «Preparación para el fútbol», pl „Gotowość do gry“), always with "/100", never the bare word of Apple's Readiness (0–10) | `ScoreStrings.name` |
+| 11 28-day chart | yes, on the Recovery screen, dashed lines at 70 and 40 | `ReadinessScoreTrendCard` |
+| 12 Validation (READINESS_SCORE.md 4.2) | not built yet; it would run on the device only | — |
+
+**Sentences** (`ReadinessScoring.sentences`, six languages): green — "Today 94, above / close to / below your usual day (85)" (close = within ±5, the noise estimate, `nearUsualPoints`); orange and red — "Today 54: HRV (−32) outside your normal, so below 70"; an expected sign — "As usual for you after a match: check-in −5"; then "Adding points: …" and "Taking points: …" naming only signs with at least 2 points (`namedPoints`), else "All signs are close to your usual values"; a change from yesterday only from 10 points (`changeSentencePoints`), naming the sign whose points moved most; "Provisional: today's check-in is missing …" without a check-in; "The number appears once at least 2 signs have a result (now 1 of 4)" while learning. Past days (yesterday, the chart) are judged on the whole day's data, like the "off for N days" note. The texts never call the number validated, a percentage, a forecast or anything about injury (SPORTS_SCIENCE.md 9.1), and the number is not shared (Community, player card).
+
+**The number never drives anything.** Day advice, the week plan, workouts and the readiness adjustment keep reading the light (`Readiness.level`, the signs); only the Today card, the widgets and the Recovery chart show the number.
+
+**Screens.** Today: the card title is the number's name; a ring in the light's colour with the number and "/100" (dotted while provisional), the sentences, a row per sign with a bar left or right of zero and its points (signs without a result: "not counted"), then the badge, sign rows and notes as before. Widgets (`ReadinessSnapshot.score`, `.points`): small and medium badge "82 · Ready", medium adds each sign's points, lock screen and watch circle a 0–100 gauge with the number, watch corner the number with "Ready · Light training", rectangular and inline "82 · Ready". A day marked ill and a day without a number keep the old symbol and wording. Recovery: a card above the sign charts with the number of the last 28 days (points coloured by the light, hollow without a check-in, match and ill days marked, breaks over days without a number), dashed lines at 70 and 40. Demo screen `score` opens Today at the card.
+
+**Tests** (`ReadinessScoreTests`): the examples A–G of READINESS_SCORE.md 2.10 (94, 82, 54, 79, 12, 90, 83 → 53 with their points); 20 000 random mixes of signs, positions and signs off (band of the colour, points add up, a better position never lowers the number); 70 random players × 8 days through `evaluate` (every judged day lies in its colour's band, its points add up, no green day is below an orange one and no orange day below a red one, ill days and days with one sign have no number); the sentences and the widget snapshot.
 
 ## 4. Recovery charts (3.6)
 

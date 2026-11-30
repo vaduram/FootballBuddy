@@ -1,15 +1,15 @@
 # Widgety připravenosti
 
-Widget „Připravenost“ ukazuje dnešní semafor, doporučený trénink a další zápas (nebo výzvu k rannímu dotazníku).
+Widget „Připravenost“ ukazuje dnešní semafor s číslem připravenosti 0–100, doporučený trénink a další zápas (nebo výzvu k rannímu dotazníku). Číslo je stejné jako na kartě Dnes (`ReadinessScoring`, docs/research/algorithms/IMPLEMENTED_READINESS.md 3a); v den „Není mi dobře“ a dokud nemá výsledek aspoň 2 ukazatele, widget ukazuje jen semafor jako dřív.
 
 ## Kde je
 
 | Zařízení | Velikosti | Obsah |
 |---|---|---|
-| iPhone, plocha | malý | semafor, „Dnes“ + typ tréninku, počet ukazatelů mimo normál nebo výzva k dotazníku |
-| iPhone, plocha | střední | totéž + čtyři ukazatele se stavem, zátěž týdne v % obvyklé, další zápas |
-| iPhone, zamčená obrazovka | kruh, obdélník, řádek | semafor; obdélník: stav, trénink, zápas/dotazník; řádek: „Ubrat · Lehký trénink“ |
-| Apple Watch | obdélník (i Smart Stack), kruh, roh, řádek | totéž jako zamčená obrazovka |
+| iPhone, plocha | malý | semafor s číslem („82 · Připraven“), „Dnes“ + typ tréninku, počet ukazatelů mimo normál nebo výzva k dotazníku |
+| iPhone, plocha | střední | totéž + čtyři ukazatele se stavem a body v čísle, zátěž týdne v % obvyklé, další zápas |
+| iPhone, zamčená obrazovka | kruh, obdélník, řádek | kruh: číslo v ukazateli 0–100 (bez čísla semafor); obdélník: „82 · Připraven“, trénink, zápas/dotazník; řádek: „54 · Ubrat · Lehký trénink“ |
+| Apple Watch | obdélník (i Smart Stack), kruh, roh, řádek | totéž jako zamčená obrazovka; roh: číslo a popisek „Připraven · Lehký trénink“ |
 
 Klepnutí otevře záložku Dnes; když dnes chybí dotazník, rovnou ho otevře (`footballbuddy://checkin`).
 
@@ -19,7 +19,7 @@ Rozšíření widgetů na iPhonu (`iOSWidgets`) nese od iOS 18 ovládací prvky 
 
 ## Jak se data dostanou do widgetu
 
-1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes (včetně příznaku „nemocný“: widget pak píše „Dnes odpočinek“ místo počtu ukazatelů mimo normál): po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu a při každém otevření aplikace.
+1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes (včetně příznaku „nemocný“: widget pak píše „Dnes odpočinek“ místo počtu ukazatelů mimo normál; číslo `score` a body ukazatelů `points` jsou volitelné, takže starší snapshot se dál přečte): po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu a při každém otevření aplikace.
 2. iPhone: snapshot uloží do sdíleného úložiště App Group `group.com.martin.footballbuddy` a zavolá `WidgetCenter.shared.reloadAllTimelines()` jen když se obsah změnil nebo se změnil den (šetří rozpočet obnov widgetů).
 3. Hodinky: snapshot jde v application contextu WatchConnectivity spolu s nastavením; aplikace na hodinkách ho uloží do App Group na hodinkách a obnoví widgety.
 4. Widget má záznamy na teď, 5:00 a 11:00, takže sám přejde do stavu „Otevři Football Buddy pro aktualizaci“, když je snapshot ze včerejška, a mění relevanci ve Smart Stacku (vysoká v den zápasu a ráno, dokud chybí dotazník).

@@ -42,6 +42,10 @@ on:
         type: choice
         default: iphone
         options: [iphone, duo, ipad]
+      extra_screens:
+        description: "More iPhone demo screens on top of the chosen set, separated by spaces (e.g. score recovery)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -62,6 +66,7 @@ env:
   APPEARANCE: ${{ inputs.appearance || 'dark' }}
   TEXT_SIZE: ${{ inputs.text_size || 'default' }}
   TESTS: ${{ inputs.tests || 'no' }}
+  EXTRA_SCREENS: ${{ inputs.extra_screens || '' }}
 
 jobs:
   build:
@@ -154,12 +159,14 @@ jobs:
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
           ALL_IOS="today explain insights checkin painconsent pain painresult warmup hrv hrvauto sessions summary pitch pitchzones sprints details compare matchdiary share trends season weekreview achievements celebration records recovery recoveryday fitnesstest bedtime habits plans routine settings speedzones heartrate healthsources consent welcome access empty fixtures club clubstep calendarsuggest backup pitchsetup pitchedit pitches schedule week addtraining workout jumptest sprinttest community playercard league levels friends body sleepstages sharesquare shareseason achievementlevels challengehistory"
           ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnesscourse fitnessgps fitnessrun fitnessift fitnessend fitnessdone guidedplan guidedwaiting guidedwork guidedrest guidedstrength guideddone guidedrunplan guidedsprintplan guidedpace guidedhrrest"
+          ALL_IOS="$ALL_IOS score"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;
             watch) IOS_SCREENS="";       WATCH_SCREENS=$ALL_WATCH ;;
             *)     IOS_SCREENS="today explain sessions summary pitch trends"; WATCH_SCREENS="start live controls" ;;
           esac
+          if [ -n "$EXTRA_SCREENS" ]; then IOS_SCREENS="$IOS_SCREENS $EXTRA_SCREENS"; fi
           # iPhone Duo: display 1 is the outer screen, 3 the inner one (black while the simulator is folded).
           if [ "$DEVICE" = "duo" ]; then export SIM_DISPLAYS="1 3"; fi
           if [ "$DEVICE" != "iphone" ]; then WATCH_SCREENS=""; fi
