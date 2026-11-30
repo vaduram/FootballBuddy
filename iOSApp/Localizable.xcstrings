@@ -142,7 +142,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld bpm dans vos séances"
+            "value": "%lld bpm dans tes séances"
           }
         },
         "es": {
@@ -280,7 +280,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frappes possibles enregistrées : %1$lld, dont marquées par vous : %2$lld. Elles entraînent la détection des frappes ; les comptes arriveront dans une version ultérieure."
+            "value": "Frappes possibles enregistrées : %1$lld, dont marquées par toi : %2$lld. Elles entraînent la détection des frappes ; les comptes arriveront dans une version ultérieure."
           }
         },
         "es": {
@@ -1181,7 +1181,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une suggestion, pas une règle : vous connaissez votre corps mieux que personne."
+            "value": "Une suggestion, pas une règle : tu connais ton corps mieux que personne."
           }
         },
         "es": {
@@ -1385,7 +1385,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutez les matchs dans l'écran Calendrier. Un match peut se répéter chaque semaine."
+            "value": "Ajoute les matchs dans l'écran Calendrier. Un match peut se répéter chaque semaine."
           }
         },
         "es": {
@@ -1555,7 +1555,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autorisez l'accès au calendrier dans l'app Réglages"
+            "value": "Autorise l'accès au calendrier dans l'app Réglages"
           }
         },
         "es": {
@@ -2069,7 +2069,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Changer les zones recalcule toutes les séances. Vos enregistrements restent inchangés."
+            "value": "Changer les zones recalcule toutes les séances. Tes enregistrements restent inchangés."
           }
         },
         "es": {
@@ -2205,7 +2205,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez Match ou Entraînement et jouez"
+            "value": "Choisis Match ou Entraînement et joue"
           }
         },
         "es": {
@@ -2239,7 +2239,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez le calendrier contenant vos matchs."
+            "value": "Choisis le calendrier contenant tes matchs."
           }
         },
         "es": {
@@ -2341,7 +2341,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proche de votre semaine habituelle (%lld %%)."
+            "value": "Proche de ta semaine habituelle (%lld %%)."
           }
         },
         "es": {
@@ -2511,7 +2511,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparez-la à votre propre tendance, pas aux autres."
+            "value": "Compare-la à ta propre tendance, pas aux autres."
           }
         },
         "es": {
@@ -2681,7 +2681,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compté à partir du GPS de la montre une fois par seconde. Comparez vos propres séances ; les gilets GPS du football comptent différemment."
+            "value": "Compté à partir du GPS de la montre une fois par seconde. Compare tes propres séances ; les gilets GPS du football comptent différemment."
           }
         },
         "es": {
@@ -3328,7 +3328,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque signe est comparé à vos valeurs habituelles. Deux ou plus hors norme : levez le pied."
+            "value": "Chaque signe est comparé à tes valeurs habituelles. Deux ou plus hors norme : lève le pied."
           }
         },
         "es": {
@@ -3566,7 +3566,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terminez la séance, puis approchez la montre de votre iPhone"
+            "value": "Termine la séance, puis approche la montre de ton iPhone"
           }
         },
         "es": {
@@ -3838,7 +3838,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cinq questions rapides sur votre forme du jour."
+            "value": "Cinq questions rapides sur ta forme du jour."
           }
         },
         "es": {
@@ -4009,7 +4009,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy décrit votre entraînement et votre récupération. L'app ne prédit ni ne diagnostique les blessures ; si quelque chose vous fait mal, consultez un professionnel."
+            "value": "Football Buddy décrit ton entraînement et ta récupération. L'app ne prédit ni ne diagnostique les blessures ; si quelque chose te fait mal, consulte un professionnel."
           }
         },
         "es": {
@@ -4077,7 +4077,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy conserve vos données sur vos appareils."
+            "value": "Football Buddy conserve tes données sur tes appareils."
           }
         },
         "es": {
@@ -4532,7 +4532,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allez-y doucement"
+            "value": "Vas-y doucement"
           }
         },
         "es": {
@@ -5144,7 +5144,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comment vous sentez-vous ce matin ? 5 est le mieux."
+            "value": "Comment te sens-tu ce matin ? 5 est le mieux."
           }
         },
         "es": {
@@ -5314,7 +5314,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installez Football Buddy depuis l'app Watch"
+            "value": "Installe Football Buddy depuis l'app Watch"
           }
         },
         "es": {
@@ -5484,7 +5484,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laissez votre iPhone au vestiaire. La montre enregistre seule et envoie la séance quand le téléphone est de nouveau à proximité."
+            "value": "Laisse ton iPhone au vestiaire. La montre enregistre seule et envoie la séance quand le téléphone est de nouveau à proximité."
           }
         },
         "es": {
@@ -5586,7 +5586,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus légère que votre semaine habituelle (%lld %%)."
+            "value": "Plus légère que ta semaine habituelle (%lld %%)."
           }
         },
         "es": {
@@ -5688,7 +5688,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chargez le calendrier de votre club"
+            "value": "Charge le calendrier de ton club"
           }
         },
         "es": {
@@ -5824,7 +5824,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus bas à la même vitesse signifie souvent plus en forme. Appris de vos séances, donc bruité : regardez la tendance, pas une valeur."
+            "value": "Plus bas à la même vitesse signifie souvent plus en forme. Appris de tes séances, donc bruité : regarde la tendance, pas une valeur."
           }
         },
         "es": {
@@ -5960,7 +5960,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les matchs organisent votre semaine : récupération après un match, la séance la plus dure trois à quatre jours avant le suivant, une courte activation la veille."
+            "value": "Les matchs organisent ta semaine : récupération après un match, la séance la plus dure trois à quatre jours avant le suivant, une courte activation la veille."
           }
         },
         "es": {
@@ -6096,7 +6096,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mesurez juste au réveil, allongé sur le dos, en respirant normalement. Même heure et même position chaque jour pour une tendance fiable."
+            "value": "Mesure juste au réveil, allongé sur le dos, en respirant normalement. Même heure et même position chaque jour pour une tendance fiable."
           }
         },
         "es": {
@@ -6504,7 +6504,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas encore de matchs. Chargez le calendrier de votre club dans Club et calendrier, ou ajoutez un match avec +."
+            "value": "Pas encore de matchs. Charge le calendrier de ton club dans Club et calendrier, ou ajoute un match avec +."
           }
         },
         "es": {
@@ -7014,7 +7014,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Football Buddy sur votre Apple Watch"
+            "value": "Ouvre Football Buddy sur ton Apple Watch"
           }
         },
         "es": {
@@ -7150,7 +7150,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Collez un lien de calendrier commençant par https:// ou webcal://."
+            "value": "Colle un lien de calendrier commençant par https:// ou webcal://."
           }
         },
         "es": {
@@ -7524,7 +7524,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mettez la ceinture et humidifiez les électrodes."
+            "value": "Mets la ceinture et humidifie les électrodes."
           }
         },
         "es": {
@@ -7729,7 +7729,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrez une séance de plus pour comparer."
+            "value": "Enregistre une séance de plus pour comparer."
           }
         },
         "es": {
@@ -7763,7 +7763,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrez entraînements et matchs sur votre Apple Watch. Voyez la distance parcourue, votre vitesse, vos sprints, votre fréquence cardiaque et où vous avez joué."
+            "value": "Enregistre entraînements et matchs sur ton Apple Watch. Vois la distance parcourue, ta vitesse, tes sprints, ta fréquence cardiaque et où tu as joué."
           }
         },
         "es": {
@@ -7797,7 +7797,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mesure en cours, restez immobile"
+            "value": "Mesure en cours, reste immobile"
           }
         },
         "es": {
@@ -7831,7 +7831,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les records utilisent toutes les séances enregistrées. Des erreurs GPS peuvent gonfler une vitesse max ; supprimez la séance si elle semble fausse."
+            "value": "Les records utilisent toutes les séances enregistrées. Des erreurs GPS peuvent gonfler une vitesse max ; supprime la séance si elle semble fausse."
           }
         },
         "es": {
@@ -8477,7 +8477,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Détendez-vous"
+            "value": "Détends-toi"
           }
         },
         "es": {
@@ -9101,7 +9101,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le calendrier n'a pas pu être chargé. Vérifiez le lien et votre connexion."
+            "value": "Le calendrier n'a pas pu être chargé. Vérifie le lien et ta connexion."
           }
         },
         "es": {
@@ -9135,7 +9135,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le nom du club indique votre équipe dans des titres comme « Domicile - Extérieur »."
+            "value": "Le nom du club indique ton équipe dans des titres comme « Domicile - Extérieur »."
           }
         },
         "es": {
@@ -9203,7 +9203,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les quatre dernières semaines des signes derrière la forme du jour, chacun comparé à votre plage habituelle."
+            "value": "Les quatre dernières semaines des signes derrière la forme du jour, chacun comparé à ta plage habituelle."
           }
         },
         "es": {
@@ -9305,7 +9305,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La suggestion organise votre semaine autour de ce match."
+            "value": "La suggestion organise ta semaine autour de ce match."
           }
         },
         "es": {
@@ -9339,7 +9339,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La suggestion organise votre semaine autour de votre calendrier."
+            "value": "La suggestion organise ta semaine autour de ton calendrier."
           }
         },
         "es": {
@@ -9611,7 +9611,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trop de battements irréguliers pour mesurer. Restez immobile, humidifiez la ceinture et réessayez."
+            "value": "Trop de battements irréguliers pour mesurer. Reste immobile, humidifie la ceinture et réessaie."
           }
         },
         "es": {
@@ -9849,7 +9849,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entraînement aujourd'hui ? Commencez par l'échauffement FIFA 11+ de 20 minutes."
+            "value": "Entraînement aujourd'hui ? Commence par l'échauffement FIFA 11+ de 20 minutes."
           }
         },
         "es": {
@@ -9951,7 +9951,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activez Collecter les données de frappe dans Réglages pour aider à créer la détection des frappes."
+            "value": "Active Collecter les données de frappe dans Réglages pour aider à créer la détection des frappes."
           }
         },
         "es": {
@@ -10427,7 +10427,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nettement au-dessus de votre semaine habituelle (%lld %%). Une description de votre entraînement, pas un avertissement."
+            "value": "Nettement au-dessus de ta semaine habituelle (%lld %%). Une description de ton entraînement, pas un avertissement."
           }
         },
         "es": {
@@ -10699,7 +10699,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où jouez-vous ?"
+            "value": "Où joues-tu ?"
           }
         },
         "es": {
@@ -10733,7 +10733,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où vous jouez"
+            "value": "Où tu joues"
           }
         },
         "es": {
@@ -10937,7 +10937,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous"
+            "value": "Toi"
           }
         },
         "es": {
@@ -10971,7 +10971,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les matchs de votre club organisent la semaine : récupération après un match, la séance la plus dure quelques jours avant le suivant."
+            "value": "Les matchs de ton club organisent la semaine : récupération après un match, la séance la plus dure quelques jours avant le suivant."
           }
         },
         "es": {
@@ -11005,7 +11005,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre club, tel qu'écrit dans le calendrier"
+            "value": "Ton club, tel qu'écrit dans le calendrier"
           }
         },
         "es": {
@@ -11039,7 +11039,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre premier entraînement ou match apparaîtra ici une fois envoyé par la montre."
+            "value": "Ton premier entraînement ou match apparaîtra ici une fois envoyé par la montre."
           }
         },
         "es": {
@@ -11073,7 +11073,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre semaine habituelle apparaît après quatre semaines de séances notées en effort."
+            "value": "Ta semaine habituelle apparaît après quatre semaines de séances notées en effort."
           }
         },
         "es": {
@@ -11107,7 +11107,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre montre"
+            "value": "Ta montre"
           }
         },
         "es": {
@@ -11243,7 +11243,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les zones suivent votre vitesse max de %@ km/h. Les proportions sont des valeurs par défaut de l'app, pas une norme scientifique."
+            "value": "Les zones suivent ta vitesse max de %@ km/h. Les proportions sont des valeurs par défaut de l'app, pas une norme scientifique."
           }
         },
         "es": {
@@ -11277,7 +11277,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les zones suivent votre vitesse max. Enregistrez d'abord une séance ; d'ici là, les zones fixes s'appliquent."
+            "value": "Les zones suivent ta vitesse max. Enregistre d'abord une séance ; d'ici là, les zones fixes s'appliquent."
           }
         },
         "es": {
@@ -12232,7 +12232,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistrez le fichier dans iCloud Drive, Fichiers ou sur un autre appareil. Restaurez-le sur un nouvel iPhone ou après être passé à un autre identifiant Apple : séances, réglages, check-ins, VFC et calendrier reviennent. Le sommeil et la fréquence cardiaque au repos restent dans Santé."
+            "value": "Enregistre le fichier dans iCloud Drive, Fichiers ou sur un autre appareil. Restaure-le sur un nouvel iPhone ou après être passé à un autre identifiant Apple : séances, réglages, check-ins, VFC et calendrier reviennent. Le sommeil et la fréquence cardiaque au repos restent dans Santé."
           }
         },
         "es": {
@@ -12300,7 +12300,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette sauvegarde provient d’une version plus récente de Football Buddy. Mettez l’app à jour, puis réessayez."
+            "value": "Cette sauvegarde provient d’une version plus récente de Football Buddy. Mets l’app à jour, puis réessaie."
           }
         },
         "es": {
@@ -13028,7 +13028,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre plage habituelle : %1$@–%2$@"
+            "value": "Ta plage habituelle : %1$@–%2$@"
           }
         },
         "es": {
@@ -13062,7 +13062,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "POUR VOUS"
+            "value": "POUR TOI"
           }
         },
         "es": {
@@ -13096,7 +13096,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce que cela signifie pour vous"
+            "value": "Ce que cela signifie pour toi"
           }
         },
         "es": {
@@ -13164,7 +13164,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce que vous pouvez améliorer"
+            "value": "Ce que tu peux améliorer"
           }
         },
         "es": {
@@ -13198,7 +13198,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos tendances"
+            "value": "Tes tendances"
           }
         },
         "es": {
@@ -13232,7 +13232,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez une séance"
+            "value": "Choisis une séance"
           }
         },
         "es": {
@@ -13640,7 +13640,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faites glisser les coins sur les lignes du terrain. Le centre déplace le contour, les flèches le font pivoter."
+            "value": "Fais glisser les coins sur les lignes du terrain. Le centre déplace le contour, les flèches le font pivoter."
           }
         },
         "es": {
@@ -13708,7 +13708,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contour estimé à partir de votre trace"
+            "value": "Contour estimé à partir de ta trace"
           }
         },
         "es": {
@@ -13810,7 +13810,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun terrain cartographié ici. Faites glisser les coins sur le terrain."
+            "value": "Aucun terrain cartographié ici. Fais glisser les coins sur le terrain."
           }
         },
         "es": {
@@ -13878,7 +13878,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun terrain cartographié ici : voici le contour estimé à partir de votre trace."
+            "value": "Aucun terrain cartographié ici : voici le contour estimé à partir de ta trace."
           }
         },
         "es": {
@@ -14116,7 +14116,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contour du terrain estimé à partir de votre trace"
+            "value": "Contour du terrain estimé à partir de ta trace"
           }
         },
         "es": {
@@ -14184,7 +14184,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Après une séance, l’app recherche le terrain sur OpenStreetMap. Seule la zone autour de la séance est envoyée, rien sur vous. Contours des terrains © contributeurs d’OpenStreetMap (ODbL)."
+            "value": "Après une séance, l’app recherche le terrain sur OpenStreetMap. Seule la zone autour de la séance est envoyée, rien sur toi. Contours des terrains © contributeurs d’OpenStreetMap (ODbL)."
           }
         },
         "es": {
@@ -14218,7 +14218,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun terrain enregistré pour l’instant. Après une séance, l’app trouve le terrain seule ; vous pouvez aussi en ajouter un sur la carte."
+            "value": "Aucun terrain enregistré pour l’instant. Après une séance, l’app trouve le terrain seule ; tu peux aussi en ajouter un sur la carte."
           }
         },
         "es": {
@@ -14286,7 +14286,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez un terrain pour l’ajuster sur la carte. Vous pouvez aussi marquer les coins sur la montre avec « Marquer un terrain »."
+            "value": "Touche un terrain pour l’ajuster sur la carte. Tu peux aussi marquer les coins sur la montre avec « Marquer un terrain »."
           }
         },
         "es": {
@@ -14456,7 +14456,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les succès récompensent la régularité sur l’essentiel. Aucun ne vous demande de vous entraîner plus dur."
+            "value": "Les succès récompensent la régularité sur l’essentiel. Aucun ne te demande de t’entraîner plus dur."
           }
         },
         "es": {
@@ -14524,7 +14524,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inversé pour cette séance. Touchez à nouveau pour revenir."
+            "value": "Inversé pour cette séance. Touche à nouveau pour revenir."
           }
         },
         "es": {
@@ -14558,7 +14558,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy suppose que vous attaquez vers le haut en première période. Si la carte de chaleur montre l’inverse, inversez le sens."
+            "value": "Football Buddy suppose que tu attaques vers le haut en première période. Si la carte de chaleur montre l’inverse, inverse le sens."
           }
         },
         "es": {
@@ -16567,7 +16567,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Évaluez l'effort de votre dernière séance. Il compte dans la charge d'entraînement."
+            "value": "Évalue l'effort de ta dernière séance. Il compte dans la charge d'entraînement."
           }
         },
         "es": {
@@ -16805,7 +16805,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salle, natation et plus, planifiés autour des entraînements d’équipe et des matchs. Seulement ce que vous choisissez."
+            "value": "Salle, natation et plus, planifiés autour des entraînements d’équipe et des matchs. Seulement ce que tu choisis."
           }
         },
         "es": {
@@ -16839,7 +16839,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun entraînement d’équipe pour l’instant. Ajoutez quand votre équipe s’entraîne : le plan de la semaine, le rappel d’échauffement et l’invite sur la montre l’utilisent."
+            "value": "Aucun entraînement d’équipe pour l’instant. Ajoute quand ton équipe s’entraîne : le plan de la semaine, le rappel d’échauffement et l’invite sur la montre l’utilisent."
           }
         },
         "es": {
@@ -16941,7 +16941,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand un entraînement commence, votre montre demande s’il faut lancer l’enregistrement."
+            "value": "Quand un entraînement commence, ta montre demande s’il faut lancer l’enregistrement."
           }
         },
         "es": {
@@ -17213,7 +17213,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les activités en plus sont désactivées. Activez-les dans Réglages et choisissez ce que vous aimez pour recevoir des suggestions."
+            "value": "Les activités en plus sont désactivées. Active-les dans Réglages et choisis ce que tu aimes pour recevoir des suggestions."
           }
         },
         "es": {
@@ -17349,7 +17349,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand votre équipe s’entraîne-t-elle ?"
+            "value": "Quand ton équipe s’entraîne-t-elle ?"
           }
         },
         "es": {
@@ -17417,7 +17417,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deux heures avant chaque entraînement d’équipe, jusqu’à ce que vous ayez fait l’échauffement deux fois dans la semaine."
+            "value": "Deux heures avant chaque entraînement d’équipe, jusqu’à ce que tu aies fait l’échauffement deux fois dans la semaine."
           }
         },
         "es": {
@@ -17757,7 +17757,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une bague ou une autre montre apparaît ici dès que son app écrit dans Santé (autorisez Santé dans les réglages de cette app). La variabilité cardiaque des autres appareils n’est pas utilisée : la forme du jour ne compare que la mesure matinale avec la ceinture."
+            "value": "Une bague ou une autre montre apparaît ici dès que son app écrit dans Santé (autorise Santé dans les réglages de cette app). La variabilité cardiaque des autres appareils n’est pas utilisée : la forme du jour ne compare que la mesure matinale avec la ceinture."
           }
         },
         "es": {
@@ -18733,7 +18733,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les autres vous voient comme %@"
+            "value": "Les autres te voient comme %@"
           }
         },
         "es": {
@@ -20479,7 +20479,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les zones de FC partent d’une estimation selon votre âge et montent d’elles-mêmes quand une séance mesure un maximum plus élevé. Poste et pied fort sont facultatifs, dans Réglages."
+            "value": "Les zones de FC partent d’une estimation selon ton âge et montent d’elles-mêmes quand une séance mesure un maximum plus élevé. Poste et pied fort sont facultatifs, dans Réglages."
           }
         },
         "es": {
@@ -20581,7 +20581,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Absente de l’app Santé. Facultatif : les zones de FC s’adaptent ainsi à votre âge."
+            "value": "Absente de l’app Santé. Facultatif : les zones de FC s’adaptent ainsi à ton âge."
           }
         },
         "es": {
@@ -20615,7 +20615,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre semaine d’entraînement"
+            "value": "Ta semaine d’entraînement"
           }
         },
         "es": {
@@ -20649,7 +20649,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "On dirait que vous vous entraînez %@. L’utiliser comme planning de l’équipe ?"
+            "value": "On dirait que tu t’entraînes %@. L’utiliser comme planning de l’équipe ?"
           }
         },
         "es": {
@@ -20683,7 +20683,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "D’après vos séances des six dernières semaines. Le conseil du jour et le rappel FIFA 11+ l’utilisent."
+            "value": "D’après tes séances des six dernières semaines. Le conseil du jour et le rappel FIFA 11+ l’utilisent."
           }
         },
         "es": {
@@ -20751,7 +20751,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La fréquence cardiaque est une donnée de santé : partager vos enregistrements demande votre consentement explicite."
+            "value": "La fréquence cardiaque est une donnée de santé : partager tes enregistrements demande ton consentement explicite."
           }
         },
         "es": {
@@ -20853,7 +20853,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le tracé GPS, une position par seconde : il montre où vous avez joué"
+            "value": "Le tracé GPS, une position par seconde : il montre où tu as joué"
           }
         },
         "es": {
@@ -20887,7 +20887,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre fréquence cardiaque pendant la séance"
+            "value": "Ta fréquence cardiaque pendant la séance"
           }
         },
         "es": {
@@ -20921,7 +20921,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce que vous avez saisi : nom, adversaire, score, effort, notes et contour du terrain"
+            "value": "Ce que tu as saisi : nom, adversaire, score, effort, notes et contour du terrain"
           }
         },
         "es": {
@@ -20955,7 +20955,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les capteurs de votre montre, et de courtes séquences de mouvement du poignet si la collecte des frappes est activée"
+            "value": "Les capteurs de ta montre, et de courtes séquences de mouvement du poignet si la collecte des frappes est activée"
           }
         },
         "es": {
@@ -21023,7 +21023,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questionnaires du matin, sommeil, FC au repos, VFC du matin, année de naissance, votre nom et votre identifiant Apple."
+            "value": "Questionnaires du matin, sommeil, FC au repos, VFC du matin, année de naissance, ton nom et ton identifiant Apple."
           }
         },
         "es": {
@@ -21125,7 +21125,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez retirer votre consentement à tout moment dans Réglages. Les fichiers déjà envoyés restent chez le destinataire : demandez-lui de les supprimer. Effacez toutes les données de l’app avec Réglages → Supprimer toutes les données."
+            "value": "Tu peux retirer ton consentement à tout moment dans Réglages. Les fichiers déjà envoyés restent chez le destinataire : demande-lui de les supprimer. Efface toutes les données de l’app avec Réglages → Supprimer toutes les données."
           }
         },
         "es": {
@@ -21329,7 +21329,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suit votre heure de réveil habituelle (%@). Modifiez l’heure pour la fixer vous-même."
+            "value": "Suit ton heure de réveil habituelle (%@). Modifie l’heure pour la fixer toi-même."
           }
         },
         "es": {
@@ -21431,7 +21431,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allongez-vous sur le dos et respirez normalement"
+            "value": "Allonge-toi sur le dos et respire normalement"
           }
         },
         "es": {
@@ -21567,7 +21567,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre plan"
+            "value": "Ton plan"
           }
         },
         "es": {
@@ -21805,7 +21805,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les plans ne changent que les activités en plus que vous avez choisies ; entraînements d’équipe et matchs restent tels quels. Lancez ou arrêtez quand vous voulez."
+            "value": "Les plans ne changent que les activités en plus que tu as choisies ; entraînements d’équipe et matchs restent tels quels. Lance ou arrête quand tu veux."
           }
         },
         "es": {
@@ -21839,7 +21839,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suggéré d’après votre calendrier"
+            "value": "Suggéré d’après ton calendrier"
           }
         },
         "es": {
@@ -22043,7 +22043,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sans fin fixe : il continue jusqu’à ce que vous l’arrêtiez ou que le calendrier change."
+            "value": "Sans fin fixe : il continue jusqu’à ce que tu l’arrêtes ou que le calendrier change."
           }
         },
         "es": {
@@ -22077,7 +22077,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce que vous pouvez faire"
+            "value": "Ce que tu peux faire"
           }
         },
         "es": {
@@ -23257,7 +23257,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utiliser « %@ » pour vos matchs ?"
+            "value": "Utiliser « %@ » pour tes matchs ?"
           }
         },
         "es": {
@@ -23393,7 +23393,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos matchs ont été trouvés"
+            "value": "Tes matchs ont été trouvés"
           }
         },
         "es": {
@@ -23461,7 +23461,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "D'après votre calendrier"
+            "value": "D'après ton calendrier"
           }
         },
         "es": {
@@ -23495,7 +23495,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "D'après votre calendrier : %@"
+            "value": "D'après ton calendrier : %@"
           }
         },
         "es": {
@@ -23597,7 +23597,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer toutes vos données ?"
+            "value": "Supprimer toutes tes données ?"
           }
         },
         "es": {
@@ -23631,7 +23631,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et vos sauvegardes ne sont pas touchées."
+            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées."
           }
         },
         "es": {
@@ -24391,7 +24391,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld bpm dans vos séances des 12 derniers mois"
+            "value": "%lld bpm dans tes séances des 12 derniers mois"
           }
         },
         "es": {
@@ -24561,7 +24561,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accélérations d'au moins 9 km/h en 3 secondes, jusqu'à au moins 60 % de votre vitesse maximale. Comptées avec le GPS de la montre une fois par seconde : comparez-les seulement avec vos propres séances, les gilets GPS du football comptent différemment."
+            "value": "Accélérations d'au moins 9 km/h en 3 secondes, jusqu'à au moins 60 % de ta vitesse maximale. Comptées avec le GPS de la montre une fois par seconde : compare-les seulement avec tes propres séances, les gilets GPS du football comptent différemment."
           }
         },
         "es": {
@@ -24595,7 +24595,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre valeur habituelle en match : %lld"
+            "value": "Ta valeur habituelle en match : %lld"
           }
         },
         "es": {
@@ -24629,7 +24629,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre valeur habituelle à l'entraînement : %lld"
+            "value": "Ta valeur habituelle à l'entraînement : %lld"
           }
         },
         "es": {
@@ -24935,7 +24935,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les séances, les check-ins du matin, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et vos sauvegardes ne sont pas touchées."
+            "value": "Les séances, les check-ins du matin, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées."
           }
         },
         "es": {
@@ -25037,7 +25037,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy mémorise ce terrain et le choisit tout seul la prochaine fois que vous jouez ici. Sans nom, il en prend un sur la carte ou d’après l’adresse."
+            "value": "Football Buddy mémorise ce terrain et le choisit tout seul la prochaine fois que tu joues ici. Sans nom, il en prend un sur la carte ou d’après l’adresse."
           }
         },
         "es": {
@@ -25071,7 +25071,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triés par dernière utilisation. Football Buddy mémorise chaque terrain que vous confirmez et le choisit tout seul quand vous y rejouez. Vous pouvez aussi marquer les coins sur la montre avec « Marquer un terrain »."
+            "value": "Triés par dernière utilisation. Football Buddy mémorise chaque terrain que tu confirmes et le choisit tout seul quand tu y rejoues. Tu peux aussi marquer les coins sur la montre avec « Marquer un terrain »."
           }
         },
         "es": {
@@ -25479,7 +25479,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Après une séance, l’app recherche le terrain sur OpenStreetMap et nomme un nouveau terrain d’après sa rue dans Plans d’Apple. Seul l’emplacement du terrain est envoyé, rien sur vous. Contours des terrains © contributeurs d’OpenStreetMap (ODbL)."
+            "value": "Après une séance, l’app recherche le terrain sur OpenStreetMap et nomme un nouveau terrain d’après sa rue dans Plans d’Apple. Seul l’emplacement du terrain est envoyé, rien sur toi. Contours des terrains © contributeurs d’OpenStreetMap (ODbL)."
           }
         },
         "es": {
@@ -25887,7 +25887,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Indique ce que Football Buddy suggère pour aujourd’hui, votre prochain match et si le check-in du matin reste à faire."
+            "value": "Indique ce que Football Buddy suggère pour aujourd’hui, ton prochain match et si le check-in du matin reste à faire."
           }
         },
         "es": {
@@ -25955,7 +25955,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Indique quand a eu lieu votre dernier match ou entraînement, combien de temps vous avez joué, la distance, les sprints et la vitesse maximale."
+            "value": "Indique quand a eu lieu ton dernier match ou entraînement, combien de temps tu as joué, la distance, les sprints et la vitesse maximale."
           }
         },
         "es": {

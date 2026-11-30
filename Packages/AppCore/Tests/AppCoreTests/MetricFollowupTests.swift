@@ -535,4 +535,17 @@ struct MetricFollowupTests {
         let same = try #require(SleepPlanner.caffeineCutoff(nights: nights, wellness: [], today: now, calendar: calendar))
         #expect(same.hour == usual.hour && same.minute == usual.minute)
     }
+
+    // MARK: French says "tu" like the other languages say du / tú / ty
+
+    /// Every French table addresses the player with "tu". CommunityStrings is left out on purpose: community code was
+    /// outside this change.
+    @Test func frenchAddressesThePlayerWithTu() {
+        let formal = try! Regex(#"(?i)\b(vous|votre|vos)\b"#)
+        for table in LocalizationAuditTests.tables where table.name != "CommunityStrings" {
+            for (field, text) in LocalizationAuditTests.texts(table, .fr) {
+                #expect(text.firstMatch(of: formal) == nil, "\(table.name).\(field): \(text)")
+            }
+        }
+    }
 }

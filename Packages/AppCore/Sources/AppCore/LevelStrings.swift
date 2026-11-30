@@ -237,25 +237,25 @@ extension LevelStrings {
         shortHighSpeed: "Course rapide",
         shortSprints: "Sprints",
         shortTopSpeed: "Vitesse max.",
-        demandHeader: "L’exigence de votre compétition",
-        yourCompetition: { "Votre compétition : \($0)" },
+        demandHeader: "L’exigence de ta compétition",
+        yourCompetition: { "Ta compétition : \($0)" },
         demandPlace: { "Rang \($0) sur \($1) compétitions de l’app pour l’exigence de course." },
         demandPlaceCountry: { "Rang \($1) sur \($2) compétitions (\($0)) de l’app pour l’exigence de course." },
-        demandIndex: { "Indice d’exigence \($0) : 100 correspond à la compétition du milieu dans l’app. Il fait la moyenne des quatre médianes de votre compétition, chacune rapportée au milieu de toutes les compétitions ; la course rapide et les sprints, qui varient le plus, pèsent donc le plus." },
-        onlyCompetition: "Votre compétition est pour l’instant la seule de l’app avec assez de joueurs.",
-        ownTooFew: { "Dans votre compétition, \($0) des \($1) joueurs nécessaires à une médiane ont assez de minutes de match." },
-        noCompetition: "Indiquez votre compétition dans Club et calendrier pour la comparer aux autres.",
-        notSharing: "Partagez vos semaines dans votre compétition pour voir les médianes des compétitions de l’app. Les études ci-dessous fonctionnent sans partage.",
-        yourValue: "Vous, 6 dernières semaines",
-        notEnoughMinutes: { "Vos valeurs apparaissent à partir de \($1) minutes de match sur les 6 dernières semaines (vous en avez \($0))." },
+        demandIndex: { "Indice d’exigence \($0) : 100 correspond à la compétition du milieu dans l’app. Il fait la moyenne des quatre médianes de ta compétition, chacune rapportée au milieu de toutes les compétitions ; la course rapide et les sprints, qui varient le plus, pèsent donc le plus." },
+        onlyCompetition: "Ta compétition est pour l’instant la seule de l’app avec assez de joueurs.",
+        ownTooFew: { "Dans ta compétition, \($0) des \($1) joueurs nécessaires à une médiane ont assez de minutes de match." },
+        noCompetition: "Indique ta compétition dans Club et calendrier pour la comparer aux autres.",
+        notSharing: "Partage tes semaines dans ta compétition pour voir les médianes des compétitions de l’app. Les études ci-dessous fonctionnent sans partage.",
+        yourValue: "Toi, 6 dernières semaines",
+        notEnoughMinutes: { "Tes valeurs apparaissent à partir de \($1) minutes de match sur les 6 dernières semaines (tu en as \($0))." },
         players: { $0 <= 1 ? "\($0) joueur" : "\($0) joueurs" },
-        yours: "La vôtre",
-        youDiff: { "Vous \($0)" },
+        yours: "La tienne",
+        youDiff: { "Toi \($0)" },
         nextLevelHeader: "Niveau suivant",
         inAppHeader: "Compétitions dans l’app",
         inAppFooter: { "Médianes des joueurs qui partagent : matchs d’au moins 30 minutes sur les 6 dernières semaines, joueurs avec au moins \($1) minutes de match, sans les gardiens. Une compétition apparaît à partir de \($0) tels joueurs et aucun nom n’est affiché. Tous sont mesurés par la même montre, la comparaison est donc équitable, mais une médiane de peu de joueurs bouge encore beaucoup." },
         studiesHeader: "D’après des études · autres appareils, approximatif",
-        studiesFooter: "Moyennes par match complet issues d’études avec gilets GPS de 10–20 Hz ou systèmes de suivi. La montre mesure une fois par seconde et sous-estime la course rapide, ces valeurs ne sont donc pas directement comparables aux vôtres. Un niveau au-dessus, les études ont trouvé à peine plus de distance totale (0–3 %) mais jusqu’à environ 30 % de course rapide en plus, et en Angleterre les divisions inférieures couraient même davantage.",
+        studiesFooter: "Moyennes par match complet issues d’études avec gilets GPS de 10–20 Hz ou systèmes de suivi. La montre mesure une fois par seconde et sous-estime la course rapide, ces valeurs ne sont donc pas directement comparables aux tiennes. Un niveau au-dessus, les études ont trouvé à peine plus de distance totale (0–3 %) mais jusqu’à environ 30 % de course rapide en plus, et en Angleterre les divisions inférieures couraient même davantage.",
         levelName: { level in
             switch level {
             case .eliteProfessional: "Professionnels de haut niveau"
@@ -272,13 +272,13 @@ extension LevelStrings {
             case .regionalAmateur: "Portugal, ligue régionale · Miguel 2022 · vitesse : Gordon"
             }
         },
-        gapCompetition: { "Pour atteindre la médiane de \($0), il vous faudrait environ \($1) (+\($2) %)." },
+        gapCompetition: { "Pour atteindre la médiane de \($0), il te faudrait environ \($1) (+\($2) %)." },
         gapUncertainty: { "Une médiane de peu de joueurs est incertaine, celle-ci d’environ ±\($0) : un repère grossier, pas un objectif." },
-        gapSameLevel: { "La médiane de \($0) est à moins de son incertitude de votre valeur : à peu près le même niveau." },
-        studyStep: { "Pas encore de compétition plus exigeante dans l’app. Dans les études, un niveau au-dessus signifiait jusqu’à \($1) % de plus, parfois rien : pour vous jusqu’à \($0). Approximatif." },
+        gapSameLevel: { "La médiane de \($0) est à moins de son incertitude de ta valeur : à peu près le même niveau." },
+        studyStep: { "Pas encore de compétition plus exigeante dans l’app. Dans les études, un niveau au-dessus signifiait jusqu’à \($1) % de plus, parfois rien : pour toi jusqu’à \($0). Approximatif." },
         studyNoDifference: "Pas encore de compétition plus exigeante dans l’app, et les études n’ont pas trouvé de différence nette de vitesse maximale en match entre les niveaux.",
         sprintsNoStudies: "Les études donnent la distance de sprint, pas des nombres comparables à la montre : il n’y a donc pas de valeurs d’études pour les sprints.",
-        consentMedians: { "Les médianes de votre compétition, d’au moins \($0) joueurs et sans noms, pour les joueurs d’autres compétitions" }
+        consentMedians: { "Les médianes de ta compétition, d’au moins \($0) joueurs et sans noms, pour les joueurs d’autres compétitions" }
     )
 
     static let es = LevelStrings(

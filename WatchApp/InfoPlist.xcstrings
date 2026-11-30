@@ -25,7 +25,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy se connecte à votre ceinture cardio pour mesurer la fréquence cardiaque chaque seconde."
+            "value" : "Football Buddy se connecte à ta ceinture cardio pour mesurer la fréquence cardiaque chaque seconde."
           }
         },
         "es" : {
@@ -66,7 +66,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy lit votre fréquence cardiaque pendant les entraînements et les matchs."
+            "value" : "Football Buddy lit ta fréquence cardiaque pendant les entraînements et les matchs."
           }
         },
         "es" : {
@@ -107,7 +107,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy enregistre vos séances de football et vos séances guidées dans Santé."
+            "value" : "Football Buddy enregistre tes séances de football et tes séances guidées dans Santé."
           }
         },
         "es" : {
@@ -148,7 +148,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Football Buddy utilise le GPS pour mesurer la distance, la vitesse et votre carte de chaleur."
+            "value" : "Football Buddy utilise le GPS pour mesurer la distance, la vitesse et ta carte de chaleur."
           }
         },
         "es" : {

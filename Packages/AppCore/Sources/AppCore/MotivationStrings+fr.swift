@@ -35,22 +35,22 @@ extension MotivationStrings {
         },
         rule: { kind in
             switch kind {
-            case .checkIn7: "Faites votre check-in 7 jours de suite."
-            case .checkIn30: "Faites votre check-in 30 jours de suite."
-            case .warmUp4: "Faites l’échauffement FIFA 11+ deux fois par semaine, 4 semaines de suite."
-            case .activeWeeks4: "Enregistrez au moins une séance chaque semaine, 4 semaines de suite."
-            case .activeWeeks12: "Enregistrez au moins une séance chaque semaine, 12 semaines de suite."
-            case .sleep7: "Dormez 7 heures ou plus, 7 nuits de suite."
-            case .firstMatch: "Enregistrez votre premier match."
-            case .sessions10: "Enregistrez 10 séances."
-            case .sessions50: "Enregistrez 50 séances."
-            case .sessions100: "Enregistrez 100 séances."
-            case .distance100: "Parcourez 100 km dans vos séances enregistrées."
-            case .distance500: "Parcourez 500 km dans vos séances enregistrées."
-            case .firstPitch: "Laissez l’app trouver votre premier terrain, ou marquez-le vous-même."
-            case .firstHRV: "Mesurez votre VFC du matin pour la première fois."
-            case .topSpeed: "Battez votre vitesse maximale d’environ 1 km/h, dès que vous avez 5 séances."
-            case .longestSprint: "Battez votre plus long sprint de 5 m, dès que vous avez 5 séances."
+            case .checkIn7: "Fais ton check-in 7 jours de suite."
+            case .checkIn30: "Fais ton check-in 30 jours de suite."
+            case .warmUp4: "Fais l’échauffement FIFA 11+ deux fois par semaine, 4 semaines de suite."
+            case .activeWeeks4: "Enregistre au moins une séance chaque semaine, 4 semaines de suite."
+            case .activeWeeks12: "Enregistre au moins une séance chaque semaine, 12 semaines de suite."
+            case .sleep7: "Dors 7 heures ou plus, 7 nuits de suite."
+            case .firstMatch: "Enregistre ton premier match."
+            case .sessions10: "Enregistre 10 séances."
+            case .sessions50: "Enregistre 50 séances."
+            case .sessions100: "Enregistre 100 séances."
+            case .distance100: "Parcours 100 km dans tes séances enregistrées."
+            case .distance500: "Parcours 500 km dans tes séances enregistrées."
+            case .firstPitch: "Laisse l’app trouver ton premier terrain, ou marque-le toi-même."
+            case .firstHRV: "Mesure ta VFC du matin pour la première fois."
+            case .topSpeed: "Bats ta vitesse maximale d’environ 1 km/h, dès que tu as 5 séances."
+            case .longestSprint: "Bats ton plus long sprint de 5 m, dès que tu as 5 séances."
             }
         },
         category: { category in
@@ -92,10 +92,10 @@ extension MotivationStrings {
             case .even: "de façon équilibrée sur la largeur"
             }
             return distance
-                ? "Vous avez parcouru \(percent) % de votre distance dans \(zone), \(lean)."
-                : "Vous avez passé \(percent) % de votre temps dans \(zone), \(lean)."
+                ? "Tu as parcouru \(percent) % de ta distance dans \(zone), \(lean)."
+                : "Tu as passé \(percent) % de ton temps dans \(zone), \(lean)."
         },
-        zonesEstimated: "Le terrain est estimé à partir de votre trace : les zones sont approximatives.",
+        zonesEstimated: "Le terrain est estimé à partir de ta trace : les zones sont approximatives.",
         zonesOutside: { "\($0) min hors du terrain non comptées." }
     )
 }

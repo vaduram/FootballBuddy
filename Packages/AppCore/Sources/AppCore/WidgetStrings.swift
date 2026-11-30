@@ -141,13 +141,13 @@ extension WidgetStrings {
 
     static let fr = WidgetStrings(
         readiness: "Forme du jour",
-        levelReady: "Prêt", levelGoEasier: "Allez-y doucement", levelEasyDay: "Journée facile", levelLearning: "Apprentissage", levelIll: "Repos aujourd’hui",
+        levelReady: "Prêt", levelGoEasier: "Vas-y doucement", levelEasyDay: "Journée facile", levelLearning: "Apprentissage", levelIll: "Repos aujourd’hui",
         today: "Aujourd’hui", nextMatch: "Prochain match", noMatchPlanned: "Aucun match prévu",
-        checkInPrompt: "Check-in du matin", checkInAction: "Touchez pour répondre",
-        openToUpdate: "Ouvrez Football Buddy pour actualiser",
+        checkInPrompt: "Check-in du matin", checkInAction: "Touche pour répondre",
+        openToUpdate: "Ouvre Football Buddy pour actualiser",
         signCheckIn: "Check-in", signSleep: "Sommeil", signRestingHR: "FC au repos", signHRV: "VFC",
         home: "domicile", away: "extérieur",
-        signsOff: { off, counted in "\(off) sur \(counted) hors de votre norme" },
+        signsOff: { off, counted in "\(off) sur \(counted) hors de ta norme" },
         inDays: { n in n == 0 ? "aujourd’hui" : n == 1 ? "demain" : "dans \(n) jours" },
         versus: { "contre \($0)" },
         loadOfUsual: { "Charge \($0) % de l’habitude" }

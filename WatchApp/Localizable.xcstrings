@@ -1702,7 +1702,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur votre iPhone"
+            "value" : "Sur ton iPhone"
           }
         },
         "es" : {
@@ -2144,7 +2144,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Placez-vous à un poteau de corner. Faites ensuite le tour du terrain dans l’ordre."
+            "value" : "Place-toi à un poteau de corner. Fais ensuite le tour du terrain dans l’ordre."
           }
         },
         "es" : {
@@ -2382,7 +2382,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les coins ne forment pas un terrain. Réessayez."
+            "value" : "Les coins ne forment pas un terrain. Réessaie."
           }
         },
         "es" : {
@@ -2552,7 +2552,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attend que votre iPhone soit à proximité"
+            "value" : "Attend que ton iPhone soit à proximité"
           }
         },
         "es" : {
@@ -2586,7 +2586,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longez la ligne jusqu’au poteau de corner suivant."
+            "value" : "Longe la ligne jusqu’au poteau de corner suivant."
           }
         },
         "es" : {
@@ -2620,7 +2620,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mettez la ceinture, humidifiez les électrodes, puis choisissez-la ici."
+            "value" : "Mets la ceinture, humidifie les électrodes, puis choisis-la ici."
           }
         },
         "es" : {
@@ -2793,7 +2793,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il passe tout seul sur votre iPhone la prochaine fois qu’ils seront proches, même après la recharge."
+            "value" : "Il passe tout seul sur ton iPhone la prochaine fois qu’ils seront proches, même après la recharge."
           }
         },
         "es" : {
@@ -2929,7 +2929,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mi-temps selon vos réglages"
+            "value" : "Mi-temps selon tes réglages"
           }
         },
         "es" : {

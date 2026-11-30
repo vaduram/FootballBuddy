@@ -27,7 +27,7 @@ extension WeekReviewStrings {
 
         readinessMornings: "Forme du jour le matin",
         levelGreen: "Prêt",
-        levelOrange: "Allez-y doucement",
+        levelOrange: "Vas-y doucement",
         levelRed: "Journée facile",
         levelUnknown: "Pas de données",
         sleepAverage: { "\($0) par nuit en moyenne (\($1) \(simplePlural($1, "nuit", "nuits")))" },
