@@ -231,6 +231,11 @@ nenašel. Ověřit v CloudKit Console při prvním dotazu.
 8. Nastavit `CloudKitCommunityService.isEnabled = true` a otestovat se dvěma Apple ID: souhlas, srovnání,
    žádost, schválení, odmítnutí, nová žádost po odmítnutí, odebrání sledujícího, blokování, smazání
    (u druhého hráče pak zmizí žádosti i odpovědi), obnova zálohy na stejném a na jiném Apple ID.
+9. **Soukromí:** do `PrivacyManifests/iOSApp/PrivacyInfo.xcprivacy` a do štítků soukromí v App Store Connect
+   přidat (vše propojené s uživatelem, bez sledování, účel App Functionality): `UserID` (přezdívka,
+   krátké ID, ID hráče), `Fitness` (týdenní součty), `OtherUserContent` (klub, soutěž, pozice),
+   `Contacts` (žádosti a odpovědi mezi hráči tvoří sociální graf) a u `CoarseLocation` přepnout
+   `Linked` na `true` (země). Zařazení země, klubu a žádostí je můj výklad Applových definic.
 
 ### Zdroje Apple k pravidlům výše (čteno 30. 11. 2026)
 

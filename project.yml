@@ -22,7 +22,13 @@ targets:
     type: application
     platform: iOS
     # PhoneShared: the controls' intent, which Apple wants in both the app and the widget extension.
-    sources: [iOSApp, Shared, PhoneShared]
+    sources:
+      - iOSApp
+      - Shared
+      - PhoneShared
+      # Each bundle with its own executable carries its own privacy manifest; it also covers the AppCore code linked into it.
+      - path: PrivacyManifests/iOSApp/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AppCore
       # XcodeGen embeds a watchOS app dependency in "Embed Watch Content".
@@ -84,7 +90,12 @@ targets:
     type: application
     platform: watchOS
     # WatchShared: the controls' intent, which Apple wants in both the app and the widget extension.
-    sources: [WatchApp, Shared, WatchShared]
+    sources:
+      - WatchApp
+      - Shared
+      - WatchShared
+      - path: PrivacyManifests/WatchApp/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AppCore
       # Embedded in the watch app's PlugIns folder.
@@ -128,6 +139,8 @@ targets:
       # ---- feature/widgets ----
       - WidgetShared
       - Shared/ReadinessSnapshotStore.swift
+      - path: PrivacyManifests/WatchComplication/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AppCore
     entitlements:
@@ -155,6 +168,8 @@ targets:
       - WidgetShared
       - Shared/Theme.swift
       - Shared/ReadinessSnapshotStore.swift
+      - path: PrivacyManifests/iOSWidgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AppCore
     info:
