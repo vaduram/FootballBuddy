@@ -9,6 +9,7 @@
 #                                     TESTS=yes also runs the iPhone persistence tests
 #                                     PAID_RUN=true allows a (billed) macOS run once the repository is private
 #                                     DEVICE=duo (iPhone Duo, Xcode 27.1) or DEVICE=ipad (regular-width proxy)
+#                                     EXTRA_SCREENS="score recovery" adds iPhone demo screens to the chosen set
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion
 #   scripts/ci.sh logs <run-id>       error lines and tail of each failed job (full logs in ci-logs/)
@@ -53,6 +54,7 @@ run)
     # Sent only when asked for: a branch without the `tests` input would reject the dispatch.
     extra=""
     [ -n "${TESTS:-}" ] && extra=",\"tests\":\"$TESTS\""
+    [ -n "${EXTRA_SCREENS:-}" ] && extra="$extra,\"extra_screens\":\"$EXTRA_SCREENS\""
     api -X POST "$API/actions/workflows/ci-apple.yml/dispatches" \
         -d "{\"ref\":\"$ref\",\"inputs\":{\"screens\":\"$screens\",\"language\":\"$language\",\"export_l10n\":\"$export_l10n\"${APPEARANCE:+,\"appearance\":\"$APPEARANCE\"}${PAID_RUN:+,\"paid_run\":\"$PAID_RUN\"}${DEVICE:+,\"device\":\"$DEVICE\"}$extra}}" >/dev/null
     for _ in $(seq 1 20); do
