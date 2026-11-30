@@ -9,7 +9,7 @@ extension FitnessStrings {
         iftSubtitle: "Maximální člunkový test s pípáním",
 
         submaxSteps: [
-            "Nejdřív se 10 minut rozcvič.",
+            "Před každým testem se rozcvič stejných 10 minut a začni, až popadneš dech: výsledkem je tvůj tep.",
             "Běž po rovné, otevřené trase: dráha nebo kolečka kolem hřiště.",
             "Hodinky ťuknutím řeknou, kdy zrychlit nebo zpomalit.",
             "V minutových pauzách a minutu na konci stůj.",
