@@ -220,4 +220,34 @@ struct BackupTests {
         #expect(bytesPerSample < 8)
         #expect(data.count < 120 * 120_000)
     }
+
+    @Test func theCommunityIDAndBlocksTravelWithBackupsAndThePhoneWins() throws {
+        var backupSettings = AppSettings()
+        let backupID = UUID(), blocked = UUID()
+        backupSettings.communityPlayerID = backupID
+        backupSettings.communityBlocked = [blocked]
+        let backup = BackupContents(createdAt: now, appVersion: "0.1.0", settings: backupSettings)
+        let (decoded, _) = try BackupArchive.decode(BackupArchive.encode(backup))
+        #expect(decoded.settings?.communityPlayerID == backupID)
+        #expect(decoded.settings?.communityBlocked == [blocked])
+
+        func merged(phone: AppSettings, _ choice: BackupMerge.SettingsChoice) -> AppSettings {
+            BackupMerge.merge(decoded, existingSessionIDs: [], settings: phone, wellness: [], morningHRV: [], fixtures: [], warmUps: [],
+                              settingsChoice: choice).settings
+        }
+        for choice in [BackupMerge.SettingsChoice.keepCurrent, .replace] {
+            let fresh = merged(phone: AppSettings(), choice)
+            #expect(fresh.communityPlayerID == backupID)
+            var phone = AppSettings()
+            let phoneID = UUID(), phoneBlocked = UUID()
+            phone.communityPlayerID = phoneID
+            phone.communityBlocked = [phoneBlocked]
+            let kept = merged(phone: phone, choice)
+            #expect(kept.communityPlayerID == phoneID)
+            #expect(kept.communityBlocked == [phoneBlocked, blocked])
+        }
+        let older = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        #expect(older.communityPlayerID == nil)
+        #expect(older.communityBlocked.isEmpty)
+    }
 }

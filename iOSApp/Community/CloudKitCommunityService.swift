@@ -1,0 +1,335 @@
+import AppCore
+import CloudKit
+import Foundation
+
+/// CloudKit public database, off until `isEnabled` is set together with the iCloud entitlement
+/// (docs/COMMUNITY.md). Touching `CKContainer` without the entitlement crashes, so every call checks
+/// the switch first. Records: `Player`, `WeekStats`, `FollowRequest` (the asking player's) and
+/// `FollowAnswer` (the asked player's); each player writes only records their account created.
+final class CloudKitCommunityService: CommunityService {
+    static let isEnabled = false
+    static let containerID = "iCloud.com.martin.footballbuddy"
+    /// Apple's general guideline per operation (`CKError.Code.limitExceeded`).
+    static let batchLimit = 400
+    /// Values in one `IN` query. Apple documents no limit; app default that keeps requests small.
+    static let inLimit = 100
+
+    enum RecordType {
+        static let player = "Player"
+        static let week = "WeekStats"
+        static let request = "FollowRequest"
+        static let answer = "FollowAnswer"
+    }
+
+    var availability: CommunityAvailability {
+        guard Self.isEnabled else { return .notConfigured }
+        return FileManager.default.ubiquityIdentityToken != nil ? .ready : .notSignedIn
+    }
+
+    private func cloud<T>(_ work: (CKDatabase) async throws -> T) async throws -> T {
+        switch availability {
+        case .notConfigured: throw CommunityError.notConfigured
+        case .notSignedIn: throw CommunityError.notSignedIn
+        case .ready: break
+        }
+        do {
+            return try await work(CKContainer(identifier: Self.containerID).publicCloudDatabase)
+        } catch let error as CKError {
+            throw Self.mapped(error)
+        }
+    }
+
+    static func mapped(_ error: CKError) -> Error {
+        switch error.code {
+        case .notAuthenticated: return CommunityError.notSignedIn
+        case .permissionFailure: return CommunityError.notOwner
+        case .requestRateLimited, .zoneBusy, .serviceUnavailable: return CommunityError.rateLimited(retryAfter: error.retryAfterSeconds)
+        default: return error
+        }
+    }
+
+    // MARK: Writes
+
+    func publish(_ profile: PlayerShareProfile) async throws {
+        try await cloud { db in try await self.save([Self.record(profile)], in: db) }
+    }
+
+    func publish(_ weeks: [SharedWeekStats], for profile: PlayerShareProfile) async throws {
+        try await cloud { db in try await self.save(weeks.map { Self.record($0, groupKey: profile.groupKey) }, in: db) }
+    }
+
+    func send(_ request: FollowRequest) async throws {
+        try await cloud { db in try await self.save([Self.record(request)], in: db) }
+    }
+
+    func withdraw(_ request: FollowRequest) async throws {
+        try await cloud { db in try await self.delete([CKRecord.ID(recordName: request.id.uuidString)], in: db) }
+    }
+
+    func answer(_ request: FollowRequest, accept: Bool) async throws {
+        let answer = FollowAnswer(request: request.id, by: request.to, accepted: accept, date: Date())
+        try await cloud { db in try await self.save([Self.record(answer)], in: db) }
+    }
+
+    func deleteAll(for player: UUID) async throws {
+        try await cloud { db in
+            let me = player.uuidString
+            let account = try await CKContainer(identifier: Self.containerID).userRecordID().recordName
+            var found = try await self.fetch([CKRecord.ID(recordName: me)], in: db)
+            found += try await self.records(RecordType.week, NSPredicate(format: "playerID == %@", me), in: db)
+            found += try await self.records(RecordType.request, NSPredicate(format: "from == %@", me), in: db)
+            found += try await self.records(RecordType.answer, NSPredicate(format: "by == %@", me), in: db)
+            // Records others made with this player's ID are theirs to delete.
+            let mine = found.filter { record in
+                record.creatorUserRecordID.map { [account, CKCurrentUserDefaultName].contains($0.recordName) } ?? false
+            }
+            try await self.delete(mine.map(\.recordID), in: db)
+        }
+    }
+
+    // MARK: Reads
+
+    func competition(_ groupKey: String, since: Date) async throws -> CompetitionPlayers {
+        try await cloud { db in
+            let playerRecords = try await self.records(RecordType.player,
+                                                       NSPredicate(format: "groupKey == %@ AND inCompetition == 1", groupKey), in: db)
+            let weekRecords = try await self.records(RecordType.week,
+                                                     NSPredicate(format: "groupKey == %@ AND weekStart >= %@", groupKey, since as NSDate), in: db)
+            let players = Self.owned(playerRecords, Self.readProfile)
+            return CompetitionPlayers(profiles: players.map(\.value).sorted { $0.handle < $1.handle },
+                                      weeks: CommunityRecords.verifiedWeeks(Self.owned(weekRecords, Self.readWeek), players: players))
+        }
+    }
+
+    /// Every sharing player's weeks in two paged queries. With many players a job should write one
+    /// summary record per competition instead (docs/COMMUNITY.md); this method then reads those.
+    func competitionMedians(since: Date) async throws -> [CompetitionMedians] {
+        try await cloud { db in
+            let playerRecords = try await self.records(RecordType.player, NSPredicate(format: "inCompetition == 1"), in: db)
+            let weekRecords = try await self.records(RecordType.week,
+                                                     NSPredicate(format: "weekStart >= %@ AND groupKey != %@", since as NSDate, ""), in: db)
+            let players = Self.owned(playerRecords, Self.readProfile)
+            return LeagueLevels.competitions(profiles: players.map(\.value),
+                                             weeks: CommunityRecords.verifiedWeeks(Self.owned(weekRecords, Self.readWeek), players: players),
+                                             since: since)
+        }
+    }
+
+    func search(_ query: String, excluding me: UUID) async throws -> [PlayerShareProfile] {
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        let predicate = trimmed.uppercased().hasPrefix("FB-")
+            ? NSPredicate(format: "shortID == %@ AND acceptsFollowers == 1", trimmed.uppercased())
+            : NSPredicate(format: "handleKey BEGINSWITH %@ AND acceptsFollowers == 1",
+                          (trimmed.hasPrefix("#") ? trimmed : "#" + trimmed).lowercased())
+        return try await cloud { db in
+            try await self.records(RecordType.player, predicate, in: db).compactMap(Self.readProfile).filter { $0.id != me }
+        }
+    }
+
+    func profiles(_ ids: [UUID]) async throws -> [PlayerShareProfile] {
+        try await cloud { db in
+            try await self.fetch(ids.map { CKRecord.ID(recordName: $0.uuidString) }, in: db).compactMap(Self.readProfile)
+        }
+    }
+
+    func weeks(of players: [UUID], since: Date) async throws -> [SharedWeekStats] {
+        try await cloud { db in
+            var weekRecords: [CKRecord] = []
+            for chunk in players.chunked(Self.inLimit) {
+                let predicate = NSPredicate(format: "playerID IN %@ AND weekStart >= %@", argumentArray: [chunk.map(\.uuidString), since])
+                weekRecords += try await self.records(RecordType.week, predicate, in: db)
+            }
+            let owners = Self.owned(try await self.fetch(players.map { CKRecord.ID(recordName: $0.uuidString) }, in: db), Self.readProfile)
+            return CommunityRecords.verifiedWeeks(Self.owned(weekRecords, Self.readWeek), players: owners).sorted { $0.weekStart < $1.weekStart }
+        }
+    }
+
+    func follows(of player: UUID, blocking: Set<UUID>) async throws -> FollowState {
+        try await cloud { db in
+            let me = player.uuidString
+            // CloudKit predicates have no OR (CKQuery): one query per direction.
+            var requestRecords = try await self.records(RecordType.request, NSPredicate(format: "from == %@", me), in: db)
+            requestRecords += try await self.records(RecordType.request, NSPredicate(format: "to == %@", me), in: db)
+            let requests = Self.owned(requestRecords, Self.readRequest)
+            let named = Set(requests.flatMap { [$0.value.from, $0.value.to] }).union([player])
+            let players = Self.owned(try await self.fetch(named.map { CKRecord.ID(recordName: $0.uuidString) }, in: db), Self.readProfile)
+            let mine = requests.filter { $0.value.from == player }.map { Self.answerID($0.value.id) }
+            var answerRecords = try await self.fetch(mine, in: db)
+            answerRecords += try await self.records(RecordType.answer, NSPredicate(format: "by == %@", me), in: db)
+            let assembly = FollowRecords.assemble(for: player, requests: requests, answers: Self.owned(answerRecords, Self.readAnswer),
+                                                  players: players, blocking: blocking)
+            let stale = assembly.staleRequests.map { CKRecord.ID(recordName: $0.uuidString) } + assembly.staleAnswers.map(Self.answerID)
+            if !stale.isEmpty { try? await self.delete(stale, in: db) }
+            return assembly.state
+        }
+    }
+
+    // MARK: CloudKit calls
+
+    /// Follows the cursor: a query returns its matches in batches.
+    private func records(_ type: String, _ predicate: NSPredicate, in db: CKDatabase) async throws -> [CKRecord] {
+        var page = try await db.records(matching: CKQuery(recordType: type, predicate: predicate))
+        var found = page.matchResults.compactMap { try? $0.1.get() }
+        while let cursor = page.queryCursor {
+            page = try await db.records(continuingMatchFrom: cursor)
+            found += page.matchResults.compactMap { try? $0.1.get() }
+        }
+        return found
+    }
+
+    /// The records that exist: `unknownItem` means deleted, any other failure fails the call.
+    private func fetch(_ ids: [CKRecord.ID], in db: CKDatabase) async throws -> [CKRecord] {
+        var found: [CKRecord] = []
+        for chunk in ids.chunked(Self.batchLimit) {
+            for result in try await db.records(for: chunk).values {
+                switch result {
+                case .success(let record): found.append(record)
+                case .failure(let error as CKError) where error.code == .unknownItem: continue
+                case .failure(let error): throw error
+                }
+            }
+        }
+        return found
+    }
+
+    /// The public database reports each record's result on its own, so every one is checked.
+    private func save(_ records: [CKRecord], in db: CKDatabase) async throws {
+        for chunk in records.chunked(Self.batchLimit) {
+            let results = try await db.modifyRecords(saving: chunk, deleting: [], savePolicy: .allKeys, atomically: false)
+            for case .failure(let error) in results.saveResults.values { throw error }
+        }
+    }
+
+    private func delete(_ ids: [CKRecord.ID], in db: CKDatabase) async throws {
+        for chunk in ids.chunked(Self.batchLimit) {
+            let results = try await db.modifyRecords(saving: [], deleting: chunk, savePolicy: .allKeys, atomically: false)
+            for case .failure(let error) in results.deleteResults.values where (error as? CKError)?.code != .unknownItem {
+                throw error
+            }
+        }
+    }
+
+    // MARK: Records
+
+    private static func owned<T: Sendable>(_ records: [CKRecord], _ read: (CKRecord) -> T?) -> [OwnedRecord<T>] {
+        records.compactMap { record in read(record).map { OwnedRecord($0, creator: record.creatorUserRecordID?.recordName) } }
+    }
+
+    /// Records of a newer schema are skipped: their fields may mean something else.
+    private static func readable(_ record: CKRecord, _ type: String) -> Bool {
+        record.recordType == type && (record["schema"] as? Int ?? 1) <= CommunityRecords.schemaVersion
+    }
+
+    static func answerID(_ request: UUID) -> CKRecord.ID {
+        CKRecord.ID(recordName: "answer-" + request.uuidString)
+    }
+
+    static func record(_ profile: PlayerShareProfile) -> CKRecord {
+        let record = CKRecord(recordType: RecordType.player, recordID: CKRecord.ID(recordName: profile.id.uuidString))
+        record["schema"] = CommunityRecords.schemaVersion as CKRecordValue
+        record["handle"] = profile.handle as CKRecordValue
+        record["handleKey"] = profile.handle.lowercased() as CKRecordValue
+        record["shortID"] = profile.shortID as CKRecordValue
+        record["groupKey"] = (profile.groupKey ?? "") as CKRecordValue
+        record["country"] = (profile.country ?? "") as CKRecordValue
+        record["competition"] = (profile.competition ?? "") as CKRecordValue
+        record["club"] = (profile.club ?? "") as CKRecordValue
+        record["position"] = (profile.position?.rawValue ?? "") as CKRecordValue
+        record["inCompetition"] = (profile.sharing.appearInCompetition ? 1 : 0) as CKRecordValue
+        record["acceptsFollowers"] = (profile.sharing.acceptFollowRequests ? 1 : 0) as CKRecordValue
+        return record
+    }
+
+    static func record(_ week: SharedWeekStats, groupKey: String?) -> CKRecord {
+        let name = "\(week.playerID.uuidString)-\(Int(week.weekStart.timeIntervalSince1970))"
+        let record = CKRecord(recordType: RecordType.week, recordID: CKRecord.ID(recordName: name))
+        record["schema"] = CommunityRecords.schemaVersion as CKRecordValue
+        record["playerID"] = week.playerID.uuidString as CKRecordValue
+        record["groupKey"] = (groupKey ?? "") as CKRecordValue
+        record["weekStart"] = week.weekStart as CKRecordValue
+        record["minutes"] = week.minutes as CKRecordValue
+        record["distance"] = week.distanceMeters as CKRecordValue
+        record["highSpeed"] = week.highSpeedMeters as CKRecordValue
+        record["sprints"] = week.sprints as CKRecordValue
+        record["topSpeed"] = week.topSpeed as CKRecordValue
+        record["accelerations"] = week.accelerations as CKRecordValue
+        record["sessions"] = week.sessions as CKRecordValue
+        record["matches"] = week.matches as CKRecordValue
+        if let match = week.matchTotals {
+            record["matchMinutes"] = match.minutes as CKRecordValue
+            record["matchDistance"] = match.distanceMeters as CKRecordValue
+            record["matchHighSpeed"] = match.highSpeedMeters as CKRecordValue
+            record["matchSprints"] = match.sprints as CKRecordValue
+            record["matchAccelerations"] = match.accelerations as CKRecordValue
+            record["matchTopSpeed"] = match.topSpeed as CKRecordValue
+        }
+        return record
+    }
+
+    static func record(_ request: FollowRequest) -> CKRecord {
+        let record = CKRecord(recordType: RecordType.request, recordID: CKRecord.ID(recordName: request.id.uuidString))
+        record["schema"] = CommunityRecords.schemaVersion as CKRecordValue
+        record["from"] = request.from.uuidString as CKRecordValue
+        record["to"] = request.to.uuidString as CKRecordValue
+        record["date"] = request.date as CKRecordValue
+        return record
+    }
+
+    static func record(_ answer: FollowAnswer) -> CKRecord {
+        let record = CKRecord(recordType: RecordType.answer, recordID: answerID(answer.request))
+        record["schema"] = CommunityRecords.schemaVersion as CKRecordValue
+        record["request"] = answer.request.uuidString as CKRecordValue
+        record["by"] = answer.by.uuidString as CKRecordValue
+        record["accepted"] = (answer.accepted ? 1 : 0) as CKRecordValue
+        record["date"] = answer.date as CKRecordValue
+        return record
+    }
+
+    static func readProfile(_ record: CKRecord) -> PlayerShareProfile? {
+        guard readable(record, RecordType.player), let id = UUID(uuidString: record.recordID.recordName),
+              let handle = record["handle"] as? String else { return nil }
+        let text = { (key: String) -> String? in (record[key] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        return PlayerShareProfile(
+            id: id, handle: handle, country: text("country"), competition: text("competition"), club: text("club"),
+            position: text("position").flatMap(PlayingPosition.init(rawValue:)),
+            sharing: SharingOptions(appearInCompetition: (record["inCompetition"] as? Int) == 1,
+                                    acceptFollowRequests: (record["acceptsFollowers"] as? Int) == 1))
+    }
+
+    static func readWeek(_ record: CKRecord) -> SharedWeekStats? {
+        guard readable(record, RecordType.week), let player = (record["playerID"] as? String).flatMap(UUID.init(uuidString:)),
+              let start = record["weekStart"] as? Date else { return nil }
+        return SharedWeekStats(
+            playerID: player, weekStart: start, minutes: record["minutes"] as? Double ?? 0,
+            distanceMeters: record["distance"] as? Double ?? 0, highSpeedMeters: record["highSpeed"] as? Double ?? 0,
+            sprints: record["sprints"] as? Int ?? 0, topSpeed: record["topSpeed"] as? Double ?? 0,
+            accelerations: record["accelerations"] as? Int ?? 0, sessions: record["sessions"] as? Int ?? 0,
+            matches: record["matches"] as? Int ?? 0,
+            matchTotals: (record["matchMinutes"] as? Double).map { minutes in
+                SharedMatchTotals(minutes: minutes, distanceMeters: record["matchDistance"] as? Double ?? 0,
+                                  highSpeedMeters: record["matchHighSpeed"] as? Double ?? 0,
+                                  sprints: record["matchSprints"] as? Int ?? 0,
+                                  accelerations: record["matchAccelerations"] as? Int ?? 0,
+                                  topSpeed: record["matchTopSpeed"] as? Double ?? 0)
+            })
+    }
+
+    static func readRequest(_ record: CKRecord) -> FollowRequest? {
+        guard readable(record, RecordType.request), let id = UUID(uuidString: record.recordID.recordName),
+              let from = (record["from"] as? String).flatMap(UUID.init(uuidString:)),
+              let to = (record["to"] as? String).flatMap(UUID.init(uuidString:)) else { return nil }
+        return FollowRequest(id: id, from: from, to: to, date: record["date"] as? Date ?? Date())
+    }
+
+    static func readAnswer(_ record: CKRecord) -> FollowAnswer? {
+        guard readable(record, RecordType.answer), let request = (record["request"] as? String).flatMap(UUID.init(uuidString:)),
+              let by = (record["by"] as? String).flatMap(UUID.init(uuidString:)) else { return nil }
+        return FollowAnswer(request: request, by: by, accepted: (record["accepted"] as? Int) == 1, date: record["date"] as? Date ?? Date())
+    }
+}
+
+private extension Array {
+    func chunked(_ size: Int) -> [[Element]] {
+        stride(from: 0, to: count, by: size).map { Array(self[$0..<Swift.min($0 + size, count)]) }
+    }
+}

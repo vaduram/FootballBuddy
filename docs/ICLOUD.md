@@ -8,6 +8,9 @@
   rozdělení poločasu) a otevře nabídku
   sdílení: iCloud Drive, Soubory, AirDrop, e-mail. Spánek a klidový tep zůstávají v Apple Zdraví, které má
   vlastní zálohu.
+- **ID v komunitě:** nastavení nese i ID hráče v komunitě (`communityPlayerID`) a seznam blokovaných
+  hráčů. Po obnově na stejném Apple ID tak sdílené záznamy zůstanou hráčovy; pravidla obnovy jsou
+  v `docs/COMMUNITY.md`.
 - **Obnova:** Nastavení → Backup → „Restore from backup“, na úvodní obrazovce „Restore from a backup file“,
   nebo klepnutím na soubor v aplikaci Soubory. Obnova jen doplní, co v iPhonu chybí; co už v iPhonu je,
   vyhrává (může mít novější údaje). Nastavení: ponechat stávající, nebo převzít ze zálohy (na nenastaveném

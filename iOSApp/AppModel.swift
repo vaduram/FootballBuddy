@@ -221,6 +221,7 @@ final class AppModel {
         }
         library.guidedSprintSpeeds = videoTests.guidedSprintSpeeds
         reload()
+        community.attach(to: self)
         migrateTrainingPlan()
         open(screen: screen)
 
@@ -902,7 +903,11 @@ final class AppModel {
             _ = fillFromFixtures([summary.id])
             reload()
             refineSprintStarts(with: summary.id)
-            if isNew { offerDiary(for: summary.id) }
+            if isNew {
+                offerDiary(for: summary.id)
+                let summaries = self.summaries
+                Task { await community.publishWeeksQuietly(from: summaries) }
+            }
         } catch {
             Self.log.error("Session transfer \(key, privacy: .public) unreadable: \(String(describing: error), privacy: .public)")
             guard !failedTransfers.contains(key) else { return }
@@ -1425,6 +1430,7 @@ final class AppModel {
         saveFixtures(result.fixtures)
         cache.removeAll()
         update { $0 = result.settings }
+        community.attach(to: self)
         reload()
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()

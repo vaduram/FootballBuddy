@@ -16,10 +16,14 @@ final class CommunityModel {
     /// Medians of the competitions in the app with enough players; the players behind them are not kept.
     private(set) var competitionMedians: [CompetitionMedians] = []
     var message: String?
-    @ObservationIgnored let service: CommunityService
+    @ObservationIgnored let service: any CommunityService
     @ObservationIgnored private let calendar = Trends.weekCalendar()
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let demo: Bool
+    /// The community ID and the blocks live in its settings, which backups carry.
+    @ObservationIgnored private weak var app: AppModel?
+    /// What was last sent, so opening a screen does not send the same weeks again.
+    @ObservationIgnored private var lastPublished: (groupKey: String?, weeks: [SharedWeekStats])?
 
     private static let profileKey = "community.profile.v1"
 
@@ -27,10 +31,7 @@ final class CommunityModel {
         self.now = now
         self.demo = demo
         if demo {
-            let date = now()
-            service = InMemoryCommunityService(profiles: CommunityDemo.profiles + CommunityDemo.otherProfiles,
-                                               weeks: CommunityDemo.weeks(now: date) + CommunityDemo.otherWeeks(now: date),
-                                               graph: CommunityDemo.graph(now: date))
+            service = InMemoryCommunityService.demo(now: now())
             profile = CommunityDemo.me
         } else {
             service = CloudKitCommunityService()
@@ -39,10 +40,26 @@ final class CommunityModel {
         }
     }
 
+    /// Called once the settings are loaded and after a restore: the settings' community ID wins, and
+    /// versions that kept it only in the stored profile hand it over.
+    func attach(to app: AppModel) {
+        self.app = app
+        guard !demo else { return }
+        let resolved = CommunityIdentity.resolve(settingsID: app.settings.communityPlayerID, stored: profile)
+        if resolved.profile != profile { store(resolved.profile) }
+        if resolved.id != app.settings.communityPlayerID {
+            app.updateWithoutReindex { $0.communityPlayerID = resolved.id }
+        }
+    }
+
     var availability: CommunityAvailability { service.availability }
     var isSharing: Bool { profile?.sharing.sharesAnything == true && profile?.consentedAt != nil }
     /// Medians of competitions are for players who share in their own: nothing is seen without giving.
     var sharesInCompetition: Bool { isSharing && profile?.sharing.appearInCompetition == true }
+    /// An ID from a backup with nothing shared from this phone yet: records shared under it may still
+    /// exist, and the player can delete them.
+    var hasEarlierSharing: Bool { !demo && !isSharing && app?.settings.communityPlayerID != nil }
+    private var blocked: Set<UUID> { app?.settings.communityBlocked ?? [] }
 
     /// Monday of the first week in the comparison window.
     var since: Date {
@@ -88,7 +105,7 @@ final class CommunityModel {
     /// Saves the player's choices; `consented` is the moment they agreed on the consent screen.
     func enable(handle: String, sharing: SharingOptions, settings: AppSettings, consented: Date) async {
         guard let normalized = CommunityHandle.normalize(handle) else { return }
-        var updated = profile ?? PlayerShareProfile(handle: normalized)
+        var updated = profile ?? PlayerShareProfile(id: settings.communityPlayerID ?? UUID(), handle: normalized)
         updated.handle = normalized
         updated.country = settings.country
         updated.competition = settings.competition
@@ -97,49 +114,82 @@ final class CommunityModel {
         updated.sharing = sharing
         updated.consentedAt = updated.consentedAt ?? consented
         store(updated)
-        await run { try await self.service.publish(updated) }
-    }
-
-    /// Publishes the last weeks of the player's own sessions (totals only, no heart rate).
-    func publishWeeks(from summaries: [SessionSummary]) async {
-        guard let profile, isSharing else { return }
-        let weeks = SharedWeekStats.recentWeeks(summaries, playerID: profile.id, now: now(), count: LeagueComparison.defaultWeeks,
-                                                calendar: calendar)
-        await run { try await self.service.publish(weeks) }
-    }
-
-    func refresh() async {
-        guard let profile else { return }
         await run {
-            if let key = profile.groupKey, profile.sharing.appearInCompetition {
-                let group = try await self.service.group(key, since: self.since)
-                self.groupProfiles = group.profiles
-                self.groupWeeks = group.weeks
-                let all = try await self.service.competitions(since: self.since)
-                self.competitionMedians = LeagueLevels.competitions(profiles: all.profiles, weeks: all.weeks, since: self.since)
-            }
-            self.graph = try await self.service.graph(for: profile.id)
-            let ids = Set(self.graph.requests.flatMap { [$0.from, $0.to] }).subtracting([profile.id])
-            for p in try await self.service.profiles(Array(ids)) { self.known[p.id] = p }
-            for friend in self.graph.following(profile.id) {
-                self.friendWeeks[friend] = try await self.service.weeks(of: friend, since: self.since)
+            let published = try await CommunityIdentity.publish(updated, to: self.service)
+            if published.id != updated.id {
+                self.store(published)
+                self.lastPublished = nil
             }
         }
     }
 
-    /// Stops sharing and removes everything the player shared.
+    /// Publishes the last weeks of the player's own sessions (totals only, no heart rate).
+    func publishWeeks(from summaries: [SessionSummary]) async {
+        await run { try await self.sendWeeks(summaries) }
+    }
+
+    /// After a session synced. A failure stays quiet: the Community tab sends the weeks again.
+    func publishWeeksQuietly(from summaries: [SessionSummary]) async {
+        try? await sendWeeks(summaries)
+    }
+
+    private func sendWeeks(_ summaries: [SessionSummary]) async throws {
+        guard !demo, let profile, isSharing else { return }
+        let weeks = SharedWeekStats.recentWeeks(summaries, playerID: profile.id, now: now(), count: LeagueComparison.defaultWeeks,
+                                                calendar: calendar)
+        if let lastPublished, lastPublished.groupKey == profile.groupKey, lastPublished.weeks == weeks { return }
+        try await service.publish(weeks, for: profile)
+        lastPublished = (profile.groupKey, weeks)
+    }
+
+    func refresh() async {
+        guard let profile, isSharing else { return }
+        await run {
+            if let summaries = self.app?.summaries { try await self.sendWeeks(summaries) }
+            if let key = profile.groupKey, profile.sharing.appearInCompetition {
+                let group = try await self.service.competition(key, since: self.since)
+                self.groupProfiles = group.profiles
+                self.groupWeeks = group.weeks
+                self.competitionMedians = try await self.service.competitionMedians(since: self.since)
+            }
+            let follows = try await self.service.follows(of: profile.id, blocking: self.blocked)
+            self.graph = follows.graph
+            for p in follows.players { self.known[p.id] = p }
+            let following = self.graph.following(profile.id)
+            var weeks = Dictionary(following.map { ($0, [SharedWeekStats]()) }, uniquingKeysWith: { first, _ in first })
+            if !following.isEmpty {
+                for week in try await self.service.weeks(of: following, since: self.since) {
+                    weeks[week.playerID, default: []].append(week)
+                }
+            }
+            self.friendWeeks = weeks
+        }
+    }
+
+    /// Stops sharing and removes everything the player shared. A later opt-in starts under a new ID,
+    /// so what other players' records still say about the old one is tied to nobody.
     func deleteMyData() async {
-        guard let profile else { return }
-        await run { try await self.service.deleteAll(for: profile.id) }
-        graph.forget(profile.id)
+        guard let id = profile?.id ?? app?.settings.communityPlayerID else { return }
+        do {
+            try await service.deleteAll(for: id)
+        } catch CommunityError.notConfigured {
+            // A build without a backend never shared anything.
+        } catch {
+            message = Self.text(for: error)
+            return
+        }
+        graph = FollowGraph()
         groupProfiles = []
         groupWeeks = []
         competitionMedians = []
         friendWeeks = [:]
-        var cleared = profile
-        cleared.sharing = SharingOptions()
-        cleared.consentedAt = nil
-        store(cleared)
+        known = [:]
+        lastPublished = nil
+        store(nil)
+        app?.updateWithoutReindex {
+            $0.communityPlayerID = nil
+            $0.communityBlocked = []
+        }
     }
 
     // MARK: Friends
@@ -154,10 +204,14 @@ final class CommunityModel {
 
     func requestFollow(_ target: PlayerShareProfile) async {
         guard let me = profile?.id else { return }
+        let previous = graph.requests.first { $0.from == me && $0.to == target.id }
         do {
-            try graph.request(from: me, to: target.id, targetAccepts: target.sharing.acceptFollowRequests, now: now())
+            let request = try graph.request(from: me, to: target.id, targetAccepts: target.sharing.acceptFollowRequests, now: now())
             known[target.id] = target
-            await run { try await self.service.save(self.graph) }
+            await run {
+                if let previous, previous.id != request.id { try await self.service.withdraw(previous) }
+                try await self.service.send(request)
+            }
         } catch let error as FollowError {
             message = error.message
         } catch {}
@@ -167,7 +221,7 @@ final class CommunityModel {
         guard let me = profile?.id else { return }
         do {
             try graph.respond(request.id, by: me, accept: accept)
-            await run { try await self.service.save(self.graph) }
+            await run { try await self.service.answer(request, accept: accept) }
         } catch let error as FollowError {
             message = error.message
         } catch {}
@@ -175,22 +229,34 @@ final class CommunityModel {
 
     func unfollow(_ target: UUID) async {
         guard let me = profile?.id else { return }
+        let request = graph.requests.first { $0.from == me && $0.to == target }
         graph.unfollow(follower: me, target: target)
         friendWeeks[target] = nil
-        await run { try await self.service.save(self.graph) }
+        guard let request else { return }
+        await run { try await self.service.withdraw(request) }
     }
 
+    /// The follower's request is theirs: removing them is a decline the player writes.
     func removeFollower(_ follower: UUID) async {
         guard let me = profile?.id else { return }
+        let request = graph.requests.first { $0.from == follower && $0.to == me }
         graph.removeFollower(follower, of: me)
-        await run { try await self.service.save(self.graph) }
+        guard let request else { return }
+        await run { try await self.service.answer(request, accept: false) }
     }
 
+    /// Only this phone (and its backups) knows the block; the blocked player's requests go unanswered.
     func block(_ player: UUID) async {
         guard let me = profile?.id else { return }
+        let mine = graph.requests.first { $0.from == me && $0.to == player }
+        let theirs = graph.requests.first { $0.from == player && $0.to == me && $0.status == .accepted }
         graph.block(player, by: me)
         friendWeeks[player] = nil
-        await run { try await self.service.save(self.graph) }
+        app?.updateWithoutReindex { _ = $0.communityBlocked.insert(player) }
+        await run {
+            if let mine { try await self.service.withdraw(mine) }
+            if let theirs { try await self.service.answer(theirs, accept: false) }
+        }
     }
 
     func weeks(of friend: UUID) -> [SharedWeekStats] {
@@ -200,20 +266,33 @@ final class CommunityModel {
 
     // MARK: Private
 
-    private func store(_ updated: PlayerShareProfile) {
+    private func store(_ updated: PlayerShareProfile?) {
         profile = updated
-        if !demo, let data = try? JSONEncoder().encode(updated) {
+        guard !demo else { return }
+        if let updated, let data = try? JSONEncoder().encode(updated) {
             UserDefaults.standard.set(data, forKey: Self.profileKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.profileKey)
+        }
+        if let id = updated?.id, let app, app.settings.communityPlayerID != id {
+            app.updateWithoutReindex { $0.communityPlayerID = id }
         }
     }
 
     private func run(_ work: () async throws -> Void) async {
         do {
             try await work()
-        } catch CommunityError.needsICloud {
-            message = String(localized: "Sharing starts once the app has iCloud. Your choices are saved on this iPhone.")
         } catch {
-            message = String(localized: "The community could not be reached. Try again later.")
+            message = Self.text(for: error)
+        }
+    }
+
+    private static func text(for error: Error) -> String {
+        switch error as? CommunityError {
+        case .notConfigured?, .notSignedIn?:
+            return String(localized: "Sharing starts once the app has iCloud. Your choices are saved on this iPhone.")
+        default:
+            return String(localized: "The community could not be reached. Try again later.")
         }
     }
 }
