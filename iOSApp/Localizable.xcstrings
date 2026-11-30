@@ -18342,36 +18342,36 @@
         }
       }
     },
-    "Friends find you by your handle or ID. Others see your handle, club, competition, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.": {
+    "Friends find you by your handle or ID. Others see your handle, country, club, competition, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kamarádi tě najdou podle přezdívky nebo ID. Ostatní vidí tvoji přezdívku, klub, soutěž, pozici a týdenní součty běhu, nikdy tvůj tep, spánek, dotazníky, polohu ani poznámky."
+            "value": "Kamarádi tě najdou podle přezdívky nebo ID. Ostatní vidí tvoji přezdívku, zemi, klub, soutěž, pozici a týdenní součty běhu, nikdy tvůj tep, spánek, dotazníky, polohu ani poznámky."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freunde finden dich über Spitznamen oder ID. Andere sehen deinen Spitznamen, Verein, Liga, Position und wöchentliche Laufsummen, nie deinen Puls, Schlaf, Check-ins, Standort oder Notizen."
+            "value": "Freunde finden dich über Spitznamen oder ID. Andere sehen deinen Spitznamen, dein Land, Verein, Liga, Position und wöchentliche Laufsummen, nie deinen Puls, Schlaf, Check-ins, Standort oder Notizen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tes amis te trouvent par ton pseudo ou ton ID. Les autres voient ton pseudo, ton club, ta compétition, ton poste et tes totaux de course hebdomadaires, jamais ta fréquence cardiaque, ton sommeil, tes check-ins, ta position ni tes notes."
+            "value": "Tes amis te trouvent par ton pseudo ou ton ID. Les autres voient ton pseudo, ton pays, ton club, ta compétition, ton poste et tes totaux de course hebdomadaires, jamais ta fréquence cardiaque, ton sommeil, tes check-ins, ta position ni tes notes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus amigos te encuentran por tu alias o ID. Los demás ven tu alias, club, competición, posición y totales semanales de carrera, nunca tu frecuencia cardiaca, sueño, check-ins, ubicación ni notas."
+            "value": "Tus amigos te encuentran por tu alias o ID. Los demás ven tu alias, país, club, competición, posición y totales semanales de carrera, nunca tu frecuencia cardiaca, sueño, check-ins, ubicación ni notas."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Znajomi znajdą cię po nazwie lub ID. Inni widzą twoją nazwę, klub, rozgrywki, pozycję i tygodniowe sumy biegania, nigdy tętna, snu, ankiet, lokalizacji ani notatek."
+            "value": "Znajomi znajdą cię po nazwie lub ID. Inni widzą twoją nazwę, kraj, klub, rozgrywki, pozycję i tygodniowe sumy biegania, nigdy tętna, snu, ankiet, lokalizacji ani notatek."
           }
         }
       }
@@ -18920,36 +18920,36 @@
         }
       }
     },
-    "Handle, club, competition and position": {
+    "Handle, country, club, competition and position": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Přezdívka, klub, soutěž a pozice"
+            "value": "Přezdívka, země, klub, soutěž a pozice"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spitzname, Verein, Liga und Position"
+            "value": "Spitzname, Land, Verein, Liga und Position"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pseudo, club, compétition et poste"
+            "value": "Pseudo, pays, club, compétition et poste"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alias, club, competición y posición"
+            "value": "Alias, país, club, competición y posición"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nazwa, klub, rozgrywki i pozycja"
+            "value": "Nazwa, kraj, klub, rozgrywki i pozycja"
           }
         }
       }

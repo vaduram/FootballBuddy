@@ -96,8 +96,8 @@ obrazovka `iOSApp/Community/LevelsView.swift` (z karty, z editoru karty, demo `l
 ### Soukromí a GDPR (výklad, ne právní rada)
 
 - **Zdravotní data:** jestli jsou kroky nebo vzdálenost zdravotní údaj, záleží na kontextu. Ve spojení s tepem nebo hodnocením zdraví se jimi stávají ([GDPRhub čl. 9](https://gdprhub.eu/Article_9_GDPR), [GDPR Local](https://gdprlocal.com/gdpr-for-wearable-technology/)). Proto **nesdílíme tep, HRV, spánek ani dotazníky** a sdílené metriky neprovazujeme se zdravím.
-- **Výslovný souhlas:** obrazovka přesně vyjmenuje, co se sdílí a co ne. Bez souhlasu se nic neodešle.
-- **Minimalizace:** jen týdenní součty a přezdívka. Nesdílí se jméno, datum narození, poloha, trasy, hřiště, názvy tréninků ani soupeři.
+- **Výslovný souhlas:** obrazovka přesně vyjmenuje, co se sdílí a co ne (přezdívka, země, klub, soutěž, pozice a týdenní součty). Bez souhlasu se nic neodešle.
+- **Minimalizace:** jen týdenní součty a profil (přezdívka, země, klub, soutěž, pozice). Nesdílí se jméno, datum narození, poloha, trasy, hřiště, názvy tréninků ani soupeři.
 - **Smazání na žádost:** „Přestat sdílet a smazat sdílená data“ odstraní vše, co hráč vytvořil (profil, týdny, žádosti, odpovědi). Co o něm vytvořili jiní, smazat nesmí; podrobně v kapitole „Smazání sdílených dat“ níže.
 - Obecné zásady GDPR (souhlas, minimalizace, právo na výmaz) uvádím z obecné znalosti. Před vydáním je potřeba ověřit znění a připravit informaci o zpracování.
 
