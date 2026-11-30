@@ -1,3 +1,4 @@
+import HealthKit
 import SwiftUI
 import UserNotifications
 import WatchKit
@@ -27,6 +28,9 @@ struct FootballBuddyWatchApp: App {
                     }
                     test.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
                     guidedWorkout.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
+                    guidedWorkout.isOtherWorkoutOpen = { [weak workout, weak test] in
+                        (workout?.hasOpenSession ?? false) || (test?.isActive ?? false)
+                    }
                 }
         }
     }
@@ -41,6 +45,13 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificatio
     }
 
     func handleActiveWorkoutRecovery() {}
+
+    /// "Start on watch" on the phone (`HKHealthStore.startWatchApp`). The system "launches or wakes the corresponding
+    /// Watch app in the background and calls this method" (WKApplicationDelegate docs); the guided controller prepares
+    /// a workout session to bring the app to the front (WORKOUTS.md §5.3). The plan comes through WatchConnectivity.
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        Task { @MainActor in GuidedLaunchInbox.deliver(workoutConfiguration) }
+    }
 
     /// "Start training" / "Start match" on a training-time prompt starts recording.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,

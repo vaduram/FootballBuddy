@@ -149,7 +149,7 @@ struct GuidedWorkoutTests {
         #expect(GuidedFormat.counter(blocks[2], language: .en) == "Set 2 of 4")
         #expect(GuidedFormat.next(after: 0, in: plan.blocks.filter { $0.part == .main }, plan: plan, language: .en) == "Next: Rest 3 min")
         #expect(GuidedFormat.next(after: 1, in: plan.blocks.filter { $0.part == .main }, plan: plan, language: .en)
-                == "Next: Half or back squat, or trap-bar deadlift · Set 2 of 4")
+                == "Next: Squat · Set 2 of 4")
         let warmUpSets = try #require(plan.steps.first { $0.exercise == .warmUpSets })
         #expect(GuidedFormat.dose(warmUpSets, language: .en) == "2 ×")
         #expect(plan.activity == .gym)
@@ -208,7 +208,44 @@ struct GuidedWorkoutTests {
         var shorter = WorkoutPermit()
         shorter.minutesScale = 0.8
         let scaled = plan(.easyRun, level: 4, permit: shorter)
-        #expect(scaled.plannedMinutes <= 40)
+        // 0.8 of the card's 59 min: the run is cut so the whole plan fits 47 min.
+        #expect(scaled.plannedMinutes == 47)
+        #expect(run.plannedMinutes == 59)
+    }
+
+    /// Last night's findings: R4's top levels took about 58 min against a 30–40 min card, Copenhagen 1 × 5 per side
+    /// about a minute against 5 min. The plan's timeline now sets the minutes everywhere.
+    @Test func lengthComesFromThePlansTimeline() throws {
+        let top = plan(.fifteenFifteen, level: 4)
+        #expect(top.plannedMinutes == 60)
+        #expect(WorkoutID.fifteenFifteen.workout.minutes == 40...60)
+        let copenhagen = plan(.copenhagen, level: 1)
+        #expect(copenhagen.plannedMinutes == 1)
+        // 4 × 4: 9 min jog, 5 min drills, 3 runs, 4 bouts with 3 jogs, 7 min cool-down, 4 moves of 15 s, the countdown.
+        let fourByFour = plan(.fourByFour, level: 1)
+        #expect(fourByFour.plannedSeconds == 5 + 540 + 300 + 180 + 4 * 240 + 3 * 180 + 420 + 4 * GuidedPlan.transitionSeconds)
+        // A strength set: 10 s to set up and 3 s a rep, or the lowering plus 2 s, both legs for a per-leg set.
+        let legs = plan(.heavyLegs, level: 1)
+        let blocks = legs.blocks.filter { $0.part == .main && $0.kind == .work }
+        #expect(legs.estimatedSeconds(blocks[0]) == 10 + 4 * 3)
+        let split = try #require(blocks.first { legs.steps[$0.step].exercise == .splitSquatRearFoot })
+        #expect(legs.estimatedSeconds(split) == 10 + 6 * 3 * 2)
+        let nordic = try #require(blocks.first { legs.steps[$0.step].exercise == .nordic })
+        #expect(legs.estimatedSeconds(nordic) == 10 + 6 * 5)
+    }
+
+    /// "Today 25 min." only when today's limit really shortened the plan; set-based workouts keep their length.
+    @Test func todaysLineAppearsOnlyWhenThePlanIsShorter() {
+        var capped = WorkoutPermit()
+        capped.minutesCap = 25
+        let progress = WorkoutProgress.fresh
+        let spin = WorkoutFormat.detail(WorkoutID.easySpin.workout, permit: capped, progress: progress, anchors: anchors, language: .en)
+        #expect(spin.today.contains("Today 25 min."))
+        #expect(spin.minutes == "25 min")
+        var shorter = WorkoutPermit()
+        shorter.minutesScale = 0.8
+        let legs = WorkoutFormat.detail(WorkoutID.heavyLegs.workout, permit: shorter, progress: progress, anchors: anchors, language: .en)
+        #expect(!legs.today.contains { $0.hasPrefix("Today") })
     }
 
     @Test func speedLiteUsesTheShortSprintSetAndNoLevel() throws {
@@ -261,6 +298,37 @@ struct GuidedWorkoutTests {
                 }
             }
         }
+    }
+
+    /// The watch names every exercise in one line of a 41 mm screen; the phone keeps the library's full name.
+    @Test func theWatchUsesShortNamesThePhoneTheFullOnes() throws {
+        for language in AppLanguage.allCases {
+            let g = L10n.guided(language), w = L10n.workouts(language)
+            for exercise in Exercise.allCases {
+                let short = g.shortExercise(exercise)
+                #expect(!short.isEmpty && short.count <= 20, "\(exercise) \(language): \(short)")
+                #expect(short.count <= w.exercise(exercise).count, "\(exercise) \(language): longer than the full name")
+            }
+        }
+        let legs = plan(.heavyLegs, level: 1)
+        let first = try #require(mainBlocks(legs).first)
+        #expect(GuidedFormat.name(first, in: legs, language: .en) == "Squat")
+        let line = try #require(GuidedFormat.lines(legs, language: .en).first { $0.part == .main })
+        #expect(line.title == "Squat")
+        let card = WorkoutFormat.detail(WorkoutID.heavyLegs.workout, permit: nil, progress: progress(.heavyLegs, level: 1), anchors: anchors,
+                                        language: .en)
+        let phone = try #require(card.main.first)
+        #expect(phone.exercise == "Half or back squat, or trap-bar deadlift")
+    }
+
+    /// The demo screen "guidedwork" shows the second 4-min bout of 4 × 4: counted as reps, not sets (an old
+    /// screenshot showed "Set 2 of 4").
+    @Test func fourByFourCountsRepsOnTheWatch() throws {
+        let plan = plan(.fourByFour, level: 1)
+        let bouts = plan.blocks.filter { $0.part == .main && $0.kind == .work }
+        #expect(GuidedFormat.counter(bouts[1], language: .en) == "Rep 2 of 4")
+        #expect(GuidedFormat.counter(bouts[1], language: .cs) == "Úsek 2 z 4")
+        #expect(GuidedFormat.name(bouts[1], in: plan, language: .en) == "Hard run")
     }
 
     // MARK: Transfer
@@ -386,17 +454,12 @@ struct GuidedWorkoutTests {
         #expect(GuidedGuide.heart(185, target: band) == .above)
         #expect(GuidedGuide.heart(nil, target: band) == .noSignal)
         #expect(GuidedGuide.heart(90, target: 0...124) == .inRange)
-        var nudger = GuidedNudger()
-        #expect(nudger.check(.below, elapsedInBlock: 60, blockSeconds: 240, now: 60) == nil)
-        #expect(nudger.check(.below, elapsedInBlock: 121, blockSeconds: 240, now: 121) == .below)
-        #expect(nudger.check(.below, elapsedInBlock: 140, blockSeconds: 240, now: 140) == nil)
-        #expect(nudger.check(.inRange, elapsedInBlock: 160, blockSeconds: 240, now: 160) == nil)
-        #expect(nudger.check(.above, elapsedInBlock: 152, blockSeconds: 240, now: 152) == .above)
-        var short = GuidedNudger()
-        #expect(short.check(.below, elapsedInBlock: 14, blockSeconds: 15, now: 14) == nil)
         let settle = GuidedGuide.settleSeconds(blockSeconds: 1800)
         let longRun: Double? = 180
         #expect(settle == longRun)
+        let bout: Double? = 120
+        #expect(GuidedGuide.settleSeconds(blockSeconds: 240) == bout)
+        #expect(GuidedGuide.settleSeconds(blockSeconds: 179) == nil)
     }
 
     @Test func paceAndDistanceFromTheTrack() throws {

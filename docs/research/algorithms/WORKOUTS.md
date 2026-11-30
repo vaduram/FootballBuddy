@@ -319,7 +319,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Goal:** aerobic base and general fitness at low cost.
 - **Who:** players with ≤ 2 team sessions; pre-season base weeks; break periods.
 - **Protocol:** W (short), then **25–45 min continuous at 60–75 % HRmax** (RPE 3–4, can talk in sentences), then 5 min walk.
-- **Duration:** 30–50 min.
+- **Duration:** 39–59 min (run 25 → 45 min, with the short W and the walk; §5.1).
 - **Anchors:** HR 60–75 % HRmax; RPE 3–4. Without an HR strap: talk test.
 - **Frequency:** 1–2×/week (conditioning slot).
 - **MD window:** ≥ MD-2 and ≥ MD+2 with no team session that day; MD+1 only as R2.
@@ -348,7 +348,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - W plus progressive runs;
   - **4 × 4 min at 90–95 % HRmax, 3 min active jog at ~70 % HRmax between** (uphill or flat; the original used treadmill/uphill running);
   - 5 min easy.
-- **Duration:** ~38–40 min.
+- **Duration:** 43 min (3 × 4) to 50 min (4 × 4) as the app plans it: W, the progressive runs, the bouts with their jogs and the cool-down (§5.1).
 - **Anchors:** HR 90–95 % HRmax in the last 2 min of each bout (HR rises during the first 1–2 min); RPE 8. Without HR: the fastest pace you could hold for 4 min, ending each bout "nearly empty".
 - **Frequency:** 2×/week in the 8-week studies (pre-season); in-season 1×/week as an extra (D).
 - **MD window:** ≥ MD-3 and ≥ MD+3; not on team days.
@@ -366,7 +366,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - straight line at **95–100 % VIFT**, or 40-m shuttle at **~95 % VIFT**;
   - 5 min easy.
   - Distance per 15 s = %VIFT × VIFT / 3.6 × 15. Example: VIFT 19 km/h at 95 % = 75 m. Shuttle versions need a turn allowance (the 30-15 IFT itself counts 0.7 s per turn; FITNESS_TESTS.md).
-- **Duration:** 30–40 min.
+- **Duration:** 40 min (2 × 6 min) to 60 min (3 × 10 min) as the app plans it: W, the progressive runs, the series with their 3-min walks and the cool-down (§5.1).
 - **Anchors:** %VIFT distance with cones. RPE 8–9 by the end of a series. HR lags in short intervals, so HR is not used to set pace; reaching ≥ 90 % HRmax by the end of a series is a check (D).
 - **Without VIFT:** 15 s fast running (RPE 8, "fast but relaxed, not a sprint") / 15 s rest. Prompt the player to do the 30-15 IFT.
 - **Frequency:** 1×/week in-season (2× in pre-season or breaks).
@@ -381,7 +381,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Goal:** aerobic power with changes of direction (more football-specific, more load on hamstrings and adductors).
 - **Who:** VIFT known; no groin or hamstring flags.
 - **Protocol:** W, then **2 series × 10–12 min of 30 s run at ~90–93 % VIFT over 40-m shuttles / 30 s passive, 3 min between series**, then easy.
-- **Duration:** 35–40 min.
+- **Duration:** 43 min (2 × 8 min) to 51 min (2 × 12 min) (§5.1).
 - **Anchors:** %VIFT distance per 30 s; RPE 8.
 - **Frequency:** alternate with R4, 1×/week total.
 - **MD window:** ≥ MD-3 and ≥ MD+3.
@@ -398,7 +398,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - **4–6 sprints of 30–40 m at maximal intent (20 m build-in + 10–20 m flying), walk back plus rest to 2–3 min between reps**;
   - total high-speed distance ~150–250 m;
   - stop the session if reps feel slower or any hamstring tightness appears.
-- **Duration:** 25–30 min.
+- **Duration:** 35–41 min: W, progressive runs and build-ups take about 22 min before the first sprint (§5.1).
 - **Anchors:** "100 % effort, relaxed face and shoulders". Do not gate on watch speed: 1 Hz GPS under-reads short sprints (FITNESS.md). Show top speed only as information.
 - **Frequency:** 1×/week (2× in breaks).
 - **MD window:** ≥ MD-3 and ≥ MD+3. *Optional low-volume MD-2 variant only as R7-lite (PO decision).*
@@ -418,7 +418,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - **6–8 × 10–20 m uphill or resisted sprints (load that slows you only slightly; D), walk back plus 60–90 s rest**;
   - then **3–4 × 10–20 m free sprints** from varied starts (standing, side-on, after a jog), 60–90 s rest;
   - total 10–12 sprints.
-- **Duration:** 25 min.
+- **Duration:** 34–39 min (§5.1).
 - **Anchors:** maximal intent, full recovery between reps.
 - **Frequency:** 1×/week; pair with S1 or S3 in the same week.
 - **MD window:** ≥ MD-3 and ≥ MD+3. **R7-lite** (≤ 6 × 10–20 m flat, full rest, no resistance) also on MD-2 if green and since ≥ 3. This is a PO decision; evidence D.
@@ -434,7 +434,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - W plus progressive runs;
   - **2–3 sets of 6 × 20–30 m all-out, start every 20–25 s (≈ 15–20 s rest), 4–5 min easy walking between sets**;
   - pro-tested alternative: **12–15 × 40 m all-out with 30 s rest** [Dupont 2004].
-- **Duration:** 25–30 min.
+- **Duration:** 34–41 min (§5.1).
 - **Anchors:** all-out each rep; RPE 9 at the end. Stop a set if the player slows markedly (D).
 - **Frequency:** 1×/week, in place of R4 that week (D).
 - **MD window:** ≥ MD-3 and ≥ MD+3.
@@ -447,7 +447,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Goal:** time-efficient aerobic and anaerobic stimulus.
 - **Who:** time-poor players, breaks. Prefer the bike version X4, because maximal 30-s runs are hard on hamstrings.
 - **Protocol:** W, then **4–6 × 30 s near-maximal uphill run, 3–4 min walk between**, then easy.
-- **Duration:** 25–30 min.
+- **Duration:** 34–42 min (§5.1).
 - **Anchors:** RPE 9–10.
 - **Frequency:** ≤ 1×/week.
 - **MD window:** ≥ MD-3 and ≥ MD+3.
@@ -514,7 +514,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - example: CMJ 3 × 5; broad jump 3 × 4; lateral bound 3 × 4 per side; pogo hops 2 × 10; single-leg forward hop 2 × 4 per leg;
   - < 15 s between reps if needed, ≥ 30–60 s between sets;
   - stop when jumps get visibly lower.
-- **Duration:** 20–25 min.
+- **Duration:** 26–32 min (§5.1).
 - **Anchors:** quality, max intent, quiet landings. RPE is not useful here.
 - **Frequency:** 1–2×/week (≥ 48 h apart); 0–1 when T ≥ 3.
 - **MD window:** ≥ MD-3 and ≥ MD+3 (D). Not the day after S1 heavy legs.
@@ -534,7 +534,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - lower yourself as slowly as possible with the hamstrings, catch the fall with the hands, push back up with the hands (minimal concentric).
   - **Default (low volume): 2–3 sets × 4–6 reps, 1–2×/week for 6–10 weeks, then 1×/week in-season (2 × 5).**
   - **Classic (Mjølsnes/Petersen):** wk 1: 1 session of 2 × 5; wk 2: 2 × (2 × 6); wk 3: 3 × (3 × 6–8); wk 4: 3 × (3 × 8–10); wk 5–10: 3 × (3 sets 12/10/8); then 1×/week 3 sets 12/10/8.
-- **Duration:** 5–8 min (after W or after a team session).
+- **Duration:** 11–13 min with the short W; the sets alone 2–5 min (after W or after a team session) (§5.1).
 - **Anchors:** "Fall as slowly as you can"; progress when you can control the first ~30–40° of the fall (D).
 - **Frequency:** as above.
 - **MD window:** build-up phase (first 4 weeks, or after ≥ 14 days off): ≥ MD-3 and ≥ MD+3 (D: DOMS). Maintenance (≤ 2 × 5, habituated): ≥ MD-2 and ≥ MD+2 (D).
@@ -555,7 +555,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - **L3** long-lever Copenhagen: top ankle on the bench.
   - **Default: 1–2 sets × 3–10 reps per side at the hardest level you control.**
   - The FIFA 11+ trial used 1 set of 3–15 reps per side *(secondary)*. Norwegian pro teams mostly do 2 sets per side (Harøy survey, *secondary*).
-- **Duration:** 5 min.
+- **Duration:** 1–5 min: 1 × 5 per side about 1 min, 2 × 8–10 per side with the rest about 5 min (§5.1).
 - **Anchors:** slow lowering (~3 s); stop before pain.
 - **Frequency:** pre-season 3×/week for 6–8 weeks; in-season 1×/week [Harøy 2019].
 - **MD window:** maintenance ≥ MD-2 and ≥ MD+2. First 2 weeks ≥ MD-3 (D).
@@ -596,7 +596,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
     - **single-leg calf raise 15 per leg**;
     - **squat jump 5**;
   - 60–90 s between rounds.
-- **Duration:** 25–30 min.
+- **Duration:** 34–44 min (2 or 3 rounds; §5.1).
 - **Anchors:** each set ends 1–3 reps short of failure; RPE 6–7. Load is lower than gym work, so the logged-RPE default is 5 (PLANNING R5 pitfall).
 - **Frequency:** strength slot.
 - **MD window:** ≥ MD-3 and ≥ MD+3.
@@ -617,7 +617,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - **chin-ups or lat pulldown 3 × 5–8**;
   - **overhead press 2 × 8**;
   - finish with C1 (10 min).
-- **Duration:** 30–35 min.
+- **Duration:** about 41 min (§5.1).
 - **Anchors:** RIR 1–3; RPE 6–7.
 - **Frequency:** 1–2×/week (upperCore slot).
 - **MD window:** not MD or MD-1; MD+2 allowed (existing rules exclude MD+2 *with team*); otherwise any day.
@@ -638,7 +638,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - **dead bug 8 per side**;
   - **single-leg balance 30 s per leg** (eyes closed or with a ball toss to progress);
   - 30 s rest between exercises.
-- **Duration:** 10–12 min.
+- **Duration:** 15–24 min (2 or 3 rounds, 30 s between exercises; §5.1).
 - **Anchors:** good form; RPE 4–5.
 - **Frequency:** 1–3×/week.
 - **MD window:** any day except MD; MD-1 only as part of the 15-min mobility.
@@ -659,7 +659,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - **suitcase carry 3 × 20 m per side (heavy)**;
   - **ab-wheel or stability-ball rollout 3 × 6–8**;
   - **cable or medicine-ball rotational throw 3 × 5 per side**.
-- **Duration:** 15 min.
+- **Duration:** about 18 min (§5.1).
 - **Anchors:** RPE 6–7.
 - **Frequency:** 1×/week (with S1/S8).
 - **MD window:** not MD or MD-1.
@@ -717,7 +717,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Goal:** VO2max without running impact (strength weeks, sore legs, return from minor knocks with clearance).
 - **Who:** bike or trainer.
 - **Protocol:** 10 min easy, then **4 × 4 min at 90–95 % HRmax (or the highest power you can hold for 4 min), 3 min easy spin**, then 5 min easy.
-- **Duration:** ~40 min.
+- **Duration:** 34 min (3 × 4) to 41 min (4 × 4) (§5.1).
 - **Anchors:** HR 90–95 % HRmax. Max HR on a bike is often lower than in running, so RPE 8 is the backup (D).
 - **Frequency:** the weekly HMET slot.
 - **MD window:** ≥ MD-3 and ≥ MD+3 (it is still a hard session).
@@ -730,7 +730,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Goal:** time-efficient hard session.
 - **Who:** time-poor players; strength-focused weeks.
 - **Protocol:** 8 min easy, then **4–6 × 30 s all-out, 4 min very easy spin between**, then 5 min easy.
-- **Duration:** 30–35 min.
+- **Duration:** 23 min (3 sprints) to 37 min (6 sprints) (§5.1).
 - **Anchors:** all-out, RPE 9–10.
 - **Frequency:** ≤ 1×/week.
 - **MD window:** ≥ MD-3 and ≥ MD+3.
@@ -743,7 +743,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Goal:** replace missed match load for substitutes.
 - **Who:** played < 45 min yesterday (or match sRPE < 50 % of their median).
 - **Protocol:** W, then **6–8 × 1 min hard (RPE 7, ~85–90 % HRmax) / 1 min easy** on a bike, or as runs; optional 4 × 20 m strides.
-- **Duration:** 25–30 min.
+- **Duration:** about 42 min: W, 8 hard minutes with 1 min easy between, strides, cool-down (§5.1).
 - **Anchors:** RPE 6–7 overall; HR 85–90 % in the hard minutes.
 - **Frequency:** only after a match with little playing time.
 - **MD window:** MD+1 (and MD+2 if no team session), always ≥ MD-4.
@@ -796,6 +796,43 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 | RIR | S1, S2, S6, S8 | main lifts RIR 1–2; first 2 weeks RIR 3 | D (practical proxy; no football RIR study checked) |
 | Foot contacts | S3 | 40–60 → 80–100 per session; 140–240 per week | Ramirez-Campillo 2022 (C) |
 | Sprint quality | R6, R7, R8 | full rest (R6/R7); stop when reps slow. Watch speed is information only (1 Hz GPS) | FITNESS.md (C); D |
+
+### 5.1 Planned length (guided plan on the watch)
+
+The library card, the workout page and the watch's plan screen show one number: the length of the watch plan (`GuidedPlan.plannedSeconds`, `WorkoutDuration`) at the player's level, after today's limit. The plan takes the middle of every range (W's 8–10 min jog is 9 min, the 5–10 min cool-down 7 min, a 60–90 s rest 75 s) and the top of a set or bout count. Everything below is an app default (D), not a study result:
+
+- timed blocks (runs, holds, rests) count as planned; the 5-s countdown once;
+- a strength set: 10 s to get into position plus 3 s a rep, or the stated lowering or hold plus 2 s; both sides for a per-side set;
+- a sprint counted in metres: 15 s (its rest is a block of its own); a grouped warm-up item (one build-up run, one warm-up set): 1 min with its recovery;
+- 15 s to move on wherever one piece of work follows another without a rest (next exercise, other side).
+
+The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap or shorter-day scale cuts only the continuous parts (R1, R2, X2) and the page then says "Today N min"; set-based workouts keep their length on a shorter day.
+
+**Open gap (product decision):** the body-area routines of PAIN.md §3 state 6–10 min, but with the watch's default rest between sets (60 s strength, 30 s mobility) their plans take 10–15 min (ankle balance), 16–27 min (calf strength), 14–19 min (knee strength) and 11–13 min (back and trunk).
+
+### 5.2 Heart-rate taps on the watch
+
+During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist (up for below, down for above) only by this rule (`GuidedNudger`):
+
+| Rule | Value | Why |
+|---|---|---|
+| Only after the heart rate had time to rise | bouts of 3–10 min: the last 2 min; continuous parts ≥ 10 min: after 3 min; bouts under 3 min: colour only | R3: HR rises during the first 1–2 min and is judged in the last 2 min [Helgerud]; the 3 min for long runs is D |
+| Off the band | ≥ 3 bpm past its edge, held 15 s | A wrist reading scatters several bpm around a chest strap or ECG: the 95 % limits of agreement are roughly ±6 to ±9 bpm depending on conditions (Lambe 2026, meta-analysis of 82 studies; secondary summaries quote different pooled values, not checked against the full text). One reading past the edge says little. 3 bpm and 15 s are D |
+| Back on the band (hysteresis) | inside the band again | A reading wobbling within 3 bpm of the edge never taps (D) |
+| Minimum gap between taps | 60 s | D |
+| The same direction again | 180 s, unless the heart rate came back onto the band in between | D: a 45-min easy run 12 bpm too high taps every 3 min, not every tick |
+
+Rests (the 4×4 jog at about 70 %) show their band without taps. Result: at most one tap per 4-min bout of R3; a sweep of random heart rates in the tests never breaks the rule.
+
+### 5.3 "Start on watch" opens the watch app
+
+1. The phone queues the plan through WatchConnectivity (`transferUserInfo`, as before), then calls `HKHealthStore.startWatchApp(with:completion:)` with the plan's HealthKit configuration. Apple: the system "launches or wakes the corresponding Watch app in the background" and calls `handle(_ workoutConfiguration:)` on the app delegate ([WKApplicationDelegate docs](https://developer.apple.com/documentation/watchkit/wkapplicationdelegate/handle(_:)-1pfoc)).
+2. The watch prepares a workout session (`HKWorkoutSession.prepare()`). Apple's header says a prepared session "will put the system in session mode"; that this brings the app to the front is inferred, to verify on a watch. Start then runs the same session; one that never starts ends after 10 min or at Cancel (D).
+3. The watch opens the newest plan made at most 10 min before the launch and not started yet (`GuidedLaunch`, D). If it has not landed, a waiting screen opens it when it does. The plan is matched by time, not by the configuration: a developer reported that the watch received the default configuration instead of the one sent ([Apple forum, 2020](https://developer.apple.com/forums/thread/662634), unconfirmed by Apple).
+4. A match, a fitness test or a guided workout already open on the watch: the launch is ignored, so its session is not ended.
+5. The phone says what happened: opened; no paired watch or Football Buddy not on the watch (nothing sent); or not reached (watch asleep, locked, out of reach, or no answer within 15 s, D), with the plan waiting in the watch's list. HealthKit gives no reason for a failed launch.
+
+To check on a real watch: the app comes to the front without a tap; the first launch before Health access was granted; whether the configuration still arrives as the default one.
 
 ---
 
@@ -887,6 +924,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 50. Silva JR, Rumpf MC, Hertzog M, et al. Acute and residual soccer match-related fatigue: a systematic review and meta-analysis. *Sports Med*. 2018;48(3):539–583. doi:10.1007/s40279-017-0798-8
 51. Silbernagel KG, Thomeé R, Eriksson BI, Karlsson J. Continued sports activity, using a pain-monitoring model, during rehabilitation in patients with Achilles tendinopathy: a randomized controlled study. *Am J Sports Med*. 2007;35(6):897–906. doi:10.1177/0363546506298279 (abstract; the ≤ 5/10 rule via secondary sources)
 52. Bull FC, Al-Ansari SS, Biddle S, et al. World Health Organization 2020 guidelines on physical activity and sedentary behaviour. *Br J Sports Med*. 2020;54(24):1451–1462. doi:10.1136/bjsports-2020-102955
+53. Lambe R, Baldwin M, O'Grady B, Schumann M, Caulfield B, Doherty C. The accuracy of Apple Watch measurements: a living systematic review and meta-analysis. *NPJ Digit Med*. 2026. 9(1):63. doi:10.1038/s41746-025-02238-1 (PMID 41513748; full text not read)
 
 **Reused from the repo, not re-checked here:**
 - Martín-García 2018 (microcycle load), Milanović 2015 and Tundidor-Duque 2026 (PLANNING.md §7);

@@ -317,16 +317,34 @@ extension GuidedPlan {
         return out
     }
 
-    /// Seconds a tap-to-finish block is expected to take, for the planned length only.
+    /// Seconds a tap-to-finish block is expected to take, for the planned length only (app defaults, evidence D):
+    /// a strength rep 3 s, or its stated lowering or hold plus 2 s, both sides for a per-side set, plus 10 s to
+    /// get into position; a grouped warm-up item (one build-up run, one warm-up set) a minute with its recovery;
+    /// a sprint 15 s.
     public func estimatedSeconds(_ block: GuidedBlock) -> Int {
         if let seconds = block.seconds { return seconds }
         let step = steps[block.step]
-        if step.grouped { return max(60, 30 * step.sets * step.bouts) }
+        if step.grouped { return 60 * max(1, step.sets * step.bouts) }
         if step.meters != nil { return 15 }
-        return step.side == nil ? 40 : 70
+        guard let reps = step.reps else { return step.side == nil ? 40 : 70 }
+        let perRep = step.cues.lazy.compactMap { cue -> Int? in
+            switch cue {
+            case .lowering(let s), .hold(let s): s + 2
+            default: nil
+            }
+        }.first ?? 3
+        return 10 + reps.upperBound * perRep * (step.side == nil ? 1 : 2)
     }
 
-    public var plannedSeconds: Int { blocks.reduce(0) { $0 + estimatedSeconds($1) } }
+    /// Moving on to the next exercise or side without a rest block between (app default, evidence D).
+    public static let transitionSeconds = 15
+
+    /// The countdown, every block, and a transition wherever one piece of work follows another.
+    public var plannedSeconds: Int {
+        let timeline = blocks
+        let transitions = zip(timeline, timeline.dropFirst()).filter { $0.kind == .work && $1.kind == .work }.count
+        return Int(GuidedRun.countdownSeconds) + timeline.reduce(0) { $0 + estimatedSeconds($1) } + transitions * Self.transitionSeconds
+    }
 
     public var plannedMinutes: Int { max(1, Int((Double(plannedSeconds) / 60).rounded())) }
 
@@ -334,7 +352,7 @@ extension GuidedPlan {
 
     /// Shortens the continuous main parts (an easy run, a spin) to fit today's limit; never below 5 min.
     mutating func fit(minutes limit: Int) {
-        let excess = plannedSeconds - limit * 60
+        let excess = plannedSeconds - Int(GuidedRun.countdownSeconds) - limit * 60
         let flexible = steps.indices.filter { i in
             steps[i].part == .main && steps[i].sets * steps[i].bouts == 1 && (steps[i].seconds ?? 0) >= 600
         }

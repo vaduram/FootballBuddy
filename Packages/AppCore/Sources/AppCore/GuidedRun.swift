@@ -115,9 +115,6 @@ public enum GuidedHeartStatus: Sendable, Equatable {
 
 /// Heart rate and pace against the step's target.
 public enum GuidedGuide {
-    /// Off the band again after this long: another tap on the wrist.
-    public static let nudgeRepeatSeconds = 30.0
-
     /// Heart rate lags: a bout of 3 min or more is judged in its last 2 min (WORKOUTS.md R3), a long
     /// continuous run after 3 min. Shorter bouts get colour only, no haptics (app default).
     public static func settleSeconds(blockSeconds: Int?) -> Double? {
@@ -159,22 +156,55 @@ public enum GuidedGuide {
     }
 }
 
-/// Decides when the wrist gets a tap for a heart rate off the band.
+/// Decides when the wrist gets a tap for a heart rate off the band. A wrist reading scatters about ±7 bpm around
+/// a chest strap (95 % limits of agreement −7.19 to 6.64 bpm; Lambe 2026, npj Digit Med, 82 studies), so one
+/// reading just past the edge says little. The numbers below are design choices, not study results (WORKOUTS.md §5.2):
+/// - no tap before the heart rate had time to rise (`GuidedGuide.settleSeconds`, from R3);
+/// - off the band means at least `marginBpm` past its edge, held for `holdSeconds`; back on it means inside the
+///   band again (hysteresis), so a reading wobbling at the edge never taps;
+/// - two taps are at least `minimumGapSeconds` apart, and the same direction again needs `repeatSeconds`
+///   unless the heart rate came back onto the band in between.
 public struct GuidedNudger: Sendable {
+    public static let marginBpm = 3.0
+    public static let holdSeconds = 15.0
+    public static let minimumGapSeconds = 60.0
+    public static let repeatSeconds = 180.0
+
     private var lastNudge = -Double.infinity
+    /// The direction of the last tap until the heart rate is back on the band.
+    private var nudged: GuidedHeartStatus?
+    /// The excursion in progress: which way and since when.
+    private var off: (status: GuidedHeartStatus, since: Double)?
 
     public init() {}
 
-    public mutating func reset() { lastNudge = -Double.infinity }
+    /// A new block: its own excursion and settling; the time of the last tap still counts for the gap.
+    public mutating func reset() {
+        nudged = nil
+        off = nil
+    }
 
-    /// The status to signal now, if any.
-    public mutating func check(_ status: GuidedHeartStatus, elapsedInBlock: Double, blockSeconds: Int?,
+    /// The direction to signal now, if any; called on every tick of a work block with a heart-rate target.
+    public mutating func check(_ bpm: Double?, target: ClosedRange<Int>?, elapsedInBlock: Double, blockSeconds: Int?,
                                now: Double) -> GuidedHeartStatus? {
-        guard status == .below || status == .above,
-              let settle = GuidedGuide.settleSeconds(blockSeconds: blockSeconds), elapsedInBlock >= settle,
-              now - lastNudge >= GuidedGuide.nudgeRepeatSeconds else { return nil }
+        guard let target, let bpm, let settle = GuidedGuide.settleSeconds(blockSeconds: blockSeconds) else {
+            off = nil
+            return nil
+        }
+        let side = GuidedGuide.heart(bpm, target: target)
+        if side == .inRange {
+            off = nil
+            nudged = nil
+        } else if off?.status != side {
+            let beyond = side == .above ? bpm > Double(target.upperBound) + Self.marginBpm
+                                        : bpm < Double(target.lowerBound) - Self.marginBpm
+            off = beyond ? (side, now) : nil
+        }
+        guard elapsedInBlock >= settle, let off, now - off.since >= Self.holdSeconds,
+              now - lastNudge >= (nudged == off.status ? Self.repeatSeconds : Self.minimumGapSeconds) else { return nil }
         lastNudge = now
-        return status
+        nudged = off.status
+        return off.status
     }
 }
 

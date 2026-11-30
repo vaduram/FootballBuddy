@@ -6,7 +6,20 @@ import Observation
 import WatchKit
 
 enum GuidedScreen: Equatable {
-    case closed, list, overview, running, effort, finished
+    case closed, list, waiting, overview, running, effort, finished
+}
+
+/// "Start on watch" on the phone, handed from the app delegate to the controller. The system can call the
+/// delegate before the controller exists, so the controller also looks here when it starts.
+@MainActor
+enum GuidedLaunchInbox {
+    static let notification = Notification.Name("FootballBuddyGuidedLaunch")
+    static var pending: (configuration: HKWorkoutConfiguration, requested: Date)?
+
+    static func deliver(_ configuration: HKWorkoutConfiguration) {
+        pending = (configuration, Date())
+        NotificationCenter.default.post(name: notification, object: nil)
+    }
 }
 
 /// The plans the phone sent, kept so the watch can start them without the phone.
@@ -51,6 +64,8 @@ final class GuidedWorkoutController {
     var errorMessage: String?
     /// Asks the match controller, which owns the Bluetooth strap, to connect a known strap.
     @ObservationIgnored var prepareStrap: (@MainActor () -> Void)?
+    /// A match or a fitness test is open: a launch from the phone must not start a second workout session.
+    @ObservationIgnored var isOtherWorkoutOpen: (@MainActor () -> Bool)?
 
     var isActive: Bool { screen != .closed }
     var strings: GuidedStrings { L10n.guided }
@@ -63,6 +78,8 @@ final class GuidedWorkoutController {
     static let batteryCheckSeconds = 10.0
     /// A plan sent this recently and not started yet is offered on the start screen.
     static let freshPlanHours = 12.0
+    /// A session prepared by a launch from the phone ends if Start does not come in this time (app default).
+    static let preparedMinutes = 10.0
 
     @ObservationIgnored private let demo: Bool
     @ObservationIgnored private let health = HealthWorkout()
@@ -85,6 +102,9 @@ final class GuidedWorkoutController {
     @ObservationIgnored private var strapSamples = 0
     @ObservationIgnored private var watchSamples = 0
     @ObservationIgnored private var lastStartedID = UserDefaults.standard.string(forKey: GuidedWorkoutController.lastStartedKey)
+    /// When the phone launched the app for a plan that had not arrived yet.
+    @ObservationIgnored private var launchRequested: Date?
+    @ObservationIgnored private var preparedTimeout: Task<Void, Never>?
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -94,8 +114,12 @@ final class GuidedWorkoutController {
         }
         plans = GuidedPlanStore.load()
         NotificationCenter.default.addObserver(forName: GuidedPlanStore.notification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.plans = GuidedPlanStore.load() }
+            Task { @MainActor in self?.plansChanged() }
         }
+        NotificationCenter.default.addObserver(forName: GuidedLaunchInbox.notification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.launchFromPhone() }
+        }
+        Task { @MainActor [weak self] in self?.launchFromPhone() }
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
@@ -131,6 +155,66 @@ final class GuidedWorkoutController {
         screen = .closed
         result = nil
         savedOnLowBattery = false
+        launchRequested = nil
+        endPreparedSession()
+    }
+
+    // MARK: Launch from the phone
+
+    /// "Start on watch": the plan the phone sent with it, or a wait for it. A prepared workout session brings
+    /// the app to the front without a tap; Start then runs that session.
+    private func launchFromPhone() {
+        guard let request = GuidedLaunchInbox.pending else { return }
+        GuidedLaunchInbox.pending = nil
+        plans = GuidedPlanStore.load()
+        let busy = screen == .running || screen == .effort || Self.isRunning || FitnessTestController.isRunning
+            || (isOtherWorkoutOpen?() ?? false)
+        switch GuidedLaunch.action(requested: request.requested, plans: plans, lastStarted: lastStartedPlan, busy: busy) {
+        case .ignore:
+            return
+        case .open(let plan):
+            launchRequested = nil
+            result = nil
+            open(plan)
+            prepareSession(plan.activity.healthConfiguration)
+        case .wait:
+            launchRequested = request.requested
+            result = nil
+            errorMessage = nil
+            screen = .waiting
+            prepareSession(request.configuration)
+        }
+    }
+
+    private func plansChanged() {
+        plans = GuidedPlanStore.load()
+        guard screen == .waiting, let requested = launchRequested,
+              let plan = GuidedLaunch.plan(for: requested, in: plans, lastStarted: lastStartedPlan) else { return }
+        launchRequested = nil
+        open(plan)
+    }
+
+    private var lastStartedPlan: UUID? { lastStartedID.flatMap { UUID(uuidString: $0) } }
+
+    private func prepareSession(_ configuration: HKWorkoutConfiguration) {
+        guard !demo else { return }
+        // Without a prepared session the app may stay in the background; the plan still waits in the list.
+        Task {
+            guard (try? await health.requestAuthorization()) != nil else { return }
+            try? health.prepare(configuration)
+        }
+        preparedTimeout?.cancel()
+        preparedTimeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.preparedMinutes * 60))
+            guard !Task.isCancelled, let self, self.screen != .running, self.screen != .effort else { return }
+            self.health.cancelPrepared()
+        }
+    }
+
+    private func endPreparedSession() {
+        preparedTimeout?.cancel()
+        preparedTimeout = nil
+        if !demo { health.cancelPrepared() }
     }
 
     // MARK: Running
@@ -171,12 +255,15 @@ final class GuidedWorkoutController {
         UserDefaults.standard.set(true, forKey: Self.activeKey)
         prepareStrap?()
         screen = .running
+        launchRequested = nil
+        preparedTimeout?.cancel()
+        preparedTimeout = nil
         saveCheckpoint(at: sessionStart)
-        let configuration = Self.healthConfiguration(plan.activity)
+        let configuration = plan.activity.healthConfiguration
         Task {
             do {
                 try await health.requestAuthorization()
-                try await health.start(at: sessionStart, activity: configuration.activity, location: configuration.location)
+                try await health.start(at: sessionStart, activity: configuration.activityType, location: configuration.locationType)
             } catch {
                 // Without HealthKit there is no heart rate, but the timeline still runs.
                 errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
@@ -191,18 +278,6 @@ final class GuidedWorkoutController {
                 self?.tick()
                 try? await Task.sleep(for: .milliseconds(200))
             }
-        }
-    }
-
-    /// Running outdoors with GPS; the rest without a location, so Health does not expect a route.
-    static func healthConfiguration(_ activity: WorkoutActivity) -> (activity: HKWorkoutActivityType, location: HKWorkoutSessionLocationType) {
-        switch activity {
-        case .running: return (.running, .outdoor)
-        case .gym: return (.functionalStrengthTraining, .indoor)
-        case .core: return (.coreTraining, .indoor)
-        case .cycling: return (.cycling, .unknown)
-        case .swimming: return (.swimming, .unknown)
-        case .mobility: return (.flexibility, .indoor)
         }
     }
 
@@ -234,10 +309,10 @@ final class GuidedWorkoutController {
     /// Heart rate against the band (a tap after it had time to rise), pace and distance for runs.
     private func guide(at time: Double, wall: Double) {
         guard let block = run.current, let step = currentStep, !run.isCountingDown(at: time) else { return }
-        let target = block.kind == .work ? step.heartRate : block.restHeartRate
-        let status = GuidedGuide.heart(heartRate, target: target)
+        // Rests only show their band; the wrist is tapped in work blocks (GuidedNudger has the rule).
         if block.kind == .work,
-           let nudge = nudger.check(status, elapsedInBlock: run.elapsed(at: time), blockSeconds: block.seconds, now: time) {
+           let nudge = nudger.check(heartRate, target: step.heartRate, elapsedInBlock: run.elapsed(at: time),
+                                    blockSeconds: block.seconds, now: time) {
             let haptic: WKHapticType = nudge == .below ? .directionUp : .directionDown
             play(haptic)
         }
@@ -506,6 +581,8 @@ final class GuidedWorkoutController {
         case "guidedplan":
             plan = fourByFour
             screen = .overview
+        case "guidedwaiting":
+            screen = .waiting
         case "guidedwork":
             show(fourByFour, block: mainWork(fourByFour, 1), into: 107)
             heartRate = 176
