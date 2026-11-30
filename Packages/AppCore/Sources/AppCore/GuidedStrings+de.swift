@@ -47,6 +47,23 @@ extension GuidedStrings {
         target: { "Ziel \($0)" },
         lastRep: { "Letzter Durchgang: \($0) m" },
 
+        paceSection: "Tempo",
+        paceNone: "Kein Ziel",
+        paceHint: "Für die Läufe im Hauptteil: Die Uhr tippt, wenn du vom Tempo abweichst.",
+        paceTaps: "Tempo-Tippen",
+        paceStyleCount: "1 Tippen: schneller · 2: langsamer",
+        paceStyleRhythm: "Tippen wird schneller: schneller · langsamer: langsamer",
+        paceStyleOff: "Nur Anzeige",
+        restByHeartRate: "Nächster Durchgang nach Puls",
+        restRule: { "Nächster Durchgang bei \($0) oder weniger, in den Grenzen der Pause. Sprints pausieren nie kürzer als geplant." },
+
+        restUntil: { "Pause bis \($0)" },
+        restAtLeast: { "Mindestens \($0)" },
+        restAtMost: { "Höchstens \($0)" },
+        restReady: "Puls unten: mach dich bereit",
+        restNoHeartRate: "Kein Puls: Pause nach Zeit",
+        heartRecovering: "Sinkt",
+
         saved: "Einheit gesichert",
         batterySaved: "Akku schwach: Einheit gesichert",
         effortValue: { "Anstrengung \($0)/10" },
