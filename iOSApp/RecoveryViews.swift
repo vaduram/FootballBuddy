@@ -32,47 +32,94 @@ struct RecoveryView: View {
 struct RecoveryChartCard: View {
     let series: RecoverySeries
 
-    private var digits: Int { series.id == "sleep" ? 1 : 0 }
-    private var averaged: Bool { series.points.contains { $0.measured != nil } }
-
     var body: some View {
         Card {
-            HStack(alignment: .center, spacing: 8) {
-                Text(series.title).font(.headline)
-                if let info = MetricGuide.explanation(forComponent: series.id) {
-                    MetricInfoButton(explanation: info)
-                        .padding(.vertical, -12)
-                        .padding(.leading, -8)
-                }
-                Spacer()
-                if let latest = series.points.last {
-                    Text(valueText(latest.value))
-                        .font(.headline)
-                        .monospacedDigit()
-                }
-            }
-            if let usual = series.points.last(where: { $0.usual != nil })?.usual {
-                Text("Your usual: \(valueText(usual.lowerBound))–\(valueText(usual.upperBound))")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.secondary)
-                    .monospacedDigit()
-            }
+            RecoveryHeader(series: series, showsTitle: true)
             if series.points.isEmpty {
                 Text(series.caption)
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity, minHeight: 72)
             } else {
-                chart
-                    .frame(height: 150)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(series.title), last four weeks")
-                    .accessibilityValue(series.caption)
-                legend
+                // Tapping the chart opens the days; dragging over it stays with the scroll view.
+                NavigationLink(value: Route.recoveryDetail(series.id)) {
+                    RecoveryChart(series: series, days: RecoveryTrends.windowDays)
+                        .frame(height: 150)
+                        .contentShape(Rectangle())
+                        .accessibilityHidden(true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(series.title), last four weeks")
+                .accessibilityValue(series.caption)
+                .accessibilityHint("Opens the values day by day")
+                RecoveryLegend(series: series)
                 Text(series.caption)
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
+                NavigationLink(value: Route.recoveryDetail(series.id)) {
+                    HStack {
+                        Text("Day by day")
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.bold())
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                // The chart above is the same link with the chart's summary.
+                .accessibilityHidden(true)
             }
+        }
+    }
+}
+
+/// Title with the info button, the latest value and the usual range of the latest day.
+struct RecoveryHeader: View {
+    let series: RecoverySeries
+    var showsTitle: Bool
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            if showsTitle {
+                Text(series.title).font(.headline)
+            }
+            if let info = MetricGuide.explanation(forComponent: series.id) {
+                MetricInfoButton(explanation: info)
+                    .padding(.vertical, -12)
+                    .padding(.leading, showsTitle ? -8 : 0)
+            }
+            Spacer()
+            if let latest = series.points.last {
+                Text(series.valueText(latest.value))
+                    .font(.headline)
+                    .monospacedDigit()
+            }
+        }
+        if let usual = series.points.last(where: { $0.usual != nil })?.usual {
+            Text("Your usual: \(series.valueText(usual.lowerBound))–\(series.valueText(usual.upperBound))")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.secondary)
+                .monospacedDigit()
+        }
+    }
+}
+
+/// One sign day by day: the value, the usual band, guide lines, match and ill days, off and expected days.
+/// With a selection, a rule and a note mark the chosen day.
+struct RecoveryChart: View {
+    let series: RecoverySeries
+    /// The period shown, for the spacing of the date labels.
+    let days: Int
+    var valueLabels = 3
+    var selection: Binding<Date?>?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if let selection {
+            chart.chartXSelection(value: selection)
+        } else {
+            chart
         }
     }
 
@@ -84,7 +131,8 @@ struct RecoveryChartCard: View {
             ForEach(marked, id: \.day) { point in
                 RuleMark(x: .value("Day", point.day, unit: .day))
                     .foregroundStyle(point.marker == .ill ? Theme.heart.opacity(0.35) : Theme.secondary.opacity(0.25))
-                    .lineStyle(StrokeStyle(lineWidth: 6))
+                    .lineStyle(StrokeStyle(lineWidth: days > RecoveryTrends.windowDays ? 3 : 6))
+                    .accessibilityHidden(true)
             }
             ForEach(series.points, id: \.day) { point in
                 if let usual = point.usual {
@@ -94,6 +142,7 @@ struct RecoveryChartCard: View {
                         yEnd: .value("Usual high", usual.upperBound)
                     )
                     .foregroundStyle(Theme.text.opacity(0.10))
+                    .accessibilityHidden(true)
                 }
             }
             ForEach(series.references, id: \.label) { reference in
@@ -103,17 +152,20 @@ struct RecoveryChartCard: View {
                     .annotation(position: .bottom, alignment: .leading) {
                         Text(reference.label).font(.caption2).foregroundStyle(Theme.secondary)
                     }
+                    .accessibilityHidden(true)
             }
             if let alert = series.points.last?.alert {
                 RuleMark(y: .value("Alert", alert))
                     .foregroundStyle(Theme.heartZones[3].opacity(0.6))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                    .accessibilityHidden(true)
             }
             ForEach(series.points, id: \.day) { point in
                 if let measured = point.measured {
                     PointMark(x: .value("Day", point.day, unit: .day), y: .value("Measured", measured))
                         .symbolSize(14)
                         .foregroundStyle(Theme.secondary.opacity(0.7))
+                        .accessibilityHidden(true)
                 }
             }
             ForEach(series.points, id: \.day) { point in
@@ -121,37 +173,125 @@ struct RecoveryChartCard: View {
                     .foregroundStyle(Theme.accent)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.linear)
+                    .accessibilityLabel(Text(verbatim: Fmt.day(point.day)))
+                    .accessibilityValue(Text(verbatim: series.spokenDay(point)))
             }
             ForEach(off, id: \.day) { point in
                 PointMark(x: .value("Day", point.day, unit: .day), y: .value(series.valueLabel, point.value))
                     .symbol(.triangle)
                     .symbolSize(70)
                     .foregroundStyle(Theme.heartZones[3])
+                    .accessibilityHidden(true)
             }
             ForEach(expected, id: \.day) { point in
                 PointMark(x: .value("Day", point.day, unit: .day), y: .value(series.valueLabel, point.value))
                     .symbol(.circle)
                     .symbolSize(50)
                     .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+            }
+            if let point = selectedPoint {
+                RuleMark(x: .value("Selected", point.day, unit: .day))
+                    .foregroundStyle(Theme.text.opacity(0.5))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                    .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        RecoveryDayBubble(series: series, point: point)
+                    }
+                    .accessibilityHidden(true)
             }
         }
         .chartYScale(domain: domain)
         .chartXAxis {
-            AxisMarks(values: .stride(by: .day, count: 7)) { _ in
+            AxisMarks(values: .stride(by: .day, count: dateStride)) { _ in
                 AxisGridLine().foregroundStyle(Theme.divider)
                 AxisValueLabel(format: .dateTime.day().month(.abbreviated))
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
+            AxisMarks(position: .leading, values: .automatic(desiredCount: valueLabels)) { _ in
                 AxisGridLine().foregroundStyle(Theme.divider)
                 AxisValueLabel()
             }
         }
     }
 
-    private var legend: some View {
-        HStack(spacing: 14) {
+    /// A week apart on four weeks, four weeks apart on three months; twice that at accessibility sizes,
+    /// where the dates are too wide to sit closer.
+    private var dateStride: Int {
+        let stride = days > RecoveryTrends.windowDays ? 28 : 7
+        return typeSize.isAccessibilitySize ? stride * 2 : stride
+    }
+
+    /// The day under the finger: that day when it has a value, else the nearest one (marks sit at midday).
+    private var selectedPoint: RecoveryPoint? {
+        guard let date = selection?.wrappedValue else { return nil }
+        let day = Calendar.current.startOfDay(for: date)
+        return series.points.first { $0.day == day } ?? series.points.min {
+            abs($0.day.addingTimeInterval(12 * 3600).timeIntervalSince(date)) < abs($1.day.addingTimeInterval(12 * 3600).timeIntervalSince(date))
+        }
+    }
+
+    private var domain: ClosedRange<Double> {
+        var values = series.points.map(\.value)
+        values += series.points.compactMap(\.measured)
+        values += series.points.compactMap(\.usual).flatMap { [$0.lowerBound, $0.upperBound] }
+        values += series.references.map(\.value)
+        if let alert = series.points.last?.alert { values.append(alert) }
+        let low = values.min() ?? 0, high = values.max() ?? 1
+        let pad = max((high - low) * 0.15, 1)
+        return (low - pad)...(high + pad)
+    }
+}
+
+/// The chosen day above the chart: date, value and how the day was judged.
+struct RecoveryDayBubble: View {
+    let series: RecoverySeries
+    let point: RecoveryPoint
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Fmt.day(point.day)).font(.caption).foregroundStyle(Theme.secondary)
+            Text(series.valueText(point.value)).font(.headline).monospacedDigit()
+            if let measured = point.measured {
+                Text("That day: \(series.valueText(measured))").font(.caption).foregroundStyle(Theme.secondary).monospacedDigit()
+            }
+            if let note = point.note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(point.status == .deviation ? Theme.heart : Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: 220, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        // Above the chart there is room for a few lines only (AX3 cut the date off); the day list below
+        // carries the same text at full size.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+}
+
+struct RecoveryLegend: View {
+    let series: RecoverySeries
+
+    private var averaged: Bool { series.points.contains { $0.measured != nil } }
+
+    /// Beside each other while they fit, else one under another so none is cut off at large text sizes.
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { legendItems }
+            VStack(alignment: .leading, spacing: 4) { legendItems }
+        }
+        .font(.caption2)
+        .foregroundStyle(Theme.secondary)
+        // The chart's own summary and the day list say what the marks mean.
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var legendItems: some View {
+        Group {
             legendItem(Text(series.valueLabel)) {
                 Capsule().fill(Theme.accent).frame(width: 14, height: 3)
             }
@@ -179,10 +319,7 @@ struct RecoveryChartCard: View {
                 }
             }
         }
-        .font(.caption2)
-        .foregroundStyle(Theme.secondary)
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
     }
 
     private func legendItem<Swatch: View>(_ label: Text, @ViewBuilder swatch: () -> Swatch) -> some View {
@@ -191,20 +328,193 @@ struct RecoveryChartCard: View {
             label
         }
     }
+}
 
-    private var domain: ClosedRange<Double> {
-        var values = series.points.map(\.value)
-        values += series.points.compactMap(\.measured)
-        values += series.points.compactMap(\.usual).flatMap { [$0.lowerBound, $0.upperBound] }
-        values += series.references.map(\.value)
-        if let alert = series.points.last?.alert { values.append(alert) }
-        let low = values.min() ?? 0, high = values.max() ?? 1
-        let pad = max((high - low) * 0.15, 1)
-        return (low - pad)...(high + pad)
+/// One sign day by day: a bigger chart to drag over and every day's value, usual range and verdict.
+struct RecoveryDetailView: View {
+    let seriesID: String
+    var initialSelection: Date?
+    @Environment(AppModel.self) private var model
+    @State private var fourWeeks: RecoverySeries?
+    @State private var threeMonths: RecoverySeries?
+    @State private var showsMonths = false
+    @State private var selection: Date?
+    @State private var started = false
+
+    private var shown: RecoverySeries? { showsMonths ? threeMonths ?? fourWeeks : fourWeeks }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let series = shown {
+                    if hasMonths {
+                        Picker("Period", selection: $showsMonths) {
+                            Text("4 weeks").tag(false)
+                            Text("3 months").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    Card {
+                        RecoveryHeader(series: series, showsTitle: false)
+                        if series.points.isEmpty {
+                            Text(series.caption).font(.subheadline).foregroundStyle(Theme.secondary)
+                        } else {
+                            RecoveryChart(series: series, days: showsMonths ? RecoveryTrends.historyDays : RecoveryTrends.windowDays,
+                                          valueLabels: 5, selection: $selection)
+                                .frame(height: 240)
+                            Text("Drag across the chart to see each day.")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
+                                .accessibilityHidden(true)
+                            RecoveryLegend(series: series)
+                            Text(series.caption)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    if !series.points.isEmpty {
+                        Text("Day by day")
+                            .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                        LazyVStack(spacing: 8) {
+                            ForEach(series.points.reversed(), id: \.day) { RecoveryDayRow(series: series, point: $0) }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+        .navigationTitle(fourWeeks?.title ?? "")
+        .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.selection, trigger: selectedDay)
+        .onAppear {
+            // Kept, not recomputed: every drag over the chart redraws this view.
+            guard !started else { return }
+            started = true
+            fourWeeks = model.recoveryTrends.first { $0.id == seriesID }
+            selection = initialSelection
+        }
+        .task {
+            threeMonths = await model.recoveryHistory().first { $0.id == seriesID }
+        }
     }
 
-    private func valueText(_ value: Double) -> String {
+    /// The three-month view only when it holds days before the four weeks.
+    private var hasMonths: Bool {
+        guard let earliest = threeMonths?.points.first?.day, let start = fourWeeksStart else { return false }
+        return earliest < start
+    }
+
+    private var fourWeeksStart: Date? {
+        Calendar.current.date(byAdding: .day, value: -(RecoveryTrends.windowDays - 1), to: Calendar.current.startOfDay(for: Date()))
+    }
+
+    private var selectedDay: Date? {
+        selection.map { Calendar.current.startOfDay(for: $0) }
+    }
+}
+
+struct RecoveryDayRow: View {
+    let series: RecoverySeries
+    let point: RecoveryPoint
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        AdaptiveStack(verticalAlignment: .top, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                statusSymbol.frame(width: 14)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(Fmt.day(point.day)).font(.subheadline.weight(.semibold))
+                        if let marker = point.marker {
+                            Text(marker == .ill ? LocalizedStringKey("Ill") : LocalizedStringKey("Match"))
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1)
+                                .background(Theme.raised, in: Capsule())
+                                .foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    if let note = point.note {
+                        Text(note)
+                            .font(.footnote)
+                            .foregroundStyle(point.status == .deviation ? Theme.heart : Theme.secondary)
+                    }
+                    if let usual = point.usual {
+                        Text("Your usual: \(series.valueText(usual.lowerBound))–\(series.valueText(usual.upperBound))")
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondary)
+                            .monospacedDigit()
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                Text(series.valueText(point.value)).font(.subheadline.bold()).monospacedDigit()
+                if let measured = point.measured {
+                    Text("That day: \(series.valueText(measured))")
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: point.day.formatted(.dateTime.weekday(.wide).day().month(.wide))))
+        .accessibilityValue(Text(verbatim: series.spokenDay(point)))
+    }
+
+    @ViewBuilder
+    private var statusSymbol: some View {
+        switch point.status {
+        case .deviation:
+            Image(systemName: "triangle.fill").font(.system(size: 10)).foregroundStyle(Theme.heartZones[3])
+        case .expected:
+            Image(systemName: "circle.fill").font(.system(size: 8)).foregroundStyle(Theme.secondary)
+        default:
+            Color.clear.frame(height: 1)
+        }
+    }
+}
+
+extension RecoverySeries {
+    var digits: Int { id == "sleep" ? 1 : 0 }
+
+    func valueText(_ value: Double) -> String {
         let number = Fmt.number(value, digits: digits)
-        return series.unit.hasPrefix("/") ? number + series.unit : number + " " + series.unit
+        return unit.hasPrefix("/") ? number + unit : number + " " + unit
+    }
+
+    /// The value with its unit written out, as VoiceOver says it.
+    func spokenValue(_ value: Double) -> String {
+        switch unit {
+        case "h": Spoken.measurement(value, UnitDuration.hours, digits: 1)
+        case "ms": Spoken.measurement(value, UnitDuration.milliseconds, digits: 0)
+        case "bpm": Spoken.bpm(value)
+        case "/25": String(localized: "\(Int(value.rounded())) of 25")
+        default: valueText(value)
+        }
+    }
+
+    /// What VoiceOver says for a day: the value, that day's own measurement, the usual range and the verdict.
+    func spokenDay(_ point: RecoveryPoint) -> String {
+        var parts = [spokenValue(point.value)]
+        if let measured = point.measured { parts.append(String(localized: "That day: \(spokenValue(measured))")) }
+        if let usual = point.usual {
+            parts.append(String(localized: "Your usual: \(valueText(usual.lowerBound))–\(valueText(usual.upperBound))"))
+        }
+        if point.status == .deviation { parts.append(String(localized: "Off")) }
+        if let note = point.note { parts.append(note) }
+        if point.marker == .ill {
+            parts.append(String(localized: "Ill"))
+        } else if point.marker != nil {
+            parts.append(String(localized: "Match"))
+        }
+        return parts.joined(separator: ", ")
     }
 }

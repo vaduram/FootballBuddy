@@ -116,7 +116,7 @@ struct BedtimeCard: View {
                 HStack {
                     Label("Tonight", systemImage: "moon.zzz").font(.headline)
                     Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                 }
                 Text(plan.headline(calendar: .current)).font(.title2.bold()).monospacedDigit()
                 ForEach(plan.lines(calendar: .current), id: \.self) { line in
@@ -196,6 +196,7 @@ struct HabitPatternsView: View {
                     Card {
                         HStack {
                             Image(systemName: symbol(pattern.kind)).foregroundStyle(Theme.accent).frame(width: 24)
+                                .accessibilityHidden(true)
                             Text(pattern.title).font(.headline)
                             Spacer()
                         }

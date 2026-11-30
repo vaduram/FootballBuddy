@@ -118,9 +118,9 @@ struct TodayView: View {
                 Button {
                     model.showWarmUp = true
                 } label: {
-                    HStack {
+                    AdaptiveStack {
                         Label("FIFA 11+ warm-up", systemImage: "figure.cooldown")
-                        Spacer()
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
                             .foregroundStyle(Theme.secondary)
                     }
@@ -146,16 +146,20 @@ struct TodayView: View {
             }
             ForEach(readiness.components) { component in
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: icon(component.status))
-                        .foregroundStyle(color(component.status))
-                        .frame(width: 20)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(component.title).font(.subheadline.weight(.semibold))
-                        Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
-                        if let hint = model.personalHint(component: component.id) {
-                            Text(hint).font(.footnote.weight(.semibold)).foregroundStyle(Theme.heartZones[3])
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: icon(component.status))
+                            .foregroundStyle(color(component.status))
+                            .frame(width: 20)
+                            .accessibilityLabel(Text(statusName(component.status)))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(component.title).font(.subheadline.weight(.semibold))
+                            Text(component.detail).font(.footnote).foregroundStyle(Theme.secondary)
+                            if let hint = model.personalHint(component: component.id) {
+                                Text(hint).font(.footnote.weight(.semibold)).foregroundStyle(Theme.heartZones[3])
+                            }
                         }
                     }
+                    .accessibilityElement(children: .combine)
                     Spacer(minLength: 0)
                     if let info = MetricGuide.explanation(forComponent: component.id) {
                         MetricInfoButton(explanation: info)
@@ -204,6 +208,7 @@ struct TodayView: View {
                         .foregroundStyle(Theme.onAccent)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(model.todayCheckIn == nil ? Text("Start the morning check-in") : Text("Edit the morning check-in"))
             }
         }
     }
@@ -213,11 +218,12 @@ struct TodayView: View {
         return Card {
             CardHeader(title: "Load, last 7 days", trailing: "effort × minutes", info: MetricGuide.load)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(Int(trend.lastSevenDays.rounded()))").font(.system(size: 32, weight: .bold)).monospacedDigit()
+                Text("\(Int(trend.lastSevenDays.rounded()))").scaledFont(size: 32, weight: .bold).monospacedDigit()
                 if let usual = trend.usual {
                     Text("usually \(Int(usual.rounded()))").font(.subheadline).foregroundStyle(Theme.secondary)
                 }
             }
+            .accessibilityElement(children: .combine)
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
             if trend.unrated > 0 {
                 Text("\(trend.unrated) sessions without effort not counted").font(.footnote).foregroundStyle(Theme.secondary)
@@ -256,6 +262,7 @@ struct TodayView: View {
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                            .accessibilityHidden(true)
                     }
                     HStack(spacing: 8) {
                         Text(fixture.opponent).font(.title3.bold()).lineLimit(2)
@@ -308,6 +315,15 @@ struct TodayView: View {
         case .expected: "checkmark.circle"
         case .deviation: "exclamationmark.triangle.fill"
         case .insufficientData: "hourglass"
+        }
+    }
+
+    private func statusName(_ status: ComponentStatus) -> LocalizedStringKey {
+        switch status {
+        case .normal: "Usual"
+        case .expected: "Expected"
+        case .deviation: "Off your usual"
+        case .insufficientData: "Still learning"
         }
     }
 

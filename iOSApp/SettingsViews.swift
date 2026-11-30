@@ -411,6 +411,7 @@ struct HeartRateSettingsView: View {
             HStack {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .foregroundStyle(selected ? Theme.accent : Theme.secondary)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading) {
                     Text(title).foregroundStyle(Theme.text)
                     Text(detail).font(.footnote).foregroundStyle(Theme.secondary)
@@ -607,5 +608,7 @@ struct PitchOutline: View {
                 context.draw(Text(["A", "B", "C", "D"][index]).font(.caption.bold()).foregroundStyle(Theme.onAccent), at: point)
             }
         }
+        .accessibilityLabel(Text("The four marked corners, north up"))
+        .accessibilityAddTraits(.isImage)
     }
 }
