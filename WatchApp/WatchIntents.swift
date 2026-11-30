@@ -2,16 +2,8 @@ import AppCore
 import AppIntents
 import Foundation
 
-enum StartStyle: String, AppEnum {
-    case auto, match, training
-
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Session"
-    static let caseDisplayRepresentations: [StartStyle: DisplayRepresentation] = [
-        .auto: DisplayRepresentation(title: "Match or training", subtitle: "Match near kick-off, else training"),
-        .match: DisplayRepresentation(title: "Match", subtitle: "Halves from your settings"),
-        .training: DisplayRepresentation(title: "Training", subtitle: "Open session"),
-    ]
-
+// StartStyle is in WatchShared/StartControlIntent.swift: the widget extension's controls need it too.
+extension StartStyle {
     var quickStart: QuickStartStyle {
         switch self {
         case .auto: .auto
@@ -98,6 +90,15 @@ struct ResumeSessionIntent: ResumeWorkoutIntent {
     func perform() async throws -> some IntentResult {
         WorkoutController.current?.resumeFromIntent()
         return .result()
+    }
+}
+
+/// Start match and Start training in Control Center, the Smart Stack or on the Action button (watchOS 26).
+/// The control has opened the app, so during a session it only shows that session.
+enum StartControlRunner {
+    @MainActor
+    static func start(_ style: StartStyle) throws {
+        try IntentStart.run(style.quickStart, quietWhenBusy: true)
     }
 }
 

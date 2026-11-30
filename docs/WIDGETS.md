@@ -13,6 +13,8 @@ Widget „Připravenost“ ukazuje dnešní semafor, doporučený trénink a dal
 
 Klepnutí otevře záložku Dnes; když dnes chybí dotazník, rovnou ho otevře (`footballbuddy://checkin`).
 
+Rozšíření widgetů na hodinkách (`WatchComplication`) nese ještě komplikaci Start a od watchOS 26 ovládací prvky Spustit zápas a Spustit trénink (Ovládací centrum, Smart Stack, Akční tlačítko na Ultra), viz `docs/AUTOMATION.md` §5.
+
 ## Jak se data dostanou do widgetu
 
 1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes (včetně příznaku „nemocný“: widget pak píše „Dnes odpočinek“ místo počtu ukazatelů mimo normál): po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu a při každém otevření aplikace.
