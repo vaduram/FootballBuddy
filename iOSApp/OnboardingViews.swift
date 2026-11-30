@@ -69,7 +69,7 @@ struct OnboardingView: View {
             PitchCanvas(heatmap: nil, arrows: [PitchArrow(from: (0.2, 0.25), to: (0.78, 0.7))], orientation: .vertical)
                 .frame(maxHeight: 320)
                 .frame(maxWidth: .infinity)
-            Text("Football Buddy").font(.system(size: 36, weight: .heavy))
+            Text("Football Buddy").scaledFont(size: 36, weight: .heavy)
             Text("Record training and matches on your Apple Watch. See how far and how fast you ran, your sprints, heart rate and where you played.")
                 .font(.body)
                 .foregroundStyle(Theme.secondary)
@@ -183,6 +183,7 @@ struct OnboardingView: View {
             Text("Your watch").font(.largeTitle.bold())
             HStack(spacing: 14) {
                 Image(systemName: "applewatch").font(.system(size: 36)).foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     (status.paired ? Text("Apple Watch paired") : Text("No Apple Watch paired")).font(.headline)
                     (status.installed ? Text("Football Buddy installed") : Text("Install Football Buddy from the Watch app"))
@@ -213,6 +214,7 @@ private struct PermissionRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol).font(.title3).foregroundStyle(color).frame(width: 28)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(Theme.secondary)

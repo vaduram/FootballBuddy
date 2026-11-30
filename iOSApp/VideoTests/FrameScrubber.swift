@@ -27,14 +27,17 @@ struct FrameScrubber: View {
             HStack(spacing: 12) {
                 Button { frame = max(0, frame - 1) } label: { Image(systemName: "chevron.left").frame(width: 36, height: 36) }
                     .buttonStyle(.bordered)
-                    .accessibilityLabel(Text(verbatim: "−1"))
+                    .accessibilityLabel(Text("Previous frame"))
                 Slider(value: Binding(get: { Double(frame) }, set: { frame = Int($0.rounded()) }),
                        in: 0...Double(max(1, frameCount - 1)))
+                    .accessibilityLabel(Text("Frame"))
+                    .accessibilityValue(Text("Frame \(frame + 1) of \(frameCount)"))
                 Button { frame = min(frameCount - 1, frame + 1) } label: { Image(systemName: "chevron.right").frame(width: 36, height: 36) }
                     .buttonStyle(.bordered)
-                    .accessibilityLabel(Text(verbatim: "+1"))
+                    .accessibilityLabel(Text("Next frame"))
             }
             Text(verbatim: "\(frame + 1) / \(frameCount)").font(.caption.monospacedDigit()).foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
         }
         .task(id: frame) {
             image = await VideoPoseReader.image(url, at: firstTime + Double(frame) / max(1, fps))

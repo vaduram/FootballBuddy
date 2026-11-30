@@ -9,7 +9,7 @@ extension FitnessStrings {
         iftSubtitle: "Maximal shuttle test with beeps",
 
         submaxSteps: [
-            "Warm up for 10 minutes first.",
+            "Warm up the same 10 minutes before every test and start once you have your breath back: your heart rate is the result.",
             "Run on a flat, open route: a track or laps around the pitch.",
             "The watch taps when to speed up or slow down.",
             "Stand still in the 1-minute breaks and for 1 minute at the end.",

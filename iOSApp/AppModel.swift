@@ -15,6 +15,7 @@ enum Route: Hashable {
     case compare(UUID)
     case records
     case recovery
+    case recoveryDetail(String, selected: Date? = nil)
     case body
     case fitnessTests
     case speedZones
@@ -173,6 +174,7 @@ final class AppModel {
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.cardName = "Martin V."
+            if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends"].contains(screen) { settings.body = BodySettings.demo }
             if screen == "pain" || screen == "painresult" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
@@ -386,6 +388,28 @@ final class AppModel {
 
     var recoveryTrends: [RecoverySeries] {
         RecoveryTrends.all(readinessInput, calendar: .current)
+    }
+
+    /// The Recovery signs over about three months for the day-by-day view. Health is read further back
+    /// only here, so everything else keeps the history it was tuned on.
+    func recoveryHistory() async -> [RecoverySeries] {
+        let calendar = Calendar.current
+        var input = readinessInput
+        if !demo {
+            // Baselines reach back further than the days shown: the sleep need 60 days, resting heart rate 38.
+            let sleep = await HealthReader.sleepSamples(days: RecoveryTrends.historyDays + 60, calendar: calendar)
+            let resting = await HealthReader.restingHeartRateSamples(days: RecoveryTrends.historyDays + 40, calendar: calendar)
+            input = ReadinessInput(
+                now: input.now, wellness: input.wellness,
+                sleep: HealthSourceSelector.sleepNights(sleep, choice: settings.sleepSource, calendar: calendar),
+                restingHeartRate: HealthSourceSelector.restingHeartRate(resting, choice: settings.restingHeartRateSource, calendar: calendar),
+                morningHeartRate: input.morningHeartRate, morningHRV: input.morningHRV, matches: input.matches
+            )
+        }
+        let period = input
+        return await Task.detached(priority: .userInitiated) {
+            RecoveryTrends.all(period, calendar: calendar, days: RecoveryTrends.historyDays)
+        }.value
     }
 
     var warmUpsThisWeek: Int {
@@ -1147,7 +1171,7 @@ final class AppModel {
             club: settings.club,
             competition: settings.competition,
             name: settings.cardName,
-            photo: playerPhoto.flatMap { photo in UIImage(data: photo.image).map { (image: $0, isCutout: photo.isCutout) } }
+            photo: playerPhoto?.cardPhoto
         )
     }
 
@@ -1491,6 +1515,10 @@ final class AppModel {
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
+        case "recoveryday":
+            tab = .trends
+            let checkIn = recoveryTrends.first { $0.id == "wellness" }
+            trendsPath = [.recovery, .recoveryDetail("wellness", selected: checkIn?.points.last { $0.status == .deviation }?.day)]
         case "body": tab = .trends; trendsPath = [.body]
         case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
         case "jumptest": tab = .trends; trendsPath = [.fitnessTests, .jumpTest]
@@ -1542,11 +1570,15 @@ final class AppModel {
                 sessionsPath = [.summary(match)]
                 diaryEntry = DiaryEntryTarget(id: match)
             }
-        case "share":
+        case "share", "sharesquare":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]
                 shareCard = .session(match)
             }
+        case "shareseason":
+            tab = .trends
+            trendsPath = [.season]
+            shareCard = .season(seasons[0])
         default: break
         }
     }

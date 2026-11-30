@@ -54,7 +54,7 @@ struct StartComplicationView: View {
                 .widgetLabel("Football Buddy")
         case .accessoryRectangular:
             HStack(spacing: 8) {
-                ball.font(.title2)
+                ball.font(.title2).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Football Buddy").font(.headline)
                     Text("Start")
@@ -63,6 +63,8 @@ struct StartComplicationView: View {
                 }
                 Spacer(minLength: 0)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Start a session with Football Buddy"))
         case .accessoryInline:
             Label("Football Buddy · Start", systemImage: "soccerball")
         default:
@@ -74,6 +76,6 @@ struct StartComplicationView: View {
         Image(systemName: "soccerball")
             .foregroundStyle(Theme.accent)
             .widgetAccentable()
-            .accessibilityLabel("Football Buddy")
+            .accessibilityLabel(Text("Start a session with Football Buddy"))
     }
 }

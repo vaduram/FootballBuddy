@@ -21,6 +21,11 @@ on:
         type: choice
         default: dark
         options: [dark, light]
+      text_size:
+        description: "Dynamic Type for the screenshots: default, large (largest standard size), accessibility (AX3) or accessibility_max (AX5)"
+        type: choice
+        default: default
+        options: [default, large, accessibility, accessibility_max]
       # ---- feature/swiftdata ----
       tests:
         description: "iPhone persistence tests (iOSAppTests, about 4 min)"
@@ -55,6 +60,7 @@ env:
   SCREENS: ${{ inputs.screens || 'core' }}
   LANGUAGE: ${{ inputs.language || 'en' }}
   APPEARANCE: ${{ inputs.appearance || 'dark' }}
+  TEXT_SIZE: ${{ inputs.text_size || 'default' }}
   TESTS: ${{ inputs.tests || 'no' }}
 
 jobs:
@@ -127,7 +133,7 @@ jobs:
             l10n-export.log
           if-no-files-found: ignore
 
-      - name: Screenshots (${{ env.SCREENS }}, ${{ env.LANGUAGE }}, ${{ env.DEVICE }})
+      - name: Screenshots (${{ env.SCREENS }}, ${{ env.LANGUAGE }}, ${{ env.DEVICE }}, text ${{ env.TEXT_SIZE }})
         if: ${{ env.SCREENS != 'none' }}
         run: |
           mkdir -p shots
@@ -138,10 +144,16 @@ jobs:
             es) export SIM_LAUNCH_ARGS="-AppleLanguages (es) -AppleLocale es_ES" ;;
             pl) export SIM_LAUNCH_ARGS="-AppleLanguages (pl) -AppleLocale pl_PL" ;;
           esac
+          # UIContentSizeCategory raw values; the argument applies to this launch only, not to the simulator.
+          case "$TEXT_SIZE" in
+            large) export SIM_LAUNCH_ARGS="${SIM_LAUNCH_ARGS:-} -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXXL" ;;
+            accessibility) export SIM_LAUNCH_ARGS="${SIM_LAUNCH_ARGS:-} -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL" ;;
+            accessibility_max) export SIM_LAUNCH_ARGS="${SIM_LAUNCH_ARGS:-} -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL" ;;
+          esac
           IOS_APP=build/Build/Products/Debug-iphonesimulator/iOSApp.app
           WATCH_APP=build/Build/Products/Debug-watchsimulator/WatchApp.app
-          ALL_IOS="today explain insights checkin painconsent pain painresult warmup hrv hrvauto sessions summary pitch pitchzones sprints details compare matchdiary share trends season weekreview achievements celebration records recovery fitnesstest bedtime habits plans routine settings speedzones heartrate healthsources consent welcome access empty fixtures club clubstep calendarsuggest backup pitchsetup pitchedit pitches schedule week addtraining workout jumptest sprinttest community playercard league levels friends body sleepstages"
-          ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnesscourse fitnessgps fitnessrun fitnessift fitnessend fitnessdone guidedplan guidedwaiting guidedwork guidedrest guidedstrength guideddone guidedreps guidedrepconfirm"
+          ALL_IOS="today explain insights checkin painconsent pain painresult warmup hrv hrvauto sessions summary pitch pitchzones sprints details compare matchdiary share trends season weekreview achievements celebration records recovery recoveryday fitnesstest bedtime habits plans routine settings speedzones heartrate healthsources consent welcome access empty fixtures club clubstep calendarsuggest backup pitchsetup pitchedit pitches schedule week addtraining workout jumptest sprinttest community playercard league levels friends body sleepstages sharesquare shareseason"
+          ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnesscourse fitnessgps fitnessrun fitnessift fitnessend fitnessdone guidedplan guidedwaiting guidedwork guidedrest guidedstrength guideddone guidedrunplan guidedsprintplan guidedpace guidedhrrest guidedreps guidedrepconfirm"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

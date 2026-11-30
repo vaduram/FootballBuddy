@@ -117,6 +117,7 @@ struct RouteView: View {
         case .compare(let id): CompareView(id: id)
         case .records: RecordsView()
         case .recovery: RecoveryView()
+        case .recoveryDetail(let id, let selected): RecoveryDetailView(seriesID: id, initialSelection: selected)
         case .body: BodyView()
         case .fitnessTests: FitnessTestsView()
         case .speedZones: SpeedZonesView()
@@ -153,6 +154,7 @@ struct SessionsView: View {
     @State private var importing = false
     @State private var pickedFile: URL?
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         // The importer, dialog and alert sit outside the size-class switch, so folding the
@@ -254,11 +256,16 @@ struct SessionsView: View {
         let shown = model.summaries.filter { filter == nil || $0.kind == filter }
         return ScrollView {
             VStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    FilterChip(title: "All", selected: filter == nil) { filter = nil }
-                    FilterChip(title: "Matches", selected: filter == .match) { filter = .match }
-                    FilterChip(title: "Training", selected: filter == .training) { filter = .training }
-                    Spacer()
+                // At accessibility sizes the chips keep whole words and scroll sideways.
+                if typeSize.isAccessibilitySize {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) { filterChips }
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        filterChips
+                        Spacer()
+                    }
                 }
                 WeeklyDistanceCard(weeks: model.weekly(weeks: 8) { $0.meters / 1000 })
                 SectionLabel(text: "Recent")
@@ -285,6 +292,15 @@ struct SessionsView: View {
     }
 }
 
+extension SessionsView {
+    @ViewBuilder
+    private var filterChips: some View {
+        FilterChip(title: "All", selected: filter == nil) { filter = nil }
+        FilterChip(title: "Matches", selected: filter == .match) { filter = .match }
+        FilterChip(title: "Training", selected: filter == .training) { filter = .training }
+    }
+}
+
 private struct FilterChip: View {
     let title: LocalizedStringKey
     let selected: Bool
@@ -294,6 +310,7 @@ private struct FilterChip: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
+                .fixedSize()
                 .padding(.horizontal, 16)
                 .frame(minHeight: 36)
                 .background(selected ? Theme.text : Theme.surface, in: Capsule())
@@ -307,24 +324,38 @@ private struct FilterChip: View {
 struct SessionRow: View {
     let summary: SessionSummary
     var isSelected = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(spacing: 0) {
-                Text(summary.startDate.formatted(.dateTime.day())).font(.title3.bold())
-                Text(summary.startDate.formatted(.dateTime.month(.abbreviated)).uppercased())
-                    .font(.caption2).foregroundStyle(Theme.secondary)
-            }
-            .frame(width: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+            if typeSize.isAccessibilitySize {
+                // The date column and the chip beside the name would break words apart: stack them.
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(summary.startDate.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                     Text(summary.name).font(.headline)
                     if summary.kind == .match { KindChip(kind: .match) }
+                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                .padding(.vertical, 10)
+            } else {
+                VStack(spacing: 0) {
+                    Text(summary.startDate.formatted(.dateTime.day())).font(.title3.bold())
+                    Text(summary.startDate.formatted(.dateTime.month(.abbreviated)).uppercased())
+                        .font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                .fixedSize()
+                .frame(minWidth: 40)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(summary.name).font(.headline)
+                        if summary.kind == .match { KindChip(kind: .match) }
+                    }
+                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                }
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 64)
@@ -333,6 +364,18 @@ struct SessionRow: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: summary.kind == .match ? "\(summary.name), \(summary.kind.title)" : summary.name))
+        .accessibilityValue(Text(verbatim: spokenLine))
+    }
+
+    private var spokenLine: String {
+        var parts = [summary.startDate.formatted(.dateTime.weekday(.wide).day().month(.wide)), Spoken.km(summary.meters),
+                     String(localized: "\(summary.sprints) sprints")]
+        if let hr = summary.averageHeartRate {
+            parts.append(Spoken.bpm(hr))
+        }
+        return parts.joined(separator: ", ")
     }
 
     private var line: String {
@@ -351,6 +394,7 @@ struct EmptySessionsView: View {
             Image(systemName: "applewatch")
                 .font(.system(size: 64))
                 .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
             VStack(spacing: 8) {
                 Text("No sessions yet").font(.title2.bold())
                 Text("Your first training or match shows up here after the watch sends it.")
@@ -370,15 +414,17 @@ struct EmptySessionsView: View {
     private struct Step: View {
         let number: Int
         let text: LocalizedStringKey
+        @ScaledMetric(relativeTo: .footnote) private var circle: CGFloat = 26
 
         var body: some View {
             HStack(alignment: .top, spacing: 12) {
                 Text("\(number)")
                     .font(.footnote.bold())
-                    .frame(width: 26, height: 26)
+                    .frame(width: circle, height: circle)
                     .background(Theme.raised, in: Circle())
                 Text(text).font(.subheadline)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 }

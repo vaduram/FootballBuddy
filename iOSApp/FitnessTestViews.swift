@@ -72,8 +72,9 @@ struct FitnessTestsView: View {
             if let latest = ift.last, let vift = latest.outcome.viftKmh {
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: s.vift(FitnessStrings.kmh(vift)))
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .scaledFont(size: 30, weight: .bold, design: .rounded)
                         .foregroundStyle(Theme.accent)
+                        .accessibilityLabel(Text(verbatim: s.vift(Spoken.measurement(vift, UnitSpeed.kilometersPerHour, digits: 1))))
                     Spacer()
                     Text(Fmt.day(latest.date)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
@@ -88,8 +89,11 @@ struct FitnessTestsView: View {
                         ForEach(Array(ift.enumerated()), id: \.offset) { _, test in
                             LineMark(x: .value("Date", test.date), y: .value("km/h", test.outcome.viftKmh ?? 0))
                                 .foregroundStyle(Theme.accent)
+                                .accessibilityHidden(true)
                             PointMark(x: .value("Date", test.date), y: .value("km/h", test.outcome.viftKmh ?? 0))
                                 .foregroundStyle(Theme.accent)
+                                .accessibilityLabel(Text(verbatim: Fmt.day(test.date)))
+                                .accessibilityValue(Text(verbatim: Spoken.measurement(test.outcome.viftKmh ?? 0, UnitSpeed.kilometersPerHour, digits: 1)))
                         }
                     }
                     .chartYScale(domain: .automatic(includesZero: false))
@@ -145,13 +149,14 @@ struct FitnessTestRow: View {
             Image(systemName: summary.fitnessTest?.kind == .ift3015 ? "arrow.left.and.right" : "figure.run")
                 .foregroundStyle(Theme.accent)
                 .frame(width: 24)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(Fmt.day(summary.startDate)).font(.subheadline.weight(.semibold))
                 Text(verbatim: fitnessConditions(summary, strings: s)).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Spacer()
             Text(verbatim: keyValue(strings: s)).font(.subheadline.bold()).monospacedDigit()
-            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -230,8 +235,9 @@ struct FitnessResultCard: View {
                 }
             } else if let vift = outcome.viftKmh {
                 Text(verbatim: s.vift(FitnessStrings.kmh(vift)))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .scaledFont(size: 34, weight: .bold, design: .rounded)
                     .foregroundStyle(Theme.accent)
+                    .accessibilityLabel(Text(verbatim: s.vift(Spoken.measurement(vift, UnitSpeed.kilometersPerHour, digits: 1))))
                 Text(verbatim: s.viftNote).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Label {

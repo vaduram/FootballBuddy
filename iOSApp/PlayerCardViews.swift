@@ -14,7 +14,16 @@ struct PlayerCardData {
     /// The competition from Club & fixtures, printed under the club; empty when unknown.
     var competition: String?
     var name: String?
-    var photo: (image: UIImage, isCutout: Bool)?
+    var photo: CardPhoto?
+}
+
+/// The player's photo ready to draw: a cut-out (transparent around the person) or the whole photo.
+typealias CardPhoto = (image: UIImage, isCutout: Bool)
+
+extension PlayerPhoto {
+    var cardPhoto: CardPhoto? {
+        UIImage(data: image).map { (image: $0, isCutout: isCutout) }
+    }
 }
 
 /// The player's own rating card: overall number and position on the left, their photo (or a
@@ -40,9 +49,12 @@ struct PlayerCard: View {
                         .monospacedDigit()
                         .foregroundStyle(Theme.accentFill)
                         .accessibilityLabel(Text("Overall"))
+                        .accessibilityValue(Text(verbatim: data.rating.overall.map(String.init) ?? "—"))
                     Text(data.position.map(Self.short) ?? "—")
                         .font(.system(size: 20, weight: .heavy))
+                        .accessibilityLabel(Text(verbatim: data.position?.title ?? "—"))
                     Rectangle().fill(Theme.accentFill).frame(width: 34, height: 2).padding(.vertical, 4)
+                        .accessibilityHidden(true)
                     Text(data.summary.season.label).font(.caption.weight(.semibold)).opacity(0.75)
                 }
                 .padding(.top, 4)
@@ -84,6 +96,9 @@ struct PlayerCard: View {
                     GridRow {
                         ForEach(Self.rows[row], id: \.self) { attribute in
                             stat(strings.cardText(data.rating, attribute), strings.name(attribute))
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text(verbatim: strings.name(attribute)))
+                                .accessibilityValue(Text(verbatim: spokenStat(attribute)))
                         }
                     }
                 }
@@ -113,28 +128,27 @@ struct PlayerCard: View {
         .overlay(Self.shape.strokeBorder(Theme.accentFill.opacity(0.7), lineWidth: 1.5))
         .foregroundStyle(Theme.onPitch)
         .environment(\.colorScheme, .dark)
+        // A fixed 300 × 460 design that is also shared as an image: larger text would not fit in it.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityElement(children: .combine)
+    }
+
+    /// "23 per 90 minutes" for "23/90", the scored 1–99 number as it is.
+    private func spokenStat(_ attribute: CardAttribute) -> String {
+        if let card = data.rating.value(attribute) { return "\(card)" }
+        guard let score = data.rating.score(attribute) else { return "—" }
+        return attribute == .regularity
+            ? String(localized: "\(Fmt.number(score.value, digits: 1)) per week")
+            : String(localized: "\(Fmt.number(score.value, digits: 0)) per 90 minutes")
     }
 
     @ViewBuilder
     private var portrait: some View {
         if let photo = data.photo {
-            if photo.isCutout {
-                Image(uiImage: photo.image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .shadow(color: .black.opacity(0.45), radius: 10, y: 6)
-            } else {
-                Image(uiImage: photo.image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 156, height: 186)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accentFill.opacity(0.5)))
-                    .mask(LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom))
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-            }
+            // Narrower than the silhouette's frame, so a wide cut-out stops short of the overall number.
+            CardPortrait(photo: photo, wholePhotoSize: CGSize(width: 156, height: 186))
+                .frame(width: 184)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         } else {
             Image(systemName: "figure.soccer")
                 .resizable()
@@ -142,6 +156,7 @@ struct PlayerCard: View {
                 .padding(.vertical, 18)
                 .padding(.leading, 40)
                 .foregroundStyle(Theme.heat.opacity(0.85))
+                .accessibilityHidden(true)
         }
     }
 
@@ -199,6 +214,66 @@ struct PlayerCard: View {
     }
 }
 
+/// The player's photo the way the cards draw it: a cut-out stands on the bottom edge with a shadow,
+/// a photo kept whole sits in a rounded frame that fades out at the bottom.
+struct CardPortrait: View {
+    let photo: CardPhoto
+    /// The frame of a whole photo; a cut-out fits into all the space it is given.
+    let wholePhotoSize: CGSize
+
+    var body: some View {
+        Group {
+            if photo.isCutout {
+                Image(uiImage: photo.image)
+                    .resizable()
+                    .scaledToFit()
+                    .shadow(color: .black.opacity(0.45), radius: 10, y: 6)
+            } else {
+                Image(uiImage: photo.image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: wholePhotoSize.width, height: wholePhotoSize.height)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.accentFill.opacity(0.5)))
+                    .mask(LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .accessibilityHidden(true)
+    }
+}
+
+/// "Cutting out the background…" while `PlayerPhotoProcessor` works on a picked photo.
+struct PhotoProcessingRow: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+            Text("Cutting out the background…").foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+extension View {
+    /// Loads the photo picked into `item`, cuts the player out (`PlayerPhotoProcessor`) and hands the
+    /// result to `perform`; `processing` is true meanwhile and `item` is cleared afterwards.
+    func loadsPlayerPhoto(_ item: Binding<PhotosPickerItem?>, processing: Binding<Bool>,
+                          perform: @escaping @MainActor (PlayerPhoto) -> Void) -> some View {
+        onChange(of: item.wrappedValue) { _, picked in
+            guard let picked else { return }
+            Task { @MainActor in
+                processing.wrappedValue = true
+                defer {
+                    processing.wrappedValue = false
+                    item.wrappedValue = nil
+                }
+                guard let data = try? await picked.loadTransferable(type: Data.self),
+                      let photo = await PlayerPhotoProcessor.process(data) else { return }
+                perform(photo)
+            }
+        }
+    }
+}
+
 /// Photo, name and an explanation of every number.
 struct PlayerCardEditor: View {
     @Environment(AppModel.self) private var model
@@ -224,10 +299,7 @@ struct PlayerCardEditor: View {
                               systemImage: "person.crop.square")
                     }
                     if processing {
-                        HStack(spacing: 10) {
-                            ProgressView()
-                            Text("Cutting out the background…").foregroundStyle(Theme.secondary)
-                        }
+                        PhotoProcessingRow()
                     }
                     if model.playerPhoto != nil {
                         Button("Remove photo", role: .destructive) {
@@ -310,9 +382,9 @@ struct PlayerCardEditor: View {
             }
             .onAppear { name = model.settings.cardName ?? "" }
             .onDisappear(perform: saveName)
-            .onChange(of: pickedItem) { _, item in
-                guard let item else { return }
-                Task { await load(item) }
+            .loadsPlayerPhoto($pickedItem, processing: $processing) { photo in
+                noPersonFound = !photo.isCutout
+                model.setPlayerPhoto(photo)
             }
         }
     }
@@ -323,18 +395,6 @@ struct PlayerCardEditor: View {
         if value != model.settings.cardName {
             model.update { $0.cardName = value }
         }
-    }
-
-    private func load(_ item: PhotosPickerItem) async {
-        processing = true
-        defer {
-            processing = false
-            pickedItem = nil
-        }
-        guard let data = try? await item.loadTransferable(type: Data.self),
-              let photo = await PlayerPhotoProcessor.process(data) else { return }
-        noPersonFound = !photo.isCutout
-        model.setPlayerPhoto(photo)
     }
 }
 
