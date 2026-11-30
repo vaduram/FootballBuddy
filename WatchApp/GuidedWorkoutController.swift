@@ -62,8 +62,14 @@ final class GuidedWorkoutController {
     var batteryWarning = false
     var heartRateSource: FitnessHeartRateSource?
     var errorMessage: String?
+    /// Pace targets, pace taps and heart-rate rests, set on the plan screen and kept on the watch.
+    private(set) var options = GuidedOptions.decode(UserDefaults.standard.data(forKey: GuidedOptions.storageKey))
     /// Asks the match controller, which owns the Bluetooth strap, to connect a known strap.
     @ObservationIgnored var prepareStrap: (@MainActor () -> Void)?
+    /// The max heart rate the phone sent, for plans from older phones that do not carry one.
+    @ObservationIgnored var watchMaxHeartRate: (@MainActor () -> Double?)?
+    /// CI screenshots of the plan screen scroll to the pace and rest options.
+    @ObservationIgnored private(set) var demoShowsOptions = false
     /// A match or a fitness test is open: a launch from the phone must not start a second workout session.
     @ObservationIgnored var isOtherWorkoutOpen: (@MainActor () -> Bool)?
 
@@ -80,6 +86,10 @@ final class GuidedWorkoutController {
     static let freshPlanHours = 12.0
     /// A session prepared by a launch from the phone ends if Start does not come in this time (app default).
     static let preparedMinutes = 10.0
+    /// An older heart rate counts as none for a heart-rate rest (D): the watch sensor reports every few seconds.
+    static let heartRateFreshSeconds = 15.0
+    /// Between the two halves of a pace-tap preview.
+    static let previewPauseSeconds = 1.5
 
     @ObservationIgnored private let demo: Bool
     @ObservationIgnored private let health = HealthWorkout()
@@ -92,6 +102,10 @@ final class GuidedWorkoutController {
     @ObservationIgnored private var locations: [LocationSample] = []
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var nudger = GuidedNudger()
+    @ObservationIgnored private var paceNudger = PaceNudger()
+    @ObservationIgnored private var restMonitor = HeartRateRestMonitor()
+    @ObservationIgnored private let haptics = HapticSequencer()
+    @ObservationIgnored private var heartRateAt: Date?
     @ObservationIgnored private let battery = BatteryMonitor()
     @ObservationIgnored private var batteryGuard = BatteryGuard()
     @ObservationIgnored private var lastBatteryCheck = -100.0
@@ -159,6 +173,45 @@ final class GuidedWorkoutController {
         savedOnLowBattery = false
         launchRequested = nil
         endPreparedSession()
+    }
+
+    // MARK: Options on the plan screen
+
+    /// The player's pace for this workout's steady runs.
+    func customPace(for plan: GuidedPlan) -> Double? { options.pace(for: plan.workout) }
+
+    func setPace(_ kmh: Double?, for plan: GuidedPlan) {
+        updateOptions { $0.setPace(kmh, for: plan.workout) }
+    }
+
+    /// Count, rhythm, off, in turn; the new style is felt at once (speed up, then slow down).
+    func cyclePaceHaptics() {
+        let all = PaceHapticStyle.allCases
+        let next = all[((all.firstIndex(of: options.paceHaptics) ?? 0) + 1) % all.count]
+        updateOptions { $0.paceHaptics = next }
+        guard !demo, next != .off else { return }
+        haptics.play(PaceHaptics.pattern(.speedUp, style: next), then: PaceHaptics.pattern(.slowDown, style: next),
+                     after: Self.previewPauseSeconds)
+    }
+
+    func setRestByHeartRate(_ on: Bool) {
+        updateOptions { $0.restByHeartRate = on }
+    }
+
+    func setRestTarget(_ bpm: Int) {
+        updateOptions { $0.restTargetBpm = GuidedOptions.clampedRestTarget(bpm) }
+    }
+
+    func restTarget(for plan: GuidedPlan) -> Int {
+        options.restTarget(maxHeartRate: plan.maxHeartRate ?? watchMaxHeartRate?())
+    }
+
+    private func updateOptions(_ change: (inout GuidedOptions) -> Void) {
+        var copy = options
+        change(&copy)
+        options = copy
+        guard !demo, let data = copy.encoded() else { return }
+        UserDefaults.standard.set(data, forKey: GuidedOptions.storageKey)
     }
 
     // MARK: Launch from the phone
@@ -230,13 +283,26 @@ final class GuidedWorkoutController {
     var blocks: [GuidedBlock] { run.blocks }
     var currentStep: GuidedStep? { run.current.flatMap { block in plan?.steps[block.step] } }
 
+    /// The pace of a work block: the plan's own, or the player's for a steady run.
+    func paceTarget(for block: GuidedBlock) -> ClosedRange<Double>? {
+        guard let plan else { return nil }
+        return plan.paceTarget(block, custom: customPace(for: plan))
+    }
+
+    /// The heart rate is recent enough to end a rest on.
+    var hasFreshHeartRate: Bool {
+        if demo { return heartRate != nil }
+        guard heartRate != nil, let at = heartRateAt else { return false }
+        return Date().timeIntervalSince(at) <= Self.heartRateFreshSeconds
+    }
+
     private func activeTime(at date: Date) -> Double {
         date.timeIntervalSince(sessionStart) - pausedTotal - (pausedAt.map { date.timeIntervalSince($0) } ?? 0)
     }
 
     func start() {
         guard let plan else { return }
-        run = GuidedRun(blocks: plan.blocks)
+        run = GuidedRun(blocks: plan.blocks(restUntil: options.restUntil(plan, fallbackMaxHeartRate: watchMaxHeartRate?())))
         now = 0
         isPaused = false
         result = nil
@@ -250,6 +316,9 @@ final class GuidedWorkoutController {
         speedKmh = nil
         lastRepMeters = nil
         nudger = GuidedNudger()
+        paceNudger = PaceNudger()
+        restMonitor = HeartRateRestMonitor()
+        heartRateAt = nil
         blockWallStart = 0
         batteryGuard = BatteryGuard()
         lastBatteryCheck = -100
@@ -314,24 +383,42 @@ final class GuidedWorkoutController {
         guide(at: time, wall: wall)
     }
 
-    /// Heart rate against the band (a tap after it had time to rise), pace and distance for runs.
+    /// Pace and distance for runs. A work block gets one kind of tap: pace when it has a pace to hold and pace taps are
+    /// on, heart rate otherwise (`PaceNudger`, `GuidedNudger`). A heart-rate rest ends once the rate is down.
     private func guide(at time: Double, wall: Double) {
         guard let block = run.current, let step = currentStep, !run.isCountingDown(at: time) else { return }
-        // Rests only show their band; the wrist is tapped in work blocks (GuidedNudger has the rule).
-        if block.kind == .work,
-           let nudge = nudger.check(heartRate, target: step.heartRate, elapsedInBlock: run.elapsed(at: time),
-                                    blockSeconds: block.seconds, now: time) {
-            let haptic: WKHapticType = nudge == .below ? .directionUp : .directionDown
-            play(haptic)
-        }
+        let elapsed = run.elapsed(at: time)
+        let pace = paceTarget(for: block)
+        let steady = pace != nil && PaceNudger.guides(blockSeconds: block.seconds)
         if plan?.usesGPS == true {
-            let window = GuidedGuide.paceWindow(blockSeconds: block.seconds)
-            speedKmh = PaceGuide.speedKmh(locations, now: wall, window: window)
+            speedKmh = steady ? PaceGuide.steadySpeedKmh(locations, now: wall)
+                : PaceGuide.speedKmh(locations, now: wall, window: GuidedGuide.paceWindow(blockSeconds: block.seconds))
+        }
+        switch block.kind {
+        case .work where steady && options.paceHaptics != .off:
+            if let cue = paceNudger.check(speedKmh, target: pace, elapsedInBlock: elapsed, blockSeconds: block.seconds, now: time) {
+                haptics.play(PaceHaptics.pattern(cue, style: options.paceHaptics))
+            }
+        case .work:
+            if let nudge = nudger.check(heartRate, target: step.heartRate, elapsedInBlock: elapsed, blockSeconds: block.seconds,
+                                        now: time) {
+                play(nudge == .below ? .directionUp : .directionDown)
+            }
+        case .rest:
+            // Plain rests only show their band.
+            guard let rest = block.heartRateRest else { return }
+            let bpm = hasFreshHeartRate ? heartRate : nil
+            guard let end = restMonitor.check(bpm, rest: rest, elapsedInBlock: elapsed) else { return }
+            // Apple's "Down": a value went below its threshold. A rest that ran out on the clock gets only the countdown.
+            if bpm != nil { play(.directionDown) }
+            run.endEarly(at: run.blockStart + end, now: time)
         }
     }
 
     private func blockChanged(from previous: Int, wall: Double) {
         nudger.reset()
+        paceNudger.reset()
+        restMonitor.reset()
         if plan?.usesGPS == true, previous < run.blocks.count, run.blocks[previous].kind == .work,
            plan?.steps[run.blocks[previous].step].meters != nil,
            let meters = GuidedGuide.meters(locations, from: blockWallStart, to: wall) {
@@ -353,7 +440,7 @@ final class GuidedWorkoutController {
     }
 
     private func play(_ type: WKHapticType) {
-        WKInterfaceDevice.current().play(type)
+        haptics.play(type)
     }
 
     /// Done on a set, a sprint or the grouped warm-up runs.
@@ -395,6 +482,7 @@ final class GuidedWorkoutController {
         } else {
             pausedAt = Date()
             isPaused = true
+            haptics.cancel()
             if !demo { health.pause() }
         }
     }
@@ -417,6 +505,7 @@ final class GuidedWorkoutController {
     private func stopSensors() {
         ticker?.cancel()
         ticker = nil
+        haptics.cancel()
         if !demo {
             locationFeed.stop()
             battery.stop()
@@ -529,6 +618,7 @@ final class GuidedWorkoutController {
         if let last = lastStrapSample, date.timeIntervalSince(last) < 3 { return }
         watchSamples += 1
         heartRate = bpm
+        heartRateAt = date
     }
 
     /// From the match controller's strap connection (the one remembered strap).
@@ -537,6 +627,7 @@ final class GuidedWorkoutController {
         lastStrapSample = date
         strapSamples += 1
         heartRate = bpm
+        heartRateAt = date
     }
 
     private func addLocations(_ fixes: [CLLocation]) {
@@ -560,6 +651,7 @@ final class GuidedWorkoutController {
 
     private func setUpDemo(screen name: String?) {
         guard let name, name.hasPrefix("guided") else { return }
+        options = GuidedOptions()
         let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateMeasured: true, viftKmh: 19)
         func make(_ id: WorkoutID, level: Int, minutesAgo: Double) -> GuidedPlan {
             let progress = WorkoutProgress(level: level, levels: id.workout.levels.count, exposures: 3, lastDone: nil,
@@ -572,7 +664,7 @@ final class GuidedWorkoutController {
         /// Moves the demo run to block `index`, `into` seconds into it.
         func show(_ plan: GuidedPlan, block index: Int, into: Double) {
             self.plan = plan
-            run = GuidedRun(blocks: plan.blocks)
+            run = GuidedRun(blocks: plan.blocks(restUntil: options.restUntil(plan)))
             var time = GuidedRun.countdownSeconds
             _ = run.tick(at: time)
             while run.index < index && !run.isFinished {
@@ -604,6 +696,28 @@ final class GuidedWorkoutController {
             let legs = plans[1]
             show(legs, block: mainWork(legs, 1), into: 20)
             heartRate = 118
+        case "guidedrunplan":
+            demoShowsOptions = true
+            options.setPace(9, for: .easyRun)
+            plan = make(.easyRun, level: 1, minutesAgo: 5)
+            screen = .overview
+        case "guidedsprintplan":
+            demoShowsOptions = true
+            options.restByHeartRate = true
+            plan = make(.maxSpeed, level: 1, minutesAgo: 5)
+            screen = .overview
+        case "guidedpace":
+            options.setPace(9, for: .easyRun)
+            let easy = make(.easyRun, level: 1, minutesAgo: 5)
+            show(easy, block: mainWork(easy, 0), into: 400)
+            heartRate = 141
+            speedKmh = 7.9
+        case "guidedhrrest":
+            options.restByHeartRate = true
+            let sprints = make(.maxSpeed, level: 1, minutesAgo: 5)
+            show(sprints, block: mainWork(sprints, 1) + 1, into: 80)
+            heartRate = 131
+            lastRepMeters = 31
         case "guideddone":
             plan = fourByFour
             result = GuidedResult(planID: fourByFour.id, workout: .fourByFour, end: Date(), minutes: 38, effort: 8,
@@ -612,6 +726,48 @@ final class GuidedWorkoutController {
             screen = .finished
         default:
             break
+        }
+    }
+}
+
+/// Plays one system haptic or a sequence of them (pace taps). watchOS has no custom haptic patterns, so a sequence is
+/// timed by the app; Apple: a haptic called while another plays cuts it, so a new one first cancels what is queued.
+@MainActor
+final class HapticSequencer {
+    private var task: Task<Void, Never>?
+
+    func play(_ type: WKHapticType) {
+        cancel()
+        WKInterfaceDevice.current().play(type)
+    }
+
+    func play(_ steps: [HapticStep], then more: [HapticStep] = [], after pause: Double = 0) {
+        cancel()
+        let last = steps.last?.offset ?? 0
+        let all = steps + more.map { HapticStep(offset: last + pause + $0.offset, atom: $0.atom) }
+        guard !all.isEmpty else { return }
+        task = Task { @MainActor in
+            let clock = ContinuousClock()
+            let start = clock.now
+            for step in all {
+                try? await clock.sleep(until: start + .milliseconds(Int(step.offset * 1000)), tolerance: nil)
+                guard !Task.isCancelled else { return }
+                WKInterfaceDevice.current().play(step.atom.hapticType)
+            }
+        }
+    }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+    }
+}
+
+extension HapticAtom {
+    var hapticType: WKHapticType {
+        switch self {
+        case .strong: .start
+        case .light: .click
         }
     }
 }

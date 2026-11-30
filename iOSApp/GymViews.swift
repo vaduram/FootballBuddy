@@ -47,9 +47,9 @@ struct GymEntrySection: View {
                 Label(g.buildSet, systemImage: "dumbbell.fill")
             }
             NavigationLink(value: Route.gymHistory) {
-                HStack {
+                AdaptiveStack {
                     Label(g.historyTitle, systemImage: "chart.line.uptrend.xyaxis")
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if !model.gymLog.sessions.isEmpty {
                         Text(verbatim: g.sessionsCount(model.gymLog.sessions.count))
                             .font(.footnote)
@@ -226,9 +226,8 @@ struct GymVerdictLines: View {
         let g = L10n.gym
         let text = GymFormat.setClass(verdict.setClass)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: text.title).font(.headline)
-                Spacer()
+            AdaptiveStack(verticalAlignment: .firstTextBaseline) {
+                Text(verbatim: text.title).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: g.minutes(minutes)).font(.footnote).foregroundStyle(Theme.secondary).monospacedDigit()
             }
             Text(verbatim: text.window).font(.footnote).foregroundStyle(Theme.secondary)
@@ -662,8 +661,8 @@ struct GymSessionExerciseRow: View {
             HStack {
                 Image(systemName: done ? "checkmark.circle.fill" : current ? "circle.inset.filled" : "circle")
                     .foregroundStyle(done || current ? Theme.accent : Theme.secondary)
-                Text(verbatim: log.exercise.title()).font(.subheadline)
-                Spacer()
+                    .accessibilityHidden(true)
+                Text(verbatim: log.exercise.title()).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: "\(log.sets.count)/\(log.prescription.sets)")
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)

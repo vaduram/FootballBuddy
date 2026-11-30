@@ -47,6 +47,23 @@ extension GuidedStrings {
         target: { "Target \($0)" },
         lastRep: { "Last rep: \($0) m" },
 
+        paceSection: "Pace",
+        paceNone: "No target",
+        paceHint: "For the runs of the main set: the watch taps when you're off this pace.",
+        paceTaps: "Pace taps",
+        paceStyleCount: "1 tap: faster · 2 taps: slower",
+        paceStyleRhythm: "Taps speed up: faster · slow down: slower",
+        paceStyleOff: "Screen only",
+        restByHeartRate: "Next rep by heart rate",
+        restRule: { "Next rep at \($0) or lower, within the rest's limits. Sprints never rest less than planned." },
+
+        restUntil: { "Rest to \($0)" },
+        restAtLeast: { "At least \($0)" },
+        restAtMost: { "At most \($0)" },
+        restReady: "Heart rate down: get ready",
+        restNoHeartRate: "No heart rate: rest on the clock",
+        heartRecovering: "Coming down",
+
         saved: "Workout saved",
         batterySaved: "Battery low: workout saved",
         effortValue: { "Effort \($0)/10" },

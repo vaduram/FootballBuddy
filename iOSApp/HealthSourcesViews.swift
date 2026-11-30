@@ -64,12 +64,14 @@ struct HealthSourcesView: View {
                         Image(systemName: row.source.isAppleWatch ? "applewatch" : "circle.dashed")
                             .foregroundStyle(Theme.secondary)
                             .frame(width: 22)
+                            .accessibilityHidden(true)
                         Text(verbatim: row.source.name)
                         Spacer()
                         countText(row.count)
                             .foregroundStyle(Theme.secondary)
                             .monospacedDigit()
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
         } header: {

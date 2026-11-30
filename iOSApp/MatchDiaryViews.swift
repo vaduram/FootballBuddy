@@ -191,7 +191,8 @@ struct MatchDiaryCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 if let goalsFor = details.goalsFor, let goalsAgainst = details.goalsAgainst {
-                    Text(verbatim: "\(goalsFor) : \(goalsAgainst)").font(.system(size: 30, weight: .bold)).monospacedDigit()
+                    Text(verbatim: "\(goalsFor) : \(goalsAgainst)").scaledFont(size: 30, weight: .bold).monospacedDigit()
+                        .accessibilityLabel(Text("\(goalsFor) scored, \(goalsAgainst) conceded"))
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     if let opponent = details.opponent {

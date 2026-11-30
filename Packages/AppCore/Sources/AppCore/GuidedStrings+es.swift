@@ -47,6 +47,23 @@ extension GuidedStrings {
         target: { "Objetivo \($0)" },
         lastRep: { "Última repetición: \($0) m" },
 
+        paceSection: "Ritmo",
+        paceNone: "Sin objetivo",
+        paceHint: "Para las carreras de la parte principal: el reloj vibra cuando te alejas de este ritmo.",
+        paceTaps: "Toques de ritmo",
+        paceStyleCount: "1 toque: más rápido · 2: más lento",
+        paceStyleRhythm: "Toques que aceleran: más rápido · que frenan: más lento",
+        paceStyleOff: "Solo en pantalla",
+        restByHeartRate: "Siguiente repetición según el pulso",
+        restRule: { "Siguiente repetición con \($0) o menos, dentro de los límites del descanso. Los sprints nunca descansan menos de lo previsto." },
+
+        restUntil: { "Descanso hasta \($0)" },
+        restAtLeast: { "Al menos \($0)" },
+        restAtMost: { "Como mucho \($0)" },
+        restReady: "Pulso abajo: prepárate",
+        restNoHeartRate: "Sin pulso: descanso por tiempo",
+        heartRecovering: "Bajando",
+
         saved: "Entrenamiento guardado",
         batterySaved: "Batería baja: entrenamiento guardado",
         effortValue: { "Esfuerzo \($0)/10" },

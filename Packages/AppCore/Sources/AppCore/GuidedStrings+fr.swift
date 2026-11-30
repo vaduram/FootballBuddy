@@ -47,6 +47,23 @@ extension GuidedStrings {
         target: { "Cible \($0)" },
         lastRep: { "Dernière répétition : \($0) m" },
 
+        paceSection: "Allure",
+        paceNone: "Sans objectif",
+        paceHint: "Pour les courses de la partie principale : la montre tapote quand tu t'écartes de l'allure.",
+        paceTaps: "Tapotements d'allure",
+        paceStyleCount: "1 tapotement : plus vite · 2 : plus lent",
+        paceStyleRhythm: "Tapotements qui accélèrent : plus vite · qui ralentissent : plus lent",
+        paceStyleOff: "Écran seulement",
+        restByHeartRate: "Répétition suivante selon la FC",
+        restRule: { "Répétition suivante à \($0) ou moins, dans les limites de la récup. Les sprints ne récupèrent jamais moins que prévu." },
+
+        restUntil: { "Récup jusqu'à \($0)" },
+        restAtLeast: { "Au moins \($0)" },
+        restAtMost: { "Au plus \($0)" },
+        restReady: "FC redescendue : prépare-toi",
+        restNoHeartRate: "Pas de FC : récup au chrono",
+        heartRecovering: "En baisse",
+
         saved: "Séance enregistrée",
         batterySaved: "Batterie faible : séance enregistrée",
         effortValue: { "Effort \($0)/10" },

@@ -47,6 +47,23 @@ extension GuidedStrings {
         target: { "Cel \($0)" },
         lastRep: { "Ostatnie powtórzenie: \($0) m" },
 
+        paceSection: "Tempo",
+        paceNone: "Bez celu",
+        paceHint: "Dla biegów w części głównej: zegarek stuknie, gdy odejdziesz od tempa.",
+        paceTaps: "Stuknięcia tempa",
+        paceStyleCount: "1 stuknięcie: szybciej · 2: wolniej",
+        paceStyleRhythm: "Stuknięcia przyspieszają: szybciej · zwalniają: wolniej",
+        paceStyleOff: "Tylko na ekranie",
+        restByHeartRate: "Następne powtórzenie według tętna",
+        restRule: { "Następne powtórzenie przy \($0) lub mniej, w granicach przerwy. Sprinty nigdy nie mają krótszej przerwy niż w planie." },
+
+        restUntil: { "Przerwa do \($0)" },
+        restAtLeast: { "Co najmniej \($0)" },
+        restAtMost: { "Najwyżej \($0)" },
+        restReady: "Tętno spadło: przygotuj się",
+        restNoHeartRate: "Bez tętna: przerwa według czasu",
+        heartRecovering: "Spada",
+
         saved: "Trening zapisany",
         batterySaved: "Słaba bateria: trening zapisany",
         effortValue: { "Wysiłek \($0)/10" },
