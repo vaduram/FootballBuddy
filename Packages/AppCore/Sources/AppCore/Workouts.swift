@@ -122,6 +122,13 @@ public enum Exercise: String, Codable, Sendable, CaseIterable {
     case hipStretches, thoracicRotation, ankleMobility, gluteBridge, legSwings
     case oneLegStance, oneLegStanceEyesClosed, oneLegStanceCushion, calfRaise, smallHops
     case stepCalfRaise, slowLowering, seatedCalfRaise, reboundCalfRaise, wallSit, stepDown, catCamel
+    // Gym catalogue (docs/research/GYM.md §2.5; GymCatalog.swift holds what each one is)
+    case backSquat, gobletSquat, legPress, isoSquatPins, legExtension, boxJump, trapBarJump, trapBarDeadlift
+    case romanianDeadlift, hipThrust, kettlebellSwing, isoMidThighPull, reverseLunge, forwardLunge, splitSquatHold
+    case splitSquatJump, lyingLegCurl, copenhagenHold, calfRaiseHold, hollowHold, pallofHold, cableWoodchop, medBallSlam
+    case barbellBenchPress, dumbbellBenchPress, inclineDumbbellPress, pushUp, plyoPushUp, medBallChestPass, pushUpHold
+    case chestFly, dips, pullUp, latPulldown, chinUpHold, barbellRow, dumbbellRow, seatedCableRow, invertedRow
+    case dumbbellShoulderPress, pushPress, lateralRaise, facePull, bandPullApart
 
     public func title(in language: AppLanguage = .current) -> String {
         L10n.workouts(language).exercise(self)
@@ -240,7 +247,7 @@ public enum TeamDayRule: String, Sendable, Hashable {
 }
 
 /// How a workout counts against the in-season weekly caps (WORKOUTS.md §3.2 D).
-public enum WorkoutCategory: String, Sendable, Hashable, CaseIterable {
+public enum WorkoutCategory: String, Codable, Sendable, Hashable, CaseIterable {
     case lowerStrength, hardMetabolic, plyometrics, sprints, nordic, copenhagen, upperBody, core, easy, recovery
     case topUp, bodyArea
 }

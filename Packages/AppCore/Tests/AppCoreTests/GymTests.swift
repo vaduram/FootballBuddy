@@ -1,0 +1,569 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// Gym phase 1 (docs/research/GYM.md, GYM_IMPLEMENTED.md): catalogue, set generator, swap list, prescription,
+/// autoregulation (the research's worked example in §3.5 is a test case), progression and the rules.
+struct GymTests {
+    let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+
+    /// Tuesday 2026-12-01 plus `offset` days, at `hour` UTC.
+    func day(_ offset: Int, hour: Int = 0) -> Date {
+        let tuesday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1))!
+        return calendar.date(byAdding: .hour, value: 24 * offset + hour, to: tuesday)!
+    }
+
+    func info(_ exercise: Exercise) -> GymExerciseInfo { GymCatalog.info(exercise)! }
+
+    func plan(_ part: GymPart, _ variant: GymVariant = .strength, _ mechanics: GymMechanicsChoice = .mix,
+              place: GymPlace = .gym, disliked: Set<Exercise> = [], recent: [Exercise: Date] = [:]) -> GymSetPlan {
+        GymGenerator.generate(GymSetRequest(part: part, variant: variant, mechanics: mechanics, place: place), disliked: disliked,
+                              recent: recent)
+    }
+
+    func planner(matches: [Int], schedule: WeeklySchedule = WeeklySchedule(sessions: []), log: [ActivityLogEntry] = [],
+                 pain: [BodyRegion: Int] = [:], hardDayStreak: Int = 0) -> WorkoutPlanner {
+        WorkoutPlanner(today: day(0, hour: 9), calendar: calendar, matchDays: Set(matches.map { day($0) }), schedule: schedule,
+                       readiness: .green, hardDayStreak: hardDayStreak, pain: pain, log: log)
+    }
+
+    // MARK: Catalogue
+
+    @Test func theCatalogueCoversEveryPartAndIsConsistent() {
+        let all = GymCatalog.all
+        #expect(all.count == 70)
+        #expect(Set(all.map(\.exercise)).count == all.count)
+        #expect(Set(all.map(\.animationID)).count == all.count)
+        for row in all {
+            #expect(!row.parts.isEmpty && (1...3).contains(row.difficulty), "\(row.exercise)")
+            #expect(!row.variants.isEmpty, "\(row.exercise)")
+            #expect(row.animationID == "gym.\(row.exercise.rawValue)")
+            for language in AppLanguage.allCases {
+                #expect(!row.exercise.title(in: language).isEmpty)
+            }
+        }
+        for part in GymPart.allCases {
+            #expect(all.contains { $0.parts.contains(part) }, "\(part)")
+        }
+        let shoulderFree = all.filter { $0.parts.contains { $0.isUpperBody } }.allSatisfy { $0.regions.contains(.other) }
+        #expect(shoulderFree, "upper-body exercises load `other` (no shoulder region, decision 6)")
+    }
+
+    @Test func theDefaultsAreTheResearchRecommendations() {
+        #expect(!GymDefaults.showsHypertrophy)
+        #expect(GymVariant.offered == [.strength, .power, .isometric])
+        #expect(!GymDefaults.isometricLegsAsLowLeg)
+        #expect(!GymDefaults.asksRepsLeftAfterEasy)
+        #expect(!GymDefaults.offersOlympicLifts)
+        #expect(GymDefaults.customSetsFollowLimits)
+        #expect(GymDefaults.programmesCountInsideSets)
+    }
+
+    // MARK: Generator (GYM.md §2.6)
+
+    @Test func legStrengthFollowsTheResearchSlots() throws {
+        let set = plan(.legs)
+        let patterns = set.exercises.compactMap { $0.info?.pattern }
+        #expect(patterns == [.hinge, .singleLeg, .kneeFlexion, .adduction, .calf])
+        #expect(set.exercises.map(\.exercise) == [.trapBarDeadlift, .splitSquatRearFoot, .nordic, .copenhagenShort, .standingCalfRaise])
+        let first = try #require(set.exercises.first)
+        #expect(first.prescription.role == .primary)
+        #expect(set.exercises.filter { $0.prescription.role == .primary }.count == 1)
+        // Compound first, then isolation (ACSM ordering).
+        let mechanics = set.exercises.compactMap { $0.info?.mechanics }
+        #expect(mechanics == [.compound, .compound, .isolation, .isolation, .isolation])
+    }
+
+    @Test func compoundAndIsolationChoicesFilterAndKeepTheFootballExercises() {
+        let compound = plan(.legs, .strength, .compound)
+        #expect(compound.exercises.count >= 3)
+        #expect(compound.exercises.allSatisfy { $0.info?.mechanics == .compound })
+        let isolation = plan(.legs, .strength, .isolation)
+        #expect(isolation.exercises.allSatisfy { $0.info?.mechanics == .isolation })
+        #expect(isolation.exercises.contains { $0.exercise == .nordic })
+        #expect(isolation.exercises.contains { $0.exercise == .copenhagenShort })
+        #expect(isolation.exercises.contains { $0.exercise == .legExtension })
+        // Core is all compound: the choice changes nothing.
+        #expect(plan(.core, .strength, .isolation) == GymSetPlan(request: GymSetRequest(part: .core, mechanics: .isolation),
+                                                                exercises: plan(.core).exercises))
+    }
+
+    @Test func powerAndIsometricSetsUseTheirOwnExercises() {
+        let power = plan(.legs, .power)
+        #expect(power.exercises.filter { $0.variant == .power }.allSatisfy { $0.info?.variants.contains(.power) == true })
+        #expect(power.exercises.contains { $0.info?.pattern == .jump })
+        #expect(GymGenerator.jumpContacts(power) <= GymPrescription.maxJumpContacts)
+        let iso = plan(.legs, .isometric)
+        #expect(iso.exercises.map(\.exercise) == [.isoSquatPins, .isoMidThighPull, .splitSquatHold, .copenhagenHold, .calfRaiseHold])
+        #expect(iso.exercises.allSatisfy { [.hold, .maxPush].contains($0.prescription.role) })
+    }
+
+    @Test func everyPartOffersWhatTheCatalogueCanFill() {
+        for part in GymPart.allCases {
+            let variants = GymGenerator.variants(for: part)
+            #expect(variants.contains(.strength), "\(part)")
+            for variant in variants { #expect(!plan(part, variant).isEmpty, "\(part) \(variant)") }
+        }
+        #expect(!GymGenerator.variants(for: .back).contains(.power))
+        #expect(GymGenerator.variants(for: .legs) == [.strength, .power, .isometric])
+    }
+
+    @Test func thePlaceFiltersEquipmentAndTurnsMissingWeightsIntoReps() {
+        let home = plan(.legs, .strength, .mix, place: .noEquipment)
+        #expect(!home.isEmpty)
+        for item in home.exercises {
+            let row = info(item.exercise)
+            #expect(row.available(at: .noEquipment), "\(item.exercise)")
+            #expect(row.effectiveLoad(at: .noEquipment) != .external, "\(item.exercise)")
+            #expect(!item.prescription.usesLoad, "\(item.exercise)")
+        }
+        let dumbbells = plan(.legs, .strength, .mix, place: .homeDumbbells)
+        #expect(dumbbells.exercises.allSatisfy { [GymTool.dumbbell, .band, .bodyweight].contains(info($0.exercise).tool)
+            || info($0.exercise).bodyweightOK })
+    }
+
+    @Test func dislikedExercisesStayOutAndUsualOnesKeepTheirSlot() {
+        let usual = plan(.legs, recent: [.backSquat: day(-7), .reverseLunge: day(-7)])
+        #expect(usual.exercises.prefix(2).map(\.exercise) == [.backSquat, .reverseLunge])
+        let without = plan(.legs, disliked: [.trapBarDeadlift, .splitSquatRearFoot])
+        #expect(!without.exercises.contains { $0.exercise == .trapBarDeadlift || $0.exercise == .splitSquatRearFoot })
+        #expect(without.exercises.count == 5)
+    }
+
+    // MARK: Swap (GYM.md §2.4)
+
+    @Test func lungesSwapToTheSameMovementFirstThenTheSamePart() {
+        var set = plan(.legs)
+        set = GymGenerator.swap(set, replacing: .splitSquatRearFoot, with: .forwardLunge)
+        let options = GymGenerator.swaps(for: .forwardLunge, in: set)
+        let firstOption = options.samePattern.first
+        #expect(firstOption == Exercise.reverseLunge)
+        #expect(Set(options.samePattern).isSuperset(of: [.reverseLunge, .splitSquatRearFoot, .stepUp, .splitSquat]))
+        #expect(options.samePattern.allSatisfy { info($0).pattern == .singleLeg && info($0).supports(.strength) })
+        #expect(options.samePart.contains(.gobletSquat) && options.samePart.contains(.legPress))
+        #expect(options.samePart.allSatisfy { info($0).pattern != .singleLeg && info($0).parts.contains(.legs) })
+        // Nothing already in the set is offered, and power or isometric exercises are not offered in a strength set.
+        let offered = options.samePattern + options.samePart
+        #expect(!offered.contains { set.exercises.map(\.exercise).contains($0) })
+        #expect(!offered.contains(.splitSquatHold) && !offered.contains(.boxJump))
+    }
+
+    @Test func aSwapKeepsTheSlotAndRecalculatesTheDose() throws {
+        let set = plan(.legs)
+        let swapped = GymGenerator.swap(set, replacing: .trapBarDeadlift, with: .backSquat)
+        let first = try #require(swapped.exercises.first)
+        #expect(first.exercise == .backSquat && first.slot == 0 && first.prescription.role == .primary)
+        let curl = GymGenerator.swap(set, replacing: .nordic, with: .lyingLegCurl)
+        let curlDose = try #require(curl.exercises.first { $0.exercise == .lyingLegCurl })
+        #expect(curlDose.prescription.role == .accessory && curlDose.slot == 2)
+    }
+
+    @Test func dislikedExercisesGoToTheBottomOfTheSwapList() {
+        let set = plan(.legs)
+        let options = GymGenerator.swaps(for: .splitSquatRearFoot, in: set, disliked: [.reverseLunge])
+        #expect(!options.samePattern.contains(.reverseLunge))
+        #expect(options.disliked == [.reverseLunge])
+    }
+
+    /// GYM.md §6.3 and the MDR line: a sore area blocks the whole set; the swap list is the same with or without pain.
+    @Test func painBlocksTheSetButNeverShapesTheSwapList() {
+        let set = plan(.legs)
+        let calm = planner(matches: [6])
+        let sore = planner(matches: [6], pain: [.knee: 2])
+        let calmVerdict = GymRules.evaluate(set, planner: calm)
+        let soreVerdict = GymRules.evaluate(set, planner: sore)
+        #expect(calmVerdict.availability.isAllowed)
+        #expect(soreVerdict.availability.block == .sore(.knee))
+        #expect(soreVerdict.blocksStart)
+        let options = GymGenerator.swaps(for: .splitSquatRearFoot, in: set)
+        #expect(options.samePattern.contains { info($0).regions.contains(.knee) })
+        let regenerated = GymGenerator.generate(set.request)
+        #expect(regenerated == set)
+    }
+
+    // MARK: Prescription (GYM.md §3.1)
+
+    @Test func dosesFollowTheResearchTable() throws {
+        let legs = plan(.legs)
+        let main = try #require(legs.exercises.first?.prescription)
+        let mainOK = main.sets == 4 && main.reps == 4 && main.repRange == 4...6 && main.restSeconds == 180 && main.rir == 1.5
+        #expect(mainOK && main.tempo == .controlled)
+        let single = try #require(legs.exercises.first { $0.exercise == .splitSquatRearFoot }?.prescription)
+        let singleOK = single.role == .secondary && single.sets == 3 && single.reps == 6 && single.perSide && single.restSeconds == 120
+        #expect(singleOK)
+        let calf = try #require(legs.exercises.first { $0.exercise == .standingCalfRaise }?.prescription)
+        let calfOK = calf.role == .accessory && calf.reps == 8 && calf.restSeconds == 75
+        #expect(calfOK)
+        let nordic = try #require(legs.exercises.first { $0.exercise == .nordic }?.prescription)
+        let nordicOK = nordic.role == .card && nordic.sets == 2 && nordic.reps == 4 && nordic.tempo == .slowLowering
+        #expect(nordicOK)
+
+        let power = plan(.legs, .power)
+        let jump = try #require(power.exercises.first?.prescription)
+        let jumpOK = jump.role == .jump && jump.sets == 3 && jump.reps == 5 && jump.restSeconds == 90
+        #expect(jumpOK)
+        let swing = try #require(power.exercises.first { $0.exercise == .kettlebellSwing }?.prescription)
+        #expect(swing.role == .loadedPower && swing.restSeconds == 150 && swing.mode == .byFeel)
+        let hop = try #require(power.exercises.first { $0.exercise == .singleLegHop }?.prescription)
+        let hopOK = hop.reps == 4 && hop.perSide
+        #expect(hopOK)
+
+        let iso = plan(.legs, .isometric)
+        let push = try #require(iso.exercises.first?.prescription)
+        let pushOK = push.role == .maxPush && push.sets == 4 && push.seconds == 5
+        #expect(pushOK)
+        let hold = try #require(iso.exercises.first { $0.exercise == .splitSquatHold }?.prescription)
+        let holdOK = hold.role == .hold && hold.sets == 3 && hold.seconds == 30 && hold.perSide
+        #expect(holdOK)
+    }
+
+    @Test func theNordicTakesTheCardDoseAtThePlayersLevel() throws {
+        let maintenance = WorkoutProgress(level: 3, levels: 4, exposures: 12, lastDone: nil, step: .top, phase: .maintenance,
+                                          deloadWeek: false)
+        let advanced = GymGenerator.generate(GymSetRequest(part: .legs), progress: [.nordic: maintenance])
+        let nordic = try #require(advanced.exercises.first { $0.exercise == .nordic }?.prescription)
+        let maintenanceOK = nordic.sets == 2 && nordic.reps == 5
+        #expect(maintenanceOK)
+        let third = WorkoutProgress(level: 2, levels: 4, exposures: 5, lastDone: nil, step: .advance, phase: .buildUp, deloadWeek: false)
+        let middle = GymGenerator.generate(GymSetRequest(part: .legs), progress: [.nordic: third])
+        let dose = try #require(middle.exercises.first { $0.exercise == .nordic }?.prescription)
+        let levelOK = dose.sets == 3 && dose.reps == 5
+        #expect(levelOK)
+    }
+
+    // MARK: Autoregulation (GYM.md §3.5, the research's worked example)
+
+    /// Squat, target 5 reps at RIR 2; suggested 50 kg, Martin does 70 kg × 5.
+    let target5 = GymPrescription(role: .primary, sets: 4, reps: 5, repsLow: 4, repsHigh: 6, rir: 2, rirLow: 1, rirHigh: 3,
+                                  restSeconds: 180, tempo: .controlled, perSide: false)
+
+    @Test func martinsSeventyKilosWorkLikeTheResearchExample() throws {
+        let squat = info(.backSquat)
+        let right = GymSetLog(load: 70, reps: 5, rating: .right, suggested: 50, target: 5)
+        let estimate = try #require(GymLoadEngine.estimatedMax(right))
+        #expect(abs(estimate - 86.33) < 0.01)
+        let same = GymLoadEngine.nextSet(after: right, prescription: target5, info: squat, calibration: false)
+        let sameLoad = try #require(same.load)
+        #expect(sameLoad == 70)
+        let hard = GymLoadEngine.nextSet(after: GymSetLog(load: 70, reps: 3, rating: .hard, suggested: 50, target: 5),
+                                         prescription: target5, info: squat, calibration: false)
+        let hardLoad = try #require(hard.load)
+        #expect(hardLoad == 60)
+        let easy = GymLoadEngine.nextSet(after: GymSetLog(load: 70, reps: 5, rating: .easy, suggested: 50, target: 5),
+                                         prescription: target5, info: squat, calibration: false)
+        let easyLoad = try #require(easy.load)
+        #expect(easyLoad == 72.5)
+        let easyChange = easy.change == 2.5
+        #expect(easy.reason == .afterSet(.easy) && easyChange)
+
+        // Next session, 4 × 4 at RIR 1–2: 86.3 / (1 + 5.5/30) = 72.9 → 72.5 kg, built on 70, not on 50.
+        let next = GymLoadEngine.nextSession(squat, prescription: .primary, history: [GymLoadEngine.Past(date: day(-3), sets: [right])],
+                                             today: day(0), calendar: calendar)
+        let nextLoad = try #require(next.load)
+        #expect(nextLoad == 72.5)
+        #expect(next.reason == .fromEstimate)
+    }
+
+    @Test func aTypedWeightWinsOverEverythingBeforeIt() throws {
+        let squat = info(.backSquat)
+        // Heavy early sets, then the player drops to 60 by hand: the next session builds on 60.
+        let sets = [GymSetLog(load: 80, reps: 4, rating: .right, suggested: 80, target: 4),
+                    GymSetLog(load: 80, reps: 3, rating: .hard, suggested: 80, target: 4),
+                    GymSetLog(load: 60, reps: 4, rating: .right, suggested: 75, target: 4),
+                    GymSetLog(load: 60, reps: 4, rating: .right, suggested: 60, target: 4)]
+        let past = GymLoadEngine.Past(date: day(-4), sets: sets)
+        let working = past.workingLoad == 60
+        #expect(working)
+        let next = GymLoadEngine.nextSession(squat, prescription: .primary, history: [past], today: day(0), calendar: calendar)
+        let load = try #require(next.load)
+        #expect(load >= 60 && load <= 62.5)
+    }
+
+    @Test func easyAlwaysMovesUpAndCapsHoldWithinASession() throws {
+        let squat = info(.backSquat)
+        let light = GymLoadEngine.nextSet(after: GymSetLog(load: 20, reps: 4, rating: .easy, suggested: 20, target: 4),
+                                          prescription: .primary, info: squat, calibration: false)
+        let lightLoad = try #require(light.load)
+        #expect(lightLoad == 22.5)
+        // 50 kg × 12, easy, aiming at 4 reps: the estimate says 64.8 kg, the +20 % cap says 60.
+        let capped = GymLoadEngine.nextSet(after: GymSetLog(load: 50, reps: 12, rating: .easy, suggested: 50, target: 4),
+                                           prescription: .primary, info: squat, calibration: false)
+        let cappedLoad = try #require(capped.load)
+        #expect(cappedLoad == 60)
+        // The first session lifts the cap: 20 kg x 15, easy, goes to 25 kg instead of 22.5 kg.
+        let emptyBar = GymSetLog(load: 20, reps: 15, rating: .easy, suggested: 20, target: 4)
+        let free = try #require(GymLoadEngine.nextSet(after: emptyBar, prescription: .primary, info: squat, calibration: true).load)
+        let held = try #require(GymLoadEngine.nextSet(after: emptyBar, prescription: .primary, info: squat, calibration: false).load)
+        #expect(free == 25 && held == 22.5)
+        // First session: "hard" takes at least 10 % off (§3.4).
+        let calibrationHard = GymLoadEngine.nextSet(after: GymSetLog(load: 40, reps: 4, rating: .hard, suggested: 40, target: 4),
+                                                    prescription: .primary, info: squat, calibration: true)
+        let hardLoad = try #require(calibrationHard.load)
+        #expect(hardLoad <= 36)
+        // "Right" in the first session keeps the weight: this is the working weight.
+        let calibrationRight = GymLoadEngine.nextSet(after: GymSetLog(load: 40, reps: 4, rating: .right, suggested: 40, target: 4),
+                                                     prescription: .primary, info: squat, calibration: true)
+        let kept = calibrationRight.load == 40
+        #expect(kept)
+    }
+
+    @Test func noRatingMeansRightForTheFullCountAndHardForFewer() {
+        #expect(GymSetLog(load: 50, reps: 5, target: 5).effectiveRating == .right)
+        #expect(GymSetLog(load: 50, reps: 3, target: 5).effectiveRating == .hard)
+        #expect(GymLoadEngine.repsInReserve(GymSetLog(load: 50, reps: 3, target: 5)) == 0)
+        #expect(GymLoadEngine.repsInReserve(GymSetLog(load: 50, reps: 5, rating: .hard, target: 5)) == 0.5)
+        #expect(GymLoadEngine.repsInReserve(GymSetLog(load: 50, reps: 5, rating: .easy, target: 5)) == 4)
+    }
+
+    @Test func theFirstSessionStartsLight() {
+        let starts = [Exercise.backSquat, .gobletSquat, .dumbbellBenchPress, .kettlebellSwing, .pushUp].map { GymLoadEngine.startLoad(info($0)) }
+        let expected: [Double?] = [20, 6, 4, 12, nil]
+        #expect(starts == expected)
+        let first = GymLoadEngine.nextSession(info(.backSquat), prescription: .primary, history: [], today: day(0), calendar: calendar)
+        let startOK = first.load == 20
+        #expect(first.reason == .calibration && startOK)
+    }
+
+    @Test func bigJumpsGetOneLineAndAreNeverRefused() {
+        #expect(GymLoadEngine.isBigJump(70, best: 50))
+        #expect(!GymLoadEngine.isBigJump(62.5, best: 50))
+        #expect(!GymLoadEngine.isBigJump(70, best: nil))
+    }
+
+    @Test func theEstimateIsShownAsARange() throws {
+        let range = try #require(GymLoadEngine.estimateRange(GymSetLog(load: 70, reps: 5, rating: .right, target: 5)))
+        #expect(range.lowerBound < 86.33 && range.upperBound > 86.33)
+        #expect(abs(range.upperBound - range.lowerBound - 70.0 * 2 / 30) < 0.01)
+    }
+
+    // MARK: Progression between sessions (GYM.md §3.6)
+
+    func past(_ offset: Int, _ load: Double, reps: Int, _ rating: SetRating, sets: Int = 4, target: Int = 4) -> GymLoadEngine.Past {
+        GymLoadEngine.Past(date: day(offset), sets: Array(repeating: GymSetLog(load: load, reps: reps, rating: rating, suggested: load,
+                                                                                target: target), count: sets))
+    }
+
+    @Test func theTopOfTheRangeStepsUpByTheEquipmentStep() throws {
+        let squat = info(.backSquat)
+        let early = GymLoadEngine.nextSession(squat, prescription: .primary, history: [past(-4, 60, reps: 6, .right)],
+                                              today: day(0), calendar: calendar)
+        let earlyLoad = try #require(early.load)
+        #expect(earlyLoad == 65 && early.reason == .topOfRange)
+        // After four weeks with the lift the barbell step is 2.5 kg, still capped at +10 %.
+        let later = GymLoadEngine.nextSession(squat, prescription: .primary,
+                                              history: [past(-40, 50, reps: 4, .right), past(-4, 60, reps: 6, .right)],
+                                              today: day(0), calendar: calendar)
+        let laterLoad = try #require(later.load)
+        #expect(laterLoad >= 62.5 && laterLoad <= 66)
+        // Isolation lifts move at most 5 %.
+        let curl = GymLoadEngine.nextSession(info(.lyingLegCurl), prescription: .accessory,
+                                             history: [past(-4, 40, reps: 12, .easy, sets: 3, target: 8)], today: day(0), calendar: calendar)
+        let curlLoad = try #require(curl.load)
+        #expect(curlLoad == 42.5)
+    }
+
+    @Test func twoHardSessionsEaseAndTwoWeeksOffRestart() throws {
+        let squat = info(.backSquat)
+        let eased = GymLoadEngine.nextSession(squat, prescription: .primary,
+                                              history: [past(-8, 70, reps: 4, .hard), past(-4, 70, reps: 4, .hard)],
+                                              today: day(0), calendar: calendar)
+        let easedLoad = try #require(eased.load)
+        #expect(easedLoad <= 66.5 && easedLoad >= 63 && eased.reason == .eased)
+        let restart = GymLoadEngine.nextSession(squat, prescription: .primary, history: [past(-20, 70, reps: 5, .right)],
+                                                today: day(0), calendar: calendar)
+        let restartLoad = try #require(restart.load)
+        // 0.9 × the 72.5 kg it would have been.
+        #expect(restartLoad == 65 && restart.reason == .restart)
+    }
+
+    @Test func bodyweightAndHoldsProgressInRepsAndSeconds() {
+        let pushUps = GymLoadEngine.nextSession(info(.pushUp), prescription: GymPrescription.bodyweight,
+                                                history: [past(-3, 0, reps: 8, .right, sets: 3, target: 8)], today: day(0), calendar: calendar)
+        let pushUpsOK = pushUps.reps == 9 && pushUps.load == nil
+        #expect(pushUpsOK)
+        let top = GymLoadEngine.nextSession(info(.pushUp), prescription: GymPrescription.bodyweight,
+                                            history: [past(-3, 0, reps: 12, .right, sets: 3, target: 12)], today: day(0), calendar: calendar)
+        let topOK = top.reps == 12
+        #expect(topOK)
+        let plank = GymLoadEngine.Past(date: day(-3), sets: Array(repeating: GymSetLog(seconds: 30, rating: .right, target: 30), count: 3))
+        let hold = GymLoadEngine.nextSession(info(.frontPlank), prescription: GymPrescription.hold, history: [plank], today: day(0),
+                                             calendar: calendar)
+        let holdOK = hold.seconds == 35
+        #expect(holdOK)
+        let long = GymLoadEngine.Past(date: day(-3), sets: Array(repeating: GymSetLog(seconds: 45, rating: .easy, target: 45), count: 3))
+        let capped = GymLoadEngine.nextSession(info(.frontPlank), prescription: GymPrescription.hold, history: [long], today: day(0),
+                                               calendar: calendar)
+        let cappedOK = capped.seconds == 45
+        #expect(cappedOK)
+    }
+
+    @Test func powerLiftsMoveOneStepByFeel() {
+        let swing = info(.kettlebellSwing)
+        let up = GymLoadEngine.nextSet(after: GymSetLog(load: 16, reps: 5, rating: .easy, suggested: 16, target: 5),
+                                       prescription: GymPrescription.loadedPower, info: swing, calibration: false)
+        let upOK = up.load == 20
+        #expect(upOK)
+        let down = GymLoadEngine.nextSet(after: GymSetLog(load: 16, reps: 5, rating: .hard, suggested: 16, target: 5),
+                                         prescription: GymPrescription.loadedPower, info: swing, calibration: false)
+        let downOK = down.load == 12
+        #expect(downOK)
+    }
+
+    // MARK: Session state
+
+    @Test func aSessionLogsSetsAndSuggestsFromTheHistory() throws {
+        var log = GymLog()
+        log.add(GymSessionLog(date: day(-3), request: GymSetRequest(part: .legs),
+                              exercises: [GymExerciseLog(exercise: .trapBarDeadlift, prescription: .primary,
+                                                         sets: [GymSetLog(load: 70, reps: 5, rating: .right, suggested: 50, target: 4)])]))
+        var state = GymSessionState(plan: plan(.legs), started: day(0, hour: 18))
+        let first = try #require(state.suggestion(0, log: log, calendar: calendar))
+        let firstOK = first.load == 72.5
+        #expect(firstOK && first.reason == .fromEstimate)
+        for _ in 0..<4 {
+            let set = GymSetLog(load: 72.5, reps: 4, rating: .right, suggested: 72.5, target: 4)
+            state.log(set, at: 0)
+        }
+        #expect(state.isDone(0) && state.current == 1)
+        let next = try #require(state.suggestion(1, log: log, calendar: calendar))
+        let nextOK = next.load == 6
+        #expect(next.reason == .calibration && nextOK)
+        state.log(GymSetLog(load: 16, reps: 6, rating: .right, suggested: 6, target: 6), at: 1)
+        #expect(GymLoadEngine.isBigJump(16, best: 6))
+        let finished = state.finished(minutes: 50, effort: 7, at: day(0, hour: 19))
+        #expect(finished.exercises.map(\.exercise) == [.trapBarDeadlift, .splitSquatRearFoot])
+        #expect(finished.setCount == 5)
+        log.add(finished)
+        #expect(log.history(.trapBarDeadlift).count == 2)
+        let times = log.timesDone[.trapBarDeadlift] ?? 0
+        #expect(times == 2)
+        #expect(log.past(.splitSquatRearFoot).count == 1)
+    }
+
+    // MARK: Rules (GYM.md §1.3, §6.3)
+
+    @Test func theSetIsClassedFromItsContent() {
+        let legs = GymRules.classify(plan(.legs))
+        #expect(legs.kind == .heavyLegs && legs.workoutClass == .hardNeuromuscular && legs.category == .lowerStrength)
+        #expect(legs.template == .heavyLegs && legs.window == MatchWindow(before: 3, after: 3) && legs.teamDay == .afterOrApart)
+        #expect(legs.includes == [.copenhagen, .nordic] && legs.logKind == .gymStrength)
+        let jumps = GymRules.classify(plan(.legs, .power))
+        #expect(jumps.kind == .plyometrics && jumps.category == .plyometrics && jumps.teamDay == .after)
+        let iso = GymRules.classify(plan(.legs, .isometric))
+        #expect(iso.kind == .isometricLegs && iso.workoutClass == .hardNeuromuscular, "decision 2 default: MD-3 like other legs")
+        let chest = GymRules.classify(plan(.chest))
+        #expect(chest.kind == .upperBody && chest.workoutClass == .lowLeg && chest.window == MatchWindow(before: 2, after: 1))
+        #expect(chest.regions == [.other] && chest.logKind == .gymUpperCore)
+        let core = GymRules.classify(plan(.core))
+        #expect(core.kind == .core && core.category == .core && core.template == .loadedTrunk)
+        let light = GymSetPlan(request: GymSetRequest(part: .legs), exercises: plan(.legs).exercises.filter {
+            [.adduction, .calf].contains($0.info?.pattern)
+        })
+        let lightClass = GymRules.classify(light)
+        #expect(lightClass.kind == .lightLegs && lightClass.workoutClass == .lowLeg)
+        let full = GymRules.classify(plan(.fullBody))
+        #expect(full.kind == .heavyLegs)
+    }
+
+    @Test func customSetsFollowTheMatchCalendarLikeTheLibrary() {
+        let legs = plan(.legs), chest = plan(.chest)
+        let mdMinus2 = planner(matches: [2])
+        #expect(GymRules.evaluate(legs, planner: mdMinus2).availability.block == .beforeMatch(needed: 3))
+        #expect(GymRules.evaluate(chest, planner: mdMinus2).availability.isAllowed)
+        let mdMinus1 = planner(matches: [1])
+        #expect(GymRules.evaluate(chest, planner: mdMinus1).availability.block == .matchTomorrow)
+        let free = planner(matches: [6])
+        #expect(GymRules.evaluate(legs, planner: free).availability.isAllowed)
+        let next = GymRules.nextDay(legs, planner: mdMinus2)
+        let expectedDay: Date? = day(5)
+        #expect(next == expectedDay, "MD+3 after the match on day 2")
+    }
+
+    @Test func theHardDayStreakKeepsLegsOutButNotTheUpperBody() {
+        let tired = planner(matches: [6], hardDayStreak: 3)
+        #expect(GymRules.evaluate(plan(.legs), planner: tired).availability.block == .hardStreak(3))
+        #expect(GymRules.evaluate(plan(.chest), planner: tired).availability.isAllowed)
+    }
+
+    @Test func aLoggedSetCountsForLoadCapsAndTheNordicProgramme() throws {
+        let set = plan(.legs)
+        let session = GymSessionLog(date: day(-1, hour: 18), request: set.request, exercises: [], minutes: 50, effort: 7)
+        let entry = GymRules.logEntry(session, plan: set)
+        let tagged = entry.workout == nil && entry.gym?.session == session.id
+        #expect(entry.kind == .gymStrength && tagged)
+        #expect(WorkoutHistory.category(entry) == .lowerStrength && WorkoutHistory.isHard(entry))
+        let loads = WorkoutLoad.sessionLoads([entry])
+        let load = try #require(loads.first)
+        #expect(load.load == 350)
+        // Two team sessions a week: one leg-strength session; the second custom set is over the cap.
+        let schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60), TeamSession(weekday: 5, startMinutes: 18 * 60)])
+        let p = planner(matches: [6], schedule: schedule, log: [entry])
+        #expect(GymRules.evaluate(set, planner: p).availability.block == .weeklyLimit(1))
+        #expect(p.availability(.heavyLegs).block == .weeklyLimit(1))
+        // The Nordic inside counts toward the Nordic programme: its exposures and its weekly count.
+        #expect(p.history(0).count(.nordic) == 1)
+        let nordic = p.progress(WorkoutCatalog.workout(.nordic))
+        #expect(nordic.exposures == 1)
+        #expect(WorkoutProgression.redMornings(after: [entry], readiness: ReadinessInput(now: day(0, hour: 9)), calendar: calendar).isEmpty)
+    }
+
+    @Test func theNordicInsideIsCheckedAsItsOwnProgramme() {
+        let morning = ActivityLogEntry(day: day(0, hour: 7), kind: .gymStrength, done: true, workout: .nordic, minutes: 8, effort: 5)
+        let p = planner(matches: [6], log: [morning])
+        let verdict = GymRules.evaluate(plan(.legs), planner: p)
+        #expect(verdict.availability.block == .alreadyDone)
+        #expect(verdict.limitedBy == .nordic)
+        let withoutNordic = GymGenerator.swap(plan(.legs), replacing: .nordic, with: .lyingLegCurl)
+        #expect(GymRules.evaluate(withoutNordic, planner: p).availability.isAllowed)
+    }
+
+    @Test func minutesAreAPlausibleSessionLength() {
+        let legs = GymRules.estimatedMinutes(plan(.legs))
+        #expect((40...75).contains(legs))
+        let core = GymRules.estimatedMinutes(plan(.core, .isometric))
+        #expect((10...30).contains(core))
+    }
+
+    // MARK: Storage, demo and wording
+
+    @Test func theDiaryTravelsInBackups() throws {
+        var contents = BackupContents(createdAt: day(0), appVersion: "1.0")
+        contents.gymLog = DemoData.gymLog(now: day(0), calendar: calendar)
+        let (restored, _) = try BackupArchive.decode(BackupArchive.encode(contents))
+        #expect(restored.gymLog == contents.gymLog)
+        let empty = try BackupArchive.decode(BackupArchive.encode(BackupContents(createdAt: day(0), appVersion: "1.0"))).contents
+        #expect(empty.gymLog.isEmpty)
+        let merged = GymLog.merged(phone: GymLog(disliked: [.dips]), other: contents.gymLog)
+        #expect(merged.sessions.count == 3 && Set(merged.disliked) == [.dips, .forwardLunge])
+    }
+
+    @Test func theDemoDiaryFeedsTheNextSuggestion() throws {
+        let log = DemoData.gymLog(now: day(0), calendar: calendar)
+        let set = GymGenerator.generate(GymSetRequest(part: .legs), disliked: log.dislikedSet, recent: log.lastDone)
+        let firstExercise = set.exercises.first?.exercise
+        #expect(firstExercise == Exercise.backSquat)
+        let state = GymSessionState(plan: set, started: day(0, hour: 18))
+        let first = try #require(state.suggestion(0, log: log, calendar: calendar))
+        let load = try #require(first.load)
+        #expect(load >= 75 && load <= 80)
+        #expect(log.history(.backSquat).count == 2)
+    }
+
+    @Test func gymTextsMakeNoInjuryClaims() {
+        for language in AppLanguage.allCases {
+            let texts = LocalizationAuditTests.texts(LocalizationAuditTests.tables.first { $0.name == "GymStrings" }!, language)
+            for (key, text) in texts {
+                for phrase in forbiddenClaimPhrases[language] ?? [] {
+                    #expect(!text.lowercased().contains(phrase), "\(language) \(key)")
+                }
+            }
+        }
+        #expect(GymStrings.weight(72.5, language: .cs) == "72,5" && GymStrings.weight(70, language: .en) == "70")
+        #expect(GymStrings.signedWeight(-5, language: .en) == "−5" && GymStrings.signedWeight(2.5, language: .de) == "+2,5")
+        #expect(L10n.gym(.en).rest(90) == "Rest 90 s" && L10n.gym(.en).rest(150) == "Rest 2 min 30 s")
+    }
+}
