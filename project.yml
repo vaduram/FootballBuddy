@@ -145,12 +145,13 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp.complication
         SWIFT_VERSION: "5.0"
 
-  # ---- feature/widgets: readiness widgets for the home and lock screen ----
+  # ---- feature/widgets: readiness widgets for the home and lock screen; on iOS 18 also two controls ----
   iOSWidgets:
     type: app-extension
     platform: iOS
     sources:
       - iOSWidgets
+      - PhoneShared
       - WidgetShared
       - Shared/Theme.swift
       - Shared/ReadinessSnapshotStore.swift
