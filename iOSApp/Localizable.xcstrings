@@ -18342,36 +18342,36 @@
         }
       }
     },
-    "Friends find you by your handle or ID. Others see your handle, club, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.": {
+    "Friends find you by your handle or ID. Others see your handle, club, competition, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kamarádi tě najdou podle přezdívky nebo ID. Ostatní vidí tvoji přezdívku, klub, pozici a týdenní součty běhu, nikdy tvůj tep, spánek, dotazníky, polohu ani poznámky."
+            "value": "Kamarádi tě najdou podle přezdívky nebo ID. Ostatní vidí tvoji přezdívku, klub, soutěž, pozici a týdenní součty běhu, nikdy tvůj tep, spánek, dotazníky, polohu ani poznámky."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freunde finden dich über Spitznamen oder ID. Andere sehen deinen Spitznamen, Verein, Position und wöchentliche Laufsummen, nie deinen Puls, Schlaf, Check-ins, Standort oder Notizen."
+            "value": "Freunde finden dich über Spitznamen oder ID. Andere sehen deinen Spitznamen, Verein, Liga, Position und wöchentliche Laufsummen, nie deinen Puls, Schlaf, Check-ins, Standort oder Notizen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos amis vous trouvent par votre pseudo ou votre ID. Les autres voient votre pseudo, votre club, votre poste et vos totaux de course hebdomadaires, jamais votre fréquence cardiaque, votre sommeil, vos check-ins, votre position ni vos notes."
+            "value": "Vos amis vous trouvent par votre pseudo ou votre ID. Les autres voient votre pseudo, votre club, votre compétition, votre poste et vos totaux de course hebdomadaires, jamais votre fréquence cardiaque, votre sommeil, vos check-ins, votre position ni vos notes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus amigos te encuentran por tu alias o ID. Los demás ven tu alias, club, posición y totales semanales de carrera, nunca tu frecuencia cardiaca, sueño, check-ins, ubicación ni notas."
+            "value": "Tus amigos te encuentran por tu alias o ID. Los demás ven tu alias, club, competición, posición y totales semanales de carrera, nunca tu frecuencia cardiaca, sueño, check-ins, ubicación ni notas."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Znajomi znajdą cię po nazwie lub ID. Inni widzą twoją nazwę, klub, pozycję i tygodniowe sumy biegania, nigdy tętna, snu, ankiet, lokalizacji ani notatek."
+            "value": "Znajomi znajdą cię po nazwie lub ID. Inni widzą twoją nazwę, klub, rozgrywki, pozycję i tygodniowe sumy biegania, nigdy tętna, snu, ankiet, lokalizacji ani notatek."
           }
         }
       }

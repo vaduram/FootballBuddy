@@ -126,6 +126,11 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var weeklyReviewReminder = true
     /// Its time in minutes after midnight when the player set one; `nil` follows the last Sunday session.
     public var weeklyReviewMinutes: Int?
+    /// The player's community ID (`PlayerShareProfile.id`), here so that backups carry it: after a
+    /// reinstall the shared records stay the player's. `nil` until the player first shares.
+    public var communityPlayerID: UUID?
+    /// Players this player blocked in the community; only this phone and its backups know them.
+    public var communityBlocked: Set<UUID> = []
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -185,6 +190,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         warmUpLevelSince = try? c.decodeIfPresent(Date.self, forKey: .warmUpLevelSince)
         weeklyReviewReminder = (try? c.decodeIfPresent(Bool.self, forKey: .weeklyReviewReminder)) ?? d.weeklyReviewReminder
         weeklyReviewMinutes = try? c.decodeIfPresent(Int.self, forKey: .weeklyReviewMinutes)
+        communityPlayerID = try? c.decodeIfPresent(UUID.self, forKey: .communityPlayerID)
+        communityBlocked = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityBlocked)) ?? d.communityBlocked
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {
