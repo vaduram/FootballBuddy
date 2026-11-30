@@ -95,6 +95,16 @@ extension ReadinessStrings {
         habitWeekendOnly: "Die meisten dieser Morgen waren am Wochenende, deshalb werden sie nur mit Wochenendmorgen verglichen.",
         habitContextAlcohol: "In großen Studien folgte auf mehr Alkohol eine niedrigere nächtliche HRV und ein höherer Puls, schon bei kleinen Mengen.",
         habitNeedMore: { "Noch zu wenige Morgen: mindestens \($2) mit und \($2) ohne (jetzt \($0) und \($1))." },
-        habitExcluded: "Morgen nach einem Spiel und Krankheitstage sind in beiden Gruppen ausgelassen."
+        habitExcluded: "Morgen nach einem Spiel und Krankheitstage sind in beiden Gruppen ausgelassen.",
+
+        recoveryCheckInAbove: "Letzter Wert über deinem üblichen Bereich",
+        recoveryCheckInFocal: "Letzter Wert: eine Antwort deutlich unter ihrem üblichen Wert",
+        recoverySleepDebt: "In den letzten 3 Nächten unter deinem Schlafbedarf",
+        recoverySleepExpected: "Letzte Nacht wie erwartet nach einem Abendspiel",
+        recoverySleepLonger: "Letzte Nacht länger als sonst",
+        recoveryRestingAcute: { "An \($0) der letzten 3 Tage über deinem üblichen Bereich" },
+        recoveryRestingBelow: "7-Tage-Schnitt unter deinem üblichen Bereich (zählt nicht als Abweichung)",
+        recoveryHRVSharpDrop: "Heute und gestern deutlich unter deinem Normalbereich",
+        recoveryHRVAbove: "7-Tage-Schnitt über deinem üblichen Bereich (zählt nicht als Abweichung)"
     )
 }

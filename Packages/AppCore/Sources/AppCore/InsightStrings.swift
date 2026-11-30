@@ -107,8 +107,9 @@ public struct InsightStrings: Sendable {
     public let slHintShortNights: @Sendable (Int, Int) -> String
 
     // Resting heart rate
-    public let rhHigh: @Sendable (Int, Int) -> String
-    public let rhOK: @Sendable (Int) -> String
+    /// The value comes as text (`ReadinessCalculator.quote`), so it agrees with the usual range next to it.
+    public let rhHigh: @Sendable (String, Int) -> String
+    public let rhOK: @Sendable (String) -> String
     public let rhLearning: String
     public let rhMeaningHigh: String
     public let rhMeaningTogether: String
@@ -119,8 +120,8 @@ public struct InsightStrings: Sendable {
     public let rhPatternAfterMatch: @Sendable (Int, Int) -> String
 
     // HRV
-    public let hvLow: @Sendable (Int, Int) -> String
-    public let hvOK: @Sendable (Int) -> String
+    public let hvLow: @Sendable (String, Int) -> String
+    public let hvOK: @Sendable (String) -> String
     public let hvNone: String
     public let hvLearning: @Sendable (Int) -> String
     public let hvMeaningLow: String
@@ -156,6 +157,12 @@ public struct InsightStrings: Sendable {
     public let wuGood: String
     public let wuTipNext: String
     public let wuTipReminder: String
+
+    /// A resting heart rate below the usual range (never off): value, usual.
+    public let rhLow: @Sendable (String, Int) -> String
+    public let rhMeaningLow: String
+    /// HRV above the usual range (shown, not counted): value, usual.
+    public let hvHigh: @Sendable (String, Int) -> String
 }
 
 /// German, French and Spanish: one form for 1, another for the rest.

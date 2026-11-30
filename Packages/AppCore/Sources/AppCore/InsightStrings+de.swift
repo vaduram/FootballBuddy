@@ -35,7 +35,7 @@ extension InsightStrings {
         labelLast4Weeks: "Letzte 4 Wochen",
         labelWeeksOnTarget: "Wochen mit 2 oder mehr",
 
-        rdGreen: "Alle deine Werte liegen im üblichen Bereich",
+        rdGreen: "Kein Wert weicht ab",
         rdOneOff: { "Ein Wert weicht ab: \($0)" },
         rdSeveralOff: { "\($0) Werte weichen ab: \($1)" },
         rdLearning: "Ich lerne deine Normalwerte noch",
@@ -123,6 +123,10 @@ extension InsightStrings {
         wuMeaning: { "2× pro Woche hast du in \($0) der letzten 4 Wochen geschafft." },
         wuGood: "Du machst es regelmäßig zweimal pro Woche: weiter so.",
         wuTipNext: "Starte dein nächstes Training damit: 20 Minuten.",
-        wuTipReminder: "Schalte in den Einstellungen die FIFA-11+-Erinnerung ein, damit du es nicht vergisst."
+        wuTipReminder: "Schalte in den Einstellungen die FIFA-11+-Erinnerung ein, damit du es nicht vergisst.",
+
+        rhLow: { "Unter deinem üblichen Bereich: \($0) bpm (sonst \($1))" },
+        rhMeaningLow: "Niedriger als sonst zählt nie als Abweichung. Über Monate Training sinkt der Ruhepuls meist, wenn die Fitness steigt.",
+        hvHigh: { "Über deinem üblichen Bereich: \($0) ms (sonst \($1))" }
     )
 }

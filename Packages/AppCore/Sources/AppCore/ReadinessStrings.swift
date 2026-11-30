@@ -40,11 +40,12 @@ public struct ReadinessStrings: Sendable {
     public let sleepExpectedAfterEveningMatch: @Sendable (String, String, String) -> String
 
     // Resting heart rate sign
-    /// Latest value, days above the line (2 or 3), usual low and high.
-    public let restingAcute: @Sendable (Int, Int, Int, Int) -> String
+    /// Latest value, days above the line (2 or 3), usual low and high. Values come as text: whole numbers,
+    /// or with decimals where whole numbers would contradict the sentence (`ReadinessCalculator.quote`).
+    public let restingAcute: @Sendable (String, Int, String, String) -> String
     /// 7-day average, usual low and high.
-    public let restingSustained: @Sendable (Int, Int, Int) -> String
-    public let restingNormal: @Sendable (Int, Int, Int) -> String
+    public let restingSustained: @Sendable (String, String, String) -> String
+    public let restingNormal: @Sendable (String, String, String) -> String
     public let restingFromStrap: String
 
     // HRV sign
@@ -52,13 +53,13 @@ public struct ReadinessStrings: Sendable {
     public let hrvLearningSpan: @Sendable (Int, Int) -> String
     /// Measurements this week, measurements needed, the last value in ms.
     public let hrvNotEnoughThisWeek: @Sendable (Int, Int, Int?) -> String
-    /// 7-day average, usual low and high, all in ms.
-    public let hrvLow: @Sendable (Int, Int, Int) -> String
+    /// 7-day average, usual low and high, all in ms (text, like the resting heart rate).
+    public let hrvLow: @Sendable (String, String, String) -> String
     public let hrvAlsoSharpDrop: String
     /// Today, yesterday, usual low and high, in ms.
-    public let hrvSharpDrop: @Sendable (Int, Int, Int, Int) -> String
-    public let hrvHigh: @Sendable (Int, Int, Int) -> String
-    public let hrvNormal: @Sendable (Int, Int, Int) -> String
+    public let hrvSharpDrop: @Sendable (String, String, String, String) -> String
+    public let hrvHigh: @Sendable (String, String, String) -> String
+    public let hrvNormal: @Sendable (String, String, String) -> String
     /// Measurements this week, measurements for a reliable week.
     public let hrvFewThisWeek: @Sendable (Int, Int) -> String
 
@@ -130,4 +131,21 @@ public struct ReadinessStrings: Sendable {
     /// Mornings with, mornings without, the minimum for each.
     public let habitNeedMore: @Sendable (Int, Int, Int) -> String
     public let habitExcluded: String
+
+    // Recovery chart captions: what the latest day is, so the caption never says "inside" for a point
+    // outside the band or "short" for a long night.
+    public let recoveryCheckInAbove: String
+    /// Off for one very low answer while the total is in range.
+    public let recoveryCheckInFocal: String
+    /// Off for the 3-night shortfall only.
+    public let recoverySleepDebt: String
+    public let recoverySleepExpected: String
+    public let recoverySleepLonger: String
+    /// Days above the acute line among the last 3.
+    public let recoveryRestingAcute: @Sendable (Int) -> String
+    /// A low resting heart rate is never off.
+    public let recoveryRestingBelow: String
+    public let recoveryHRVSharpDrop: String
+    /// High HRV is shown, not counted.
+    public let recoveryHRVAbove: String
 }

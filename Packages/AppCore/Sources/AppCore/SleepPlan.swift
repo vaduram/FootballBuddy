@@ -201,7 +201,7 @@ public enum SleepPlanner {
                 wakeFromKickoff = true
             }
         }
-        guard let wake = calendar.date(byAdding: .minute, value: wakeMinutes, to: tomorrow) else { return nil }
+        guard let wake = calendar.clockTime(wakeMinutes, on: tomorrow) else { return nil }
         var earlier = match != nil || matchInTwoDays != nil ? beforeMatchMinutes : 0
         if afterEveningMatch { earlier = max(earlier, afterEveningMatchMinutes) }
         let before = Int((need.hours * 60).rounded()) + fallAsleepMinutes + earlier

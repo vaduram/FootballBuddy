@@ -35,7 +35,7 @@ extension InsightStrings {
         labelLast4Weeks: "Últimas 4 semanas",
         labelWeeksOnTarget: "Semanas con 2 o más",
 
-        rdGreen: "Todos tus indicadores están en tu rango habitual",
+        rdGreen: "Ningún indicador está fuera de lo normal",
         rdOneOff: { "Un indicador está fuera de lo normal: \($0)" },
         rdSeveralOff: { "\($0) indicadores están fuera de lo normal: \($1)" },
         rdLearning: "Todavía estoy aprendiendo tu normalidad",
@@ -123,6 +123,10 @@ extension InsightStrings {
         wuMeaning: { "Llegaste a 2 por semana en \($0) de las últimas 4 semanas." },
         wuGood: "Lo haces dos veces por semana con regularidad: sigue así.",
         wuTipNext: "Empieza con él tu próximo entrenamiento: 20 minutos.",
-        wuTipReminder: "Activa el recordatorio de FIFA 11+ en Ajustes para no olvidarlo."
+        wuTipReminder: "Activa el recordatorio de FIFA 11+ en Ajustes para no olvidarlo.",
+
+        rhLow: { "Por debajo de tu rango habitual: \($0) ppm (normalmente \($1))" },
+        rhMeaningLow: "Más baja de lo habitual nunca cuenta como desviación. Con meses de entrenamiento, el pulso en reposo suele bajar a medida que mejora la forma.",
+        hvHigh: { "Por encima de tu rango habitual: \($0) ms (normalmente \($1))" }
     )
 }

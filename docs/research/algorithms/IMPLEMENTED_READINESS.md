@@ -33,7 +33,7 @@ Player sees, e.g.: "Today 15/25. Your usual the day after a match is 13–17: as
 
 | Parameter | Value | Source |
 |---|---|---|
-| Short night | ≤ 6.0 h | [19] |
+| Short night | ≤ 6.0 h, on the minutes the sentence shows (a night shown as "6 h 0 min" counts) | [19] |
 | Below usual | < 7 h **and** < median of the last 28 nights − 1 h (≥ 14 nights, ill nights excluded) | [21] + inferred margin |
 | Debt | Σ over the last 3 nights of max(0, need − TST) ≥ 3 h (missing nights add 0) | inferred from [33] |
 | Evening match | the morning after an evening match: expected when TST ≥ mean − max(SD, 20 min) of ≥ 3 earlier post-evening-match nights | [35] + inferred |
@@ -81,7 +81,9 @@ Note: READINESS.md defines the windows as days −6…0 and −60…−8 (restin
 
 ## 4. Recovery charts (3.6)
 
-Same functions as the verdict. Band = exactly the decision band (check-in: post-match band on MD+1/MD+2 with history; resting HR: the sustained band; HRV: mean ± half band). Extra line for the latest day: resting HR acute line, HRV sharp-drop line. Sleep guide lines 7 h, 6 h and the learned need. Matches, evening matches and ill days marked; expected days drawn as circles; caption adds "N as expected after a match".
+Same functions as the verdict. Band = exactly the decision band (check-in: post-match band on MD+1/MD+2 with history; resting HR: the sustained band; HRV: mean ± half band; sleep: from the line under which a night is off, max(6 h, min(7 h, usual − 1 h)), to usual + 1 h). Extra line for the latest day: resting HR acute line, HRV sharp-drop line. Sleep guide lines 7 h, 6 h and the learned need. Matches, evening matches and ill days marked; expected days drawn as circles; caption adds "N as expected after a match".
+
+The caption names what the latest day is, never "inside" for a point outside the band: off with the rule that fired (check-in below the range or one answer well below its usual; sleep short or a 3-night shortfall; resting HR 7-day average above or high on N of the last 3 days; HRV 7-day average below or today and yesterday well below), expected after an evening match, or above / below the band where that is not off (a high check-in, a long night, a low resting HR, a high HRV).
 
 ## 5. Sleep need and bedtime (3.7)
 
@@ -102,6 +104,15 @@ Same functions as the verdict. Band = exactly the decision band (check-in: post-
 - Existing check-in patterns now need 5 matches; the post-match dip needs ≥ 2 points and carries the label; the sleep-before-match pattern uses the same test.
 - **New**: personal post-match curves for HRV (% of the pre-match baseline) and resting HR (bpm vs median), days 1–4, "back in range by day N"; previous day's load (hardest vs easiest third of days with sRPE load) against the next morning's check-in [32].
 - **Habits**: ≥ 5 mornings per group in 90 days; MD+1 mornings and ill days excluded from both groups; when ≥ 70 % of "with" mornings are weekends, only weekend mornings are compared (inferred). Alcohol adds next-morning HRV (% of baseline) and heart rate (strap morning HR, else Apple RHR) lines and, with ≥ 5 mornings each, 1–2 vs 3+ drinks; plus a neutral context line [26][36]. Caffeine stays on sleep (hours or quality) [37]. Outside stress compares the check-in without its stress answer and adds a descriptive HRV line. A difference smaller than the SWC reads "No clear difference in your data so far."
+
+## 6a. Numbers in sentences
+
+Checked by the scenario tests (`ReadinessScenarioTests`, `SleepScenarioTests`, `RecoveryInsightScenarioTests`): every sentence quotes numbers that agree with its verdict after the same rounding.
+
+- Resting HR and HRV values and ranges are whole numbers; when whole numbers would put the value on the wrong side of the range (57.4 above a range ending at 57.2 reads "57, above 51–57"), one decimal is shown, and closer than that two decimals rounded away from the bound (`ReadinessCalculator.quote`). The insight headlines and their "usual range" tiles use the same numbers.
+- The post-match check-in range is the whole totals that count as expected (ceiling of the lower bound, floor of the upper).
+- Insight headlines: a check-in off for one answer quotes that answer, not "below your usual"; resting HR off by the acute rule only quotes the high day; HRV off by the sharp drop only quotes this morning; a resting HR below its range and an HRV above it say so; green reads "No sign is off" (a sign can be expected or above its range on a green day).
+- Values that are not numbers (NaN, ±∞) are left out of every series before any rule runs.
 
 ## 7. Not done (open)
 

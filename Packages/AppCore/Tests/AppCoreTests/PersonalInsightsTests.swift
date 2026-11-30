@@ -176,8 +176,10 @@ struct PersonalInsightsTests {
 
     /// The `explain` demo screen shows the readiness insight of the demo player: it must have something to say.
     @Test func demoPlayerHasPersonalPatterns() {
-        let now = Date()
+        // Noon: the demo's match today kicks off at 10:00, and before it has started it is not a played
+        // match yet, so from midnight to 10:00 the night before it did not count and this test failed.
         let local = Calendar(identifier: .gregorian)
+        let now = local.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
         let sessions = DemoData.library(now: now).map {
             SessionSummary(record: $0, analysis: SessionAnalysis(record: $0, settings: AppSettings(), context: AnalysisContext(currentYear: 2026)))
         }

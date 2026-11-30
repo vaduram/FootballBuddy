@@ -84,10 +84,10 @@ public struct PersonalInsightInput: Sendable {
                 memory: TrainingMemory? = nil) {
         self.today = today
         self.wellness = wellness
-        self.sleep = sleep
-        self.restingHeartRate = restingHeartRate
-        self.morningHeartRate = morningHeartRate
-        self.morningHRV = morningHRV
+        self.sleep = sleep.filter(\.isUsable)
+        self.restingHeartRate = restingHeartRate.filter(\.isUsable)
+        self.morningHeartRate = morningHeartRate.filter(\.isUsable)
+        self.morningHRV = morningHRV.filter(\.isUsable)
         self.sessions = sessions
         self.fixtures = fixtures
         self.warmUps = warmUps
@@ -461,7 +461,10 @@ struct Engine {
         }
         if skipped >= 3 { improve.append(t.ciSkipped(skipped)) }
 
-        let headline = low ? t.ciLow(today.total, usualTotal) : expected ? (verdict?.detail ?? t.ciOK(today.total)) : t.ciOK(today.total)
+        // Off for one very low answer: the sign's own sentence names it, the total itself is not below.
+        let focal = verdict?.findings == [.focalItem]
+        let headline = focal ? (verdict?.detail ?? t.ciLow(today.total, usualTotal))
+            : low ? t.ciLow(today.total, usualTotal) : expected ? (verdict?.detail ?? t.ciOK(today.total)) : t.ciOK(today.total)
         return PersonalInsight(
             id: "checkIn", headline: headline, tone: low ? .caution : expected ? .neutral : .good,
             numbers: numbers, meaning: meaning, watchOut: watchOut, improve: improve, patterns: checkInPatterns()
@@ -676,11 +679,16 @@ struct Engine {
             return PersonalInsight(id: "restingHeartRate", headline: t.rhLearning, tone: .learning)
         }
         let elevated = !verdict.findings.isEmpty
+        let below = !elevated && verdict.mean < verdict.band.lowerBound
         let nowValue = Int(verdict.mean.rounded()), usualValue = Int(verdict.median.rounded())
+        // The headline quotes the 7-day average, or the high days when only the acute rule lifted the sign (the
+        // average can still be at or under the usual then), in numbers that agree with the usual range next to it.
+        let acuteOnly = verdict.findings.contains(.acuteRise) && !verdict.findings.contains(.sustainedRise)
+        let quoted = ReadinessCalculator.quote([acuteOnly ? verdict.acutePeak ?? verdict.latest : verdict.mean],
+                                               against: verdict.band, language: language)
         var numbers = [InsightNumber(id: "average", label: t.labelAverage7, value: "\(nowValue) \(t.bpm)",
                                      usual: t.usually("\(usualValue) \(t.bpm)"), tone: elevated ? .caution : .good),
-                       InsightNumber(id: "range", label: t.labelUsualRange,
-                                     value: "\(Int(verdict.band.lowerBound.rounded()))–\(Int(verdict.band.upperBound.rounded())) \(t.bpm)")]
+                       InsightNumber(id: "range", label: t.labelUsualRange, value: "\(quoted.low)–\(quoted.high) \(t.bpm)")]
         let change = restingChange()
         if let change {
             numbers.append(InsightNumber(id: "change", label: t.labelChange7, value: "\(signed(change)) \(t.bpm)",
@@ -693,7 +701,7 @@ struct Engine {
             let shortNight = component("sleep")?.status == .deviation
             if lowCheckIn || shortNight { meaning.append(t.rhMeaningTogether) }
         } else {
-            meaning.append(t.rhMeaningOK)
+            meaning.append(below ? t.rhMeaningLow : t.rhMeaningOK)
         }
         let monthAgoStart = dayOffset(-37, from: day), monthAgoEnd = dayOffset(-30, from: day)
         let monthAgo = series.values.filter { $0.day >= monthAgoStart && $0.day <= monthAgoEnd }.map(\.value)
@@ -717,7 +725,8 @@ struct Engine {
             patterns.append(InsightPattern(text: labelled(r.restingAfterMatch(Int(shift.difference.rounded()), back, curve.matches), shift),
                                            sampleSize: curve.matches))
         }
-        return PersonalInsight(id: "restingHeartRate", headline: elevated ? t.rhHigh(nowValue, usualValue) : t.rhOK(nowValue),
+        let headline = elevated ? t.rhHigh(quoted.values[0], usualValue) : below ? t.rhLow(quoted.values[0], usualValue) : t.rhOK(quoted.values[0])
+        return PersonalInsight(id: "restingHeartRate", headline: headline,
                                tone: elevated ? .caution : .good, numbers: numbers, meaning: meaning,
                                watchOut: watchOut, improve: improve, patterns: patterns)
     }
@@ -738,10 +747,17 @@ struct Engine {
         }
         let verdict = component("hrv")
         let low = verdict?.status == .deviation
+        let findings = verdict?.findings ?? []
+        let high = !low && findings.contains(.aboveUsual)
+        // Off for two very low mornings while the week is in range: the headline quotes this morning.
+        let today = input.morningHRV.first { calendar.isDate($0.day, inSameDayAs: day) }?.value
+        let sharpOnly = findings.contains(.sharpDrop) && !findings.contains(.belowUsual)
+        let quoted = ReadinessCalculator.quote([exp(sharpOnly ? today ?? now.mean : now.mean)],
+                                               against: exp(usual.band.lowerBound)...exp(usual.band.upperBound), language: language)
         let numbers = [
             InsightNumber(id: "average", label: t.labelAverage7, value: "\(ms(now.mean)) ms", usual: t.usually("\(ms(usual.mean)) ms"),
                           tone: low ? .caution : .good),
-            InsightNumber(id: "range", label: t.labelUsualRange, value: "\(ms(usual.band.lowerBound))–\(ms(usual.band.upperBound)) ms"),
+            InsightNumber(id: "range", label: t.labelUsualRange, value: "\(quoted.low)–\(quoted.high) ms"),
             InsightNumber(id: "count", label: t.labelMeasurementsWeek, value: "\(windows.recent.count)",
                           tone: windows.recent.count < ReadinessCalculator.hrvReliableMin ? .neutral : .good),
         ]
@@ -765,7 +781,9 @@ struct Engine {
             patterns.append(InsightPattern(text: labelled(r.hrvAfterMatch(Int((-shift.difference).rounded()), back, curve.matches), shift),
                                            sampleSize: curve.matches))
         }
-        return PersonalInsight(id: "hrv", headline: low ? t.hvLow(ms(now.mean), ms(usual.mean)) : t.hvOK(ms(now.mean)),
+        let headline = low ? t.hvLow(quoted.values[0], ms(usual.mean))
+            : high ? t.hvHigh(quoted.values[0], ms(usual.mean)) : t.hvOK(quoted.values[0])
+        return PersonalInsight(id: "hrv", headline: headline,
                                tone: low ? .caution : .good, numbers: numbers,
                                meaning: [low ? t.hvMeaningLow : t.hvMeaningOK] + (verdict.map { [$0.detail] } ?? []),
                                watchOut: watchOut, improve: improve, patterns: patterns)

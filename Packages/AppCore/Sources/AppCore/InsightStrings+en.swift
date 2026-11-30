@@ -36,7 +36,7 @@ extension InsightStrings {
         labelLast4Weeks: "Last 4 weeks",
         labelWeeksOnTarget: "Weeks with 2 or more",
 
-        rdGreen: "All your signs are in your usual range",
+        rdGreen: "No sign is off",
         rdOneOff: { "One sign is off: \($0)" },
         rdSeveralOff: { "\($0) signs are off: \($1)" },
         rdLearning: "Still learning your normal",
@@ -124,6 +124,10 @@ extension InsightStrings {
         wuMeaning: { "You reached 2 a week in \($0) of the last 4 weeks." },
         wuGood: "You do it twice a week regularly: keep it up.",
         wuTipNext: "Start your next training with it: 20 minutes.",
-        wuTipReminder: "Turn on the FIFA 11+ reminder in Settings so you don't forget."
+        wuTipReminder: "Turn on the FIFA 11+ reminder in Settings so you don't forget.",
+
+        rhLow: { "Below your usual range: \($0) bpm (usually \($1))" },
+        rhMeaningLow: "Lower than usual is never counted as off. Over months of training resting heart rate tends to fall as fitness improves.",
+        hvHigh: { "Above your usual range: \($0) ms (usually \($1))" }
     )
 }

@@ -94,6 +94,16 @@ extension ReadinessStrings {
         habitWeekendOnly: "Většina těchto rán připadla na víkend, proto je porovnávám jen s víkendovými rány.",
         habitContextAlcohol: "Ve velkých studiích po větším množství alkoholu klesala noční HRV a rostl tep, i při malých dávkách.",
         habitNeedMore: { "Zatím málo rán: aspoň \($2) s a \($2) bez (teď \($0) a \($1))." },
-        habitExcluded: "Rána po zápase a dny nemoci jsou z obou skupin vynechané."
+        habitExcluded: "Rána po zápase a dny nemoci jsou z obou skupin vynechané.",
+
+        recoveryCheckInAbove: "Poslední hodnota nad tvým obvyklým rozmezím",
+        recoveryCheckInFocal: "Poslední hodnota: jedna odpověď výrazně pod obvyklou",
+        recoverySleepDebt: "Za poslední 3 noci pod tvou potřebou spánku",
+        recoverySleepExpected: "Poslední noc podle očekávání po večerním zápase",
+        recoverySleepLonger: "Poslední noc delší než obvykle",
+        recoveryRestingAcute: { "Nad tvým obvyklým rozmezím ve \($0) z posledních 3 dnů" },
+        recoveryRestingBelow: "Průměr za 7 dní pod tvým obvyklým rozmezím (nepočítá se jako odchylka)",
+        recoveryHRVSharpDrop: "Dnes i včera výrazně pod tvým normálem",
+        recoveryHRVAbove: "Průměr za 7 dní nad tvým obvyklým rozmezím (nepočítá se jako odchylka)"
     )
 }

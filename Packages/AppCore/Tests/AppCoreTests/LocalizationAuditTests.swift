@@ -211,6 +211,8 @@ private func probe(_ f: (String, String, String, Int) -> String) -> [String] { [
 private func probe(_ f: (Int, Int, String, Int, Int) -> String) -> [String] { [f(i1, i2, s1, i3, i4)] }
 private func probe(_ f: (Int, String, Int, Int) -> String) -> [String] { [f(i1, s1, i2, i3)] }
 private func probe(_ f: (String, Int, Int, String) -> String) -> [String] { [f(s1, i1, i2, s2)] }
+private func probe(_ f: (String, Int, String, String) -> String) -> [String] { [f(s1, i1, s2, s3)] + Probe.counts.map { f(s1, $0, s2, s3) } }
+private func probe(_ f: (String, String, String, String) -> String) -> [String] { [f(s1, s2, s3, "qxe")] }
 private func probe(_ f: (Int, String, String) -> String) -> [String] { [f(i1, s1, s2)] + Probe.counts.map { f($0, s1, s2) } }
 private func probe(_ f: (String, String, Int, Int) -> String) -> [String] { [f(s1, s2, i1, i2)] + Probe.counts.map { f(s1, s2, i1, $0) } }
 private func probe(_ f: (PlayingPosition) -> String) -> [String] { PlayingPosition.allCases.map(f) }
@@ -474,6 +476,9 @@ extension LocalizationAuditTests {
             "wuGood": probe(s.wuGood),
             "wuTipNext": probe(s.wuTipNext),
             "wuTipReminder": probe(s.wuTipReminder),
+            "rhLow": probe(s.rhLow),
+            "rhMeaningLow": probe(s.rhMeaningLow),
+            "hvHigh": probe(s.hvHigh),
         ]
     }
 
@@ -953,6 +958,15 @@ extension LocalizationAuditTests {
             "habitContextAlcohol": probe(s.habitContextAlcohol),
             "habitNeedMore": probe(s.habitNeedMore),
             "habitExcluded": probe(s.habitExcluded),
+            "recoveryCheckInAbove": probe(s.recoveryCheckInAbove),
+            "recoveryCheckInFocal": probe(s.recoveryCheckInFocal),
+            "recoverySleepDebt": probe(s.recoverySleepDebt),
+            "recoverySleepExpected": probe(s.recoverySleepExpected),
+            "recoverySleepLonger": probe(s.recoverySleepLonger),
+            "recoveryRestingAcute": probe(s.recoveryRestingAcute),
+            "recoveryRestingBelow": probe(s.recoveryRestingBelow),
+            "recoveryHRVSharpDrop": probe(s.recoveryHRVSharpDrop),
+            "recoveryHRVAbove": probe(s.recoveryHRVAbove),
         ]
     }
 }

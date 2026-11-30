@@ -37,7 +37,7 @@ extension InsightStrings {
         labelLast4Weeks: "Poslední 4 týdny",
         labelWeeksOnTarget: "Týdny se 2 a víc",
 
-        rdGreen: "Všechny ukazatele máš v obvyklém rozmezí",
+        rdGreen: "Žádný ukazatel není mimo",
         rdOneOff: { "Jeden ukazatel je mimo: \($0)" },
         rdSeveralOff: { "\($0) ukazatele jsou mimo: \($1)" },
         rdLearning: "Tvůj normál se teprve učím",
@@ -125,6 +125,10 @@ extension InsightStrings {
         wuMeaning: { "Cíl 2× týdně máš splněný v \($0) z posledních 4 týdnů." },
         wuGood: "Děláš ji pravidelně dvakrát týdně: jen tak dál.",
         wuTipNext: "Začni s ní příští trénink: 20 minut.",
-        wuTipReminder: "Zapni si v Nastavení připomínku FIFA 11+, ať nezapomeneš."
+        wuTipReminder: "Zapni si v Nastavení připomínku FIFA 11+, ať nezapomeneš.",
+
+        rhLow: { "Pod tvým obvyklým rozmezím: \($0) tepů/min (obvykle \($1))" },
+        rhMeaningLow: "Nižší než obvykle se nikdy nepočítá jako odchylka. Za měsíce tréninku klidový tep obvykle klesá, jak se zlepšuje kondice.",
+        hvHigh: { "Nad tvým obvyklým rozmezím: \($0) ms (obvykle \($1))" }
     )
 }
