@@ -9,7 +9,7 @@ extension FitnessStrings {
         iftSubtitle: "Maximaler Pendeltest mit Signaltönen",
 
         submaxSteps: [
-            "Wärm dich zuerst 10 Minuten auf.",
+            "Wärm dich vor jedem Test gleich 10 Minuten auf und starte, wenn du wieder Luft hast: Dein Puls ist das Ergebnis.",
             "Lauf auf einer flachen, offenen Strecke: Bahn oder Runden um den Platz.",
             "Die Uhr tippt, wann du schneller oder langsamer laufen sollst.",
             "In den 1-Minuten-Pausen und 1 Minute am Ende stillstehen.",

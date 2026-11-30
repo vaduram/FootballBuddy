@@ -27,6 +27,7 @@ extension AchievementKind {
 /// Earned badges with their date, locked ones with how far along the player is.
 struct AchievementsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let strings = L10n.motivation
@@ -48,7 +49,8 @@ struct AchievementsView: View {
                                 .font(.footnote.weight(.semibold))
                                 .kerning(0.8)
                                 .foregroundStyle(Theme.secondary)
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 10, alignment: .top)], spacing: 10) {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 300 : 155), spacing: 10, alignment: .top)],
+                                      spacing: 10) {
                                 ForEach(items) { AchievementTile(achievement: $0) }
                             }
                         }
@@ -128,7 +130,7 @@ struct AchievementToast: View {
                     Text(verbatim: achievement.title(strings)).font(.subheadline.weight(.semibold))
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
             }
             .padding(12)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
