@@ -42,9 +42,8 @@ private enum FigurePainter {
         for item in equipment {
             switch item.kind {
             case .mat, .box, .bench: block(&context, place, item)
-            case .band: band(&context, place, item, width: width)
             case .barbell: plate(&context, place, item)
-            case .dumbbell: break
+            case .band, .dumbbell: break
             }
         }
         if let ghost {
@@ -56,6 +55,7 @@ private enum FigurePainter {
         for item in equipment {
             switch item.kind {
             case .dumbbell: dumbbell(&context, place, item, width: width)
+            case .band: band(&context, place, item, width: width)
             case .barbell:
                 let c = place(item.center), r = CGFloat(0.018 * place.scale)
                 context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(Theme.text.opacity(0.8)))
@@ -78,13 +78,9 @@ private enum FigurePainter {
             line(.elbow(side), .wrist(side), color, width)
             line(.hip(side), .knee(side), color, width)
             line(.knee(side), .ankle(side), color, width)
-            var foot = Path()
-            foot.move(to: place(pose[.ankle(side)]))
-            foot.addLine(to: place(pose[.heel(side)]))
-            foot.addLine(to: place(pose[.toe(side)]))
-            foot.closeSubpath()
-            context.fill(foot, with: .color(color))
-            context.stroke(foot, with: .color(color), style: StrokeStyle(lineWidth: width * 0.5, lineJoin: .round))
+            // A filled foot reads as an arrowhead once the foot turns, so heel and toe are two short strokes.
+            line(.ankle(side), .toe(side), color, width * 0.9)
+            line(.ankle(side), .heel(side), color, width * 0.7)
             let hand = place(pose[.wrist(side)]), r = width * 0.75
             context.fill(Path(ellipseIn: CGRect(x: hand.x - r, y: hand.y - r, width: 2 * r, height: 2 * r)), with: .color(color))
         }
@@ -367,7 +363,8 @@ struct ExerciseStillFrames: View {
     var body: some View {
         let s = L10n.exerciseAnimation
         let stills = animation.stills()
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 12) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), spacing: 10, alignment: .top)],
+                  alignment: .leading, spacing: 12) {
             ForEach(Array(stills.enumerated()), id: \.offset) { index, still in
                 VStack(alignment: .leading, spacing: 4) {
                     ExerciseFigureCanvas(animation: animation, pose: still.from, equipment: still.equipment, ghost: still.to,
@@ -521,12 +518,12 @@ private struct ExerciseTile: View {
         let s = L10n.exerciseAnimation
         VStack(alignment: .leading, spacing: 4) {
             ExerciseThumbnail(animation: animation)
-                .frame(height: 72)
+                .frame(height: 80)
                 .frame(maxWidth: .infinity)
             Text(verbatim: animation.id.title())
                 .font(.footnote.weight(.semibold))
                 .lineLimit(2, reservesSpace: true)
-            Text(verbatim: s.view(animation.view) + (animation.perSide ? " · " + s.eachSide : ""))
+            Text(verbatim: animation.perSide ? s.eachSide : s.view(animation.view))
                 .font(.caption2)
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
