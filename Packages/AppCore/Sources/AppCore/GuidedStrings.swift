@@ -45,9 +45,8 @@ public struct GuidedStrings: Sendable {
     /// What comes next: "Next: Rest 3:00".
     public let next: @Sendable (String) -> String
     public let lastBlock: String
-    public let run: String
-    public let shuttleRun: String
-    public let sprint: String
+    /// The watch's name of an exercise: one line on a 41 mm screen. The phone keeps `WorkoutStrings.exercise`.
+    public let shortExercise: @Sendable (Exercise) -> String
     /// The caption under the big number of a strength set.
     public let repsLabel: String
     public let tapDone: String

@@ -21,9 +21,7 @@ extension GuidedStrings {
         rest: "Rest",
         next: { "Next: \($0)" },
         lastBlock: "Last one",
-        run: "Run",
-        shuttleRun: "Shuttle run",
-        sprint: "Sprint",
+        shortExercise: englishShortExercise,
         repsLabel: "reps",
         tapDone: "Tap Done when you finish.",
         goWhenReady: "Go when you're ready.",
@@ -50,4 +48,87 @@ extension GuidedStrings {
         countsInLoad: "On your iPhone it counts in load and fatigue like any extra workout.",
         waitsForPhone: "It goes to your iPhone when it's near."
     )
+}
+
+private let englishShortExercise: @Sendable (Exercise) -> String = { exercise in
+    switch exercise {
+    case .easyJogOrBike: "Easy jog or bike"
+    case .dynamicDrills: "Running drills"
+    case .progressiveRuns: "Progressive runs"
+    case .buildUps: "Build-ups"
+    case .warmUpSets: "Warm-up sets"
+    case .submaxJumps: "Practice jumps"
+    case .armShoulderWarmUp: "Arm warm-up"
+    case .easyCoolDown: "Easy cool-down"
+    case .walk: "Walk"
+    case .easySpin: "Easy spin"
+    case .easySwim: "Easy swim"
+    case .waterWalking: "Water walking"
+    case .easyRun: "Easy run"
+    case .recoveryJog: "Recovery jog"
+    case .hardRun: "Hard run"
+    case .run15: "Run"
+    case .shuttle30: "Shuttle run"
+    case .flyingSprint: "Flying sprint"
+    case .hillSprint: "Hill sprint"
+    case .freeSprint: "Varied-start sprint"
+    case .flatAcceleration: "Acceleration"
+    case .repeatedSprint: "Sprint"
+    case .uphillRun: "Uphill run"
+    case .smallSidedGame: "Small-sided game"
+    case .strides: "Strides"
+    case .squat: "Squat"
+    case .splitSquatRearFoot: "Bulgarian squat"
+    case .nordic: "Nordic hamstring"
+    case .standingCalfRaise: "Calf raise"
+    case .splitSquat: "Split squat"
+    case .countermovementJump: "Vertical jump"
+    case .broadJump: "Broad jump"
+    case .lateralBound: "Lateral bound"
+    case .pogoHops: "Pogo hops"
+    case .singleLegHop: "One-leg hop"
+    case .sideLyingAdduction: "Adductor lift"
+    case .copenhagenShort: "Copenhagen, knee"
+    case .copenhagenLong: "Copenhagen, ankle"
+    case .singleLegDeadlift: "One-leg deadlift"
+    case .stepUp: "Step-up"
+    case .singleLegCalfRaise: "One-leg calf raise"
+    case .singleLegBridge: "One-leg bridge"
+    case .squatJump: "Squat jump"
+    case .benchPress: "Bench or push-ups"
+    case .row: "Row"
+    case .chinUp: "Chin-ups"
+    case .overheadPress: "Overhead press"
+    case .coreCircuit: "Core circuit"
+    case .frontPlank: "Plank"
+    case .sidePlank: "Side plank"
+    case .birdDog: "Bird-dog"
+    case .deadBug: "Dead bug"
+    case .singleLegBalance: "One-leg balance"
+    case .pallofPress: "Pallof press"
+    case .suitcaseCarry: "Suitcase carry"
+    case .rollout: "Rollout"
+    case .rotationalThrow: "Rotational throw"
+    case .hardSwim: "Hard swim"
+    case .hardBike: "Hard bike"
+    case .bikeSprint: "Bike sprint"
+    case .hardMinute: "Hard minute"
+    case .hipStretches: "Hip stretches"
+    case .thoracicRotation: "Upper-back turns"
+    case .ankleMobility: "Ankle mobility"
+    case .gluteBridge: "Glute bridge"
+    case .legSwings: "Leg swings"
+    case .oneLegStance: "One-leg stance"
+    case .oneLegStanceEyesClosed: "Stance, eyes closed"
+    case .oneLegStanceCushion: "Stance on cushion"
+    case .calfRaise: "Two-leg calf raise"
+    case .smallHops: "Small hops"
+    case .stepCalfRaise: "Step calf raise"
+    case .slowLowering: "Slow lowering"
+    case .seatedCalfRaise: "Seated calf raise"
+    case .reboundCalfRaise: "Rebound calf raise"
+    case .wallSit: "Wall sit"
+    case .stepDown: "Step-down"
+    case .catCamel: "Cat–camel"
+    }
 }

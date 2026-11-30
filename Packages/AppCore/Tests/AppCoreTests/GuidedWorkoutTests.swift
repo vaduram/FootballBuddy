@@ -149,7 +149,7 @@ struct GuidedWorkoutTests {
         #expect(GuidedFormat.counter(blocks[2], language: .en) == "Set 2 of 4")
         #expect(GuidedFormat.next(after: 0, in: plan.blocks.filter { $0.part == .main }, plan: plan, language: .en) == "Next: Rest 3 min")
         #expect(GuidedFormat.next(after: 1, in: plan.blocks.filter { $0.part == .main }, plan: plan, language: .en)
-                == "Next: Half or back squat, or trap-bar deadlift · Set 2 of 4")
+                == "Next: Squat · Set 2 of 4")
         let warmUpSets = try #require(plan.steps.first { $0.exercise == .warmUpSets })
         #expect(GuidedFormat.dose(warmUpSets, language: .en) == "2 ×")
         #expect(plan.activity == .gym)
@@ -261,6 +261,37 @@ struct GuidedWorkoutTests {
                 }
             }
         }
+    }
+
+    /// The watch names every exercise in one line of a 41 mm screen; the phone keeps the library's full name.
+    @Test func theWatchUsesShortNamesThePhoneTheFullOnes() throws {
+        for language in AppLanguage.allCases {
+            let g = L10n.guided(language), w = L10n.workouts(language)
+            for exercise in Exercise.allCases {
+                let short = g.shortExercise(exercise)
+                #expect(!short.isEmpty && short.count <= 20, "\(exercise) \(language): \(short)")
+                #expect(short.count <= w.exercise(exercise).count, "\(exercise) \(language): longer than the full name")
+            }
+        }
+        let legs = plan(.heavyLegs, level: 1)
+        let first = try #require(mainBlocks(legs).first)
+        #expect(GuidedFormat.name(first, in: legs, language: .en) == "Squat")
+        let line = try #require(GuidedFormat.lines(legs, language: .en).first { $0.part == .main })
+        #expect(line.title == "Squat")
+        let card = WorkoutFormat.detail(WorkoutID.heavyLegs.workout, permit: nil, progress: progress(.heavyLegs, level: 1), anchors: anchors,
+                                        language: .en)
+        let phone = try #require(card.main.first)
+        #expect(phone.exercise == "Half or back squat, or trap-bar deadlift")
+    }
+
+    /// The demo screen "guidedwork" shows the second 4-min bout of 4 × 4: counted as reps, not sets (an old
+    /// screenshot showed "Set 2 of 4").
+    @Test func fourByFourCountsRepsOnTheWatch() throws {
+        let plan = plan(.fourByFour, level: 1)
+        let bouts = plan.blocks.filter { $0.part == .main && $0.kind == .work }
+        #expect(GuidedFormat.counter(bouts[1], language: .en) == "Rep 2 of 4")
+        #expect(GuidedFormat.counter(bouts[1], language: .cs) == "Úsek 2 z 4")
+        #expect(GuidedFormat.name(bouts[1], in: plan, language: .en) == "Hard run")
     }
 
     // MARK: Transfer

@@ -21,9 +21,7 @@ extension GuidedStrings {
         rest: "Pauza",
         next: { "Další: \($0)" },
         lastBlock: "Poslední",
-        run: "Běh",
-        shuttleRun: "Člunkový běh",
-        sprint: "Sprint",
+        shortExercise: czechShortExercise,
         repsLabel: "opakování",
         tapDone: "Až skončíš, ťukni na Hotovo.",
         goWhenReady: "Vyraz, až budeš chtít.",
@@ -50,4 +48,87 @@ extension GuidedStrings {
         countsInLoad: "V iPhonu se započítá do zátěže a únavy jako každý trénink navíc.",
         waitsForPhone: "Do iPhonu se pošle, až bude poblíž."
     )
+}
+
+private let czechShortExercise: @Sendable (Exercise) -> String = { exercise in
+    switch exercise {
+    case .easyJogOrBike: "Lehký klus/kolo"
+    case .dynamicDrills: "Běžecká abeceda"
+    case .progressiveRuns: "Stupňované běhy"
+    case .buildUps: "Rozběhy"
+    case .warmUpSets: "Zahřívací série"
+    case .submaxJumps: "Zkušební skoky"
+    case .armShoulderWarmUp: "Rozcvičení paží"
+    case .easyCoolDown: "Lehké vyklusání"
+    case .walk: "Chůze"
+    case .easySpin: "Lehké šlapání"
+    case .easySwim: "Lehké plavání"
+    case .waterWalking: "Chůze ve vodě"
+    case .easyRun: "Lehký běh"
+    case .recoveryJog: "Velmi lehký klus"
+    case .hardRun: "Tvrdý běh"
+    case .run15: "Běh"
+    case .shuttle30: "Člunkový běh"
+    case .flyingSprint: "Letmý sprint"
+    case .hillSprint: "Sprint do kopce"
+    case .freeSprint: "Sprint, různé starty"
+    case .flatAcceleration: "Akcelerace"
+    case .repeatedSprint: "Sprint"
+    case .uphillRun: "Běh do kopce"
+    case .smallSidedGame: "Hra v malém počtu"
+    case .strides: "Rovinky"
+    case .squat: "Dřep"
+    case .splitSquatRearFoot: "Bulharský dřep"
+    case .nordic: "Severské zakopávání"
+    case .standingCalfRaise: "Výpony ve stoje"
+    case .splitSquat: "Dřep ve výpadu"
+    case .countermovementJump: "Výskok s podřepem"
+    case .broadJump: "Skok do dálky"
+    case .lateralBound: "Odraz do strany"
+    case .pogoHops: "Pérovací poskoky"
+    case .singleLegHop: "Skok na jedné noze"
+    case .sideLyingAdduction: "Přitahování vleže"
+    case .copenhagenShort: "Kodaňský, koleno"
+    case .copenhagenLong: "Kodaňský, kotník"
+    case .singleLegDeadlift: "Mrtvý tah, 1 noha"
+    case .stepUp: "Výstup na stupínek"
+    case .singleLegCalfRaise: "Výpony na 1 noze"
+    case .singleLegBridge: "Most na 1 noze"
+    case .squatJump: "Výskok z dřepu"
+    case .benchPress: "Bench nebo kliky"
+    case .row: "Přítahy"
+    case .chinUp: "Shyby"
+    case .overheadPress: "Tlaky nad hlavu"
+    case .coreCircuit: "Okruh střed těla"
+    case .frontPlank: "Plank"
+    case .sidePlank: "Boční plank"
+    case .birdDog: "Bird-dog"
+    case .deadBug: "Dead bug"
+    case .singleLegBalance: "Stoj na 1 noze"
+    case .pallofPress: "Pallof press"
+    case .suitcaseCarry: "Nošení v 1 ruce"
+    case .rollout: "Rollout"
+    case .rotationalThrow: "Rotační hod"
+    case .hardSwim: "Tvrdé plavání"
+    case .hardBike: "Tvrdě na kole"
+    case .bikeSprint: "Sprint na kole"
+    case .hardMinute: "Tvrdá minuta"
+    case .hipStretches: "Protažení kyčlí"
+    case .thoracicRotation: "Rotace hrudníku"
+    case .ankleMobility: "Mobilita kotníků"
+    case .gluteBridge: "Most"
+    case .legSwings: "Švihy nohou"
+    case .oneLegStance: "Stoj na 1 noze"
+    case .oneLegStanceEyesClosed: "Stoj, zavřené oči"
+    case .oneLegStanceCushion: "Stoj na polštáři"
+    case .calfRaise: "Výpony obounož"
+    case .smallHops: "Malé poskoky"
+    case .stepCalfRaise: "Výpony na schodu"
+    case .slowLowering: "Pomalé spouštění"
+    case .seatedCalfRaise: "Výpony vsedě"
+    case .reboundCalfRaise: "Pérovací výpony"
+    case .wallSit: "Sed u zdi"
+    case .stepDown: "Sestup ze schodu"
+    case .catCamel: "Kočičí hřbet"
+    }
 }
