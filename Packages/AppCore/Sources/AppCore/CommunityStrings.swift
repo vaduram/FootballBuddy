@@ -38,6 +38,13 @@ public struct CommunityStrings: Sendable {
     public let followErrorAlreadyRequested: String
     public let followErrorNotAccepting: String
     public let followErrorNotFound: String
+    /// `CommunityError` and `CommunityAvailability`: why sharing does not work right now.
+    public let sharingNeedsICloud: String
+    public let signInToICloud: String
+    public let communityBusy: String
+    public let notYourRecord: String
+    /// Any other failure: no network, a backend error.
+    public let communityUnreachable: String
 }
 
 extension L10n {
@@ -95,7 +102,12 @@ extension CommunityStrings {
         followErrorAlreadyFollowing: "You already follow this player.",
         followErrorAlreadyRequested: "Your request is waiting for an answer.",
         followErrorNotAccepting: "This player doesn't accept follow requests.",
-        followErrorNotFound: "The request no longer exists."
+        followErrorNotFound: "The request no longer exists.",
+        sharingNeedsICloud: "Sharing starts once the app has iCloud. Your choices are saved on this iPhone.",
+        signInToICloud: "To share with other players, sign in to iCloud in the iPhone Settings app. Until then your choices stay on this iPhone.",
+        communityBusy: "The community is busy right now. Try again in a few minutes.",
+        notYourRecord: "Some of the shared data belongs to another iCloud account, so it can't be changed from this iPhone.",
+        communityUnreachable: "The community could not be reached. Try again later."
     )
 
     static let cs = CommunityStrings(
@@ -126,7 +138,12 @@ extension CommunityStrings {
         followErrorAlreadyFollowing: "Tohoto hráče už sleduješ.",
         followErrorAlreadyRequested: "Tvoje žádost čeká na odpověď.",
         followErrorNotAccepting: "Tento hráč nepřijímá žádosti o sledování.",
-        followErrorNotFound: "Žádost už neexistuje."
+        followErrorNotFound: "Žádost už neexistuje.",
+        sharingNeedsICloud: "Sdílení začne, až bude mít aplikace iCloud. Tvoje volby jsou uložené v tomto iPhonu.",
+        signInToICloud: "Pro sdílení s ostatními hráči se přihlas k iCloudu v aplikaci Nastavení v iPhonu. Do té doby zůstanou tvoje volby v tomto iPhonu.",
+        communityBusy: "Komunita je teď přetížená. Zkus to za pár minut.",
+        notYourRecord: "Část sdílených dat patří k jinému účtu iCloud, proto je z tohoto iPhonu nejde změnit.",
+        communityUnreachable: "Komunita není dostupná. Zkus to později."
     )
 
     static let de = CommunityStrings(
@@ -157,7 +174,12 @@ extension CommunityStrings {
         followErrorAlreadyFollowing: "Du folgst diesem Spieler bereits.",
         followErrorAlreadyRequested: "Deine Anfrage wartet auf eine Antwort.",
         followErrorNotAccepting: "Dieser Spieler nimmt keine Folgeanfragen an.",
-        followErrorNotFound: "Die Anfrage gibt es nicht mehr."
+        followErrorNotFound: "Die Anfrage gibt es nicht mehr.",
+        sharingNeedsICloud: "Das Teilen beginnt, sobald die App iCloud hat. Deine Einstellungen sind auf diesem iPhone gespeichert.",
+        signInToICloud: "Um mit anderen Spielern zu teilen, melde dich in der Einstellungen-App des iPhone bei iCloud an. Bis dahin bleibt deine Auswahl auf diesem iPhone.",
+        communityBusy: "Die Community ist gerade ausgelastet. Versuche es in ein paar Minuten erneut.",
+        notYourRecord: "Ein Teil der geteilten Daten gehört zu einem anderen iCloud-Account und lässt sich auf diesem iPhone nicht ändern.",
+        communityUnreachable: "Die Community ist nicht erreichbar. Versuche es später erneut."
     )
 
     static let fr = CommunityStrings(
@@ -188,7 +210,12 @@ extension CommunityStrings {
         followErrorAlreadyFollowing: "Tu suis déjà ce joueur.",
         followErrorAlreadyRequested: "Ta demande attend une réponse.",
         followErrorNotAccepting: "Ce joueur n’accepte pas les demandes de suivi.",
-        followErrorNotFound: "Cette demande n’existe plus."
+        followErrorNotFound: "Cette demande n’existe plus.",
+        sharingNeedsICloud: "Le partage commencera quand l’app aura iCloud. Tes choix sont enregistrés sur cet iPhone.",
+        signInToICloud: "Pour partager avec d’autres joueurs, connecte-toi à iCloud dans l’app Réglages de l’iPhone. D’ici là, tes choix restent sur cet iPhone.",
+        communityBusy: "La communauté est surchargée pour le moment. Réessaie dans quelques minutes.",
+        notYourRecord: "Une partie des données partagées appartient à un autre compte iCloud : impossible de la modifier depuis cet iPhone.",
+        communityUnreachable: "La communauté est injoignable. Réessaie plus tard."
     )
 
     static let es = CommunityStrings(
@@ -219,7 +246,12 @@ extension CommunityStrings {
         followErrorAlreadyFollowing: "Ya sigues a este jugador.",
         followErrorAlreadyRequested: "Tu solicitud espera respuesta.",
         followErrorNotAccepting: "Este jugador no acepta solicitudes de seguimiento.",
-        followErrorNotFound: "La solicitud ya no existe."
+        followErrorNotFound: "La solicitud ya no existe.",
+        sharingNeedsICloud: "El uso compartido empezará cuando la app tenga iCloud. Tus opciones se guardan en este iPhone.",
+        signInToICloud: "Para compartir con otros jugadores, inicia sesión en iCloud en la app Ajustes del iPhone. Hasta entonces tus opciones se quedan en este iPhone.",
+        communityBusy: "La comunidad está saturada ahora mismo. Inténtalo de nuevo en unos minutos.",
+        notYourRecord: "Parte de los datos compartidos pertenece a otra cuenta de iCloud, así que no se puede cambiar desde este iPhone.",
+        communityUnreachable: "No se puede conectar con la comunidad. Inténtalo más tarde."
     )
 
     static let pl = CommunityStrings(
@@ -250,7 +282,12 @@ extension CommunityStrings {
         followErrorAlreadyFollowing: "Już obserwujesz tego zawodnika.",
         followErrorAlreadyRequested: "Twoja prośba czeka na odpowiedź.",
         followErrorNotAccepting: "Ten zawodnik nie przyjmuje próśb o obserwowanie.",
-        followErrorNotFound: "Ta prośba już nie istnieje."
+        followErrorNotFound: "Ta prośba już nie istnieje.",
+        sharingNeedsICloud: "Udostępnianie zacznie działać, gdy aplikacja będzie mieć iCloud. Twoje wybory są zapisane na tym iPhonie.",
+        signInToICloud: "Aby udostępniać innym zawodnikom, zaloguj się do iCloud w aplikacji Ustawienia na iPhonie. Do tego czasu twoje wybory zostają na tym iPhonie.",
+        communityBusy: "Społeczność jest teraz przeciążona. Spróbuj za kilka minut.",
+        notYourRecord: "Część udostępnionych danych należy do innego konta iCloud, więc nie można jej zmienić na tym iPhonie.",
+        communityUnreachable: "Brak połączenia ze społecznością. Spróbuj później."
     )
 }
 
@@ -304,6 +341,21 @@ extension ImprovementHint {
         case .sprints: return s.metricSprints
         case .topSpeed: return s.metricTopSpeed
         case .accelerations: return s.metricAccelerations
+        }
+    }
+}
+
+extension CommunityError {
+    /// What the player reads when a community call fails; any other error (no network, a backend error) reads
+    /// as unreachable.
+    public static func message(for error: any Error, language: AppLanguage = .current) -> String {
+        let s = L10n.communityStrings(language)
+        switch error as? CommunityError {
+        case .notConfigured?: return s.sharingNeedsICloud
+        case .notSignedIn?: return s.signInToICloud
+        case .rateLimited?: return s.communityBusy
+        case .notOwner?: return s.notYourRecord
+        case nil: return s.communityUnreachable
         }
     }
 }

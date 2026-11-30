@@ -70,7 +70,7 @@ struct GuidedWaitingView: View {
                 Button {
                     guided.open()
                 } label: {
-                    Label { Text(verbatim: s.title) } icon: { Image(systemName: "list.bullet.clipboard") }
+                    Label { Text(verbatim: s.plansOnWatch) } icon: { Image(systemName: "list.bullet.clipboard") }
                         .frame(maxWidth: .infinity)
                 }
                 Button("Cancel", role: .cancel) { guided.close() }

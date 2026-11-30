@@ -321,6 +321,14 @@ struct GuidedWorkoutTests {
         #expect(phone.exercise == "Half or back squat, or trap-bar deadlift")
     }
 
+    /// The demo screen "guidedwaiting": under the title, the button says where it goes instead of repeating the title.
+    @Test func theWaitingScreenButtonDoesNotRepeatTheTitle() {
+        for language in AppLanguage.allCases {
+            let g = L10n.guided(language)
+            #expect(g.plansOnWatch.lowercased() != g.title.lowercased(), "\(language): \(g.plansOnWatch)")
+        }
+    }
+
     /// The demo screen "guidedwork" shows the second 4-min bout of 4 × 4: counted as reps, not sets (an old
     /// screenshot showed "Set 2 of 4").
     @Test func fourByFourCountsRepsOnTheWatch() throws {

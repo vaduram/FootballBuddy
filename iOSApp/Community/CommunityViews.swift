@@ -105,7 +105,7 @@ struct CommunityHubView: View {
                 }
             case .notSignedIn:
                 Section {
-                    Text("Sharing starts once the app has iCloud. Your choices are saved on this iPhone.")
+                    Text(verbatim: L10n.community.signInToICloud)
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }

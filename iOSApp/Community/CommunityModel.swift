@@ -175,7 +175,7 @@ final class CommunityModel {
         } catch CommunityError.notConfigured {
             // A build without a backend never shared anything.
         } catch {
-            message = Self.text(for: error)
+            message = CommunityError.message(for: error)
             return
         }
         graph = FollowGraph()
@@ -283,16 +283,7 @@ final class CommunityModel {
         do {
             try await work()
         } catch {
-            message = Self.text(for: error)
-        }
-    }
-
-    private static func text(for error: Error) -> String {
-        switch error as? CommunityError {
-        case .notConfigured?, .notSignedIn?:
-            return String(localized: "Sharing starts once the app has iCloud. Your choices are saved on this iPhone.")
-        default:
-            return String(localized: "The community could not be reached. Try again later.")
+            message = CommunityError.message(for: error)
         }
     }
 }

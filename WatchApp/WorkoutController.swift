@@ -351,24 +351,23 @@ final class WorkoutController {
 
     // MARK: Actions
 
-    /// A tapped "Start" on a training-time prompt: begin right away unless a session is already open.
+    /// A tapped "Start" on a training-time prompt: begin right away unless something is already open.
     func startFromPrompt() {
         guard let kind = PromptInbox.pending else { return }
         PromptInbox.pending = nil
-        // A fitness test or a guided workout runs its own workout session; a second one would end it.
-        guard screen == .start, recorder == nil, !FitnessTestController.isRunning, !GuidedWorkoutController.isRunning else { return }
+        guard screen == .start, recorder == nil, openActivity == nil else { return }
         self.kind = kind
         begin()
     }
 
-    /// Siri, Shortcuts or the Action button: the session a tap on the start screen begins, a match
+    /// Siri, Shortcuts, the Action button or a control: the session a tap on the start screen begins, a match
     /// with the halves from the settings (the phone links it to its fixture by the start time).
     func startFromIntent(_ style: QuickStartStyle) -> QuickStartDecision {
-        let idle = isIdleForIntent
-        if idle {
+        let open = openActivity
+        if open == nil {
             battery.start()
         }
-        let decision = QuickStart.decide(style, matches: upcomingMatches, now: Date(), idle: idle,
+        let decision = QuickStart.decide(style, matches: upcomingMatches, now: Date(), open: open,
                                          batteryLevel: battery.level, charging: battery.isCharging)
         switch decision {
         case .start(let kind):
@@ -385,10 +384,19 @@ final class WorkoutController {
         return decision
     }
 
-    /// A finished session waits only for Done; the effort question and pitch marking are still open.
-    private var isIdleForIntent: Bool {
-        guard !FitnessTestController.isRunning, !GuidedWorkoutController.isRunning else { return false }
-        return !hasOpenSession
+    /// The guided workout or the fitness test on screen, which the root view shows over this controller's
+    /// screens (wired by the app). The guided one keeps its prepared workout session only while on screen.
+    @ObservationIgnored var openFlow: (@MainActor () -> WatchActivity?)?
+
+    /// What a start from Siri, a control or a training prompt must not record over: a second workout session
+    /// would end the guided workout's or the test's, and the new session would stay hidden behind its screen.
+    /// A finished session waits only for Done; its effort question and pitch marking are still open.
+    var openActivity: WatchActivity? {
+        if let flow = openFlow?() { return flow }
+        // Also before the app wires `openFlow`: a running guided workout or test, or a guided result not sent yet.
+        if GuidedWorkoutController.isRunning { return .guidedWorkout }
+        if FitnessTestController.isRunning { return .fitnessTest }
+        return hasOpenSession ? .session : nil
     }
 
     /// A match or training is recording, or its effort question or pitch marking is still open.

@@ -549,6 +549,11 @@ extension LocalizationAuditTests {
             "followErrorAlreadyRequested": probe(s.followErrorAlreadyRequested),
             "followErrorNotAccepting": probe(s.followErrorNotAccepting),
             "followErrorNotFound": probe(s.followErrorNotFound),
+            "sharingNeedsICloud": probe(s.sharingNeedsICloud),
+            "signInToICloud": probe(s.signInToICloud),
+            "communityBusy": probe(s.communityBusy),
+            "notYourRecord": probe(s.notYourRecord),
+            "communityUnreachable": probe(s.communityUnreachable),
         ]
     }
 
@@ -1261,6 +1266,7 @@ extension LocalizationAuditTests {
             "title": probe(s.title),
             "newFromPhone": probe(s.newFromPhone),
             "waitingForPlan": probe(s.waitingForPlan),
+            "plansOnWatch": probe(s.plansOnWatch),
             "emptyList": probe(s.emptyList),
             "aboutMinutes": probe(s.aboutMinutes),
             "start": probe(s.start),

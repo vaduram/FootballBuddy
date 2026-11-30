@@ -305,4 +305,21 @@ struct CommunityTests {
             }
         }
     }
+
+    /// Signed out of iCloud is not the build without iCloud: the player is told to sign in, and each other
+    /// failure says what happened.
+    @Test func eachCommunityErrorHasItsOwnText() {
+        struct Offline: Error {}
+        let errors: [any Error] = [CommunityError.notConfigured, CommunityError.notSignedIn, CommunityError.rateLimited(retryAfter: 30),
+                                   CommunityError.rateLimited(retryAfter: nil), CommunityError.notOwner, Offline()]
+        for language in AppLanguage.allCases {
+            let s = L10n.communityStrings(language)
+            let texts = errors.map { CommunityError.message(for: $0, language: language) }
+            #expect(texts == [s.sharingNeedsICloud, s.signInToICloud, s.communityBusy, s.communityBusy, s.notYourRecord,
+                              s.communityUnreachable], "\(language)")
+            #expect(Set(texts).count == 5, "\(language): \(texts)")
+            #expect(s.signInToICloud.contains("iCloud"), "\(language): \(s.signInToICloud)")
+        }
+        #expect(CommunityError.message(for: CommunityError.notSignedIn, language: .en).contains("sign in to iCloud"))
+    }
 }

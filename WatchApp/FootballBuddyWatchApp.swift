@@ -1,3 +1,4 @@
+import AppCore
 import HealthKit
 import SwiftUI
 import UserNotifications
@@ -30,6 +31,12 @@ struct FootballBuddyWatchApp: App {
                     guidedWorkout.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
                     guidedWorkout.isOtherWorkoutOpen = { [weak workout, weak test] in
                         (workout?.hasOpenSession ?? false) || (test?.isActive ?? false)
+                    }
+                    // In the order WatchRootView shows them.
+                    workout.openFlow = { [weak guidedWorkout, weak test] in
+                        if guidedWorkout?.isActive == true { return .guidedWorkout }
+                        if test?.isActive == true { return .fitnessTest }
+                        return nil
                     }
                 }
         }

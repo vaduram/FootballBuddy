@@ -14,6 +14,7 @@ extension GuidedStrings {
         title: "Vedené tréninky",
         newFromPhone: "Nový z iPhonu",
         waitingForPlan: "Načítám trénink z iPhonu…",
+        plansOnWatch: "Tréninky v hodinkách",
         emptyList: "Vyber trénink v iPhonu a ťukni na Spustit na hodinkách. Posledních pět tu zůstane i bez telefonu.",
         aboutMinutes: { "asi \($0) min" },
         start: "Začít",

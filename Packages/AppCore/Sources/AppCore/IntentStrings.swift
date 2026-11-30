@@ -4,6 +4,8 @@ import Foundation
 /// Their titles and phrases live in the apps' string catalogs, where the system reads them.
 public struct IntentStrings: Sendable {
     public let watchBusy: String
+    public let watchGuidedOpen: String
+    public let watchFitnessTestOpen: String
     public let watchBatteryLow: String
     public let openApp: String
     /// Training type, its one-line detail.
@@ -33,6 +35,8 @@ public struct IntentStrings: Sendable {
 extension IntentStrings {
     static let en = IntentStrings(
         watchBusy: "A session is already open on the watch.",
+        watchGuidedOpen: "A guided workout is open on the watch.",
+        watchFitnessTestOpen: "A fitness test is open on the watch.",
         watchBatteryLow: "The battery is too low to record. Charge the watch first.",
         openApp: "Open Football Buddy to see today's plan.",
         plan: { "Today: \($0). \($1)" },
@@ -47,6 +51,8 @@ extension IntentStrings {
 
     static let cs = IntentStrings(
         watchBusy: "Na hodinkách už běží jiný záznam.",
+        watchGuidedOpen: "Na hodinkách je otevřený vedený trénink.",
+        watchFitnessTestOpen: "Na hodinkách je otevřený kondiční test.",
         watchBatteryLow: "Baterie je na záznam moc slabá. Nejdřív hodinky nabij.",
         openApp: "Otevři Football Buddy a uvidíš dnešní plán.",
         plan: { "Dnes: \($0). \($1)" },
@@ -62,6 +68,8 @@ extension IntentStrings {
 
     static let de = IntentStrings(
         watchBusy: "Auf der Uhr läuft schon eine Aufzeichnung.",
+        watchGuidedOpen: "Auf der Uhr ist eine geführte Einheit offen.",
+        watchFitnessTestOpen: "Auf der Uhr ist ein Fitnesstest offen.",
         watchBatteryLow: "Der Akku ist zu schwach für eine Aufzeichnung. Lade die Uhr zuerst.",
         openApp: "Öffne Football Buddy, um den Plan für heute zu sehen.",
         plan: { "Heute: \($0). \($1)" },
@@ -76,6 +84,8 @@ extension IntentStrings {
 
     static let fr = IntentStrings(
         watchBusy: "Un enregistrement est déjà en cours sur la montre.",
+        watchGuidedOpen: "Une séance guidée est ouverte sur la montre.",
+        watchFitnessTestOpen: "Un test physique est ouvert sur la montre.",
         watchBatteryLow: "La batterie est trop faible pour enregistrer. Recharge d’abord la montre.",
         openApp: "Ouvre Football Buddy pour voir le programme du jour.",
         plan: { "Aujourd’hui : \($0). \($1)" },
@@ -90,6 +100,8 @@ extension IntentStrings {
 
     static let es = IntentStrings(
         watchBusy: "Ya hay una sesión en curso en el reloj.",
+        watchGuidedOpen: "Hay un entrenamiento guiado abierto en el reloj.",
+        watchFitnessTestOpen: "Hay un test físico abierto en el reloj.",
         watchBatteryLow: "La batería está demasiado baja para grabar. Carga primero el reloj.",
         openApp: "Abre Football Buddy para ver el plan de hoy.",
         plan: { "Hoy: \($0). \($1)" },
@@ -104,6 +116,8 @@ extension IntentStrings {
 
     static let pl = IntentStrings(
         watchBusy: "Na zegarku trwa już nagrywanie.",
+        watchGuidedOpen: "Na zegarku jest otwarty trening z prowadzeniem.",
+        watchFitnessTestOpen: "Na zegarku jest otwarty test wydolności.",
         watchBatteryLow: "Bateria jest za słaba, by nagrywać. Najpierw naładuj zegarek.",
         openApp: "Otwórz Football Buddy, aby zobaczyć plan na dziś.",
         plan: { "Dziś: \($0). \($1)" },

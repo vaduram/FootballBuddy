@@ -14,6 +14,7 @@ extension GuidedStrings {
         title: "Guided workouts",
         newFromPhone: "New from iPhone",
         waitingForPlan: "Getting the workout from your iPhone…",
+        plansOnWatch: "Workouts on this watch",
         emptyList: "Pick a workout on your iPhone and tap Start on watch. The last five stay here, also without the phone.",
         aboutMinutes: { "about \($0) min" },
         start: "Start",
