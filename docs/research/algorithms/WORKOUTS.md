@@ -209,13 +209,13 @@ Evaluate every row. The **most restrictive** result wins.
 | State | Effect |
 |---|---|
 | Readiness **red** today | REC only today (existing). Red on 2 consecutive mornings → this week's extras = strength 1 + mobility (PLANNING R13) |
-| Readiness **orange**, or last night < 6 h | No HMET or HNM today (existing) |
+| Readiness **orange**, or last night 6 h or less (on the minutes shown, as readiness) | No HMET or HNM today (existing) |
 | Soreness item ≤ 2/5 (legs) | Treat as orange for leg classes (no HNM, no running HMET); bike/swim EASY allowed (D) |
 | FI ≥ light threshold (LOAD §3.6) | No HMET/HNM in the next 48 h; minutes × 0.8 (LOAD §3.7) |
 | FI ≥ recovery threshold | Today REC only; this week: no intervals, strength ≤ 1, conditioning −1 |
 | A7/U7 > 1.3 (`loadWellAbove`) | No *extra* hard session this week; minutes × 0.9 (LOAD §3.7). Strength 1/week kept as the maintenance dose [Rønnestad 2011; Spiering 2021] |
 | A7/U7 < 0.7 for ≥ 14 days, no break/illness flag | Offer +1 conditioning slot (LOAD §3.7) |
-| Projected week would have ≥ 3 hard days in a row | Move or drop the hard extra (PLANNING R5.2) |
+| Projected week would have ≥ 3 hard days in a row | Move or drop the hard extra (PLANNING R5.2). *Implemented:* today's hard extras are blocked from the player's own light streak limit (`TrainingMemory.limits.light`, 1–3, 2 by default), the same limit the day advice uses |
 | Same day as a team session | Strength allowed "after team training, or ≥ 6 h apart" (existing). HMET extras not on team days (D: the team session usually carries the intensity). If strength and conditioning fall on the same day, do strength first [Robineau 2016] |
 
 **C. Pain gate:** see §3.3.

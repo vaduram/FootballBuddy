@@ -219,4 +219,30 @@ struct MetricFollowupTests {
         #expect(verdict.median == 7.5)
         #expect(!verdict.findings.contains(.sleepDebt), "\(verdict.debt)")
     }
+
+    // MARK: The library blocks hard work at the planner's own streak limit (WorkoutRules)
+
+    @Test func theLibraryUsesThePersonalHardDayLimit() {
+        let intervals = WorkoutCatalog.workout(.fourByFour)
+        for limit in 1...3 {
+            for streak in 0...4 {
+                let c = WorkoutDayContext(day: now, daysToMatch: 5, daysSinceMatch: 5, readiness: .green, hardDayStreak: streak,
+                                          hardStreakLimit: limit)
+                let blocked = WorkoutRules.evaluate(intervals, on: c, progress: Self.seasoned).block == .hardStreak(streak)
+                #expect(blocked == (streak >= limit), "limit \(limit), streak \(streak)")
+            }
+            var memory = AdviceWorld.memory(streak: limit, fatigueIndex: 0)
+            memory.limits = StreakLimits(light: limit, recovery: limit + 1)
+            let planner = WorkoutPlanner(today: now, calendar: calendar, matchDays: [day(5)], schedule: WeeklySchedule(sessions: []),
+                                         readiness: .green, hardDayStreak: memory.hardDays.streak, hardStreakLimit: memory.limits.light)
+            #expect(planner.context(0).hardStreakLimit == limit)
+            // The day advice caps the same streak at light: the library offers nothing hard either.
+            let call = RestDayCall.decide(memory, readiness: AdviceWorld.readiness(.green))
+            #expect(call?.ceiling == .light)
+            #expect(!WorkoutRules.evaluate(intervals, on: planner.context(0), progress: Self.seasoned).isAllowed)
+        }
+        // Three hard days with a personal limit of 3: the planner allows a normal day, so the library does too.
+        let c = WorkoutDayContext(day: now, daysToMatch: 5, daysSinceMatch: 5, readiness: .green, hardDayStreak: 2, hardStreakLimit: 3)
+        #expect(WorkoutRules.evaluate(intervals, on: c, progress: Self.seasoned).isAllowed)
+    }
 }
