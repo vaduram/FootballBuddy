@@ -34,7 +34,7 @@ struct ReadinessScoreSection: View {
 
     var body: some View {
         if let score = report.score {
-            HStack(alignment: .center, spacing: 14) {
+            AdaptiveStack(spacing: 14) {
                 ScoreRing(score: score)
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(report.lines.enumerated()), id: \.offset) { index, line in
@@ -44,7 +44,7 @@ struct ReadinessScoreSection: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(strings.accessibility(score.value, ReadinessBadge.title(score.level, ill: false),
@@ -62,7 +62,7 @@ struct ReadinessScoreSection: View {
 /// The number inside a ring that fills to it, in the light's colour; dotted while it is provisional.
 struct ScoreRing: View {
     let score: ReadinessScore
-    var size: CGFloat = 76
+    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 76
 
     var body: some View {
         ZStack {
@@ -75,7 +75,7 @@ struct ScoreRing: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text(String(score.value))
-                    .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
+                    .scaledFont(size: 29, weight: .bold, design: .rounded, relativeTo: .title)
                     .monospacedDigit()
                     .foregroundStyle(Theme.text)
                 Text(verbatim: "/100")
@@ -93,6 +93,7 @@ struct ScoreRing: View {
 struct ScoreBars: View {
     let score: ReadinessScore
     let components: [ReadinessComponent]
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var strings: ScoreStrings { L10n.score }
 
@@ -122,36 +123,43 @@ struct ScoreBars: View {
                     .padding(.vertical, -12)
             }
             ForEach(rows) { row in
-                HStack(spacing: 8) {
+                AdaptiveStack(spacing: 8) {
                     Text(title(row.id))
                         .font(.footnote)
                         .foregroundStyle(Theme.text)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                         .minimumScaleFactor(0.8)
-                        .frame(width: 110, alignment: .leading)
-                    if let c = row.contribution {
-                        bar(c)
-                        if c.off {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption2)
-                                .foregroundStyle(Theme.heartZones[3])
-                        }
-                        Text(ReadinessScoring.signed(c.points))
-                            .font(.footnote.weight(.semibold))
-                            .monospacedDigit()
-                            .frame(width: 36, alignment: .trailing)
-                    } else {
-                        Text(strings.notCounted)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
-                        Spacer(minLength: 0)
-                        Text(verbatim: "—").font(.footnote).foregroundStyle(Theme.secondary).frame(width: 36, alignment: .trailing)
+                        .frame(width: typeSize.isAccessibilitySize ? nil : 110, alignment: .leading)
+                    HStack(spacing: 8) {
+                        points(row)
                     }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(title(row.id))
                 .accessibilityValue(value(row.contribution))
             }
+        }
+    }
+
+    @ViewBuilder
+    private func points(_ row: Row) -> some View {
+        if let c = row.contribution {
+            bar(c)
+            if c.off {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.heartZones[3])
+            }
+            Text(ReadinessScoring.signed(c.points))
+                .font(.footnote.weight(.semibold))
+                .monospacedDigit()
+                .frame(minWidth: 36, alignment: .trailing)
+        } else {
+            Text(strings.notCounted)
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            Spacer(minLength: 0)
+            Text(verbatim: "—").font(.footnote).foregroundStyle(Theme.secondary).frame(minWidth: 36, alignment: .trailing)
         }
     }
 
