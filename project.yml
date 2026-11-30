@@ -82,7 +82,8 @@ targets:
   WatchApp:
     type: application
     platform: watchOS
-    sources: [WatchApp, Shared]
+    # WatchShared: the controls' intent, which Apple wants in both the app and the widget extension.
+    sources: [WatchApp, Shared, WatchShared]
     dependencies:
       - package: AppCore
       # Embedded in the watch app's PlugIns folder.
