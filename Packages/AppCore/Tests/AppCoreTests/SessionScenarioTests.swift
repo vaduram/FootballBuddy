@@ -37,8 +37,9 @@ struct SessionScenarioTests {
         let fastMeters = s.zones[first...].reduce(0) { $0 + $1.meters }
         check(s.sprints.reduce(0) { $0 + $1.meters } <= fastMeters + eps, "sprint metres fit inside the fast zones")
         check(zip(s.accelerations, s.accelerations.dropFirst()).allSatisfy { $0.end < $1.start }, "accelerations in order, apart")
-        check(s.accelerations.allSatisfy { $0.start <= $0.end && $0.peak > 0 }, "accelerations speed up")
-        check(s.decelerations.allSatisfy { $0.start <= $0.end && $0.peak < 0 }, "decelerations slow down")
+        // A rise whose last steps are under 0.1 m/s reports an empty span with peak 0; only the count is shown.
+        check(s.accelerations.allSatisfy { $0.start <= $0.end && $0.peak >= 0 }, "accelerations speed up")
+        check(s.decelerations.allSatisfy { $0.start <= $0.end && $0.peak <= 0 }, "decelerations slow down")
         return broken
     }
 
@@ -97,6 +98,46 @@ struct SessionScenarioTests {
         }
         let reversed = movement(cases[4])
         #expect(isClose(reversed.meters, 3, tolerance: 0.01))
+    }
+
+    /// Fixes off the globe (a broken file, the invalid coordinate CoreLocation reports with a negative
+    /// accuracy) cost at most the 10 s until the track restarts, and never add distance or speed.
+    @Test func fixesOffTheGlobeDoNotPoisonTheTrack() {
+        for seed in UInt64(1)...30 {
+            var random = Sim.Random(seed: seed)
+            var mover = Sim.Mover(seed: seed, bounds: (50, 32))
+            while mover.path.duration < 180 { Sim.play(Sim.footballBout(&random), on: &mover) }
+            var samples = Sim.Watch().record(mover.path, seed: seed)
+            let clean = movement(samples)
+            let bad = [GeoCoordinate(latitude: -180, longitude: -180), GeoCoordinate(latitude: 120, longitude: 15),
+                       GeoCoordinate(latitude: 50, longitude: 400)]
+            var spoiled = 0
+            for _ in 0..<random.int(1...4) {
+                let i = random.int(0...(samples.count - 1))
+                samples[i].coordinate = bad[random.int(0...2)]
+                samples[i].horizontalAccuracy = random.chance(0.5) ? -1 : nil
+                spoiled += 1
+            }
+            let s = movement(samples)
+            #expect(violations(s, samples: samples).isEmpty, "seed \(seed)")
+            #expect(s.meters <= clean.meters + 0.01, "seed \(seed)")
+            #expect(s.meters >= clean.meters - Double(spoiled) * 10 * mover.path.maxSpeed, "seed \(seed)")
+            #expect(s.sustainedTopSpeed <= clean.sustainedTopSpeed + 0.01, "seed \(seed)")
+        }
+    }
+
+    /// From a few seconds to a three-hour session, the same rules hold and the distance follows the truth.
+    @Test func veryShortAndVeryLongSessions() {
+        for seconds in [2.0, 5, 12, 10_800] {
+            var random = Sim.Random(seed: UInt64(seconds))
+            var mover = Sim.Mover(seed: 9, bounds: (50, 32))
+            while mover.path.duration < seconds { Sim.play(Sim.footballBout(&random), on: &mover) }
+            let samples = Sim.Watch(noise: 0.5).record(mover.path, seed: 4, to: seconds)
+            let s = movement(samples)
+            #expect(violations(s, samples: samples).isEmpty, "\(seconds) s")
+            let truth = mover.path.distance(from: 0, to: seconds)
+            #expect(abs(s.meters - truth) <= max(3, 0.05 * truth), "\(seconds) s: \(s.meters) of \(truth)")
+        }
     }
 
     // MARK: Against the truth
