@@ -25,6 +25,8 @@ public struct WorkoutStepLine: Sendable, Hashable, Identifiable {
     public var dose: String
     public var intensity: [String]
     public var rest: [String]
+    /// Our drawing of the exercise, when there is one.
+    public var animation: ExerciseAnimationID?
 
     public var id: String { exercise + dose + intensity.joined() }
 }
@@ -150,7 +152,8 @@ public enum WorkoutFormat {
                 rest.append(between ? s.betweenSets(text) : s.rest(text))
             }
             return WorkoutStepLine(exercise: s.exercise(step.exercise), dose: dose,
-                                   intensity: step.anchors.map { anchor($0, anchors, s) }, rest: rest)
+                                   intensity: step.anchors.map { anchor($0, anchors, s) }, rest: rest,
+                                   animation: ExerciseAnimationID(exercise: step.exercise))
         }
     }
 
