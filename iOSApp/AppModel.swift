@@ -173,6 +173,7 @@ final class AppModel {
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.cardName = "Martin V."
+            if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends"].contains(screen) { settings.body = BodySettings.demo }
             if screen == "pain" || screen == "painresult" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
@@ -1541,11 +1542,15 @@ final class AppModel {
                 sessionsPath = [.summary(match)]
                 diaryEntry = DiaryEntryTarget(id: match)
             }
-        case "share":
+        case "share", "sharesquare":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]
                 shareCard = .session(match)
             }
+        case "shareseason":
+            tab = .trends
+            trendsPath = [.season]
+            shareCard = .season(seasons[0])
         default: break
         }
     }

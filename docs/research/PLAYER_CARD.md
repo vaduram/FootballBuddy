@@ -103,7 +103,8 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
   ochrana souboru `complete`). Je v záloze (sekce 10). Nikam se neposílá, není součástí sdílení s
   komunitou; na obrázku se objeví jen ve sdílecí kartě, kterou hráč pošle sám.
 - Na kartě je fotka v rámu širokém 184 bodů (silueta 210), aby široký výřez nepřekryl celkové číslo.
-- Demo nemá fotku skutečného člověka: místo fotky je silueta `figure.soccer`.
+- Demo nemá fotku skutečného člověka: bez fotky je silueta `figure.soccer`; obrazovky `share`,
+  `sharesquare`, `shareseason` a `season` mají místo výřezu kreslenou postavu (`DemoPlayerPhoto`).
 
 ## Fotka na obrázku ke sdílení
 
