@@ -9,7 +9,7 @@ extension FitnessStrings {
         iftSubtitle: "Test máximo de ida y vuelta con pitidos",
 
         submaxSteps: [
-            "Calienta primero 10 minutos.",
+            "Calienta igual 10 minutos antes de cada test y empieza cuando recuperes el aliento: tu pulso es el resultado.",
             "Corre por un recorrido llano y abierto: una pista o vueltas al campo.",
             "El reloj vibra cuando debes acelerar o frenar.",
             "Quédate quieto en las pausas de 1 minuto y 1 minuto al final.",

@@ -149,6 +149,25 @@ struct ReadinessWidgetView: View {
         }
     }
 
+    /// "Readiness: Ready. 1 of 4 signs off your usual." for VoiceOver on the small accessory faces.
+    private func spokenState(_ snapshot: ReadinessSnapshot) -> String {
+        var parts = ["\(strings.readiness): \(strings.title(snapshot))", snapshot.adviceTitle]
+        if snapshot.checkInDone && snapshot.signsCounted > 0 && !snapshot.isIll {
+            parts.append(strings.signsLine(snapshot))
+        }
+        return parts.joined(separator: ". ")
+    }
+
+    #if os(iOS)
+    private func statusName(_ status: ReadinessSnapshot.SignStatus) -> Text {
+        switch status {
+        case .normal: Text("Usual")
+        case .deviation: Text("Off your usual")
+        case .insufficientData: Text("Still learning")
+        }
+    }
+    #endif
+
     private func matchOrCheckInLine(_ snapshot: ReadinessSnapshot) -> String {
         if !snapshot.checkInDone {
             return "\(strings.checkInPrompt) · \(strings.checkInAction)"
@@ -186,7 +205,8 @@ struct ReadinessWidgetView: View {
                 Image(systemName: "soccerball").font(.title3)
             }
         }
-        .accessibilityLabel(current.map { strings.title($0) } ?? strings.openToUpdate)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(current.map { spokenState($0) } ?? "\(strings.readiness): \(strings.openToUpdate)")
     }
 
     private var rectangular: some View {
@@ -197,12 +217,15 @@ struct ReadinessWidgetView: View {
                         Image(systemName: symbol(s))
                             .foregroundStyle(levelColor(s.level))
                             .widgetAccentable()
+                            .accessibilityHidden(true)
                         Text(strings.title(s)).font(.headline).lineLimit(1)
+                            .accessibilityLabel(Text(verbatim: "\(strings.readiness): \(strings.title(s))"))
                     }
                     Text(s.adviceTitle).font(.body).lineLimit(1)
                     Text(matchOrCheckInLine(s)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
             } else {
                 stale.frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -225,6 +248,7 @@ struct ReadinessWidgetView: View {
             .foregroundStyle(current.map { levelColor($0.level) } ?? Theme.accent)
             .widgetAccentable()
             .widgetLabel(current.map { "\(strings.title($0)) · \($0.adviceTitle)" } ?? strings.readiness)
+            .accessibilityLabel(current.map { spokenState($0) } ?? "\(strings.readiness): \(strings.openToUpdate)")
     }
     #endif
 
@@ -240,6 +264,7 @@ struct ReadinessWidgetView: View {
             .background(levelColor(level), in: Capsule())
             .foregroundStyle(level == .unknown ? Theme.text : Theme.onAccent)
             .lineLimit(1)
+            .accessibilityLabel(Text(verbatim: "\(strings.readiness): \(strings.title(snapshot))"))
     }
 
     private var small: some View {
@@ -281,6 +306,9 @@ struct ReadinessWidgetView: View {
                                     .frame(width: 16)
                                 Text(strings.sign(sign.id)).font(.caption).foregroundStyle(Theme.text).lineLimit(1)
                             }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(strings.sign(sign.id)))
+                            .accessibilityValue(statusName(sign.status))
                         }
                         if let ratio = s.loadRatio {
                             Text(strings.loadOfUsual(Int((ratio * 100).rounded())))

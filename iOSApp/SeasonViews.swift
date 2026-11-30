@@ -4,6 +4,7 @@ import SwiftUI
 struct SeasonView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selected: Season?
 
     var body: some View {
@@ -34,21 +35,24 @@ struct SeasonView: View {
                     Label {
                         Text(note)
                     } icon: {
-                        Image(systemName: "info.circle")
+                        Image(systemName: "info.circle").accessibilityHidden(true)
                     }
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
                 }
 
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: sizeClass == .regular ? 4 : 2),
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
+                                         count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
                           spacing: 10) {
                     StatTile(label: "Matches", value: "\(summary.matches)")
-                    StatTile(label: "Minutes played", value: "\(Int(summary.matchMinutes.rounded()))", unit: "min")
+                    StatTile(label: "Minutes played", value: "\(Int(summary.matchMinutes.rounded()))", unit: "min",
+                             spoken: Spoken.minutes(summary.matchMinutes))
                     StatTile(label: "Goals", value: "\(summary.goals)")
                     StatTile(label: "Assists", value: "\(summary.assists)")
                     StatTile(label: "Your average rating", value: summary.ratingAverage.map { Fmt.number($0, digits: 1) } ?? "--")
-                    StatTile(label: "Top speed", value: Fmt.kmh(summary.topSpeed), unit: "km/h")
-                    StatTile(label: "Distance", value: Fmt.number(summary.kilometres, digits: 1), unit: "km")
+                    StatTile(label: "Top speed", value: Fmt.kmh(summary.topSpeed), unit: "km/h", spoken: Spoken.kmh(summary.topSpeed))
+                    StatTile(label: "Distance", value: Fmt.number(summary.kilometres, digits: 1), unit: "km",
+                             spoken: Spoken.measurement(summary.kilometres, UnitLength.kilometers, digits: 1))
                     StatTile(label: "Sessions", value: "\(summary.sessions)")
                 }
 
@@ -177,6 +181,7 @@ struct SeasonView: View {
                             Spacer()
                             if let goalsFor = match.goalsFor, let goalsAgainst = match.goalsAgainst {
                                 Text(verbatim: "\(goalsFor):\(goalsAgainst)").font(.subheadline).monospacedDigit()
+                                    .accessibilityLabel(Text("\(goalsFor) scored, \(goalsAgainst) conceded"))
                             }
                             if let rating = match.diary?.rating {
                                 Text(verbatim: "\(rating)/10")
@@ -185,8 +190,9 @@ struct SeasonView: View {
                                     .padding(.vertical, 2)
                                     .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 5))
                                     .foregroundStyle(Theme.onAccent)
+                                    .accessibilityLabel(Text("Rating \(rating) of 10"))
                             }
-                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                         }
                         .frame(minHeight: 44)
                     }
@@ -213,11 +219,16 @@ struct SeasonCompactCard: View {
                         .font(.title2.weight(.heavy))
                         .monospacedDigit()
                         .foregroundStyle(Theme.accentFill)
+                        .accessibilityLabel(Text("Overall"))
+                        .accessibilityValue(Text(verbatim: card.rating.overall.map(String.init) ?? "—"))
                     Text(model.settings.position.map(PlayerCard.short) ?? "—")
                         .font(.caption.weight(.heavy))
                         .foregroundStyle(Theme.onPitch)
+                        .accessibilityLabel(Text(verbatim: model.settings.position?.title ?? "—"))
                 }
-                .frame(width: 52, height: 68)
+                .fixedSize()
+                .padding(.horizontal, 4)
+                .frame(minWidth: 52, minHeight: 68)
                 .background(
                     LinearGradient(colors: [Color(hex: 0x2A4A2F), Theme.pitch], startPoint: .top, endPoint: .bottom),
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -235,7 +246,7 @@ struct SeasonCompactCard: View {
                     }
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
             }
             .padding(16)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))

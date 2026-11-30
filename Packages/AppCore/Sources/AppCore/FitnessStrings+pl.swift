@@ -9,7 +9,7 @@ extension FitnessStrings {
         iftSubtitle: "Maksymalny test wahadłowy z sygnałami",
 
         submaxSteps: [
-            "Najpierw rozgrzewaj się 10 minut.",
+            "Przed każdym testem rozgrzewaj się tak samo 10 minut i zacznij, gdy złapiesz oddech: wynikiem jest twoje tętno.",
             "Biegnij po płaskiej, otwartej trasie: bieżnia lub okrążenia boiska.",
             "Zegarek stuknie, kiedy przyspieszyć albo zwolnić.",
             "W minutowych przerwach i przez minutę na końcu stój.",

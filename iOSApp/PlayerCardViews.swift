@@ -40,9 +40,12 @@ struct PlayerCard: View {
                         .monospacedDigit()
                         .foregroundStyle(Theme.accentFill)
                         .accessibilityLabel(Text("Overall"))
+                        .accessibilityValue(Text(verbatim: data.rating.overall.map(String.init) ?? "—"))
                     Text(data.position.map(Self.short) ?? "—")
                         .font(.system(size: 20, weight: .heavy))
+                        .accessibilityLabel(Text(verbatim: data.position?.title ?? "—"))
                     Rectangle().fill(Theme.accentFill).frame(width: 34, height: 2).padding(.vertical, 4)
+                        .accessibilityHidden(true)
                     Text(data.summary.season.label).font(.caption.weight(.semibold)).opacity(0.75)
                 }
                 .padding(.top, 4)
@@ -84,6 +87,9 @@ struct PlayerCard: View {
                     GridRow {
                         ForEach(Self.rows[row], id: \.self) { attribute in
                             stat(strings.cardText(data.rating, attribute), strings.name(attribute))
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text(verbatim: strings.name(attribute)))
+                                .accessibilityValue(Text(verbatim: spokenStat(attribute)))
                         }
                     }
                 }
@@ -113,7 +119,18 @@ struct PlayerCard: View {
         .overlay(Self.shape.strokeBorder(Theme.accentFill.opacity(0.7), lineWidth: 1.5))
         .foregroundStyle(Theme.onPitch)
         .environment(\.colorScheme, .dark)
+        // A fixed 300 × 460 design that is also shared as an image: larger text would not fit in it.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityElement(children: .combine)
+    }
+
+    /// "23 per 90 minutes" for "23/90", the scored 1–99 number as it is.
+    private func spokenStat(_ attribute: CardAttribute) -> String {
+        if let card = data.rating.value(attribute) { return "\(card)" }
+        guard let score = data.rating.score(attribute) else { return "—" }
+        return attribute == .regularity
+            ? String(localized: "\(Fmt.number(score.value, digits: 1)) per week")
+            : String(localized: "\(Fmt.number(score.value, digits: 0)) per 90 minutes")
     }
 
     @ViewBuilder
@@ -142,6 +159,7 @@ struct PlayerCard: View {
                 .padding(.vertical, 18)
                 .padding(.leading, 40)
                 .foregroundStyle(Theme.heat.opacity(0.85))
+                .accessibilityHidden(true)
         }
     }
 

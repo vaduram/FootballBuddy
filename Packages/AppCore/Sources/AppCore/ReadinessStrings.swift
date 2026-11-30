@@ -148,4 +148,24 @@ public struct ReadinessStrings: Sendable {
     public let recoveryHRVSharpDrop: String
     /// High HRV is shown, not counted.
     public let recoveryHRVAbove: String
+
+    // Recovery day by day: what one past day was judged, without "latest" or "today".
+    public let recoveryDayInside: String
+    public let recoveryDayAbove: String
+    public let recoveryDayBelow: String
+    /// A check-in under the post-match band that is not under the everyday one.
+    public let recoveryDayBelowNotOff: String
+    public let recoveryDayFocal: String
+    public let recoveryDayBelowPostMatch: String
+    public let recoveryDayExpectedAfterMatch: String
+    /// The short-night line, e.g. "6 h".
+    public let recoveryDayShortNight: @Sendable (String) -> String
+    /// The 7 h line and the margin under the usual night, e.g. "7 h", "1 h".
+    public let recoveryDaySleepBelowUsual: @Sendable (String, String) -> String
+    public let recoveryDaySleepExpected: String
+    public let recoveryDaySleepLonger: String
+    public let recoveryDayHRVSharpDrop: String
+    public let recoveryDayLearning: String
+    /// A usual range exists, but the last 7 days hold too few values to judge.
+    public let recoveryDayNotJudged: String
 }

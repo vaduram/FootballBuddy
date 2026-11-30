@@ -89,6 +89,27 @@ struct PitchCanvas: View {
         }
         .aspectRatio(orientation == .horizontal ? length / width : width / length, contentMode: .fit)
         .accessibilityLabel(arrows.isEmpty ? Text("Heatmap of time spent on the pitch") : Text("The longest sprints drawn on the pitch"))
+        .accessibilityValue(Text(verbatim: spokenSummary))
+        .accessibilityAddTraits(.isImage)
+    }
+
+    /// "Defensive third 30 %, middle third 45 %, attacking third 25 %", from the heatmap cells.
+    private var spokenSummary: String {
+        if !arrows.isEmpty { return String(localized: "Sprints drawn: \(arrows.count)") }
+        guard let heatmap, heatmap.columns > 0 else { return "" }
+        var thirds = [0.0, 0.0, 0.0]
+        for row in 0..<heatmap.rows {
+            for column in 0..<heatmap.columns {
+                thirds[min(2, column * 3 / heatmap.columns)] += heatmap.value(column: column, row: row)
+            }
+        }
+        let total = thirds.reduce(0, +)
+        guard total > 0 else { return "" }
+        let strings = L10n.motivation
+        return PitchZoneTotals.Third.allCases.map { third in
+            "\(strings.third(third)) \(Int((thirds[third.rawValue] / total * 100).rounded())) %"
+        }
+        .joined(separator: ", ")
     }
 
     private func point(u: Double, v: Double, size: CGSize) -> CGPoint {
@@ -152,6 +173,7 @@ struct PitchView: View {
                                     arrows: showSprints ? arrows : [], orientation: .vertical)
                             .overlay(alignment: .topLeading) {
                                 Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
+                                    .accessibilityHidden(true)
                             }
                             .padding(.horizontal, 10)
 
@@ -166,6 +188,7 @@ struct PitchView: View {
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "map").foregroundStyle(Theme.secondary)
+                                    .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     if session.record.details.pitchOverride == nil,
                                        let saved = model.settings.pitch(session.record.details.pitchID) {
@@ -182,6 +205,7 @@ struct PitchView: View {
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                                    .accessibilityHidden(true)
                             }
                             .padding(14)
                             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))

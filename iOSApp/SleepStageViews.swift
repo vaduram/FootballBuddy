@@ -51,6 +51,7 @@ struct SleepStagesSection: View {
                     ForEach(report.patterns, id: \.text) { pattern in
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Theme.accent).frame(width: 18)
+                                .accessibilityHidden(true)
                             Text(pattern.text).font(.body).fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -111,6 +112,7 @@ struct SleepStageRowView: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Circle().fill(SleepStageStyle.color(row.stage)).frame(width: 10, height: 10)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.name).font(.subheadline.weight(.semibold))
                 if let share = row.share {
@@ -133,6 +135,7 @@ struct SleepStageRowView: View {
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, 10)
         .contentShape(Rectangle())
@@ -200,6 +203,7 @@ struct SleepStageCardView: View {
             ForEach(items, id: \.self) { item in
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: symbol).foregroundStyle(tint).frame(width: 18)
+                        .accessibilityHidden(true)
                     Text(item).font(.body).fixedSize(horizontal: false, vertical: true)
                 }
             }
