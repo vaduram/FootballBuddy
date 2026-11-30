@@ -114,18 +114,18 @@ struct SubmaxRunView: View {
                             Text(verbatim: s.target(kmh(plan.speedsKmh[index]))).foregroundStyle(Theme.secondary)
                         }
                         .font(.caption2.weight(.semibold))
-                        BigNumber(text: Format.duration(remaining), color: Theme.accent)
+                        BigNumber(text: Format.duration(remaining), color: Theme.accent, spoken: Spoken.duration(remaining))
                         PaceRow(speedKmh: test.speedKmh, guidance: test.guidance, strings: s)
                         HeartRow(bpm: test.heartRate, note: plan.isCapturing(at: test.elapsed) ? s.measuring : nil)
                     case .rest(let next, let remaining):
                         Text(verbatim: s.restStill).font(.caption.weight(.semibold)).foregroundStyle(Theme.pause)
-                        BigNumber(text: Format.duration(remaining), color: Theme.pause)
+                        BigNumber(text: Format.duration(remaining), color: Theme.pause, spoken: Spoken.duration(remaining))
                         Text(verbatim: s.next(kmh(plan.speedsKmh[min(next, plan.speedsKmh.count - 1)])))
                             .font(.footnote).foregroundStyle(Theme.secondary)
                         HeartRow(bpm: test.heartRate, note: nil)
                     case .recovery(let remaining):
                         Text(verbatim: s.recoveryStill).font(.caption.weight(.semibold)).foregroundStyle(Theme.pause)
-                        BigNumber(text: Format.duration(remaining), color: Theme.pause)
+                        BigNumber(text: Format.duration(remaining), color: Theme.pause, spoken: Spoken.duration(remaining))
                         HeartRow(bpm: test.heartRate, note: s.measuring)
                     case .done:
                         ProgressView()
@@ -350,7 +350,8 @@ struct FitnessResultView: View {
                             Text(verbatim: s.partial).font(.caption2).foregroundStyle(Theme.secondary)
                         }
                     } else if let vift = outcome.viftKmh {
-                        BigNumber(text: s.vift(kmh(vift)), color: Theme.accent, size: 30)
+                        BigNumber(text: s.vift(kmh(vift)), color: Theme.accent, size: 30,
+                                  spoken: s.vift(Spoken.measurement(vift, UnitSpeed.kilometersPerHour, digits: 1)))
                         Text(verbatim: s.viftNote).font(.caption2).foregroundStyle(Theme.secondary)
                     }
                 }
@@ -404,6 +405,8 @@ private struct BigNumber: View {
     let text: String
     let color: Color
     var size: CGFloat = 44
+    /// The value as VoiceOver says it, e.g. a clock as "1 minute, 20 seconds".
+    var spoken: String?
 
     var body: some View {
         Text(verbatim: text)
@@ -412,6 +415,7 @@ private struct BigNumber: View {
             .foregroundStyle(color)
             .minimumScaleFactor(0.6)
             .lineLimit(1)
+            .accessibilityLabel(Text(verbatim: spoken ?? text))
     }
 }
 
@@ -425,7 +429,11 @@ private struct PaceRow: View {
             Text(verbatim: speedKmh.map { Format.number($0, digits: 1) } ?? "--")
                 .font(.system(size: 26, weight: .bold, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityLabel(Text(verbatim: speedKmh.map { Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: 1) } ?? "--"))
             Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
             Spacer()
             Label { Text(verbatim: label) } icon: { Image(systemName: symbol) }
                 .font(.caption.bold())
@@ -434,6 +442,7 @@ private struct PaceRow: View {
                 .minimumScaleFactor(0.7)
                 .layoutPriority(1)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var label: String {
@@ -470,9 +479,13 @@ private struct HeartRow: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "heart.fill").foregroundStyle(Theme.heart).font(.caption)
+                .accessibilityHidden(true)
             Text(verbatim: bpm.map { "\(Int($0.rounded()))" } ?? "--")
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityLabel(Text(verbatim: bpm.map { Spoken.bpm($0) } ?? "--"))
             if let note {
                 Text(verbatim: note)
                     .font(.caption2.bold())
