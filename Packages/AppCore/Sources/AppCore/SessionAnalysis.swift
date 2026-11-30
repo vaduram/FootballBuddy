@@ -213,6 +213,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// The saved pitch the session counts for, for the pitch list (optional: older indexes lack it
     /// until `reindexIfOutdated` fills it).
     public var pitchLink: SessionPitchLink?
+    /// Pitch zones with at least `Achievements.zoneSeconds` of play, one bit per zone (`PitchZoneTotals.mask`);
+    /// `nil` without a saved or marked outline, and in indexes made before it existed.
+    public var pitchZonesVisited: Int?
     /// The analysis that produced this summary; older ones are recomputed when it changes.
     public var analysisVersion: Int?
 
@@ -264,6 +267,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         diary = record.details.diary
         fitnessTest = FitnessTestScorer.outcome(record)
         pitchLink = SessionPitchLink(record.details)
+        pitchZonesVisited = analysis.pitchZones.flatMap { $0.estimatedPitch ? nil : $0.total.mask(minSeconds: Achievements.zoneSeconds) }
         analysisVersion = Self.currentAnalysisVersion
         heartRateProfile = analysis.heartRateProfile
     }

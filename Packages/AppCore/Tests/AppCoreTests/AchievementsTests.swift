@@ -156,19 +156,19 @@ struct AchievementsTests {
         ))
 
         let firstMatch = try #require(report.achievement(.firstMatch))
-        let ten = try #require(report.achievement(.sessions10))
-        let fifty = try #require(report.achievement(.sessions50))
-        let hundredKm = try #require(report.achievement(.distance100))
-        let fiveHundredKm = try #require(report.achievement(.distance500))
+        let count = try #require(report.ladder(.sessions))
+        let distance = try #require(report.ladder(.distance))
         let hrv = try #require(report.achievement(.firstHRV))
         let pitch = try #require(report.achievement(.firstPitch))
         #expect(firstMatch.earnedOn == sessions[4].startDate)
-        #expect(ten.earnedOn == sessions[9].startDate)
-        #expect(!fifty.isEarned)
-        #expect(text(fifty, .de) == "12 von 50 Einheiten")
-        // 9 km a session: the 12th session reaches 108 km.
-        #expect(hundredKm.earnedOn == sessions[11].startDate)
-        #expect(text(fiveHundredKm, .pl) == "108 z 500 km")
+        #expect(count.level == 1)
+        #expect(count.earnedOn == sessions[9].startDate)
+        #expect(count.progressLine(L10n.motivation(.de)) == "12 von 25 Einheiten")
+        // 9 km a session: the 6th session passes 50 km, the 12th reaches 108 km.
+        #expect(distance.level == 2)
+        #expect(report.saved["distance@50"] == sessions[5].startDate)
+        #expect(distance.earnedOn == sessions[11].startDate)
+        #expect(distance.progressLine(L10n.motivation(.pl)) == "108 z 250 km")
         #expect(hrv.earnedOn == date(2026, 9, 20))
         #expect(pitch.earnedOn == date(2026, 11, 1, hour: 12))
     }
@@ -179,33 +179,38 @@ struct AchievementsTests {
         let sessions = (0..<10).map { session(date(2026, 11, 1 + 2 * $0, hour: 18), kind: $0 == 0 ? .match : .training) }
         let report = evaluate(AchievementInput(today: date(2026, 11, 20, hour: 12), sessions: sessions, saved: nil))
 
-        #expect(report.fresh.isEmpty)
-        #expect(report.saved["sessions10"] == sessions[9].startDate)
+        #expect(report.fresh.isEmpty && report.freshLevels.isEmpty && report.freshChallenges.isEmpty)
+        #expect(report.saved["sessions@10"] == sessions[9].startDate)
         #expect(report.saved["firstMatch"] == sessions[0].startDate)
-        #expect(!report.saved.keys.contains("sessions50"))
+        #expect(!report.saved.keys.contains("sessions@25"))
     }
 
     @Test func aNewUnlockIsCelebratedOnce() throws {
         let sessions = (0..<10).map { session(date(2026, 11, 1 + 2 * $0, hour: 18)) }
         let before = evaluate(AchievementInput(today: date(2026, 11, 18, hour: 12), sessions: Array(sessions.prefix(9)), saved: nil))
-        #expect(!before.saved.keys.contains("sessions10"))
+        #expect(!before.saved.keys.contains("sessions@10"))
 
-        let after = evaluate(AchievementInput(today: date(2026, 11, 19, hour: 12), sessions: sessions, saved: before.saved))
-        #expect(after.fresh.map(\.kind) == [.sessions10])
+        let after = evaluate(AchievementInput(today: date(2026, 11, 19, hour: 12), sessions: sessions, saved: before.saved,
+                                              ledger: before.ledger))
+        #expect(after.freshLevels == [LevelUnlock(kind: .sessions, level: 1, date: sessions[9].startDate)])
+        #expect(after.celebrations.last?.title(L10n.motivation(.en)) == "Sessions · Bronze")
+        #expect(after.celebrations.last?.heading(L10n.motivation(.cs)) == "Nová úroveň")
 
-        let again = evaluate(AchievementInput(today: date(2026, 11, 19, hour: 13), sessions: sessions, saved: after.saved))
-        #expect(again.fresh.isEmpty)
+        let again = evaluate(AchievementInput(today: date(2026, 11, 19, hour: 13), sessions: sessions, saved: after.saved,
+                                              ledger: after.ledger))
+        #expect(again.freshLevels.isEmpty)
         #expect(again.saved == after.saved)
     }
 
     @Test func backfilledHistoryUnlocksQuietlyWithItsOwnDate() throws {
         // A restored backup brings ten sessions from September into an app that already evaluated.
         let old = (0..<10).map { session(date(2026, 9, 1 + 2 * $0, hour: 18)) }
-        let report = evaluate(AchievementInput(today: date(2026, 11, 20, hour: 12), sessions: old, saved: ["firstPitch": date(2026, 8, 1)]))
+        let report = evaluate(AchievementInput(today: date(2026, 11, 20, hour: 12), sessions: old, saved: ["firstPitch": date(2026, 8, 1)],
+                                               ledger: AchievementLedger()))
 
-        #expect(report.fresh.isEmpty)
-        #expect(report.saved["sessions10"] == old[9].startDate)
-        let ten = try #require(report.achievement(.sessions10))
+        #expect(report.fresh.isEmpty && report.freshLevels.isEmpty)
+        #expect(report.saved["sessions@10"] == old[9].startDate)
+        let ten = try #require(report.ladder(.sessions))
         #expect(ten.earnedOn == old[9].startDate)
         #expect(report.saved["firstPitch"] == date(2026, 8, 1))
     }
