@@ -339,6 +339,43 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         }
     }
 
+    // MARK: Rep counting recordings (beta, only with "Help improve rep counting" on the phone)
+
+    private var repOutbox: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("RepOutbox", isDirectory: true)
+    }
+
+    /// One file per workout, queued like a session; deleted when the transfer finished.
+    func sendRepRecordings(_ batch: RepRecordingBatch) {
+        do {
+            try FileManager.default.createDirectory(at: repOutbox, withIntermediateDirectories: true)
+            let url = repOutbox.appendingPathComponent(batch.fileName)
+            try batch.encoded().write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            transferRepFile(url)
+        } catch {
+            // Tuning data only: losing it costs nothing the player sees.
+        }
+    }
+
+    private func transferRepFile(_ url: URL) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        WCSession.default.transferFile(url, metadata: ["type": RepRecordingBatch.transferType, "id": url.lastPathComponent])
+    }
+
+    private func resendRepFiles() {
+        guard let files = try? FileManager.default.contentsOfDirectory(at: repOutbox, includingPropertiesForKeys: nil) else { return }
+        let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
+        for file in files where !inFlight.contains(file.lastPathComponent) {
+            transferRepFile(file)
+        }
+    }
+
+    /// The phone's switch, read by the guided workout when a set starts.
+    private func storeRepRecordingSwitch(_ settings: WatchSettings) {
+        UserDefaults.standard.set(settings.collectRepMotion ?? false, forKey: RepCountingController.recordKey)
+    }
+
     /// A plan from "Start on watch" on the phone.
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         if let plan = GuidedPlan(userInfo: userInfo) {
@@ -349,16 +386,19 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let context = session.receivedApplicationContext
         if let settings = WatchSettings(context: context) {
+            storeRepRecordingSwitch(settings)
             onSettings?(settings)
         }
         removeConfirmed(context)
         storeReadiness(context)
         resendPending()
+        resendRepFiles()
         DispatchQueue.main.async { self.sendPendingGuidedResults() }
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         if let settings = WatchSettings(context: applicationContext) {
+            storeRepRecordingSwitch(settings)
             onSettings?(settings)
         }
         removeConfirmed(applicationContext)
@@ -366,6 +406,11 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        // Rep recordings need no confirmation from the app: delivered is done.
+        if fileTransfer.file.metadata?["type"] as? String == RepRecordingBatch.transferType {
+            if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
+            return
+        }
         // Delivered to the phone's system, not yet saved by the app: the file waits for the confirmation.
         if error != nil {
             onTransferFinished?(false)
