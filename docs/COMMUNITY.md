@@ -134,7 +134,9 @@ takže je nese záloha `.footballbuddy` i automatická záloha do iCloud Drive.
    - odvolání žádosti nebo zrušení sledování smaže žadatel svoji žádost.
 2. **Čtenář ověřuje autora.** Kdokoli přihlášený může vytvořit záznam s cizím ID hráče. Klient proto
    bere týden, žádost nebo odpověď jen tehdy, když autor záznamu (`creatorUserRecordID`) je stejný účet,
-   který vytvořil profil daného hráče (u odpovědi profil cíle).
+   který vytvořil profil daného hráče (u odpovědi profil cíle). Bez profilu tedy hráčovy týdny ani
+   sledování nikdo nevidí: když se profil při souhlasu neuloží, aplikace ho pošle znovu při dalším
+   obnovení záložky Komunita.
 3. **Nemožné hodnoty se zahazují:** rychlost nad 45 km/h, víc než 16 km za 90 minut zápasu, záporné
    nebo nekonečné hodnoty, rychlý běh delší než celá vzdálenost. Prahy jsou výchozí hodnoty aplikace
    z `docs/research/BACKEND_ARCHITECTURE.md` kap. 6.3. Smyšlené, ale možné hodnoty pozná jen server.
