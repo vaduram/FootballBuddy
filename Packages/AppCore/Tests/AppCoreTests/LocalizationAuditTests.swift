@@ -980,6 +980,20 @@ extension LocalizationAuditTests {
             "recoveryRestingBelow": probe(s.recoveryRestingBelow),
             "recoveryHRVSharpDrop": probe(s.recoveryHRVSharpDrop),
             "recoveryHRVAbove": probe(s.recoveryHRVAbove),
+            "recoveryDayInside": probe(s.recoveryDayInside),
+            "recoveryDayAbove": probe(s.recoveryDayAbove),
+            "recoveryDayBelow": probe(s.recoveryDayBelow),
+            "recoveryDayBelowNotOff": probe(s.recoveryDayBelowNotOff),
+            "recoveryDayFocal": probe(s.recoveryDayFocal),
+            "recoveryDayBelowPostMatch": probe(s.recoveryDayBelowPostMatch),
+            "recoveryDayExpectedAfterMatch": probe(s.recoveryDayExpectedAfterMatch),
+            "recoveryDayShortNight": probe(s.recoveryDayShortNight),
+            "recoveryDaySleepBelowUsual": probe(s.recoveryDaySleepBelowUsual),
+            "recoveryDaySleepExpected": probe(s.recoveryDaySleepExpected),
+            "recoveryDaySleepLonger": probe(s.recoveryDaySleepLonger),
+            "recoveryDayHRVSharpDrop": probe(s.recoveryDayHRVSharpDrop),
+            "recoveryDayLearning": probe(s.recoveryDayLearning),
+            "recoveryDayNotJudged": probe(s.recoveryDayNotJudged),
         ]
     }
 }

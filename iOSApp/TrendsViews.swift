@@ -74,6 +74,8 @@ struct TrendsView: View {
 
     private var loadCard: some View {
         let data = model.weekly(weeks: weeks) { $0.load }
+        // The chart prints these values in its legend as they are.
+        let training = String(localized: "Training"), match = String(localized: "Match")
         return Card {
             CardHeader(title: "Weekly load")
             Text("Effort × minutes, summed per week").font(.footnote).foregroundStyle(Theme.secondary)
@@ -81,16 +83,16 @@ struct TrendsView: View {
                 ForEach(data, id: \.start) { week in
                     let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Load", week.training))
-                        .foregroundStyle(by: .value("Kind", "Training"))
+                        .foregroundStyle(by: .value("Kind", training))
                         .accessibilityLabel(Text(verbatim: weekName))
                         .accessibilityValue(Text("Training \(Int(week.training.rounded()))"))
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Load", week.match))
-                        .foregroundStyle(by: .value("Kind", "Match"))
+                        .foregroundStyle(by: .value("Kind", match))
                         .accessibilityLabel(Text(verbatim: weekName))
                         .accessibilityValue(Text("Match \(Int(week.match.rounded()))"))
                 }
             }
-            .chartForegroundStyleScale(["Training": Theme.seriesA, "Match": Theme.seriesB])
+            .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
             .frame(height: 160)
             HStack(spacing: 0) {

@@ -18,9 +18,12 @@ public struct RecoveryPoint: Sendable, Equatable {
     /// The second rule's line on daily values: resting heart rate's acute line, HRV's sharp-drop line.
     public var alert: Double?
     public var marker: RecoveryMarker?
+    /// How the day was judged, for the day-by-day list: the rule that put it off, why it was expected,
+    /// or where it sits against the band.
+    public var note: String?
 
     public init(day: Date, value: Double, measured: Double? = nil, usual: ClosedRange<Double>?, status: ComponentStatus,
-                alert: Double? = nil, marker: RecoveryMarker? = nil) {
+                alert: Double? = nil, marker: RecoveryMarker? = nil, note: String? = nil) {
         self.day = day
         self.value = value
         self.measured = measured
@@ -28,6 +31,7 @@ public struct RecoveryPoint: Sendable, Equatable {
         self.status = status
         self.alert = alert
         self.marker = marker
+        self.note = note
     }
 }
 
@@ -57,6 +61,8 @@ public struct RecoverySeries: Sendable, Equatable, Identifiable {
 /// functions and baselines as the Today verdict, so a chart never disagrees with it.
 public enum RecoveryTrends {
     public static let windowDays = 28
+    /// The longer period of the day-by-day view: 13 weeks, about three months.
+    public static let historyDays = 91
 
     public static func all(today: Date, entries: [WellnessEntry], nights: [SleepNight], restingHeartRate: [DailyValue],
                            hrv: [DailyValue], calendar: Calendar) -> [RecoverySeries] {
@@ -64,23 +70,27 @@ public enum RecoveryTrends {
             calendar: calendar)
     }
 
-    public static func all(_ input: ReadinessInput, calendar: Calendar) -> [RecoverySeries] {
-        [checkIn(input, calendar: calendar), sleep(input, calendar: calendar), restingHeartRate(input, calendar: calendar),
-         hrv(input, calendar: calendar)]
+    /// `count` days ending today; any period is judged day by day with the same rules.
+    public static func all(_ input: ReadinessInput, calendar: Calendar, days count: Int = windowDays) -> [RecoverySeries] {
+        [checkIn(input, calendar: calendar, days: count), sleep(input, calendar: calendar, days: count),
+         restingHeartRate(input, calendar: calendar, days: count), hrv(input, calendar: calendar, days: count)]
     }
 
     public static func checkIn(today: Date, entries: [WellnessEntry], calendar: Calendar) -> RecoverySeries {
         checkIn(ReadinessInput(now: today, wellness: entries), calendar: calendar)
     }
 
-    public static func checkIn(_ input: ReadinessInput, calendar: Calendar) -> RecoverySeries {
+    public static func checkIn(_ input: ReadinessInput, calendar: Calendar, days count: Int = windowDays) -> RecoverySeries {
         let r = ReadinessCalculator.self
         let context = input.context(calendar: calendar)
-        let points = days(today: input.now, calendar: calendar).compactMap { day -> RecoveryPoint? in
+        let points = days(today: input.now, count: count, calendar: calendar).compactMap { day -> RecoveryPoint? in
             guard let entry = input.wellness.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return nil }
-            let status = r.wellness(today: day, entries: input.wellness, context: context, calendar: calendar).status
-            return RecoveryPoint(day: day, value: Double(entry.total), usual: checkInBand(day: day, input: input, context: context, calendar: calendar),
-                                 status: status, marker: marker(day, context: context, calendar: calendar))
+            let verdict = r.wellness(today: day, entries: input.wellness, context: context, calendar: calendar)
+            let usual = checkInBand(day: day, input: input, context: context, calendar: calendar)
+            let value = Double(entry.total)
+            return RecoveryPoint(day: day, value: value, usual: usual, status: verdict.status,
+                                 marker: marker(day, context: context, calendar: calendar),
+                                 note: checkInNote(verdict, value: value, usual: usual))
         }
         let focal = points.last.map {
             r.wellness(today: $0.day, entries: input.wellness, context: context, calendar: calendar).findings == [.focalItem]
@@ -114,14 +124,29 @@ public enum RecoveryTrends {
         return (stats.mean - margin)...(stats.mean + margin)
     }
 
+    static func checkInNote(_ verdict: ReadinessComponent, value: Double, usual: ClosedRange<Double>?) -> String {
+        let t = L10n.readiness(.current)
+        switch verdict.status {
+        case .insufficientData:
+            return t.recoveryDayLearning
+        case .expected:
+            return t.recoveryDayExpectedAfterMatch
+        case .deviation:
+            if verdict.findings.contains(.belowPostMatch) { return t.recoveryDayBelowPostMatch }
+            return verdict.findings.contains(.focalItem) ? t.recoveryDayFocal : t.recoveryDayBelow
+        case .normal:
+            return position(value, in: usual, inside: t.recoveryDayInside, above: t.recoveryDayAbove, below: t.recoveryDayBelowNotOff)
+        }
+    }
+
     public static func sleep(today: Date, nights: [SleepNight], calendar: Calendar) -> RecoverySeries {
         sleep(ReadinessInput(now: today, sleep: nights), calendar: calendar)
     }
 
-    public static func sleep(_ input: ReadinessInput, calendar: Calendar) -> RecoverySeries {
+    public static func sleep(_ input: ReadinessInput, calendar: Calendar, days count: Int = windowDays) -> RecoverySeries {
         let r = ReadinessCalculator.self
         let context = input.context(calendar: calendar)
-        let points = days(today: input.now, calendar: calendar).compactMap { day -> RecoveryPoint? in
+        let points = days(today: input.now, count: count, calendar: calendar).compactMap { day -> RecoveryPoint? in
             guard let night = input.sleep.first(where: { calendar.isDate($0.day, inSameDayAs: day) && $0.countsAsNight }) else { return nil }
             let verdict = r.sleepVerdict(day: day, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar)
             // Below: the decision line, under which a night is off (6 h, or under 7 h and 1 h under the usual).
@@ -130,11 +155,12 @@ public enum RecoveryTrends {
                 return low...max(low, median + r.personalSleepMarginHours)
             }
             return RecoveryPoint(day: day, value: night.hours, usual: usual, status: verdict.status,
-                                 marker: marker(day, context: context, calendar: calendar))
+                                 marker: marker(day, context: context, calendar: calendar),
+                                 note: sleepNote(verdict, hours: night.hours, usual: usual))
         }
         let need = SleepPlanner.need(nights: input.sleep, wellness: input.wellness, today: input.now, calendar: calendar, context: context)
-        var references = [RecoveryReference(value: r.shortNightHours, label: "\(Int(r.shortNightHours)) h"),
-                          RecoveryReference(value: r.acuteShortNightHours, label: "\(Int(r.acuteShortNightHours)) h")]
+        var references = [RecoveryReference(value: r.shortNightHours, label: wholeHours(r.shortNightHours)),
+                          RecoveryReference(value: r.acuteShortNightHours, label: wholeHours(r.acuteShortNightHours))]
         if need.basis != .typical {
             references.append(RecoveryReference(value: need.hours, label: L10n.readiness(.current).recoveryNeed(r.hoursText(need.hours))))
         }
@@ -156,6 +182,30 @@ public enum RecoveryTrends {
         )
     }
 
+    static func sleepNote(_ verdict: ReadinessCalculator.SleepVerdict, hours: Double, usual: ClosedRange<Double>?) -> String {
+        let r = ReadinessCalculator.self, t = L10n.readiness(.current)
+        switch verdict.status {
+        case .expected:
+            return t.recoveryDaySleepExpected
+        case .deviation:
+            var reasons: [String] = []
+            if verdict.findings.contains(.shortNight) {
+                reasons.append(t.recoveryDayShortNight(wholeHours(r.acuteShortNightHours)))
+            } else if verdict.findings.contains(.belowUsual) {
+                reasons.append(t.recoveryDaySleepBelowUsual(wholeHours(r.shortNightHours), wholeHours(r.personalSleepMarginHours)))
+            }
+            if verdict.findings.contains(.sleepDebt) { reasons.append(t.recoverySleepDebt) }
+            return reasons.joined(separator: " · ")
+        default:
+            return position(hours, in: usual, inside: t.recoveryDayInside, above: t.recoveryDaySleepLonger, below: t.recoveryDayInside)
+        }
+    }
+
+    /// The guide lines' own labels: "7 h".
+    private static func wholeHours(_ hours: Double) -> String {
+        "\(Int(hours)) h"
+    }
+
     /// Names the device behind the latest night when it is not Apple Watch.
     static func sourceNote(_ caption: String, lastNight: SleepNight?) -> String {
         guard let source = lastNight?.source, !source.isAppleWatch else { return caption }
@@ -167,13 +217,13 @@ public enum RecoveryTrends {
     }
 
     /// The same source as today's verdict: the strap's morning heart rate, else Apple Health.
-    public static func restingHeartRate(_ input: ReadinessInput, calendar: Calendar) -> RecoverySeries {
+    public static func restingHeartRate(_ input: ReadinessInput, calendar: Calendar, days count: Int = windowDays) -> RecoverySeries {
         let r = ReadinessCalculator.self
         let context = input.context(calendar: calendar)
         let source = r.restingSource(today: input.now, apple: input.restingHeartRate, strap: input.morningHeartRate, context: context,
                                      calendar: calendar)
         let values = source.isStrap ? input.morningHeartRate : input.restingHeartRate
-        let points = days(today: input.now, calendar: calendar).compactMap { day -> RecoveryPoint? in
+        let points = days(today: input.now, count: count, calendar: calendar).compactMap { day -> RecoveryPoint? in
             let usable = source.isStrap ? values : r.appleRestingUsable(values, now: moment(day, input: input, calendar: calendar),
                                                                         calendar: calendar)
             guard let measured = usable.first(where: { calendar.isDate($0.day, inSameDayAs: day) })?.value else { return nil }
@@ -182,7 +232,8 @@ public enum RecoveryTrends {
             let verdict = r.restingVerdict(day: day, values: usable, context: context, calendar: calendar)
             return RecoveryPoint(day: day, value: now.mean, measured: measured, usual: verdict?.band,
                                  status: verdict.map { $0.findings.isEmpty ? .normal : .deviation } ?? .insufficientData,
-                                 alert: verdict?.acuteLine, marker: marker(day, context: context, calendar: calendar))
+                                 alert: verdict?.acuteLine, marker: marker(day, context: context, calendar: calendar),
+                                 note: restingNote(verdict))
         }
         let verdict = points.last.flatMap { last in
             r.restingVerdict(day: last.day, values: source.isStrap ? values
@@ -202,24 +253,36 @@ public enum RecoveryTrends {
         )
     }
 
+    static func restingNote(_ verdict: ReadinessCalculator.RestingVerdict?) -> String {
+        let t = L10n.readiness(.current)
+        guard let verdict else { return t.recoveryDayLearning }
+        var reasons: [String] = []
+        if verdict.findings.contains(.sustainedRise) { reasons.append(L10n.s.recoveryRestingOff) }
+        if verdict.findings.contains(.acuteRise) { reasons.append(t.recoveryRestingAcute(verdict.acuteHits)) }
+        if !reasons.isEmpty { return reasons.joined(separator: " · ") }
+        return verdict.mean < verdict.band.lowerBound ? t.recoveryRestingBelow : L10n.s.recoveryRestingNormal
+    }
+
     public static func hrv(today: Date, values: [DailyValue], calendar: Calendar) -> RecoverySeries {
         hrv(ReadinessInput(now: today, morningHRV: values), calendar: calendar)
     }
 
     /// Shown in milliseconds; the rule works on lnRMSSD, and the conversion keeps the order.
-    public static func hrv(_ input: ReadinessInput, calendar: Calendar) -> RecoverySeries {
+    public static func hrv(_ input: ReadinessInput, calendar: Calendar, days count: Int = windowDays) -> RecoverySeries {
         let r = ReadinessCalculator.self
         let context = input.context(calendar: calendar)
         let values = input.morningHRV
-        let points = days(today: input.now, calendar: calendar).compactMap { day -> RecoveryPoint? in
+        let points = days(today: input.now, count: count, calendar: calendar).compactMap { day -> RecoveryPoint? in
             guard let measured = values.first(where: { calendar.isDate($0.day, inSameDayAs: day) })?.value else { return nil }
             let windows = r.hrvWindows(day: day, values: values, context: context, calendar: calendar)
             guard let now = Stats(windows.recent.map(\.value)) else { return nil }
             let usual = r.hrvBaseline(windows.baseline, calendar: calendar)
-            let status = r.hrv(today: day, values: values, context: context, calendar: calendar)?.status ?? .insufficientData
+            let verdict = r.hrv(today: day, values: values, context: context, calendar: calendar)
             return RecoveryPoint(day: day, value: exp(now.mean), measured: exp(measured),
-                                 usual: usual.map { exp($0.band.lowerBound)...exp($0.band.upperBound) }, status: status,
-                                 alert: usual.map { exp($0.acuteLine) }, marker: marker(day, context: context, calendar: calendar))
+                                 usual: usual.map { exp($0.band.lowerBound)...exp($0.band.upperBound) },
+                                 status: verdict?.status ?? .insufficientData,
+                                 alert: usual.map { exp($0.acuteLine) }, marker: marker(day, context: context, calendar: calendar),
+                                 note: hrvNote(verdict, learned: usual != nil))
         }
         let low = points.last.flatMap { r.hrv(today: $0.day, values: values, context: context, calendar: calendar)?.findings.contains(.belowUsual) }
         let latest = state(points.last, off: low ?? false ? L10n.s.recoveryHRVOff : L10n.readiness(.current).recoveryHRVSharpDrop,
@@ -233,10 +296,29 @@ public enum RecoveryTrends {
         )
     }
 
+    static func hrvNote(_ verdict: ReadinessComponent?, learned: Bool) -> String {
+        let t = L10n.readiness(.current)
+        guard let verdict, verdict.status != .insufficientData else { return learned ? t.recoveryDayNotJudged : t.recoveryDayLearning }
+        var reasons: [String] = []
+        if verdict.findings.contains(.belowUsual) { reasons.append(L10n.s.recoveryHRVOff) }
+        if verdict.findings.contains(.sharpDrop) { reasons.append(t.recoveryDayHRVSharpDrop) }
+        if !reasons.isEmpty { return reasons.joined(separator: " · ") }
+        return verdict.findings.contains(.aboveUsual) ? t.recoveryHRVAbove : L10n.s.recoveryHRVNormal
+    }
+
+    /// Where a day that is not off sits against its band.
+    private static func position(_ value: Double, in band: ClosedRange<Double>?, inside: String, above: String,
+                                 below: String) -> String {
+        guard let band else { return L10n.readiness(.current).recoveryDayLearning }
+        if value > band.upperBound { return above }
+        if value < band.lowerBound { return below }
+        return inside
+    }
+
     /// The window's days, oldest first, ending today.
-    static func days(today: Date, calendar: Calendar) -> [Date] {
+    static func days(today: Date, count: Int = windowDays, calendar: Calendar) -> [Date] {
         let end = calendar.startOfDay(for: today)
-        return (0..<windowDays).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: end) }
+        return (0..<count).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: end) }
     }
 
     /// Now for today; the end of the day for past days, whose values are final.

@@ -133,7 +133,7 @@ Expected weak spots: crowded set pieces; periods when the follow-cam does not sh
 | **Sprinting**, multi-camera markerless (Theia) vs markers | Reasonable for most angles, **except hip, pelvis and foot at top speed**. "Greater discrepancies at top speed touchdown". No clear conclusion for the pelvis. | [source] [Crespeau & Morin 2026, J Sports Sci](https://doi.org/10.1080/02640414.2025.2528439). High that sprinting is harder than jogging. |
 | Sprinting, single camera, 2D (VideoRun2D / MoveNet vs manual labelling) | Angle errors 3.2–5.5°; "may not be yet enough for highly demanding applications" | [source] [arXiv 2409.10175](https://arxiv.org/abs/2409.10175). Medium (reference is manual, not markers). |
 | Centre-of-mass velocity from pose (OpenPose) | Raw errors large; Kalman smoothing cut mean error to 0.041 m/s but "the precision remained poor" | [source] [Needham 2021, Sensors](https://doi.org/10.3390/s21082889). Don't use pose for speed. |
-| Apple Vision | 2D `VNDetectHumanBodyPoseRequest` (iOS 14+): 19 joints, **no heel or toe points**. 3D `VNDetectHumanBodyPose3DRequest` (iOS 17+): "relative to the camera", uses `AVDepthData` when available, estimates body height. **I found no peer-reviewed validation of Apple Vision joint angles in running** (medium confidence). | [source] [Apple docs, 3D request](https://developer.apple.com/documentation/vision/vndetecthumanbodypose3drequest), [joint names](https://developer.apple.com/documentation/vision/vnhumanbodyposeobservation/jointname) |
+| Apple Vision | 2D `VNDetectHumanBodyPoseRequest` (iOS 14+): 19 joints, **no heel or toe points**. 3D `VNDetectHumanBodyPose3DRequest` (iOS 17+): "relative to the camera", uses `AVDepthData` when available, estimates body height; its 17 joints end at the ankles too (checked 30 Nov 2026, [VIDEO_TESTS.md](../VIDEO_TESTS.md), "The ankle and the foot"). **I found no peer-reviewed validation of Apple Vision joint angles in running** (medium confidence). | [source] [Apple docs, 3D request](https://developer.apple.com/documentation/vision/vndetecthumanbodypose3drequest), [joint names](https://developer.apple.com/documentation/vision/vnhumanbodyposeobservation/jointname) |
 | MediaPipe Pose Landmarker | 33 landmarks **including heel and foot index**; iOS SDK available | [source] [Google AI Edge docs](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) |
 
 **Frame rate** **[inferred from B1/B3 sources]**:
@@ -182,7 +182,7 @@ Expected weak spots: crowded set pieces; periods when the follow-cam does not sh
 | Vertical collapse at midstance | **Weak** | Small changes in knee angle near the error size. |
 | Anterior pelvic tilt / lumbar extension | **No** | Pose models give hip *joint centres*, not pelvis orientation; markerless pelvis is unreliable even in 3D at top speed (Crespeau 2026). |
 | Trunk and pelvic rotation, frontal-plane knee valgus, crossover | **No** (side view) | Needs a front or back camera; out-of-plane motion. |
-| Foot inclination (heel vs forefoot strike) | **Low confidence** | Small segment, motion blur. |
+| Foot inclination (heel vs forefoot strike) | **No** with Apple Vision (no foot points); **low confidence** with a heel/toe model | Small segment, motion blur. |
 
 ### B4. What the watch adds (and does not)
 
