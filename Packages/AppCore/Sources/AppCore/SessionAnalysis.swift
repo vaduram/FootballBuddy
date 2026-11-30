@@ -89,7 +89,7 @@ public struct SessionAnalysis: Sendable {
             ? record.heartRates
             : record.heartRates.filter { sample in record.intervals.contains { $0.contains(sample.time) } }
         if heartZones != .heartRate(maxHeartRate: maxHeartRate) {
-            report.heartRate = HeartRateAnalyzer.summarize(playedHeartRates, zones: heartZones)
+            report.heartRate = HeartRateAnalyzer.summarize(playedHeartRates, zones: heartZones, intervals: record.intervals)
         }
         self.report = report
         maxHeartRateUsed = maxHeartRate
@@ -107,7 +107,7 @@ public struct SessionAnalysis: Sendable {
                 movement: MovementAnalyzer.summarize(
                     MovementAnalyzer.segments(record.locations, within: intervals, filter: filter), zones: zones, sprint: sprintRule, speedChange: speedChange
                 ),
-                heartRate: HeartRateAnalyzer.summarize(heartRates, zones: heartZones)
+                heartRate: HeartRateAnalyzer.summarize(heartRates, zones: heartZones, intervals: intervals)
             )
         }
 
@@ -159,8 +159,8 @@ public struct SessionAnalysis: Sendable {
             secondsAbove85 = nil
             secondsAbove90 = nil
         } else {
-            secondsAbove85 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.85 * maxHeartRate)
-            secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.90 * maxHeartRate)
+            secondsAbove85 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.85 * maxHeartRate, intervals: record.intervals)
+            secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.90 * maxHeartRate, intervals: record.intervals)
         }
         heartRateProfile = HeartRateProfile.build(samples: record.heartRates, intervals: record.intervals,
                                                   sensor: record.fitnessTest?.heartRateSource.map { $0 == .strap ? .strap : .optical })
@@ -221,7 +221,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 4: standard-band values, the zone thresholds used and the time above 85 % and 90 % of max heart rate.
     /// 5: the 2-s top speed skips GPS jumps; standard sprints always need 2 s.
     /// 6: a steady run ends at its last GPS speed, not in a trailing gap.
-    public static let currentAnalysisVersion = 6
+    /// 7: a fix that jumps out and back is dropped before distance, sprints, top speed and accelerations;
+    ///    a heart-rate reading holds at most to the end of its active interval.
+    public static let currentAnalysisVersion = 7
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?

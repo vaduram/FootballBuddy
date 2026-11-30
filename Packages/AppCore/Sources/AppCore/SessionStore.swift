@@ -146,8 +146,10 @@ public final class SessionLibrary {
         return summary
     }
 
+    /// The session's own summary stays out of its context, so its own top speed and heart rate never
+    /// move its own zones: the numbers are the same when it arrives, is opened, edited or reindexed.
     public func analyze(_ record: SessionRecord, settings: AppSettings, now: Date) throws -> SessionAnalysis {
-        try SessionAnalysis(record: record, settings: settings, context: context(now: now, settings: settings))
+        try SessionAnalysis(record: record, settings: settings, context: context(now: now, settings: settings, excluding: record.id))
     }
 
     public func open(_ id: UUID, settings: AppSettings, now: Date) throws -> (SessionRecord, SessionAnalysis) {

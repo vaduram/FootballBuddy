@@ -46,11 +46,13 @@ public struct SpeedChangeRule: Sendable, Hashable {
 
 /// Counts accelerations (and, kept for the data only, decelerations) from the one-second GPS segments.
 ///
-/// Speed is smoothed with a running median over three seconds, so one fix that jumps away and
-/// back is removed while a short real burst survives. An acceleration starts below half the
-/// player's top speed, gains at least 9 km/h within 3 s, reaches 60 % of the top speed and is
-/// still there a second later. A deceleration is the mirror image. Counts depend on these
-/// choices: compare them only with the player's own sessions, never with GPS-vest figures.
+/// Speed is smoothed with a running median over three seconds, so the one fast segment of a fix
+/// that jumps ahead is removed while a short real burst survives; a fix that jumps out and back
+/// makes two fast segments and is dropped before (`MovementAnalyzer.withoutSpikes`). An
+/// acceleration starts below half the player's top speed, gains at least 9 km/h within 3 s,
+/// reaches 60 % of the top speed and is still there a second later. A deceleration is the mirror
+/// image. Counts depend on these choices: compare them only with the player's own sessions, never
+/// with GPS-vest figures.
 public enum AccelerationAnalyzer {
     public static func changes(
         _ segments: [TrackSegment], rule: SpeedChangeRule = SpeedChangeRule()

@@ -363,6 +363,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 
 *Phase (a): a sprint now needs at least 2 consecutive 1-s segments (minimum duration 2 s). Segments from fixes reported worse than 10 m, or whose speed rises from or falls to a neighbouring segment by more than 6 m/s per second, never count. A sprint's peak is its 2-s value. Personal 0.80 × MSS thresholds, the entry-speed rule and merging are still open.*
 
+*Analysis version 7 (2026-11-29): a fix that jumps out and back (sideways, or far enough backwards) made two fast segments, so one jumped fix could still make a sprint, a 2-s top speed and an acceleration (in a sweep of single 3–12 m jumps at 0–21 km/h: 394 of 840 cases). Such a fix is now dropped before any metric (`MovementAnalyzer.withoutSpikes`): both its segments are faster than the straight line from the fix before to the fix after, and it lies further off that line than a 6 m/s² bend allows (3 m at 1 Hz). The live distance on the watch still counts it. In the same version a heart-rate reading holds at most to the end of its half or pause (before, the last reading before half-time added up to 30 s of break to the zones and to the time above 85 % and 90 %).*
+
 **Weaknesses**
 
 - A single jumped fix creates a "sprint".
