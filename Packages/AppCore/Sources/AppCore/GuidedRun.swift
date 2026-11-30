@@ -25,6 +25,8 @@ public struct GuidedRun: Sendable {
     public private(set) var completedWork = 0
     public private(set) var skippedWork = 0
     private var lastTick: Double?
+    /// The current block ends here instead of after its `seconds` (a heart-rate rest that is done).
+    private var endOverride: Double?
 
     public init(blocks: [GuidedBlock]) {
         self.blocks = blocks
@@ -39,11 +41,20 @@ public struct GuidedRun: Sendable {
 
     public func elapsed(at now: Double) -> Double { max(0, now - blockStart) }
 
+    /// Length of the current block: its `seconds`, or shorter once `endEarly` moved its end; `nil` for a tap-to-finish one.
+    public var currentSeconds: Double? {
+        guard let seconds = current?.seconds else { return nil }
+        return endOverride.map { $0 - blockStart } ?? Double(seconds)
+    }
+
+    /// The current block's end was moved by `endEarly`.
+    public var endsEarly: Bool { endOverride != nil }
+
     /// Seconds left of a timed block; `nil` for a tap-to-finish one.
     public func remaining(at now: Double) -> Double? {
-        guard let seconds = current?.seconds else { return nil }
-        if isCountingDown(at: now) { return Double(seconds) }
-        return max(0, Double(seconds) - elapsed(at: now))
+        guard let seconds = currentSeconds else { return nil }
+        if isCountingDown(at: now) { return seconds }
+        return max(0, seconds - elapsed(at: now))
     }
 
     /// Seconds to the first block while counting down.
@@ -62,13 +73,21 @@ public struct GuidedRun: Sendable {
         if index == 0 && last < blockStart {
             events.append(.started(blocks[0].kind))
         }
-        while let block = current, let seconds = block.seconds, now >= blockStart + Double(seconds) {
-            events += advance(at: blockStart + Double(seconds), completed: true)
+        while let seconds = currentSeconds, now >= blockStart + seconds {
+            events += advance(at: blockStart + seconds, completed: true)
         }
-        if let block = current, block.kind == .rest, let seconds = block.seconds, next?.kind == .work {
-            events += clicks(before: blockStart + Double(seconds), from: max(last, blockStart), to: now)
+        if let block = current, block.kind == .rest, let seconds = currentSeconds, next?.kind == .work {
+            events += clicks(before: blockStart + seconds, from: max(last, blockStart), to: now)
         }
         return events
+    }
+
+    /// Moves the end of the current timed block to `end`: only earlier than planned and not before `now`.
+    public mutating func endEarly(at end: Double, now: Double) {
+        guard !isFinished, !isCountingDown(at: now), let seconds = currentSeconds else { return }
+        let target = max(end, now)
+        guard target < blockStart + seconds else { return }
+        endOverride = target
     }
 
     /// Done on a tap-to-finish block, or the end of a timed one reached early.
@@ -92,6 +111,7 @@ public struct GuidedRun: Sendable {
         if blocks[index].kind == .work {
             if completed { completedWork += 1 } else { skippedWork += 1 }
         }
+        endOverride = nil
         guard index + 1 < blocks.count else {
             isFinished = true
             return [.finished]
@@ -129,12 +149,18 @@ public enum GuidedGuide {
         return .inRange
     }
 
-    /// GPS speed over a few seconds is noisy, so the band is 5 % of the target, at least 0.5 km/h.
-    public static func pace(_ speedKmh: Double?, target: ClosedRange<Double>) -> PaceGuidance {
+    /// GPS speed is noisy, so the band is the target ± 5 %, at least ± 0.5 km/h: about the distance error of a watch
+    /// over a whole run (Gilgen-Ammann 2020, WORKOUTS.md §5.4).
+    public static func paceBand(_ target: ClosedRange<Double>) -> ClosedRange<Double> {
         let tolerance = max(PaceGuide.toleranceKmh, target.upperBound * 0.05)
+        return (target.lowerBound - tolerance)...(target.upperBound + tolerance)
+    }
+
+    public static func pace(_ speedKmh: Double?, target: ClosedRange<Double>) -> PaceGuidance {
         guard let speedKmh else { return .noSignal }
-        if speedKmh < target.lowerBound - tolerance { return .tooSlow }
-        if speedKmh > target.upperBound + tolerance { return .tooFast }
+        let band = paceBand(target)
+        if speedKmh < band.lowerBound { return .tooSlow }
+        if speedKmh > band.upperBound { return .tooFast }
         return .onPace
     }
 
