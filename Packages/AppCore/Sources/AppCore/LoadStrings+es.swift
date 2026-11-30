@@ -43,6 +43,8 @@ extension LoadStrings {
         ledgerNote: "La carga cuenta cuánto entrenaste; los días duros, con qué intensidad. Cuatro sesiones suaves pueden sumar la carga de dos duras, pero no te cansan igual ni mantienen tu velocidad igual.",
         noHardDays: "Nada duro en los últimos 7 días: una sesión dura mantiene tu velocidad y tu forma.",
         manyHardDays: { "Más días duros de lo habitual (\($0), normalmente \($1)), aunque la carga parezca normal." },
+        manyHardDaysLoadHigh: { "Más días duros de lo habitual (\($0), normalmente \($1)), y la carga también está muy por encima de lo habitual." },
+        manyHardDaysPlain: { "Más días duros de lo habitual (\($0), normalmente \($1))." },
         freshnessLine: { "Cansancio restante: cerca del \($0) % de la mañana después de tu partido típico." },
         freshnessLow: "Cansancio restante: bajo, estás fresco.",
         freshnessTypical: "Según tiempos de recuperación típicos, hasta que la app aprenda los tuyos con los check-ins de la mañana.",
@@ -58,13 +60,13 @@ extension LoadStrings {
         sensorOptical: "Frecuencia cardiaca de muñeca: menos exacta a alta intensidad.",
         restingAssumed: "La frecuencia cardiaca en reposo se toma como 60 lpm hasta que Salud tenga dos semanas de datos.",
 
-        metrics: { LoadStrings.spanishMetrics() },
-        dayAdviceAddendum: "Dos días duros seguidos, o un cansancio restante cercano a la mañana después de un partido, limitan el día a suave; tres, o más cansancio que tras un partido, lo convierten en día de recuperación. Sin un partido cerca, el entrenamiento de equipo más duro es el día principal, los demás son sesiones normales y los días libres son opcionales. En días de equipo la sugerencia dice con qué intensidad ir; nunca sustituye la sesión del entrenador.",
+        metrics: { LoadStrings.spanishMetrics($0) },
+        dayAdviceAddendum: { "Días duros seguidos: desde \($0), o con un cansancio restante cercano a la mañana después de un partido, el día es como mucho suave; desde \($1), o con más cansancio que tras un partido, se convierte en día de recuperación. Sin un partido cerca, el entrenamiento de equipo más duro es el día principal, los demás son sesiones normales y los días libres son opcionales. En días de equipo la sugerencia dice con qué intensidad ir; nunca sustituye la sesión del entrenador." },
         extrasRestDay: "Toca descanso tras tus días duros: como mucho, movilidad hoy.",
         extrasNoHard: "Ni gimnasio ni intervalos hoy y mañana: deja que los días duros se asienten primero."
     )
 
-    static func spanishMetrics() -> [MetricExplanation] {
+    static func spanishMetrics(_ limits: StreakLimits = .typical) -> [MetricExplanation] {
         let n = LoadGuideNumbers.self
         return [
             MetricExplanation(
@@ -95,7 +97,7 @@ extension LoadStrings {
                 summary: "Lo dura que fue tu semana, contado aparte de cuánto entrenaste.",
                 what: "Un día es duro con un partido de \(Int(HardDays.matchMinutes)) minutos o más, una sesión con esfuerzo \(HardDays.hardEffort) o más de al menos \(Int(HardDays.hardEffortMinutes)) minutos, o una carga del día de al menos el \(n.matchSharePercent) % de tu partido típico. Sin valoración del esfuerzo, cuentan \(Int(HardDays.heartRateHardMinutes)) minutos duros según la frecuencia cardiaca.",
                 why: "Cuatro sesiones suaves pueden sumar la misma carga que dos duras, pero no te cansan igual ni mantienen tu velocidad y tu forma igual. Por eso la app lleva dos cuentas: la carga para cuánto y los días duros para con qué intensidad.",
-                howItWorks: "Tras \(StreakLimits.typical.light) días duros seguidos, la sugerencia de hoy es como mucho suave; tras \(StreakLimits.typical.recovery), toca un día de descanso. Estos límites salen del modelo de cansancio restante, así que ambos nunca se contradicen, y se mueven un día cuando la app ha aprendido lo rápido que te recuperas. En un día de entrenamiento de equipo la app nunca te dice que lo saltes: te dice con qué intensidad ir y si añadir algo.",
+                howItWorks: "Días duros seguidos: desde \(limits.light), la sugerencia de hoy es como mucho suave; desde \(limits.recovery), toca un día de descanso. Estos límites salen del modelo de cansancio restante, así que ambos nunca se contradicen, y se mueven un día cuando la app ha aprendido lo rápido que te recuperas. En un día de entrenamiento de equipo la app nunca te dice que lo saltes: te dice con qué intensidad ir y si añadir algo.",
                 whatToDo: "Días duros, duros, y días suaves, suaves. Si el entrenador hace una sesión dura un día en que la app sugiere suave, entrena, pero sáltate el ejercicio más duro y lo extra.",
                 limits: "Ningún estudio ha probado una regla como «descanso tras tres días duros» en el fútbol amateur; es un valor prudente sacado de la investigación sobre recuperación. Los partidos y sesiones que no grabaste no cuentan.",
                 evidence: "Moderada en que para el cansancio y la forma importa más la intensidad que el volumen; baja para la definición y los límites exactos, que son valores por defecto de la app."

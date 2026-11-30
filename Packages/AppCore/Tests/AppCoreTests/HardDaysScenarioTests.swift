@@ -165,7 +165,7 @@ struct HardDaysScenarioTests {
             #expect(lines.contains(l.hardDaysStreak(ledger.streak)) == (ledger.streak >= 2))
             let many = ledger.usualPerWeek.map { Double(ledger.lastSevenDays) >= $0 + 2 } ?? false
             #expect(lines.contains { $0.hasPrefix("More hard days than usual") } == many)
-            if many, let usualText { #expect(lines.contains(l.manyHardDays(ledger.lastSevenDays, usualText))) }
+            if many, let usualText { #expect(lines.contains(l.manyHardDaysPlain(ledger.lastSevenDays, usualText))) }
             let none = lines.contains(l.noHardDays)
             #expect(none == (ledger.lastSevenDays == 0 && !m.loads.isEmpty))
             #expect(!(none && many))

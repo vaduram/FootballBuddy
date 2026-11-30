@@ -130,14 +130,23 @@ public enum MetricGuide {
         return [readiness, checkIn, sleep, restingHeartRate, hrv, load, dayAdvice, warmUp]
     }
 
-    public static func all(in language: AppLanguage) -> [MetricExplanation] {
+    /// `limits`: the player's hard days in a row before a light and a recovery day, quoted in the texts.
+    public static func all(in language: AppLanguage, limits: StreakLimits = .typical) -> [MetricExplanation] {
         let load = L10n.load(language)
         return L10n.strings(language).metrics().map { e in
             guard e.id == "dayAdvice" else { return e }
             return MetricExplanation(id: e.id, title: e.title, summary: e.summary, what: e.what, why: e.why,
-                                     howItWorks: e.howItWorks + " " + load.dayAdviceAddendum, whatToDo: e.whatToDo,
+                                     howItWorks: e.howItWorks + " " + load.dayAdviceAddendum(limits.light, limits.recovery), whatToDo: e.whatToDo,
                                      limits: e.limits, evidence: e.evidence)
-        }.map(L10n.planning(language).adjust) + L10n.planning(language).metrics() + load.metrics()
+        }.map(L10n.planning(language).adjust) + L10n.planning(language).metrics() + load.metrics(limits)
+    }
+
+    public static func dayAdvice(limits: StreakLimits) -> MetricExplanation {
+        all(in: .current, limits: limits).first { $0.id == "dayAdvice" }!
+    }
+
+    public static func hardDays(limits: StreakLimits) -> MetricExplanation {
+        all(in: .current, limits: limits).first { $0.id == "hardDays" }!
     }
 
     public static var all: [MetricExplanation] { all(in: .current) }

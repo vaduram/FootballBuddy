@@ -243,6 +243,7 @@ private func probe(_ f: (StudyLevel) -> String) -> [String] { StudyLevel.allCase
 private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
+private func probe(_ f: (StreakLimits) -> [MetricExplanation]) -> [String] { ["metrics"] }
 
 extension LocalizationAuditTests {
     static func fields(of s: Strings) -> [String: [String]] {
@@ -1010,6 +1011,8 @@ extension LocalizationAuditTests {
             "ledgerNote": probe(s.ledgerNote),
             "noHardDays": probe(s.noHardDays),
             "manyHardDays": probe(s.manyHardDays),
+            "manyHardDaysLoadHigh": probe(s.manyHardDaysLoadHigh),
+            "manyHardDaysPlain": probe(s.manyHardDaysPlain),
             "freshnessLine": probe(s.freshnessLine),
             "freshnessLow": probe(s.freshnessLow),
             "freshnessTypical": probe(s.freshnessTypical),

@@ -45,6 +45,8 @@ extension LoadStrings {
         ledgerNote: "Obciążenie liczy, ile trenowałeś, ciężkie dni – jak mocno. Cztery lekkie treningi mogą dać obciążenie dwóch ciężkich, ale nie zmęczą cię tak samo i nie utrzymają szybkości tak samo.",
         noHardDays: "Nic ciężkiego w ostatnich 7 dniach: jeden ciężki trening utrzymuje szybkość i formę.",
         manyHardDays: { "Więcej ciężkich dni niż zwykle (\($0), zwykle \($1)), choć obciążenie wygląda normalnie." },
+        manyHardDaysLoadHigh: { "Więcej ciężkich dni niż zwykle (\($0), zwykle \($1)), a obciążenie też jest wyraźnie powyżej zwykłego." },
+        manyHardDaysPlain: { "Więcej ciężkich dni niż zwykle (\($0), zwykle \($1))." },
         freshnessLine: { "Pozostałe zmęczenie: około \($0) % poranka po twoim typowym meczu." },
         freshnessLow: "Pozostałe zmęczenie: niskie, jesteś wypoczęty.",
         freshnessTypical: "Według typowych czasów regeneracji, dopóki aplikacja nie pozna twoich z porannych ankiet.",
@@ -60,13 +62,13 @@ extension LoadStrings {
         sensorOptical: "Tętno z nadgarstka: przy wysokiej intensywności mniej dokładne.",
         restingAssumed: "Tętno spoczynkowe przyjmuję jako 60 ud./min, dopóki Zdrowie nie ma go z dwóch tygodni.",
 
-        metrics: { LoadStrings.polishMetrics() },
-        dayAdviceAddendum: "Dwa ciężkie dni z rzędu albo pozostałe zmęczenie bliskie porankowi po meczu ograniczają dzień do lekkiego; trzy, albo więcej zmęczenia niż po meczu, robią z niego dzień regeneracji. Bez bliskiego meczu najcięższy trening drużyny jest dniem głównym, pozostałe to zwykłe jednostki, a wolne dni są dobrowolne. W dni treningu drużyny propozycja mówi, jak mocno trenować; nigdy nie zastępuje treningu trenera.",
+        metrics: { LoadStrings.polishMetrics($0) },
+        dayAdviceAddendum: { "Ciężkie dni z rzędu: od \($0), albo przy pozostałym zmęczeniu bliskim porankowi po meczu, dzień jest najwyżej lekki; od \($1), albo przy większym zmęczeniu niż po meczu, staje się dniem regeneracji. Bez bliskiego meczu najcięższy trening drużyny jest dniem głównym, pozostałe to zwykłe jednostki, a wolne dni są dobrowolne. W dni treningu drużyny propozycja mówi, jak mocno trenować; nigdy nie zastępuje treningu trenera." },
         extrasRestDay: "Po ciężkich dniach pora na odpoczynek: dziś najwyżej mobilność.",
         extrasNoHard: "Dziś i jutro bez siłowni i interwałów: niech ciężkie dni najpierw odpuszczą."
     )
 
-    static func polishMetrics() -> [MetricExplanation] {
+    static func polishMetrics(_ limits: StreakLimits = .typical) -> [MetricExplanation] {
         let n = LoadGuideNumbers.self
         return [
             MetricExplanation(
@@ -97,7 +99,7 @@ extension LoadStrings {
                 summary: "Jak ciężki był twój tydzień, liczone osobno od tego, ile trenowałeś.",
                 what: "Dzień jest ciężki, gdy był w nim mecz trwający \(Int(HardDays.matchMinutes)) minut lub dłużej, trening z wysiłkiem \(HardDays.hardEffort) lub wyższym trwający co najmniej \(Int(HardDays.hardEffortMinutes)) minut albo obciążenie dnia równe co najmniej \(n.matchSharePercent) % twojego typowego meczu. Bez oceny wysiłku liczy się \(Int(HardDays.heartRateHardMinutes)) ciężkich minut według tętna.",
                 why: "Cztery lekkie treningi mogą dać to samo obciążenie co dwa ciężkie, ale nie zmęczą cię tak samo i nie utrzymają szybkości i formy tak samo. Dlatego aplikacja prowadzi dwa liczniki: obciążenie dla tego, ile, i ciężkie dni dla tego, jak mocno.",
-                howItWorks: "Po \(StreakLimits.typical.light) ciężkich dniach z rzędu dzisiejsza propozycja jest najwyżej lekka; po \(StreakLimits.typical.recovery) pora na dzień wolny. Te granice wynikają z modelu pozostałego zmęczenia, więc oba nigdy sobie nie przeczą, i przesuwają się o dzień, gdy aplikacja pozna, jak szybko się regenerujesz. W dzień treningu drużyny aplikacja nigdy nie każe go opuścić: mówi, jak mocno tam trenować i czy dodać coś jeszcze.",
+                howItWorks: "Ciężkie dni z rzędu: od \(limits.light) dzisiejsza propozycja jest najwyżej lekka, od \(limits.recovery) pora na dzień wolny. Te granice wynikają z modelu pozostałego zmęczenia, więc oba nigdy sobie nie przeczą, i przesuwają się o dzień, gdy aplikacja pozna, jak szybko się regenerujesz. W dzień treningu drużyny aplikacja nigdy nie każe go opuścić: mówi, jak mocno tam trenować i czy dodać coś jeszcze.",
                 whatToDo: "Ciężkie dni ciężko, lekkie lekko. Gdy trener robi ciężki trening w dzień, w który aplikacja proponuje lekko, trenuj, ale odpuść najcięższe ćwiczenie i dodatki.",
                 limits: "Żadne badanie nie sprawdziło w piłce amatorskiej reguły typu „po trzech ciężkich dniach odpoczynek”; to ostrożna wartość domyślna z badań nad regeneracją. Mecze i treningi, których nie nagrałeś, się nie liczą.",
                 evidence: "Umiarkowane co do tego, że dla zmęczenia i formy intensywność liczy się bardziej niż objętość; słabe dla dokładnej definicji i granic, które są domyślnymi wartościami aplikacji."

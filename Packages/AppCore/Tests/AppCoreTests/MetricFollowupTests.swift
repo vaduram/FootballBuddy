@@ -85,4 +85,54 @@ struct MetricFollowupTests {
         #expect(main.type == .main && adjusted.type != .main)
         #expect(!adjusted.reasons.contains(L10n.strings(.en).reasonMatchInDays(4, "")), "\(adjusted.reasons)")
     }
+
+    // MARK: Hard-day texts (LoadStrings)
+
+    func manyHardDaysMemory() -> TrainingMemory {
+        var memory = AdviceWorld.memory(streak: 0, fatigueIndex: 0)
+        memory.hardDays.lastSevenDays = 5
+        memory.hardDays.usualPerWeek = 2
+        return memory
+    }
+
+    /// "even if the load looks normal" only when the load card does not say well above; without a usual week it says neither.
+    @Test func manyHardDaysLineFitsTheLoadBesideIt() throws {
+        let m = manyHardDaysMemory()
+        let cases: [(LoadTrend, KeyPath<LoadStrings, @Sendable (Int, String) -> String>)] = [
+            (LoadTrend(lastSevenDays: 2000, usual: 1000), \.manyHardDaysLoadHigh),
+            (LoadTrend(lastSevenDays: 1300, usual: 1000), \.manyHardDays),
+            (LoadTrend(lastSevenDays: 500, usual: 1000), \.manyHardDays),
+            (LoadTrend(lastSevenDays: 500, usual: nil), \.manyHardDaysPlain),
+        ]
+        for language in AppLanguage.allCases {
+            let l = L10n.load(language)
+            for (load, key) in cases {
+                let lines = m.ledgerLines(load: load, language: language)
+                #expect(lines.contains(l[keyPath: key](5, "2")), "\(language) \(load): \(lines)")
+            }
+            let high = m.ledgerLines(load: LoadTrend(lastSevenDays: 2000, usual: 1000), language: language)
+            #expect(!high.contains(l.manyHardDays(5, "2")))
+        }
+        #expect(!m.ledgerLines(load: LoadTrend(lastSevenDays: 2000, usual: 1000), language: .en).joined().contains("looks normal"))
+    }
+
+    /// The guide quotes the player's own limits (1–4 with a personal fit), never a fixed "two" and "three".
+    @Test func dayAdviceAndHardDayGuideQuoteThePersonalLimits() throws {
+        for limits in [StreakLimits(light: 1, recovery: 2), StreakLimits(light: 3, recovery: 4), .typical] {
+            for language in AppLanguage.allCases {
+                let guide = MetricGuide.all(in: language, limits: limits)
+                let advice = try #require(guide.first { $0.id == "dayAdvice" })
+                let hardDays = try #require(guide.first { $0.id == "hardDays" })
+                let addendum = L10n.load(language).dayAdviceAddendum(limits.light, limits.recovery)
+                #expect(advice.howItWorks.contains(addendum), "\(language)")
+                for text in [addendum, hardDays.howItWorks] {
+                    #expect(text.contains("\(limits.light)") && text.contains("\(limits.recovery)"), "\(language) \(limits): \(text)")
+                }
+                let otherDigits = Set("0123456789").subtracting("\(limits.light)\(limits.recovery)")
+                #expect(!addendum.contains { otherDigits.contains($0) }, "\(language) \(limits): \(addendum)")
+            }
+            let english = MetricGuide.all(in: .en, limits: limits).first { $0.id == "dayAdvice" }?.howItWorks ?? ""
+            #expect(!english.contains("Two hard days") && !english.contains("three, or more"))
+        }
+    }
 }

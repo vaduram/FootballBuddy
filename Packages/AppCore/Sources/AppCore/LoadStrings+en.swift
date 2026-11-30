@@ -53,6 +53,8 @@ extension LoadStrings {
         ledgerNote: "Load counts how much you trained, hard days how hard. Four easy sessions can add up to the load of two hard ones, but they don't tire you or keep your speed the same way.",
         noHardDays: "Nothing hard in the last 7 days: one hard session keeps your speed and fitness.",
         manyHardDays: { "More hard days than usual (\($0), usually \($1)), even if the load looks normal." },
+        manyHardDaysLoadHigh: { "More hard days than usual (\($0), usually \($1)), and the load is well above usual too." },
+        manyHardDaysPlain: { "More hard days than usual (\($0), usually \($1))." },
         freshnessLine: { "Leftover fatigue: about \($0) % of the morning after your typical match." },
         freshnessLow: "Leftover fatigue: low, you are fresh.",
         freshnessTypical: "Based on typical recovery times until the app has learned yours from your check-ins.",
@@ -68,13 +70,13 @@ extension LoadStrings {
         sensorOptical: "Wrist heart rate: less exact at high intensity.",
         restingAssumed: "Resting heart rate is taken as 60 bpm until Health has two weeks of it.",
 
-        metrics: { LoadStrings.englishMetrics() },
-        dayAdviceAddendum: "Two hard days in a row, or leftover fatigue close to the morning after a match, cap the day at light; three, or more fatigue than after a match, make it a recovery day. Without a match close by, the team's hardest training is the main day, other team days are normal sessions and free days are optional. On team days the suggestion says how hard to go; it never replaces the coach's session.",
+        metrics: { LoadStrings.englishMetrics($0) },
+        dayAdviceAddendum: { "Hard days in a row: from \($0), or with leftover fatigue close to the morning after a match, the day is at most light; from \($1), or with more fatigue than after a match, it becomes a recovery day. Without a match close by, the team's hardest training is the main day, other team days are normal sessions and free days are optional. On team days the suggestion says how hard to go; it never replaces the coach's session." },
         extrasRestDay: "Rest day due after your hard days: mobility at most today.",
         extrasNoHard: "No gym or intervals today and tomorrow: let the hard days settle first."
     )
 
-    static func englishMetrics() -> [MetricExplanation] {
+    static func englishMetrics(_ limits: StreakLimits = .typical) -> [MetricExplanation] {
         let n = LoadGuideNumbers.self
         return [
             MetricExplanation(
@@ -105,7 +107,7 @@ extension LoadStrings {
                 summary: "How hard your week was, counted separately from how much you trained.",
                 what: "A day is hard with a match of \(Int(HardDays.matchMinutes)) minutes or more, a session at effort \(HardDays.hardEffort) or more lasting at least \(Int(HardDays.hardEffortMinutes)) minutes, or a day's load of at least \(n.matchSharePercent) % of your typical match. Without an effort rating, \(Int(HardDays.heartRateHardMinutes)) hard minutes by heart rate count.",
                 why: "Four easy sessions can add up to the same load as two hard ones, but they don't tire you the same way, and they don't keep your speed and fitness the same way either. So the app keeps two ledgers: load for how much, hard days for how hard.",
-                howItWorks: "After \(StreakLimits.typical.light) hard days in a row today's suggestion is at most light; after \(StreakLimits.typical.recovery), a rest day is due. These limits follow from the leftover-fatigue model, so the two never disagree, and they move by one day once the app has learned how fast you recover. On a team-training day the app never tells you to skip the session: it says how hard to go there and whether to add extras.",
+                howItWorks: "Hard days in a row: from \(limits.light) today's suggestion is at most light, from \(limits.recovery) a rest day is due. These limits follow from the leftover-fatigue model, so the two never disagree, and they move by one day once the app has learned how fast you recover. On a team-training day the app never tells you to skip the session: it says how hard to go there and whether to add extras.",
                 whatToDo: "Keep hard days hard and easy days easy. When the coach runs a hard session on a day the app suggests easy, train, but sit out the hardest drill and skip extras.",
                 limits: "No study has tested a rule like 'rest after three hard days' in amateur football; it is a careful default built from recovery research. Matches and sessions you did not record don't count.",
                 evidence: "Moderate that intensity matters more than volume for fatigue and fitness; low for the exact definition and limits, which are the app's own defaults."

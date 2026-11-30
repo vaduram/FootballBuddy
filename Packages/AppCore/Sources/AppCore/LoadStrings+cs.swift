@@ -45,6 +45,8 @@ extension LoadStrings {
         ledgerNote: "Zátěž počítá, kolik jsi trénoval, těžké dny jak tvrdě. Čtyři lehké tréninky můžou dát stejnou zátěž jako dva těžké, ale neunaví tě stejně a neudrží ti rychlost stejně.",
         noHardDays: "Za posledních 7 dní nic těžkého: jeden těžký trénink ti udrží rychlost a kondici.",
         manyHardDays: { "Víc těžkých dnů než obvykle (\($0), obvykle \($1)), i když zátěž vypadá normálně." },
+        manyHardDaysLoadHigh: { "Víc těžkých dnů než obvykle (\($0), obvykle \($1)) a i zátěž je výrazně nad obvyklou." },
+        manyHardDaysPlain: { "Víc těžkých dnů než obvykle (\($0), obvykle \($1))." },
         freshnessLine: { "Zbývající únava: zhruba \($0) % rána po tvém běžném zápase." },
         freshnessLow: "Zbývající únava: nízká, jsi odpočatý.",
         freshnessTypical: "Podle běžných časů zotavení, dokud se aplikace z ranních dotazníků nenaučí ty tvoje.",
@@ -60,13 +62,13 @@ extension LoadStrings {
         sensorOptical: "Tep ze zápěstí: při vysoké intenzitě méně přesný.",
         restingAssumed: "Klidový tep počítám jako 60 tepů/min, dokud ho Zdraví nemá dva týdny.",
 
-        metrics: { LoadStrings.czechMetrics() },
-        dayAdviceAddendum: "Dva těžké dny za sebou nebo zbývající únava blízko rána po zápase omezí den na lehký; tři, nebo víc únavy než po zápase, z něj udělají regenerační den. Bez blízkého zápasu je hlavním dnem nejtěžší týmový trénink, ostatní týmové tréninky jsou běžné jednotky a volné dny dobrovolné. V den týmového tréninku doporučení říká, jak tvrdě jít; trenérův trénink nikdy nenahrazuje.",
+        metrics: { LoadStrings.czechMetrics($0) },
+        dayAdviceAddendum: { "Těžké dny za sebou: od \($0), nebo se zbývající únavou blízko rána po zápase, je den nejvýš lehký; od \($1), nebo s větší únavou než po zápase, je z něj regenerační den. Bez blízkého zápasu je hlavním dnem nejtěžší týmový trénink, ostatní týmové tréninky jsou běžné jednotky a volné dny dobrovolné. V den týmového tréninku doporučení říká, jak tvrdě jít; trenérův trénink nikdy nenahrazuje." },
         extrasRestDay: "Po těžkých dnech je čas na volno: dnes nanejvýš protažení.",
         extrasNoHard: "Dnes a zítra žádná posilovna ani intervaly: nech těžké dny nejdřív odeznít."
     )
 
-    static func czechMetrics() -> [MetricExplanation] {
+    static func czechMetrics(_ limits: StreakLimits = .typical) -> [MetricExplanation] {
         let n = LoadGuideNumbers.self
         return [
             MetricExplanation(
@@ -97,7 +99,7 @@ extension LoadStrings {
                 summary: "Jak tvrdý byl tvůj týden, počítáno zvlášť od toho, kolik jsi trénoval.",
                 what: "Den je těžký, když v něm byl zápas na \(Int(HardDays.matchMinutes)) minut a víc, trénink s námahou \(HardDays.hardEffort) a víc trvající aspoň \(Int(HardDays.hardEffortMinutes)) minut, nebo zátěž dne aspoň \(n.matchSharePercent) % tvého běžného zápasu. Bez hodnocení námahy počítá \(Int(HardDays.heartRateHardMinutes)) těžkých minut podle tepu.",
                 why: "Čtyři lehké tréninky můžou dát stejnou zátěž jako dva těžké, ale neunaví tě stejně a neudrží ti rychlost a kondici stejně. Aplikace proto vede dvě počítadla: zátěž pro to, kolik, a těžké dny pro to, jak tvrdě.",
-                howItWorks: "Po \(StreakLimits.typical.light) těžkých dnech za sebou je dnešní doporučení nejvýš lehké; po \(StreakLimits.typical.recovery) je čas na den volna. Tyto hranice vycházejí z modelu zbývající únavy, takže se oba nikdy nerozcházejí, a posunou se o den, až se aplikace naučí, jak rychle se zotavuješ. V den týmového tréninku ti aplikace nikdy neřekne, ať ho vynecháš: řekne, jak tvrdě tam jít a jestli přidat doplňky.",
+                howItWorks: "Těžké dny za sebou: od \(limits.light) je dnešní doporučení nejvýš lehké, od \(limits.recovery) je čas na den volna. Tyto hranice vycházejí z modelu zbývající únavy, takže se oba nikdy nerozcházejí, a posunou se o den, až se aplikace naučí, jak rychle se zotavuješ. V den týmového tréninku ti aplikace nikdy neřekne, ať ho vynecháš: řekne, jak tvrdě tam jít a jestli přidat doplňky.",
                 whatToDo: "Těžké dny ať jsou těžké a lehké lehké. Když trenér dá těžký trénink v den, kdy aplikace radí lehce, trénuj, ale vynech nejtěžší cvičení a doplňky.",
                 limits: "Pravidlo jako „po třech těžkých dnech volno“ žádná studie v amatérském fotbale neověřila; je to opatrná výchozí hodnota z výzkumu zotavení. Zápasy a tréninky, které jsi nenahrál, se nepočítají.",
                 evidence: "Střední pro to, že na únavu a kondici má intenzita větší vliv než objem; slabé pro přesnou definici a hranice, které jsou výchozími hodnotami aplikace."

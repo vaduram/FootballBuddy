@@ -43,6 +43,8 @@ extension LoadStrings {
         ledgerNote: "La charge compte combien tu t’es entraîné, les jours durs à quelle intensité. Quatre séances faciles peuvent faire la charge de deux dures, mais elles ne te fatiguent pas pareil et n’entretiennent pas ta vitesse pareil.",
         noHardDays: "Rien de dur sur les 7 derniers jours : une séance dure entretient ta vitesse et ta condition.",
         manyHardDays: { "Plus de jours durs que d’habitude (\($0), d’habitude \($1)), même si la charge semble normale." },
+        manyHardDaysLoadHigh: { "Plus de jours durs que d’habitude (\($0), d’habitude \($1)), et la charge est elle aussi bien au-dessus de l’habitude." },
+        manyHardDaysPlain: { "Plus de jours durs que d’habitude (\($0), d’habitude \($1))." },
         freshnessLine: { "Fatigue restante : environ \($0) % du lendemain matin de ton match type." },
         freshnessLow: "Fatigue restante : faible, tu es frais.",
         freshnessTypical: "Selon des temps de récupération types, jusqu’à ce que l’appli apprenne les tiens grâce aux check-ins du matin.",
@@ -58,13 +60,13 @@ extension LoadStrings {
         sensorOptical: "Fréquence cardiaque au poignet : moins précise à haute intensité.",
         restingAssumed: "La fréquence cardiaque au repos est prise à 60 bpm jusqu’à ce que Santé en ait deux semaines.",
 
-        metrics: { LoadStrings.frenchMetrics() },
-        dayAdviceAddendum: "Deux jours durs d’affilée, ou une fatigue restante proche du lendemain d’un match, limitent la journée à léger ; trois, ou plus de fatigue qu’après un match, en font une journée de récupération. Sans match proche, l’entraînement d’équipe le plus dur est le jour principal, les autres sont des séances normales et les jours libres sont facultatifs. Les jours d’équipe, la suggestion dit avec quelle intensité y aller ; elle ne remplace jamais la séance de l’entraîneur.",
+        metrics: { LoadStrings.frenchMetrics($0) },
+        dayAdviceAddendum: { "Jours durs d’affilée : à partir de \($0), ou avec une fatigue restante proche du lendemain d’un match, la journée est légère au plus ; à partir de \($1), ou avec plus de fatigue qu’après un match, elle devient une journée de récupération. Sans match proche, l’entraînement d’équipe le plus dur est le jour principal, les autres sont des séances normales et les jours libres sont facultatifs. Les jours d’équipe, la suggestion dit avec quelle intensité y aller ; elle ne remplace jamais la séance de l’entraîneur." },
         extrasRestDay: "Un jour de repos s’impose après tes jours durs : au plus de la mobilité aujourd’hui.",
         extrasNoHard: "Ni musculation ni fractionné aujourd’hui et demain : laisse d’abord passer les jours durs."
     )
 
-    static func frenchMetrics() -> [MetricExplanation] {
+    static func frenchMetrics(_ limits: StreakLimits = .typical) -> [MetricExplanation] {
         let n = LoadGuideNumbers.self
         return [
             MetricExplanation(
@@ -95,7 +97,7 @@ extension LoadStrings {
                 summary: "À quel point ta semaine était dure, compté à part de la quantité d’entraînement.",
                 what: "Un jour est dur avec un match de \(Int(HardDays.matchMinutes)) minutes ou plus, une séance à effort \(HardDays.hardEffort) ou plus d’au moins \(Int(HardDays.hardEffortMinutes)) minutes, ou une charge du jour d’au moins \(n.matchSharePercent) % de ton match type. Sans note d’effort, \(Int(HardDays.heartRateHardMinutes)) minutes dures selon la fréquence cardiaque comptent.",
                 why: "Quatre séances faciles peuvent faire la même charge que deux dures, mais elles ne te fatiguent pas pareil et n’entretiennent pas ta vitesse et ta condition pareil. L’appli tient donc deux comptes : la charge pour combien, les jours durs pour à quelle intensité.",
-                howItWorks: "Après \(StreakLimits.typical.light) jours durs d’affilée, la suggestion du jour est légère au plus ; après \(StreakLimits.typical.recovery), un jour de repos s’impose. Ces limites découlent du modèle de fatigue restante, donc les deux ne se contredisent jamais, et elles bougent d’un jour quand l’appli a appris à quelle vitesse tu récupères. Un jour d’entraînement d’équipe, l’appli ne te dit jamais de le sauter : elle dit avec quelle intensité y aller et s’il faut ajouter quelque chose.",
+                howItWorks: "Jours durs d’affilée : à partir de \(limits.light), la suggestion du jour est légère au plus ; à partir de \(limits.recovery), un jour de repos s’impose. Ces limites découlent du modèle de fatigue restante, donc les deux ne se contredisent jamais, et elles bougent d’un jour quand l’appli a appris à quelle vitesse tu récupères. Un jour d’entraînement d’équipe, l’appli ne te dit jamais de le sauter : elle dit avec quelle intensité y aller et s’il faut ajouter quelque chose.",
                 whatToDo: "Garde les jours durs durs et les jours faciles faciles. Si l’entraîneur fait une séance dure un jour où l’appli propose facile, entraîne-toi, mais saute l’exercice le plus dur et les séances en plus.",
                 limits: "Aucune étude n’a testé une règle comme « repos après trois jours durs » dans le football amateur ; c’est une valeur prudente tirée de la recherche sur la récupération. Les matchs et séances non enregistrés ne comptent pas.",
                 evidence: "Moyenne sur le fait que l’intensité compte plus que le volume pour la fatigue et la condition ; faible pour la définition et les limites exactes, qui sont des valeurs par défaut de l’appli."

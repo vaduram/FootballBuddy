@@ -90,7 +90,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 
 ## 6. Two ledgers (PLANNING.md R4)
 
-- Today's load card: the weekly load as before, then **hard days** ("2 hard days in the last 7 days · usually 2"), the streak when ≥ 2, "more hard days than usual" (≥ usual + 2) or "nothing hard in the last 7 days", leftover fatigue, and one sentence: "Load counts how much you trained, hard days how hard. Four easy sessions can add up to the load of two hard ones, but they don't tire you or keep your speed the same way."
+- Today's load card: the weekly load as before, then **hard days** ("2 hard days in the last 7 days · usually 2"), the streak when ≥ 2, "more hard days than usual" (≥ usual + 2; it adds "even if the load looks normal" only when the load card is not well above usual, "and the load is well above usual too" when it is, and nothing without a usual load week) or "nothing hard in the last 7 days", leftover fatigue, and one sentence: "Load counts how much you trained, hard days how hard. Four easy sessions can add up to the load of two hard ones, but they don't tire you or keep your speed the same way."
 - Trends' weekly load card: the hard-day line and the same sentence. The load insight (PersonalInsights) shows hard days as a number.
 - Usual hard days = median count per 7 days over the six weeks before (needs four complete windows).
 - Test: 4 × 225 (900 AU) vs 2 × 455 (910 AU) — equal load, 0 vs 2 hard days, fatigue ≈ 2.65× (LOAD.md: 2.9× at 15 h).
@@ -106,7 +106,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 | Typical match (L, HSR, acc/dec) | 720 AU, 500 m, none | last ≤ 8 matches ≥ 60 min | ≥ 3 |
 | τ_hard | 2.0 d | grid fit vs fatigue + soreness | ≥ 30 qualifying check-ins |
 | Recovery threshold | 1.2 (light 0.9) | z = −1 crossing | ≥ 30 pairs with a baseline |
-| Streak limits | 2 / 3 | follow the two rows above | — |
+| Streak limits | 2 / 3 | follow the two rows above; the guide and the day-advice text quote the player's own limits | — |
 | Hard weekday | none | median training L per weekday, 42 days | ≥ 2 weekdays × 2 sessions |
 
 ## 8. Still inferred or open
