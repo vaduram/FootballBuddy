@@ -116,12 +116,13 @@ targets:
         SWIFT_VERSION: "5.0"
     scheme: {}
 
-  # Watch face complication / Smart Stack widget that opens the app.
+  # Watch face complication / Smart Stack widget that opens the app; on watchOS 26 also the start controls.
   WatchComplication:
     type: app-extension
     platform: watchOS
     sources:
       - WatchComplication
+      - WatchShared
       - Shared/Theme.swift
       # ---- feature/widgets ----
       - WidgetShared
