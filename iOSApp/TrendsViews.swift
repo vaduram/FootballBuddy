@@ -79,10 +79,15 @@ struct TrendsView: View {
             Text("Effort × minutes, summed per week").font(.footnote).foregroundStyle(Theme.secondary)
             Chart {
                 ForEach(data, id: \.start) { week in
+                    let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Load", week.training))
                         .foregroundStyle(by: .value("Kind", "Training"))
+                        .accessibilityLabel(Text(verbatim: weekName))
+                        .accessibilityValue(Text("Training \(Int(week.training.rounded()))"))
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Load", week.match))
                         .foregroundStyle(by: .value("Kind", "Match"))
+                        .accessibilityLabel(Text(verbatim: weekName))
+                        .accessibilityValue(Text("Match \(Int(week.match.rounded()))"))
                 }
             }
             .chartForegroundStyleScale(["Training": Theme.seriesA, "Match": Theme.seriesB])
@@ -123,6 +128,8 @@ struct TrendsView: View {
                     ForEach(Array(trend.points.enumerated()), id: \.offset) { _, point in
                         PointMark(x: .value("Date", point.date), y: .value("bpm", point.bpm))
                             .foregroundStyle(Theme.heart)
+                            .accessibilityLabel(Text(verbatim: Fmt.day(point.date)))
+                            .accessibilityValue(Text(verbatim: Spoken.bpm(point.bpm)))
                     }
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
@@ -138,7 +145,7 @@ struct TrendsView: View {
         let recent = Array(model.summaries.prefix(12).reversed())
         let best = model.personalSpeeds.mssKmh
         return Card {
-            CardHeader(title: "Top speed per session", trailing: "km/h")
+            CardHeader(title: "Top speed per session", trailing: "km/h", spokenTrailing: Spoken.kmhUnit)
             if recent.isEmpty {
                 Text("No sessions yet.").foregroundStyle(Theme.secondary)
             } else {
@@ -146,13 +153,18 @@ struct TrendsView: View {
                     ForEach(Array(recent.enumerated()), id: \.offset) { index, summary in
                         LineMark(x: .value("Session", index), y: .value("km/h", summary.robustTopSpeed * 3.6))
                             .foregroundStyle(Theme.speedZones[3])
+                            .accessibilityHidden(true)
                         PointMark(x: .value("Session", index), y: .value("km/h", summary.robustTopSpeed * 3.6))
                             .foregroundStyle(Theme.speedZones[3])
+                            .accessibilityLabel(Text(verbatim: "\(Fmt.day(summary.startDate)), \(summary.name)"))
+                            .accessibilityValue(Text(verbatim: Spoken.kmh(summary.robustTopSpeed)))
                     }
                     if let best {
                         RuleMark(y: .value("Record", best))
                             .foregroundStyle(Theme.divider)
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                            .accessibilityLabel(Text("Record"))
+                            .accessibilityValue(Text(verbatim: Spoken.measurement(best, UnitSpeed.kilometersPerHour, digits: 1)))
                             .annotation(position: .top, alignment: .trailing) {
                                 Text("Record \(Fmt.number(best, digits: 1))").font(.caption).foregroundStyle(Theme.secondary)
                             }
@@ -169,7 +181,8 @@ struct TrendsView: View {
         let matches = Array(model.summaries.filter { $0.kind == .match }.prefix(8).reversed())
         let average = matches.isEmpty ? 0 : matches.reduce(0) { $0 + $1.meters } / Double(matches.count) / 1000
         return Card {
-            CardHeader(title: "Distance per match", trailing: matches.isEmpty ? nil : "avg \(Fmt.number(average, digits: 2)) km")
+            CardHeader(title: "Distance per match", trailing: matches.isEmpty ? nil : "avg \(Fmt.number(average, digits: 2)) km",
+                       spokenTrailing: String(localized: "average \(Spoken.measurement(average, UnitLength.kilometers, digits: 2))"))
             if matches.isEmpty {
                 Text("No matches yet.").foregroundStyle(Theme.secondary)
             } else {
@@ -178,6 +191,8 @@ struct TrendsView: View {
                         BarMark(x: .value("Match", Fmt.day(summary.startDate)), y: .value("km", summary.meters / 1000))
                             .foregroundStyle(index == matches.count - 1 ? Theme.speedZones[4] : Theme.speedZones[1])
                             .cornerRadius(3)
+                            .accessibilityLabel(Text(verbatim: "\(Fmt.day(summary.startDate)), \(summary.name)"))
+                            .accessibilityValue(Text(verbatim: Spoken.km(summary.meters)))
                     }
                 }
                 .frame(height: 140)
@@ -196,6 +211,7 @@ struct TrendsLink: View {
         NavigationLink(value: route) {
             HStack(spacing: 12) {
                 Image(systemName: symbol).foregroundStyle(Theme.accent).frame(width: 24)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline)
                     if let subtitle {
@@ -204,6 +220,7 @@ struct TrendsLink: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(16)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
@@ -226,6 +243,8 @@ struct RecordsView: View {
                                 Text(Fmt.number(record.value, digits: record.digits)).font(.title2.bold()).monospacedDigit()
                                 Text(record.unit).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondary)
                             }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(verbatim: Spoken.value(record.value, unit: record.unit, digits: record.digits)))
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 3) {
@@ -237,6 +256,7 @@ struct RecordsView: View {
                     }
                     .padding(16)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
+                    .accessibilityElement(children: .combine)
 
                     if let sessionID = record.sessionID {
                         NavigationLink(value: Route.summary(sessionID)) { content }.buttonStyle(.plain)

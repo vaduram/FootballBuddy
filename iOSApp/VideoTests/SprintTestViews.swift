@@ -68,6 +68,7 @@ func secondsText(_ value: Double) -> String { Fmt.number(value, digits: 2) + " s
 
 struct SprintResultCard: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     let test: SprintTest
     let result: SprintResult
 
@@ -79,19 +80,24 @@ struct SprintResultCard: View {
                 Spacer()
                 Text(Fmt.day(test.date)).font(.footnote).foregroundStyle(Theme.secondary)
             }
-            HStack(alignment: .top, spacing: 16) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+            layout {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: s.time30).font(.footnote).foregroundStyle(Theme.secondary)
                     Text(verbatim: result.time30.map(secondsText) ?? "–")
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .scaledFont(size: 34, weight: .bold, design: .rounded)
                         .foregroundStyle(Theme.accent)
                         .monospacedDigit()
+                        .accessibilityLabel(Text(verbatim: result.time30.map { Spoken.seconds($0) } ?? "–"))
                 }
+                .accessibilityElement(children: .combine)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: s.topSpeed).font(.footnote).foregroundStyle(Theme.secondary)
                     Text(verbatim: result.topSpeed.map { Fmt.kmh($0) + " km/h" } ?? "–")
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .scaledFont(size: 34, weight: .bold, design: .rounded)
                         .monospacedDigit()
+                        .accessibilityLabel(Text(verbatim: result.topSpeed.map { Spoken.kmh($0) } ?? "–"))
                     if let from = result.topSpeedFrom, let to = result.topSpeedTo {
                         Text(verbatim: s.fastestSegment(Fmt.number(from, digits: 0), Fmt.number(to, digits: 0)))
                             .font(.caption)
@@ -131,19 +137,23 @@ struct SplitTable: View {
         let s = L10n.video
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
             GridRow {
-                Text(verbatim: s.marker)
-                Text(verbatim: s.time).gridColumnAlignment(.trailing)
-                Text(verbatim: s.segment).gridColumnAlignment(.trailing)
-                Text(verbatim: "km/h").gridColumnAlignment(.trailing)
+                Text(verbatim: s.marker).accessibilityHidden(true)
+                Text(verbatim: s.time).gridColumnAlignment(.trailing).accessibilityHidden(true)
+                Text(verbatim: s.segment).gridColumnAlignment(.trailing).accessibilityHidden(true)
+                Text(verbatim: "km/h").gridColumnAlignment(.trailing).accessibilityHidden(true)
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(Theme.secondary)
             ForEach(Array(result.splits.enumerated()), id: \.offset) { _, split in
                 GridRow {
                     Text(verbatim: Fmt.number(split.distance, digits: 0) + " m")
+                        .accessibilityLabel(Text(verbatim: "\(s.marker) \(Spoken.meters(split.distance))"))
                     Text(verbatim: split.time.map(secondsText) ?? "–")
+                        .accessibilityLabel(Text(verbatim: "\(s.time) \(split.time.map { Spoken.seconds($0) } ?? "–")"))
                     Text(verbatim: secondsText(split.segmentTime))
+                        .accessibilityLabel(Text(verbatim: "\(s.segment) \(Spoken.seconds(split.segmentTime))"))
                     Text(verbatim: Fmt.kmh(split.segmentSpeed))
+                        .accessibilityLabel(Text(verbatim: Spoken.kmh(split.segmentSpeed)))
                 }
                 .font(.subheadline.monospacedDigit())
             }
@@ -231,8 +241,11 @@ struct SprintTrendCard: View {
                 Chart {
                     ForEach(Array(points.enumerated()), id: \.offset) { _, point in
                         LineMark(x: .value("Date", point.date), y: .value("s", point.seconds)).foregroundStyle(Theme.accent)
+                            .accessibilityHidden(true)
                         PointMark(x: .value("Date", point.date), y: .value("s", point.seconds))
                             .foregroundStyle(Theme.accent)
+                            .accessibilityLabel(Text(verbatim: Fmt.day(point.date)))
+                            .accessibilityValue(Text(verbatim: Spoken.seconds(point.seconds)))
                             .annotation(position: .top) {
                                 Text(verbatim: Fmt.number(point.seconds, digits: 2)).font(.caption2).foregroundStyle(Theme.secondary)
                             }
@@ -252,14 +265,18 @@ struct SprintHistoryRow: View {
         let result = test.result
         HStack {
             Image(systemName: test.startSource == .watch ? "applewatch" : "figure.run").foregroundStyle(Theme.accent).frame(width: 24)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(Fmt.day(test.date)).font(.subheadline.weight(.semibold))
                 Text(verbatim: result?.topSpeed.map { Fmt.kmh($0) + " km/h" } ?? "–").font(.footnote).foregroundStyle(Theme.secondary)
+                    .accessibilityLabel(Text(verbatim: result?.topSpeed.map { Spoken.kmh($0) } ?? "–"))
             }
             Spacer()
             Text(verbatim: result?.time30.map(secondsText) ?? "–").font(.subheadline.bold()).monospacedDigit()
+                .accessibilityLabel(Text(verbatim: result?.time30.map { Spoken.seconds($0) } ?? "–"))
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }
 

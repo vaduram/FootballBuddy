@@ -90,6 +90,7 @@ struct RecordingConsentSheet: View {
                             Image(systemName: agreed ? "checkmark.square.fill" : "square")
                                 .font(.title2)
                                 .foregroundStyle(agreed ? Theme.accent : Theme.secondary)
+                                .accessibilityHidden(true)
                             Text("I agree to share these recordings, including my heart rate and GPS track, with the person I choose.")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Theme.text)

@@ -29,7 +29,7 @@ struct AddTrainingCard: View {
                 HStack {
                     Label(s.addTraining, systemImage: "plus.circle.fill").font(.headline)
                     Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                 }
                 Text(verbatim: WorkoutFormat.headline(planner.context(0), calendar: .current))
                     .font(.subheadline.weight(.semibold))

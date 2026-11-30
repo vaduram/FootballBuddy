@@ -383,7 +383,7 @@ struct TeamWeekCard: View {
                     HStack {
                         Text("This week").font(.headline)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                     }
                     if let session {
                         Label(session.name ?? L10n.schedule().teamTraining(session.timeText()), systemImage: "person.3")

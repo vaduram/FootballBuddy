@@ -12,15 +12,21 @@ struct WeeklyDistanceCard: View {
         let shown = recorded.count >= 4 ? Array(recorded) : Array(weeks.suffix(4))
         let training = String(localized: "Training"), match = String(localized: "Match")
         Card {
-            CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km")
+            CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km",
+                       spokenTrailing: String(localized: "average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
             Chart {
                 ForEach(shown, id: \.start) { week in
+                    let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.training))
                         .foregroundStyle(by: .value("Kind", training))
                         .cornerRadius(3)
+                        .accessibilityLabel(Text(verbatim: weekName))
+                        .accessibilityValue(Text(verbatim: "\(training) \(Spoken.measurement(week.training, UnitLength.kilometers, digits: 1))"))
                     BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.match))
                         .foregroundStyle(by: .value("Kind", match))
                         .cornerRadius(3)
+                        .accessibilityLabel(Text(verbatim: weekName))
+                        .accessibilityValue(Text(verbatim: "\(match) \(Spoken.measurement(week.match, UnitLength.kilometers, digits: 1))"))
                 }
             }
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
@@ -38,6 +44,7 @@ struct WeeklyDistanceCard: View {
 struct SessionSummaryView: View {
     let id: UUID
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @State private var exportURL: URL?
     @State private var gpxURL: URL?
@@ -131,16 +138,19 @@ struct SessionSummaryView: View {
                     MatchDiaryCard(id: id, details: record.details)
                 }
 
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: sizeClass == .regular ? 4 : 2),
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
+                                         count: sizeClass == .regular ? 4 : typeSize.isAccessibilitySize ? 1 : 2),
                           spacing: 10) {
-                    StatTile(label: "Distance", value: Fmt.km(movement.meters), unit: "km")
-                    StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h")
+                    StatTile(label: "Distance", value: Fmt.km(movement.meters), unit: "km", spoken: Spoken.km(movement.meters))
+                    StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h",
+                             spoken: Spoken.kmh(movement.sustainedTopSpeed))
                     NavigationLink(value: Route.sprints(id)) {
                         StatTile(label: "Sprints", value: "\(movement.sprints.count)", showsChevron: true)
                     }
                     .buttonStyle(.plain)
                     StatTile(label: "Avg heart rate",
-                             value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm")
+                             value: analysis.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", unit: "bpm",
+                             spoken: analysis.report.heartRate.map { Spoken.bpm($0.average) })
                 }
 
                 if let outcome = summary.fitnessTest {
@@ -170,6 +180,8 @@ struct SessionSummaryView: View {
                         }
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("Own goal on the left, attacking to the right"))
                     }
 
                     speedZones(movement, thresholds: analysis.thresholds)
@@ -211,7 +223,9 @@ struct SessionSummaryView: View {
                 ForEach(Array(movement.zones.enumerated()), id: \.offset) { index, zone in
                     LegendRow(color: Theme.speedZones[index % 5], title: zone.band.title,
                               detail: Fmt.range(bands, index: index) + (index == 0 ? " km/h" : ""),
-                              value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds))
+                              value: "\(Fmt.km(zone.meters)) km", secondary: Format.duration(zone.seconds),
+                              spoken: [Fmt.spokenRange(bands, index: index, unit: Spoken.kmhUnit), Spoken.km(zone.meters),
+                                       Spoken.duration(zone.seconds)].joined(separator: ", "))
                 }
             }
             Text(L10n.metrics.thresholdsLine(thresholds))
@@ -224,9 +238,10 @@ struct SessionSummaryView: View {
     private func speedChanges(_ movement: MovementSummary, summary: SessionSummary) -> some View {
         let usual = AccelerationHistory.usual(before: summary, in: model.summaries).map { Int($0.rounded()) }
         return Card {
-            CardHeader(title: "Accelerations", trailing: "9+ km/h within 3 s")
+            CardHeader(title: "Accelerations", trailing: "9+ km/h within 3 s",
+                       spokenTrailing: String(localized: "\(Spoken.measurement(9, UnitSpeed.kilometersPerHour, digits: 0)) or more within \(Spoken.seconds(3, digits: 0))"))
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: "\(movement.accelerations.count)").font(.system(size: 28, weight: .bold)).monospacedDigit()
+                Text(verbatim: "\(movement.accelerations.count)").scaledFont(size: 28, weight: .bold).monospacedDigit()
                 Group {
                     if let usual, summary.kind == .match {
                         Text("Your usual in matches: \(usual)")
@@ -241,6 +256,7 @@ struct SessionSummaryView: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .accessibilityElement(children: .combine)
             Text("Speed-ups of 9 km/h or more within 3 seconds, to at least 60 % of your top speed. Counted from watch GPS once a second, so compare only with your own sessions: football GPS vests count differently.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
@@ -258,7 +274,7 @@ struct SessionSummaryView: View {
         return Card {
             CardHeader(title: "Heart rate", trailing: analysis.report.heartRate.map {
                 "avg \(Int($0.average.rounded())) · max \(Int($0.maximum.rounded())) bpm"
-            })
+            }, spokenTrailing: analysis.report.heartRate.map { Self.spokenHeartRate($0) })
             if points.isEmpty {
                 Text("No heart rate in this session.").font(.subheadline).foregroundStyle(Theme.secondary)
             } else {
@@ -270,17 +286,27 @@ struct SessionSummaryView: View {
                 .chartYScale(domain: 90...200)
                 .chartXAxisLabel("minute")
                 .frame(height: 140)
+                // A point per few seconds is too many to swipe through; the summary says what the line shows.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Heart rate over the session"))
+                .accessibilityValue(Text(verbatim: analysis.report.heartRate.map { Self.spokenHeartRate($0) } ?? ""))
                 StackedBar(segments: zones.enumerated().map { ($1.seconds, Theme.heartZones[$0 % 5]) })
                 VStack(spacing: 4) {
                     ForEach(Array(zones.enumerated()), id: \.offset) { index, zone in
                         LegendRow(color: Theme.heartZones[index % 5], title: zone.band.title,
                                   detail: Fmt.range(bands, index: index, digits: 0),
-                                  secondary: Format.duration(zone.seconds))
+                                  secondary: Format.duration(zone.seconds),
+                                  spoken: Fmt.spokenRange(bands, index: index, digits: 0, unit: String(localized: "beats per minute"))
+                                      + ", " + Spoken.duration(zone.seconds))
                     }
                 }
                 highHeartRate(analysis)
             }
         }
+    }
+
+    static func spokenHeartRate(_ heartRate: HeartRateSummary) -> String {
+        String(localized: "average \(Int(heartRate.average.rounded())), maximum \(Spoken.bpm(heartRate.maximum))")
     }
 
     /// Minutes above 85 % and 90 % of maximum: the football-relevant intensity numbers. The 90 %
@@ -303,8 +329,10 @@ struct SessionSummaryView: View {
     private func highHeartRateTile(_ title: String, seconds: Double, dimmed: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.footnote).foregroundStyle(Theme.secondary)
-            Text(Format.duration(seconds)).font(.system(size: 22, weight: .bold)).monospacedDigit()
+            Text(Format.duration(seconds)).scaledFont(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()
+                .accessibilityLabel(Text(verbatim: Spoken.duration(seconds)))
         }
+        .accessibilityElement(children: .combine)
         .opacity(dimmed ? 0.5 : 1)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -320,12 +348,17 @@ struct SessionSummaryView: View {
                 Spacer()
                 SeriesLegend(a: "1st", b: "2nd")
             }
+            let firstHalf = String(localized: "1st half"), secondHalf = String(localized: "2nd half")
             PairedBars(title: "Distance", a: first.movement.meters, b: second.movement.meters) { "\(Fmt.km($0)) km" }
+                .spoken(firstHalf, secondHalf) { Spoken.km($0) }
             PairedBars(title: "Sprints", a: Double(first.movement.sprints.count), b: Double(second.movement.sprints.count)) { "\(Int($0))" }
+                .spoken(firstHalf, secondHalf) { "\(Int($0))" }
             PairedBars(title: "Accelerations", a: Double(first.movement.accelerations.count),
                        b: Double(second.movement.accelerations.count)) { "\(Int($0))" }
+                .spoken(firstHalf, secondHalf) { "\(Int($0))" }
             if let a = first.heartRate?.average, let b = second.heartRate?.average {
                 PairedBars(title: "Avg heart rate", a: a, b: b) { "\(Int($0.rounded())) bpm" }
+                    .spoken(firstHalf, secondHalf) { Spoken.bpm($0) }
             }
         }
     }
@@ -335,11 +368,14 @@ struct SessionSummaryView: View {
             CardHeader(title: "Marked moments", trailing: "\(record.marks.count)")
             ForEach(Array(record.marks.enumerated()), id: \.offset) { _, mark in
                 HStack {
-                    Text("\(record.minute(at: mark.time))′").monospacedDigit().foregroundStyle(Theme.secondary).frame(width: 40, alignment: .leading)
+                    Text("\(record.minute(at: mark.time))′").monospacedDigit().foregroundStyle(Theme.secondary)
+                        .fixedSize().frame(minWidth: 40, alignment: .leading)
+                        .accessibilityLabel(Text("Minute \(record.minute(at: mark.time))"))
                     Text(mark.kind.title)
                     Spacer()
                 }
                 .font(.subheadline)
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -358,6 +394,7 @@ struct SessionSummaryView: View {
     private func kicks(_ record: SessionRecord) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "soccerball").font(.title2).foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("Shots and passes").font(.headline)

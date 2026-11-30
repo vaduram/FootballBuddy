@@ -287,7 +287,7 @@ private struct MyScoreCard: View {
                 Text("Your score").font(.headline)
                 Spacer()
                 Text("\(standing.score ?? 0)")
-                    .font(.system(size: 40, weight: .bold))
+                    .scaledFont(size: 40, weight: .bold)
                     .monospacedDigit()
             }
             if let rank = standing.rank {
@@ -352,7 +352,7 @@ struct PlayerBreakdownView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(standing.profile.handle).font(.title2.bold())
                     Spacer()
-                    Text("\(standing.score ?? 0)").font(.system(size: 40, weight: .bold)).monospacedDigit()
+                    Text("\(standing.score ?? 0)").scaledFont(size: 40, weight: .bold).monospacedDigit()
                 }
                 Text(standing.scopeText()).font(.footnote).foregroundStyle(Theme.secondary)
             }

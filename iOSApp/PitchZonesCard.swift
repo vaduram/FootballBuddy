@@ -5,6 +5,7 @@ import SwiftUI
 struct PitchZonesCard: View {
     let zones: PitchZones
     let isMatch: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var metric: PitchZoneTotals.Metric = .time
     /// -1 is the whole session, else the period index.
     @State private var period = -1
@@ -43,7 +44,7 @@ struct PitchZonesCard: View {
                 Label {
                     Text(verbatim: strings.zonesEstimated)
                 } icon: {
-                    Image(systemName: "exclamationmark.triangle")
+                    Image(systemName: "exclamationmark.triangle").accessibilityHidden(true)
                 }
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
@@ -66,16 +67,26 @@ struct PitchZonesCard: View {
         let peak = max(shares.max() ?? 0, 0.01)
         return VStack(spacing: 6) {
             ForEach(PitchZoneTotals.Third.allCases.reversed(), id: \.self) { third in
+                let label = Text(verbatim: strings.third(third))
+                    .font(.caption)
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+                // At accessibility sizes the third's name goes above its row: beside it, it would not fit.
+                if typeSize.isAccessibilitySize {
+                    label.frame(maxWidth: .infinity, alignment: .leading)
+                }
                 HStack(spacing: 6) {
-                    Text(verbatim: strings.third(third))
-                        .font(.caption)
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(2)
-                        .frame(width: 78, alignment: .leading)
+                    if !typeSize.isAccessibilitySize {
+                        label
+                            .lineLimit(2)
+                            .frame(width: 78, alignment: .leading)
+                    }
                     ForEach(PitchZoneTotals.Channel.allCases, id: \.self) { channel in
                         let share = totals.share(third, channel, metric)
                         Text(verbatim: "\(Int((share * 100).rounded())) %")
                             .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                             .foregroundStyle(Theme.onPitch)
                             .frame(maxWidth: .infinity, minHeight: 46)
                             .background(Theme.heat.opacity(0.08 + 0.62 * share / peak), in: RoundedRectangle(cornerRadius: 8))
@@ -85,7 +96,9 @@ struct PitchZonesCard: View {
                 }
             }
             HStack(spacing: 6) {
-                Color.clear.frame(width: 78, height: 1)
+                if !typeSize.isAccessibilitySize {
+                    Color.clear.frame(width: 78, height: 1)
+                }
                 ForEach(PitchZoneTotals.Channel.allCases, id: \.self) { channel in
                     Text(verbatim: strings.channel(channel))
                         .font(.caption)

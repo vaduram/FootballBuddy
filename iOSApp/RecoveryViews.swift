@@ -150,8 +150,21 @@ struct RecoveryChartCard: View {
         }
     }
 
+    /// Beside each other while they fit, else one under another so none is cut off at large text sizes.
     private var legend: some View {
-        HStack(spacing: 14) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { legendItems }
+            VStack(alignment: .leading, spacing: 4) { legendItems }
+        }
+        .font(.caption2)
+        .foregroundStyle(Theme.secondary)
+        // The chart's own summary says what the marks mean.
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var legendItems: some View {
+        Group {
             legendItem(Text(series.valueLabel)) {
                 Capsule().fill(Theme.accent).frame(width: 14, height: 3)
             }
@@ -179,10 +192,7 @@ struct RecoveryChartCard: View {
                 }
             }
         }
-        .font(.caption2)
-        .foregroundStyle(Theme.secondary)
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
     }
 
     private func legendItem<Swatch: View>(_ label: Text, @ViewBuilder swatch: () -> Swatch) -> some View {

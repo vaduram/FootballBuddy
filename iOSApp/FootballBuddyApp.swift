@@ -315,7 +315,8 @@ struct SessionRow: View {
                 Text(summary.startDate.formatted(.dateTime.month(.abbreviated)).uppercased())
                     .font(.caption2).foregroundStyle(Theme.secondary)
             }
-            .frame(width: 40)
+            .fixedSize()
+            .frame(minWidth: 40)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(summary.name).font(.headline)
@@ -324,7 +325,7 @@ struct SessionRow: View {
                 Text(line).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 64)
@@ -333,6 +334,18 @@ struct SessionRow: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Theme.accent, lineWidth: isSelected ? 2 : 0)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: summary.kind == .match ? "\(summary.name), \(summary.kind.title)" : summary.name))
+        .accessibilityValue(Text(verbatim: spokenLine))
+    }
+
+    private var spokenLine: String {
+        var parts = [summary.startDate.formatted(.dateTime.weekday(.wide).day().month(.wide)), Spoken.km(summary.meters),
+                     String(localized: "\(summary.sprints) sprints")]
+        if let hr = summary.averageHeartRate {
+            parts.append(Spoken.bpm(hr))
+        }
+        return parts.joined(separator: ", ")
     }
 
     private var line: String {
@@ -351,6 +364,7 @@ struct EmptySessionsView: View {
             Image(systemName: "applewatch")
                 .font(.system(size: 64))
                 .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
             VStack(spacing: 8) {
                 Text("No sessions yet").font(.title2.bold())
                 Text("Your first training or match shows up here after the watch sends it.")
@@ -370,15 +384,17 @@ struct EmptySessionsView: View {
     private struct Step: View {
         let number: Int
         let text: LocalizedStringKey
+        @ScaledMetric(relativeTo: .footnote) private var circle: CGFloat = 26
 
         var body: some View {
             HStack(alignment: .top, spacing: 12) {
                 Text("\(number)")
                     .font(.footnote.bold())
-                    .frame(width: 26, height: 26)
+                    .frame(width: circle, height: circle)
                     .background(Theme.raised, in: Circle())
                 Text(text).font(.subheadline)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 }

@@ -113,11 +113,12 @@ struct WeekReviewView: View {
                 Text("effort × minutes").font(.footnote).foregroundStyle(Theme.secondary)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("\(Int(trend.lastSevenDays.rounded()))").font(.system(size: 32, weight: .bold)).monospacedDigit()
+                Text("\(Int(trend.lastSevenDays.rounded()))").scaledFont(size: 32, weight: .bold).monospacedDigit()
                 if let usual = trend.usual {
                     Text("usually \(Int(usual.rounded()))").font(.subheadline).foregroundStyle(Theme.secondary)
                 }
             }
+            .accessibilityElement(children: .combine)
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
             if trend.unrated > 0 {
                 Text("\(trend.unrated) sessions without effort not counted").font(.footnote).foregroundStyle(Theme.secondary)
@@ -175,7 +176,7 @@ struct WeekReviewView: View {
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
                                 .monospacedDigit()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.secondary)
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                         }
                         .frame(minHeight: 32)
                     }
@@ -403,7 +404,7 @@ struct WeekReviewCard: View {
                     HStack {
                         Label(L10n.weekReview.title, systemImage: "calendar.badge.checkmark").font(.headline)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                     }
                     Text(verbatim: model.weeklyReviewTeaser).font(.footnote).foregroundStyle(Theme.secondary)
                 }

@@ -128,7 +128,7 @@ struct AchievementToast: View {
                     Text(verbatim: achievement.title(strings)).font(.subheadline.weight(.semibold))
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
             }
             .padding(12)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
