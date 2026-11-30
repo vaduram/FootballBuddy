@@ -21,7 +21,8 @@ targets:
   iOSApp:
     type: application
     platform: iOS
-    sources: [iOSApp, Shared]
+    # PhoneShared: the controls' intent, which Apple wants in both the app and the widget extension.
+    sources: [iOSApp, Shared, PhoneShared]
     dependencies:
       - package: AppCore
       # XcodeGen embeds a watchOS app dependency in "Embed Watch Content".

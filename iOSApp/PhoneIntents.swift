@@ -39,9 +39,7 @@ struct CheckInIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let model = AppModel.current else { return .result() }
-        model.tab = .today
-        model.showCheckIn = true
+        PhoneControlRunner.open(.checkIn)
         return .result()
     }
 }
@@ -52,10 +50,37 @@ struct AddTrainingIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let model = AppModel.current else { return .result() }
-        model.tab = .today
-        model.todayPath = [.addTraining]
+        PhoneControlRunner.open(.addTraining)
         return .result()
+    }
+}
+
+/// Morning check-in and Add a training from Siri, Shortcuts and the controls (`PhoneControlIntent`).
+/// Before the model exists the screen waits in the App Group, as a request from the widget extension does.
+enum PhoneControlRunner {
+    @MainActor
+    static func open(_ screen: ControlRequest.Screen) {
+        guard let model = AppModel.current else {
+            ControlRequestStore.save(screen)
+            return
+        }
+        model.showScreen(screen)
+    }
+}
+
+extension AppModel {
+    func showScreen(_ screen: ControlRequest.Screen) {
+        tab = .today
+        switch screen {
+        case .checkIn: showCheckIn = true
+        case .addTraining: todayPath = [.addTraining]
+        }
+    }
+
+    /// A control whose intent ran in the widget extension while the app was not running.
+    func openRequestedScreen() {
+        guard let screen = ControlRequestStore.take() else { return }
+        showScreen(screen)
     }
 }
 
