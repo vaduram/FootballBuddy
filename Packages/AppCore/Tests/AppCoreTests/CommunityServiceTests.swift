@@ -254,4 +254,21 @@ struct CommunityServiceTests {
         let signedOut = InMemoryCommunityService(account: "a", availability: .notSignedIn)
         await #expect(throws: CommunityError.notSignedIn) { try await signedOut.follows(of: UUID(), blocking: []) }
     }
+
+    /// The Community tab shows one alert for all its screens and refreshes on every visit; why sharing is off is
+    /// already in the tab's footer, so a refresh does not repeat it, while what the player tapped still says it.
+    @Test func aRefreshDoesNotRepeatWhatTheTabAlreadySays() {
+        for language in AppLanguage.allCases {
+            let s = L10n.communityStrings(language)
+            let notConfigured = CommunityError.refreshMessage(for: CommunityError.notConfigured, language: language)
+            let notSignedIn = CommunityError.refreshMessage(for: CommunityError.notSignedIn, language: language)
+            #expect(notConfigured == nil, "\(language)")
+            #expect(notSignedIn == nil, "\(language)")
+            let busy = CommunityError.refreshMessage(for: CommunityError.rateLimited(retryAfter: 30), language: language)
+            #expect(busy == s.communityBusy, "\(language)")
+            let offline = CommunityError.refreshMessage(for: CocoaError(.featureUnsupported), language: language)
+            #expect(offline == s.communityUnreachable, "\(language)")
+            #expect(CommunityError.message(for: CommunityError.notConfigured, language: language) == s.sharingNeedsICloud)
+        }
+    }
 }

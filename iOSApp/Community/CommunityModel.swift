@@ -24,6 +24,9 @@ final class CommunityModel {
     @ObservationIgnored private weak var app: AppModel?
     /// What was last sent, so opening a screen does not send the same weeks again.
     @ObservationIgnored private var lastPublished: (groupKey: String?, weeks: [SharedWeekStats])?
+    /// Whether the profile reached the backend since launch. Readers drop weeks and follows that no profile vouches
+    /// for (`CommunityRecords`, `FollowRecords`), so a profile whose save failed goes again on the next refresh.
+    @ObservationIgnored private var profileSent = false
 
     private static let profileKey = "community.profile.v1"
 
@@ -114,13 +117,17 @@ final class CommunityModel {
         updated.sharing = sharing
         updated.consentedAt = updated.consentedAt ?? consented
         store(updated)
-        await run {
-            let published = try await CommunityIdentity.publish(updated, to: self.service)
-            if published.id != updated.id {
-                self.store(published)
-                self.lastPublished = nil
-            }
+        profileSent = false
+        await run { try await self.sendProfile(updated) }
+    }
+
+    private func sendProfile(_ profile: PlayerShareProfile) async throws {
+        let published = try await CommunityIdentity.publish(profile, to: service)
+        if published.id != profile.id {
+            store(published)
+            lastPublished = nil
         }
+        profileSent = true
     }
 
     /// Publishes the last weeks of the player's own sessions (totals only, no heart rate).
@@ -142,9 +149,13 @@ final class CommunityModel {
         lastPublished = (profile.groupKey, weeks)
     }
 
+    /// Every screen of the tab refreshes when it appears; why sharing is off is already in the tab's footer.
     func refresh() async {
-        guard let profile, isSharing else { return }
-        await run {
+        guard let stored = profile, isSharing else { return }
+        await run(passive: true) {
+            if !self.demo, !self.profileSent { try await self.sendProfile(stored) }
+            // A backup from another Apple ID continues under a new ID (`CommunityIdentity.publish`).
+            guard let profile = self.profile else { return }
             if let summaries = self.app?.summaries { try await self.sendWeeks(summaries) }
             if let key = profile.groupKey, profile.sharing.appearInCompetition {
                 let group = try await self.service.competition(key, since: self.since)
@@ -267,6 +278,7 @@ final class CommunityModel {
     // MARK: Private
 
     private func store(_ updated: PlayerShareProfile?) {
+        if updated?.id != profile?.id { profileSent = false }
         profile = updated
         guard !demo else { return }
         if let updated, let data = try? JSONEncoder().encode(updated) {
@@ -279,11 +291,14 @@ final class CommunityModel {
         }
     }
 
-    private func run(_ work: () async throws -> Void) async {
+    /// `passive`: a refresh the player did not ask for, which never clears a message an action left.
+    private func run(passive: Bool = false, _ work: () async throws -> Void) async {
         do {
             try await work()
         } catch {
-            message = CommunityError.message(for: error)
+            if let text = passive ? CommunityError.refreshMessage(for: error) : CommunityError.message(for: error) {
+                message = text
+            }
         }
     }
 }
