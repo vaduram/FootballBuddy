@@ -324,15 +324,18 @@ struct SessionShareCard: View {
                 HStack(alignment: .top, spacing: 14) {
                     if let photo {
                         numbers(columns: 2)
-                        CardPortrait(photo: photo, wholePhotoSize: CGSize(width: 118, height: 160))
-                            .frame(width: 124, height: 170)
+                        // Takes the height left under the title, so the player stands on the bottom margin.
+                        CardPortrait(photo: photo, wholePhotoSize: CGSize(width: 118, height: 170))
+                            .frame(width: 124)
                     } else {
                         PitchCanvas(heatmap: data.heatmap, orientation: .vertical).frame(height: 170)
                         numbers(columns: 2)
                     }
                 }
             }
-            Spacer(minLength: 0)
+            if story || photo == nil {
+                Spacer(minLength: 0)
+            }
         }
         .padding(24)
         .frame(width: format.size.width, height: format.size.height, alignment: .topLeading)

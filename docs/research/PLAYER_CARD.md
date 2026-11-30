@@ -116,7 +116,8 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
   mazání, které by hráč musel hlídat; cena je, že jinou fotku musí příště vybrat znovu.
 - Rozvržení (návrhové rozhodnutí): na příběhu (1080 × 1920) stojí hráč vpravo vedle heatmapy, hřiště
   se zmenší z 290 na 254 bodů výšky a čísla zůstanou pod ním přes celou šířku. Na čtverci
-  (1080 × 1080) není místo na hřiště, čísla i postavu, takže fotka nahradí heatmapu a čísla jsou vlevo.
+  (1080 × 1080) není místo na hřiště, čísla i postavu, takže fotka nahradí heatmapu: čísla jsou vlevo,
+  postava vpravo zabere výšku pod nadpisem až k dolnímu okraji.
   Bez fotky jsou oba formáty beze změny. Sezóna kreslí kartu hráče, takže fotka je tam jako na kartě.
 
 ## Co se změnilo proti první verzi (kotvy 72 = amatér)
