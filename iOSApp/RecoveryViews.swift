@@ -11,6 +11,7 @@ struct RecoveryView: View {
                 Text("The last four weeks of the signs behind Today's readiness, each against your own usual range.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
+                ReadinessScoreTrendCard()
                 let trends = model.recoveryTrends
                 let half = (trends.count + 1) / 2
                 AdaptiveColumns {

@@ -1,0 +1,154 @@
+import AppCore
+import Charts
+import SwiftUI
+
+/// The readiness number of the last four weeks on the Recovery screen, with dashed lines where the colour changes.
+struct ReadinessScoreTrendCard: View {
+    @Environment(AppModel.self) private var model
+
+    private var strings: ScoreStrings { L10n.score }
+
+    var body: some View {
+        let trend = model.readinessScoreTrend
+        let lines = ReadinessScoring.colourLines
+        Card {
+            HStack(alignment: .center, spacing: 8) {
+                Text(strings.name).font(.headline)
+                MetricInfoButton(explanation: MetricGuide.readinessScore)
+                    .padding(.vertical, -12)
+                    .padding(.leading, -8)
+                Spacer()
+                if let latest = trend.points.last {
+                    Text(strings.outOf100(latest.value))
+                        .font(.headline)
+                        .monospacedDigit()
+                }
+            }
+            Text(strings.trendNote)
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondary)
+            if trend.points.isEmpty {
+                Text(trend.caption)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 72)
+            } else {
+                ReadinessScoreChart(trend: trend)
+                    .frame(height: 150)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(strings.name)
+                    .accessibilityValue(trend.caption)
+                legend(trend)
+                Text(trend.caption)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                if lines.count == 2 {
+                    Text(strings.trendLines(lines[0], lines[1]))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+        }
+    }
+
+    private func legend(_ trend: ReadinessScoreTrend) -> some View {
+        HStack(spacing: 14) {
+            item(Text(strings.legendNumber)) {
+                Capsule().fill(Theme.accent).frame(width: 14, height: 3)
+            }
+            if trend.points.contains(where: \.provisional) {
+                item(Text(strings.legendProvisional)) {
+                    Circle().stroke(Theme.secondary, lineWidth: 1.5).frame(width: 7, height: 7)
+                }
+            }
+            if trend.markers.contains(where: { $0.marker != .ill }) {
+                item(Text("Match")) {
+                    Rectangle().fill(Theme.secondary.opacity(0.25)).frame(width: 5, height: 10)
+                }
+            }
+            if trend.markers.contains(where: { $0.marker == .ill }) {
+                item(Text("Ill")) {
+                    Rectangle().fill(Theme.heart.opacity(0.35)).frame(width: 5, height: 10)
+                }
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(Theme.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
+    private func item<Swatch: View>(_ label: Text, @ViewBuilder swatch: () -> Swatch) -> some View {
+        HStack(spacing: 4) {
+            swatch()
+            label
+        }
+    }
+}
+
+/// The number day by day on the fixed 0–100 scale; the line breaks over days without a number.
+struct ReadinessScoreChart: View {
+    let trend: ReadinessScoreTrend
+
+    private struct Segmented {
+        var point: ReadinessScorePoint
+        var segment: Int
+    }
+
+    /// Consecutive days share a segment, so the line does not bridge an ill day.
+    private var segments: [Segmented] {
+        var segment = 0
+        var previous: Date?
+        return trend.points.map { point in
+            if let previous, let days = Calendar.current.dateComponents([.day], from: previous, to: point.day).day, days > 1 {
+                segment += 1
+            }
+            previous = point.day
+            return Segmented(point: point, segment: segment)
+        }
+    }
+
+    var body: some View {
+        let label = L10n.score.legendNumber
+        Chart {
+            ForEach(trend.markers, id: \.day) { marked in
+                RuleMark(x: .value("Day", marked.day, unit: .day))
+                    .foregroundStyle(marked.marker == .ill ? Theme.heart.opacity(0.35) : Theme.secondary.opacity(0.25))
+                    .lineStyle(StrokeStyle(lineWidth: 6))
+            }
+            ForEach(ReadinessScoring.colourLines, id: \.self) { line in
+                RuleMark(y: .value("Colour line", line))
+                    .foregroundStyle(Theme.secondary)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            }
+            ForEach(segments, id: \.point.day) { item in
+                LineMark(x: .value("Day", item.point.day, unit: .day), y: .value(label, item.point.value),
+                         series: .value("Segment", item.segment))
+                    .foregroundStyle(Theme.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            }
+            ForEach(trend.points, id: \.day) { point in
+                PointMark(x: .value("Day", point.day, unit: .day), y: .value(label, point.value))
+                    .symbol {
+                        Circle()
+                            .fill(point.provisional ? Theme.surface : point.level.fill)
+                            .overlay(Circle().stroke(point.level.fill, lineWidth: 1.5))
+                            .frame(width: 8, height: 8)
+                    }
+            }
+        }
+        .chartYScale(domain: 0...100)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .day, count: 7)) { _ in
+                AxisGridLine().foregroundStyle(Theme.divider)
+                AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading, values: [0] + ReadinessScoring.colourLines.reversed() + [100]) { _ in
+                AxisGridLine().foregroundStyle(Theme.divider)
+                AxisValueLabel()
+            }
+        }
+    }
+}
