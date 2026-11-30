@@ -15,7 +15,8 @@ struct SprintTestView: View {
                 if let latest = tests.last, let result = latest.result {
                     SprintResultCard(test: latest, result: result)
                     if let shown = model.videoTests.techniqueTest, let technique = shown.technique {
-                        SprintTechniqueCard(test: shown, technique: technique, showsRun: shown.id != latest.id)
+                        SprintTechniqueCard(test: shown, technique: technique, showsRun: shown.id != latest.id,
+                                            start: model.videoTests.startLeanTest)
                     }
                     SprintProfileCard(test: latest, result: result)
                     SprintTrendCard(tests: tests)
@@ -583,8 +584,9 @@ struct SprintCaptureFlow: View {
             let samples = Array(zip(fine, track)).compactMap { frame, point in
                 point.flatMap { frame.body(at: $0) }.map { $0.poseSample(time: frame.time) }
             }
-            let technique = await Self.technique(clip: clip, lane: lane, gates: gates, samples: samples, fps: fineFPS, crop: crop,
+            var technique = await Self.technique(clip: clip, lane: lane, gates: gates, samples: samples, fps: fineFPS, crop: crop,
                                                  resume: Array(zip(fine, track)))
+            if let lean = TechniqueAnalyzer.startLean(samples, lane: lane) { technique.add(lean) }
             let test = SprintTest(date: clip.recordingStart, setup: chosen.setup, spacing: chosen.spacing, fps: info.fps, gates: gates,
                                   videoStart: videoStart, bodyMassKg: chosen.mass, heightM: chosen.height, technique: technique)
             stage = .review(SprintDraft(test: test, clip: clip, clapCandidate: clap))
