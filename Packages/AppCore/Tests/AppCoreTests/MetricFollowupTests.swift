@@ -135,4 +135,88 @@ struct MetricFollowupTests {
             #expect(!english.contains("Two hard days") && !english.contains("three, or more"))
         }
     }
+
+    // MARK: One short-night rule (readiness, day advice, week plan, library, guide)
+
+    static let seasoned = WorkoutProgress(level: 1, levels: 3, exposures: 6, lastDone: nil, step: .start, phase: .standard, deloadWeek: false)
+
+    /// The sign, the day advice, the week plan and the library agree on the minutes the sentence shows: 5:59:50 and
+    /// 6:00:29 are both "6 h 0 min" and both short; 6:00:31 is "6 h 1 min" and short nowhere.
+    @Test func everyRuleCallsTheSameNightsShort() throws {
+        let usual = (1...20).map { SleepNight(day: day(-$0), asleepSeconds: 7.5 * 3600) }
+        let fourByFour = WorkoutCatalog.workout(.fourByFour)
+        let edges: [Double] = [21_590, 21_580, 21_600, 21_620, 21_629, 21_631, 23_400, 18_000]
+        for seconds in edges {
+            let hours = seconds / 3600
+            let sign = ReadinessCalculator.sleep(today: now, nights: usual + [SleepNight(day: day(0), asleepSeconds: seconds)],
+                                                 calendar: calendar)
+            let short = sign.findings.contains(.shortNight)
+            #expect(short == ReadinessCalculator.isShortNight(hours), "\(seconds) s")
+            let shown = ReadinessCalculator.hoursText(hours, language: .en)
+            let advice = self.advice(toMatch: 4, nightHours: hours, language: .en)
+            let reason = L10n.strings(.en).reasonShortNight(shown)
+            #expect(advice.reasons.contains(reason) == short, "\(seconds) s: \(advice.reasons)")
+            if short { #expect(advice.type == .light) }
+            let c = WorkoutDayContext(day: now, daysToMatch: 5, daysSinceMatch: 5, readiness: .green, lastNightHours: hours)
+            let blocked = WorkoutRules.evaluate(fourByFour, on: c, progress: Self.seasoned).block == .shortNight
+            #expect(blocked == short, "\(seconds) s")
+            let week = ActivitySuggester.week(ActivityPlanContext(today: now, schedule: WeeklySchedule(sessions: []), fixtures: [],
+                                                                  recordedMatches: [], manualNextMatch: nil, available: Set(ActivityKind.allCases),
+                                                                  readiness: .green, lastNightHours: hours, loadWellAbove: false, log: []),
+                                              calendar: calendar, language: .en)
+            let today = try #require(week.first)
+            let hardToday = today.suggestions.contains { $0.kind == .gymStrength || $0.kind == .intervals }
+            if short { #expect(!hardToday, "\(seconds) s: \(today.suggestions.map(\.kind))") }
+        }
+    }
+
+    @Test func theGuideSaysSixHoursOrLess() throws {
+        for language in AppLanguage.allCases {
+            let guide = MetricGuide.all(in: language)
+            let sleep = try #require(guide.first { $0.id == "sleep" }), advice = try #require(guide.first { $0.id == "dayAdvice" })
+            let phrase: String = switch language {
+            case .en: "6 hours or less"
+            case .cs: "6 hodin a méně"
+            case .de: "6 Stunden oder weniger"
+            case .fr: "6 heures ou moins"
+            case .es: "6 horas o menos"
+            case .pl: "6 godzin lub krócej"
+            }
+            #expect(sleep.howItWorks.contains(phrase), "\(language): \(sleep.howItWorks)")
+            #expect(advice.howItWorks.contains(phrase), "\(language): \(advice.howItWorks)")
+        }
+        #expect(!MetricGuide.all(in: .en).contains { $0.howItWorks.contains("under 6 hours") })
+    }
+
+    // MARK: A nap or fragment is not last night (READINESS 3 h rule)
+
+    @Test func aFortyMinuteFragmentIsNoNight() throws {
+        let usual = (1...20).map { SleepNight(day: day(-$0), asleepSeconds: 7.5 * 3600) }
+        for minutes in [0.0, 40, 179] {
+            let nights = usual + [SleepNight(day: day(0), asleepSeconds: minutes * 60)]
+            let sign = ReadinessCalculator.sleep(today: now, nights: nights, wellness: [], context: .none, calendar: calendar, language: .en)
+            #expect(sign.status == .insufficientData && sign.findings.isEmpty, "\(minutes) min: \(sign.detail)")
+            #expect(sign.detail == L10n.strings(.en).sleepMissing)
+            #expect(ReadinessCalculator.lastNightHours(nights, on: now, calendar: calendar) == nil)
+            #expect(!ReadinessCalculator.isShortNight(minutes / 60))
+            let advice = self.advice(toMatch: 4, nightHours: minutes / 60, language: .en)
+            #expect(advice.type == .main && !advice.reasons.contains { $0.hasPrefix("Short night") }, "\(advice.reasons)")
+            let series = RecoveryTrends.sleep(today: now, nights: nights, calendar: calendar)
+            #expect(!series.points.contains { calendar.isDate($0.day, inSameDayAs: now) })
+        }
+        let three = usual + [SleepNight(day: day(0), asleepSeconds: 3 * 3600)]
+        let sign = ReadinessCalculator.sleep(today: now, nights: three, calendar: calendar)
+        #expect(sign.findings.contains(.shortNight))
+    }
+
+    /// Fragments on earlier days count as missing nights in the usual night and in the debt, as they do for the need.
+    @Test func fragmentsStayOutOfTheUsualNightAndTheDebt() {
+        let usual = (4...20).map { SleepNight(day: day(-$0), asleepSeconds: 7.5 * 3600) }
+        let fragments = (1...3).map { SleepNight(day: day(-$0), asleepSeconds: 30 * 60) }
+        let nights = usual + fragments + [SleepNight(day: day(0), asleepSeconds: 7.4 * 3600)]
+        let verdict = ReadinessCalculator.sleepVerdict(day: calendar.startOfDay(for: now), nights: nights, wellness: [], context: .none,
+                                                       calendar: calendar)
+        #expect(verdict.median == 7.5)
+        #expect(!verdict.findings.contains(.sleepDebt), "\(verdict.debt)")
+    }
 }

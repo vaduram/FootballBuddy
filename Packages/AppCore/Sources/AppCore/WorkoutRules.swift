@@ -365,7 +365,7 @@ public enum WorkoutRules {
         if c.readiness == .red && cls != .recovery { return .blocked(.readinessRed) }
         if hardLike {
             if c.readiness == .orange { return .blocked(.readinessOrange) }
-            if let hours = c.lastNightHours, hours < DayPlanner.veryShortNightHours { return .blocked(.shortNight) }
+            if let hours = c.lastNightHours, ReadinessCalculator.isShortNight(hours) { return .blocked(.shortNight) }
             if let soreness = c.soreness, soreness <= soreLegsItem { return .blocked(.soreLegs) }
         }
         if c.offset == 0 && c.restCeiling == .recovery && cls != .recovery { return .blocked(.restDay(.recovery)) }

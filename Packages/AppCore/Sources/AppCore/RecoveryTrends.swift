@@ -122,7 +122,7 @@ public enum RecoveryTrends {
         let r = ReadinessCalculator.self
         let context = input.context(calendar: calendar)
         let points = days(today: input.now, calendar: calendar).compactMap { day -> RecoveryPoint? in
-            guard let night = input.sleep.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return nil }
+            guard let night = input.sleep.first(where: { calendar.isDate($0.day, inSameDayAs: day) && $0.countsAsNight }) else { return nil }
             let verdict = r.sleepVerdict(day: day, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar)
             // Below: the decision line, under which a night is off (6 h, or under 7 h and 1 h under the usual).
             let usual = verdict.median.map { median -> ClosedRange<Double> in

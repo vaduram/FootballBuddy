@@ -65,6 +65,9 @@ public struct SleepNight: Codable, Sendable, Hashable {
     public var hours: Double { asleepSeconds / 3600 }
 
     var isUsable: Bool { asleepSeconds.isFinite && asleepSeconds >= 0 }
+
+    /// Under 3 hours is a nap or a broken recording, not a night: the sleep need and the stages leave it out too.
+    public var countsAsNight: Bool { isUsable && hours >= SleepPlanner.shortestCountedHours }
 }
 
 public struct DailyValue: Codable, Sendable, Hashable {
@@ -229,6 +232,17 @@ public enum ReadinessCalculator {
     public static let shortNightHours = 7.0
     /// 6 hours or less in 24 h: the acute sleep-loss definition of Craven 2022.
     public static let acuteShortNightHours = 6.0
+
+    /// The one short-night rule for the sign, the day advice, the week plan and the library: 6 hours or less on the
+    /// minutes the sentence shows (a night shown as "6 h 0 min" counts). Under 3 hours is no night at all.
+    public static func isShortNight(_ hours: Double) -> Bool {
+        hours >= SleepPlanner.shortestCountedHours && (hours * 60).rounded() <= acuteShortNightHours * 60
+    }
+
+    /// The hours of the night that ended on `day`; `nil` when there is none or only a nap or fragment under 3 hours.
+    public static func lastNightHours(_ nights: [SleepNight], on day: Date, calendar: Calendar) -> Double? {
+        nights.first { calendar.isDate($0.day, inSameDayAs: day) && $0.countsAsNight }?.hours
+    }
     /// App default; studies give no personal threshold.
     public static let personalSleepMarginHours = 1.0
     public static let debtNights = 3
@@ -382,6 +396,7 @@ public enum ReadinessCalculator {
                              calendar: Calendar, language: AppLanguage = .current) -> ReadinessComponent {
         let s = L10n.strings(language), r = L10n.readiness(language)
         let day = calendar.startOfDay(for: today)
+        let nights = nights.filter(\.countsAsNight)
         guard let night = nights.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else {
             return ReadinessComponent(id: "sleep", title: s.signSleep, status: .insufficientData, detail: s.sleepMissing)
         }
@@ -419,6 +434,7 @@ public enum ReadinessCalculator {
     /// The same rules for the Today verdict and the Recovery chart.
     static func sleepVerdict(day: Date, nights: [SleepNight], wellness: [WellnessEntry], context: ReadinessContext,
                              calendar: Calendar) -> SleepVerdict {
+        let nights = nights.filter(\.countsAsNight)
         let byDay = Dictionary(nights.map { (calendar.startOfDay(for: $0.day), $0.hours) }, uniquingKeysWith: max)
         let hours = byDay[day] ?? 0
         let median = sleepMedian(day: day, nights: nights, context: context, calendar: calendar)
@@ -429,7 +445,7 @@ public enum ReadinessCalculator {
         }
         var findings: [SignFinding] = []
         // On the minutes the sentence shows: a night shown as "6 h 0 min" is 6 hours or less.
-        if (hours * 60).rounded() <= acuteShortNightHours * 60 { findings.append(.shortNight) }
+        if isShortNight(hours) { findings.append(.shortNight) }
         if let median, hours < shortNightHours, hours < median - personalSleepMarginHours { findings.append(.belowUsual) }
         if debt >= debtHours - 1e-9 { findings.append(.sleepDebt) }
         guard !findings.isEmpty else {
@@ -655,7 +671,9 @@ public enum ReadinessCalculator {
     /// Median of the previous nights without ill nights, once there are enough of them.
     static func sleepMedian(day: Date, nights: [SleepNight], context: ReadinessContext = .none, calendar: Calendar) -> Double? {
         let windowStart = calendar.date(byAdding: .day, value: -sleepWindowNights, to: day) ?? day
-        let baseline = nights.filter { $0.day >= windowStart && $0.day < day && !context.isIll($0.day, calendar: calendar) }.map(\.hours)
+        let baseline = nights.filter {
+            $0.countsAsNight && $0.day >= windowStart && $0.day < day && !context.isIll($0.day, calendar: calendar)
+        }.map(\.hours)
         return baseline.count >= sleepMinNights ? Stats.median(baseline) : nil
     }
 

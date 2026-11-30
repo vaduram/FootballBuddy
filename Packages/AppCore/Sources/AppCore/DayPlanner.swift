@@ -110,7 +110,7 @@ public struct DayContext: Sendable {
 /// Transparent rules from docs/research/SPORTS_SCIENCE.md, table 6.2. No validated model for
 /// amateurs exists, so every rule says why it applied.
 public enum DayPlanner {
-    public static let veryShortNightHours = 6.0
+    public static let veryShortNightHours = ReadinessCalculator.acuteShortNightHours
     public static let congestedMatchDays = 4
 
     public static func advise(_ c: DayContext, calendar: Calendar, language: AppLanguage = .current) -> TrainingAdvice {
@@ -230,7 +230,7 @@ public enum DayPlanner {
             }
         }
 
-        if let hours = c.lastNightHours, hours < veryShortNightHours, type.intensity > TrainingType.light.intensity {
+        if let hours = c.lastNightHours, ReadinessCalculator.isShortNight(hours), type.intensity > TrainingType.light.intensity {
             type = .light
             reasons.append(s.reasonShortNight(ReadinessCalculator.hoursText(hours, language: language)))
         }

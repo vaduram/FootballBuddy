@@ -124,8 +124,6 @@ public struct ActivityPlanContext: Sendable {
 /// strength session a week keeps strength in season, extra conditioning only for players who train with
 /// the team at most twice a week. App defaults, not a validated model; every suggestion says why.
 public enum ActivitySuggester {
-    static let shortNightHours = DayPlanner.veryShortNightHours
-
     public static func week(_ c: ActivityPlanContext, calendar: Calendar, days: Int = 7,
                             language: AppLanguage = .current) -> [PlannedDay] {
         let s = L10n.schedule(language)
@@ -173,7 +171,7 @@ public enum ActivitySuggester {
         }
 
         let todayRed = c.readiness == .red
-        let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map { $0 < shortNightHours } ?? false)
+        let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map(ReadinessCalculator.isShortNight) ?? false)
         var assigned: [Int: ActivitySuggestion] = [:]
         var strengthDays: [Date] = c.log.filter { $0.done && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day) }
 
