@@ -434,7 +434,7 @@ final class AppModel {
 
     var advice: TrainingAdvice {
         let calendar = Calendar.current
-        let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
+        let lastNight = ReadinessCalculator.lastNightHours(sleepNights, on: Date(), calendar: calendar)
         var context = DayContext(
             today: Date(), fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
@@ -493,7 +493,7 @@ final class AppModel {
     /// The next seven days: matches, team trainings and, when the player opted in, extra activities.
     var weekPlan: [PlannedDay] {
         let calendar = Calendar.current
-        let lastNight = sleepNights.first { calendar.isDateInToday($0.day) }?.hours
+        let lastNight = ReadinessCalculator.lastNightHours(sleepNights, on: Date(), calendar: calendar)
         var context = ActivityPlanContext(
             today: Date(), schedule: settings.schedule, fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
@@ -503,6 +503,7 @@ final class AppModel {
             log: activityLog, plan: weekPlanTarget
         )
         context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
+        context.ill = readiness.ill
         let pain = painLog.dayEffect(now: Date(), calendar: calendar)
         if let ceiling = pain.ceiling { context.restDay = ceiling }
         // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
@@ -541,15 +542,18 @@ final class AppModel {
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: settings.nextMatchDate,
             available: [], readiness: state.level, lastNightHours: nil, loadWellAbove: false, log: []
         )
-        return WorkoutPlanner(
+        var planner = WorkoutPlanner(
             today: now, calendar: calendar, matchDays: WorkoutPlanner.matchDays(context, calendar: calendar),
             schedule: settings.schedule, readiness: state.level,
-            lastNightHours: sleepNights.first { calendar.isDateInToday($0.day) }?.hours,
+            lastNightHours: ReadinessCalculator.lastNightHours(sleepNights, on: now, calendar: calendar),
             soreness: wellness.first { calendar.isDateInToday($0.day) }?.soreness,
             restCeiling: RestDayCall.decide(memory, readiness: state)?.ceiling, fatigueLevel: memory.fatigue.level,
-            hardDayStreak: memory.hardDays.streak, loadRatio: loadTrend.ratio, lowLoadTwoWeeks: history.lowLoadTwoWeeks,
-            lastMatch: memory.lastMatch, pain: currentPainLevels, log: activityLog, redMornings: history.redMornings
+            hardDayStreak: memory.hardDays.streak, hardStreakLimit: memory.limits.light, loadRatio: loadTrend.ratio,
+            lowLoadTwoWeeks: history.lowLoadTwoWeeks, lastMatch: memory.lastMatch, pain: currentPainLevels, log: activityLog,
+            redMornings: history.redMornings
         )
+        planner.ill = state.ill
+        return planner
     }
 
     /// The planner's look-back (WORKOUTS.md 3.6 and 3.2 B): red mornings after logged workouts and two weeks under

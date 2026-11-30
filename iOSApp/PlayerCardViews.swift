@@ -290,8 +290,8 @@ struct PlayerCardEditor: View {
                         }
                         if card.rating.attributes.isEmpty {
                             Text(strings.notEnoughData)
-                        } else if card.rating.isProvisional {
-                            Text(strings.provisional(PlayerRatingCalculator.settledMatches))
+                        } else if let note = card.rating.provisionalNote(strings) {
+                            Text(note)
                         }
                     }
                 }

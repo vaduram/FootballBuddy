@@ -125,7 +125,7 @@ struct WeekReviewView: View {
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {
                 Text(verbatim: review.hardDaysLine()).font(.subheadline.weight(.semibold))
-                MetricInfoButton(explanation: MetricGuide.hardDays)
+                MetricInfoButton(explanation: MetricGuide.hardDays(limits: model.trainingMemory.limits))
                     .padding(.vertical, -12)
                 Spacer(minLength: 0)
             }

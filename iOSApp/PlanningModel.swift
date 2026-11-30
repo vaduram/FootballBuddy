@@ -21,10 +21,14 @@ extension AppModel {
         let start = calendar.date(byAdding: .day, value: -(ReadinessTrend.offMorningsWindow - 1), to: now) ?? now
         let trend = ReadinessTrend.from(readinessLevels(from: start), today: now, calendar: calendar)
         let trendLoad = loadTrend
-        let underLoaded = TrainingAdjustment.underLoaded(trainingMemory.loads, usualWeek: trendLoad.usual, now: now, calendar: calendar)
+        let underLoaded = TrainingAdjustment.underLoaded(trainingMemory.loads, trend: trendLoad, now: now, calendar: calendar)
+        let toImportantMatch = nextMatchImportant ? nextMatchDay.flatMap {
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: $0)).day
+        } : nil
         return TrainingAdjustment.decide(readiness: readiness.level, trend: trend, loadWellAbove: trendLoad.isWellAbove,
                                          underLoaded: underLoaded)
             .respectingBreaks(running: nil, wellness: wellness, now: now, calendar: calendar)
+            .respectingTaper(daysToImportantMatch: toImportantMatch)
     }
 
     /// The step for the day advice and the extras library: no work comes back while a comeback or break plan runs.
