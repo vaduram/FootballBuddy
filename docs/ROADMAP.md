@@ -20,7 +20,7 @@ Nic z toho zatím neběželo na skutečném iPhonu ani hodinkách. Ověřené je
 | Kondiční testy | 30-15 IFT na hodinkách (automatický konec, trať podle vápna), výskok a sprint na 30 m z kamery iPhonu, nápověda k technice sprintu (beta) |
 | Bolest a tělo | Deník bolesti s bezpečnostními otázkami a souhlasem (čl. 9 GDPR), jen v telefonu, žádné cviky na bolest; měření z chytré váhy (dobrovolné) |
 | Zápasy klubu | Země, soutěž, klub; zápasy z ICS odkazu, kalendáře iPhonu nebo ručně; hřiště se pamatují a poznají sama; počasí se doplní samo |
-| Sezóna a motivace | Karta hráče s fotkou (T-skóre), úrovně soutěží, odznaky, rekordy, týdenní souhrn v neděli |
+| Sezóna a motivace | Karta hráče s fotkou (T-skóre), úrovně soutěží, odznaky, nekonečné úrovně (bronz až platina, pak čísla), 2–3 měsíční výzvy z vlastních dat s historií, nemoc a bolest sérii jen pozastaví, rekordy, týdenní souhrn v neděli |
 | Komunita (vypnutá) | Kód pro CloudKit je hotový a opravený podle rešerše (zápis jen vlastních záznamů, úplný výmaz, ID v zálohách). Zapnutí potřebuje placený Apple Developer Program |
 | Ovládání na iPhonu | Ranní dotazník a přidání tréninku z Ovládacího centra, zamčené obrazovky a Action buttonu (iOS 18+) |
 | Widgety a komplikace | Připravenost na iPhonu (i při nemoci), komplikace a Smart Stack na hodinkách |

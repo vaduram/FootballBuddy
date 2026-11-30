@@ -14371,40 +14371,6 @@
         }
       }
     },
-    "%lld of %lld earned": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Získáno %1$lld z %2$lld"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld von %2$lld erreicht"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld succès sur %2$lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Logros: %1$lld de %2$lld"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odznaki: %1$lld z %2$lld"
-          }
-        }
-      }
-    },
     "Earned %@": {
       "localizations": {
         "cs": {
@@ -14435,40 +14401,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zdobyte %@"
-          }
-        }
-      }
-    },
-    "Achievements reward doing the basics regularly. None of them asks you to train harder.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odznaky odměňují pravidelnost v základních věcech. Žádný z nich po tobě nechce trénovat tvrději."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erfolge belohnen, dass du die Grundlagen regelmäßig machst. Keiner verlangt, dass du härter trainierst."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les succès récompensent la régularité sur l’essentiel. Aucun ne te demande de t’entraîner plus dur."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los logros premian hacer lo básico con regularidad. Ninguno te pide entrenar más duro."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odznaki nagradzają regularność w podstawach. Żadna nie wymaga cięższego treningu."
           }
         }
       }

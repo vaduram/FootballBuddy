@@ -32,8 +32,7 @@ struct TrendsView: View {
                             TrendsLink(route: .body, symbol: "scalemass", title: "Body", subtitle: model.bodyTrendsSubtitle)
                         }
                         TrendsLink(route: .fitnessTests, symbol: "stopwatch", title: "Fitness test", subtitle: fitnessTestSubtitle)
-                        TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements",
-                                   subtitle: String(localized: "\(model.achievements.filter(\.isEarned).count) of \(model.achievements.count) earned"))
+                        TrendsLink(route: .achievements, symbol: "rosette", title: "Achievements", subtitle: achievementsSubtitle)
                         if model.settings.habitQuestions || model.habitMornings > 0 {
                             TrendsLink(route: .habits, symbol: "list.bullet.clipboard", title: "Habits in your data",
                                        subtitle: String(localized: "Mornings with answers in 90 days: \(model.habitMornings)"))
@@ -52,6 +51,15 @@ struct TrendsView: View {
             .navigationTitle("Trends")
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
+    }
+
+    /// "Earned: 32 · 1 of 3 done" (this month's challenges).
+    private var achievementsSubtitle: String? {
+        guard let report = model.achievementReport else { return nil }
+        let s = L10n.motivation
+        let month = report.challenges
+        let earned = s.earnedTotal(report.earned)
+        return month.challenges.isEmpty ? earned : "\(earned) · \(s.monthResult(month.completed, month.challenges.count))"
     }
 
     private var recoverySubtitle: String {

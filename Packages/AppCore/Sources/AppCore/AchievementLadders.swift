@@ -134,6 +134,12 @@ public struct LevelUnlock: Sendable, Equatable {
     public var kind: LadderKind
     public var level: Int
     public var date: Date
+
+    public init(kind: LadderKind, level: Int, date: Date) {
+        self.kind = kind
+        self.level = level
+        self.date = date
+    }
 }
 
 enum Ladders {
