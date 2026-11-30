@@ -431,4 +431,39 @@ struct MetricFollowupTests {
         let english = L10n.readiness(.en).loadNextMorning("5", third, third)
         #expect(english.contains("(\(third) and \(third) days)") && !english.contains("sessions"))
     }
+
+    // MARK: Illness: the week plan and the library say ill and offer rest, as Today does
+
+    @Test func anIllDayRestsInTheWeekPlanAndTheLibrary() throws {
+        let ill = AdviceWorld.readiness(.red, ill: true)
+        for language in AppLanguage.allCases {
+            let reason = L10n.readiness(language).reasonIll
+            let today = DayPlanner.advise(DayContext(today: now, lastMatch: day(-1, hour: 15), nextMatch: day(6, hour: 15), readiness: ill,
+                                                     lastNightHours: 8, load: LoadTrend(lastSevenDays: 1000, usual: 1000)),
+                                          calendar: calendar, language: language)
+            #expect(today.type == .recovery && today.reasons == [reason])
+
+            // The day after a match would offer an easy swim or spin; ill, it offers nothing and says why.
+            var context = ActivityPlanContext(today: now, schedule: WeeklySchedule(sessions: []), fixtures: [], recordedMatches: [day(-1, hour: 15)],
+                                              manualNextMatch: day(6, hour: 15), available: Set(ActivityKind.allCases), readiness: .red,
+                                              lastNightHours: 8, loadWellAbove: false, log: [])
+            context.ill = true
+            let week = ActivitySuggester.week(context, calendar: calendar, language: language)
+            let first = try #require(week.first)
+            #expect(first.suggestions.isEmpty, "\(language): \(first.suggestions.map(\.kind))")
+            #expect(first.note == reason, "\(language): \(first.note ?? "")")
+            #expect(!(first.note ?? "").contains(L10n.schedule(language).reasonTodayRed))
+            #expect(week.dropFirst().contains { !$0.suggestions.isEmpty }, "only today rests")
+
+            var planner = WorkoutPlanner(today: now, calendar: calendar, matchDays: [day(-1), day(6)], schedule: WeeklySchedule(sessions: []),
+                                         readiness: .red)
+            planner.ill = true
+            for id in [WorkoutID.easySpin, .easySwim, .mobility, .fourByFour] {
+                #expect(planner.availability(id).block == .ill, "\(id)")
+            }
+            #expect(WorkoutFormat.summary(planner, language: language) == reason)
+            #expect(WorkoutFormat.block(.ill, language: language) == reason)
+            #expect(planner.context(1).ill == false)
+        }
+    }
 }

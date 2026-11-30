@@ -158,6 +158,7 @@ public enum WorkoutFormat {
         let s = L10n.workouts(language)
         switch block {
         case .painStop: return s.blockPainStop
+        case .ill: return L10n.readiness(language).reasonIll
         case .sore(let region): return s.blockSore(region.title(in: language))
         case .matchDay: return s.blockMatchDay
         case .matchTomorrow: return s.blockMatchTomorrow
@@ -212,6 +213,7 @@ public enum WorkoutFormat {
     public static func summary(_ planner: WorkoutPlanner, language: AppLanguage = .current) -> String? {
         let s = L10n.workouts(language)
         let today = planner.context(0)
+        if today.ill { return L10n.readiness(language).reasonIll }
         if today.painStop { return s.painStopMessage }
         if today.daysToMatch == 0 || today.daysSinceMatch == 0 || today.daysToMatch == 1 { return nil }
         guard let block = planner.hardBlockToday else { return s.hardFitsToday }

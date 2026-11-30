@@ -208,6 +208,7 @@ Evaluate every row. The **most restrictive** result wins.
 
 | State | Effect |
 |---|---|
+| Marked **ill** in today's check-in | Nothing today, not even REC: rest, with the same sentence as the day advice (`WorkoutBlock.ill`; the week plan leaves today empty with that note) |
 | Readiness **red** today | REC only today (existing). Red on 2 consecutive mornings → this week's extras = strength 1 + mobility (PLANNING R13) |
 | Readiness **orange**, or last night 6 h or less (on the minutes shown, as readiness) | No HMET or HNM today (existing) |
 | Soreness item ≤ 2/5 (legs) | Treat as orange for leg classes (no HNM, no running HMET); bike/swim EASY allowed (D) |

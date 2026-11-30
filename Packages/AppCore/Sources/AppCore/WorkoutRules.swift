@@ -9,6 +9,8 @@ import Foundation
 
 /// Why a workout does not fit; the first rule that applies.
 public enum WorkoutBlock: Sendable, Hashable {
+    /// Marked ill in today's check-in: rest, nothing from the library (as on Today).
+    case ill
     case painStop
     case sore(BodyRegion)
     case matchDay
@@ -143,6 +145,8 @@ public struct WorkoutDayContext: Sendable, Hashable {
     public var shortAppearance: Bool
     /// Current pain per region, 0–10.
     public var pain: [BodyRegion: Int]
+    /// Marked ill in today's check-in (today only): rest.
+    public var ill = false
 
     public init(day: Date, offset: Int = 0, daysToMatch: Int?, daysSinceMatch: Int?, teamSession: Bool = false,
                 teamSessionsPerWeek: Int = 2, readiness: ReadinessLevel = .green, lastNightHours: Double? = nil,
@@ -298,6 +302,9 @@ public enum WorkoutRules {
         if sore.contains(.groin) && [.easySwim, .swimIntervals].contains(workout.id) { permit.notes.append(.avoidBreaststrokeKick) }
         if sore.contains(.knee) && workout.id == .copenhagen { permit.notes.append(.shortLever) }
 
+        // Ill today: rest, as the day advice says; nothing from the library, not even a recovery spin.
+        if c.offset == 0 && c.ill { return .blocked(.ill) }
+
         // A. Match calendar.
         if to == 0 || since == 0 { return .blocked(.matchDay) }
         if to == 1 {
@@ -428,6 +435,8 @@ public struct WorkoutPlanner: Sendable {
     public var log: [ActivityLogEntry]
     /// Mornings with red readiness, for the progression gate.
     public var redMornings: Set<Date>
+    /// Marked ill in today's check-in (`Readiness.ill`): today rests.
+    public var ill = false
 
     public init(today: Date, calendar: Calendar, matchDays: Set<Date>, schedule: WeeklySchedule,
                 readiness: ReadinessLevel = .unknown, lastNightHours: Double? = nil, soreness: Int? = nil,
@@ -485,7 +494,7 @@ public struct WorkoutPlanner: Sendable {
             match.isShortAppearance && last.map { calendar.isDate($0, inSameDayAs: match.day) } == true
         } ?? false
         let thisWeek = sameWeek(date, startOfToday)
-        return WorkoutDayContext(
+        var context = WorkoutDayContext(
             day: date, offset: offset, daysToMatch: to, daysSinceMatch: since, teamSession: team,
             teamSessionsPerWeek: schedule.perWeek, readiness: offset == 0 ? readiness : .unknown,
             lastNightHours: offset == 0 ? lastNightHours : nil, soreness: offset == 0 ? soreness : nil,
@@ -493,6 +502,8 @@ public struct WorkoutPlanner: Sendable {
             fatigueRecoveryThisWeek: thisWeek && fatigueLevel == .recovery,
             hardDayStreak: offset == 0 ? hardDayStreak : 0, hardStreakLimit: hardStreakLimit, loadRatio: thisWeek ? loadRatio : nil,
             lowLoadTwoWeeks: thisWeek && lowLoadTwoWeeks, shortAppearance: short, pain: pain)
+        context.ill = offset == 0 && ill
+        return context
     }
 
     public func history(_ offset: Int) -> WorkoutHistory {
