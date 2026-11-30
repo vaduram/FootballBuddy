@@ -181,7 +181,9 @@ public enum GuidedFormat {
         let block = blocks[index + 1]
         var parts = [name(block, in: plan, language: language)]
         let step = plan.steps[block.step]
-        if let seconds = block.seconds {
+        if let rest = block.heartRateRest {
+            parts[0] = g.restUntil(L10n.workouts(language).bpm("\(rest.targetBpm)"))
+        } else if let seconds = block.seconds {
             parts[0] += " " + time(seconds, language: language)
         } else if step.meters != nil || step.grouped, let dose = manualDose(block, in: plan, language: language) {
             // Strength reps are on the set's own screen; "8–10" alone would read as a duration.

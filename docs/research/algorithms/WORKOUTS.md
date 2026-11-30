@@ -813,7 +813,7 @@ The "Duration" of each card above is the span of these lengths over its levels; 
 
 ### 5.2 Heart-rate taps on the watch
 
-During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist (up for below, down for above) only by this rule (`GuidedNudger`):
+During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist (up for below, down for above) only by this rule (`GuidedNudger`). A block with pace taps (§5.4) gets those instead:
 
 | Rule | Value | Why |
 |---|---|---|
@@ -834,6 +834,60 @@ Rests (the 4×4 jog at about 70 %) show their band without taps. Result: at most
 5. The phone says what happened: opened; no paired watch or Football Buddy not on the watch (nothing sent); or not reached (watch asleep, locked, out of reach, or no answer within 15 s, D), with the plan waiting in the watch's list. HealthKit gives no reason for a failed launch.
 
 To check on a real watch: the app comes to the front without a tap; the first launch before Health access was granted; whether the configuration still arrives as the default one.
+
+### 5.4 Pace taps on the watch
+
+**What it is for.** A run with a pace to hold: the player's own target for the steady runs of the main set (R1 easy run, R2 recovery jog, R3 4×4 bouts; set on the watch's plan screen in 0.5 km/h steps, 5–16 km/h, kept per workout), or the pace the plan already carries from VIFT (R4 15/15 straight-line runs). The work screen shows the target ("Target 9 km/h"), the current speed and "Faster / On pace / Slower" in colour. Cycling, sprints, shuttles and the small-sided game have no pace target.
+
+**Taps only where GPS can tell.** Watch GPS is 1 Hz and its error drifts by metres: an Apple Watch Series 4 missed the true distance of whole courses by 4.1 % on a track, 5.1 % in town and 6.9 % in a forest, and running made the errors larger than walking (Gilgen-Ammann 2020, full text). A 15-s bout is over before a smoothed speed means anything, so only work blocks of at least 60 s get taps; shorter ones (15/15, 30/30) get colour, and the rest screen shows the metres of the last rep.
+
+| Rule (`PaceNudger`, `PaceGuide.steadySpeedKmh`) | Value | Why |
+|---|---|---|
+| Speed | median of the straight-line speeds between fixes 3 s apart over the last 15 s; none when those chords cover less than 60 % of the window (tunnel, trees, a drop-out) or the watch rates the fixes worse than 20 m | D. A median, so one jumping fix changes nothing. Chords, not 1-s steps: fix jitter adds sideways length to every short step, which would read a steady runner too fast; a 3-s chord on a 400-m track's bend is 0.2 % shorter than the arc |
+| On pace | the target ± 5 %, at least ± 0.5 km/h | About a watch's distance error over a whole run (Gilgen-Ammann 2020); the same band colours the screen |
+| Off pace (hysteresis) | 0.5 km/h past the band, held 30 s; back on pace = inside the band again | D, tuned on synthetic tracks (below) |
+| No tap | in the first 30 s of a block (getting up to speed, then one full window) and its last 10 s (the block's own haptic comes); without a speed; below 4 km/h (a stop at a crossing is a choice) | D |
+| Minimum gap / the same direction again | 30 s / 60 s, unless the pace came back onto the band in between | D: pace answers within seconds, unlike heart rate |
+
+At 9 km/h this means a tap below 8.0 or above 10.0 km/h held for 30 s. In the tests, a synthetic track (laps of a 400-m track, fixes with a slow 2.5-m drift and 0.5 m of jitter; an assumption for open sky, not a measured Apple Watch figure) read a steady 9 km/h runner with an RMS error of 0.47 km/h. With a 15-s hold or a 0.3 km/h margin that gave up to 11 false taps in 6 hours of running; with 30 s and 0.5 km/h none, and with heavier noise (3.5 m drift, 1 m jitter) about one in 6 hours. A runner 15 % off pace is tapped the right way; after a slowdown of 16 % the first tap comes 30–120 s later. Speed traces with drop-outs, a 60-s tunnel, stops and random values never break the rule.
+
+**One kind of tap per block.** A work block with pace taps does not also get heart-rate taps (§5.2); the heart rate keeps its colour. Pace taps "Off" gives the heart-rate taps back.
+
+**How the taps feel** (chosen on the plan screen, tapping the choice plays it: faster, then slower):
+
+| Style | Faster | Slower | Notes |
+|---|---|---|---|
+| **1×/2×** (default) | one firm tap (`.start`) | two firm taps 0.6 s apart | Martin's idea. Tells apart by count, so it also works with the sound off |
+| **Rhythm** | five clicks coming closer (gaps 0.8, 0.6, 0.45, 0.35 s) | five clicks drifting apart (the same gaps reversed) | Martin's "speeding up / slowing down" idea; ~2.2 s long |
+| **Screen only** | — | — | colour on the screen, heart-rate taps as before |
+
+What Apple's documentation allows:
+- watchOS has no custom haptic patterns: Core Haptics lists iOS, iPadOS, Mac Catalyst, tvOS and visionOS, not watchOS. The app can only play the system haptics of `WKHapticType` (notification, directionUp, directionDown, success, failure, retry, start, stop, click, three navigation ones, two underwater ones), so both styles are sequences of system haptics the app times itself.
+- `WKInterfaceDevice.play(_:)`: "Do not call this method multiple times in quick succession. If the haptic engine is already engaged … the system stops the current feedback and imposes a minimum delay of 100 milliseconds". Every gap above is at least 0.35 s, and a new haptic (a block change) cancels the rest of a sequence.
+- Haptics play in the background only "with an active workout session"; a guided workout always has one.
+- "When you engage the haptic engine, HealthKit stops gathering heart rate data until after the haptic engine finishes." Each tap costs a moment of wrist heart rate (a chest strap is not affected); the rhythm style costs about 2 s, one more reason it is not the default.
+- Apple's guidelines: Up and Down mean "an important value increased above / decreased below a significant threshold", use haptics consistently, don't overuse them, let people turn them off.
+
+Why 1×/2× is the default: two developer write-ups (2015, not Apple) describe directionUp and directionDown as two taps that differ only by rising or falling tones, so with the sound off they may feel the same; a count does not depend on sound, and rhythm was the best-recognised parameter of vibration messages in a lab study (93 %, Brown 2005, seated, not running). No study tested pace taps on a running wrist; which style is clearest is for Martin to try on a watch.
+
+### 5.5 Rest until the heart rate is down
+
+**The option.** On the plan screen of a workout with such rests: "Next rep by heart rate" and the rate to wait for (90–160 bpm in steps of 5; Martin's 110 bpm is reachable). The next rep starts when the heart rate has stayed at or below the target for 5 s, never before the shortest rest and at the latest after the longest; the countdown (3 clicks, then Start) begins 5 s before, after a "Down" tap. Without a fresh heart rate (none in the last 15 s) the rest keeps its planned length. The rest screen shows the time so far, the heart rate against the target ("Coming down" above it), and "At least 2:30" or "At most 3:45"; once the rate is down it counts down with "Heart rate down: get ready". Off by default: the fixed rests are the ones the studies used.
+
+**Default target: 65 % of max heart rate** on the 5-bpm step (125 bpm at a max of 190, 110 at 170), from the plan's max heart rate (the watch's own for plans from older phones). Laursen 2002 timed the rest between 8 intervals at peak power by the heart rate returning to 65 % HRmax; in highly trained cyclists that group improved as much as the group with a fixed 1:2 work-to-rest ratio (B, non-football). The tradition is older: the Freiburg interval method of Gerschler and Reindell started the next repetition at about 120 bpm (Foster 2025, seen only through a search summary). An absolute number like 120 bpm is a different share of max for a 20-year-old and a 45-year-old, so the default comes from the player's own max.
+
+**Which rests, and why** (`GuidedPlan.allowsHeartRateRest`):
+
+| Rest | Heart-rate rest? | Shortest / longest | Evidence |
+|---|---|---|---|
+| Max-speed and hill sprints (R6, R7), all-out 30-s efforts (R9, X4) | yes | the planned rest / plan + half (at least + 1 min), on 15 s | Sprint power comes back with phosphocreatine, which takes minutes: 65 % after 1.5 min and 86 % after 6 min following a 30-s sprint (Bogdanis 1995, B). A 5-s sprint hardly lifts the heart rate, so it would be down long before the muscle is ready: the heart rate can only lengthen these rests. Longer recovery (≥ 80 s) let players hold more work in repeated-sprint and sprint-interval sessions (Schoenmakers 2019, C, abstract) |
+| Between series of 15/15 and 30/30 (R4, R5), between sets of repeated sprints (R8) | yes | half the plan (at least 1 min) / plan + half; R8 never below the plan (all-out) | In 6 × 4 min, rests of 1, 2 or 4 min changed the self-chosen pace little; self-chosen rest averaged 118 s (Seiler & Hetlelid 2005, B, trained runners) |
+| Inside 15/15, 30/30, the repeated-sprint set (15–20 s), the 1:1 minutes of X5 | no, stays on the clock | — | The short rest is the format the studies used: 15-s passive rest [Dupont 2004], sprints with ≤ 60 s recovery [Taylor 2015] |
+| 4×4 jog at ~70 % (R3), its bike version (X3), small-sided game (R10) | no | — | Helgerud's protocol is a 3-min active recovery at about 70 % HRmax; waiting for a lower rate would change it. In 30-s runs, self-chosen rests were longer than fixed ones (51 vs 30 s) and cut the time at ≥ 90 % HRmax (McEwan 2018, B; transfer to 4-min bouts inferred) |
+| Strength, core, mobility, circuits, warm-up, cool-down | no | — | Rest there is about the muscle, not the heart rate (D) |
+| 30-15 IFT and the submaximal test | no | — | Fixed protocols (Buchheit 2008; docs/research/FITNESS_TESTS.md). The submax intro only says to warm up the same way every time and start once breathing has settled, because the heart rate is the result (D; no heart-rate threshold before a test is supported) |
+
+The shortest and longest rest, the 5-s hold and lead and the 15-s freshness are design choices (D). Wrist heart rate scatters several bpm (§5.2), and fast changes after hard efforts are where optical readings struggle most (inferred, not checked): the 5-s hold keeps one low reading from starting a rep.
 
 ---
 
@@ -864,6 +918,7 @@ To check on a real watch: the app comes to the front without a tap; the first la
 - **Taylor 2015 / Bishop 2011** do not prescribe a single protocol; the R8 set structure is typical practice (D), except Dupont's 12–15 × 40 m / 30 s variant [pro].
 - **Gist 2014:** I read the abstract only. The "4–6 × 30 s with ~4 min rest" protocol detail is typical SIT practice, not verified in the paper.
 - **Core:** no RCT of core training on football injury or match performance in adult amateurs was found.
+- **Pace taps and heart-rate rests (§5.4–5.5) are untested on a wrist:** whether 1 or 2 taps and the rhythm style can be told apart while running; whether watchOS plays a 5-click sequence without merging or dropping clicks; how noisy the watch's GPS speed really is over 15 s (the tuning used a synthetic noise model); how long a haptic pauses the wrist heart rate; whether `CLLocation.speed` (not used) would be steadier than speed from positions.
 - **PO decisions:**
   - (1) the optional MD-2 speed primer (R7-lite);
   - (2) whether to add a region-specific pain log (the app has only the soreness item today);
@@ -926,6 +981,16 @@ To check on a real watch: the app comes to the front without a tap; the first la
 51. Silbernagel KG, Thomeé R, Eriksson BI, Karlsson J. Continued sports activity, using a pain-monitoring model, during rehabilitation in patients with Achilles tendinopathy: a randomized controlled study. *Am J Sports Med*. 2007;35(6):897–906. doi:10.1177/0363546506298279 (abstract; the ≤ 5/10 rule via secondary sources)
 52. Bull FC, Al-Ansari SS, Biddle S, et al. World Health Organization 2020 guidelines on physical activity and sedentary behaviour. *Br J Sports Med*. 2020;54(24):1451–1462. doi:10.1136/bjsports-2020-102955
 53. Lambe R, Baldwin M, O'Grady B, Schumann M, Caulfield B, Doherty C. The accuracy of Apple Watch measurements: a living systematic review and meta-analysis. *NPJ Digit Med*. 2026. 9(1):63. doi:10.1038/s41746-025-02238-1 (PMID 41513748; full text not read)
+54. Gilgen-Ammann R, Schweizer T, Wyss T. Accuracy of distance recordings in eight positioning-enabled sport watches: instrument validation study. *JMIR Mhealth Uhealth*. 2020;8(6):e17118. doi:10.2196/17118 (full text: Apple Watch Series 4, MAPE 4.1 % track, 5.1 % urban, 6.9 % forest)
+55. Laursen PB, Shing CM, Peake JM, Coombes JS, Jenkins DG. Interval training program optimization in highly trained endurance cyclists. *Med Sci Sports Exerc*. 2002;34(11):1801–1807. doi:10.1097/00005768-200211000-00017 (abstract)
+56. Seiler S, Hetlelid KJ. The impact of rest duration on work intensity and RPE during interval training. *Med Sci Sports Exerc*. 2005;37(9):1601–1607. doi:10.1249/01.mss.0000177560.18014.d8 (abstract)
+57. Schoenmakers PPJM, Hettinga FJ, Reed KE. The moderating role of recovery durations in high-intensity interval-training protocols. *Int J Sports Physiol Perform*. 2019;14(6):859–867. doi:10.1123/ijspp.2018-0876 (abstract)
+58. McEwan G, et al. Interval running with self-selected recovery: physiology, performance, and perception. *Eur J Sport Sci*. 2018. doi:10.1080/17461391.2018.1472811 (PMID 29842843; abstract)
+59. Bogdanis GC, Nevill ME, Boobis LH, Lakomy HKA, Nevill AM. Recovery of power output and muscle metabolites following 30 s of maximal sprint cycling in man. *J Physiol*. 1995;482(2):467–480. doi:10.1113/jphysiol.1995.sp020533 (abstract)
+60. Foster C, et al. History and perspectives on interval training in sport, health, and disease. *Appl Physiol Nutr Metab*. 2025;50:1–16. doi:10.1139/apnm-2023-0611 (not opened, 403; the Gerschler/Reindell 120-bpm rule seen only through a search summary)
+61. Brown LM, Brewster SA, Purchase HC. A first investigation into the effectiveness of Tactons. *First Joint Eurohaptics Conference and Symposium on Haptic Interfaces (World Haptics)*. 2005:167–176. doi:10.1109/WHC.2005.6 (abstract)
+62. Apple Developer Documentation: [`WKInterfaceDevice.play(_:)`](https://developer.apple.com/documentation/watchkit/wkinterfacedevice/play(_:)), [`WKHapticType`](https://developer.apple.com/documentation/watchkit/wkhaptictype), [Core Haptics](https://developer.apple.com/documentation/corehaptics) (platforms), [HIG: Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics) (read 2026-11-30)
+63. How the haptics feel (developer blogs, 2015, watchOS 2): [Big Nerd Ranch, "WatchKit 2 Hardware Bits: The Taptic Engine"](https://bignerdranch.com/blog/watchkit-2-hardware-bits-the-taptic-engine/); [Sneaky Crab](https://www.sneakycrab.com/blog/2015/6/22/haptic-feedback-with-the-taptic-engine-in-watchkit-and-watchos-2-wkinterfacedevice-and-wkhaptic) (seen through a search summary)
 
 **Reused from the repo, not re-checked here:**
 - Martín-García 2018 (microcycle load), Milanović 2015 and Tundidor-Duque 2026 (PLANNING.md §7);
