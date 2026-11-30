@@ -542,7 +542,7 @@ struct MetricFollowupTests {
     /// outside this change.
     @Test func frenchAddressesThePlayerWithTu() {
         let formal = try! Regex(#"(?i)\b(vous|votre|vos)\b"#)
-        for table in LocalizationAuditTests.tables where table.name != "CommunityStrings" {
+        for table in LocalizationAuditTests.tables {
             for (field, text) in LocalizationAuditTests.texts(table, .fr) {
                 #expect(text.firstMatch(of: formal) == nil, "\(table.name).\(field): \(text)")
             }

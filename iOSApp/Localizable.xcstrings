@@ -18291,7 +18291,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modifier ce que vous partagez"
+            "value": "Modifier ce que tu partages"
           }
         },
         "es": {
@@ -18325,7 +18325,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre profil"
+            "value": "Ton profil"
           }
         },
         "es": {
@@ -18359,7 +18359,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos amis vous trouvent par votre pseudo ou votre ID. Les autres voient votre pseudo, votre club, votre compétition, votre poste et vos totaux de course hebdomadaires, jamais votre fréquence cardiaque, votre sommeil, vos check-ins, votre position ni vos notes."
+            "value": "Tes amis te trouvent par ton pseudo ou ton ID. Les autres voient ton pseudo, ton club, ta compétition, ton poste et tes totaux de course hebdomadaires, jamais ta fréquence cardiaque, ton sommeil, tes check-ins, ta position ni tes notes."
           }
         },
         "es": {
@@ -18393,7 +18393,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparer dans votre compétition"
+            "value": "Comparer dans ta compétition"
           }
         },
         "es": {
@@ -18495,7 +18495,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparez-vous aux joueurs de votre compétition et suivez vos amis."
+            "value": "Compare-toi aux joueurs de ta compétition et suis tes amis."
           }
         },
         "es": {
@@ -18529,7 +18529,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seulement si vous le souhaitez : rien n’est partagé sans votre accord, et vous pouvez tout supprimer à tout moment."
+            "value": "Seulement si tu le souhaites : rien n’est partagé sans ton accord, et tu peux tout supprimer à tout moment."
           }
         },
         "es": {
@@ -18597,7 +18597,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le partage avec d’autres joueurs commencera quand l’app aura iCloud, ce qui nécessite le compte développeur Apple payant. D’ici là, vos choix restent sur cet iPhone."
+            "value": "Le partage avec d’autres joueurs commencera quand l’app aura iCloud, ce qui nécessite le compte développeur Apple payant. D’ici là, tes choix restent sur cet iPhone."
           }
         },
         "es": {
@@ -18631,7 +18631,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer vos données partagées ?"
+            "value": "Supprimer tes données partagées ?"
           }
         },
         "es": {
@@ -18665,7 +18665,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre profil, vos totaux hebdomadaires, abonnements et demandes sont supprimés pour tous. Vos propres séances restent sur cet iPhone."
+            "value": "Ton profil, tes totaux hebdomadaires, abonnements et demandes sont supprimés pour tous. Tes propres séances restent sur cet iPhone."
           }
         },
         "es": {
@@ -18767,7 +18767,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre pseudo"
+            "value": "Ton pseudo"
           }
         },
         "es": {
@@ -19073,7 +19073,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre position, vos tracés et terrains"
+            "value": "Ta position, tes tracés et terrains"
           }
         },
         "es": {
@@ -19158,36 +19158,36 @@
         }
       }
     },
-    "You can change this or delete everything you shared at any time in Settings → Community.": {
+    "You can change this or delete everything you shared at any time in the Community tab.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kdykoli to změníš nebo všechno sdílené smažeš v Nastavení → Komunita."
+            "value": "Kdykoli to změníš nebo všechno sdílené smažeš v záložce Komunita."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst das jederzeit in Einstellungen → Community ändern oder alles Geteilte löschen."
+            "value": "Du kannst das jederzeit im Tab Community ändern oder alles Geteilte löschen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous pouvez le modifier ou tout supprimer à tout moment dans Réglages → Communauté."
+            "value": "Tu peux le modifier ou tout supprimer à tout moment dans l’onglet Communauté."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puedes cambiarlo o borrar todo lo compartido cuando quieras en Ajustes → Comunidad."
+            "value": "Puedes cambiarlo o borrar todo lo compartido cuando quieras en la pestaña Comunidad."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "W każdej chwili możesz to zmienić lub usunąć wszystko w Ustawieniach → Społeczność."
+            "value": "W każdej chwili możesz to zmienić lub usunąć wszystko w karcie Społeczność."
           }
         }
       }
@@ -19311,7 +19311,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Personne de votre compétition ne partage encore. Indiquez votre compétition dans Club et matchs et invitez vos coéquipiers."
+            "value": "Personne de ta compétition ne partage encore. Indique ta compétition dans Club et matchs et invite tes coéquipiers."
           }
         },
         "es": {
@@ -19345,7 +19345,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre score"
+            "value": "Ton score"
           }
         },
         "es": {
@@ -19447,7 +19447,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Où vous perdez des points"
+            "value": "Où tu perds des points"
           }
         },
         "es": {
@@ -19787,7 +19787,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recherchez le #pseudo ou l’ID d’un ami ci-dessus."
+            "value": "Recherche le #pseudo ou l’ID d’un ami ci-dessus."
           }
         },
         "es": {
@@ -19889,7 +19889,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous voyez les semaines d’un ami dès qu’il accepte votre demande. Il ne voit les vôtres que s’il vous le demande aussi."
+            "value": "Tu vois les semaines d’un ami dès qu’il accepte ta demande. Il ne voit les tiennes que s’il te le demande aussi."
           }
         },
         "es": {
@@ -20127,7 +20127,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le partage commencera quand l’app aura iCloud. Vos choix sont enregistrés sur cet iPhone."
+            "value": "Le partage commencera quand l’app aura iCloud. Tes choix sont enregistrés sur cet iPhone."
           }
         },
         "es": {
@@ -20161,7 +20161,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La communauté est injoignable. Réessayez plus tard."
+            "value": "La communauté est injoignable. Réessaie plus tard."
           }
         },
         "es": {

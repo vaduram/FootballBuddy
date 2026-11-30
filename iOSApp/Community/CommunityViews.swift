@@ -187,7 +187,7 @@ struct CommunityConsentView: View {
                     }
                     .disabled(normalized == nil || !(inCompetition || followers))
                 } footer: {
-                    Text("You can change this or delete everything you shared at any time in Settings → Community.")
+                    Text("You can change this or delete everything you shared at any time in the Community tab.")
                 }
             }
             .scrollContentBackground(.hidden)
