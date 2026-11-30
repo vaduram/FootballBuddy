@@ -15,7 +15,7 @@ Klepnutí otevře záložku Dnes; když dnes chybí dotazník, rovnou ho otevře
 
 ## Jak se data dostanou do widgetu
 
-1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes: po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu a při každém otevření aplikace.
+1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes (včetně příznaku „nemocný“: widget pak píše „Dnes odpočinek“ místo počtu ukazatelů mimo normál): po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu a při každém otevření aplikace.
 2. iPhone: snapshot uloží do sdíleného úložiště App Group `group.com.martin.footballbuddy` a zavolá `WidgetCenter.shared.reloadAllTimelines()` jen když se obsah změnil nebo se změnil den (šetří rozpočet obnov widgetů).
 3. Hodinky: snapshot jde v application contextu WatchConnectivity spolu s nastavením; aplikace na hodinkách ho uloží do App Group na hodinkách a obnoví widgety.
 4. Widget má záznamy na teď, 5:00 a 11:00, takže sám přejde do stavu „Otevři Football Buddy pro aktualizaci“, když je snapshot ze včerejška, a mění relevanci ve Smart Stacku (vysoká v den zápasu a ráno, dokud chybí dotazník).

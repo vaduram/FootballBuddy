@@ -466,4 +466,73 @@ struct MetricFollowupTests {
             #expect(planner.context(1).ill == false)
         }
     }
+
+    // MARK: The player card says why it is still provisional
+
+    @Test func provisionalNoteSaysWhyTheCardIsProvisional() {
+        let cards = PlayerCardScenarioTests()
+        let uneven = [0.0, 420, 10, 400, 0, 430].enumerated().map { cards.match($0.offset, km90: 10, fast90: 450, sprint90: $0.element, topKmh: 29) }
+        let steady = (0..<6).map { cards.match($0, km90: 10, fast90: 450, sprint90: 200, topKmh: 29) }
+        let unevenCard = PlayerRatingCalculator.rating(matches: uneven, sessionsPerWeek: nil, position: .midfielder)
+        let fewCard = PlayerRatingCalculator.rating(matches: Array(steady.prefix(2)), sessionsPerWeek: nil, position: .midfielder)
+        let settledCard = PlayerRatingCalculator.rating(matches: steady, sessionsPerWeek: nil, position: .midfielder)
+        #expect(unevenCard.isProvisional && unevenCard.matches >= PlayerRatingCalculator.settledMatches)
+        #expect(fewCard.isProvisional && fewCard.matches < PlayerRatingCalculator.settledMatches)
+        for language in AppLanguage.allCases {
+            let s = PlayerCardStrings.strings(language)
+            #expect(unevenCard.provisionalNote(s) == s.provisionalUneven, "\(language)")
+            #expect(!(unevenCard.provisionalNote(s) ?? "").contains("\(PlayerRatingCalculator.settledMatches)"))
+            #expect(fewCard.provisionalNote(s) == s.provisional(PlayerRatingCalculator.settledMatches))
+            if !settledCard.isProvisional { #expect(settledCard.provisionalNote(s) == nil) }
+        }
+    }
+
+    // MARK: The widget on an ill day
+
+    @Test func theWidgetSaysRestOnAnIllDay() throws {
+        let ill = AdviceWorld.readiness(.red, ill: true)
+        var readiness = ill
+        readiness.components = ["wellness", "sleep", "restingHR"].map {
+            ReadinessComponent(id: $0, title: $0, status: .normal, detail: "")
+        }
+        let advice = TrainingAdvice(type: .recovery, reasons: [], tip: "")
+        let snapshot = ReadinessSnapshot(readiness: readiness, advice: advice, nextMatch: nil, load: LoadTrend(lastSevenDays: 0, usual: nil),
+                                         checkInDone: true, now: now)
+        #expect(snapshot.isIll && snapshot.signsOff == 0)
+        let decoded = try #require(ReadinessSnapshot.decode(try snapshot.encoded()))
+        #expect(decoded.isIll)
+        for language in AppLanguage.allCases {
+            let w = WidgetStrings.strings(language)
+            #expect(w.title(snapshot) == w.levelIll && w.signsLine(snapshot) == w.levelIll, "\(language)")
+            #expect(!w.signsLine(snapshot).contains("0"))
+        }
+        // A healthy day and an older snapshot without the key read as before.
+        let healthy = ReadinessSnapshot(readiness: AdviceWorld.readiness(.orange), advice: advice, nextMatch: nil,
+                                        load: LoadTrend(lastSevenDays: 0, usual: nil), checkInDone: true, now: now)
+        #expect(!healthy.isIll && healthy.ill == nil)
+        #expect(WidgetStrings.strings(.en).title(healthy) == "Go easier")
+        let old = Data(#"{"generatedAt":0,"level":"red","signs":[],"adviceType":"recovery","loadThisWeek":0,"checkInDone":true}"#.utf8)
+        #expect(ReadinessSnapshot.decode(old)?.isIll == false)
+    }
+
+    // MARK: The caffeine question counts from the usual bedtime
+
+    /// Tonight's plan is 30 minutes earlier before a match; the check-in asks about yesterday's caffeine and the docs
+    /// say "usual bedtime − 9 h", so a match today or tomorrow must not move the question's time.
+    @Test func caffeineCutoffUsesTheUsualBedtime() throws {
+        let nights = (1...20).map { offset -> SleepNight in
+            let night = day(-offset)
+            return SleepNight(day: night, asleepSeconds: 7.5 * 3600, endedAt: calendar.date(byAdding: .minute, value: 7 * 60, to: night))
+        }
+        let usual = try #require(SleepPlanner.caffeineCutoff(nights: nights, wellness: [], today: now, calendar: calendar))
+        let bedtime = try #require(SleepPlanner.usualBedtime(evening: day(-1), nights: nights, wellness: [], today: now, calendar: calendar))
+        #expect(calendar.component(.hour, from: bedtime) * 60 + calendar.component(.minute, from: bedtime) == 23 * 60 + 15)
+        #expect(usual.hour == 14 && usual.minute == 0)
+        let match = AppCore.Fixture(kickoff: day(1, hour: 15), opponent: "FK Dubina", isHome: true)
+        let tonight = try #require(SleepPlanner.plan(night: now, nights: nights, wellness: [], fixtures: [match], today: now, calendar: calendar))
+        let fromTonight = SleepPlanner.caffeineCutoff(bedtime: tonight.bedtime, calendar: calendar)
+        #expect(fromTonight.hour * 60 + fromTonight.minute < usual.hour * 60 + usual.minute, "the plan moves tonight earlier")
+        let same = try #require(SleepPlanner.caffeineCutoff(nights: nights, wellness: [], today: now, calendar: calendar))
+        #expect(same.hour == usual.hour && same.minute == usual.minute)
+    }
 }

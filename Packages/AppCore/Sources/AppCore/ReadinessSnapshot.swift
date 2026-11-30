@@ -52,9 +52,13 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     public var loadThisWeek: Double
     public var loadUsual: Double?
     public var checkInDone: Bool
+    /// Marked ill in today's check-in: the widget says rest, not a count of signs. Optional so older snapshots decode.
+    public var ill: Bool?
+
+    public var isIll: Bool { ill == true }
 
     public init(generatedAt: Date, level: Level, signs: [Sign], adviceType: String, nextMatch: NextMatch?,
-                loadThisWeek: Double, loadUsual: Double?, checkInDone: Bool) {
+                loadThisWeek: Double, loadUsual: Double?, checkInDone: Bool, ill: Bool? = nil) {
         self.generatedAt = generatedAt
         self.level = level
         self.signs = signs
@@ -63,6 +67,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         self.loadThisWeek = loadThisWeek
         self.loadUsual = loadUsual
         self.checkInDone = checkInDone
+        self.ill = ill
     }
 
     /// Built from the same calculators as the Today screen, so the widget never disagrees with it.
@@ -83,7 +88,8 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
             return Sign(id: component.id, status: status)
         }
         self.init(generatedAt: now, level: level, signs: signs, adviceType: advice.type.rawValue, nextMatch: nextMatch,
-                  loadThisWeek: load.lastSevenDays, loadUsual: load.comparableUsual, checkInDone: checkInDone)
+                  loadThisWeek: load.lastSevenDays, loadUsual: load.comparableUsual, checkInDone: checkInDone,
+                  ill: readiness.ill ? true : nil)
     }
 
     /// Same content on the same day: a newer timestamp alone is not worth a widget reload or a

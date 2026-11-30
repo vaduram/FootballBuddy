@@ -8,6 +8,8 @@ public struct PlayerCardStrings: Sendable {
     public let explanations: [CardAttribute: String]
     /// Under the card while it rests on fewer matches than the argument.
     public let provisional: @Sendable (Int) -> String
+    /// Under the card with enough matches that still differ too much for a settled number.
+    public let provisionalUneven: String
     public let goalkeeperNote: String
     /// The card has no numbers yet.
     public let notEnoughData: String
@@ -65,6 +67,7 @@ public struct PlayerCardStrings: Sendable {
             .regularity: "Sessions per week over the last six weeks. It shows your habit, so it never counts in the overall.",
         ],
         provisional: { "Provisional until \($0) matches: with few matches every number is pulled towards the typical amateur." },
+        provisionalUneven: "Provisional: your matches still differ a lot, so some numbers are not settled yet. More matches will narrow them.",
         goalkeeperNote: "Goalkeepers get no overall: the watch measures running, not saves.",
         notEnoughData: "Play 90 minutes of matches with the watch and your numbers appear here.",
         scaleNote: "Each number compares you with amateur match data: 72 is the average amateur in your position, and every 12 points is one standard deviation (84 is clearly above, 96 about the top 2 %). The T-score is the same comparison on the usual 50 ± 10 scale. The studies used 10 Hz GPS vests; the watch measures once a second and reads fast running a little low.",
@@ -90,6 +93,7 @@ public struct PlayerCardStrings: Sendable {
             .regularity: "Tréninky a zápasy za týden v posledních šesti týdnech. Ukazuje tvůj zvyk, proto se do celkového hodnocení nikdy nepočítá.",
         ],
         provisional: { "Předběžné do \($0) zápasů: při malém počtu zápasů se každé číslo táhne k běžnému amatérovi." },
+        provisionalUneven: "Předběžné: tvoje zápasy se zatím hodně liší, takže některá čísla ještě nejsou ustálená. Další zápasy je zpřesní.",
         goalkeeperNote: "Brankáři celkové hodnocení nemají: hodinky měří běh, ne zákroky.",
         notEnoughData: "Odehraj s hodinkami 90 minut zápasů a tvoje čísla se tu objeví.",
         scaleNote: "Každé číslo tě porovnává s daty ze zápasů amatérů: 72 je průměrný amatér na tvé pozici a každých 12 bodů je jedna směrodatná odchylka (84 je jasně nad průměrem, 96 zhruba horní 2 %). T-skóre je totéž srovnání na obvyklé stupnici 50 ± 10. Studie měřily GPS vestami s 10 Hz; hodinky měří jednou za sekundu a rychlý běh vychází o něco níž.",
@@ -115,6 +119,7 @@ public struct PlayerCardStrings: Sendable {
             .regularity: "Einheiten pro Woche in den letzten sechs Wochen. Zeigt deine Gewohnheit und zählt deshalb nie zur Gesamtwertung.",
         ],
         provisional: { "Vorläufig bis \($0) Spiele: Bei wenigen Spielen wird jeder Wert zum typischen Amateur hin gezogen." },
+        provisionalUneven: "Vorläufig: Deine Spiele unterscheiden sich noch stark, daher sind manche Werte noch nicht gefestigt. Weitere Spiele grenzen sie ein.",
         goalkeeperNote: "Torhüter bekommen keine Gesamtwertung: Die Uhr misst Laufen, keine Paraden.",
         notEnoughData: "Spiel 90 Minuten in Spielen mit der Uhr, dann erscheinen hier deine Werte.",
         scaleNote: "Jeder Wert vergleicht dich mit Spieldaten von Amateuren: 72 ist der durchschnittliche Amateur auf deiner Position, alle 12 Punkte sind eine Standardabweichung (84 klar darüber, 96 etwa die besten 2 %). Der T-Wert ist derselbe Vergleich auf der üblichen Skala 50 ± 10. Die Studien nutzten GPS-Westen mit 10 Hz; die Uhr misst einmal pro Sekunde und schnelles Laufen fällt etwas niedriger aus.",
@@ -140,6 +145,7 @@ public struct PlayerCardStrings: Sendable {
             .regularity: "Séances par semaine sur les six dernières semaines. Elle montre ton habitude et ne compte donc jamais dans la note globale.",
         ],
         provisional: { "Provisoire jusqu’à \($0) matchs : avec peu de matchs, chaque chiffre est ramené vers l’amateur typique." },
+        provisionalUneven: "Provisoire : tes matchs varient encore beaucoup, certains chiffres ne sont donc pas encore stables. D’autres matchs les préciseront.",
         goalkeeperNote: "Les gardiens n’ont pas de note globale : la montre mesure la course, pas les arrêts.",
         notEnoughData: "Joue 90 minutes de matchs avec la montre et tes chiffres apparaîtront ici.",
         scaleNote: "Chaque chiffre te compare aux données de matchs amateurs : 72 est l’amateur moyen à ton poste, et chaque tranche de 12 points vaut un écart type (84 nettement au-dessus, 96 environ les 2 % du haut). Le score T est la même comparaison sur l’échelle habituelle 50 ± 10. Les études utilisaient des gilets GPS à 10 Hz ; la montre mesure une fois par seconde et sous-estime un peu la course rapide.",
@@ -165,6 +171,7 @@ public struct PlayerCardStrings: Sendable {
             .regularity: "Sesiones por semana en las últimas seis semanas. Muestra tu hábito, así que nunca cuenta en la valoración global.",
         ],
         provisional: { "Provisional hasta \($0) partidos: con pocos partidos cada número se acerca al amateur típico." },
+        provisionalUneven: "Provisional: tus partidos todavía varían mucho, así que algunos números aún no son estables. Más partidos los afinarán.",
         goalkeeperNote: "Los porteros no tienen valoración global: el reloj mide la carrera, no las paradas.",
         notEnoughData: "Juega 90 minutos de partidos con el reloj y aquí aparecerán tus números.",
         scaleNote: "Cada número te compara con datos de partidos amateur: 72 es el amateur medio de tu posición y cada 12 puntos es una desviación estándar (84 claramente por encima, 96 aproximadamente el 2 % superior). La puntuación T es la misma comparación en la escala habitual 50 ± 10. Los estudios usaron chalecos GPS de 10 Hz; el reloj mide una vez por segundo y la carrera rápida sale algo más baja.",
@@ -190,6 +197,7 @@ public struct PlayerCardStrings: Sendable {
             .regularity: "Jednostki w tygodniu z ostatnich sześciu tygodni. Pokazuje Twój nawyk, więc nigdy nie liczy się do oceny ogólnej.",
         ],
         provisional: { "Wstępne do \($0) meczów: przy niewielu meczach każda liczba jest przyciągana do typowego amatora." },
+        provisionalUneven: "Wstępne: twoje mecze wciąż bardzo się różnią, więc niektóre liczby nie są jeszcze ustalone. Kolejne mecze je zawężą.",
         goalkeeperNote: "Bramkarze nie mają oceny ogólnej: zegarek mierzy bieganie, nie obrony.",
         notEnoughData: "Zagraj z zegarkiem 90 minut w meczach, a Twoje liczby pojawią się tutaj.",
         scaleNote: "Każda liczba porównuje Cię z danymi z meczów amatorów: 72 to przeciętny amator na Twojej pozycji, a każde 12 punktów to jedno odchylenie standardowe (84 wyraźnie powyżej, 96 mniej więcej górne 2 %). Wynik T to to samo porównanie w zwykłej skali 50 ± 10. Badania używały kamizelek GPS 10 Hz; zegarek mierzy raz na sekundę i szybki bieg wychodzi trochę niżej.",
