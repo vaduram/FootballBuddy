@@ -287,9 +287,14 @@ struct HRVMeasurementView: View {
             progress(title: "Recording, stay still", remaining: remaining, total: HRVMeasurement.recordSeconds)
         case .done(let rmssd, let heartRate, let minutesLate):
             Card {
-                Text("RMSSD").font(.footnote).foregroundStyle(Theme.secondary)
-                Text("\(Int(rmssd.rounded())) ms").font(.system(size: 40, weight: .bold)).monospacedDigit()
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("RMSSD").font(.footnote).foregroundStyle(Theme.secondary)
+                    Text("\(Int(rmssd.rounded())) ms").scaledFont(size: 40, weight: .bold).monospacedDigit()
+                        .accessibilityLabel(Text(verbatim: Spoken.measurement(rmssd, UnitDuration.milliseconds, digits: 0)))
+                }
+                .accessibilityElement(children: .combine)
                 Text("Resting heart rate \(Int(heartRate.rounded())) bpm").font(.subheadline).monospacedDigit()
+                    .accessibilityLabel(Text("Resting heart rate \(Spoken.bpm(heartRate))"))
                 Text("Compare it with your own trend, not with other people.").font(.footnote).foregroundStyle(Theme.secondary)
                 if let minutesLate {
                     Text(L10n.readiness(.current).lateMeasurement(minutesLate)).font(.footnote).foregroundStyle(Theme.secondary)
