@@ -145,6 +145,7 @@ struct PitchMarkingView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let pitch = controller.markedPitch {
                     Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent)
+                        .accessibilityHidden(true)
                     Text("Pitch saved").font(.headline)
                     Text("\(Int(pitch.size.length.rounded())) × \(Int(pitch.size.width.rounded())) m · sent to iPhone")
                         .font(.caption2).foregroundStyle(Theme.secondary)
@@ -194,6 +195,7 @@ private struct StartTile: View {
                     .font(.title2)
                     .foregroundStyle(Theme.accent)
                     .frame(width: 32)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline)
                     Text(subtitle).font(.caption2).foregroundStyle(Theme.secondary)
@@ -238,15 +240,21 @@ private struct MatchNowTile: View {
     }
 }
 
+/// Filled when the sensor is there, an empty ring when not: the shape says it, not only the colour.
 private struct StatusDot: View {
     let title: LocalizedStringKey
     let on: Bool
 
     var body: some View {
         HStack(spacing: 4) {
-            Circle().fill(on ? Theme.accent : Theme.secondary).frame(width: 6, height: 6)
+            Image(systemName: on ? "circle.fill" : "circle")
+                .font(.system(size: 7, weight: .bold))
+                .foregroundStyle(on ? Theme.accent : Theme.secondary)
             Text(title).font(.caption2).foregroundStyle(Theme.secondary)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(on ? Text("Available") : Text("Not available"))
     }
 }
 
@@ -270,13 +278,19 @@ struct SetupView: View {
                 }
 
                 Text("Half length").font(.caption2).foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
                 Stepper(value: $controller.halfMinutes, in: 10...60, step: 5) {
                     Text("\(controller.halfMinutes) min").font(.title3.bold()).monospacedDigit()
                 }
+                .accessibilityLabel(Text("Half length"))
+                .accessibilityValue(Text(verbatim: Spoken.minutes(Double(controller.halfMinutes))))
                 Text("Halves").font(.caption2).foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
                 Stepper(value: $controller.halves, in: 1...4) {
                     Text("\(controller.halves)").font(.title3.bold()).monospacedDigit()
                 }
+                .accessibilityLabel(Text("Halves"))
+                .accessibilityValue(Text(verbatim: "\(controller.halves)"))
                 Button("Start") {
                     controller.begin()
                 }
@@ -320,6 +334,7 @@ struct BreakPromptView: View {
                 Image(systemName: halfTime ? "circle.lefthalf.filled" : "flag.checkered")
                     .font(.title2)
                     .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
                 Text(halfTime ? "Half-time?" : "End match?" as LocalizedStringKey).font(.headline)
                 Text("No movement for \(minutes) min.")
                     .font(.caption2)
@@ -352,53 +367,88 @@ struct MetricsView: View {
                     Text("Sprints \(metrics.sprints)").foregroundStyle(Theme.secondary)
                 }
                 .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityElement(children: .combine)
 
+                // The clock turns yellow when paused; the line under the distance says Paused too.
                 Text(isLuminanceReduced ? "\(Int(metrics.periodSeconds / 60))′" : Format.duration(metrics.periodSeconds))
                     .font(.system(size: 44, weight: .bold, design: .rounded))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(controller.isPaused ? Theme.pause : Theme.accent)
+                    .accessibilityLabel(Text("Elapsed time"))
+                    .accessibilityValue(Text(verbatim: Spoken.duration(metrics.periodSeconds)))
 
                 HStack(spacing: 6) {
                     Text(metrics.heartRate.map { "\(Int($0.rounded()))" } ?? "--")
                         .font(.system(size: 34, weight: .bold, design: .rounded))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                     VStack(alignment: .leading, spacing: 0) {
                         Image(systemName: "heart.fill").foregroundStyle(Theme.heart).font(.caption)
                         Text("BPM").font(.caption2).foregroundStyle(Theme.secondary)
                     }
+                    .accessibilityHidden(true)
                     Spacer()
                     if let bpm = metrics.heartRate, let zone = controller.heartRateZones.bandIndex(for: bpm) {
                         Text("Zone \(zone + 1)")
                             .font(.caption2.bold())
+                            .lineLimit(1)
+                            .fixedSize()
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Theme.heartZones[zone], in: Capsule())
                             .foregroundStyle(Theme.onAccent)
                     }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Heart rate"))
+                .accessibilityValue(Text(verbatim: spokenHeartRate(metrics.heartRate)))
 
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text((metrics.meters / 1000).formatted(.number.precision(.fractionLength(2))))
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                     Text("KM").font(.caption2).foregroundStyle(Theme.secondary)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Distance"))
+                .accessibilityValue(Text(verbatim: Spoken.km(metrics.meters)))
 
                 Group {
-                    if let speed = metrics.speed {
-                        Text(Format.speedKmh(speed))
-                    } else if controller.isPaused {
+                    if controller.isPaused {
                         Text("Paused")
+                    } else if let speed = metrics.speed {
+                        Text(Format.speedKmh(speed))
+                            .accessibilityLabel(Text("Speed"))
+                            .accessibilityValue(Text(verbatim: Spoken.kmh(speed)))
                     } else {
                         Text(verbatim: "--")
+                            .accessibilityLabel(Text("Speed"))
                     }
                 }
                 .font(.footnote)
+                .lineLimit(1)
                 .foregroundStyle(Theme.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
+            // A fixed layout read at a glance mid-run: beyond this size the lines would fall off the screen.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
+    }
+}
+
+extension MetricsView {
+    private func spokenHeartRate(_ bpm: Double?) -> String {
+        guard let bpm else { return "--" }
+        guard let zone = controller.heartRateZones.bandIndex(for: bpm) else { return Spoken.bpm(bpm) }
+        return Spoken.bpm(bpm) + ", " + String(localized: "Zone \(zone + 1)")
     }
 }
 
@@ -419,11 +469,16 @@ struct ZonesView: View {
             Text(controller.recorder?.record.heartRates.last.map { "\(Int($0.bpm.rounded()))" } ?? "--")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityLabel(Text("Heart rate"))
+                .accessibilityValue(Text(verbatim: controller.recorder?.record.heartRates.last.map { Spoken.bpm($0.bpm) } ?? "--"))
 
             ForEach((0..<5).reversed(), id: \.self) { index in
                 let seconds = summary?.zones[index].seconds ?? 0
                 HStack(spacing: 6) {
-                    Text("Z\(index + 1)").font(.caption2).foregroundStyle(Theme.secondary).frame(width: 20, alignment: .leading)
+                    Text("Z\(index + 1)").font(.caption2).foregroundStyle(Theme.secondary)
+                        .fixedSize().frame(minWidth: 20, alignment: .leading)
                     GeometryReader { proxy in
                         RoundedRectangle(cornerRadius: 3)
                             .fill(Theme.heartZones[index])
@@ -436,9 +491,13 @@ struct ZonesView: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Zone \(index + 1)"))
+                .accessibilityValue(Text(verbatim: Spoken.duration(seconds)))
             }
         }
         .padding(.horizontal, 4)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
@@ -483,10 +542,15 @@ private struct ControlButton: View {
                     .foregroundStyle(color)
                     .frame(width: 56, height: 56)
                     .background(color.opacity(0.2), in: Circle())
+                    .accessibilityHidden(true)
                 Text(title).font(.caption2)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
     }
 }
 
@@ -501,12 +565,16 @@ struct HalftimeView: View {
                     Text("Half-time").font(.headline).foregroundStyle(Theme.accent)
                     Spacer()
                     Text(Format.duration(half??.activeSeconds ?? 0)).font(.caption2).foregroundStyle(Theme.secondary)
+                        .accessibilityLabel(Text(verbatim: Spoken.duration(half??.activeSeconds ?? 0)))
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
-                    Stat(value: ((half??.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km")
+                    Stat(value: ((half??.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km",
+                         spoken: (Text("Distance"), Spoken.km(half??.movement.meters ?? 0)))
                     Stat(value: "\(half??.movement.sprints.count ?? 0)", label: "sprints")
-                    Stat(value: half??.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm")
-                    Stat(value: ((half??.movement.sustainedTopSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h")
+                    Stat(value: half??.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm",
+                         spoken: (Text("Average heart rate"), half??.heartRate.map { Spoken.bpm($0.average) } ?? "--"))
+                    Stat(value: ((half??.movement.sustainedTopSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h",
+                         spoken: (Text("Top speed"), Spoken.kmh(half??.movement.sustainedTopSpeed ?? 0)))
                 }
                 Button("Start 2nd half") { controller.startNextHalf() }
                     .buttonStyle(.borderedProminent)
@@ -538,14 +606,27 @@ struct EffortPicker: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text("How hard was it?").font(.headline).foregroundStyle(Theme.accent)
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(verbatim: "\(effort)")
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                Text(verbatim: "/10").font(.caption2).foregroundStyle(Theme.secondary)
+            // One adjustable element for VoiceOver: swipe up or down instead of turning the crown.
+            VStack(spacing: 4) {
+                Text("How hard was it?").font(.headline).foregroundStyle(Theme.accent)
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(verbatim: "\(effort)")
+                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Text(verbatim: "/10").font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                Text(Self.label(effort)).font(.footnote).foregroundStyle(Theme.secondary)
             }
-            Text(Self.label(effort)).font(.footnote).foregroundStyle(Theme.secondary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("How hard was it?"))
+            .accessibilityValue(Text(verbatim: "\(effort), ") + Text(Self.label(effort)))
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: crown = Double(min(10, effort + 1))
+                case .decrement: crown = Double(max(1, effort - 1))
+                @unknown default: break
+                }
+            }
             HStack(spacing: 2) {
                 ForEach(1...10, id: \.self) { value in
                     Button {
@@ -578,8 +659,6 @@ struct EffortPicker: View {
             crown = Double(effort)
             crownFocused = true
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityValue(Text(verbatim: "\(effort)"))
     }
 
     /// Words of the CR-10 scale, the same as on the iPhone.
@@ -608,10 +687,12 @@ struct FinishedView: View {
                     Image(systemName: lowBattery ? "battery.25" : "checkmark.circle.fill")
                         .font(.title2)
                         .foregroundStyle(lowBattery ? Theme.heart : Theme.accent)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading) {
                         Text(lowBattery ? "Battery low — session saved" : "Saved" as LocalizedStringKey).font(.headline)
                         Text("\(controller.kind.title) · \(Format.duration(analysis?.report.duration ?? 0))")
                             .font(.caption2).foregroundStyle(Theme.secondary)
+                            .accessibilityLabel(Text(verbatim: "\(controller.kind.title), \(Spoken.duration(analysis?.report.duration ?? 0))"))
                     }
                 }
                 if let pitchName = controller.finishedPitchName {
@@ -625,9 +706,11 @@ struct FinishedView: View {
                     .accessibilityLabel(Text("Pitch: \(pitchName)"))
                 }
                 HStack {
-                    Stat(value: ((analysis?.report.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km")
+                    Stat(value: ((analysis?.report.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km",
+                         spoken: (Text("Distance"), Spoken.km(analysis?.report.movement.meters ?? 0)))
                     Stat(value: "\(analysis?.report.movement.sprints.count ?? 0)", label: "sprints")
-                    Stat(value: analysis?.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm")
+                    Stat(value: analysis?.report.heartRate.map { "\(Int($0.average.rounded()))" } ?? "--", label: "avg bpm",
+                         spoken: (Text("Average heart rate"), analysis?.report.heartRate.map { Spoken.bpm($0.average) } ?? "--"))
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     if controller.transferDone {
@@ -674,12 +757,19 @@ extension View {
 private struct Stat: View {
     let value: String
     let label: LocalizedStringKey
+    /// What VoiceOver says instead of the short unit label: the name and the value with its unit.
+    var spoken: (name: Text, value: String)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(value).font(.system(.title3, design: .rounded).bold()).monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(label).font(.caption2).foregroundStyle(Theme.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: spoken == nil ? .combine : .ignore)
+        .accessibilityLabel(spoken?.name ?? Text(verbatim: value))
+        .accessibilityValue(spoken.map { Text(verbatim: $0.value) } ?? Text(label))
     }
 }

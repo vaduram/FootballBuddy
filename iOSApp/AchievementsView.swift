@@ -81,6 +81,12 @@ enum MonthTitle {
 /// This month's challenges on top, then the endless levels, then the badges.
 struct AchievementsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// One tile per row at accessibility text sizes.
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 300 : 155), spacing: 10, alignment: .top)]
+    }
 
     var body: some View {
         let strings = L10n.motivation
@@ -133,8 +139,8 @@ struct AchievementsView: View {
                 let items = ladders.filter { $0.kind.group == group }
                 if !items.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        SectionLabel(text: strings.ladderGroup(group))
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 10, alignment: .top)], spacing: 10) {
+                        AchievementSectionLabel(text: strings.ladderGroup(group))
+                        LazyVGrid(columns: columns, spacing: 10) {
                             ForEach(items) { LevelTile(ladder: $0) }
                         }
                     }
@@ -149,8 +155,8 @@ struct AchievementsView: View {
             let items = achievements.filter { $0.kind.category == category }
             if !items.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionLabel(text: strings.category(category))
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 10, alignment: .top)], spacing: 10) {
+                    AchievementSectionLabel(text: strings.category(category))
+                    LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(items) { AchievementTile(achievement: $0) }
                     }
                     if category == .streak {
@@ -165,7 +171,7 @@ struct AchievementsView: View {
     }
 }
 
-private struct SectionLabel: View {
+private struct AchievementSectionLabel: View {
     let text: String
 
     var body: some View {
@@ -185,14 +191,14 @@ struct ChallengesCard: View {
     var body: some View {
         let strings = L10n.motivation
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveStack(verticalAlignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: strings.challengesHeading).font(.headline)
                     Text(verbatim: "\(MonthTitle.text(month.year, month.monthOfYear)) · \(strings.daysLeft(month.daysLeft))")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                 }
-                Spacer(minLength: 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: strings.monthResult(month.completed, month.challenges.count))
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.accent)
@@ -203,7 +209,7 @@ struct ChallengesCard: View {
                 HStack {
                     Text(verbatim: strings.pastMonths)
                     Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                    Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                 }
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
@@ -283,9 +289,10 @@ struct ChallengeHistoryView: View {
                 }
                 ForEach(months, id: \.month) { month in
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(verbatim: MonthTitle.text(month.year, month.monthOfYear)).font(.headline)
-                            Spacer(minLength: 8)
+                        AdaptiveStack(verticalAlignment: .firstTextBaseline, spacing: 8) {
+                            Text(verbatim: MonthTitle.text(month.year, month.monthOfYear))
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             Text(verbatim: strings.monthResult(month.completed, month.challenges.count))
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(month.completed == month.challenges.count ? Theme.accent : Theme.secondary)
@@ -455,7 +462,7 @@ struct AchievementToast: View {
                     Text(verbatim: celebration.title(strings)).font(.subheadline.weight(.semibold))
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)
             }
             .padding(12)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
