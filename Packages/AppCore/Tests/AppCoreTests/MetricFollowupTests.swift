@@ -328,4 +328,73 @@ struct MetricFollowupTests {
         // No usual week on the load card yet: never under-loaded.
         #expect(!TrainingAdjustment.underLoaded(older + recent, trend: LoadTrend(lastSevenDays: 400, usual: nil), now: now, calendar: calendar))
     }
+
+    // MARK: After a break the load card pauses the comparison (LOAD.md 3.2)
+
+    func trainingWeek(_ offsets: [Int], effort: Int? = 6) -> [SessionSummary] {
+        offsets.map { LoadScenario.summary(start: day($0, hour: 18), effort: effort, minutes: 75) }
+    }
+
+    /// Three sessions a week for months, a two-week holiday, then the first normal week back: the usual week is pulled
+    /// down by the gap, so without the pause it would read "well above". For 14 days after the return the card shows the
+    /// numbers and says why, and nothing acts on the ratio.
+    @Test func aHolidayDoesNotMakeTheFirstWeekBackHeavy() throws {
+        let before = stride(from: -90, through: -21, by: 1).filter { [1, 3, 5].contains(($0 + 91) % 7) }
+        let back = [-6, -4, -2, 0]
+        let sessions = trainingWeek(before + back)
+        let trend = ReadinessCalculator.loadTrend(sessions, now: now, calendar: calendar)
+        let usual = try #require(trend.usual)
+        #expect(trend.lastSevenDays / usual > 1.3, "the gap pulls the usual down: \(trend.lastSevenDays) vs \(usual)")
+        let lastBefore = before.max()!
+        let gap = back.min()! - lastBefore - 1
+        #expect(trend.pause == .afterBreak(days: gap, daysLeft: 14 - 6))
+        #expect(trend.ratio == nil && !trend.isWellAbove && trend.comparableUsual == nil)
+        for language in AppLanguage.allCases {
+            let text = try #require(trend.pauseSentence(language: language))
+            #expect(text.contains("\(gap)") && text.contains("8"), "\(language): \(text)")
+        }
+        // The day advice does not step down for the load, and the insight says the comparison pauses.
+        let advice = self.advice(toMatch: 4, load: trend, language: .en)
+        #expect(!advice.reasons.contains(L10n.strings(.en).reasonLoadWellAbove))
+        let insight = try #require(PersonalInsights.insight("load", PersonalInsightInput(today: now, sessions: sessions), calendar: calendar, language: .en))
+        #expect(insight.headline == L10n.insights(.en).ldPaused)
+        #expect(insight.meaning.contains(trend.pauseSentence(language: .en)!))
+        // 14 days after the return the comparison is back.
+        let later = trainingWeek(before + back + [2, 4, 6, 7, 9])
+        let laterTrend = ReadinessCalculator.loadTrend(later, now: day(8, hour: 10), calendar: calendar)
+        #expect(laterTrend.pause == nil && laterTrend.ratio != nil)
+    }
+
+    @Test func aGapUnderTenDaysDoesNotPause() {
+        let before = stride(from: -60, through: -12, by: 2).map { $0 }
+        let trend = ReadinessCalculator.loadTrend(trainingWeek(before + [-2, 0]), now: now, calendar: calendar)
+        #expect(trend.pause == nil)
+    }
+
+    /// Days 8–35 without a rated session while older history exists: not "learning, 1 more week".
+    @Test func anEmptyUsualWindowWithOldHistoryIsNotLearning() throws {
+        let old = trainingWeek(stride(from: -80, through: -40, by: 2).map { $0 })
+        // Only unrated sessions in the usual weeks: rate them to compare.
+        let unrated = old + trainingWeek([-30, -25, -20, -15, -10], effort: nil) + trainingWeek([-3, -1])
+        let a = ReadinessCalculator.loadTrend(unrated, now: now, calendar: calendar)
+        #expect(a.pause == .unratedUsual && a.learningWeeksLeft == nil)
+        #expect(a.pauseSentence(language: .en) == L10n.insights(.en).ldUnratedUsual)
+        // Nothing at all since: the break is still running.
+        let idle = ReadinessCalculator.loadTrend(old, now: now, calendar: calendar)
+        #expect(idle.pause == .onBreak(days: 40))
+        // Back this week after it: the break pause, not learning.
+        let returned = ReadinessCalculator.loadTrend(old + trainingWeek([-3, -1]), now: now, calendar: calendar)
+        #expect(returned.pause == .afterBreak(days: 36, daysLeft: 11))
+        for sessions in [unrated, old, old + trainingWeek([-3, -1])] {
+            let insight = try #require(PersonalInsights.insight("load", PersonalInsightInput(today: now, sessions: sessions), calendar: calendar,
+                                                                language: .en))
+            #expect(insight.headline == L10n.insights(.en).ldPaused, "\(insight.headline)")
+            #expect(!insight.improve.contains { $0.hasPrefix("Your usual week appears") })
+        }
+        // A real beginner still learns, with the weeks the code needs.
+        let beginner = ReadinessCalculator.loadTrend(trainingWeek([-9, -5, -1]), now: now, calendar: calendar)
+        #expect(beginner.usual == nil && beginner.pause == nil && beginner.learningWeeksLeft == 3)
+        let almost = ReadinessCalculator.loadTrend(trainingWeek([-27, -1]), now: now, calendar: calendar)
+        #expect(almost.usual == nil && almost.learningWeeksLeft == 1)
+    }
 }

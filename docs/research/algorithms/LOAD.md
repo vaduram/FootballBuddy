@@ -311,6 +311,7 @@ Ratio   = A7 / Usual           wording: < 0.7 lighter than usual, 0.7–1.3 abou
 
 **Pitfalls.**
 - Holidays: a 2-week gap pulls Usual down, so the first normal week then reads "well above". Suppress the wording for 14 days after a ≥ 10-day gap and say why. *Inferred.*
+  - *Implemented 30 Nov 2026 (`LoadTrend.pause`):* 10+ days without a recorded session, then for 14 days from the first session back the load card shows its numbers with "Back after N days without a session … returns in M days" instead of lighter/usual/well above, and nothing acts on the ratio (day advice, budget, under-load, library, widget). With nothing in days 8–35 and nothing since, it says the break is still running; with only unrated sessions in days 8–35 it says to rate them (the completeness gate), never "Learning your usual week" once the history reaches back 28 days. Logged extras do not end a gap.
 - Weeks with two matches are legitimately high; name the matches in the explanation.
 
 ### 3.3 Load trend (short term)

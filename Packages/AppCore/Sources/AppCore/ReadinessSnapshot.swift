@@ -83,7 +83,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
             return Sign(id: component.id, status: status)
         }
         self.init(generatedAt: now, level: level, signs: signs, adviceType: advice.type.rawValue, nextMatch: nextMatch,
-                  loadThisWeek: load.lastSevenDays, loadUsual: load.usual, checkInDone: checkInDone)
+                  loadThisWeek: load.lastSevenDays, loadUsual: load.comparableUsual, checkInDone: checkInDone)
     }
 
     /// Same content on the same day: a newer timestamp alone is not worth a widget reload or a

@@ -117,7 +117,7 @@ public struct TrainingAdjustment: Sendable, Hashable {
     /// is their mean 7-day load over the load card's window (days 8–35 back); `trend` only gates it, so nothing comes
     /// back while the load card has no usual week.
     public static func underLoaded(_ loads: [SessionLoad], trend: LoadTrend, now: Date, calendar: Calendar) -> Bool {
-        guard trend.usual != nil else { return false }
+        guard trend.comparableUsual != nil else { return false }
         return underLoaded(loads, usualWeek: usualWeek(loads, now: now, calendar: calendar), now: now, calendar: calendar)
     }
 

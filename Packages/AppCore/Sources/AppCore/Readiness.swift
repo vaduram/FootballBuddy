@@ -162,6 +162,17 @@ public struct Readiness: Sendable, Equatable {
     public var judged: Int { components.filter(\.hasVerdict).count }
 }
 
+/// Why the load card shows its numbers without "lighter", "usual" or "well above" (LOAD.md 3.2 pitfalls).
+public enum LoadPause: Sendable, Equatable {
+    /// Back after `days` (10 or more) without a session: the break pulled the usual week down, so the first weeks back
+    /// would read as heavy. The comparison returns `daysLeft` days from today (14 days after the first session back).
+    case afterBreak(days: Int, daysLeft: Int)
+    /// No session for `days`, none in the usual weeks either: nothing to compare with until two weeks after the return.
+    case onBreak(days: Int)
+    /// The usual weeks have sessions, none of them rated: rate them to compare (the completeness gate).
+    case unratedUsual
+}
+
 /// The session load of the last 7 days compared with the player's usual 7 days. Descriptive only.
 /// Rolling, not a calendar week, so Monday does not start again from zero.
 public struct LoadTrend: Sendable, Equatable {
@@ -173,17 +184,27 @@ public struct LoadTrend: Sendable, Equatable {
     /// Sessions of the last 7 days without an effort rating. They have no load, so they count on
     /// neither side instead of as zero; the screens say how many were left out.
     public var unrated: Int
+    /// Why the comparison is left out although the history is long enough (LOAD.md 3.2); `nil` when it is shown.
+    public var pause: LoadPause?
 
-    public init(lastSevenDays: Double, usual: Double?, unrated: Int = 0) {
+    public init(lastSevenDays: Double, usual: Double?, unrated: Int = 0, pause: LoadPause? = nil) {
         self.lastSevenDays = lastSevenDays
         self.usual = usual
         self.unrated = unrated
+        self.pause = pause
     }
 
+    /// `nil` while learning, without a usual load and while the comparison pauses: nothing acts on it then.
     public var ratio: Double? {
-        guard let usual, usual > 0 else { return nil }
+        guard pause == nil, let usual, usual > 0 else { return nil }
         return lastSevenDays / usual
     }
+
+    /// The usual week the rules may compare with (the day's budget, under-load); `nil` while the comparison pauses.
+    public var comparableUsual: Double? { pause == nil ? usual : nil }
+
+    /// Weeks until the usual week appears (`usual == nil`): the history has to reach back 28 days.
+    public var learningWeeksLeft: Int?
 
     /// The ratio as the whole percent the screens show.
     public var percent: Int? {
@@ -196,6 +217,17 @@ public struct LoadTrend: Sendable, Equatable {
     public var isWellBelow: Bool {
         guard let ratio else { return false }
         return (ratio * 100).rounded() < (ReadinessCalculator.wellBelowUsualLoad * 100).rounded()
+    }
+
+    /// What the load card says instead of the comparison while it pauses; `nil` when it does not pause.
+    public func pauseSentence(language: AppLanguage = .current) -> String? {
+        let t = L10n.insights(language)
+        return switch pause {
+        case .afterBreak(let days, let left)?: t.ldAfterBreak(days, left)
+        case .onBreak(let days)?: t.ldOnBreak(days)
+        case .unratedUsual?: t.ldUnratedUsual
+        case nil: nil
+        }
     }
 
     /// Judged on the whole percent the player reads, so "130 %" is never called well above "more than 130 %".
@@ -741,13 +773,42 @@ public enum ReadinessCalculator {
         let unrated = recent.filter { $0.load == nil }.count
         // The usual needs history in all four weeks, the first one included.
         guard let firstSession = summaries.map(\.startDate).min(), firstSession < firstUsualWeekEnd else {
-            return LoadTrend(lastSevenDays: lastSevenDays, usual: nil, unrated: unrated)
+            var learning = LoadTrend(lastSevenDays: lastSevenDays, usual: nil, unrated: unrated)
+            let first = summaries.map(\.startDate).min().map { calendar.startOfDay(for: $0) } ?? today
+            let daysLeft = (calendar.dateComponents([.day], from: today, to: first).day ?? 0) + 7 * loadUsualWeeks
+            learning.learningWeeksLeft = max(1, (daysLeft + 6) / 7)
+            return learning
         }
-        let usualLoad = summaries
-            .filter { $0.startDate >= usualStart && $0.startDate < recentStart }
-            .compactMap(\.load)
-            .reduce(0, +)
-        return LoadTrend(lastSevenDays: lastSevenDays, usual: usualLoad / Double(loadUsualWeeks), unrated: unrated)
+        let inUsualWeeks = summaries.filter { $0.startDate >= usualStart && $0.startDate < recentStart }
+        let usualLoad = inUsualWeeks.compactMap(\.load).reduce(0, +)
+        var pause = loadPause(summaries.filter { $0.startDate < recentEnd }, today: today, calendar: calendar)
+        if pause == nil && usualLoad == 0 && !inUsualWeeks.isEmpty { pause = .unratedUsual }
+        return LoadTrend(lastSevenDays: lastSevenDays, usual: usualLoad / Double(loadUsualWeeks), unrated: unrated, pause: pause)
+    }
+
+    /// LOAD.md 3.2 pitfall (inferred there): a gap of this many days without a session pulls the usual week down ...
+    public static let loadBreakDays = 10
+    /// ... so the wording is left out for this many days after the first session back.
+    public static let loadAfterBreakDays = 14
+
+    /// The last return after 10+ days without a session, while it is less than 14 days ago; or, with nothing in the
+    /// usual weeks and nothing since, the break still running.
+    static func loadPause(_ sessions: [SessionSummary], today: Date, calendar: Calendar) -> LoadPause? {
+        let days = Set(sessions.map { calendar.startOfDay(for: $0.startDate) }).sorted()
+        func count(_ from: Date, _ to: Date) -> Int { calendar.dateComponents([.day], from: from, to: to).day ?? 0 }
+        var i = days.count - 1
+        while i > 0 {
+            let back = days[i]
+            let since = count(back, today)
+            guard since < loadAfterBreakDays else { break }
+            let gap = count(days[i - 1], back) - 1
+            if gap >= loadBreakDays { return .afterBreak(days: gap, daysLeft: loadAfterBreakDays - since) }
+            i -= 1
+        }
+        guard let last = days.last else { return nil }
+        let idle = count(last, today)
+        // Ongoing: only when the usual weeks are empty too, else "lighter than usual" is simply true.
+        return idle >= 7 * (loadUsualWeeks + 1) ? .onBreak(days: idle) : nil
     }
 
     static func itemNames(_ language: AppLanguage) -> [String] {

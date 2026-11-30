@@ -820,7 +820,10 @@ struct Engine {
         }
         let headline: String
         let tone: InsightTone
-        if let percent = trend.percent {
+        if trend.pause != nil {
+            headline = t.ldPaused; tone = .neutral
+            meaning.append(trend.pauseSentence(language: language) ?? "")
+        } else if let percent = trend.percent {
             if trend.isWellAbove {
                 headline = t.ldAbove(percent); tone = .caution; meaning.append(t.ldMeaningAbove)
             } else if trend.isWellBelow {
@@ -830,9 +833,7 @@ struct Engine {
             }
         } else {
             headline = t.ldLearning; tone = .learning
-            let first = input.sessions.filter { $0.load != nil }.map(\.startDate).min()
-            let weeksSoFar = first.map { max(0, daysBetween($0, day) / 7) } ?? 0
-            improve.append(t.ldTipLearning(max(1, 4 - weeksSoFar)))
+            if let weeks = trend.learningWeeksLeft { improve.append(t.ldTipLearning(weeks)) }
         }
         if trend.unrated > 0 { meaning.append(t.ldUnrated(trend.unrated)) }
         if let gap = congestedGap { watchOut.append(t.ldCongested(gap)) }
