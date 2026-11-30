@@ -111,6 +111,7 @@ struct RouteView: View {
     var body: some View {
         switch route {
         case .summary(let id): SessionSummaryView(id: id)
+        case .afterTraining(let id): AfterTrainingView(id: id)
         case .pitch(let id): PitchView(id: id)
         case .sprints(let id): SprintsView(id: id)
         case .details(let id): DetailsView(id: id)

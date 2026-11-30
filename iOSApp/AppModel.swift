@@ -9,6 +9,7 @@ import WatchConnectivity
 
 enum Route: Hashable {
     case summary(UUID)
+    case afterTraining(UUID)
     case pitch(UUID)
     case sprints(UUID)
     case details(UUID)
@@ -173,7 +174,9 @@ final class AppModel {
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.cardName = "Martin V."
-            if ["body", "trends"].contains(screen) { settings.body = BodySettings.demo }
+            if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
+            settings.nutrition.approximateMassKg = 75
+            settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
             if screen == "pain" || screen == "painresult" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
@@ -1084,6 +1087,7 @@ final class AppModel {
         if !demo { state.saveDismissedHalfTimeSplits([]) }
         updateWithoutReindex { $0.achievementDates = nil }
         clearBodyData()
+        clearNutritionMass()
         celebration = nil
         reload()
         rescheduleWarmUpReminders()
@@ -1352,7 +1356,8 @@ final class AppModel {
     /// so backups keep working whatever the storage underneath is.
     func backupContents() -> BackupContents {
         let records = summaries.compactMap { try? library.store.record($0.id) }
-        var contents = BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records, settings: settings,
+        var contents = BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records,
+                                      settings: settings.withoutNutritionMassUnlessIncluded(),
                                       wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
                                       activityLog: activityLog, dismissedHalfTimeSplits: dismissedSplits.sorted(),
                                       playerPhoto: playerPhoto, morningHeartRate: morningHeartRate)
@@ -1463,7 +1468,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout"].contains(screen) && !Self.painDemoScreens.contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "aftertraining"].contains(screen) && !Self.painDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -1486,6 +1491,7 @@ final class AppModel {
         case "trends": tab = .trends
         case "bedtime": todayPath = [.bedtime]
         case "addtraining": todayPath = [.addTraining]
+        case "aftertraining": if let latest { todayPath = [.afterTraining(latest)] }
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]

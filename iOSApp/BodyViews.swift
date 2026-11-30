@@ -242,6 +242,10 @@ struct BodyFluidCard: View {
                         }
                     }
                 }
+                if showsKilograms, let own = model.ownSweatLossRate {
+                    Text(verbatim: L10n.nutrition.usualLoss(own.litresPerHour, weighIns: own.weighIns))
+                        .font(.subheadline)
+                }
                 Text(verbatim: s.fluidSource)
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)

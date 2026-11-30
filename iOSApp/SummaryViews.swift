@@ -148,7 +148,7 @@ struct SessionSummaryView: View {
                 } else if WeatherConditionsView.shows(record, pending: model.weatherPending(record)) {
                     Card { WeatherConditionsView(id: id) }
                 }
-                SessionFluidCard(record: record)
+                SessionRecoveryCard(record: record)
                 if record.kind == .match,
                    let line = LiteratureBenchmarks.matchContext(position: model.settings.position, meters: movement.meters,
                                                                 activeSeconds: summary.activeSeconds) {
