@@ -105,6 +105,21 @@ extension ReadinessStrings {
         recoveryRestingAcute: { "Au-dessus de ta zone habituelle sur \($0) des 3 derniers jours" },
         recoveryRestingBelow: "Moyenne sur 7 jours sous ta zone habituelle (pas compté comme un écart)",
         recoveryHRVSharpDrop: "Aujourd’hui et hier nettement sous ta zone habituelle",
-        recoveryHRVAbove: "Moyenne sur 7 jours au-dessus de ta zone habituelle (pas compté comme un écart)"
+        recoveryHRVAbove: "Moyenne sur 7 jours au-dessus de ta zone habituelle (pas compté comme un écart)",
+
+        recoveryDayInside: "Dans ta zone habituelle",
+        recoveryDayAbove: "Au-dessus de ta zone habituelle",
+        recoveryDayBelow: "Sous ta zone habituelle",
+        recoveryDayBelowNotOff: "Sous ta zone habituelle (pas compté comme un écart)",
+        recoveryDayFocal: "Une réponse nettement sous son niveau habituel",
+        recoveryDayBelowPostMatch: "Plus bas que d’habitude après un match",
+        recoveryDayExpectedAfterMatch: "Plus bas, comme d’habitude après un match",
+        recoveryDayShortNight: { "Nuit courte : \($0) ou moins" },
+        recoveryDaySleepBelowUsual: { "Moins de \($0) et plus de \($1) sous ta nuit habituelle" },
+        recoveryDaySleepExpected: "Comme prévu après un match en soirée",
+        recoveryDaySleepLonger: "Plus longue que d’habitude",
+        recoveryDayHRVSharpDrop: "Ce matin-là et la veille, nettement sous ta zone habituelle",
+        recoveryDayLearning: "J’apprends encore tes valeurs",
+        recoveryDayNotJudged: "Non évalué : trop peu de valeurs sur les 7 derniers jours"
     )
 }

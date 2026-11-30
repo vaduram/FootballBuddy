@@ -105,6 +105,21 @@ extension ReadinessStrings {
         recoveryRestingAcute: { "Powyżej twojego zwykłego zakresu w \($0) z ostatnich 3 dni" },
         recoveryRestingBelow: "Średnia z 7 dni poniżej twojego zwykłego zakresu (nie liczy się jako odchylenie)",
         recoveryHRVSharpDrop: "Dziś i wczoraj wyraźnie poniżej twojej normy",
-        recoveryHRVAbove: "Średnia z 7 dni powyżej twojego zwykłego zakresu (nie liczy się jako odchylenie)"
+        recoveryHRVAbove: "Średnia z 7 dni powyżej twojego zwykłego zakresu (nie liczy się jako odchylenie)",
+
+        recoveryDayInside: "W twoim zwykłym zakresie",
+        recoveryDayAbove: "Powyżej twojego zwykłego zakresu",
+        recoveryDayBelow: "Poniżej twojego zwykłego zakresu",
+        recoveryDayBelowNotOff: "Poniżej twojego zwykłego zakresu (nie liczy się jako odchylenie)",
+        recoveryDayFocal: "Jedna odpowiedź wyraźnie poniżej zwykłej",
+        recoveryDayBelowPostMatch: "Niżej niż zwykle po meczu",
+        recoveryDayExpectedAfterMatch: "Niżej, jak zwykle po meczu",
+        recoveryDayShortNight: { "Krótka noc: \($0) lub mniej" },
+        recoveryDaySleepBelowUsual: { "Poniżej \($0) i o ponad \($1) mniej niż zwykle" },
+        recoveryDaySleepExpected: "Zgodnie z oczekiwaniami po wieczornym meczu",
+        recoveryDaySleepLonger: "Dłuższa niż zwykle",
+        recoveryDayHRVSharpDrop: "Tego ranka i poprzedniego wyraźnie poniżej twojej normy",
+        recoveryDayLearning: "Wciąż uczę się twojej normy",
+        recoveryDayNotJudged: "Bez oceny: za mało wartości w ostatnich 7 dniach"
     )
 }

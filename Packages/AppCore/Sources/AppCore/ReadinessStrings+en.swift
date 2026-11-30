@@ -106,6 +106,21 @@ extension ReadinessStrings {
         recoveryRestingAcute: { "Above your usual on \($0) of the last 3 days" },
         recoveryRestingBelow: "7-day average below your usual range (not counted as off)",
         recoveryHRVSharpDrop: "Today and yesterday well below your usual",
-        recoveryHRVAbove: "7-day average above your usual range (not counted as off)"
+        recoveryHRVAbove: "7-day average above your usual range (not counted as off)",
+
+        recoveryDayInside: "Inside your usual range",
+        recoveryDayAbove: "Above your usual range",
+        recoveryDayBelow: "Below your usual range",
+        recoveryDayBelowNotOff: "Below your usual range (not counted as off)",
+        recoveryDayFocal: "One answer well below its usual",
+        recoveryDayBelowPostMatch: "Lower than your usual after a match",
+        recoveryDayExpectedAfterMatch: "Lower, as usual after a match",
+        recoveryDayShortNight: { "Short night: \($0) or less" },
+        recoveryDaySleepBelowUsual: { "Under \($0) and more than \($1) under your usual" },
+        recoveryDaySleepExpected: "As expected after an evening match",
+        recoveryDaySleepLonger: "Longer than usual",
+        recoveryDayHRVSharpDrop: "That morning and the one before well below your usual",
+        recoveryDayLearning: "Still learning your usual",
+        recoveryDayNotJudged: "Not judged: too few values in the last 7 days"
     )
 }

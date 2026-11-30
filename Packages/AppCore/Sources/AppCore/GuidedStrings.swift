@@ -79,6 +79,30 @@ public struct GuidedStrings: Sendable {
     /// GPS metres of the bout just run.
     public let lastRep: @Sendable (Int) -> String
 
+    // Watch: pace and rest options on the plan screen
+    public let paceSection: String
+    /// The pace picker below its range: no target, no pace taps.
+    public let paceNone: String
+    public let paceHint: String
+    public let paceTaps: String
+    public let paceStyleCount: String
+    public let paceStyleRhythm: String
+    public let paceStyleOff: String
+    public let restByHeartRate: String
+    /// The heart rate the next rep starts at: "125 bpm".
+    public let restRule: @Sendable (String) -> String
+
+    // Live: a rest that ends on the heart rate
+    /// "Next: Rest to 125 bpm".
+    public let restUntil: @Sendable (String) -> String
+    /// A duration: "1:15".
+    public let restAtLeast: @Sendable (String) -> String
+    public let restAtMost: @Sendable (String) -> String
+    public let restReady: String
+    public let restNoHeartRate: String
+    /// Above the rest's target.
+    public let heartRecovering: String
+
     // End
     public let saved: String
     public let batterySaved: String
