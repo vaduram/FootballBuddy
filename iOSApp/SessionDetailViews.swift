@@ -4,6 +4,7 @@ import SwiftUI
 struct SprintsView: View {
     let id: UUID
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let session = model.session(id) {
@@ -14,10 +15,12 @@ struct SprintsView: View {
                     Text("\(sprints.count) runs over \(Fmt.number(threshold(session.analysis), digits: 1)) km/h for at least \(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h")
-                        StatTile(label: "Longest", value: "\(Int((sprints.map(\.meters).max() ?? 0).rounded()))", unit: "m")
-                        StatTile(label: "Total", value: "\(Int(sprints.reduce(0) { $0 + $1.meters }.rounded()))", unit: "m")
+                    let longest = sprints.map(\.meters).max() ?? 0, total = sprints.reduce(0) { $0 + $1.meters }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 1 : 3), spacing: 8) {
+                        StatTile(label: "Top speed", value: Fmt.kmh(movement.sustainedTopSpeed), unit: "km/h",
+                                 spoken: Spoken.kmh(movement.sustainedTopSpeed))
+                        StatTile(label: "Longest", value: "\(Int(longest.rounded()))", unit: "m", spoken: Spoken.meters(longest))
+                        StatTile(label: "Total", value: "\(Int(total.rounded()))", unit: "m", spoken: Spoken.meters(total))
                     }
                     let periods = Set(sprints.map { $0.period ?? 0 }).sorted()
                     ForEach(periods, id: \.self) { period in
@@ -58,29 +61,59 @@ struct SprintsView: View {
 private struct SprintRow: View {
     let sprint: SprintDetail
     let longest: Double
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var minuteWidth: CGFloat = 36
+    @ScaledMetric(relativeTo: .subheadline) private var metersWidth: CGFloat = 48
+    @ScaledMetric(relativeTo: .subheadline) private var speedWidth: CGFloat = 84
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text("\(sprint.minute)′").foregroundStyle(Theme.secondary).frame(width: 36, alignment: .leading)
-            GeometryReader { proxy in
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(Theme.speedZones[3])
-                    .frame(width: max(4, proxy.size.width * sprint.meters / max(longest, 1)))
-                    .frame(maxHeight: .infinity)
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        minute
+                        Spacer()
+                        Text("\(Int(sprint.meters.rounded())) m")
+                        Text("\(Fmt.kmh(sprint.topSpeed)) km/h")
+                    }
+                    bar
+                }
+            } else {
+                HStack(spacing: 8) {
+                    minute.frame(width: minuteWidth, alignment: .leading)
+                    bar
+                    Text("\(Int(sprint.meters.rounded())) m").frame(width: metersWidth, alignment: .trailing)
+                    Text("\(Fmt.kmh(sprint.topSpeed)) km/h").frame(width: speedWidth, alignment: .trailing)
+                }
             }
-            .frame(height: 8)
-            Text("\(Int(sprint.meters.rounded())) m").frame(width: 48, alignment: .trailing)
-            Text("\(Fmt.kmh(sprint.topSpeed)) km/h").frame(width: 84, alignment: .trailing)
         }
         .font(.subheadline)
         .monospacedDigit()
         .frame(minHeight: 30)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Minute \(sprint.minute)"))
+        .accessibilityValue(Text(verbatim: "\(Spoken.meters(sprint.meters)), \(Spoken.kmh(sprint.topSpeed))"))
+    }
+
+    private var minute: some View {
+        Text("\(sprint.minute)′").foregroundStyle(Theme.secondary)
+    }
+
+    private var bar: some View {
+        GeometryReader { proxy in
+            RoundedRectangle(cornerRadius: 3)
+                .fill(Theme.speedZones[3])
+                .frame(width: max(4, proxy.size.width * sprint.meters / max(longest, 1)))
+                .frame(maxHeight: .infinity)
+        }
+        .frame(height: 8)
     }
 }
 
 struct DetailsView: View {
     let id: UUID
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @State private var draft: SessionDetails?
     /// The session's details when the sheet opened, to tell which fields the player changed.
@@ -135,16 +168,22 @@ struct DetailsView: View {
                             .foregroundStyle(Theme.secondary)
                             .padding(.top, -10)
                     }
-                    HStack {
+                    AdaptiveStack {
                         Text("Score").font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
-                            get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
-                        ), in: 0...30).fixedSize()
-                        Text(":").foregroundStyle(Theme.secondary)
-                        Stepper("\(details.wrappedValue.goalsAgainst ?? 0)", value: Binding(
-                            get: { details.wrappedValue.goalsAgainst ?? 0 }, set: { details.wrappedValue.goalsAgainst = $0 }
-                        ), in: 0...30).fixedSize()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack {
+                            Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
+                                get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
+                            ), in: 0...30).fixedSize()
+                                .accessibilityLabel(Text("Your team's goals"))
+                                .accessibilityValue(Text(verbatim: "\(details.wrappedValue.goalsFor ?? 0)"))
+                            Text(":").foregroundStyle(Theme.secondary).accessibilityHidden(true)
+                            Stepper("\(details.wrappedValue.goalsAgainst ?? 0)", value: Binding(
+                                get: { details.wrappedValue.goalsAgainst ?? 0 }, set: { details.wrappedValue.goalsAgainst = $0 }
+                            ), in: 0...30).fixedSize()
+                                .accessibilityLabel(Text("Opponent's goals"))
+                                .accessibilityValue(Text(verbatim: "\(details.wrappedValue.goalsAgainst ?? 0)"))
+                        }
                     }
                 }
 
@@ -155,7 +194,9 @@ struct DetailsView: View {
                         Text(effort.map { "\($0) · \(Self.effortLabel($0))" } ?? String(localized: "Not set"))
                             .font(.subheadline).foregroundStyle(Theme.secondary)
                     }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 10), spacing: 4) {
+                    .accessibilityElement(children: .combine)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 5 : 10),
+                              spacing: 4) {
                         ForEach(1...10, id: \.self) { value in
                             Button {
                                 details.wrappedValue.effort = value
@@ -185,6 +226,7 @@ struct DetailsView: View {
                         Text(effort.map { "\(Int((Double($0) * record.activeSeconds / 60).rounded()))" } ?? "--")
                             .font(.title3.bold()).monospacedDigit()
                     }
+                    .accessibilityElement(children: .combine)
                     ForEach(model.sessionLoadLines(record.id), id: \.self) { line in
                         Text(line).font(.footnote).foregroundStyle(Theme.secondary)
                     }
@@ -282,7 +324,7 @@ struct CompareView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let current, let other {
-                    HStack(spacing: 8) {
+                    AdaptiveStack(spacing: 8) {
                         header(title: "This session", summary: current, color: Theme.seriesA)
                         Menu {
                             ForEach(model.summaries.filter { $0.id != id }) { summary in
@@ -304,6 +346,9 @@ struct CompareView: View {
                                     Fmt.number($0, digits: row.digits) + (row.unit.isEmpty ? "" : " " + row.unit)
                                 }
                             }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(verbatim: row.title))
+                            .accessibilityValue(Text(verbatim: spokenRow(row)))
                         }
                     }
                 } else {
@@ -330,6 +375,16 @@ struct CompareView: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "This session 4.2 kilometres, Compared with 3.9 kilometres, difference: plus 0.3 kilometres".
+    private func spokenRow(_ row: ComparisonRow) -> String {
+        let say: (Double) -> String = { Spoken.value($0, unit: row.unit, digits: row.digits) }
+        let d = row.delta
+        let difference = abs(d) < pow(10, -Double(row.digits)) / 2 ? String(localized: "same")
+            : d > 0 ? String(localized: "difference: plus \(say(abs(d)))") : String(localized: "difference: minus \(say(abs(d)))")
+        return "\(String(localized: "This session")) \(say(row.a)), \(String(localized: "Compared with")) \(say(row.b)), \(difference)"
     }
 
     private func delta(_ row: ComparisonRow) -> String {

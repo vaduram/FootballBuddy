@@ -208,22 +208,36 @@ struct FixturesView: View {
 
 struct FixtureRow: View {
     let fixture: Fixture
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(spacing: 0) {
-                Text(fixture.kickoff.formatted(.dateTime.day())).font(.title3.bold())
-                Text(fixture.kickoff.formatted(.dateTime.month(.abbreviated)).uppercased())
-                    .font(.caption2)
-                    .foregroundStyle(Theme.secondary)
-            }
-            .frame(width: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(fixture.opponent).font(.headline).lineLimit(2)
+            if typeSize.isAccessibilitySize {
+                // The date column and the badge beside the name would break words apart: stack them.
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(fixture.kickoff.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.secondary)
+                    Text(fixture.opponent).font(.headline)
                     SideBadge(isHome: fixture.isHome)
+                    Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
+            } else {
+                VStack(spacing: 0) {
+                    Text(fixture.kickoff.formatted(.dateTime.day())).font(.title3.bold())
+                    Text(fixture.kickoff.formatted(.dateTime.month(.abbreviated)).uppercased())
+                        .font(.caption2)
+                        .foregroundStyle(Theme.secondary)
+                }
+                .fixedSize()
+                .frame(minWidth: 40)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(fixture.opponent).font(.headline).lineLimit(2)
+                        SideBadge(isHome: fixture.isHome)
+                    }
+                    Text(FixtureRow.detail(fixture)).font(.footnote).foregroundStyle(Theme.secondary)
+                }
             }
             Spacer(minLength: 0)
         }
