@@ -117,9 +117,9 @@ struct TodayView: View {
                 Button {
                     model.showWarmUp = true
                 } label: {
-                    HStack {
+                    AdaptiveStack {
                         Label("FIFA 11+ warm-up", systemImage: "figure.cooldown")
-                        Spacer()
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         Text("\(model.warmUpsThisWeek) of \(FIFA11Plus.sessionsPerWeek) this week")
                             .foregroundStyle(Theme.secondary)
                     }

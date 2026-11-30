@@ -4,6 +4,8 @@ import SwiftUI
 
 struct WeeklyDistanceCard: View {
     let weeks: [WeekTotal]
+    /// Taller at large text sizes so the axis labels do not run into each other.
+    @ScaledMetric(relativeTo: .caption) private var chartHeight: CGFloat = 150
 
     var body: some View {
         // Weeks before the first recorded session are not part of the player's average or the chart.
@@ -36,7 +38,7 @@ struct WeeklyDistanceCard: View {
                     AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                 }
             }
-            .frame(height: 150)
+            .frame(height: chartHeight)
         }
     }
 }
@@ -114,7 +116,7 @@ struct SessionSummaryView: View {
                     Text(record.details.name).font(.largeTitle.bold())
                 }
 
-                HStack(spacing: 8) {
+                AdaptiveStack(spacing: 8) {
                     NavigationLink(value: Route.details(id)) {
                         Label(record.details.effort.map { String(localized: "Details · effort \($0)") } ?? String(localized: "Add effort"),
                               systemImage: "pencil")

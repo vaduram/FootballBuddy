@@ -236,7 +236,7 @@ struct RecordsView: View {
         ScrollView {
             VStack(spacing: 8) {
                 ForEach(model.records) { record in
-                    let content = HStack {
+                    let content = AdaptiveStack {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(record.title).font(.subheadline).foregroundStyle(Theme.secondary)
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -246,7 +246,7 @@ struct RecordsView: View {
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text(verbatim: Spoken.value(record.value, unit: record.unit, digits: record.digits)))
                         }
-                        Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         VStack(alignment: .trailing, spacing: 3) {
                             Text(Fmt.day(record.date))
                             Text(record.detail)

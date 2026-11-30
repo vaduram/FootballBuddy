@@ -71,9 +71,9 @@ struct AddTrainingView: View {
             Section {
                 ForEach(WorkoutActivity.allCases) { activity in
                     NavigationLink(value: Route.trainingGoals(activity)) {
-                        HStack {
+                        AdaptiveStack {
                             Label(activity.title(), systemImage: activity.symbol)
-                            Spacer()
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             ActivityStatusText(status: planner.status(activity))
                         }
                     }

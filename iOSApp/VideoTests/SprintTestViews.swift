@@ -132,10 +132,40 @@ struct SprintResultCard: View {
 
 struct SplitTable: View {
     let result: SprintResult
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            list
+        } else {
+            table
+        }
+    }
+
+    /// At accessibility sizes four columns would split the numbers: one block per marker instead.
+    private var list: some View {
         let s = L10n.video
-        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+        return VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(result.splits.enumerated()), id: \.offset) { _, split in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: Fmt.number(split.distance, digits: 0) + " m").font(.headline)
+                        .accessibilityLabel(Text(verbatim: "\(s.marker) \(Spoken.meters(split.distance))"))
+                    Text(verbatim: "\(s.time) " + (split.time.map(secondsText) ?? "–"))
+                        .accessibilityLabel(Text(verbatim: "\(s.time) \(split.time.map { Spoken.seconds($0) } ?? "–")"))
+                    Text(verbatim: "\(s.segment) " + secondsText(split.segmentTime))
+                        .accessibilityLabel(Text(verbatim: "\(s.segment) \(Spoken.seconds(split.segmentTime))"))
+                    Text(verbatim: Fmt.kmh(split.segmentSpeed) + " km/h")
+                        .accessibilityLabel(Text(verbatim: Spoken.kmh(split.segmentSpeed)))
+                }
+                .font(.subheadline.monospacedDigit())
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private var table: some View {
+        let s = L10n.video
+        return Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
             GridRow {
                 Text(verbatim: s.marker).accessibilityHidden(true)
                 Text(verbatim: s.time).gridColumnAlignment(.trailing).accessibilityHidden(true)

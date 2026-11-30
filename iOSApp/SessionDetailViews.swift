@@ -113,6 +113,7 @@ private struct SprintRow: View {
 struct DetailsView: View {
     let id: UUID
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @State private var draft: SessionDetails?
     /// The session's details when the sheet opened, to tell which fields the player changed.
@@ -167,20 +168,22 @@ struct DetailsView: View {
                             .foregroundStyle(Theme.secondary)
                             .padding(.top, -10)
                     }
-                    HStack {
+                    AdaptiveStack {
                         Text("Score").font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
-                            get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
-                        ), in: 0...30).fixedSize()
-                            .accessibilityLabel(Text("Your team's goals"))
-                            .accessibilityValue(Text(verbatim: "\(details.wrappedValue.goalsFor ?? 0)"))
-                        Text(":").foregroundStyle(Theme.secondary).accessibilityHidden(true)
-                        Stepper("\(details.wrappedValue.goalsAgainst ?? 0)", value: Binding(
-                            get: { details.wrappedValue.goalsAgainst ?? 0 }, set: { details.wrappedValue.goalsAgainst = $0 }
-                        ), in: 0...30).fixedSize()
-                            .accessibilityLabel(Text("Opponent's goals"))
-                            .accessibilityValue(Text(verbatim: "\(details.wrappedValue.goalsAgainst ?? 0)"))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack {
+                            Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
+                                get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
+                            ), in: 0...30).fixedSize()
+                                .accessibilityLabel(Text("Your team's goals"))
+                                .accessibilityValue(Text(verbatim: "\(details.wrappedValue.goalsFor ?? 0)"))
+                            Text(":").foregroundStyle(Theme.secondary).accessibilityHidden(true)
+                            Stepper("\(details.wrappedValue.goalsAgainst ?? 0)", value: Binding(
+                                get: { details.wrappedValue.goalsAgainst ?? 0 }, set: { details.wrappedValue.goalsAgainst = $0 }
+                            ), in: 0...30).fixedSize()
+                                .accessibilityLabel(Text("Opponent's goals"))
+                                .accessibilityValue(Text(verbatim: "\(details.wrappedValue.goalsAgainst ?? 0)"))
+                        }
                     }
                 }
 
@@ -192,7 +195,8 @@ struct DetailsView: View {
                             .font(.subheadline).foregroundStyle(Theme.secondary)
                     }
                     .accessibilityElement(children: .combine)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 10), spacing: 4) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 5 : 10),
+                              spacing: 4) {
                         ForEach(1...10, id: \.self) { value in
                             Button {
                                 details.wrappedValue.effort = value
@@ -320,7 +324,7 @@ struct CompareView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let current, let other {
-                    HStack(spacing: 8) {
+                    AdaptiveStack(spacing: 8) {
                         header(title: "This session", summary: current, color: Theme.seriesA)
                         Menu {
                             ForEach(model.summaries.filter { $0.id != id }) { summary in

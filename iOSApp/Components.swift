@@ -37,6 +37,24 @@ struct CardHeader: View {
     }
 }
 
+/// Side by side, or one under the other at accessibility text sizes where side by side would
+/// squeeze words apart. Use a flexible frame instead of a Spacer inside it.
+struct AdaptiveStack<Content: View>: View {
+    var horizontalAlignment: HorizontalAlignment = .leading
+    var verticalAlignment: VerticalAlignment = .center
+    var spacing: CGFloat?
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: horizontalAlignment, spacing: spacing) { content }
+        } else {
+            HStack(alignment: verticalAlignment, spacing: spacing) { content }
+        }
+    }
+}
+
 struct StatTile: View {
     let label: LocalizedStringKey
     let value: String

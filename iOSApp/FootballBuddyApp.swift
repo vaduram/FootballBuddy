@@ -153,6 +153,7 @@ struct SessionsView: View {
     @State private var importing = false
     @State private var pickedFile: URL?
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         // The importer, dialog and alert sit outside the size-class switch, so folding the
@@ -254,11 +255,16 @@ struct SessionsView: View {
         let shown = model.summaries.filter { filter == nil || $0.kind == filter }
         return ScrollView {
             VStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    FilterChip(title: "All", selected: filter == nil) { filter = nil }
-                    FilterChip(title: "Matches", selected: filter == .match) { filter = .match }
-                    FilterChip(title: "Training", selected: filter == .training) { filter = .training }
-                    Spacer()
+                // At accessibility sizes the chips keep whole words and scroll sideways.
+                if typeSize.isAccessibilitySize {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) { filterChips }
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        filterChips
+                        Spacer()
+                    }
                 }
                 WeeklyDistanceCard(weeks: model.weekly(weeks: 8) { $0.meters / 1000 })
                 SectionLabel(text: "Recent")
@@ -285,6 +291,15 @@ struct SessionsView: View {
     }
 }
 
+extension SessionsView {
+    @ViewBuilder
+    private var filterChips: some View {
+        FilterChip(title: "All", selected: filter == nil) { filter = nil }
+        FilterChip(title: "Matches", selected: filter == .match) { filter = .match }
+        FilterChip(title: "Training", selected: filter == .training) { filter = .training }
+    }
+}
+
 private struct FilterChip: View {
     let title: LocalizedStringKey
     let selected: Bool
@@ -294,6 +309,7 @@ private struct FilterChip: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
+                .fixedSize()
                 .padding(.horizontal, 16)
                 .frame(minHeight: 36)
                 .background(selected ? Theme.text : Theme.surface, in: Capsule())
@@ -307,22 +323,35 @@ private struct FilterChip: View {
 struct SessionRow: View {
     let summary: SessionSummary
     var isSelected = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(spacing: 0) {
-                Text(summary.startDate.formatted(.dateTime.day())).font(.title3.bold())
-                Text(summary.startDate.formatted(.dateTime.month(.abbreviated)).uppercased())
-                    .font(.caption2).foregroundStyle(Theme.secondary)
-            }
-            .fixedSize()
-            .frame(minWidth: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+            if typeSize.isAccessibilitySize {
+                // The date column and the chip beside the name would break words apart: stack them.
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(summary.startDate.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                     Text(summary.name).font(.headline)
                     if summary.kind == .match { KindChip(kind: .match) }
+                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                .padding(.vertical, 10)
+            } else {
+                VStack(spacing: 0) {
+                    Text(summary.startDate.formatted(.dateTime.day())).font(.title3.bold())
+                    Text(summary.startDate.formatted(.dateTime.month(.abbreviated)).uppercased())
+                        .font(.caption2).foregroundStyle(Theme.secondary)
+                }
+                .fixedSize()
+                .frame(minWidth: 40)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(summary.name).font(.headline)
+                        if summary.kind == .match { KindChip(kind: .match) }
+                    }
+                    Text(line).font(.footnote).foregroundStyle(Theme.secondary)
+                }
             }
             Spacer()
             Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.secondary).accessibilityHidden(true)

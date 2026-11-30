@@ -429,14 +429,16 @@ struct FriendsView: View {
             if !incoming.isEmpty {
                 Section("Requests") {
                     ForEach(incoming) { request in
-                        HStack {
+                        AdaptiveStack {
                             Text(community.handle(request.from)).font(.headline)
-                            Spacer()
-                            Button("Decline") { Task { await community.respond(request, accept: false) } }
-                                .buttonStyle(.borderless)
-                                .foregroundStyle(Theme.secondary)
-                            Button("Approve") { Task { await community.respond(request, accept: true) } }
-                                .buttonStyle(.borderless)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(spacing: 16) {
+                                Button("Decline") { Task { await community.respond(request, accept: false) } }
+                                    .buttonStyle(.borderless)
+                                    .foregroundStyle(Theme.secondary)
+                                Button("Approve") { Task { await community.respond(request, accept: true) } }
+                                    .buttonStyle(.borderless)
+                            }
                         }
                     }
                 }
