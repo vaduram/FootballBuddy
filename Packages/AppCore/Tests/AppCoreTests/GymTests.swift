@@ -505,7 +505,7 @@ struct GymTests {
         #expect(GymRules.evaluate(set, planner: p).availability.block == .weeklyLimit(1))
         #expect(p.availability(.heavyLegs).block == .weeklyLimit(1))
         // The Nordic inside counts toward the Nordic programme: its exposures and its weekly count.
-        #expect(p.history(0).count(.nordic) == 1)
+        #expect(p.history(0).count(WorkoutCategory.nordic) == 1)
         let nordic = p.progress(WorkoutCatalog.workout(.nordic))
         #expect(nordic.exposures == 1)
         #expect(WorkoutProgression.redMornings(after: [entry], readiness: ReadinessInput(now: day(0, hour: 9)), calendar: calendar).isEmpty)

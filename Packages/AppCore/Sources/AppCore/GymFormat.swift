@@ -70,6 +70,13 @@ public enum GymFormat {
                                            GymStrings.weight(range.upperBound.rounded(), language: language))
     }
 
+    /// The day's best for a list: "75 kg", "45 s" or "× 12".
+    public static func best(_ point: GymExercisePoint, language: AppLanguage = .current) -> String {
+        if let load = point.topLoad { return L10n.gym(language).kg(GymStrings.weight(load, language: language)) }
+        if let seconds = point.bestSeconds { return "\(seconds) s" }
+        return point.bestReps.map { "× \($0)" } ?? ""
+    }
+
     /// "Next time: 72.5 kg", "Next time: 9 reps", "Next time: 35 s".
     public static func nextTime(_ suggestion: GymSuggestion, language: AppLanguage = .current) -> String? {
         let g = L10n.gym(language)

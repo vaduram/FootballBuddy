@@ -75,114 +75,17 @@ struct GymBuilderView: View {
         let request = model.gymRequest
         let plan = model.gymPlan
         let verdict = model.gymVerdict
-        let today = Date()
         List {
-            Section {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
-                    ForEach(GymPart.allCases) { part in
-                        Button {
-                            var next = request
-                            next.part = part
-                            model.setGymRequest(next)
-                        } label: {
-                            VStack(spacing: 4) {
-                                Image(systemName: part.symbol).font(.title3)
-                                Text(verbatim: part.title()).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 58)
-                            .foregroundStyle(part == request.part ? Theme.onAccent : Theme.text)
-                            .background(part == request.part ? Theme.accentFill : Theme.raised,
-                                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(part == request.part ? .isSelected : [])
-                    }
-                }
-                .padding(.vertical, 4)
-            } header: {
-                Text(verbatim: g.partTitle)
-            }
-            Section {
-                Picker(g.variantTitle, selection: Binding(get: { request.variant }, set: { variant in
-                    var next = request
-                    next.variant = variant
-                    model.setGymRequest(next)
-                })) {
-                    ForEach(GymGenerator.variants(for: request.part, place: request.place)) { variant in
-                        Text(verbatim: variant.title()).tag(variant)
-                    }
-                }
-                .pickerStyle(.segmented)
-                Text(verbatim: g.variantDetail(request.variant)).font(.footnote).foregroundStyle(Theme.secondary)
-                if request.usesMechanics {
-                    Picker(g.mechanicsTitle, selection: Binding(get: { request.mechanics }, set: { mechanics in
-                        var next = request
-                        next.mechanics = mechanics
-                        model.setGymRequest(next)
-                    })) {
-                        ForEach(GymMechanicsChoice.allCases) { choice in
-                            Text(verbatim: g.mechanics(choice)).tag(choice)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                Picker(selection: Binding(get: { request.place }, set: { place in
-                    var next = request
-                    next.place = place
-                    model.setGymRequest(next)
-                })) {
-                    ForEach(GymPlace.allCases) { place in
-                        Text(verbatim: place.title()).tag(place)
-                    }
-                } label: {
-                    Text(verbatim: g.placeTitle)
-                }
-                if request.place != .gym {
-                    Text(verbatim: g.homeNote).font(.footnote).foregroundStyle(Theme.secondary)
-                }
-            } header: {
-                Text(verbatim: g.variantTitle)
-            }
+            partSection(request)
+            choiceSection(request)
             Section {
                 GymVerdictLines(verdict: verdict, nextDay: verdict.availability.isAllowed ? nil : model.gymNextDay,
                                 minutes: GymRules.estimatedMinutes(plan), contacts: GymGenerator.jumpContacts(plan))
             } header: {
                 Text(verbatim: L10n.workouts.todaySection)
             }
-            Section {
-                if plan.isEmpty {
-                    Text(verbatim: g.nothingFits).font(.subheadline).foregroundStyle(Theme.secondary)
-                }
-                ForEach(plan.exercises) { item in
-                    GymPlannedRow(item: item, suggestion: model.gymLog.suggestion(item, today: today)) {
-                        model.gymSwapping = item.exercise
-                    }
-                    .swipeActions {
-                        Button(role: .destructive) {
-                            model.removeGymExercise(item.exercise)
-                        } label: {
-                            Label(g.remove, systemImage: "minus.circle")
-                        }
-                    }
-                }
-            } header: {
-                Text(verbatim: g.exercisesTitle)
-            } footer: {
-                if plan.exercises.contains(where: { $0.info?.tool == .dumbbell }) {
-                    Text(verbatim: g.perHand)
-                }
-            }
-            Section {
-                NavigationLink(value: Route.gymSession) {
-                    Text(verbatim: g.start)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .disabled(plan.isEmpty || verdict.blocksStart)
-                Label { Text(verbatim: g.safety) } icon: { Image(systemName: "exclamationmark.shield") }
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
-            }
+            exercisesSection(plan)
+            startSection(plan, verdict: verdict)
         }
         .scrollContentBackground(.hidden)
         .background(Theme.background)
@@ -191,6 +94,124 @@ struct GymBuilderView: View {
         .sheet(item: Binding(get: { model.gymSwapping }, set: { model.gymSwapping = $0 })) { exercise in
             GymSwapSheet(exercise: exercise)
         }
+    }
+
+    private func choose(_ change: (inout GymSetRequest) -> Void) {
+        var next = model.gymRequest
+        change(&next)
+        model.setGymRequest(next)
+    }
+
+    private func partSection(_ request: GymSetRequest) -> some View {
+        Section {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+                ForEach(GymPart.allCases) { part in
+                    GymPartChip(part: part, selected: part == request.part) {
+                        choose { $0.part = part }
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text(verbatim: L10n.gym.partTitle)
+        }
+    }
+
+    private func choiceSection(_ request: GymSetRequest) -> some View {
+        let g = L10n.gym
+        return Section {
+            Picker(g.variantTitle, selection: Binding(get: { request.variant }, set: { variant in choose { $0.variant = variant } })) {
+                ForEach(GymGenerator.variants(for: request.part, place: request.place)) { variant in
+                    Text(verbatim: variant.title()).tag(variant)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text(verbatim: g.variantDetail(request.variant)).font(.footnote).foregroundStyle(Theme.secondary)
+            if request.usesMechanics {
+                Picker(g.mechanicsTitle, selection: Binding(get: { request.mechanics }, set: { value in choose { $0.mechanics = value } })) {
+                    ForEach(GymMechanicsChoice.allCases) { choice in
+                        Text(verbatim: g.mechanics(choice)).tag(choice)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+            Picker(selection: Binding(get: { request.place }, set: { place in choose { $0.place = place } })) {
+                ForEach(GymPlace.allCases) { place in
+                    Text(verbatim: place.title()).tag(place)
+                }
+            } label: {
+                Text(verbatim: g.placeTitle)
+            }
+            if request.place != .gym {
+                Text(verbatim: g.homeNote).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+        } header: {
+            Text(verbatim: g.variantTitle)
+        }
+    }
+
+    private func exercisesSection(_ plan: GymSetPlan) -> some View {
+        let g = L10n.gym
+        let today = Date()
+        return Section {
+            if plan.isEmpty {
+                Text(verbatim: g.nothingFits).font(.subheadline).foregroundStyle(Theme.secondary)
+            }
+            ForEach(plan.exercises) { item in
+                GymPlannedRow(item: item, suggestion: model.gymLog.suggestion(item, today: today)) {
+                    model.gymSwapping = item.exercise
+                }
+                .swipeActions {
+                    Button(role: .destructive) {
+                        model.removeGymExercise(item.exercise)
+                    } label: {
+                        Label(g.remove, systemImage: "minus.circle")
+                    }
+                }
+            }
+        } header: {
+            Text(verbatim: g.exercisesTitle)
+        } footer: {
+            if plan.exercises.contains(where: { $0.info?.tool == .dumbbell }) {
+                Text(verbatim: g.perHand)
+            }
+        }
+    }
+
+    private func startSection(_ plan: GymSetPlan, verdict: GymVerdict) -> some View {
+        let g = L10n.gym
+        return Section {
+            NavigationLink(value: Route.gymSession) {
+                Text(verbatim: g.start)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .disabled(plan.isEmpty || verdict.blocksStart)
+            Label { Text(verbatim: g.safety) } icon: { Image(systemName: "exclamationmark.shield") }
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+/// A body-part chip in the builder.
+struct GymPartChip: View {
+    let part: GymPart
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: part.symbol).font(.title3)
+                Text(verbatim: part.title()).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .foregroundStyle(selected ? Theme.onAccent : Theme.text)
+            .background(selected ? Theme.accentFill : Theme.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -781,8 +802,7 @@ struct GymHistoryView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: exercise.title()).font(.subheadline.weight(.semibold))
                                     if let last = log.history(exercise).last {
-                                        Text(verbatim: last.topLoad.map { g.kg(GymStrings.weight($0)) }
-                                             ?? last.bestSeconds.map { "\($0) s" } ?? last.bestReps.map { "× \($0)" } ?? "")
+                                        Text(verbatim: GymFormat.best(last))
                                             .font(.caption)
                                             .foregroundStyle(Theme.secondary)
                                     }
