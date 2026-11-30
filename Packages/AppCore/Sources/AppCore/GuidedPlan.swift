@@ -86,6 +86,8 @@ public struct GuidedStep: Sendable, Hashable {
     public var cues: [GuidedCue] = []
     /// "3 × 60 m" in the warm-up: one block, Done when all are run.
     public var grouped = false
+    /// A mobility set's exercise (Mobility.swift); `exercise` then only stands in for watches that don't know it.
+    public var mobility: MobilityExerciseID?
 
     public init(part: GuidedPart, exercise: Exercise) {
         self.part = part
@@ -100,7 +102,7 @@ extension GuidedStep: Codable {
     enum CodingKeys: String, CodingKey {
         case part = "p", exercise = "e", sets = "s", bouts = "b", seconds = "t", meters = "m", reps = "r", side = "d"
         case rest = "rb", restKind = "rk", setRest = "rs", setRestKind = "sk", heartRate = "h", restHeartRate = "hr"
-        case paceKmh = "v", effort = "f", cues = "c", grouped = "g"
+        case paceKmh = "v", effort = "f", cues = "c", grouped = "g", mobility = "mo"
     }
 
     public init(from decoder: Decoder) throws {
@@ -123,6 +125,7 @@ extension GuidedStep: Codable {
         effort = try c.decodeIfPresent([Int].self, forKey: .effort).flatMap(Self.range)
         cues = (try c.decodeIfPresent([String].self, forKey: .cues) ?? []).compactMap(GuidedCue.init(code:))
         grouped = try c.decodeIfPresent(Bool.self, forKey: .grouped) ?? false
+        mobility = try? c.decodeIfPresent(MobilityExerciseID.self, forKey: .mobility)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -145,6 +148,7 @@ extension GuidedStep: Codable {
         try c.encodeIfPresent(effort.map(Self.array), forKey: .effort)
         if !cues.isEmpty { try c.encode(cues.map(\.code), forKey: .cues) }
         if grouped { try c.encode(true, forKey: .grouped) }
+        try c.encodeIfPresent(mobility, forKey: .mobility)
     }
 
     static func array(_ r: ClosedRange<Int>) -> [Int] { r.lowerBound == r.upperBound ? [r.lowerBound] : [r.lowerBound, r.upperBound] }
@@ -171,12 +175,15 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     public var variant: WorkoutVariant
     public var deload: Bool
     public var steps: [GuidedStep]
+    /// A mobility or yoga set (`GuidedPlanner.mobilityPlan`): every block timed, with side switches and moves.
+    public var mobility: MobilitySetKey?
     /// Circuits (S7, C1): every main step once per round.
     public var rounds: Int?
     public var exerciseRest: Int?
     public var roundRest: Int?
 
     enum CodingKeys: String, CodingKey {
+        case mobility = "mo"
         case id, workout = "w", created = "t", level = "l", levels = "n", variant = "v", deload = "d", steps = "s"
         case rounds = "r", exerciseRest = "er", roundRest = "rr"
     }
@@ -197,7 +204,7 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     }
 
     public var activity: WorkoutActivity { workout.workout.activity }
-    public var targetEffort: ClosedRange<Int> { workout.workout.targetEffort }
+    public var targetEffort: ClosedRange<Int> { mobility.map { MobilityCatalog.set($0).targetEffort } ?? workout.workout.targetEffort }
     /// Runs only: the watch tracks GPS for pace and distance.
     public var usesGPS: Bool { activity == .running }
 
@@ -247,6 +254,7 @@ extension GuidedPlan {
 
     /// The timeline the watch runs through.
     public var blocks: [GuidedBlock] {
+        if mobility != nil { return mobilityBlocks }
         var out: [GuidedBlock] = []
         let main = steps.indices.filter { steps[$0].part == .main }
         for i in steps.indices where steps[i].part == .warmUp { out += stepBlocks(i) }
@@ -518,9 +526,9 @@ public enum GuidedPlanner {
 public enum GuidedPlanInbox {
     public static let capacity = 5
 
-    /// A newer plan of the same workout replaces the older one (its level and numbers are current).
+    /// A newer plan of the same workout (or mobility set) replaces the older one (its level and numbers are current).
     public static func adding(_ plan: GuidedPlan, to plans: [GuidedPlan]) -> [GuidedPlan] {
-        let others = plans.filter { $0.id != plan.id && $0.workout != plan.workout }
+        let others = plans.filter { $0.id != plan.id && ($0.workout != plan.workout || $0.mobility?.set != plan.mobility?.set) }
         return Array(([plan] + others).sorted { $0.created > $1.created }.prefix(capacity))
     }
 

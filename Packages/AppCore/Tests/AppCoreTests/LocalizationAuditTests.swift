@@ -42,6 +42,7 @@ struct LocalizationAuditTests {
         Table(name: "TechniqueStrings", fields: { fields(of: L10n.technique($0)) }, instance: { L10n.technique($0) }),
         Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
         Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
+        Table(name: "MobilityStrings", fields: { fields(of: L10n.mobility($0)) }, instance: { L10n.mobility($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -120,6 +121,7 @@ extension LocalizationAuditTests {
         ("WeekReviewStrings", "hardDays"), ("WeekReviewStrings", "extrasDone"), ("WeekReviewStrings", "sleepAverage"),
         ("WeekReviewStrings", "gateRedDays"), ("WeekReviewStrings", "highlightActiveWeeks"), ("WeekReviewStrings", "highlightWarmUps"),
         ("WeekReviewStrings", "highlightSleep"),
+        ("MobilityStrings", "breaths"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -1360,6 +1362,75 @@ extension LocalizationAuditTests {
             "warmUpHowItWorks": probe(s.warmUpHowItWorks),
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
             "metrics": probe(s.metrics),
+        ]
+    }
+}
+
+private func probe(_ f: (MobilityLength) -> String) -> [String] { MobilityLength.allCases.map(f) }
+private func probe(_ f: (MobilityArea) -> String) -> [String] { MobilityArea.allCases.map(f) }
+private func probe(_ f: (MobilitySetID) -> String) -> [String] { MobilitySetID.allCases.map(f) }
+private func probe(_ f: (MobilityKind) -> String) -> [String] { MobilityKind.allCases.map(f) }
+private func probe(_ f: (MobilityEquipment) -> String) -> [String] { MobilityEquipment.allCases.map(f) }
+private func probe(_ f: (MobilityCaution) -> String) -> [String] { MobilityCaution.allCases.map(f) }
+private func probe(_ f: (MobilityExerciseID) -> MobilityExerciseText) -> [String] { MobilityExerciseID.allCases.flatMap { f($0).all } }
+
+extension LocalizationAuditTests {
+    static func fields(of s: MobilityStrings) -> [String: [String]] {
+        [
+            "sectionTitle": probe(s.sectionTitle),
+            "sectionFooter": probe(s.sectionFooter),
+            "byArea": probe(s.byArea),
+            "byAreaDetail": probe(s.byAreaDetail),
+            "wholeSets": probe(s.wholeSets),
+            "wholeSetsDetail": probe(s.wholeSetsDetail),
+            "areasFooter": probe(s.areasFooter),
+            "wholeSetsFooter": probe(s.wholeSetsFooter),
+            "shortFitsToday": probe(s.shortFitsToday),
+            "length": probe(s.length),
+            "exercisesTitle": probe(s.exercisesTitle),
+            "dynamicOnly": probe(s.dynamicOnly),
+            "breakdownWork": probe(s.breakdownWork),
+            "breakdownSwitches": probe(s.breakdownSwitches),
+            "breakdownMoves": probe(s.breakdownMoves),
+            "breakdownCountdown": probe(s.breakdownCountdown),
+            "omitted": probe(s.omitted),
+            "howTitle": probe(s.howTitle),
+            "mistakeTitle": probe(s.mistakeTitle),
+            "takeCareTitle": probe(s.takeCareTitle),
+            "alternating": probe(s.alternating),
+            "pnfDose": probe(s.pnfDose),
+            "breaths": probe(s.breaths),
+            "breathPattern": probe(s.breathPattern),
+            "boxPattern": probe(s.boxPattern),
+            "area": probe(s.area),
+            "setTitle": probe(s.setTitle),
+            "setPurpose": probe(s.setPurpose),
+            "setWhy": probe(s.setWhy),
+            "kind": probe(s.kind),
+            "equipment": probe(s.equipment),
+            "caution": probe(s.caution),
+            "cautionStop": probe(s.cautionStop),
+            "cautionProfessional": probe(s.cautionProfessional),
+            "exercise": probe(s.exercise),
+            "blockNothingToday": probe(s.blockNothingToday),
+            "blockMatchDay": probe(s.blockMatchDay),
+            "blockDynamicOnly": probe(s.blockDynamicOnly),
+            "blockDayLimit": probe(s.blockDayLimit),
+            "blockTooSoon": probe(s.blockTooSoon),
+            "blockGentleOnly": probe(s.blockGentleOnly),
+            "noteAfterTeam": probe(s.noteAfterTeam),
+            "noteTeamWarmUp": probe(s.noteTeamWarmUp),
+            "noteNotTraining": probe(s.noteNotTraining),
+            "noteDayLimit": probe(s.noteDayLimit),
+            "sideLeft": probe(s.sideLeft),
+            "sideRight": probe(s.sideRight),
+            "otherSide": probe(s.otherSide),
+            "breatheIn": probe(s.breatheIn),
+            "holdBreath": probe(s.holdBreath),
+            "breatheOut": probe(s.breatheOut),
+            "pnfPress": probe(s.pnfPress),
+            "pnfLetGo": probe(s.pnfLetGo),
+            "pnfStretch": probe(s.pnfStretch),
         ]
     }
 }

@@ -14,6 +14,11 @@ public struct GuidedLine: Sendable, Hashable, Identifiable {
 
 /// Every text the watch shows for a guided plan, in the player's language.
 public enum GuidedFormat {
+    /// The workout's name, or the mobility set with its length.
+    public static func title(_ plan: GuidedPlan, language: AppLanguage = .current) -> String {
+        plan.mobility.map { MobilityFormat.title($0, language: language) } ?? plan.workout.title(in: language)
+    }
+
     public static func subtitle(_ plan: GuidedPlan, language: AppLanguage = .current) -> String {
         var parts: [String] = []
         if let level = plan.level { parts.append(L10n.workouts(language).level(level, plan.levels)) }
@@ -113,6 +118,7 @@ public enum GuidedFormat {
     }
 
     public static func lines(_ plan: GuidedPlan, language: AppLanguage = .current) -> [GuidedLine] {
+        if plan.mobility != nil { return MobilityFormat.lines(plan, language: language) }
         let w = L10n.workouts(language)
         return plan.steps.enumerated().map { index, step in
             var details = intensity(step, language: language)
@@ -143,6 +149,7 @@ public enum GuidedFormat {
     public static func name(_ block: GuidedBlock, in plan: GuidedPlan, language: AppLanguage = .current) -> String {
         let g = L10n.guided(language)
         guard block.kind == .work else { return g.rest }
+        if let mobility = plan.steps[block.step].mobility { return mobility.title(in: language) }
         return g.shortExercise(plan.steps[block.step].exercise)
     }
 

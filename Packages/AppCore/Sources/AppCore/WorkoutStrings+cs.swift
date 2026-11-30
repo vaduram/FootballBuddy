@@ -7,7 +7,7 @@ extension WorkoutStrings {
         addTraining: "Přidat trénink",
         whatToDo: "Co chceš dělat?",
         whatToImprove: "Co chceš zlepšit?",
-        bodyAreasTitle: "Části těla",
+        bodyAreasTitle: "Síla a rovnováha podle partie",
         bodyAreasIntro: "Obecné programy síly a rovnováhy pro fotbalisty, pro všechny stejné. Vyber si, co tě baví.",
         fitsToday: "Dnes se hodí",
         notToday: "Dnes ne",

@@ -220,8 +220,11 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public var effort: Int?
     public var completedWork: Int
     public var totalWork: Int
+    /// The mobility or yoga set of the plan; `workout` is then `.mobility`.
+    public var mobility: MobilitySetKey?
 
-    public init(planID: UUID, workout: WorkoutID, end: Date, minutes: Int, effort: Int?, completedWork: Int, totalWork: Int) {
+    public init(planID: UUID, workout: WorkoutID, end: Date, minutes: Int, effort: Int?, completedWork: Int, totalWork: Int,
+                mobility: MobilitySetKey? = nil) {
         self.planID = planID
         self.workout = workout
         self.end = end
@@ -229,22 +232,26 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         self.effort = effort.map { min(10, max(1, $0)) }
         self.completedWork = completedWork
         self.totalWork = totalWork
+        self.mobility = mobility
     }
 
     /// Active seconds to whole minutes, at least one.
     public static func minutes(activeSeconds: Double) -> Int { max(1, Int((activeSeconds / 60).rounded())) }
 
+    /// A mobility set is logged as mobility without a library workout, so it never counts as M1.
     public var logEntry: ActivityLogEntry {
-        ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: workout, minutes: minutes, effort: effort,
-                         partial: completedWork < totalWork ? true : nil)
+        ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
+                         minutes: minutes, effort: effort, partial: completedWork < totalWork ? true : nil, mobility: mobility)
     }
 
     /// The log with this result in it. A second delivery changes nothing, and neither does a result for a workout
-    /// already logged as done that day ("Done" on the phone): the rules allow each workout once a day.
+    /// already logged as done that day ("Done" on the phone): the rules allow each workout and each set once a day.
     public func adding(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
         let entry = logEntry
-        guard !log.contains(where: { $0.done && $0.workout == entry.workout && calendar.isDate($0.day, inSameDayAs: entry.day) })
-        else { return log }
+        guard !log.contains(where: { logged in
+            logged.done && calendar.isDate(logged.day, inSameDayAs: entry.day)
+                && (mobility.map { logged.mobility?.set == $0.set } ?? (logged.workout == entry.workout))
+        }) else { return log }
         return log + [entry]
     }
 
@@ -265,19 +272,22 @@ public struct GuidedCheckpoint: Codable, Sendable, Hashable {
     public var completedWork: Int
     public var totalWork: Int
     public var savedAt: Date
+    public var mobility: MobilitySetKey?
 
-    public init(planID: UUID, workout: WorkoutID, activeSeconds: Double, completedWork: Int, totalWork: Int, savedAt: Date) {
+    public init(planID: UUID, workout: WorkoutID, activeSeconds: Double, completedWork: Int, totalWork: Int, savedAt: Date,
+                mobility: MobilitySetKey? = nil) {
         self.planID = planID
         self.workout = workout
         self.activeSeconds = activeSeconds
         self.completedWork = completedWork
         self.totalWork = totalWork
         self.savedAt = savedAt
+        self.mobility = mobility
     }
 
     /// Without an effort: the phone keeps it out of the load, as an unrated session.
     public var result: GuidedResult {
         GuidedResult(planID: planID, workout: workout, end: savedAt, minutes: GuidedResult.minutes(activeSeconds: activeSeconds),
-                     effort: nil, completedWork: completedWork, totalWork: totalWork)
+                     effort: nil, completedWork: completedWork, totalWork: totalWork, mobility: mobility)
     }
 }
