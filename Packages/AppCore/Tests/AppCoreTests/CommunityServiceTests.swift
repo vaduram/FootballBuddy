@@ -221,6 +221,39 @@ struct CommunityServiceTests {
         #expect(seen.graph.requests.isEmpty)
     }
 
+    /// The consent covers club, competition and position: after a change in Settings the shared profile carries the new
+    /// ones and the recent weeks move to the new competition with it. Nothing else from Settings enters the profile.
+    @Test func settingsChangesReachTheSharedProfileAndItsWeeks() async throws {
+        let store = InMemoryCommunityStore()
+        let anna = try await client("#Anna", on: store)
+        let weeks = [week(anna.id, start: now)]
+        try await anna.service.publish(weeks, for: anna.profile)
+        var settings = AppSettings()
+        settings.country = "CZ"
+        settings.competition = "Krajský přebor"
+        settings.club = "SK Nové Město"
+        settings.position = .defender
+        settings.birthYear = 1990
+        settings.cardName = "Anna Nováková"
+
+        let moved = anna.profile.updated(from: settings)
+        var expected = anna.profile
+        expected.competition = "Krajský přebor"
+        expected.club = "SK Nové Město"
+        expected.position = .defender
+        #expect(moved == expected)
+        #expect(anna.profile.updated(from: settings).updated(from: settings) == moved)
+
+        try await anna.service.publish(moved)
+        try await anna.service.publish(weeks, for: moved)
+        let newKey = try #require(moved.groupKey), oldKey = try #require(anna.profile.groupKey)
+        let since = now.addingTimeInterval(-86_400)
+        let current = try await anna.service.competition(newKey, since: since)
+        #expect(current.profiles.map(\.id) == [anna.id] && current.weeks.count == 1)
+        let before = try await anna.service.competition(oldKey, since: since)
+        #expect(before.profiles.isEmpty && before.weeks.isEmpty)
+    }
+
     @Test func theIDComesFromSettingsAndOlderVersionsHandItOver() {
         let stored = PlayerShareProfile(handle: "#Anna")
         let older = CommunityIdentity.resolve(settingsID: nil, stored: stored)

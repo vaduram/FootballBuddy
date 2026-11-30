@@ -127,6 +127,12 @@ obrazovka `iOSApp/Community/LevelsView.swift` (z karty, z editoru karty, demo `l
   potvrdí znovu a pokračuje pod stejným ID.
 - Dokud souhlas nepotvrdí, záložka Komunita nabízí smazání dat sdílených pod obnoveným ID.
 
+**Změny v Nastavení:** když hráč sdílí a změní klub, soutěž, pozici nebo zemi (třeba po přestupu),
+profil se pošle znovu s novými hodnotami (`PlayerShareProfile.updated(from:)`, stejná pole jako při
+souhlasu) a týdny ve srovnání (posledních 6) se pošlou znovu pod novou soutěží, takže se další týdny
+počítají do ní. Souhlas tato pole pokrývá; nic dalšího z Nastavení se do profilu nedostane. Při psaní
+názvu klubu se profil pošle 2 s po poslední změně. Když odeslání selže, pošle ho záložka Komunita.
+
 ## Pravidla zápisu a čtení (platí pro každý backend)
 
 1. **Každý zapisuje jen svoje záznamy.** Veřejný záznam CloudKitu smí měnit a mazat jen jeho autor (role

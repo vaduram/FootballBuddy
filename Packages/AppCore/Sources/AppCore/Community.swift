@@ -48,6 +48,17 @@ public struct PlayerShareProfile: Codable, Sendable, Hashable, Identifiable {
         guard let competition, !competition.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         return CommunityHandle.fold((country ?? "") + "|" + competition)
     }
+
+    /// The profile with the country, competition, club and position the player now has in Settings. The consent covers
+    /// sharing them, so the shared profile follows Settings; nothing else from Settings enters it.
+    public func updated(from settings: AppSettings) -> PlayerShareProfile {
+        var updated = self
+        updated.country = settings.country
+        updated.competition = settings.competition
+        updated.club = settings.club
+        updated.position = settings.position
+        return updated
+    }
 }
 
 public enum CommunityHandle {
