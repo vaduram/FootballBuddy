@@ -146,6 +146,10 @@ extension AchievementsTests {
         let rest = report.challenges.challenges[0]
         #expect(rest.progress == 3 && !rest.isDone)
         #expect(rest.progressLine(L10n.motivation(.de)) == "3 von 4 Wochen")
+
+        // Monday morning before any training: the day is not over, so it is no rest day yet.
+        let monday = evaluate(AchievementInput(today: date(2026, 11, 9, hour: 7), sessions: daily, saved: [:], ledger: ledger))
+        #expect(monday.challenges.challenges[0].progress == 0)
     }
 
     @Test func recoveryAfterMatchesNeedsSomethingLightWithinTwoDays() throws {

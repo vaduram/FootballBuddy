@@ -259,7 +259,8 @@ enum MonthlyChallenges {
                     let warmUps = data.warmUpDays.filter(weekDays.contains)
                     done = warmUps.count >= FIFA11Plus.sessionsPerWeek ? warmUps[FIFA11Plus.sessionsPerWeek - 1] : nil
                 } else {
-                    done = weekDays.first(where: data.isRestDay)
+                    // A day counts as rest once it is over.
+                    done = weekDays.filter { $0 < data.today }.first(where: data.isRestDay)
                 }
                 if let done {
                     items.append(date(done))
