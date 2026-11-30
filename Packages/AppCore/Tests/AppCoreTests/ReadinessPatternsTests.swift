@@ -245,7 +245,7 @@ struct ReadinessPatternsTests {
         let load = try #require(PersonalInsights.insight("load", input, calendar: calendar, language: .en))
 
         #expect(load.patterns.contains {
-            $0.text.hasPrefix("After your hardest third of sessions your next-morning check-in is 4.0 points lower than after the easiest third (6 and 6 sessions).")
+            $0.text.hasPrefix("After your hardest third of days your next-morning check-in is 4.0 points lower than after the easiest third (6 and 6 days).")
         })
     }
 
