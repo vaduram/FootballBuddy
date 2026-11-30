@@ -194,9 +194,23 @@ extension FitnessStrings {
 
     /// "Heart rate at 11 km/h: 158 → 151 bpm in 6 weeks." plus what it means.
     public func trend(_ comparison: FitnessTestComparison, language: AppLanguage) -> String {
-        trendLine(Self.kmh(comparison.speedKmh, language: language), Int(comparison.earlierBpm.rounded()),
-                  Int(comparison.laterBpm.rounded()), period(comparison.days))
-            + " " + trendVerdict(comparison.verdict, percent: Self.percent(comparison.changePercent, language: language))
+        let shown = Self.shownChange(comparison.changePercent, verdict: comparison.verdict)
+        return trendLine(Self.kmh(comparison.speedKmh, language: language), Int(comparison.earlierBpm.rounded()),
+                         Int(comparison.laterBpm.rounded()), period(comparison.days))
+            + " " + trendVerdict(comparison.verdict, percent: Self.percent(shown, language: language))
+    }
+
+    /// The size of the change to one decimal, kept on the verdict's side of its thresholds: the
+    /// explanation says a change counts from 4.5 % and 3–4.5 % is probable, so a change of 4.46 %
+    /// reads "4.4 %" beside "probably", not "4.5 %".
+    static func shownChange(_ change: Double, verdict: FitnessTrendVerdict) -> Double {
+        let shown = (abs(change) * 10).rounded() / 10
+        switch verdict {
+        case .fitter, .lessFit: return max(shown, FitnessTestTrend.changePercent)
+        case .probablyFitter, .probablyLessFit:
+            return min(max(shown, FitnessTestTrend.probablePercent), FitnessTestTrend.changePercent - 0.1)
+        case .noClearChange: return min(shown, FitnessTestTrend.probablePercent - 0.1)
+        }
     }
 
     /// What the trend rests on and what to read with care.
@@ -225,7 +239,8 @@ extension FitnessStrings {
         switch direction {
         case .falling: return line + " " + steadyLower
         case .rising: return line + " " + steadyHigher
-        case .steady: return line + " " + steadySame(Int((trend.thresholdBpm ?? 0).rounded()))
+        // Rounded up, so the two rounded means it sits beside never differ by more than it.
+        case .steady: return line + " " + steadySame(Int((trend.thresholdBpm ?? 0).rounded(.up)))
         }
     }
 }

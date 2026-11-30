@@ -119,8 +119,9 @@ extension MetricStrings {
         func value(_ v: Double) -> String {
             trend.metric == .highSpeed ? "\(Int(v.rounded())) m" : Format.number(v, digits: 1, language: language)
         }
-        let threshold = Int(trend.thresholdPercent.rounded())
-        let change = Int(abs(trend.changePercent ?? 0).rounded())
+        // A change beyond the noise must read larger than it: 14.2 % against 14.1 % would round to "14 % … (14 %)".
+        let threshold = Int(trend.thresholdPercent.rounded(.down))
+        let change = max(Int(abs(trend.changePercent ?? 0).rounded()), threshold + 1)
         switch verdict {
         case .steady: return trendSteady(value(trend.recentMean), value(trend.recentLow), value(trend.recentHigh), threshold)
         case .up: return trendUp(value(trend.recentMean), change, threshold)
@@ -143,7 +144,7 @@ extension MetricStrings {
         highSpeedNoTest: "Fast running stays at the standard 19.8 km/h until you run a 30-15 test.",
         highSpeedStaleTest: { d in "Your last 30-15 test (\(d)) is older than 12 weeks: run it again to set fast running from your aerobic speed. Until then the standard 19.8 km/h applies." },
         sprintFromTopSpeed: { k, t in "Sprinting from \(k): 80 % of your top speed of \(t) (second best of the last 12 months, held for 2 s)." },
-        sprintFromReserve: { k, t in "Sprinting from \(k): 80 % of your top speed of \(t) would sit too close to fast running, so it starts 30 % of the way from your aerobic speed to your top speed." },
+        sprintFromReserve: { k, t in "Sprinting from \(k): 80 % of your top speed of \(t) would sit too close to fast running, so it starts 30 % of the way from the start of fast running to your top speed." },
         sprintLearning: { have, need in "Sprinting stays at the standard 25.2 km/h until \(need) \(need == 1 ? "session shows" : "sessions show") your top speed (\(have) so far)." },
         standardComparison: "Comparisons with other players, the player card and the season's per-90 numbers always use the standard zones (19.8 / 25.2 km/h), the ones professional studies use.",
         thresholdsPersonal: { h, s in "Personal zones: fast running from \(h), sprints from \(s)." },
@@ -177,7 +178,7 @@ extension MetricStrings {
         highSpeedNoTest: "Rychlý běh zůstává na standardních 19,8 km/h, dokud neuběhneš test 30-15.",
         highSpeedStaleTest: { d in "Tvůj poslední test 30-15 (\(d)) je starší než 12 týdnů: zopakuj ho a rychlý běh se nastaví podle tvé aerobní rychlosti. Do té doby platí standardních 19,8 km/h." },
         sprintFromTopSpeed: { k, t in "Sprint od \(k): 80 % tvé maximální rychlosti \(t) (druhá nejlepší za posledních 12 měsíců, držená 2 s)." },
-        sprintFromReserve: { k, t in "Sprint od \(k): 80 % tvé maximální rychlosti \(t) by bylo příliš blízko rychlému běhu, proto začíná ve 30 % cesty od aerobní k maximální rychlosti." },
+        sprintFromReserve: { k, t in "Sprint od \(k): 80 % tvé maximální rychlosti \(t) by bylo příliš blízko rychlému běhu, proto začíná ve 30 % cesty od začátku rychlého běhu k maximální rychlosti." },
         sprintLearning: { have, need in
             let word = slavicPlural(need, one: "záznam", few: "záznamy", many: "záznamů")
             return "Sprint zůstává na standardních 25,2 km/h, dokud tvoji maximální rychlost neukáže \(need) \(word) (zatím \(have))."
@@ -216,7 +217,7 @@ extension MetricStrings {
         highSpeedNoTest: "Schnelles Laufen bleibt bei den Standard-19,8 km/h, bis du einen 30-15-Test läufst.",
         highSpeedStaleTest: { d in "Dein letzter 30-15-Test (\(d)) ist älter als 12 Wochen: Lauf ihn noch einmal, damit schnelles Laufen bei deiner aeroben Geschwindigkeit beginnt. Bis dahin gelten die Standard-19,8 km/h." },
         sprintFromTopSpeed: { k, t in "Sprinten ab \(k): 80 % deines Höchsttempos von \(t) (zweitbester Wert der letzten 12 Monate, 2 s gehalten)." },
-        sprintFromReserve: { k, t in "Sprinten ab \(k): 80 % deines Höchsttempos von \(t) lägen zu nah am schnellen Laufen, daher beginnt es bei 30 % des Wegs von der aeroben Geschwindigkeit zum Höchsttempo." },
+        sprintFromReserve: { k, t in "Sprinten ab \(k): 80 % deines Höchsttempos von \(t) lägen zu nah am schnellen Laufen, daher beginnt es bei 30 % des Wegs vom Beginn des schnellen Laufens zum Höchsttempo." },
         sprintLearning: { have, need in "Sprinten bleibt bei den Standard-25,2 km/h, bis \(need) \(need == 1 ? "Einheit dein Höchsttempo zeigt" : "Einheiten dein Höchsttempo zeigen") (bisher \(have))." },
         standardComparison: "Vergleiche mit anderen Spielern, die Spielerkarte und die Saisonwerte pro 90 Minuten nutzen immer die Standardzonen (19,8 / 25,2 km/h), wie Studien mit Profis.",
         thresholdsPersonal: { h, s in "Persönliche Zonen: schnelles Laufen ab \(h), Sprints ab \(s)." },
@@ -250,7 +251,7 @@ extension MetricStrings {
         highSpeedNoTest: "La course rapide reste au standard de 19,8 km/h tant que tu n’as pas fait de test 30-15.",
         highSpeedStaleTest: { d in "Ton dernier test 30-15 (\(d)) date de plus de 12 semaines : refais-le pour caler la course rapide sur ta vitesse aérobie. D’ici là, le standard de 19,8 km/h s’applique." },
         sprintFromTopSpeed: { k, t in "Sprint dès \(k) : 80 % de ta vitesse maximale de \(t) (deuxième meilleure des 12 derniers mois, tenue 2 s)." },
-        sprintFromReserve: { k, t in "Sprint dès \(k) : 80 % de ta vitesse maximale de \(t) serait trop proche de la course rapide, il commence donc à 30 % du chemin entre ta vitesse aérobie et ta vitesse maximale." },
+        sprintFromReserve: { k, t in "Sprint dès \(k) : 80 % de ta vitesse maximale de \(t) serait trop proche de la course rapide, il commence donc à 30 % du chemin entre le début de la course rapide et ta vitesse maximale." },
         sprintLearning: { have, need in "Le sprint reste au standard de 25,2 km/h jusqu’à ce que \(need) séance\(need == 1 ? " montre" : "s montrent") ta vitesse maximale (\(have) pour l’instant)." },
         standardComparison: "Les comparaisons avec les autres joueurs, la carte joueur et les valeurs de la saison sur 90 minutes utilisent toujours les zones standard (19,8 / 25,2 km/h), celles des études chez les pros.",
         thresholdsPersonal: { h, s in "Zones personnelles : course rapide dès \(h), sprint dès \(s)." },
@@ -284,7 +285,7 @@ extension MetricStrings {
         highSpeedNoTest: "La carrera rápida sigue en los 19,8 km/h estándar hasta que hagas un test 30-15.",
         highSpeedStaleTest: { d in "Tu último test 30-15 (\(d)) tiene más de 12 semanas: repítelo para que la carrera rápida parta de tu velocidad aeróbica. Hasta entonces se aplican los 19,8 km/h estándar." },
         sprintFromTopSpeed: { k, t in "Sprint desde \(k): el 80 % de tu velocidad máxima de \(t) (la segunda mejor de los últimos 12 meses, mantenida 2 s)." },
-        sprintFromReserve: { k, t in "Sprint desde \(k): el 80 % de tu velocidad máxima de \(t) quedaría demasiado cerca de la carrera rápida, así que empieza al 30 % del camino entre tu velocidad aeróbica y la máxima." },
+        sprintFromReserve: { k, t in "Sprint desde \(k): el 80 % de tu velocidad máxima de \(t) quedaría demasiado cerca de la carrera rápida, así que empieza al 30 % del camino entre el inicio de la carrera rápida y tu velocidad máxima." },
         sprintLearning: { have, need in "El sprint sigue en los 25,2 km/h estándar hasta que \(need) \(need == 1 ? "sesión muestre" : "sesiones muestren") tu velocidad máxima (\(have) por ahora)." },
         standardComparison: "Las comparaciones con otros jugadores, la tarjeta de jugador y los valores por 90 minutos de la temporada usan siempre las zonas estándar (19,8 / 25,2 km/h), las de los estudios con profesionales.",
         thresholdsPersonal: { h, s in "Zonas personales: carrera rápida desde \(h), sprint desde \(s)." },
@@ -318,7 +319,7 @@ extension MetricStrings {
         highSpeedNoTest: "Szybki bieg pozostaje na standardowych 19,8 km/h, dopóki nie zrobisz testu 30-15.",
         highSpeedStaleTest: { d in "Twój ostatni test 30-15 (\(d)) ma ponad 12 tygodni: powtórz go, aby szybki bieg liczył się od Twojej prędkości tlenowej. Do tego czasu obowiązuje standardowe 19,8 km/h." },
         sprintFromTopSpeed: { k, t in "Sprint od \(k): 80 % Twojej prędkości maksymalnej \(t) (druga najlepsza z ostatnich 12 miesięcy, utrzymana 2 s)." },
-        sprintFromReserve: { k, t in "Sprint od \(k): 80 % Twojej prędkości maksymalnej \(t) byłoby za blisko szybkiego biegu, więc zaczyna się w 30 % drogi od prędkości tlenowej do maksymalnej." },
+        sprintFromReserve: { k, t in "Sprint od \(k): 80 % Twojej prędkości maksymalnej \(t) byłoby za blisko szybkiego biegu, więc zaczyna się w 30 % drogi od początku szybkiego biegu do prędkości maksymalnej." },
         sprintLearning: { have, need in
             let word = slavicPlural(need, one: "jednostka nie pokaże", few: "jednostki nie pokażą", many: "jednostek nie pokaże")
             return "Sprint pozostaje na standardowych 25,2 km/h, dopóki \(need) \(word) Twojej prędkości maksymalnej (na razie \(have))."

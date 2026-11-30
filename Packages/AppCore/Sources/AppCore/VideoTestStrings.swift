@@ -193,10 +193,12 @@ extension VideoTestStrings {
         return test.temperatureC != nil ? airFromSession(degrees) : airAssumed(degrees)
     }
 
-    /// "+3.1 %" with the language's decimal separator.
+    /// "+3.1 %" with the language's decimal separator. Cut to one decimal, not rounded, so the number
+    /// beside a trend verdict sits on the verdict's side of its threshold (2.8 %, 2.9 %, 2 %, …):
+    /// 2.76 % reads "+2.7 %" beside "No clear change", and only 2.8 % and above reads "+2.8 %".
     public static func signedPercent(_ value: Double, language: AppLanguage = .current) -> String {
-        let rounded = (value * 10).rounded() / 10
-        let sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "±"
-        return sign + Format.number(abs(rounded), digits: 1, language: language) + " %"
+        let cut = (abs(value) * 10 + 1e-9).rounded(.down) / 10
+        let sign = cut == 0 ? "±" : value < 0 ? "−" : "+"
+        return sign + Format.number(cut, digits: 1, language: language) + " %"
     }
 }
