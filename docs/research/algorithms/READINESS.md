@@ -15,7 +15,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 
 ## 0. Executive summary
 
-1. **The current design is mostly sound.** It has separate signs, individual baselines, a 7-day HRV average compared with mean ± 0.5 SD, and no single opaque score. That matches how the HRV-guided trials worked [3][4][5] and what the 2025 review of commercial readiness scores criticises the industry for not doing [29].
+1. **The current design is mostly sound.** It has separate signs, individual baselines, a 7-day HRV average compared with mean ± 0.5 SD, and no single opaque score. (Since November 2026 the app also shows a number 0–100, but only as a restatement of the light with every sign's points shown: READINESS_SCORE.md, IMPLEMENTED_READINESS.md 3a.) That matches how the HRV-guided trials worked [3][4][5] and what the 2025 review of commercial readiness scores criticises the industry for not doing [29].
 2. **The biggest real-world problems are false alarms and slow alarms, not the choice of science:**
    - The check-in flags a predictable dip after every match. Wellness is 35–40 % worse on MD+1 even in elite players [11], so most amateurs will see orange or red every Monday.
    - Sleep under 7 h flags a single night, but the 7 h figure is about *habitual* sleep [21]. The acute evidence starts at ≤ 6 h [19]. A habitual 6.5 h sleeper is flagged every day.
@@ -116,6 +116,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 - 14 composite scores from 10 manufacturers: "None of the manufacturers disclosed their exact algorithmic formulas", and few had empirical validation [29] (Doherty 2025, A, review of documentation) [verified abstract].
 - No study I found validates weights or a composite score for amateur footballers. The best support for "reduce intensity when one marker is off" comes from the HRV-guided trials (HRV only) [3][4][34] and the small, attrition-heavy combined-marker trial [27].
 - Our count of deviating signs is our own design. Apple Vitals (flags when two or more metrics are out of range, repo R76) is a product precedent, not evidence.
+- Follow-up (story #284): the number 0–100 the app now shows is not a weighted composite. It keeps the light's colours as fixed bands (green 70–100, orange 40–65, red 10–30) and moves within a colour by at most ±15 with equal-thirds weights; the weights are our choice, not learned. Research and formula: [READINESS_SCORE.md](../READINESS_SCORE.md); live rules: IMPLEMENTED_READINESS.md 3a.
 
 ---
 
@@ -313,7 +314,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 - Correlated causes double-count. One night of drinking can switch HRV, RHR and sleep together. That is arguably right, since the body really is stressed, but the copy should name one likely cause, not three problems.
 
 **Proposed:**
-- **Keep the transparent count** (no hidden weights; the literature offers none [29]) with the revised signs. Each sign returns `normal`, `expected` (counted as normal, shown with its reason), `deviation` or `insufficientData`.
+- **Keep the transparent count** (no hidden weights; the literature offers none [29]) with the revised signs. The number 0–100 added later (IMPLEMENTED_READINESS.md 3a) restates this count and never changes the colour or the advice. Each sign returns `normal`, `expected` (counted as normal, shown with its reason), `deviation` or `insufficientData`.
 - **Points:**
   - check-in deviation = 1;
   - sleep deviation = 1;

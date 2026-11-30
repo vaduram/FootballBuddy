@@ -241,6 +241,16 @@ enum SeriesTools {
         }
         return result
     }
+
+    /// Mean of each value and its two neighbours where all three exist.
+    static func mean3(_ values: [Double?]) -> [Double?] {
+        guard values.count >= 3 else { return values }
+        var result = values
+        for i in 1..<(values.count - 1) {
+            if let a = values[i - 1], let b = values[i], let c = values[i + 1] { result[i] = (a + b + c) / 3 }
+        }
+        return result
+    }
 }
 
 // MARK: Trend

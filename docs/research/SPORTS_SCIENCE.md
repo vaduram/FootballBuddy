@@ -143,7 +143,7 @@ Ověřeno na developer.apple.com (stránky dokumentace jsem četl přes jejich J
 
 ### 2.5 Kompozitní skóre „readiness“
 
-Rozbor 14 kompozitních skóre od 10 výrobců (Garmin, Oura, WHOOP, Polar, Fitbit aj.): nejčastější vstupy HRV, klidová TF, aktivita a délka spánku; velké rozdíly ve vážení a časových oknech; **„None of the manufacturers disclosed their exact algorithmic formulas“** a jen málo z nich má empirickou validaci [R26]. *Jistota: vysoká.* *Odvozeno:* Football Buddy by měl ukazovat jednotlivé složky a jednoduchá, popsaná pravidla, ne jedno tajemné číslo.
+Rozbor 14 kompozitních skóre od 10 výrobců (Garmin, Oura, WHOOP, Polar, Fitbit aj.): nejčastější vstupy HRV, klidová TF, aktivita a délka spánku; velké rozdíly ve vážení a časových oknech; **„None of the manufacturers disclosed their exact algorithmic formulas“** a jen málo z nich má empirickou validaci [R26]. *Jistota: vysoká.* *Odvozeno:* Football Buddy by měl ukazovat jednotlivé složky a jednoduchá, popsaná pravidla, ne jedno tajemné číslo. Od listopadu 2026 aplikace ukazuje i číslo 0–100, ale ne tajemné: přepisuje semafor, podíly všech složek jsou vidět a nic se podle něj nerozhoduje ([READINESS_SCORE.md](READINESS_SCORE.md)).
 
 ### 2.6 Implementovatelná metoda (návrh, odvozeno)
 
