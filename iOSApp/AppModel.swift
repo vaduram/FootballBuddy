@@ -89,6 +89,8 @@ final class AppModel {
     var scrollToZones = false
     /// Set by the `sleepstages` demo screen: the Sleep sheet scrolls down to the stages once.
     var scrollToSleepStages = false
+    /// Set by the `score` demo screen: Today scrolls down to the readiness card once.
+    var scrollToReadiness = false
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
     /// When each workout last went to the watch; the watch logs it when the player finishes it there.
@@ -1488,7 +1490,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout"].contains(screen) && !Self.painDemoScreens.contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score"].contains(screen) && !Self.painDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -1496,6 +1498,7 @@ final class AppModel {
         case "painconsent": painSheet = .entry(nil)
         case "painresult": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
+        case "score": scrollToReadiness = true
         case "community": tab = .community
         case "league": tab = .community; communityPath = [.league]
         case "levels": tab = .community; communityPath = [.levels]

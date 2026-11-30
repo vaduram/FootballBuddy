@@ -2,6 +2,8 @@
 
 Rešerše a návrh pro Martina. Stav k 30. 11. 2026. Není to kód, jen podklad pro rozhodnutí.
 
+**Implementováno** (větev `feature/readiness-score`, 30. 11. 2026): vzorec A s doporučenými výchozími hodnotami všech rozhodnutí z kapitoly 5; každé je jedna konstanta v `ReadinessScoring` a dá se změnit. Co přesně platí v kódu: [IMPLEMENTED_READINESS.md](algorithms/IMPLEMENTED_READINESS.md) 3a. Ověření na datech (kap. 4.2) zatím chybí.
+
 **Otázka (#284):** dá se celá připravenost ukázat jako jedno číslo, kde má každá část svůj podíl? Například „dnes 80, protože ses dobře vyspal a máš dobrý dotazník; klidový tep je vyšší, ale HRV je dobrá“.
 
 Navazuje na [READINESS.md](algorithms/READINESS.md) (rešerše čtyř ukazatelů), [IMPLEMENTED_READINESS.md](algorithms/IMPLEMENTED_READINESS.md) (co dnes platí v kódu) a [SPORTS_SCIENCE.md](SPORTS_SCIENCE.md) (kap. 2.5 a 9.1). Kód semaforu: `Packages/AppCore/Sources/AppCore/Readiness.swift` a `ReadinessEvaluation.swift`.

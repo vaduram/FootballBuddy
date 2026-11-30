@@ -43,6 +43,7 @@ struct LocalizationAuditTests {
         Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
         Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
         Table(name: "RepStrings", fields: { fields(of: L10n.reps($0)) }, instance: { L10n.reps($0) }),
+        Table(name: "ScoreStrings", fields: { fields(of: L10n.score($0)) }, instance: { L10n.score($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -1405,6 +1406,44 @@ extension LocalizationAuditTests {
             "counted": probe(s.counted),
             "save": probe(s.save),
             "countingOff": probe(s.countingOff),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: ScoreStrings) -> [String: [String]] {
+        [
+            "name": probe(s.name),
+            "outOf100": probe(s.outOf100),
+            "usualDay": probe(s.usualDay),
+            "withLevel": probe(s.withLevel),
+            "accessibility": probe(s.accessibility),
+            "todayAbove": probe(s.todayAbove),
+            "todayNear": probe(s.todayNear),
+            "todayBelow": probe(s.todayBelow),
+            "off": probe(s.off),
+            "expectedAfterMatch": probe(s.expectedAfterMatch),
+            "adding": probe(s.adding),
+            "taking": probe(s.taking),
+            "allNearUsual": probe(s.allNearUsual),
+            "restNearUsual": probe(s.restNearUsual),
+            "provisional": probe(s.provisional),
+            "learning": probe(s.learning),
+            "ill": probe(s.ill),
+            "changeUp": probe(s.changeUp),
+            "changeDown": probe(s.changeDown),
+            "barsTitle": probe(s.barsTitle),
+            "notCounted": probe(s.notCounted),
+            "offTag": probe(s.offTag),
+            "afterMatchTag": probe(s.afterMatchTag),
+            "illName": probe(s.illName),
+            "trendNote": probe(s.trendNote),
+            "trendCaption": probe(s.trendCaption),
+            "trendEmpty": probe(s.trendEmpty),
+            "trendLines": probe(s.trendLines),
+            "legendNumber": probe(s.legendNumber),
+            "legendProvisional": probe(s.legendProvisional),
+            "metrics": probe(s.metrics),
         ]
     }
 }
