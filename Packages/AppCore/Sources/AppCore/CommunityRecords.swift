@@ -67,6 +67,15 @@ public enum CommunityIdentity {
             return fresh
         }
     }
+
+    /// After the player deleted what they shared under `id`: the ID is retired, so no backup brings it back and the
+    /// next opt-in starts under a new one; the blocks go too.
+    public static func retire(_ id: UUID, in settings: inout AppSettings) {
+        settings.communityRetiredIDs.insert(id)
+        if let current = settings.communityPlayerID { settings.communityRetiredIDs.insert(current) }
+        settings.communityPlayerID = nil
+        settings.communityBlocked = []
+    }
 }
 
 /// `CompetitionMedians` is also the summary record a backend can keep per competition, so the app

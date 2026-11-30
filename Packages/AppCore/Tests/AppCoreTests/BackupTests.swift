@@ -249,5 +249,44 @@ struct BackupTests {
         let older = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
         #expect(older.communityPlayerID == nil)
         #expect(older.communityBlocked.isEmpty)
+        #expect(older.communityRetiredIDs.isEmpty)
+    }
+
+    /// "Delete everything" retires the ID. A backup made before the deletion has the old ID and the phone has none, so
+    /// without the retired list the backup's ID would win and the next opt-in would continue under it.
+    @Test func aDeletedCommunityIDDoesNotComeBackFromAnOlderBackup() throws {
+        let oldID = UUID()
+        var before = AppSettings()
+        before.communityPlayerID = oldID
+        let (old, _) = try BackupArchive.decode(BackupArchive.encode(BackupContents(createdAt: now, appVersion: "0.1.0", settings: before)))
+
+        func merged(_ backup: BackupContents, phone: AppSettings, _ choice: BackupMerge.SettingsChoice) -> AppSettings {
+            BackupMerge.merge(backup, existingSessionIDs: [], settings: phone, wellness: [], morningHRV: [], fixtures: [], warmUps: [],
+                              settingsChoice: choice).settings
+        }
+        var phone = before
+        CommunityIdentity.retire(oldID, in: &phone)
+        #expect(phone.communityPlayerID == nil)
+        #expect(phone.communityRetiredIDs == [oldID])
+        for choice in [BackupMerge.SettingsChoice.keepCurrent, .replace] {
+            let restored = merged(old, phone: phone, choice)
+            #expect(restored.communityPlayerID == nil, "\(choice)")
+            #expect(restored.communityRetiredIDs == [oldID], "\(choice)")
+
+            // A newer backup carries the list, so a reinstalled phone that restores it and then the old one stays clear too.
+            let (newer, _) = try BackupArchive.decode(BackupArchive.encode(BackupContents(createdAt: now, appVersion: "0.1.0",
+                                                                                          settings: restored)))
+            let reinstalled = merged(old, phone: merged(newer, phone: AppSettings(), choice), choice)
+            #expect(reinstalled.communityPlayerID == nil, "\(choice)")
+            #expect(reinstalled.communityRetiredIDs == [oldID], "\(choice)")
+
+            // An ID that was never deleted still comes back.
+            var other = AppSettings()
+            let otherID = UUID()
+            other.communityPlayerID = otherID
+            let (live, _) = try BackupArchive.decode(BackupArchive.encode(BackupContents(createdAt: now, appVersion: "0.1.0", settings: other)))
+            let adopted = merged(live, phone: phone, choice)
+            #expect(adopted.communityPlayerID == otherID, "\(choice)")
+        }
     }
 }

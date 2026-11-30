@@ -304,8 +304,12 @@ public enum BackupMerge {
         }
         mergedSettings.achievementDates = mergeAchievementDates(settings.achievementDates, backup.settings?.achievementDates)
         // The phone's community ID wins, because its profile publishes under it; a phone without one
-        // takes the backup's, so the player's shared records stay theirs after a reinstall.
-        mergedSettings.communityPlayerID = settings.communityPlayerID ?? backup.settings?.communityPlayerID
+        // takes the backup's, so the player's shared records stay theirs after a reinstall. Never one the player deleted:
+        // a backup made before the deletion still holds it.
+        let retired = settings.communityRetiredIDs.union(backup.settings?.communityRetiredIDs ?? [])
+        mergedSettings.communityRetiredIDs = retired
+        mergedSettings.communityPlayerID = settings.communityPlayerID
+            ?? backup.settings?.communityPlayerID.flatMap { retired.contains($0) ? nil : $0 }
         mergedSettings.communityBlocked = settings.communityBlocked.union(backup.settings?.communityBlocked ?? [])
         // Sessions of both sides point to their pitches: the kept settings' pitches win, the other side adds the rest.
         let otherPitches = settingsChoice == .replace && backup.settings != nil ? settings.pitches : backup.settings?.pitches ?? []

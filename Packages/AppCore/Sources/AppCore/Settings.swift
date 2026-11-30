@@ -131,6 +131,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var communityPlayerID: UUID?
     /// Players this player blocked in the community; only this phone and its backups know them.
     public var communityBlocked: Set<UUID> = []
+    /// Community IDs whose shared data the player deleted: a backup made before never brings one back, so the next
+    /// opt-in starts under a new ID (`CommunityIdentity.retire`, docs/COMMUNITY.md).
+    public var communityRetiredIDs: Set<UUID> = []
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -192,6 +195,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         weeklyReviewMinutes = try? c.decodeIfPresent(Int.self, forKey: .weeklyReviewMinutes)
         communityPlayerID = try? c.decodeIfPresent(UUID.self, forKey: .communityPlayerID)
         communityBlocked = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityBlocked)) ?? d.communityBlocked
+        communityRetiredIDs = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityRetiredIDs)) ?? d.communityRetiredIDs
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

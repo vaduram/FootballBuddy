@@ -177,8 +177,8 @@ final class CommunityModel {
         }
     }
 
-    /// Stops sharing and removes everything the player shared. A later opt-in starts under a new ID,
-    /// so what other players' records still say about the old one is tied to nobody.
+    /// Stops sharing and removes everything the player shared. A later opt-in starts under a new ID, even after an
+    /// older backup is restored, so what other players' records still say about the old one is tied to nobody.
     func deleteMyData() async {
         guard let id = profile?.id ?? app?.settings.communityPlayerID else { return }
         do {
@@ -197,10 +197,7 @@ final class CommunityModel {
         known = [:]
         lastPublished = nil
         store(nil)
-        app?.updateWithoutReindex {
-            $0.communityPlayerID = nil
-            $0.communityBlocked = []
-        }
+        app?.updateWithoutReindex { CommunityIdentity.retire(id, in: &$0) }
     }
 
     // MARK: Friends
