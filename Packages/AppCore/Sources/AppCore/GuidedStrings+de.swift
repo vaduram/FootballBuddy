@@ -69,6 +69,7 @@ extension GuidedStrings {
         effortValue: { "Anstrengung \($0)/10" },
         blocksDone: { "Geschafft: \($0) von \($1)" },
         countsInLoad: "Auf dem iPhone zählt sie wie jede Zusatzeinheit zu Belastung und Ermüdung.",
+        notInLoad: "Ohne Anstrengungsbewertung zählt sie auf dem iPhone nicht zu Belastung und Ermüdung.",
         waitsForPhone: "Sie geht ans iPhone, sobald es in der Nähe ist."
     )
 }

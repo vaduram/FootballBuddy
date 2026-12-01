@@ -529,6 +529,32 @@ struct GuidedWorkoutTests {
         #expect(result.adding(to: [other, yesterday, skipped], calendar: calendar).count == 4)
     }
 
+    /// The watch's summary says whether the phone counts the workout in the load: not without an effort (Skip, the
+    /// wrist going down on the question, a dead battery, a crash), always for a mobility set with its fixed effort.
+    @Test func theSummarySaysCountsInLoadOnlyWhenThePhoneCountsIt() {
+        let end = Date(timeIntervalSince1970: 1_796_010_000)
+        func result(_ workout: WorkoutID, effort: Int?, mobility: MobilitySetKey? = nil) -> GuidedResult {
+            GuidedResult(planID: UUID(), workout: workout, end: end, minutes: 30, effort: effort, completedWork: 3, totalWork: 4,
+                         mobility: mobility)
+        }
+        let rated = result(.fourByFour, effort: 7)
+        let skipped = result(.fourByFour, effort: nil)
+        let lowBattery = GuidedCheckpoint(planID: UUID(), workout: .heavyLegs, activeSeconds: 900, completedWork: 2, totalWork: 6,
+                                          savedAt: end).result
+        let mobility = result(.mobility, effort: nil, mobility: MobilitySetKey(.hips, .short))
+        for result in [rated, skipped, lowBattery, mobility] {
+            #expect(result.countsInLoad == !WorkoutLoad.sessionLoads(result.adding(to: [])).isEmpty)
+        }
+        #expect(rated.countsInLoad)
+        #expect(!skipped.countsInLoad)
+        #expect(!lowBattery.countsInLoad)
+        #expect(mobility.countsInLoad)
+        for language in AppLanguage.allCases {
+            let s = L10n.guided(language)
+            #expect(s.notInLoad != s.countsInLoad)
+        }
+    }
+
     @Test func aCheckpointLogsWhatWasDoneWithoutEffort() {
         let checkpoint = GuidedCheckpoint(planID: UUID(), workout: .heavyLegs, activeSeconds: 1500, completedWork: 7,
                                           totalWork: 12, savedAt: created)

@@ -284,6 +284,11 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         return entry.isAlreadyLogged(in: log, calendar: calendar) ? log : log + [entry]
     }
 
+    /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question, the
+    /// wrist going down on it, a dead battery or a crash leave a library workout unrated; a mobility set always
+    /// carries its fixed effort.
+    public var countsInLoad: Bool { !WorkoutLoad.sessionLoads([logEntry]).isEmpty }
+
     public func userInfo() throws -> [String: Any] { [Self.userInfoKey: try JSONEncoder().encode(self)] }
 
     public init?(userInfo: [String: Any]) {
