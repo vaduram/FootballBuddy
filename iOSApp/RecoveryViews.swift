@@ -92,13 +92,13 @@ struct RecoveryHeader: View {
             }
             Spacer()
             if let latest = series.points.last {
-                Text(series.valueText(latest.value))
+                Text(series.valueText(series.quote(latest)))
                     .font(.headline)
                     .monospacedDigit()
             }
         }
-        if let usual = series.points.last(where: { $0.usual != nil })?.usual {
-            Text("Your usual: \(series.valueText(usual.lowerBound))–\(series.valueText(usual.upperBound))")
+        if let banded = series.points.last(where: { $0.usual != nil }), let usual = series.usualText(series.quote(banded)) {
+            Text(verbatim: usual)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()
@@ -128,6 +128,8 @@ struct RecoveryChart: View {
         let off = series.points.filter { $0.status == .deviation }
         let expected = series.points.filter { $0.status == .expected }
         let marked = series.points.filter { $0.marker != nil }
+        // A line through a single day draws nothing, so that day gets a dot.
+        let lone = series.points.count == 1 ? series.points : []
         return Chart {
             ForEach(marked, id: \.day) { point in
                 RuleMark(x: .value("Day", point.day, unit: .day))
@@ -176,6 +178,12 @@ struct RecoveryChart: View {
                     .interpolationMethod(.linear)
                     .accessibilityLabel(Text(verbatim: Fmt.day(point.day)))
                     .accessibilityValue(Text(verbatim: series.spokenDay(point)))
+            }
+            ForEach(lone, id: \.day) { point in
+                PointMark(x: .value("Day", point.day, unit: .day), y: .value(series.valueLabel, point.value))
+                    .symbolSize(40)
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
             }
             ForEach(off, id: \.day) { point in
                 PointMark(x: .value("Day", point.day, unit: .day), y: .value(series.valueLabel, point.value))
@@ -252,7 +260,7 @@ struct RecoveryDayBubble: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(Fmt.day(point.day)).font(.caption).foregroundStyle(Theme.secondary)
-            Text(series.valueText(point.value)).font(.headline).monospacedDigit()
+            Text(series.valueText(series.quote(point))).font(.headline).monospacedDigit()
             if let measured = point.measured {
                 Text("That day: \(series.valueText(measured))").font(.caption).foregroundStyle(Theme.secondary).monospacedDigit()
             }
@@ -443,8 +451,8 @@ struct RecoveryDayRow: View {
                             .font(.footnote)
                             .foregroundStyle(point.status == .deviation ? Theme.heart : Theme.secondary)
                     }
-                    if let usual = point.usual {
-                        Text("Your usual: \(series.valueText(usual.lowerBound))–\(series.valueText(usual.upperBound))")
+                    if let usual = series.usualText(quoted) {
+                        Text(verbatim: usual)
                             .font(.caption)
                             .foregroundStyle(Theme.secondary)
                             .monospacedDigit()
@@ -453,7 +461,7 @@ struct RecoveryDayRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
-                Text(series.valueText(point.value)).font(.subheadline.bold()).monospacedDigit()
+                Text(series.valueText(quoted)).font(.subheadline.bold()).monospacedDigit()
                 if let measured = point.measured {
                     Text("That day: \(series.valueText(measured))")
                         .font(.caption)
@@ -470,6 +478,8 @@ struct RecoveryDayRow: View {
         .accessibilityValue(Text(verbatim: series.spokenDay(point)))
     }
 
+    private var quoted: RecoveryQuote { series.quote(point) }
+
     @ViewBuilder
     private var statusSymbol: some View {
         switch point.status {
@@ -484,30 +494,41 @@ struct RecoveryDayRow: View {
 }
 
 extension RecoverySeries {
-    var digits: Int { id == "sleep" ? 1 : 0 }
-
-    func valueText(_ value: Double) -> String {
-        let number = Fmt.number(value, digits: digits)
+    func valueText(_ value: Double, digits: Int? = nil) -> String {
+        let number = Fmt.number(value, digits: digits ?? self.digits)
         return unit.hasPrefix("/") ? number + unit : number + " " + unit
     }
 
+    func valueText(_ quote: RecoveryQuote) -> String {
+        valueText(quote.value, digits: quote.digits)
+    }
+
+    /// "Your usual: 51 bpm–57 bpm" with the numbers of `quote`, so they agree with the value beside them.
+    func usualText(_ quote: RecoveryQuote) -> String? {
+        guard let usual = quote.usual else { return nil }
+        return String(localized: "Your usual: \(valueText(usual.lowerBound, digits: quote.digits))–\(valueText(usual.upperBound, digits: quote.digits))")
+    }
+
     /// The value with its unit written out, as VoiceOver says it.
-    func spokenValue(_ value: Double) -> String {
+    func spokenValue(_ value: Double, digits: Int? = nil) -> String {
+        let digits = digits ?? self.digits
         switch unit {
-        case "h": Spoken.measurement(value, UnitDuration.hours, digits: 1)
-        case "ms": Spoken.measurement(value, UnitDuration.milliseconds, digits: 0)
-        case "bpm": Spoken.bpm(value)
-        case "/25": String(localized: "\(Int(value.rounded())) of 25")
-        default: valueText(value)
+        case "h": return Spoken.measurement(value, UnitDuration.hours, digits: digits)
+        case "ms": return Spoken.measurement(value, UnitDuration.milliseconds, digits: digits)
+        case "bpm": return digits == 0 ? Spoken.bpm(value) : valueText(value, digits: digits)
+        case "/25": return String(localized: "\(Int(value.rounded())) of 25")
+        default: return valueText(value, digits: digits)
         }
     }
 
     /// What VoiceOver says for a day: the value, that day's own measurement, the usual range and the verdict.
     func spokenDay(_ point: RecoveryPoint) -> String {
-        var parts = [spokenValue(point.value)]
+        let quoted = quote(point)
+        var parts = [spokenValue(quoted.value, digits: quoted.digits)]
         if let measured = point.measured { parts.append(String(localized: "That day: \(spokenValue(measured))")) }
-        if let usual = point.usual {
-            parts.append(String(localized: "Your usual: \(valueText(usual.lowerBound))–\(valueText(usual.upperBound))"))
+        if let usual = quoted.usual {
+            let low = spokenValue(usual.lowerBound, digits: quoted.digits), high = spokenValue(usual.upperBound, digits: quoted.digits)
+            parts.append(String(localized: "Your usual: \(low)–\(high)"))
         }
         if point.status == .deviation { parts.append(String(localized: "Off")) }
         if let note = point.note { parts.append(note) }

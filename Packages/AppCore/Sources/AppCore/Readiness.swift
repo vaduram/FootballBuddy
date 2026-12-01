@@ -570,16 +570,18 @@ public enum ReadinessCalculator {
         /// The highest of the days above the acute line.
         var acutePeak: Double?
 
-        /// The sustained rule's band: median ± max(1 spread, 3 bpm).
-        var band: ClosedRange<Double> {
-            let margin = max(ReadinessCalculator.restingBandSD * spread, ReadinessCalculator.restingSustainedFloor)
-            return (median - margin)...(median + margin)
-        }
+        var band: ClosedRange<Double> { ReadinessCalculator.restingBand(median: median, spread: spread) }
 
         /// The acute rule's line: median + max(2 spreads, 3 bpm).
         var acuteLine: Double {
             median + max(ReadinessCalculator.restingAcuteSD * spread, ReadinessCalculator.restingSustainedFloor)
         }
+    }
+
+    /// The sustained rule's band: median ± max(1 spread, 3 bpm).
+    static func restingBand(median: Double, spread: Double) -> ClosedRange<Double> {
+        let margin = max(restingBandSD * spread, restingSustainedFloor)
+        return (median - margin)...(median + margin)
     }
 
     static func restingVerdict(day: Date, values: [DailyValue], context: ReadinessContext, calendar: Calendar) -> RestingVerdict? {
@@ -837,24 +839,29 @@ public enum ReadinessCalculator {
     /// decimals rounded away from the bound, so the order always shows. The values lie on one side.
     static func quote(_ values: [Double], against band: ClosedRange<Double>,
                       language: AppLanguage) -> (values: [String], low: String, high: String) {
+        let q = quoteNumbers(values, against: band)
+        let text = { (value: Double) in q.digits == 0 ? "\(Int(value))" : Format.number(value, digits: q.digits, language: language) }
+        return (q.values.map(text), text(q.band.lowerBound), text(q.band.upperBound))
+    }
+
+    /// The numbers behind `quote`, already rounded to `digits` decimals: from `minimumDigits` up to one
+    /// decimal, else two rounded away from the bound.
+    static func quoteNumbers(_ values: [Double], against band: ClosedRange<Double>,
+                             minimumDigits: Int = 0) -> (values: [Double], band: ClosedRange<Double>, digits: Int) {
         func side(_ value: Double, _ low: Double, _ high: Double) -> Int { value < low ? -1 : value > high ? 1 : 0 }
+        func range(_ low: Double, _ high: Double) -> ClosedRange<Double> { low...max(low, high) }
         let sides = values.map { side($0, band.lowerBound, band.upperBound) }
-        for digits in 0...1 {
-            let scale = digits == 0 ? 1.0 : 10.0
+        for digits in minimumDigits...max(minimumDigits, 1) {
+            let scale = pow(10, Double(digits))
             let round = { (value: Double) in (value * scale).rounded() / scale }
             guard zip(values, sides).allSatisfy({ side(round($0), round(band.lowerBound), round(band.upperBound)) == $1 }) else { continue }
-            let text = { (value: Double) in
-                digits == 0 ? "\(Int(value.rounded()))" : Format.number(round(value), digits: 1, language: language)
-            }
-            return (values.map(text), text(band.lowerBound), text(band.upperBound))
+            return (values.map(round), range(round(band.lowerBound), round(band.upperBound)), digits)
         }
-        let text = { (value: Double, rule: FloatingPointRoundingRule) in
-            Format.number((value * 100).rounded(rule) / 100, digits: 2, language: language)
-        }
+        let round = { (value: Double, rule: FloatingPointRoundingRule) in (value * 100).rounded(rule) / 100 }
         let below = sides.contains(-1), above = sides.contains(1)
-        return (zip(values, sides).map { text($0, $1 < 0 ? .down : $1 > 0 ? .up : .toNearestOrAwayFromZero) },
-                text(band.lowerBound, below ? .up : .toNearestOrAwayFromZero),
-                text(band.upperBound, above ? .down : .toNearestOrAwayFromZero))
+        return (zip(values, sides).map { round($0, $1 < 0 ? .down : $1 > 0 ? .up : .toNearestOrAwayFromZero) },
+                range(round(band.lowerBound, below ? .up : .toNearestOrAwayFromZero),
+                      round(band.upperBound, above ? .down : .toNearestOrAwayFromZero)), 2)
     }
 
     static func hoursText(_ hours: Double, language: AppLanguage = .current) -> String {
