@@ -152,6 +152,9 @@ extension GymStrings {
         undoSet: "Annuler la dernière série",
         finish: "Terminer",
         exerciseDone: "Toutes les séries faites",
+        discard: "Abandonner la séance",
+        discardQuestion: "Abandonner cette séance ? Les séries que tu as notées ne seront pas enregistrées.",
+        discardConfirm: "Abandonner",
 
         summaryTitle: "Séance terminée",
         estimate: { "Maximum estimé \($0)–\($1) kg : une estimation d’après tes séries, pas un maximum testé." },

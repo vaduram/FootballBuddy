@@ -150,6 +150,9 @@ extension GymStrings {
         undoSet: "Undo the last set",
         finish: "Finish",
         exerciseDone: "All sets done",
+        discard: "Discard the session",
+        discardQuestion: "Discard this session? The sets you logged are not saved.",
+        discardConfirm: "Discard",
 
         summaryTitle: "Session done",
         estimate: { "Estimated max \($0)–\($1) kg: a guess from your sets, not a tested max." },

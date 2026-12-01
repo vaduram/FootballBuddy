@@ -412,9 +412,11 @@ private struct GymSetDraft: Equatable {
 
 struct GymSessionView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
     @State private var draft: GymSetDraft?
     @State private var restEnds: Date?
     @State private var finishing = false
+    @State private var discarding = false
     @State private var finishedID: UUID?
 
     var body: some View {
@@ -439,11 +441,18 @@ struct GymSessionView: View {
         }
         .sheet(isPresented: $finishing) {
             if let running = model.gymSession {
-                GymFinishSheet(minutes: running.minutesSoFar(now: Date()),
-                               effort: GymRules.classify(running.plan).targetEffort.upperBound,
-                               target: GymRules.classify(running.plan).targetEffort) { minutes, effort in
+                let target = GymRules.classify(running.performedPlan).targetEffort
+                GymFinishSheet(minutes: running.minutesSoFar(now: Date()), effort: target.upperBound, target: target) { minutes, effort in
                     finishedID = model.finishGymSession(minutes: minutes, effort: effort)
                 }
+            }
+        }
+        .confirmationDialog(Text(verbatim: g.discardQuestion), isPresented: $discarding, titleVisibility: .visible) {
+            Button(role: .destructive) {
+                model.discardGymSession()
+                dismiss()
+            } label: {
+                Text(verbatim: g.discardConfirm)
             }
         }
     }
@@ -604,17 +613,27 @@ struct GymSessionView: View {
     }
 
     private func finishButton(_ running: GymSessionState) -> some View {
-        Button {
-            finishing = true
-        } label: {
-            Text(verbatim: L10n.gym.finish)
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 44)
+        VStack(spacing: 8) {
+            Button {
+                finishing = true
+            } label: {
+                Text(verbatim: L10n.gym.finish)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(running.allDone ? Theme.accentFill : Theme.raised)
+            .foregroundStyle(running.allDone ? Theme.onAccent : Theme.text)
+            .disabled(running.setsDone == 0)
+            Button(role: .destructive) {
+                discarding = true
+            } label: {
+                Text(verbatim: L10n.gym.discard)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderless)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(running.allDone ? Theme.accentFill : Theme.raised)
-        .foregroundStyle(running.allDone ? Theme.onAccent : Theme.text)
-        .disabled(running.setsDone == 0)
     }
 
     private func update(_ current: GymSetDraft, _ change: (inout GymSetDraft) -> Void) {
@@ -687,7 +706,7 @@ struct GymFinishSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Stepper(value: $minutes, in: 5...180, step: 5) {
+                    Stepper(value: $minutes, in: GymSessionState.minutesRange, step: 5) {
                         LabeledContent(s.minutesLabel, value: s.duration("\(minutes)"))
                     }
                     Stepper(value: $effort, in: 0...10) {

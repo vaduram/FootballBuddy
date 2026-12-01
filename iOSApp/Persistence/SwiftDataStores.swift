@@ -24,6 +24,9 @@ protocol AppStateStore: AnyObject {
     func saveVideoTests(_ log: VideoTestLog)
     func loadGymLog() -> GymLog
     func saveGymLog(_ log: GymLog)
+    /// The gym session in progress; `nil` clears it. Not part of backups.
+    func loadGymSession() -> GymSessionState?
+    func saveGymSession(_ session: GymSessionState?)
 }
 
 enum PayloadCoding {
@@ -108,6 +111,7 @@ final class SwiftDataStateStore: AppStateStore {
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
     static let videoTestsKey = "videoTests"
     static let gymLogKey = "gymLog"
+    static let gymSessionKey = "gymSession"
 
     private let context: ModelContext
     private let savesImmediately: Bool
@@ -154,6 +158,17 @@ final class SwiftDataStateStore: AppStateStore {
     func saveVideoTests(_ log: VideoTestLog) { savePayload(log, key: Self.videoTestsKey) }
     func loadGymLog() -> GymLog { loadPayload(GymLog.self, key: Self.gymLogKey) ?? GymLog() }
     func saveGymLog(_ log: GymLog) { savePayload(log, key: Self.gymLogKey) }
+    func loadGymSession() -> GymSessionState? { loadPayload(GymSessionState.self, key: Self.gymSessionKey) }
+
+    func saveGymSession(_ session: GymSessionState?) {
+        if let session {
+            savePayload(session, key: Self.gymSessionKey)
+        } else {
+            let key = Self.gymSessionKey
+            fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key })).forEach { context.delete($0) }
+            commit()
+        }
+    }
 
     // MARK: Settings
 
@@ -306,6 +321,7 @@ final class UserDefaultsStateStore: AppStateStore {
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
     static let videoTestsKey = "videoTests"
     static let gymLogKey = "gymLog"
+    static let gymSessionKey = "gymSession"
 
     private let defaults: UserDefaults
 
@@ -341,4 +357,9 @@ final class UserDefaultsStateStore: AppStateStore {
     func saveVideoTests(_ log: VideoTestLog) { store(log, Self.videoTestsKey) }
     func loadGymLog() -> GymLog { load(GymLog.self, Self.gymLogKey) ?? GymLog() }
     func saveGymLog(_ log: GymLog) { store(log, Self.gymLogKey) }
+    func loadGymSession() -> GymSessionState? { load(GymSessionState.self, Self.gymSessionKey) }
+
+    func saveGymSession(_ session: GymSessionState?) {
+        if let session { store(session, Self.gymSessionKey) } else { defaults.removeObject(forKey: Self.gymSessionKey) }
+    }
 }

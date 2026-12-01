@@ -120,11 +120,9 @@ public struct GymLog: Codable, Sendable, Hashable {
     /// The history screen of one exercise (GYM.md §6.2 screen 7), oldest first.
     public func history(_ exercise: Exercise) -> [GymExercisePoint] {
         past(exercise).map { past in
-            let best = past.sets.max { (GymLoadEngine.estimatedMax($0) ?? 0) < (GymLoadEngine.estimatedMax($1) ?? 0) }
-            return GymExercisePoint(date: past.date, sets: past.sets, topLoad: past.sets.compactMap(\.load).max(),
-                                    estimate: past.estimatedMax,
-                                    estimateRange: past.estimatedMax == nil ? nil : best.flatMap(GymLoadEngine.estimateRange),
-                                    bestReps: past.sets.compactMap(\.reps).max(), bestSeconds: past.sets.compactMap(\.seconds).max())
+            GymExercisePoint(date: past.date, sets: past.sets, topLoad: past.sets.compactMap(\.load).max(),
+                             estimate: past.estimatedMax, estimateRange: past.estimateSet.flatMap(GymLoadEngine.estimateRange),
+                             bestReps: past.sets.compactMap(\.reps).max(), bestSeconds: past.sets.compactMap(\.seconds).max())
         }
     }
 
@@ -173,7 +171,8 @@ public struct GymSessionState: Codable, Sendable, Hashable {
         let item = logs[index]
         let past = log.past(item.exercise, before: started)
         if let last = item.sets.last {
-            return GymLoadEngine.nextSet(after: last, prescription: item.prescription, info: info, calibration: past.isEmpty)
+            return GymLoadEngine.nextSet(after: last, prescription: item.prescription, info: info,
+                                         calibration: GymLoadEngine.isCalibration(item.prescription, history: past))
         }
         return GymLoadEngine.nextSession(info, prescription: item.prescription, history: past, today: started, calendar: calendar)
     }
@@ -198,14 +197,25 @@ public struct GymSessionState: Codable, Sendable, Hashable {
         logs[index].sets.removeLast()
     }
 
-    /// The finished session for the diary; exercises without a set are left out.
-    public func finished(minutes: Int?, effort: Int?, at date: Date) -> GymSessionLog {
-        GymSessionLog(id: id, date: date, request: plan.request, exercises: logs.filter { !$0.sets.isEmpty }, minutes: minutes,
-                      effort: effort)
+    /// When the last set was logged: the session's end, even when Finish comes hours later.
+    public var lastSetTime: Date? { logs.flatMap(\.sets).compactMap(\.time).max() }
+
+    /// The plan with only the exercises that have a set: what the rules and the activity log see.
+    public var performedPlan: GymSetPlan { plan.keeping(Set(logs.filter { !$0.sets.isEmpty }.map(\.exercise))) }
+
+    /// The finished session for the diary, dated at its last set (`now` when the sets carry no time); exercises
+    /// without a set are left out.
+    public func finished(minutes: Int?, effort: Int?, at now: Date) -> GymSessionLog {
+        GymSessionLog(id: id, date: lastSetTime ?? now, request: plan.request, exercises: logs.filter { !$0.sets.isEmpty },
+                      minutes: minutes, effort: effort)
     }
 
-    /// Minutes since the start, rounded, at least 5.
+    /// Minutes from the start to the last set (or `now`), rounded, within what the finish sheet offers.
     public func minutesSoFar(now: Date) -> Int {
-        max(5, Int((now.timeIntervalSince(started) / 60).rounded()))
+        let minutes = Int(((lastSetTime ?? now).timeIntervalSince(started) / 60).rounded())
+        return min(Self.minutesRange.upperBound, max(Self.minutesRange.lowerBound, minutes))
     }
+
+    /// The finish sheet's range of minutes.
+    public static let minutesRange = 5...180
 }
