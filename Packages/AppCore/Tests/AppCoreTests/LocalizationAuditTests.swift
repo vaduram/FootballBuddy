@@ -45,6 +45,8 @@ struct LocalizationAuditTests {
               instance: { L10n.exerciseAnimation($0) }),
         Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
         Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
+        Table(name: "GymStrings", fields: { fields(of: L10n.gym($0)) }, instance: { L10n.gym($0) }),
+        Table(name: "MobilityStrings", fields: { fields(of: L10n.mobility($0)) }, instance: { L10n.mobility($0) }),
         Table(name: "RepStrings", fields: { fields(of: L10n.reps($0)) }, instance: { L10n.reps($0) }),
         Table(name: "ScoreStrings", fields: { fields(of: L10n.score($0)) }, instance: { L10n.score($0) }),
     ]
@@ -127,6 +129,8 @@ extension LocalizationAuditTests {
         ("WeekReviewStrings", "gateRedDays"), ("WeekReviewStrings", "highlightActiveWeeks"), ("WeekReviewStrings", "highlightWarmUps"),
         ("WeekReviewStrings", "highlightSleep"),
         ("NutritionStrings", "nextInHours"), ("NutritionStrings", "nextInDays"),
+        ("GymStrings", "contacts"), ("GymStrings", "sessionsCount"), ("GymStrings", "nextTimeReps"),
+        ("MobilityStrings", "breaths"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -140,6 +144,8 @@ extension LocalizationAuditTests {
         "players de", "players pl",
         // "za 2 dni", "za 5 dni".
         "nextInDays pl",
+        // Czech "opakování" is the same for 1, 2 and 5 reps.
+        "nextTimeReps cs",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.
@@ -256,6 +262,14 @@ private func probe(_ f: (EvidenceLevel) -> String) -> [String] { EvidenceLevel.a
 private func probe(_ f: (StudyPopulation) -> String) -> [String] { StudyPopulation.allCases.map(f) }
 private func probe(_ f: (StudyLevel) -> String) -> [String] { StudyLevel.allCases.map(f) }
 private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
+private func probe(_ f: (GymPart) -> String) -> [String] { GymPart.allCases.map(f) }
+private func probe(_ f: (GymVariant) -> String) -> [String] { GymVariant.allCases.map(f) }
+private func probe(_ f: (GymMechanicsChoice) -> String) -> [String] { GymMechanicsChoice.allCases.map(f) }
+private func probe(_ f: (GymPlace) -> String) -> [String] { GymPlace.allCases.map(f) }
+private func probe(_ f: (GymSetClass.Kind) -> String) -> [String] { GymSetClass.Kind.allCases.map(f) }
+private func probe(_ f: (GymTempo) -> String) -> [String] { GymTempo.allCases.map(f) }
+private func probe(_ f: (GymTool) -> String) -> [String] { GymTool.allCases.map(f) }
+private func probe(_ f: (SetRating) -> String) -> [String] { SetRating.allCases.map(f) }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
 private func probe(_ f: (StreakLimits) -> [MetricExplanation]) -> [String] { ["metrics"] }
@@ -1426,6 +1440,155 @@ extension LocalizationAuditTests {
             "warmUpHowItWorks": probe(s.warmUpHowItWorks),
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
             "metrics": probe(s.metrics),
+        ]
+    }
+}
+
+private func probe(_ f: (MobilityLength) -> String) -> [String] { MobilityLength.allCases.map(f) }
+private func probe(_ f: (MobilityArea) -> String) -> [String] { MobilityArea.allCases.map(f) }
+private func probe(_ f: (MobilitySetID) -> String) -> [String] { MobilitySetID.allCases.map(f) }
+private func probe(_ f: (MobilityKind) -> String) -> [String] { MobilityKind.allCases.map(f) }
+private func probe(_ f: (MobilityEquipment) -> String) -> [String] { MobilityEquipment.allCases.map(f) }
+private func probe(_ f: (MobilityCaution) -> String) -> [String] { MobilityCaution.allCases.map(f) }
+private func probe(_ f: (MobilityExerciseID) -> MobilityExerciseText) -> [String] { MobilityExerciseID.allCases.flatMap { f($0).all } }
+
+extension LocalizationAuditTests {
+    static func fields(of s: MobilityStrings) -> [String: [String]] {
+        [
+            "sectionTitle": probe(s.sectionTitle),
+            "sectionFooter": probe(s.sectionFooter),
+            "byArea": probe(s.byArea),
+            "byAreaDetail": probe(s.byAreaDetail),
+            "wholeSets": probe(s.wholeSets),
+            "wholeSetsDetail": probe(s.wholeSetsDetail),
+            "areasFooter": probe(s.areasFooter),
+            "wholeSetsFooter": probe(s.wholeSetsFooter),
+            "shortFitsToday": probe(s.shortFitsToday),
+            "length": probe(s.length),
+            "exercisesTitle": probe(s.exercisesTitle),
+            "dynamicOnly": probe(s.dynamicOnly),
+            "breakdownWork": probe(s.breakdownWork),
+            "breakdownSwitches": probe(s.breakdownSwitches),
+            "breakdownMoves": probe(s.breakdownMoves),
+            "breakdownCountdown": probe(s.breakdownCountdown),
+            "omitted": probe(s.omitted),
+            "howTitle": probe(s.howTitle),
+            "mistakeTitle": probe(s.mistakeTitle),
+            "takeCareTitle": probe(s.takeCareTitle),
+            "alternating": probe(s.alternating),
+            "pnfDose": probe(s.pnfDose),
+            "breaths": probe(s.breaths),
+            "breathPattern": probe(s.breathPattern),
+            "boxPattern": probe(s.boxPattern),
+            "area": probe(s.area),
+            "setTitle": probe(s.setTitle),
+            "setPurpose": probe(s.setPurpose),
+            "setWhy": probe(s.setWhy),
+            "kind": probe(s.kind),
+            "equipment": probe(s.equipment),
+            "caution": probe(s.caution),
+            "cautionStop": probe(s.cautionStop),
+            "cautionProfessional": probe(s.cautionProfessional),
+            "exercise": probe(s.exercise),
+            "blockNothingToday": probe(s.blockNothingToday),
+            "blockMatchDay": probe(s.blockMatchDay),
+            "blockDynamicOnly": probe(s.blockDynamicOnly),
+            "blockDayLimit": probe(s.blockDayLimit),
+            "blockTooSoon": probe(s.blockTooSoon),
+            "blockGentleOnly": probe(s.blockGentleOnly),
+            "noteAfterTeam": probe(s.noteAfterTeam),
+            "noteTeamWarmUp": probe(s.noteTeamWarmUp),
+            "noteNotTraining": probe(s.noteNotTraining),
+            "noteDayLimit": probe(s.noteDayLimit),
+            "sideLeft": probe(s.sideLeft),
+            "sideRight": probe(s.sideRight),
+            "otherSide": probe(s.otherSide),
+            "breatheIn": probe(s.breatheIn),
+            "holdBreath": probe(s.holdBreath),
+            "breatheOut": probe(s.breatheOut),
+            "pnfPress": probe(s.pnfPress),
+            "pnfLetGo": probe(s.pnfLetGo),
+            "pnfStretch": probe(s.pnfStretch),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: GymStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "intro": probe(s.intro),
+            "buildSet": probe(s.buildSet),
+            "historyTitle": probe(s.historyTitle),
+            "noHistory": probe(s.noHistory),
+            "partTitle": probe(s.partTitle),
+            "part": probe(s.part),
+            "variantTitle": probe(s.variantTitle),
+            "variant": probe(s.variant),
+            "variantDetail": probe(s.variantDetail),
+            "mechanicsTitle": probe(s.mechanicsTitle),
+            "mechanics": probe(s.mechanics),
+            "placeTitle": probe(s.placeTitle),
+            "place": probe(s.place),
+            "homeNote": probe(s.homeNote),
+            "exercisesTitle": probe(s.exercisesTitle),
+            "setClass": probe(s.setClass),
+            "window": probe(s.window),
+            "nothingFits": probe(s.nothingFits),
+            "start": probe(s.start),
+            "swap": probe(s.swap),
+            "remove": probe(s.remove),
+            "minutes": probe(s.minutes),
+            "contacts": probe(s.contacts),
+            "limitedBy": probe(s.limitedBy),
+            "safety": probe(s.safety),
+            "setsReps": probe(s.setsReps),
+            "setsSeconds": probe(s.setsSeconds),
+            "setsMeters": probe(s.setsMeters),
+            "kg": probe(s.kg),
+            "bodyweight": probe(s.bodyweight),
+            "rest": probe(s.rest),
+            "tempo": probe(s.tempo),
+            "perHand": probe(s.perHand),
+            "swapTitle": probe(s.swapTitle),
+            "samePattern": probe(s.samePattern),
+            "samePart": probe(s.samePart),
+            "notAgain": probe(s.notAgain),
+            "dislikedTitle": probe(s.dislikedTitle),
+            "offerAgain": probe(s.offerAgain),
+            "difficulty": probe(s.difficulty),
+            "tool": probe(s.tool),
+            "noSwap": probe(s.noSwap),
+            "setOf": probe(s.setOf),
+            "suggested": probe(s.suggested),
+            "weight": probe(s.weight),
+            "reps": probe(s.reps),
+            "seconds": probe(s.seconds),
+            "howWasIt": probe(s.howWasIt),
+            "rating": probe(s.rating),
+            "ratingHint": probe(s.ratingHint),
+            "afterEasy": probe(s.afterEasy),
+            "afterHard": probe(s.afterHard),
+            "afterRight": probe(s.afterRight),
+            "calibration": probe(s.calibration),
+            "fromEstimate": probe(s.fromEstimate),
+            "topOfRange": probe(s.topOfRange),
+            "eased": probe(s.eased),
+            "restart": probe(s.restart),
+            "bigJump": probe(s.bigJump),
+            "logSet": probe(s.logSet),
+            "undoSet": probe(s.undoSet),
+            "finish": probe(s.finish),
+            "exerciseDone": probe(s.exerciseDone),
+            "summaryTitle": probe(s.summaryTitle),
+            "estimate": probe(s.estimate),
+            "nextTime": probe(s.nextTime),
+            "nextTimeReps": probe(s.nextTimeReps),
+            "nextTimeSeconds": probe(s.nextTimeSeconds),
+            "lastSets": probe(s.lastSets),
+            "workingWeight": probe(s.workingWeight),
+            "estimateTrend": probe(s.estimateTrend),
+            "sessionsCount": probe(s.sessionsCount),
         ]
     }
 }

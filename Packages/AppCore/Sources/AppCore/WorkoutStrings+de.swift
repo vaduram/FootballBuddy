@@ -8,7 +8,7 @@ extension WorkoutStrings {
         addTraining: "Training hinzufügen",
         whatToDo: "Was möchtest du machen?",
         whatToImprove: "Was möchtest du verbessern?",
-        bodyAreasTitle: "Körperbereiche",
+        bodyAreasTitle: "Kraft und Gleichgewicht nach Bereich",
         bodyAreasIntro: "Allgemeine Kraft- und Gleichgewichtsprogramme für Fußballer, für alle gleich. Wähl aus, was dir gefällt.",
         fitsToday: "Passt heute",
         notToday: "Heute nicht",
@@ -450,5 +450,49 @@ private let germanExercise: @Sendable (Exercise) -> String = { exercise in
     case .wallSit: "Wandsitzen, Knie etwa 60°"
     case .stepDown: "Step-down von einer niedrigen Stufe"
     case .catCamel: "Katze–Kuh"
+    case .backSquat: "Kniebeuge mit Langhantel"
+    case .gobletSquat: "Goblet Squat (Kurzhantel vor der Brust)"
+    case .legPress: "Beinpresse"
+    case .isoSquatPins: "Isometrische Kniebeuge gegen die Ablagen"
+    case .legExtension: "Beinstrecker (Maschine)"
+    case .boxJump: "Box Jump (Sprung auf die Box)"
+    case .trapBarJump: "Trap-Bar-Sprung"
+    case .trapBarDeadlift: "Kreuzheben mit Trap-Bar"
+    case .romanianDeadlift: "Rumänisches Kreuzheben"
+    case .hipThrust: "Hip Thrust (Rücken auf der Bank)"
+    case .kettlebellSwing: "Kettlebell-Swing"
+    case .isoMidThighPull: "Isometrischer Zug auf Oberschenkelhöhe"
+    case .reverseLunge: "Ausfallschritt rückwärts"
+    case .forwardLunge: "Ausfallschritt vorwärts"
+    case .splitSquatHold: "Halten im Ausfallschritt"
+    case .splitSquatJump: "Ausfallschrittsprünge"
+    case .lyingLegCurl: "Beinbeuger liegend (Maschine)"
+    case .copenhagenHold: "Copenhagen halten"
+    case .calfRaiseHold: "Wadenheben halten"
+    case .hollowHold: "Hollow Hold"
+    case .pallofHold: "Pallof halten"
+    case .cableWoodchop: "Holzhacker am Kabelzug"
+    case .medBallSlam: "Medizinball-Slam"
+    case .barbellBenchPress: "Bankdrücken (Langhantel)"
+    case .dumbbellBenchPress: "Kurzhantel-Bankdrücken"
+    case .inclineDumbbellPress: "Schrägbankdrücken mit Kurzhanteln"
+    case .pushUp: "Liegestütz"
+    case .plyoPushUp: "Plyometrischer Liegestütz"
+    case .medBallChestPass: "Medizinball-Brustpass"
+    case .pushUpHold: "Liegestütz halten"
+    case .chestFly: "Fliegende (Kurzhanteln oder Kabelzug)"
+    case .dips: "Dips am Barren"
+    case .pullUp: "Klimmzug (Ober- oder Untergriff)"
+    case .latPulldown: "Latziehen"
+    case .chinUpHold: "Klimmzug halten"
+    case .barbellRow: "Langhantelrudern vorgebeugt"
+    case .dumbbellRow: "Einarmiges Kurzhantelrudern"
+    case .seatedCableRow: "Rudern am Kabelzug sitzend"
+    case .invertedRow: "Umgekehrtes Rudern (unter einer Stange)"
+    case .dumbbellShoulderPress: "Schulterdrücken mit Kurzhanteln"
+    case .pushPress: "Push Press (Drücken mit Beinschwung)"
+    case .lateralRaise: "Seitheben mit Kurzhanteln"
+    case .facePull: "Face Pull (Seil zum Gesicht)"
+    case .bandPullApart: "Band auseinanderziehen"
     }
 }

@@ -1,0 +1,137 @@
+import Foundation
+
+extension L10n {
+    /// Text of the gym section in the current language.
+    public static var gym: GymStrings { gym(.current) }
+
+    public static func gym(_ language: AppLanguage) -> GymStrings {
+        switch language {
+        case .en: .en
+        case .cs: .cs
+        case .de: .de
+        case .fr: .fr
+        case .es: .es
+        case .pl: .pl
+        }
+    }
+}
+
+/// Every text of the gym section (docs/research/GYM.md §6.2). Exercise names live with the library's
+/// (`WorkoutStrings.exercise`, `GuidedStrings.shortExercise`). Wording follows WORKOUTS.md §6: no injury
+/// claims, the estimated maximum is always an estimate, pain never picks an exercise.
+public struct GymStrings: Sendable {
+    // The gym section
+    public let title: String
+    public let intro: String
+    public let buildSet: String
+    public let historyTitle: String
+    public let noHistory: String
+
+    // Building a set
+    public let partTitle: String
+    public let part: @Sendable (GymPart) -> String
+    public let variantTitle: String
+    public let variant: @Sendable (GymVariant) -> String
+    public let variantDetail: @Sendable (GymVariant) -> String
+    public let mechanicsTitle: String
+    public let mechanics: @Sendable (GymMechanicsChoice) -> String
+    public let placeTitle: String
+    public let place: @Sendable (GymPlace) -> String
+    public let homeNote: String
+    public let exercisesTitle: String
+    public let setClass: @Sendable (GymSetClass.Kind) -> String
+    /// Days needed before a match, days after one.
+    public let window: @Sendable (Int, Int) -> String
+    public let nothingFits: String
+    public let start: String
+    public let swap: String
+    public let remove: String
+    /// "About 45 min".
+    public let minutes: @Sendable (Int) -> String
+    /// Jump contacts in the set.
+    public let contacts: @Sendable (Int) -> String
+    /// The exercise's name, the reason it does not fit.
+    public let limitedBy: @Sendable (String, String) -> String
+    public let safety: String
+
+    // Doses
+    public let setsReps: @Sendable (Int, Int) -> String
+    public let setsSeconds: @Sendable (Int, Int) -> String
+    public let setsMeters: @Sendable (Int, Int) -> String
+    /// A formatted weight, "72.5".
+    public let kg: @Sendable (String) -> String
+    public let bodyweight: String
+    /// Rest in seconds between sets.
+    public let rest: @Sendable (Int) -> String
+    public let tempo: @Sendable (GymTempo) -> String
+    public let perHand: String
+
+    // Swapping
+    /// The exercise being replaced.
+    public let swapTitle: @Sendable (String) -> String
+    public let samePattern: String
+    public let samePart: String
+    public let notAgain: String
+    public let dislikedTitle: String
+    public let offerAgain: String
+    public let difficulty: @Sendable (Int) -> String
+    public let tool: @Sendable (GymTool) -> String
+    public let noSwap: String
+
+    // During the set
+    public let setOf: @Sendable (Int, Int) -> String
+    public let suggested: String
+    public let weight: String
+    public let reps: String
+    public let seconds: String
+    public let howWasIt: String
+    public let rating: @Sendable (SetRating) -> String
+    public let ratingHint: @Sendable (SetRating) -> String
+    /// The signed change, "+2.5".
+    public let afterEasy: @Sendable (String) -> String
+    public let afterHard: @Sendable (String) -> String
+    public let afterRight: String
+    public let calibration: String
+    /// The estimated maximum, "86".
+    public let fromEstimate: @Sendable (String) -> String
+    public let topOfRange: String
+    public let eased: String
+    public let restart: String
+    public let bigJump: String
+    public let logSet: String
+    public let undoSet: String
+    public let finish: String
+    public let exerciseDone: String
+
+    // Summary and history
+    public let summaryTitle: String
+    /// Low and high end of the estimate.
+    public let estimate: @Sendable (String, String) -> String
+    public let nextTime: @Sendable (String) -> String
+    public let nextTimeReps: @Sendable (Int) -> String
+    public let nextTimeSeconds: @Sendable (Int) -> String
+    public let lastSets: String
+    public let workingWeight: String
+    public let estimateTrend: String
+    public let sessionsCount: @Sendable (Int) -> String
+}
+
+/// "90 s", "3 min", "2 min 30 s": the same units in all six languages.
+func gymRestTime(_ seconds: Int) -> String {
+    guard seconds >= 120 else { return "\(seconds) s" }
+    let minutes = seconds / 60, rest = seconds % 60
+    return rest == 0 ? "\(minutes) min" : "\(minutes) min \(rest) s"
+}
+
+extension GymStrings {
+    /// "72.5" or "72,5", without a trailing ".0".
+    public static func weight(_ kg: Double, language: AppLanguage = .current) -> String {
+        let rounded = (kg * 10).rounded() / 10
+        return rounded == rounded.rounded() ? "\(Int(rounded))" : Format.number(rounded, digits: 1, language: language)
+    }
+
+    /// "+2.5" or "−5".
+    public static func signedWeight(_ kg: Double, language: AppLanguage = .current) -> String {
+        (kg > 0 ? "+" : kg < 0 ? "−" : "±") + weight(abs(kg), language: language)
+    }
+}

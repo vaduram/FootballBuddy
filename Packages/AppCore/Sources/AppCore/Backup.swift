@@ -27,6 +27,8 @@ public struct BackupContents: Sendable, Equatable {
     public var painLog = PainLog()
     /// Jump and sprint test results (numbers only; videos are never kept by the app).
     public var videoTests = VideoTestLog()
+    /// The gym diary: sets, weights, ratings and the exercises not to suggest again.
+    public var gymLog = GymLog()
 
     public init(createdAt: Date, appVersion: String, sessions: [SessionRecord] = [], settings: AppSettings? = nil,
                 wellness: [WellnessEntry] = [], morningHRV: [DailyValue] = [], fixtures: [Fixture] = [], warmUps: [Date] = [],
@@ -104,6 +106,8 @@ public enum BackupArchive {
         case painLog = 12
         /// Camera jump and sprint tests; only written when there are some.
         case videoTests = 30
+        /// The gym diary; only written when it has something.
+        case gymLog = 31
     }
 
     public static func isBackup(_ data: Data) -> Bool {
@@ -142,6 +146,9 @@ public enum BackupArchive {
         }
         if !contents.videoTests.isEmpty {
             section(.videoTests, try json(contents.videoTests), to: &w)
+        }
+        if !contents.gymLog.isEmpty {
+            section(.gymLog, try json(contents.gymLog), to: &w)
         }
         for record in contents.sessions.sorted(by: { $0.startDate < $1.startDate }) {
             section(.session, try CompactSessionCodec.encode(record), to: &w)
@@ -192,6 +199,7 @@ public enum BackupArchive {
             case .bodyReadings: contents.bodyReadings = (try? decodeJSON([BodyReading].self, payload)) ?? []
             case .painLog: contents.painLog = try decodeJSON(PainLog.self, payload)
             case .videoTests: contents.videoTests = (try? decodeJSON(VideoTestLog.self, payload)) ?? VideoTestLog()
+            case .gymLog: contents.gymLog = (try? decodeJSON(GymLog.self, payload)) ?? GymLog()
             case nil: continue
             }
         }
@@ -336,10 +344,13 @@ public enum BackupMerge {
     /// Also merges the old UserDefaults log into the SwiftData store.
     public static func mergeActivityLog(phone: [ActivityLogEntry], other: [ActivityLogEntry],
                                         calendar: Calendar = Calendar(identifier: .gregorian)) -> [ActivityLogEntry] {
-        struct Key: Hashable { let day: Date; let kind: ActivityKind; let workout: WorkoutID? }
-        var seen = Set(phone.map { Key(day: calendar.startOfDay(for: $0.day), kind: $0.kind, workout: $0.workout) })
+        struct Key: Hashable { let day: Date; let kind: ActivityKind; let workout: WorkoutID?; let mobility: MobilitySetID? }
+        func key(_ entry: ActivityLogEntry) -> Key {
+            Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set)
+        }
+        var seen = Set(phone.map(key))
         var merged = phone
-        for entry in other where seen.insert(Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind, workout: entry.workout)).inserted {
+        for entry in other where seen.insert(key(entry)).inserted {
             merged.append(entry)
         }
         return merged.sorted { $0.day < $1.day }
