@@ -280,7 +280,7 @@ struct AchievementData {
         hrvDays = Dictionary(input.morningHRV.map { (Days.stampDay($0.day, calendar), $0.day) }, uniquingKeysWith: min)
         sleepHours = Dictionary(input.sleep.map { (Days.stampDay($0.day, calendar), $0.hours) }, uniquingKeysWith: max)
         warmUpDays = Set(input.warmUps.map { Days.day($0, calendar) }).sorted()
-        let done = input.activities.filter(\.done).map { (day: Days.day($0.day, calendar), entry: $0) }
+        let done = input.activities.filter(\.done).map { (day: Days.day($0, calendar), entry: $0) }
         mobilityDays = Set(done.filter { $0.entry.kind == .mobility }.map(\.day))
         let light: Set<ActivityKind> = [.easyRun, .swimming, .cycling]
         recoveryDays = Set(done.filter { $0.entry.kind == .mobility || (light.contains($0.entry.kind) && ($0.entry.effort ?? 0) <= 4) }
@@ -397,9 +397,15 @@ public enum Achievements {
             $0.summary.kind == .match && data.recovered(matchDay: $0.day).map { $0 <= today } == true
         }
         events[.recoveryAfterMatches] = days(record(.recoveryAfterMatches, recoveredMatches.map(\.day)))
-        let guided = input.activities.filter { $0.done && $0.workout != nil && $0.partial != true }
-        events[.guidedWeeks] = record(.guidedWeeks, guided.map { Days.week(Days.day($0.day, calendar)) })
-            .map { (Days.date($0 * 7 - 3, calendar), 1) }
+        // A week is dated by its first finished workout, so a level reached on a Sunday is celebrated that day;
+        // a week only the ledger still knows falls back to its Monday.
+        var guidedWeeks: [Int: Date] = [:]
+        for entry in input.activities where entry.done && entry.workout != nil && entry.partial != true {
+            let week = Days.week(Days.day(entry, calendar))
+            guidedWeeks[week] = min(guidedWeeks[week] ?? entry.day, entry.day)
+        }
+        events[.guidedWeeks] = record(.guidedWeeks, Array(guidedWeeks.keys))
+            .map { (guidedWeeks[$0] ?? Days.date($0 * 7 - 3, calendar), 1) }
         let testDays = sessions.filter { $0.fitnessTest != nil }.map { Days.day($0.startDate, calendar) }
             + input.videoTests.map { Days.day($0, calendar) }
         var lastTest: Int?
@@ -605,6 +611,15 @@ enum Days {
     /// stamp keeps its day after the player changes time zone by up to 11 hours.
     static func stampDay(_ date: Date, _ calendar: Calendar) -> Int {
         day(date.addingTimeInterval(12 * 3600), calendar)
+    }
+
+    /// The day of a logged extra. "Done" on a planned day stores that day's local midnight without minutes
+    /// (a whole quarter hour, as every time zone's midnight is): read as a stamp it keeps its day after a
+    /// flight west, where the levels' counted days would otherwise gain a shifted second copy. Anything
+    /// logged with its length is the moment it was done.
+    static func day(_ entry: ActivityLogEntry, _ calendar: Calendar) -> Int {
+        let stamp = entry.minutes == nil && entry.day.timeIntervalSince1970.truncatingRemainder(dividingBy: 900) == 0
+        return stamp ? stampDay(entry.day, calendar) : day(entry.day, calendar)
     }
 
     /// Local midnight of day number `day`.

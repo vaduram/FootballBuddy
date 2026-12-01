@@ -57,7 +57,7 @@ The milestones "10/50/100 sessions" and "100/500 km" became levels; their saved 
 | Sleep 7 h+ | nights of 7 hours or more | 7, 30, 100, 200, 365, 500, +250 |
 | Mobility | days with mobility | 5, 10, 25, 50, 100, 200, +100 |
 | Recovery after matches | matches followed within 2 days by something light | 1, 5, 10, 25, 50, +25 |
-| Guided workouts | weeks with a completed guided workout (one a week is enough) | 1, 4, 10, 25, 50, +25 |
+| Guided workouts | weeks with a completed guided workout (one a week is enough), dated by the week's first one | 1, 4, 10, 25, 50, +25 |
 | Fitness tests | fitness or camera tests at least 21 days apart (FITNESS.md: retest every 3–6 weeks); tests, never scores | 1, 3, 6, 10, 15, 20, +5 |
 | Friends (only while sharing) | accepted follows either way | 3, 5, 10, 20, 35, 50, +25 |
 
@@ -86,7 +86,7 @@ Choice: each kind gets a need score from the player's own data (for example the 
 ## Storage
 
 - `AppSettings.achievementDates`: unlock dates (badges by kind, levels as `kind@threshold`); earlier unlocks survive trimmed data.
-- `AppSettings.achievementLedger`: the day (or week) numbers each level that reads trimmed data has counted (check-ins and HRV are kept a year, Health sleep and the extras log 60 days, FIFA 11+ 200 entries), stored as ranges, and every month's challenges with their best progress and completion. Only ever added to; backups merge both sides.
+- `AppSettings.achievementLedger`: the day (or week) numbers each level that reads trimmed data has counted (check-ins and HRV are kept a year, Health sleep and the extras log 60 days, FIFA 11+ 200 entries), stored as ranges, and every month's challenges with their best progress and completion. Only ever added to; backups merge both sides. When the two sides chose a month's challenges apart (a backup restored on a new phone that had already picked the month from no history), the side further on keeps the month. "Done" on a planned day stores that day's local midnight; it is read like a check-in stamp, so a flight west does not add a shifted copy of the day.
 - `SessionSummary.pitchZonesVisited`: one bit per pitch zone with 30 s or more; filled for sessions analysed from this version on (older ones count once they are reanalysed).
 
 ## Not verified or open
@@ -95,5 +95,6 @@ Choice: each kind gets a need score from the player's own data (for example the 
 - The season-break pause comes from the plan that runs now; when the player ends the plan, past break weeks stop being paused and a running weekly streak can drop (earned badges stay).
 - Full texts of Lally 2010 and Silverman & Barasch 2023 not read; the points above come from abstracts and publisher summaries.
 - STEP UP found competition the most effective arm. The app leaves competition out of the achievements on purpose (rule 7); that is a design choice, not a finding.
+- Days counted from a moment (a session, a set logged with its length) take their day from the time zone the phone is in. After a long flight, a session or set logged close to midnight can add a second day to a level that keeps counted days (mobility, recovery after matches). Stamped days (check-ins, sleep, HRV, "Done" on a planned day) are not affected.
 - Rozhodnutí: poznámka u výzvy „Upraveno: N dní s nemocí nebo bolestí“ se ukáže i za dny, které pozastavil plán přestávky v sezóně, takže hráči říká něco, co nezadal. Doporučení: změnit text na „N dní nemoci, bolesti nebo přestávky“ ve všech 6 jazycích.
 - Rozhodnutí: výzva „Hodnoť jednotky“ se teď nenabízí hráči, který má obvykle méně než asi 4 jednotky za měsíc (dřív dostal cíl 3 i při 2 jednotkách měsíčně, a musel by tedy trénovat víc než obvykle). Druhá možnost: nabídnout mu menší cíl 1–2. Doporučení: nechat, jak je teď (výzvu nenabízet).
