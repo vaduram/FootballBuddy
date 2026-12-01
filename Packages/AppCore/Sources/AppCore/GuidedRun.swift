@@ -242,7 +242,7 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     public var workout: WorkoutID
     public var end: Date
     public var minutes: Int
-    /// Session effort 1–10; `nil` when the player skipped the question.
+    /// Session effort 1–10; `nil` when the player skipped the question (never for a mobility set).
     public var effort: Int?
     public var completedWork: Int
     public var totalWork: Int
@@ -255,10 +255,16 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         self.workout = workout
         self.end = end
         self.minutes = minutes
-        self.effort = effort.map { min(10, max(1, $0)) }
+        self.effort = Self.effort(effort, mobility: mobility)
         self.completedWork = completedWork
         self.totalWork = totalWork
         self.mobility = mobility
+    }
+
+    /// The effort 1–10 to send. A mobility set's effort is fixed (2, breathing 1; MOBILITY.md decision 10), so a skipped
+    /// question, the wrist going down or a recovered checkpoint still count it in the load.
+    public static func effort(_ value: Int?, mobility: MobilitySetKey?) -> Int? {
+        (value ?? mobility.map { MobilityCatalog.set($0).targetEffort.upperBound }).map { min(10, max(1, $0)) }
     }
 
     /// Active seconds to whole minutes, at least one.
@@ -267,18 +273,15 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     /// A mobility set is logged as mobility without a library workout, so it never counts as M1.
     public var logEntry: ActivityLogEntry {
         ActivityLogEntry(day: end, kind: workout.workout.logKind, done: true, workout: mobility == nil ? workout : nil,
-                         minutes: minutes, effort: effort, partial: completedWork < totalWork ? true : nil, mobility: mobility)
+                         minutes: minutes, effort: Self.effort(effort, mobility: mobility),
+                         partial: completedWork < totalWork ? true : nil, mobility: mobility)
     }
 
     /// The log with this result in it. A second delivery changes nothing, and neither does a result for a workout
     /// already logged as done that day ("Done" on the phone): the rules allow each workout and each set once a day.
     public func adding(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
         let entry = logEntry
-        guard !log.contains(where: { logged in
-            logged.done && calendar.isDate(logged.day, inSameDayAs: entry.day)
-                && (mobility.map { logged.mobility?.set == $0.set } ?? (logged.workout == entry.workout))
-        }) else { return log }
-        return log + [entry]
+        return entry.isAlreadyLogged(in: log, calendar: calendar) ? log : log + [entry]
     }
 
     public func userInfo() throws -> [String: Any] { [Self.userInfoKey: try JSONEncoder().encode(self)] }
@@ -311,9 +314,20 @@ public struct GuidedCheckpoint: Codable, Sendable, Hashable {
         self.mobility = mobility
     }
 
-    /// Without an effort: the phone keeps it out of the load, as an unrated session.
+    /// Without an effort: the phone keeps it out of the load, as an unrated session. A mobility set takes its fixed one.
     public var result: GuidedResult {
         GuidedResult(planID: planID, workout: workout, end: savedAt, minutes: GuidedResult.minutes(activeSeconds: activeSeconds),
                      effort: nil, completedWork: completedWork, totalWork: totalWork, mobility: mobility)
+    }
+}
+
+extension ActivityLogEntry {
+    /// The same library workout, or the same mobility set in any length, is already done that day: the rules allow
+    /// each once a day, so "Done" on the phone and the watch's result never log it twice.
+    public func isAlreadyLogged(in log: [ActivityLogEntry], calendar: Calendar = .current) -> Bool {
+        log.contains { logged in
+            logged.done && calendar.isDate(logged.day, inSameDayAs: day)
+                && (mobility.map { logged.mobility?.set == $0.set } ?? (logged.workout == workout))
+        }
     }
 }

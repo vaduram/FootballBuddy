@@ -700,9 +700,12 @@ final class AppModel {
 
     // MARK: Mobility and yoga sets
 
-    /// "Done" on a mobility set: logged as mobility with the set, so it counts in the load (MOBILITY.md).
+    /// "Done" on a mobility set: logged as mobility with the set, so it counts in the load (MOBILITY.md). Once a day:
+    /// a watch result for the same set that came in while the sheet was open wins.
     func logMobility(_ key: MobilitySetKey, minutes: Int, effort: Int) {
-        activityLog.append(ActivityLogEntry(day: Date(), kind: .mobility, done: true, minutes: minutes, effort: effort, mobility: key))
+        let entry = ActivityLogEntry(day: Date(), kind: .mobility, done: true, minutes: minutes, effort: effort, mobility: key)
+        guard !entry.isAlreadyLogged(in: activityLog, calendar: .current) else { return }
+        activityLog.append(entry)
         saveActivityLog()
     }
 

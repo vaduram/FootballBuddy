@@ -21,7 +21,9 @@ Status: built on `feature/mobility-yoga`, 2026-11-30, for story #298. Research, 
   block early. Breathing shows breathe in/out with the seconds left, contract–relax shows press/let go/stretch.
   Haptics are today's guided ones (start, stop, 3 clicks before work, success).
 - **Logging:** a finished set (watch result or Done) is an `ActivityLogEntry` of kind mobility with the set in
-  `mobility` and no library workout, so it never counts as M1. Effort 2, breathing 1; it counts in the load.
+  `mobility` and no library workout, so it never counts as M1. Effort 2, breathing 1; it counts in the load. A watch
+  result always carries that effort, also when the effort question is skipped, the wrist goes down on it or a
+  checkpoint is recovered (`GuidedResult.effort`). Titles and pickers show the length the pain gate leaves.
 
 ## Day rules (`MobilityRules`)
 
@@ -76,8 +78,8 @@ telling Claude; the place in the code is named.
   know the time of day: only dynamic sets and breathing.
 - The roller exercises (CA6, QD5, TS4), box breathing and the body scan are in the catalogue but in no set (§3.2
   roller variant and §2.11 "only by choice").
-- Each set once a day (like the library workouts); a watch result for a set already logged that day is not logged
-  again.
+- Each set once a day (like the library workouts), from either side: a watch result for a set already logged that
+  day is not logged again, and neither is Done on the phone after the watch's result (`ActivityLogEntry.isAlreadyLogged`).
 
 ## Not in phase 1
 
@@ -89,7 +91,7 @@ Reminders (§4), Mindful Minutes, side/PNF/breath haptics and Health workout typ
 - AppCore: `Mobility.swift` (catalogue, sets, formula, pain gate), `MobilityRules.swift` (day rules,
   `WorkoutPlanner.mobilityOption`), `MobilityPlan.swift` (watch plan and timeline, `MobilityFormat`),
   `MobilityStrings*.swift` (6 languages). Touched: `GuidedPlan` (`mobility` on the plan and the step),
-  `GuidedResult`/`GuidedCheckpoint` (`mobility`), `ActivityLogEntry.mobility`, `WorkoutPlanner.history`
+  `GuidedResult`/`GuidedCheckpoint` (`mobility`, fixed effort), `ActivityLogEntry.mobility`, `WorkoutPlanner.history`
   and `ActivitySuggester` (short sets out of the weekly counts), `WorkoutRules` (M1 on MD-1 shares the 15 min),
   `BackupMerge.mergeActivityLog` (two sets of one day stay two), `GuidedFormat.title/name/lines`.
 - iPhone: `MobilityViews.swift`, routes in `AppModel`, demo screens `mobility` and `mobilityset`.

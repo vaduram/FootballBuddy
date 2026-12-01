@@ -109,7 +109,7 @@ struct MobilitySetRow: View {
             HStack(alignment: .firstTextBaseline) {
                 Label(id.title(), systemImage: id.symbol).font(.headline)
                 Spacer()
-                Text(verbatim: MobilityFormat.minutes(id))
+                Text(verbatim: MobilityFormat.minutes(options.map(\.set)))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
                     .monospacedDigit()
@@ -167,8 +167,8 @@ struct MobilitySetView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Picker(selection: Binding(get: { selected }, set: { length = $0 })) {
-                    ForEach(id.lengths, id: \.self) { length in
-                        Text(verbatim: MobilityFormat.picker(MobilitySetKey(id, length))).tag(length)
+                    ForEach(options) { option in
+                        Text(verbatim: MobilityFormat.picker(option.set.key, minutes: option.set.plannedMinutes)).tag(option.set.key.length)
                     }
                 } label: {
                     Text(verbatim: id.title())
