@@ -121,7 +121,7 @@ same way (simulated runners only); sources checked on 30 Nov 2026.
 |---|---|---|
 | Foot lands in front of the knee (S-MAS "shin angle") | **Hint**, medium or high confidence | Touchdowns with the hip between 20 and 30 m. Shin angle = knee→ankle line against the picture's vertical; the hint when the median over ≥ 3 measured steps is over 5° with the ankle in front, in ≥ 60 % of them [Inferred]. |
 | Foot ahead of the hips at touchdown | Number in the hint (cm) | Hip centre to ankle along the lane. Not a trigger: the hip centre stands in for the centre of mass and the ankle for the contact point. |
-| Step rate, step length, trunk lean at touchdown | Numbers, "not judged" | Step rate from touchdown to touchdown, length = zone speed / rate, trunk = hip centre → Vision neck. |
+| Step rate, step length, trunk lean at touchdown | Numbers, "not judged" | Step rate from touchdown to touchdown (0.15–0.45 s apart; skipped when toe-off came more than 0.25 s before the next touchdown found, i.e. a contact in between was missed [Inferred]), length = zone speed / rate, trunk = hip centre → Vision neck. |
 | Foot at touchdown, ground contact and flight, trunk in the first steps | Rows "Measured, not judged" with confidence | See [Measured, not judged](#measured-not-judged). |
 
 - At most three hints per video (`TechniqueAnalyzer.maxHints`); today one check can fire.
@@ -157,7 +157,7 @@ so tests saved before it decode).
 | Measure | Where | Rule | Confidence |
 |---|---|---|---|
 | Foot at touchdown | 20–30 m, only when the foot-ahead hint does not fire | Median shin angle and median ankle ahead of the hips over ≥ 3 measured steps (as the hint) | High: ≥ 4 steps, hip–ankle ≥ 140 px, ≥ 80 % clear frames; else medium |
-| Ground contact and flight | 20–30 m | Contact = touchdown → toe-off, flight = toe-off → next touchdown (steps 0.15–0.45 s apart); medians over ≥ 3 contacts of 0.06–0.25 s; flight needs ≥ 2 | High: ≥ 4 contacts, analysed at ≥ 200 fps, hip–ankle ≥ 140 px, ≥ 80 % clear, ≥ 75 % of contacts within 20 ms of the median; else medium |
+| Ground contact and flight | 20–30 m | Contact = touchdown → toe-off, flight = toe-off → next touchdown (steps 0.15–0.45 s apart, flight ≤ 0.25 s: a longer one spans a missed contact [Inferred]); medians over ≥ 3 contacts of 0.06–0.25 s; flight needs ≥ 2; the toe-off figure is kept only with its touchdown figure | High: ≥ 4 contacts, analysed at ≥ 200 fps, hip–ankle ≥ 140 px, ≥ 80 % clear, ≥ 75 % of contacts within 20 ms of the median; else medium |
 | Trunk in the first steps | Whole run, hips 1–5 m | Median over the frames of hip centre → neck against the vertical from the markers; ≥ 8 frames with hip and neck at ≥ 0.5, covering ≥ 60 % of 1–5 m, ≥ 50 % of the zone's frames clear, trunk ≥ 25 px | High: trunk ≥ 50 px and ≥ 80 % clear; else medium (the 1080p whole run gives about 30 px) |
 
 - **Toe-off** [Inferred for sprinting]: the frame where the stance knee (hip centre–knee–ankle) is straightest, from
@@ -178,7 +178,9 @@ so tests saved before it decode).
   that changes them. Trunk lean: sources conflict (below). Foot at touchdown: the hint rule covers it.
 - Simulated runner (the swing knee now bends right after toe-off, the stance knee straightens until it): contact and
   flight within 1.5 frames at 240 and 120 fps, within 3 frames with 3 px noise; trunk lean within 1.5° on a 30 px trunk
-  (2.5° with 3 px noise), both directions and a tilted phone.
+  (2.5° with 3 px noise), both directions and a tilted phone. With every contact of one leg missed (that ankle under
+  0.5 confidence, 4.6 steps/s) the first version showed a flight of about 0.33 s and 2.3 steps/s; now neither is shown
+  (review, 1 Dec 2026).
 - The results screen shows the latest whole run's trunk lean in the technique card when the card shows a finish-zone
   run (`VideoTestLog.startLeanTest`).
 

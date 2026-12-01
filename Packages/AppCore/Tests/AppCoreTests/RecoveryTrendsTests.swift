@@ -208,6 +208,98 @@ struct RecoveryTrendsTests {
         }
     }
 
+    private func side(_ value: Double, _ band: ClosedRange<Double>) -> Int {
+        value < band.lowerBound ? -1 : value > band.upperBound ? 1 : 0
+    }
+
+    /// Usual 18 ± 2: a total of 16 is off, so the range printed beside it must not start at 16.
+    @Test func checkInRangeIsTheTotalsThatAreNotOff() throws {
+        var entries = (1...20).map { entry($0, total: $0 % 2 == 0 ? 17 : 19) }
+        entries.append(entry(0, total: 16))
+
+        let series = RecoveryTrends.checkIn(today: today, entries: entries, calendar: calendar)
+
+        let latest = try #require(series.points.last)
+        let quoted = series.quote(latest)
+        let usual = try #require(quoted.usual)
+        #expect(latest.status == .deviation)
+        #expect(latest.note == "Below your usual range")
+        #expect(quoted.value == 16)
+        #expect(usual == 17...20)
+        #expect(quoted.digits == 0)
+    }
+
+    /// A 7-day average of 57.4 above a range ending at 57 reads "57.4" and "51.0–57.0", not "57" and "51–57".
+    @Test func restingHeartRateRangeKeepsTheAverageOnItsSide() throws {
+        var values = (8...40).map { DailyValue(day: day($0), value: 54) }
+        values += zip(0..<7, [58.0, 57, 58, 57, 58, 57, 57]).map { DailyValue(day: day($0), value: $1) }
+
+        let series = RecoveryTrends.restingHeartRate(today: today.addingTimeInterval(4 * 3600), days: values, calendar: calendar)
+
+        let latest = try #require(series.points.last)
+        let quoted = series.quote(latest)
+        let usual = try #require(quoted.usual)
+        #expect(latest.status == .deviation)
+        #expect(quoted.digits == 1)
+        #expect(abs(quoted.value - 57.4) < 1e-9)
+        #expect(abs(usual.upperBound - 57) < 1e-9)
+        #expect(quoted.value > usual.upperBound)
+    }
+
+    /// 6.96 h against a line at 7 h is off: "7.0 h" beside "Your usual: 7.0–9.2 h" would say the opposite.
+    @Test func sleepRangeKeepsTheNightOnItsSide() throws {
+        var nights = (1..<40).map { SleepNight(day: day($0), asleepSeconds: 8.2 * 3600) }
+        nights.append(SleepNight(day: day(0), asleepSeconds: 6.96 * 3600))
+
+        let series = RecoveryTrends.sleep(today: today, nights: nights, calendar: calendar)
+
+        let latest = try #require(series.points.last)
+        let quoted = series.quote(latest)
+        let usual = try #require(quoted.usual)
+        #expect(latest.status == .deviation)
+        #expect(quoted.digits == 2)
+        #expect(abs(quoted.value - 6.96) <= 0.01 + 1e-9)
+        #expect(quoted.value < usual.lowerBound)
+    }
+
+    /// Printed numbers sit on the same side of the printed range as the exact ones, on every day of the demo.
+    @Test func quotedNumbersAgreeWithTheBandOnDemoData() {
+        let now = Date()
+        let local = Calendar(identifier: .gregorian)
+        let all = RecoveryTrends.all(
+            today: now, entries: DemoData.wellness(now: now), nights: DemoData.sleepNights(now: now),
+            restingHeartRate: DemoData.restingHeartRate(now: now), hrv: DemoData.morningHRV(now: now), calendar: local
+        )
+
+        for series in all {
+            for point in series.points {
+                guard let band = point.usual else { continue }
+                let quoted = series.quote(point)
+                guard let printed = quoted.usual else {
+                    Issue.record("\(series.id) \(point.day): no printed range")
+                    continue
+                }
+                #expect(side(quoted.value, printed) == side(point.value, band), "\(series.id) \(point.day)")
+                #expect(quoted.digits >= series.digits)
+            }
+        }
+    }
+
+    /// A learned baseline with too few values in the last 7 days: the band stays, the day is not judged.
+    @Test func restingHeartRateDayWithFewRecentValuesIsNotJudged() throws {
+        var values = (8...40).map { DailyValue(day: day($0), value: $0 % 2 == 0 ? 52 : 54) }
+        values += [0, 4].map { DailyValue(day: day($0), value: 53) }
+
+        let series = RecoveryTrends.restingHeartRate(today: today.addingTimeInterval(4 * 3600), days: values, calendar: calendar)
+
+        let latest = try #require(series.points.last)
+        let hasUsual = latest.usual != nil
+        #expect(latest.status == .insufficientData)
+        #expect(hasUsual)
+        #expect(latest.note == "Not judged: too few values in the last 7 days")
+        #expect(series.caption.hasPrefix("Not judged: too few values in the last 7 days"))
+    }
+
     /// The three-month view judges its last four weeks exactly like the four-week charts.
     @Test func longerPeriodKeepsTheLastFourWeeks() throws {
         let entries = (0..<150).map { entry($0, total: $0 % 4 == 0 ? 15 : 19) }

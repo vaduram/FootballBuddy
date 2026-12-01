@@ -55,6 +55,33 @@ public struct RecoverySeries: Sendable, Equatable, Identifiable {
     public var reference: RecoveryReference? { references.first }
     public var deviations: Int { points.filter { $0.status == .deviation }.count }
     public var judgedDays: Int { points.filter { $0.status != .insufficientData }.count }
+
+    /// Decimals the values are printed with: tenths of an hour for sleep, whole numbers otherwise.
+    public var digits: Int { id == "sleep" ? 1 : 0 }
+
+    /// A day's value and usual range as printed, so the numbers say what the day's note says: check-in
+    /// totals are whole points and the range is the totals inside the band; the other signs get more
+    /// decimals where rounding would put the value on the other side of the range (as Today's sentences,
+    /// `ReadinessCalculator.quote`).
+    public func quote(_ point: RecoveryPoint) -> RecoveryQuote {
+        guard let band = point.usual else {
+            let scale = pow(10, Double(digits))
+            return RecoveryQuote(value: (point.value * scale).rounded() / scale, usual: nil, digits: digits)
+        }
+        if id == "wellness" {
+            let low = band.lowerBound.rounded(.up), high = band.upperBound.rounded(.down)
+            return RecoveryQuote(value: point.value.rounded(), usual: low...max(low, high), digits: 0)
+        }
+        let q = ReadinessCalculator.quoteNumbers([point.value], against: band, minimumDigits: digits)
+        return RecoveryQuote(value: q.values[0], usual: q.band, digits: q.digits)
+    }
+}
+
+/// Numbers already rounded to `digits` decimals.
+public struct RecoveryQuote: Sendable, Equatable {
+    public var value: Double
+    public var usual: ClosedRange<Double>?
+    public var digits: Int
 }
 
 /// The readiness signals of the last four weeks, day by day. Each day is judged by the same
@@ -117,11 +144,13 @@ public enum RecoveryTrends {
             let history = r.postMatchTotals(offset: offset, before: day, entries: input.wellness, context: context, calendar: calendar)
             if history.count >= r.postMatchMinMatches, let past = Stats(history) {
                 let margin = r.wellnessDropMargin(past.sd)
-                return (past.mean - margin)...(past.mean + margin)
+                // With the verdict's tolerance: a total on the line is as expected.
+                return (past.mean - margin - 1e-9)...(past.mean + margin + 1e-9)
             }
         }
         let margin = r.wellnessDropMargin(stats.sd)
-        return (stats.mean - margin)...(stats.mean + margin)
+        // A total on the lower line is off (18 ± 2: 16 is off), so the band starts just above it.
+        return (stats.mean - margin + 1e-9)...(stats.mean + margin)
     }
 
     static func checkInNote(_ verdict: ReadinessComponent, value: Double, usual: ClosedRange<Double>?) -> String {
@@ -230,10 +259,14 @@ public enum RecoveryTrends {
             let windows = r.restingWindows(day: day, days: usable, context: context, calendar: calendar)
             guard let now = Stats(windows.recent.map(\.value)) else { return nil }
             let verdict = r.restingVerdict(day: day, values: usable, context: context, calendar: calendar)
-            return RecoveryPoint(day: day, value: now.mean, measured: measured, usual: verdict?.band,
+            // Like HRV: the band is known once the baseline is, though a day with under 3 values in its
+            // last 7 days is not judged.
+            let median = windows.baseline.count >= r.restingBaselineMin ? Stats.median(windows.baseline) : nil
+            let usual = verdict?.band ?? median.map { r.restingBand(median: $0, spread: Stats.robustSpread(windows.baseline)) }
+            return RecoveryPoint(day: day, value: now.mean, measured: measured, usual: usual,
                                  status: verdict.map { $0.findings.isEmpty ? .normal : .deviation } ?? .insufficientData,
                                  alert: verdict?.acuteLine, marker: marker(day, context: context, calendar: calendar),
-                                 note: restingNote(verdict))
+                                 note: restingNote(verdict, learned: usual != nil))
         }
         let verdict = points.last.flatMap { last in
             r.restingVerdict(day: last.day, values: source.isStrap ? values
@@ -253,9 +286,9 @@ public enum RecoveryTrends {
         )
     }
 
-    static func restingNote(_ verdict: ReadinessCalculator.RestingVerdict?) -> String {
+    static func restingNote(_ verdict: ReadinessCalculator.RestingVerdict?, learned: Bool) -> String {
         let t = L10n.readiness(.current)
-        guard let verdict else { return t.recoveryDayLearning }
+        guard let verdict else { return learned ? t.recoveryDayNotJudged : t.recoveryDayLearning }
         var reasons: [String] = []
         if verdict.findings.contains(.sustainedRise) { reasons.append(L10n.s.recoveryRestingOff) }
         if verdict.findings.contains(.acuteRise) { reasons.append(t.recoveryRestingAcute(verdict.acuteHits)) }
@@ -339,6 +372,7 @@ public enum RecoveryTrends {
                               below: String? = nil) -> String {
         guard let latest else { return normal }
         if latest.status == .deviation { return off }
+        if latest.status == .insufficientData, latest.usual != nil { return L10n.readiness(.current).recoveryDayNotJudged }
         if let band = latest.usual {
             if let above, latest.value > band.upperBound { return above }
             if let below, latest.value < band.lowerBound { return below }
