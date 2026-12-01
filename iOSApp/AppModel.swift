@@ -40,6 +40,8 @@ enum Route: Hashable {
     case trainingGoals(WorkoutActivity)
     case trainingOptions(WorkoutGoal)
     case workout(WorkoutID)
+    case exerciseTechnique
+    case exerciseAnimation(ExerciseAnimationID)
     case jumpTest
     case sprintTest
     case weekReview
@@ -1517,7 +1519,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score"].contains(screen) && !Self.painDemoScreens.contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility"].contains(screen) && !Self.painDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -1542,6 +1544,10 @@ final class AppModel {
         case "bedtime": todayPath = [.bedtime]
         case "addtraining": todayPath = [.addTraining]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
+        case "workoutmobility": todayPath = [.addTraining, .trainingGoals(.mobility), .trainingOptions(.mobility), .workout(.mobility)]
+        case "exercises": todayPath = [.addTraining, .exerciseTechnique]
+        case "exercise": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.nordicCurl)]
+        case "exercisestill": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.reverseLunge)]
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
