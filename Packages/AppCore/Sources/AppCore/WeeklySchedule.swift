@@ -142,6 +142,15 @@ public enum ScheduleFormat {
         formatter.timeStyle = .short
         return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(minutes * 60)))
     }
+
+    /// "7 December" in the language's usual order.
+    public static func dayMonth(_ date: Date, language: AppLanguage, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: language.clockLocaleIdentifier)
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate("dMMMM")
+        return formatter.string(from: date)
+    }
 }
 
 extension AppLanguage {

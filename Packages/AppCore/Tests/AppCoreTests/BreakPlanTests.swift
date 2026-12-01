@@ -199,12 +199,12 @@ struct BreakPlanTests {
     @Test func thePlanEndsAtTheFirstTeamTraining() {
         let plan = BreakPlanner.plan(winter, today: day(-21), calendar: calendar)
         #expect(plan.kind == .seasonBreak)
-        #expect(plan.start == day(-21))
+        #expect(plan.start == day(-21, hour: 12))
         #expect(plan.weeks == 9)
-        #expect(plan.breakSetup?.firstMatch == winter.firstMatch)
+        #expect(plan.breakSetup?.firstMatch == day(104, hour: 12))
         // Started later: from this week, rest already behind.
         let late = BreakPlanner.plan(winter, today: day(2), calendar: calendar)
-        #expect(late.start == monday && late.weeks == 6)
+        #expect(late.start == day(0, hour: 12) && late.weeks == 6)
         #expect(phases(BreakPlanner.phases(late, setup: winter, calendar: calendar)) == ["b1", "b2", "b3", "d", "br", "br"])
         // Without a team start: five weeks before the first match.
         var noStart = winter
@@ -212,7 +212,7 @@ struct BreakPlanTests {
         #expect(BreakPlanner.plan(noStart, today: day(-21), calendar: calendar).weeks == 12)
         noStart.firstMatch = nil
         let open = BreakPlanner.plan(noStart, today: day(-21), nextMatch: day(104, hour: 15), calendar: calendar)
-        #expect(open.weeks == 12 && open.breakSetup?.firstMatch == day(104, hour: 15))
+        #expect(open.weeks == 12 && open.breakSetup?.firstMatch == day(104, hour: 12))
         #expect(BreakPlanner.plan(noStart, today: day(-21), calendar: calendar).weeks == nil)
     }
 
@@ -432,5 +432,182 @@ struct BreakPlanTests {
         }
         #expect(BreakStrings.strings(.fr).goalQuestion.contains("veux-tu"))
         #expect(BreakStrings.strings(.cs).minutesValue(60) == "60+ min")
+    }
+
+    // MARK: Before the break, across weeks, after the season
+
+    @Test func aBreakPlannedBeforeTheLastMatchLeavesThisWeekToTheTeam() {
+        var setup = winter
+        setup.lastMatch = day(5, hour: 15)
+        let plan = BreakPlanner.plan(setup, today: monday, calendar: calendar)
+        #expect(plan.start == day(7, hour: 12))
+        let before = snapshot(plan, today: day(1), log: [])
+        #expect(before.startsLater && !before.isRunning && !before.isFinished)
+        #expect(before.weekIndex == 0 && before.weeks.allSatisfy { $0.state == .upcoming })
+        #expect(before.ease == nil && before.target.layoutWeek == nil && before.target.nextLayout == nil)
+        #expect(before.weekText(in: .en).hasPrefix("Starts "))
+        let started = snapshot(plan, today: day(8), log: [])
+        #expect(!started.startsLater && started.isRunning && started.weeks[0].state == .current)
+        #expect(started.weekText(in: .en) == "Week 1 of 5")
+    }
+
+    @Test func onlyAFixtureAfterTheSeasonIsTheFirstMatch() {
+        // "First league match" switched off, no team start, and the next fixture is the season's own last match.
+        var setup = BreakPlanSetup()
+        setup.lastMatch = day(6, hour: 14)
+        let plan = BreakPlanner.plan(setup, today: monday, nextMatch: day(6, hour: 14), calendar: calendar)
+        #expect(plan.weeks == nil && plan.breakSetup?.firstMatch == nil)
+        #expect(BreakPlanner.end(of: plan, calendar: calendar) == .openEnded)
+        #expect(BreakPlanner.timeline(plan, setup: plan.breakSetup ?? setup, calendar: calendar).count == 8)
+        // An old manual match date says nothing either.
+        var played = BreakPlanSetup()
+        played.lastMatch = day(-2, hour: 14)
+        #expect(BreakPlanner.plan(played, today: monday, nextMatch: day(-40), calendar: calendar).weeks == nil)
+        #expect(BreakPlanner.firstMatch(from: day(0, hour: 20), after: played.lastMatch, today: monday, calendar: calendar) == nil)
+        // A match a few days after the last one means the season still runs; three weeks after it, a break lies between.
+        #expect(BreakPlanner.firstMatch(from: day(10, hour: 15), after: played.lastMatch, today: monday, calendar: calendar) == nil)
+        #expect(BreakPlanner.firstMatch(from: day(19, hour: 15), after: played.lastMatch, today: monday, calendar: calendar)
+            == day(19, hour: 12))
+        #expect(BreakPlanner.firstMatch(from: day(5, hour: 15), after: nil, today: monday, calendar: calendar) == nil)
+        #expect(BreakPlanner.firstMatch(from: day(30, hour: 15), after: nil, today: monday, calendar: calendar) == day(30, hour: 12))
+        // A fixture after the season is the first match: the break ends five weeks before it.
+        let spring = BreakPlanner.plan(played, today: monday, nextMatch: day(104, hour: 15), calendar: calendar)
+        #expect(spring.breakSetup?.firstMatch == day(104, hour: 12) && spring.weeks == 9)
+        #expect(BreakPlanner.end(of: spring, calendar: calendar) == .beforeFirstMatch(day(69, hour: 12)))
+        var team = played
+        team.teamStart = day(42)
+        #expect(BreakPlanner.end(of: BreakPlanner.plan(team, today: monday, calendar: calendar), calendar: calendar)
+            == .teamStart(day(42, hour: 12)))
+    }
+
+    @Test func noDayHasTwoSessionsLoggedAsTheSameKind() {
+        let foci: [BreakFocus?] = [nil] + BreakFocus.allCases.map { Optional($0) }
+        let places: [BreakPlace] = BreakPlace.allCases
+        let weeks: [BreakPhaseWeek] = [BreakPhaseWeek(phase: .block, blockWeek: 1), BreakPhaseWeek(phase: .bridge, bridgeWeek: 1, bridgeWeeks: 2)]
+        var clashes: [String] = []
+        for focus in foci {
+            for days in BreakPlanSetup.days {
+                for mask in 0..<(1 << places.count) {
+                    var setup = BreakPlanSetup()
+                    setup.goal = focus == nil ? .maintain : .improve
+                    setup.focus = focus
+                    setup.daysPerWeek = days
+                    setup.places = Set(places.indices.filter { mask & (1 << $0) != 0 }.map { places[$0] })
+                    for week in weeks {
+                        for day in BreakPlanner.days(week, setup: setup) {
+                            let kinds: [ActivityKind] = day.sessions.compactMap { $0.workout?.workout.logKind }
+                            if Set(kinds).count != kinds.count { clashes.append("\(String(describing: focus)) \(days) \(mask) \(day.weekday)") }
+                        }
+                    }
+                }
+            }
+        }
+        #expect(clashes.isEmpty, "\(clashes.prefix(5))")
+    }
+
+    @Test func aSpeedWeekLoggedAsTheWeekPlanLogsItMovesOn() {
+        var setup = winter
+        setup.goal = .improve
+        setup.focus = .speed
+        setup.daysPerWeek = 4
+        let plan = BreakPlanner.plan(setup, today: day(-21), calendar: calendar)
+        // Block week 1 (23–29 Nov), logged one entry per kind and day as "Done" in the week plan does.
+        let first = snapshot(plan, today: day(-7), log: [])
+        #expect(first.week.focus == .block)
+        var log: [ActivityLogEntry] = []
+        for planned in first.target.layout ?? [] {
+            for kind in Set(planned.sessions.compactMap { $0.workout?.workout.logKind }) {
+                log.append(ActivityLogEntry(day: day(-7 + BreakPlanner.mondayFirst(planned.weekday), hour: 18), kind: kind, done: true))
+            }
+        }
+        #expect(log.count == first.target.total)
+        let next = snapshot(plan, today: day(1), log: log)
+        #expect(!next.isRepeating && next.target.minutesScale == 0.9)
+    }
+
+    @Test func aFinishedBreakLeavesOnlyItsPreferences() {
+        var old = winter
+        old.goal = .improve
+        old.focus = .strength
+        old.daysPerWeek = 4
+        old.places = [.gym, .bike]
+        old.sport = .futsal
+        old.awayWeeks = [day(21)]
+        var winterPlan = BreakPlanner.plan(old, today: day(-21), calendar: calendar)
+        winterPlan.anchor = PlanAnchor(baseline: 2_000, baselineWeeks: 3)
+        // June 2027: the winter break finished long ago.
+        let june = day(200)
+        #expect(BreakPlanner.running(winterPlan, today: june, calendar: calendar) == nil)
+        let draft = BreakPlanner.draft(current: winterPlan, today: june, lastMatch: day(195, hour: 17), nextMatch: day(250, hour: 17),
+                                       places: [.pitch], calendar: calendar)
+        #expect(draft.goal == .improve && draft.focus == .strength && draft.daysPerWeek == 4 && draft.places == [.gym, .bike])
+        #expect(draft.teamStart == nil && draft.awayWeeks.isEmpty && draft.sport == nil)
+        #expect(draft.lastMatch == day(195, hour: 12) && draft.firstMatch == day(250, hour: 12))
+        let summer = BreakPlanner.replan(draft, current: winterPlan, today: june, nextMatch: nil, calendar: calendar)
+        #expect(summer.start == day(196, hour: 12) && summer.anchor == nil)
+        // While the winter break runs, its answers, start and baseline week stay.
+        #expect(BreakPlanner.draft(current: winterPlan, today: day(1), lastMatch: nil, nextMatch: nil, places: [], calendar: calendar)
+            == winterPlan.breakSetup)
+        var fewer = winterPlan.breakSetup ?? old
+        fewer.daysPerWeek = 2
+        let kept = BreakPlanner.replan(fewer, current: winterPlan, today: day(1), nextMatch: nil, calendar: calendar)
+        #expect(kept.start == winterPlan.start && kept.anchor == winterPlan.anchor && kept.breakSetup?.daysPerWeek == 2)
+        // Without an earlier break the places follow the extras.
+        #expect(BreakPlanner.draft(current: nil, today: june, lastMatch: nil, nextMatch: nil, places: [.pool], calendar: calendar).places
+            == [.pool])
+    }
+
+    @Test func restAndAwayWeeksAreNeitherDoneNorMissed() {
+        var setup = winter
+        setup.awayWeeks = [day(-7)]
+        let plan = BreakPlanner.plan(setup, today: day(-21), calendar: calendar)
+        let snap = snapshot(plan, today: day(1), log: [])
+        #expect(Array(snap.weeks.prefix(3).map(\.state)) == [.rest, .rest, .away])
+        let plain = snapshot(TrainingPlan(kind: .seasonBreak, start: day(-14), weeks: 6), today: day(1), log: [])
+        #expect(Array(plain.weeks.prefix(3).map(\.state)) == [.rest, .rest, .current])
+        for language in AppLanguage.allCases {
+            let s = BreakStrings.strings(language)
+            #expect(!s.weekRest.isEmpty && !s.weekAway.isEmpty && s.weekRest != s.weekAway)
+            #expect(s.startsOn("x").contains("x") && s.endsBeforeMatch("x").contains("x"))
+        }
+    }
+
+    @Test func theWeekPlanFollowsNextWeekAndTheTeamAfterTheBreak() {
+        var setup = winter
+        setup.awayWeeks = [day(7)]
+        let plan = BreakPlanner.plan(setup, today: day(-21), calendar: calendar)
+        let tueThu = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60), TeamSession(weekday: 5, startMinutes: 18 * 60)])
+        func weekPlan(_ today: Date) -> [PlannedDay] {
+            let target = snapshot(plan, today: today, log: []).target
+            return ActivitySuggester.week(ActivityPlanContext(today: today, schedule: tueThu, fixtures: [], recordedMatches: [],
+                                                              manualNextMatch: nil, available: [], readiness: .green, lastNightHours: 8,
+                                                              loadWellAbove: false, log: [], plan: target), calendar: calendar, language: .en)
+        }
+        // Friday of block week 2: Friday keeps its session; the next week is away, so Monday to Thursday stay empty.
+        let friday = weekPlan(day(4))
+        #expect(!friday[0].suggestions.isEmpty)
+        #expect(friday[3...6].allSatisfy { $0.suggestions.isEmpty && $0.teamSessions.isEmpty })
+        // The break's last week: from the first team training on, the team's week is back.
+        let last = weekPlan(day(39))
+        #expect(last[4].teamSessions.count == 1 && last[4].suggestions.isEmpty && last[6].teamSessions.count == 1)
+        #expect(last[0].teamSessions.isEmpty)
+    }
+
+    @Test func breakDatesAreKeptAtNoon() {
+        var setup = winter
+        setup.awayWeeks = [day(14)]
+        let plan = BreakPlanner.plan(setup, today: day(-21), calendar: calendar)
+        let stored = plan.breakSetup ?? setup
+        let dates: [Date] = [plan.start] + [stored.lastMatch, stored.teamStart, stored.firstMatch].compactMap { $0 } + stored.awayWeeks
+        #expect(dates.count == 5 && dates.allSatisfy { calendar.component(.hour, from: $0) == 12 })
+        // Seen seven hours further west, the plan keeps its weeks.
+        let west = Trends.weekCalendar(timeZone: TimeZone(secondsFromGMT: -7 * 3600)!)
+        func snap(_ calendar: Calendar) -> PlanSnapshot {
+            TrainingPlanner.snapshot(plan, today: day(1, hour: 12), teamPerWeek: 2, readiness: .unknown, loadWellAbove: false, log: [],
+                                     calendar: calendar, language: .en)
+        }
+        #expect(snap(west).weekIndex == snap(calendar).weekIndex && snap(west).week.focus == snap(calendar).week.focus)
+        #expect(BreakPlanner.phases(plan, setup: stored, calendar: west).map(\.phase)
+            == BreakPlanner.phases(plan, setup: stored, calendar: calendar).map(\.phase))
     }
 }

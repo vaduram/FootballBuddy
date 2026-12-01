@@ -107,6 +107,10 @@ extension LocalizationAuditTests {
             "noteWeekDone": probe(s.noteWeekDone),
             "reasonTeamPreseason": probe(s.reasonTeamPreseason),
             "basis": probe(s.basis),
+            "startsOn": probe(s.startsOn),
+            "endsBeforeMatch": probe(s.endsBeforeMatch),
+            "weekRest": probe(s.weekRest),
+            "weekAway": probe(s.weekAway),
         ]
     }
 }

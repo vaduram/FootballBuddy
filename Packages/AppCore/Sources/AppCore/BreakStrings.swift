@@ -64,6 +64,13 @@ public struct BreakStrings: Sendable {
     /// Weeks of pre-season from the first team training to the first match.
     public let reasonTeamPreseason: @Sendable (Int) -> String
     public let basis: String
+    /// The day the plan begins, before it does.
+    public let startsOn: @Sendable (String) -> String
+    /// The date five weeks before the first match, when no first team training is known.
+    public let endsBeforeMatch: @Sendable (String) -> String
+    /// A past rest week and a past week away in the plan's week list: part of the plan, neither done nor missed.
+    public let weekRest: String
+    public let weekAway: String
 
     public static var current: BreakStrings { strings(.current) }
 
@@ -86,7 +93,7 @@ extension BreakStrings {
         next: "Next",
         back: "Back",
         start: "Start the plan",
-        datesQuestion: "When does your break end?",
+        datesQuestion: "When does your break start and end?",
         lastMatch: "Last match of the season",
         teamStart: "First team training",
         firstMatch: "First league match",
@@ -224,7 +231,11 @@ extension BreakStrings {
         noteFreeDay: "Free day in your break plan.",
         noteWeekDone: "This week's sessions of this kind are done.",
         reasonTeamPreseason: { "Your team is back in training: \($0) \(simplePlural($0, "week", "weeks")) of pre-season to the first match. Check your team's winter training times in Settings." },
-        basis: "Built on detraining and minimal-dose studies: two short hard sessions and one strength session a week held fitness for weeks (Spiering 2021; Joo 2018); one main goal per block (Silva 2016). App defaults, not a tested programme."
+        basis: "Built on detraining and minimal-dose studies: two short hard sessions and one strength session a week held fitness for weeks (Spiering 2021; Joo 2018); one main goal per block (Silva 2016). App defaults, not a tested programme.",
+        startsOn: { "Starts \($0)" },
+        endsBeforeMatch: { "Ends on \($0), five weeks before the first match." },
+        weekRest: "Rest week",
+        weekAway: "Away"
     )
 
     static let cs = BreakStrings(
@@ -233,7 +244,7 @@ extension BreakStrings {
         next: "Další",
         back: "Zpět",
         start: "Začít plán",
-        datesQuestion: "Kdy pauza končí?",
+        datesQuestion: "Kdy pauza začíná a končí?",
         lastMatch: "Poslední zápas sezóny",
         teamStart: "První týmový trénink",
         firstMatch: "První mistrovský zápas",
@@ -371,7 +382,11 @@ extension BreakStrings {
         noteFreeDay: "Volný den v plánu pauzy.",
         noteWeekDone: "Jednotky tohoto druhu máš na tento týden splněné.",
         reasonTeamPreseason: { "Tým zase trénuje: \($0) \(czechPlural($0, one: "týden", few: "týdny", many: "týdnů")) přípravy do prvního zápasu. Zkontroluj v Nastavení zimní časy týmových tréninků." },
-        basis: "Postaveno na studiích detréninku a minimální dávky: dvě krátké náročné jednotky a jedna silová týdně udržely kondici na týdny (Spiering 2021; Joo 2018); jeden hlavní cíl na blok (Silva 2016). Výchozí hodnoty aplikace, ne otestovaný program."
+        basis: "Postaveno na studiích detréninku a minimální dávky: dvě krátké náročné jednotky a jedna silová týdně udržely kondici na týdny (Spiering 2021; Joo 2018); jeden hlavní cíl na blok (Silva 2016). Výchozí hodnoty aplikace, ne otestovaný program.",
+        startsOn: { "Začíná \($0)" },
+        endsBeforeMatch: { "Končí \($0), pět týdnů před prvním zápasem." },
+        weekRest: "Týden odpočinku",
+        weekAway: "Pryč"
     )
 
     static let de = BreakStrings(
@@ -380,7 +395,7 @@ extension BreakStrings {
         next: "Weiter",
         back: "Zurück",
         start: "Plan starten",
-        datesQuestion: "Wann endet deine Pause?",
+        datesQuestion: "Wann beginnt und endet deine Pause?",
         lastMatch: "Letztes Spiel der Saison",
         teamStart: "Erstes Teamtraining",
         firstMatch: "Erstes Ligaspiel",
@@ -518,7 +533,11 @@ extension BreakStrings {
         noteFreeDay: "Freier Tag in deinem Pausenplan.",
         noteWeekDone: "Die Einheiten dieser Art für diese Woche sind erledigt.",
         reasonTeamPreseason: { "Dein Team trainiert wieder: \($0) \(simplePlural($0, "Woche", "Wochen")) Vorbereitung bis zum ersten Spiel. Prüfe in den Einstellungen die Winter-Trainingszeiten deines Teams." },
-        basis: "Gestützt auf Studien zu Trainingspausen und Minimaldosis: Zwei kurze harte Einheiten und eine Krafteinheit pro Woche hielten die Fitness über Wochen (Spiering 2021; Joo 2018); ein Hauptziel pro Block (Silva 2016). Standardwerte der App, kein getestetes Programm."
+        basis: "Gestützt auf Studien zu Trainingspausen und Minimaldosis: Zwei kurze harte Einheiten und eine Krafteinheit pro Woche hielten die Fitness über Wochen (Spiering 2021; Joo 2018); ein Hauptziel pro Block (Silva 2016). Standardwerte der App, kein getestetes Programm.",
+        startsOn: { "Beginnt am \($0)" },
+        endsBeforeMatch: { "Endet am \($0), fünf Wochen vor dem ersten Spiel." },
+        weekRest: "Erholungswoche",
+        weekAway: "Unterwegs"
     )
 
     static let fr = BreakStrings(
@@ -527,7 +546,7 @@ extension BreakStrings {
         next: "Suivant",
         back: "Retour",
         start: "Lancer le plan",
-        datesQuestion: "Quand se termine ta trêve ?",
+        datesQuestion: "Quand commence et se termine ta trêve ?",
         lastMatch: "Dernier match de la saison",
         teamStart: "Premier entraînement d’équipe",
         firstMatch: "Premier match de championnat",
@@ -665,7 +684,11 @@ extension BreakStrings {
         noteFreeDay: "Jour libre dans ton plan de trêve.",
         noteWeekDone: "Les séances de ce type sont faites pour cette semaine.",
         reasonTeamPreseason: { "Ton équipe reprend l’entraînement : \($0) \(simplePlural($0, "semaine", "semaines")) de préparation jusqu’au premier match. Vérifie les horaires d’entraînement d’hiver de ton équipe dans les Réglages." },
-        basis: "Fondé sur des études du désentraînement et de la dose minimale : deux séances courtes et intenses et une séance de force par semaine ont maintenu la condition pendant des semaines (Spiering 2021 ; Joo 2018) ; un objectif principal par bloc (Silva 2016). Valeurs par défaut de l’app, pas un programme testé."
+        basis: "Fondé sur des études du désentraînement et de la dose minimale : deux séances courtes et intenses et une séance de force par semaine ont maintenu la condition pendant des semaines (Spiering 2021 ; Joo 2018) ; un objectif principal par bloc (Silva 2016). Valeurs par défaut de l’app, pas un programme testé.",
+        startsOn: { "Commence le \($0)" },
+        endsBeforeMatch: { "Se termine le \($0), cinq semaines avant le premier match." },
+        weekRest: "Semaine de repos",
+        weekAway: "Absent"
     )
 
     static let es = BreakStrings(
@@ -674,7 +697,7 @@ extension BreakStrings {
         next: "Siguiente",
         back: "Atrás",
         start: "Empezar el plan",
-        datesQuestion: "¿Cuándo termina tu parón?",
+        datesQuestion: "¿Cuándo empieza y termina tu parón?",
         lastMatch: "Último partido de la temporada",
         teamStart: "Primer entrenamiento con el equipo",
         firstMatch: "Primer partido de liga",
@@ -812,7 +835,11 @@ extension BreakStrings {
         noteFreeDay: "Día libre en tu plan del parón.",
         noteWeekDone: "Las sesiones de este tipo ya están hechas esta semana.",
         reasonTeamPreseason: { "Tu equipo vuelve a entrenar: \($0) \(simplePlural($0, "semana", "semanas")) de pretemporada hasta el primer partido. Revisa en Ajustes los horarios de invierno de tu equipo." },
-        basis: "Basado en estudios de desentrenamiento y dosis mínima: dos sesiones cortas e intensas y una de fuerza por semana mantuvieron la forma durante semanas (Spiering 2021; Joo 2018); un objetivo principal por bloque (Silva 2016). Valores por defecto de la app, no un programa probado."
+        basis: "Basado en estudios de desentrenamiento y dosis mínima: dos sesiones cortas e intensas y una de fuerza por semana mantuvieron la forma durante semanas (Spiering 2021; Joo 2018); un objetivo principal por bloque (Silva 2016). Valores por defecto de la app, no un programa probado.",
+        startsOn: { "Empieza el \($0)" },
+        endsBeforeMatch: { "Termina el \($0), cinco semanas antes del primer partido." },
+        weekRest: "Semana de descanso",
+        weekAway: "Fuera"
     )
 
     static let pl = BreakStrings(
@@ -821,7 +848,7 @@ extension BreakStrings {
         next: "Dalej",
         back: "Wstecz",
         start: "Zacznij plan",
-        datesQuestion: "Kiedy kończy się Twoja przerwa?",
+        datesQuestion: "Kiedy zaczyna się i kończy Twoja przerwa?",
         lastMatch: "Ostatni mecz sezonu",
         teamStart: "Pierwszy trening drużyny",
         firstMatch: "Pierwszy mecz ligowy",
@@ -959,6 +986,10 @@ extension BreakStrings {
         noteFreeDay: "Wolny dzień w planie przerwy.",
         noteWeekDone: "Treningi tego rodzaju na ten tydzień są zrobione.",
         reasonTeamPreseason: { "Drużyna znów trenuje: \($0) \(slavicPlural($0, one: "tydzień", few: "tygodnie", many: "tygodni")) okresu przygotowawczego do pierwszego meczu. Sprawdź w Ustawieniach zimowe godziny treningów drużyny." },
-        basis: "Oparte na badaniach roztrenowania i minimalnej dawki: dwa krótkie mocne treningi i jeden siłowy w tygodniu utrzymały formę przez tygodnie (Spiering 2021; Joo 2018); jeden główny cel na blok (Silva 2016). Domyślne wartości aplikacji, nie przetestowany program."
+        basis: "Oparte na badaniach roztrenowania i minimalnej dawki: dwa krótkie mocne treningi i jeden siłowy w tygodniu utrzymały formę przez tygodnie (Spiering 2021; Joo 2018); jeden główny cel na blok (Silva 2016). Domyślne wartości aplikacji, nie przetestowany program.",
+        startsOn: { "Zaczyna się \($0)" },
+        endsBeforeMatch: { "Kończy się \($0), pięć tygodni przed pierwszym meczem." },
+        weekRest: "Tydzień odpoczynku",
+        weekAway: "Wyjazd"
     )
 }

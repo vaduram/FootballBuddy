@@ -743,6 +743,15 @@ recommended defaults for its open decisions (listed there, part 5). App defaults
   of the plan (70 % moves it on), so this week repeats its level." · "Test this week: Submaximal run (HRex)." ·
   "Your team is back in training: 8 weeks of pre-season to the first match. Check your team's winter training times in
   Settings."
+- **Edge cases (review, 1 Dec 2026):** a break planned before the season's last match starts after it; until then the
+  week, its extras and the day advice run as without it (`PlanSnapshot.startsLater`, "Starts 7 December"). The next
+  fixture stands in for the first match only when it is still to come and at least three weeks after the last match
+  (after today when that is unknown); otherwise the break is open-ended. A day never gets two cards logged as the same kind (sprint card and plyometrics beside strength), so
+  every planned session can be marked done. Past rest weeks and weeks away are neither done nor missed. The week
+  plan's days in the following week follow that week (a week away stays empty; after the break the team's week is
+  back). Break dates are kept at local noon, so a trip across a few time zones does not move a week. A finished break
+  is not reused: a new questionnaire starts from fresh dates with the earlier break's preferences, and the new plan
+  gets its own baseline week.
 
 ---
 

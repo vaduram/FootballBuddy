@@ -124,6 +124,31 @@ public struct BreakPlanSetup: Codable, Sendable, Hashable {
 
     /// The main goal that counts: none while maintaining.
     public var effectiveFocus: BreakFocus? { goal == .improve ? focus : nil }
+
+    /// The dates at local noon, so a trip a few time zones west or east keeps them on the same day and week.
+    func atNoon(_ calendar: Calendar) -> BreakPlanSetup {
+        var copy = self
+        copy.lastMatch = lastMatch.map { BreakPlanner.noon($0, calendar) }
+        copy.teamStart = teamStart.map { BreakPlanner.noon($0, calendar) }
+        copy.firstMatch = firstMatch.map { BreakPlanner.noon($0, calendar) }
+        copy.awayWeeks = awayWeeks.map { BreakPlanner.noon($0, calendar) }
+        return copy
+    }
+
+    /// A new break's answers that keep only this one's preferences: goal, days, minutes, places and test. The dates, the
+    /// weeks away and the other sport belong to one break.
+    func preferences() -> BreakPlanSetup {
+        var fresh = BreakPlanSetup()
+        fresh.goal = goal
+        fresh.focus = focus
+        fresh.weakerFoot = weakerFoot
+        fresh.daysPerWeek = daysPerWeek
+        fresh.weekdays = weekdays
+        fresh.minutes = minutes
+        fresh.places = places
+        fresh.test = test
+        return fresh
+    }
 }
 
 /// A part of the break (§3.2).
@@ -185,6 +210,14 @@ public struct BreakDay: Sendable, Hashable {
     public var sessions: [BreakSession]
 }
 
+/// The plan week after the current one, for the days of the seven-day week plan that fall into it.
+public struct BreakWeekLayout: Sendable, Hashable {
+    public var days: [BreakDay]
+    public var minutesScale: Double
+    /// The break ended: those days are the team's again.
+    public var breakOver: Bool
+}
+
 /// One week of the break as planned from the calendar (the preview and the plan screen's timeline).
 public struct BreakWeekPlan: Sendable, Hashable, Identifiable {
     public var index: Int
@@ -223,21 +256,94 @@ public enum BreakPlanner {
     // MARK: Plan
 
     /// The plan from the answers: it starts this week, or the week after the last match if that is later, and ends the
-    /// week before the first team training; without one, five weeks before the first match (§3.1 question 1).
+    /// week before the first team training; without one, five weeks before the first match (§3.1 question 1); without
+    /// either it is open-ended. The next fixture stands in for a first match the player left out only when it can be one
+    /// (`firstMatch(from:after:today:)`). Its dates and start are kept at local noon.
     public static func plan(_ setup: BreakPlanSetup, today: Date, nextMatch: Date? = nil,
                             calendar: Calendar = Trends.weekCalendar()) -> TrainingPlan {
-        var setup = setup
-        if setup.firstMatch == nil { setup.firstMatch = nextMatch }
-        let thisWeek = TrainingPlanner.weekStart(today, calendar)
+        plan(setup, today: today, from: nil, nextMatch: nextMatch, calendar: calendar)
+    }
+
+    /// `from`: an earlier day the plan may start on (a running break's start); the next fixture is still judged from today.
+    static func plan(_ setup: BreakPlanSetup, today: Date, from: Date?, nextMatch: Date?, calendar: Calendar) -> TrainingPlan {
+        var setup = setup.atNoon(calendar)
+        if setup.firstMatch == nil {
+            setup.firstMatch = firstMatch(from: nextMatch, after: setup.lastMatch, today: today, calendar: calendar)
+        }
+        let thisWeek = TrainingPlanner.weekStart(from ?? today, calendar)
         let afterSeason = setup.lastMatch.flatMap { calendar.date(byAdding: .day, value: 7, to: TrainingPlanner.weekStart($0, calendar)) }
         let start = max(thisWeek, afterSeason ?? thisWeek)
         let weeks = end(setup, calendar: calendar).map { max(1, TrainingPlanner.weeksBetween(start, TrainingPlanner.weekStart($0, calendar), calendar)) }
-        return TrainingPlan(kind: .seasonBreak, start: start, weeks: weeks, breakSetup: setup)
+        return TrainingPlan(kind: .seasonBreak, start: noon(start, calendar), weeks: weeks, breakSetup: setup)
+    }
+
+    /// The next fixture as the new season's first match: only when it is still to come and clearly after a break, at least
+    /// three weeks (`TrainingPlanner.breakDays`) after the last match, or after today when the last match is unknown. The
+    /// season's own next fixture, a match a few days on or an old manual match date never ends the break.
+    public static func firstMatch(from nextMatch: Date?, after lastMatch: Date?, today: Date,
+                                  calendar: Calendar = Trends.weekCalendar()) -> Date? {
+        guard let nextMatch else { return nil }
+        let day = calendar.startOfDay(for: nextMatch)
+        let now = calendar.startOfDay(for: today)
+        let gapFrom = lastMatch.map { calendar.startOfDay(for: $0) } ?? now
+        guard day > now, TrainingPlanner.days(gapFrom, day, calendar) >= TrainingPlanner.breakDays else { return nil }
+        return noon(nextMatch, calendar)
     }
 
     /// The first team training, or five weeks before the first match.
     public static func end(_ setup: BreakPlanSetup, calendar: Calendar = Trends.weekCalendar()) -> Date? {
         setup.teamStart ?? setup.firstMatch.flatMap { calendar.date(byAdding: .day, value: -TrainingPlanner.preseasonLeadDays, to: $0) }
+    }
+
+    /// How a plan's break ends, for the line above its weeks.
+    public enum End: Sendable, Hashable {
+        case teamStart(Date)
+        /// Five weeks before the first match.
+        case beforeFirstMatch(Date)
+        case openEnded
+    }
+
+    /// The end of the plan as built (its setup has the first match the plan used).
+    public static func end(of plan: TrainingPlan, calendar: Calendar = Trends.weekCalendar()) -> End {
+        guard plan.weeks != nil, let setup = plan.breakSetup, let date = end(setup, calendar: calendar) else { return .openEnded }
+        return setup.teamStart != nil ? .teamStart(date) : .beforeFirstMatch(date)
+    }
+
+    /// The stored break while it runs or has yet to start; `nil` for a finished break or another plan.
+    public static func running(_ plan: TrainingPlan?, today: Date, calendar: Calendar = Trends.weekCalendar()) -> TrainingPlan? {
+        guard let plan, plan.kind == .seasonBreak, plan.breakSetup != nil else { return nil }
+        let index = TrainingPlanner.weeksBetween(TrainingPlanner.weekStart(plan.start, calendar), TrainingPlanner.weekStart(today, calendar),
+                                                 calendar)
+        return plan.weeks.map { index < $0 } ?? true ? plan : nil
+    }
+
+    /// The questionnaire's first answers. A break that runs or has yet to start keeps its own. Otherwise the dates start
+    /// fresh from the season (the last match played, the next fixture when it can be the first match) and only the
+    /// preferences of an earlier break come over; without one the places follow the player's extras.
+    public static func draft(current: TrainingPlan?, today: Date, lastMatch: Date?, nextMatch: Date?, places: Set<BreakPlace>,
+                             calendar: Calendar = Trends.weekCalendar()) -> BreakPlanSetup {
+        if let setup = running(current, today: today, calendar: calendar)?.breakSetup { return setup }
+        var setup = current?.breakSetup?.preferences() ?? BreakPlanSetup()
+        if current?.breakSetup == nil { setup.places = places }
+        setup.lastMatch = lastMatch.map { noon($0, calendar) }
+        setup.firstMatch = firstMatch(from: nextMatch, after: lastMatch, today: today, calendar: calendar)
+        return setup
+    }
+
+    /// The plan from new answers. A break that still runs (or has yet to start) keeps its start and baseline week when
+    /// the answers would start it later; a finished break or another plan is replaced, and the new plan gets its own
+    /// baseline when it starts.
+    public static func replan(_ setup: BreakPlanSetup, current: TrainingPlan?, today: Date, nextMatch: Date?,
+                              calendar: Calendar = Trends.weekCalendar()) -> TrainingPlan {
+        let fresh = plan(setup, today: today, nextMatch: nextMatch, calendar: calendar)
+        guard let active = running(current, today: today, calendar: calendar), active.start < fresh.start else { return fresh }
+        var kept = plan(setup, today: today, from: active.start, nextMatch: nextMatch, calendar: calendar)
+        kept.anchor = active.anchor
+        return kept
+    }
+
+    static func noon(_ date: Date, _ calendar: Calendar) -> Date {
+        calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date
     }
 
     // MARK: Phases
@@ -451,12 +557,15 @@ public enum BreakPlanner {
     }
 
     /// The first candidate the player's places allow, a different one from the week's earlier sessions of the slot
-    /// when there is one; running and body-weight cards need nothing.
-    static func pick(_ slot: BreakSlot, setup: BreakPlanSetup, phase: BreakPhase, used: [WorkoutID]) -> WorkoutID? {
+    /// when there is one; running and body-weight cards need nothing. A card logged as a kind the day already has comes
+    /// last: the log keeps one entry per kind and day, so a second one could never be marked done.
+    static func pick(_ slot: BreakSlot, setup: BreakPlanSetup, phase: BreakPhase, used: [WorkoutID],
+                     dayKinds: Set<ActivityKind> = []) -> WorkoutID? {
         let equipment = setup.places.reduce(into: Set<WorkoutEquipment>()) { $0.formUnion($1.equipment) }
         let allowed = candidates(slot, focus: setup.effectiveFocus, phase: phase, minutes: setup.minutes)
             .filter { $0.workout.equipment.isSubset(of: equipment) }
-        return allowed.first { !used.contains($0) } ?? allowed.first
+        let fitting = allowed.filter { !dayKinds.contains($0.workout.logKind) }
+        return fitting.first { !used.contains($0) } ?? fitting.first ?? allowed.first { !used.contains($0) } ?? allowed.first
     }
 
     /// The player's minutes inside the card's own range.
@@ -469,15 +578,25 @@ public enum BreakPlanner {
     public static func days(_ week: BreakPhaseWeek, setup: BreakPlanSetup) -> [BreakDay] {
         let dayList = Self.weekdays(setup)
         let arranged = arrange(slots(week, setup: setup, days: dayList.count), on: dayList)
+        // Days with two sessions pick first and strength first inside a day, so a speed day's sprint card is not plyometrics
+        // (logged as gym strength like the strength card beside it); plyometrics goes to a speed day of its own.
+        let order: [Int] = arranged.indices.filter { arranged[$0].slots.count > 1 } + arranged.indices.filter { arranged[$0].slots.count <= 1 }
         var used: [WorkoutID] = []
-        var days = arranged.map { day -> BreakDay in
-            let sessions = day.slots.compactMap { slot -> BreakSession? in
-                guard let workout = pick(slot, setup: setup, phase: week.phase, used: used) else { return nil }
+        var picked = [[BreakSession?]](repeating: [], count: arranged.count)
+        for i in order {
+            let slots = arranged[i].slots
+            var sessions = [BreakSession?](repeating: nil, count: slots.count)
+            var kinds: Set<ActivityKind> = []
+            let slotOrder: [Int] = slots.indices.filter { slots[$0] == .strength } + slots.indices.filter { slots[$0] != .strength }
+            for k in slotOrder {
+                guard let workout = pick(slots[k], setup: setup, phase: week.phase, used: used, dayKinds: kinds) else { continue }
                 used.append(workout)
-                return BreakSession(slot: slot, workout: workout, minutes: minutes(workout, answer: setup.minutes))
+                kinds.insert(workout.workout.logKind)
+                sessions[k] = BreakSession(slot: slots[k], workout: workout, minutes: minutes(workout, answer: setup.minutes))
             }
-            return BreakDay(weekday: day.weekday, sessions: sessions)
+            picked[i] = sessions
         }
+        var days = arranged.indices.map { BreakDay(weekday: arranged[$0].weekday, sessions: picked[$0].compactMap { $0 }) }
         // §3.2: weaker foot 2–3 times a week on any day, 15–20 min; light days first.
         if setup.goal == .improve && setup.weakerFoot && [.block, .deload, .maintain, .bridge].contains(week.phase) {
             let count = days.count >= 4 ? 3 : 2
@@ -590,7 +709,10 @@ extension TrainingPlanner {
                               loadWellAbove: Bool, log: [ActivityLogEntry], calendar: Calendar, language: AppLanguage,
                               history: PlanHistory?, adjustment: TrainingAdjustment?, teamPerWeek: Int) -> PlanSnapshot {
         let start = weekStart(plan.start, calendar)
-        let index = max(0, weeksBetween(start, weekStart(today, calendar), calendar))
+        let offset = weeksBetween(start, weekStart(today, calendar), calendar)
+        // Planned before the season's last match: the break has not begun, so this week stays the team's.
+        let startsLater = offset < 0
+        let index = max(0, offset)
         func weekDate(_ i: Int) -> Date { calendar.date(byAdding: .weekOfYear, value: i, to: start) ?? start }
         let total = plan.weeks
         let finished = total.map { index >= $0 } ?? false
@@ -664,7 +786,17 @@ extension TrainingPlanner {
         let base = week.target
         let adjustment = (adjustment ?? TrainingAdjustment.decide(readiness: readiness, loadWellAbove: loadWellAbove))
             .respectingBreaks(running: .seasonBreak, wellness: [], now: today, calendar: calendar)
-        let (target, ease) = finished ? (base, nil) : Self.ease(base, adjustment: adjustment, focus: week.focus)
+        let (eased, ease) = finished || startsLater ? (base, nil) : Self.ease(base, adjustment: adjustment, focus: week.focus)
+        var target = eased
+        if !finished && !startsLater {
+            // The week plan's seven days can reach into next week: they follow that week's days, or the team's
+            // week once the break is over.
+            target.layoutWeek = weekDate(index)
+            target.nextLayout = index + 1 < count
+                ? BreakWeekLayout(days: weeks[index + 1].target.layout ?? [], minutesScale: weeks[index + 1].target.minutesScale,
+                                  breakOver: false)
+                : BreakWeekLayout(days: [], minutesScale: 1, breakOver: true)
+        }
         let previousGate = index >= 1 && index - 1 < gates.count ? gates[index - 1] : nil
         let offer = shares.count >= BreakPlanner.weakWeeks && shares.suffix(BreakPlanner.weakWeeks).allSatisfy { $0 < BreakPlanner.weakShare }
 
@@ -672,10 +804,15 @@ extension TrainingPlanner {
             let goal = i == index ? target : weeks[i].target
             let (done, skipped) = counts(goal, i)
             let state: PlanWeekProgress.State
-            if i == index && !finished {
+            if i == index && !finished && !startsLater {
                 state = .current
-            } else if i > index {
+            } else if i > index || startsLater {
                 state = .upcoming
+            } else if phases[i].phase == .rest {
+                // Rest and weeks away are part of the plan: never "missed", and not a box ticked either.
+                state = .rest
+            } else if phases[i].phase == .away {
+                state = .away
             } else if done >= goal.total {
                 state = .done
             } else {
@@ -687,6 +824,7 @@ extension TrainingPlanner {
 
         var snapshot = PlanSnapshot(plan: plan, title: title(plan, calendar: calendar, language: language), weekIndex: index, week: week,
                                     target: target, ease: ease, isFinished: finished, weeks: progress, totalWeeks: total)
+        snapshot.startsLater = startsLater
         if !finished {
             // Only a repeated week answers to the gate; the others follow the calendar and say so in the notes.
             snapshot.gate = repeated[shown] || previousGate?.advances == true ? previousGate : nil

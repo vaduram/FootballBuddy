@@ -79,6 +79,9 @@ public struct PlanWeekTarget: Sendable, Hashable {
     /// The off-season plan's days with their library workouts; the week plan follows them instead of placing the
     /// counts itself (`ActivitySuggester`).
     public var layout: [BreakDay]?
+    /// The start of the week `layout` belongs to, and the plan's next week for the days after it.
+    public var layoutWeek: Date?
+    public var nextLayout: BreakWeekLayout?
 
     public init(strength: Int, conditioning: Int, upperCore: Int, mobility: Int, intervals: Bool,
                 minutesScale: Double = 1, teamPaused: Bool = false, hardSessions: Int? = nil) {
@@ -199,7 +202,8 @@ public enum PlanEase: String, Sendable {
 }
 
 public struct PlanWeekProgress: Sendable, Hashable, Identifiable {
-    public enum State: String, Sendable { case done, partial, missed, current, upcoming }
+    /// `rest` and `away`: a past rest week or week away, part of the plan rather than done or missed.
+    public enum State: String, Sendable { case done, partial, missed, current, upcoming, rest, away }
 
     public var index: Int
     public var start: Date
@@ -239,12 +243,21 @@ public struct PlanSnapshot: Sendable {
     public var notes: [String] = []
     /// Two weeks of the off-season plan in a row went under half done: offer fewer days or keeping fit.
     public var offerLighterBreak = false
+    /// The plan begins after this week (a break planned before the season's last match): the week, its extras and the
+    /// day advice stay as without it.
+    public var startsLater = false
 
     /// This week repeats last week's level.
     public var isRepeating: Bool { gate.map { !$0.advances } ?? false }
 
-    /// "Week 2 of 5", or "Week 3" for an open-ended plan.
+    /// The plan shapes this week.
+    public var isRunning: Bool { !isFinished && !startsLater }
+
+    /// "Week 2 of 5", "Week 3" for an open-ended plan, or "Starts 7 December" before it begins.
     public func weekText(in language: AppLanguage = .current) -> String {
+        if startsLater, let first = weeks.first {
+            return BreakStrings.strings(language).startsOn(ScheduleFormat.dayMonth(first.start, language: language))
+        }
         let s = L10n.plans(language)
         return totalWeeks.map { s.weekOf(min(weekIndex, $0 - 1) + 1, $0) } ?? s.week(weekIndex + 1)
     }
@@ -473,6 +486,8 @@ public enum TrainingPlanner {
                 state = .current
             } else if i > index {
                 state = .upcoming
+            } else if weekTemplate.focus == .recharge {
+                state = .rest
             } else if done >= goal.total {
                 state = .done
             } else {

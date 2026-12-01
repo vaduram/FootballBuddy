@@ -5,32 +5,31 @@ import SwiftUI
 // in AppCore (BreakPlan.swift).
 
 extension AppModel {
-    /// The questionnaire's first answers: the running break's, otherwise the season's last match, the next match and
-    /// the places the player's extras point to.
+    /// The questionnaire's first answers: the running break's; otherwise fresh dates from the season (its last match,
+    /// the next fixture when it can be the first match) with an earlier break's preferences or the places the
+    /// player's extras point to.
     func breakSetupDraft() -> BreakPlanSetup {
-        if let setup = settings.trainingPlan?.breakSetup { return setup }
         let now = Date()
-        var setup = BreakPlanSetup()
+        if demoScreen == "breakquiz" { return AppModel.demoBreakSetup(now: now) }
         let recorded = summaries.filter { $0.kind == .match }.map(\.startDate)
         let played = fixtures.map(\.kickoff).filter { $0 < now }
-        setup.lastMatch = (recorded + played).filter { $0 < now }.max()
-        setup.firstMatch = nextMatchDay
-        setup.places = BreakPlace.defaults(for: settings.extraActivities)
-        return setup
+        return BreakPlanner.draft(current: settings.trainingPlan, today: now, lastMatch: (recorded + played).filter { $0 < now }.max(),
+                                  nextMatch: nextMatchDay, places: BreakPlace.defaults(for: settings.extraActivities))
     }
 
-    /// Changed answers keep a running break's start and baseline week.
+    /// Changed answers keep a running break's start and baseline week; a finished break is replaced by a new one.
     func startBreakPlan(_ setup: BreakPlanSetup) {
-        var plan = BreakPlanner.plan(setup, today: Date(), nextMatch: nextMatchDay)
-        if let current = settings.trainingPlan, current.kind == .seasonBreak, current.breakSetup != nil, current.start < plan.start {
-            plan = BreakPlanner.plan(setup, today: current.start, nextMatch: nextMatchDay)
-            plan.anchor = current.anchor
-        }
-        startPlan(plan)
+        startPlan(BreakPlanner.replan(setup, current: settings.trainingPlan, today: Date(), nextMatch: nextMatchDay))
     }
 
     /// The demo screens' break: a regional player three weeks after the last match, working on speed.
     static func demoBreakPlan(now: Date) -> TrainingPlan {
+        let setup = demoBreakSetup(now: now)
+        return BreakPlanner.plan(setup, today: setup.lastMatch ?? now)
+    }
+
+    /// The demo answers: last match about three weeks ago, team start in about six weeks, first match in about three months.
+    static func demoBreakSetup(now: Date) -> BreakPlanSetup {
         let calendar = Calendar.current
         var setup = BreakPlanSetup()
         setup.lastMatch = calendar.date(byAdding: .day, value: -24, to: now)
@@ -42,7 +41,7 @@ extension AppModel {
         setup.minutes = 45
         setup.places = [.gym, .pitch, .hill, .ballWall]
         setup.test = .camera
-        return BreakPlanner.plan(setup, today: setup.lastMatch ?? now)
+        return setup
     }
 }
 
@@ -275,7 +274,12 @@ struct BreakQuestionnaireView: View {
     private func planWithoutAway() -> TrainingPlan {
         var copy = setup
         copy.awayWeeks = []
-        return BreakPlanner.plan(copy, today: Date(), nextMatch: model.nextMatchDay)
+        return savedPlan(copy)
+    }
+
+    /// The plan "Start" saves: a running break being changed keeps its start.
+    private func savedPlan(_ answers: BreakPlanSetup) -> TrainingPlan {
+        BreakPlanner.replan(answers, current: model.settings.trainingPlan, today: Date(), nextMatch: model.nextMatchDay)
     }
 
     @ViewBuilder
@@ -321,10 +325,10 @@ struct BreakQuestionnaireView: View {
 
     @ViewBuilder
     private func preview(_ s: BreakStrings) -> some View {
-        let plan = BreakPlanner.plan(setup, today: Date(), nextMatch: model.nextMatchDay)
-        let timeline = BreakPlanner.timeline(plan, setup: setup)
+        let plan = savedPlan(setup)
+        let timeline = BreakPlanner.timeline(plan, setup: plan.breakSetup ?? setup)
         Section {
-            BreakEndRow(setup: setup)
+            BreakEndRow(plan: plan)
             BreakTimelineRows(timeline: timeline, current: nil)
         } header: {
             Text(s.timelineHeader)
@@ -359,18 +363,20 @@ private struct OptionalDateRow: View {
     }
 }
 
-/// "Ends at your first team training on 11 Jan", or open-ended.
+/// "Ends at your first team training on 11 Jan", five weeks before the first match, or open-ended: as the plan was built.
 struct BreakEndRow: View {
-    let setup: BreakPlanSetup
+    let plan: TrainingPlan
 
     var body: some View {
         let s = BreakStrings.current
-        if let end = BreakPlanner.end(setup) {
-            Text(s.endsAt(end.formatted(.dateTime.day().month(.wide))))
-                .font(.subheadline.weight(.semibold))
-        } else {
-            Text(s.openEnded).font(.subheadline.weight(.semibold))
+        Group {
+            switch BreakPlanner.end(of: plan) {
+            case .teamStart(let date): Text(s.endsAt(date.formatted(.dateTime.day().month(.wide))))
+            case .beforeFirstMatch(let date): Text(s.endsBeforeMatch(date.formatted(.dateTime.day().month(.wide))))
+            case .openEnded: Text(s.openEnded)
+            }
         }
+        .font(.subheadline.weight(.semibold))
     }
 }
 
@@ -452,7 +458,7 @@ struct BreakPlanSections: View {
         let s = BreakStrings.current
         let timeline = BreakPlanner.timeline(snapshot.plan, setup: setup, count: snapshot.weekIndex + 2)
         let tests = timeline.filter { $0.test != nil && $0.index >= snapshot.weekIndex }
-        if !snapshot.isFinished, let layout = snapshot.target.layout {
+        if snapshot.isRunning, let layout = snapshot.target.layout {
             Section {
                 BreakDayRows(days: layout, minutes: { snapshot.target.minutes($0) }, links: true)
             } header: {
@@ -460,9 +466,9 @@ struct BreakPlanSections: View {
             }
         }
         Section {
-            BreakEndRow(setup: setup)
+            BreakEndRow(plan: snapshot.plan)
             if !snapshot.isFinished {
-                BreakTimelineRows(timeline: tests, current: snapshot.weekIndex)
+                BreakTimelineRows(timeline: tests, current: snapshot.isRunning ? snapshot.weekIndex : nil)
             }
             Button(s.editAnswers, action: edit)
         } footer: {

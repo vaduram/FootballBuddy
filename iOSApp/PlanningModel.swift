@@ -35,7 +35,7 @@ extension AppModel {
     var dayAdjustment: TrainingAdjustment {
         let adjustment = trainingAdjustment
         guard adjustment.addBack, let kind = settings.trainingPlan?.kind, kind == .comeback || kind == .seasonBreak,
-              planSnapshot?.isFinished == false else { return adjustment }
+              planSnapshot?.isRunning == true else { return adjustment }
         return adjustment.respectingBreaks(running: kind, wellness: wellness, now: Date(), calendar: .current)
     }
 

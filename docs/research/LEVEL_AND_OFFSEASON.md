@@ -522,6 +522,25 @@ lehčí, nic se nedohání, 2 týdny pod 50 % → nabídka změnit odpovědi, mo
 v lehčím týdnu a v prvním týdnu mostu, od týdne prvního týmového tréninku návrh přípravy. Týdenní plán ukazuje jednotky
 pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží i kartu knihovny.
 
+**Opravy po revizi (1. 12. 2026):**
+
+- Pauza naplánovaná před posledním zápasem začne až po něm. Do té doby běží týden, doplňky i rada dne jako bez ní;
+  plán ukazuje „Začíná 7. prosince“.
+- Další zápas z rozpisu je první zápas nové sezóny, jen když je v budoucnu a aspoň 3 týdny po posledním zápase
+  (bez posledního zápasu 3 týdny od dneška). Zápas o pár dní později znamená, že sezóna ještě běží. Jinak je pauza
+  bez konce. Řádek s koncem v náhledu odpovídá plánu („končí prvním týmovým tréninkem“, „pět týdnů před prvním
+  zápasem“, nebo „bez konce“).
+- Jeden den nemá nikdy dvě jednotky, které se zapisují stejně (plyometrie se zapisuje jako síla). Celý týden jde
+  tedy odškrtnout a brána 70 % i nabídka po dvou slabých týdnech počítají správně.
+- Týdny odpočinku a týdny pryč v minulosti nejsou „splněno“ ani „vynecháno“, jen „Týden odpočinku“ a „Pryč“.
+- Sedm dní týdenního plánu bere dny příštího týdne z příštího týdne plánu: týden pryč zůstane prázdný, po konci
+  pauzy jsou zpět týmové tréninky.
+- Data pauzy jsou uložená v poledne, takže cesta o pár časových pásem neposune týden.
+- Nový dotazník po skončené pauze začne s novými daty a převezme jen preference (cíl, dny, minuty, místa, test).
+  Nový plán dostane nový výchozí týden B.
+- F1: „Nevím“ u české soutěže smaže i třídu, takže T = 2 a text „nevíme, jakou soutěž hraješ“. Když hráč zadá
+  počet tréninků sám, tlačítko „Použít odhad“ ho vrátí na odhad.
+
 **Odchylky od textu výše (k rozhodnutí):**
 
 - **Odpočinek:** pravidlo říká 1 týden při L ≤ 3, příklad léta (L = 4) ale 1 týden. Kód drží příklad: 1 týden při

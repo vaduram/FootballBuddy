@@ -11,9 +11,9 @@ extension AppModel {
                                         adjustment: trainingAdjustment, ambition: settings.ambition)
     }
 
-    /// This week's target for the week plan; `nil` without a plan or after it ended.
+    /// This week's target for the week plan; `nil` without a plan, after it ended or before it begins.
     var activePlanTarget: PlanWeekTarget? {
-        planSnapshot.flatMap { $0.isFinished ? nil : $0.target }
+        planSnapshot.flatMap { $0.isRunning ? $0.target : nil }
     }
 
     /// The plan the fixture calendar points to, unless it already runs or was turned down lately.
@@ -64,24 +64,28 @@ extension PlanWeekProgress.State {
         case .missed: "circle"
         case .current: "play.circle.fill"
         case .upcoming: "circle.dotted"
+        case .rest: "moon.zzz"
+        case .away: "airplane"
         }
     }
 
     /// The state in words for VoiceOver; the symbol shows it on screen.
-    var spokenName: LocalizedStringKey {
+    var spokenName: Text {
         switch self {
-        case .done: "Done"
-        case .partial: "Partly done"
-        case .missed: "Missed"
-        case .current: "This week"
-        case .upcoming: "Upcoming"
+        case .done: Text("Done")
+        case .partial: Text("Partly done")
+        case .missed: Text("Missed")
+        case .current: Text("This week")
+        case .upcoming: Text("Upcoming")
+        case .rest: Text(verbatim: BreakStrings.current.weekRest)
+        case .away: Text(verbatim: BreakStrings.current.weekAway)
         }
     }
 
     var tint: Color {
         switch self {
         case .done, .partial, .current: Theme.accent
-        case .missed, .upcoming: Theme.secondary
+        case .missed, .upcoming, .rest, .away: Theme.secondary
         }
     }
 }
@@ -237,7 +241,7 @@ struct PlansView: View {
                     Image(systemName: week.state.symbol)
                         .foregroundStyle(week.state.tint)
                         .frame(width: 22)
-                        .accessibilityLabel(Text(week.state.spokenName))
+                        .accessibilityLabel(week.state.spokenName)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: "\(L10n.plans().week(week.index + 1)) · \(week.focus.title())"
                              + (week.repeated ? " · \(L10n.planning().repeatedWeek)" : ""))
@@ -250,6 +254,8 @@ struct PlansView: View {
                     Group {
                         if week.state == .upcoming {
                             Text("\(week.planned) planned")
+                        } else if week.state == .rest || week.state == .away {
+                            week.state.spokenName
                         } else {
                             Text(L10n.plans().doneOf(week.done, week.planned))
                         }
