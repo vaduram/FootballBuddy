@@ -353,6 +353,8 @@ private struct OptionalDateRow: View {
         ))
         if let value = date {
             DatePicker(title, selection: Binding(get: { value }, set: { date = $0 }), displayedComponents: .date)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 }
