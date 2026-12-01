@@ -8,12 +8,12 @@ extension AppModel {
         let plan = anchoredPlan(stored)
         return TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek, readiness: readiness.level,
                                         loadWellAbove: loadTrend.isWellAbove, log: activityLog, history: planHistory(plan),
-                                        adjustment: trainingAdjustment)
+                                        adjustment: trainingAdjustment, ambition: settings.ambition)
     }
 
-    /// This week's target for the week plan; `nil` without a plan or after it ended.
+    /// This week's target for the week plan; `nil` without a plan, after it ended or before it begins.
     var activePlanTarget: PlanWeekTarget? {
-        planSnapshot.flatMap { $0.isFinished ? nil : $0.target }
+        planSnapshot.flatMap { $0.isRunning ? $0.target : nil }
     }
 
     /// The plan the fixture calendar points to, unless it already runs or was turned down lately.
@@ -64,24 +64,28 @@ extension PlanWeekProgress.State {
         case .missed: "circle"
         case .current: "play.circle.fill"
         case .upcoming: "circle.dotted"
+        case .rest: "moon.zzz"
+        case .away: "airplane"
         }
     }
 
     /// The state in words for VoiceOver; the symbol shows it on screen.
-    var spokenName: LocalizedStringKey {
+    var spokenName: Text {
         switch self {
-        case .done: "Done"
-        case .partial: "Partly done"
-        case .missed: "Missed"
-        case .current: "This week"
-        case .upcoming: "Upcoming"
+        case .done: Text("Done")
+        case .partial: Text("Partly done")
+        case .missed: Text("Missed")
+        case .current: Text("This week")
+        case .upcoming: Text("Upcoming")
+        case .rest: Text(verbatim: BreakStrings.current.weekRest)
+        case .away: Text(verbatim: BreakStrings.current.weekAway)
         }
     }
 
     var tint: Color {
         switch self {
         case .done, .partial, .current: Theme.accent
-        case .missed, .upcoming: Theme.secondary
+        case .missed, .upcoming, .rest, .away: Theme.secondary
         }
     }
 }
@@ -91,16 +95,20 @@ struct PlansView: View {
     @Environment(AppModel.self) private var model
     @State private var choosing: TrainingPlanKind?
     @State private var confirmStop = false
+    @State private var planningBreak = false
 
     var body: some View {
         let snapshot = model.planSnapshot
         let suggestion = model.planSuggestion
         List {
             if let suggestion {
-                PlanSuggestionSection(suggestion: suggestion)
+                PlanSuggestionSection(suggestion: suggestion, planBreak: { planningBreak = true })
             }
             if let snapshot {
                 currentSection(snapshot)
+                if let setup = snapshot.plan.breakSetup {
+                    BreakPlanSections(snapshot: snapshot, setup: setup, edit: { planningBreak = true })
+                }
                 if !snapshot.isFinished {
                     thisWeekSection
                 }
@@ -114,7 +122,7 @@ struct PlansView: View {
             Section {
                 ForEach(TrainingPlanKind.allCases) { kind in
                     Button {
-                        choosing = kind
+                        if kind == .seasonBreak { planningBreak = true } else { choosing = kind }
                     } label: {
                         PlanKindRow(kind: kind, active: snapshot.map { $0.plan.kind == kind && !$0.isFinished } ?? false)
                     }
@@ -131,6 +139,12 @@ struct PlansView: View {
         .navigationTitle("Training plan")
         .sheet(item: $choosing) { kind in
             PlanStartSheet(kind: kind, suggested: suggestion?.plan.kind == kind ? suggestion?.plan : nil)
+        }
+        .sheet(isPresented: $planningBreak) {
+            BreakQuestionnaireView(setup: model.breakSetupDraft())
+        }
+        .onAppear {
+            if model.demoScreen == "breakquiz" { planningBreak = true }
         }
         .confirmationDialog("Stop the plan?", isPresented: $confirmStop, titleVisibility: .visible) {
             Button("Stop plan", role: .destructive) { model.stopPlan() }
@@ -227,7 +241,7 @@ struct PlansView: View {
                     Image(systemName: week.state.symbol)
                         .foregroundStyle(week.state.tint)
                         .frame(width: 22)
-                        .accessibilityLabel(Text(week.state.spokenName))
+                        .accessibilityLabel(week.state.spokenName)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: "\(L10n.plans().week(week.index + 1)) · \(week.focus.title())"
                              + (week.repeated ? " · \(L10n.planning().repeatedWeek)" : ""))
@@ -240,6 +254,8 @@ struct PlansView: View {
                     Group {
                         if week.state == .upcoming {
                             Text("\(week.planned) planned")
+                        } else if week.state == .rest || week.state == .away {
+                            week.state.spokenName
                         } else {
                             Text(L10n.plans().doneOf(week.done, week.planned))
                         }
@@ -321,6 +337,8 @@ struct PlanKindRow: View {
 struct PlanSuggestionSection: View {
     @Environment(AppModel.self) private var model
     let suggestion: PlanSuggestion
+    /// A suggested break opens the questionnaire instead of starting the plain template.
+    var planBreak: (() -> Void)? = nil
 
     var body: some View {
         Section {
@@ -329,10 +347,17 @@ struct PlanSuggestionSection: View {
                 Text(suggestion.reason).font(.subheadline)
                 Text(suggestion.plan.kind.summary()).font(.footnote).foregroundStyle(Theme.secondary)
                 HStack(spacing: 10) {
-                    Button("Start plan") { model.startPlan(suggestion.plan) }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accentFill)
-                        .foregroundStyle(Theme.onAccent)
+                    if suggestion.plan.kind == .seasonBreak, let planBreak {
+                        Button(BreakStrings.current.planIt, action: planBreak)
+                            .buttonStyle(.borderedProminent)
+                            .tint(Theme.accentFill)
+                            .foregroundStyle(Theme.onAccent)
+                    } else {
+                        Button("Start plan") { model.startPlan(suggestion.plan) }
+                            .buttonStyle(.borderedProminent)
+                            .tint(Theme.accentFill)
+                            .foregroundStyle(Theme.onAccent)
+                    }
                     Button("Not now") { model.dismissPlanSuggestion(suggestion) }
                         .buttonStyle(.bordered)
                 }
@@ -355,7 +380,9 @@ struct PlanStartSheet: View {
 
     private var range: ClosedRange<Int>? {
         switch kind {
-        case .preseason: TrainingPlanKind.preseasonWeeks
+        // After a planned break the hand-over may suggest up to 10 weeks (LEVEL_AND_OFFSEASON.md L5).
+        case .preseason: (suggested?.weeks ?? 0) > TrainingPlanKind.preseasonWeeks.upperBound
+            ? TrainingPlanKind.preseasonWeeksAfterBreak : TrainingPlanKind.preseasonWeeks
         case .comeback: TrainingPlanKind.comebackWeeks
         case .inSeason, .seasonBreak: nil
         }
@@ -388,7 +415,8 @@ struct PlanStartSheet: View {
                 }
                 Section("Week by week") {
                     ForEach(0..<min(length ?? 2, kind == .inSeason ? 1 : 6), id: \.self) { index in
-                        let week = TrainingPlanner.week(kind, index: index, of: length, teamPerWeek: model.settings.schedule.perWeek)
+                        let week = TrainingPlanner.week(kind, index: index, of: length, teamPerWeek: model.settings.schedule.perWeek,
+                                                        ambition: model.settings.ambition)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: "\(L10n.plans().week(index + 1)) · \(week.focus.title())").font(.subheadline.weight(.semibold))
                             Text(week.focus.detail()).font(.footnote).foregroundStyle(Theme.secondary)

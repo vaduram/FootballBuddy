@@ -70,9 +70,10 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
 | | 2. (při ≥ 4 týdnech) | základ | 2 | 2 | 1 | 2 | ne | 1 |
 | | další | nabírání | 2 | 2 | 1 | 2 | ano | 1 |
 | | poslední | ladění | 1 | 1 | 0 | 2 | ano | 0,7 |
-| V sezóně (otevřený) | každý | udržování | 1 (2 při ≤ 1 týmovém) | 1 (0 při ≥ 3) | 1 | 2 | jen při ≤ 1 týmovém | 1 |
+| V sezóně (otevřený), ambice „zlepšit se“ | každý | udržování | 1 (2 při ≤ 1 týmovém) | 1 (0 při ≥ 3) | 1 | 2 | jen při ≤ 1 týmovém | 1 |
+| V sezóně, ambice „držet krok“ (výchozí) | každý | udržování | 1 | 1 jen při ≤ 1 týmovém | 0 | 2 | jen při ≤ 1 týmovém | 1 |
 | Přestávka (do 5 týdnů před dalším zápasem, nebo otevřená) | 1. (při > 3 týdnech 1.–2.) | odpočinek | 0 | 0 | 0 | 2 | ne | 0,8 |
-| | další | udržet formu | 2 | 2 (obě svižné) | 1 | 1 | ano | 1 |
+| | další | udržet formu | 1 | 2 (obě svižné) | 0 | 1 | ano | 1 |
 | Návrat po pauze (2–4 týdny) | 1. | pozvolný návrat | 1 | 1 | 0 | 2 | ne | 0,7 |
 | | prostřední | budování | 1 | 2 | 1 | 2 | ne | 0,85 |
 | | poslední | zpět k normálu | 1 | 1 | 1 | 2 | ano | 1 |
@@ -83,6 +84,11 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
 - **V sezóně:** týden se dvěma zápasy → K 0, bez intervalů; týden bez zápasu s ≤ 1 týmovým tréninkem, nebo po 3 týdnech s ≤ 1 těžkým dnem a bez zápasu → jedna náročná jednotka (intervaly).
 - **Návrh z rozpisu:** zápas do 21 dní → v sezóně (nebo návrat, když hráč 14+ dní nic nezaznamenal; délka 14–20 dní → 2 týdny, 21–41 → 3, ≥ 42 → 4); první zápas za 22–49 dní → příprava (počet celých týdnů do týdne zápasu, 3–6); dál než 49 dní → přestávka do 5 týdnů před zápasem; žádný další zápas a poslední do 70 dní → otevřená přestávka; jinak nic. Běžící plán s pevnou délkou se nepřerušuje; zamítnutý návrh stejného typu se 14 dní neukáže. Vše je opt-in.
 - **Pokrok:** hotové jednotky za týden po slotech, nejvýš do cíle slotu; zamítnuté se počítají jako vynechané.
+- **Týmové tréninky T (od 1. 12. 2026):** bez rozvrhu počítají plány i doplňky s odpovědí hráče, jinak s výchozím T
+  jeho soutěže (KP a I. A 2, okres 1, divize 3), jinak se 2. Typický týden bez historie je 450 · T + 720
+  ([LEVEL_AND_OFFSEASON.md](LEVEL_AND_OFFSEASON.md), část 5).
+- **Přestávka z dotazníku:** odpočinek → bloky 3 + 1 lehčí → most do přípravy, týden podle cíle a dnů z tabulky 3.2
+  téhož dokumentu, konec prvním týmovým tréninkem; pak návrh přípravy až na 10 týdnů.
 
 ## Co jsem neověřil
 

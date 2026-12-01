@@ -1,0 +1,478 @@
+import AppCore
+import SwiftUI
+
+// The off-season questionnaire and plan (docs/research/LEVEL_AND_OFFSEASON.md parts 2–3); the planning rules live
+// in AppCore (BreakPlan.swift).
+
+extension AppModel {
+    /// The questionnaire's first answers: the running break's; otherwise fresh dates from the season (its last match,
+    /// the next fixture when it can be the first match) with an earlier break's preferences or the places the
+    /// player's extras point to.
+    func breakSetupDraft() -> BreakPlanSetup {
+        let now = Date()
+        if demoScreen == "breakquiz" { return AppModel.demoBreakSetup(now: now) }
+        let recorded = summaries.filter { $0.kind == .match }.map(\.startDate)
+        let played = fixtures.map(\.kickoff).filter { $0 < now }
+        return BreakPlanner.draft(current: settings.trainingPlan, today: now, lastMatch: (recorded + played).filter { $0 < now }.max(),
+                                  nextMatch: nextMatchDay, places: BreakPlace.defaults(for: settings.extraActivities))
+    }
+
+    /// Changed answers keep a running break's start and baseline week; a finished break is replaced by a new one.
+    func startBreakPlan(_ setup: BreakPlanSetup) {
+        startPlan(BreakPlanner.replan(setup, current: settings.trainingPlan, today: Date(), nextMatch: nextMatchDay))
+    }
+
+    /// The demo screens' break: a regional player three weeks after the last match, working on speed.
+    static func demoBreakPlan(now: Date) -> TrainingPlan {
+        let setup = demoBreakSetup(now: now)
+        return BreakPlanner.plan(setup, today: setup.lastMatch ?? now)
+    }
+
+    /// The demo answers: last match about three weeks ago, team start in about six weeks, first match in about three months.
+    static func demoBreakSetup(now: Date) -> BreakPlanSetup {
+        let calendar = Calendar.current
+        var setup = BreakPlanSetup()
+        setup.lastMatch = calendar.date(byAdding: .day, value: -24, to: now)
+        setup.teamStart = calendar.date(byAdding: .day, value: 40, to: now)
+        setup.firstMatch = calendar.date(byAdding: .day, value: 100, to: now)
+        setup.goal = .improve
+        setup.focus = .speed
+        setup.weakerFoot = true
+        setup.minutes = 45
+        setup.places = [.gym, .pitch, .hill, .ballWall]
+        setup.test = .camera
+        return setup
+    }
+}
+
+/// One question per screen, then the plan's weeks and its first week before it starts (§3.1, §4.3).
+struct BreakQuestionnaireView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var setup: BreakPlanSetup
+    @State private var step = 0
+
+    enum Question: CaseIterable {
+        case dates, goal, focus, days, minutes, places, sport, away, test, preview
+    }
+
+    init(setup: BreakPlanSetup) {
+        _setup = State(initialValue: setup)
+    }
+
+    private var questions: [Question] {
+        Question.allCases.filter { $0 != .focus || setup.goal == .improve }
+    }
+
+    var body: some View {
+        let s = BreakStrings.current
+        let list = questions
+        let current = list[min(step, list.count - 1)]
+        NavigationStack {
+            Form {
+                if current != .preview {
+                    Text(s.stepOf(min(step, list.count - 2) + 1, list.count - 1))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                        .listRowBackground(Color.clear)
+                }
+                switch current {
+                case .dates: dates(s)
+                case .goal: goal(s)
+                case .focus: focus(s)
+                case .days: days(s)
+                case .minutes: minutes(s)
+                case .places: places(s)
+                case .sport: sport(s)
+                case .away: away(s)
+                case .test: test(s)
+                case .preview: preview(s)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .navigationTitle(current == .preview ? s.previewTitle : s.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if step == 0 {
+                        Button("Cancel") { dismiss() }
+                    } else {
+                        Button(s.back) { step -= 1 }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if current == .preview {
+                        Button(s.start) {
+                            model.startBreakPlan(setup)
+                            dismiss()
+                        }
+                        .bold()
+                    } else {
+                        Button(s.next) {
+                            if current == .focus && setup.focus == nil { setup.focus = .endurance }
+                            step = min(step + 1, list.count - 1)
+                        }
+                        .bold()
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func dates(_ s: BreakStrings) -> some View {
+        Section {
+            OptionalDateRow(title: s.lastMatch, date: $setup.lastMatch)
+            OptionalDateRow(title: s.teamStart, date: $setup.teamStart)
+            OptionalDateRow(title: s.firstMatch, date: $setup.firstMatch)
+        } header: {
+            Text(s.datesQuestion)
+        } footer: {
+            Text(s.datesFooter)
+        }
+    }
+
+    @ViewBuilder
+    private func goal(_ s: BreakStrings) -> some View {
+        Section {
+            Picker(s.goalQuestion, selection: $setup.goal) {
+                ForEach(BreakGoal.allCases) { goal in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(s.goalTitle(goal))
+                        Text(s.goalDetail(goal)).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    .tag(goal)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } header: {
+            Text(s.goalQuestion)
+        }
+    }
+
+    @ViewBuilder
+    private func focus(_ s: BreakStrings) -> some View {
+        let bodyOn = model.settings.body.enabled
+        Section {
+            Picker(s.focusQuestion, selection: Binding(
+                get: { setup.focus ?? .endurance },
+                set: { setup.focus = $0 }
+            )) {
+                ForEach(BreakFocus.allCases.filter { $0 != .body || bodyOn }) { focus in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(s.focusTitle(focus))
+                        Text(s.focusDetail(focus)).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                    .tag(focus)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } header: {
+            Text(s.focusQuestion)
+        } footer: {
+            if !bodyOn { Text(s.bodyNeedsTracking) }
+        }
+        Section {
+            Toggle(isOn: $setup.weakerFoot) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(s.weakerFoot)
+                    Text(s.weakerFootDetail).font(.footnote).foregroundStyle(Theme.secondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func days(_ s: BreakStrings) -> some View {
+        Section {
+            Stepper(value: Binding(
+                get: { setup.daysPerWeek },
+                set: { value in
+                    setup.daysPerWeek = value
+                    setup.weekdays = []
+                }
+            ), in: BreakPlanSetup.days) {
+                LabeledContent(s.daysQuestion, value: s.daysValue(setup.daysPerWeek))
+            }
+        } header: {
+            Text(s.daysQuestion)
+        }
+        Section {
+            ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { weekday in
+                Toggle(Calendar.current.weekdaySymbols[weekday - 1].capitalized, isOn: Binding(
+                    get: { setup.weekdays.contains(weekday) },
+                    set: { on in
+                        setup.weekdays.removeAll { $0 == weekday }
+                        if on { setup.weekdays.append(weekday) }
+                        if BreakPlanSetup.days.contains(setup.weekdays.count) { setup.daysPerWeek = setup.weekdays.count }
+                    }
+                ))
+            }
+        } footer: {
+            Text(s.weekdaysHint)
+        }
+    }
+
+    @ViewBuilder
+    private func minutes(_ s: BreakStrings) -> some View {
+        Section {
+            Picker(s.minutesQuestion, selection: $setup.minutes) {
+                ForEach(BreakPlanSetup.minuteChoices, id: \.self) { value in
+                    Text(s.minutesValue(value)).tag(value)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } header: {
+            Text(s.minutesQuestion)
+        }
+    }
+
+    @ViewBuilder
+    private func places(_ s: BreakStrings) -> some View {
+        Section {
+            ForEach(BreakPlace.allCases) { place in
+                Toggle(s.placeTitle(place), isOn: Binding(
+                    get: { setup.places.contains(place) },
+                    set: { on in
+                        if on { setup.places.insert(place) } else { setup.places.remove(place) }
+                    }
+                ))
+            }
+        } header: {
+            Text(s.placesQuestion)
+        }
+    }
+
+    @ViewBuilder
+    private func sport(_ s: BreakStrings) -> some View {
+        Section {
+            Picker(s.sportQuestion, selection: $setup.sport) {
+                Text(s.sportNone).tag(BreakSport?.none)
+                ForEach(BreakSport.allCases) { sport in
+                    Text(s.sportTitle(sport)).tag(BreakSport?.some(sport))
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            if let sport = setup.sport {
+                Stepper(value: $setup.sportPerWeek, in: BreakPlanSetup.sportsPerWeek) {
+                    LabeledContent(s.sportTitle(sport), value: s.sportPerWeek(setup.sportPerWeek))
+                }
+            }
+        } header: {
+            Text(s.sportQuestion)
+        } footer: {
+            Text(s.sportFooter)
+        }
+    }
+
+    /// The plan's weeks as they would run without any week away, to pick the away weeks from.
+    private func planWithoutAway() -> TrainingPlan {
+        var copy = setup
+        copy.awayWeeks = []
+        return savedPlan(copy)
+    }
+
+    /// The plan "Start" saves: a running break being changed keeps its start.
+    private func savedPlan(_ answers: BreakPlanSetup) -> TrainingPlan {
+        BreakPlanner.replan(answers, current: model.settings.trainingPlan, today: Date(), nextMatch: model.nextMatchDay)
+    }
+
+    @ViewBuilder
+    private func away(_ s: BreakStrings) -> some View {
+        let plan = planWithoutAway()
+        let calendar = Trends.weekCalendar()
+        let starts = (0..<(plan.weeks ?? 8)).compactMap { calendar.date(byAdding: .day, value: 7 * $0, to: plan.start) }
+        Section {
+            ForEach(starts, id: \.self) { start in
+                Toggle(isOn: Binding(
+                    get: { setup.awayWeeks.contains { calendar.isDate($0, equalTo: start, toGranularity: .weekOfYear) } },
+                    set: { on in
+                        setup.awayWeeks.removeAll { calendar.isDate($0, equalTo: start, toGranularity: .weekOfYear) }
+                        if on { setup.awayWeeks.append(start) }
+                    }
+                )) {
+                    Text(start.formatted(.dateTime.day().month(.abbreviated)))
+                }
+            }
+        } header: {
+            Text(s.awayQuestion)
+        } footer: {
+            Text(s.awayFooter)
+        }
+    }
+
+    @ViewBuilder
+    private func test(_ s: BreakStrings) -> some View {
+        Section {
+            Picker(s.testQuestion, selection: $setup.test) {
+                ForEach(BreakTest.allCases) { test in
+                    Text(s.testTitle(test)).tag(test)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } header: {
+            Text(s.testQuestion)
+        } footer: {
+            Text(s.testFooter)
+        }
+    }
+
+    @ViewBuilder
+    private func preview(_ s: BreakStrings) -> some View {
+        let plan = savedPlan(setup)
+        let timeline = BreakPlanner.timeline(plan, setup: plan.breakSetup ?? setup)
+        Section {
+            BreakEndRow(plan: plan)
+            BreakTimelineRows(timeline: timeline, current: nil)
+        } header: {
+            Text(s.timelineHeader)
+        }
+        if let first = timeline.first(where: { $0.phase.phase != .rest && $0.phase.phase != .away }) {
+            Section {
+                BreakDayRows(days: first.days, minutes: first.minutes, links: false)
+            } header: {
+                Text(verbatim: "\(L10n.plans().week(first.index + 1)) · \(s.phaseTitle(first.phase.phase))")
+            } footer: {
+                Text(s.basis)
+            }
+        }
+    }
+}
+
+/// A date the player may not know yet: a switch, and the picker once it is on.
+private struct OptionalDateRow: View {
+    let title: String
+    @Binding var date: Date?
+
+    var body: some View {
+        Toggle(title, isOn: Binding(
+            get: { date != nil },
+            set: { on in date = on ? (date ?? Calendar.current.startOfDay(for: Date())) : nil }
+        ))
+        if let value = date {
+            DatePicker(title, selection: Binding(get: { value }, set: { date = $0 }), displayedComponents: .date)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+}
+
+/// "Ends at your first team training on 11 Jan", five weeks before the first match, or open-ended: as the plan was built.
+struct BreakEndRow: View {
+    let plan: TrainingPlan
+
+    var body: some View {
+        let s = BreakStrings.current
+        Group {
+            switch BreakPlanner.end(of: plan) {
+            case .teamStart(let date): Text(s.endsAt(date.formatted(.dateTime.day().month(.wide))))
+            case .beforeFirstMatch(let date): Text(s.endsBeforeMatch(date.formatted(.dateTime.day().month(.wide))))
+            case .openEnded: Text(s.openEnded)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+    }
+}
+
+/// The break week by week: phase, start date and the test planned in it.
+struct BreakTimelineRows: View {
+    let timeline: [BreakWeekPlan]
+    let current: Int?
+
+    var body: some View {
+        let s = BreakStrings.current
+        ForEach(timeline) { week in
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: week.index == current ? "play.circle.fill" : "circle.dotted")
+                    .foregroundStyle(week.index == current ? Theme.accent : Theme.secondary)
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "\(L10n.plans().week(week.index + 1)) · \(s.phaseTitle(week.phase.phase))")
+                        .font(.subheadline.weight(.semibold))
+                    if let test = week.test {
+                        Text(s.testThisWeek(s.testTitle(test))).font(.footnote).foregroundStyle(Theme.accent)
+                    }
+                }
+                Spacer()
+                Text(week.start.formatted(.dateTime.day().month(.abbreviated)))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// The days of one break week with their library workouts and minutes.
+struct BreakDayRows: View {
+    let days: [BreakDay]
+    let minutes: (BreakSession) -> Int
+    let links: Bool
+
+    var body: some View {
+        let s = BreakStrings.current
+        // One row per session, so each library link is its own row.
+        ForEach(days.filter { !$0.sessions.isEmpty }, id: \.weekday) { day in
+            Text(Calendar.current.weekdaySymbols[day.weekday - 1].capitalized)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.secondary)
+            ForEach(Array(day.sessions.enumerated()), id: \.offset) { _, session in
+                sessionRow(session, s)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sessionRow(_ session: BreakSession, _ s: BreakStrings) -> some View {
+        let label = HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.workout?.title() ?? s.slotTitle(session.slot)).font(.subheadline)
+                Text(s.slotTitle(session.slot)).font(.footnote).foregroundStyle(Theme.secondary)
+            }
+            Spacer()
+            Text(L10n.schedule().minutes(minutes(session))).font(.footnote).foregroundStyle(Theme.secondary).monospacedDigit()
+        }
+        if links, let workout = session.workout {
+            NavigationLink(value: Route.workout(workout)) { label }
+        } else {
+            label
+        }
+    }
+}
+
+/// The running break on the plan screen: this week's days, the end and the tests still to come, and a way back to the
+/// answers. The weeks themselves are the plan screen's week list (their focus is the phase).
+struct BreakPlanSections: View {
+    let snapshot: PlanSnapshot
+    let setup: BreakPlanSetup
+    let edit: () -> Void
+
+    var body: some View {
+        let s = BreakStrings.current
+        let timeline = BreakPlanner.timeline(snapshot.plan, setup: setup, count: snapshot.weekIndex + 2)
+        let tests = timeline.filter { $0.test != nil && $0.index >= snapshot.weekIndex }
+        if snapshot.isRunning, let layout = snapshot.target.layout {
+            Section {
+                BreakDayRows(days: layout, minutes: { snapshot.target.minutes($0) }, links: true)
+            } header: {
+                Text(s.thisWeekHeader)
+            }
+        }
+        Section {
+            BreakEndRow(plan: snapshot.plan)
+            if !snapshot.isFinished {
+                BreakTimelineRows(timeline: tests, current: snapshot.isRunning ? snapshot.weekIndex : nil)
+            }
+            Button(s.editAnswers, action: edit)
+        } footer: {
+            Text(s.basis)
+        }
+    }
+}

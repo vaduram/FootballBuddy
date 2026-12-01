@@ -346,7 +346,7 @@ struct SuggestionRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Label(suggestion.kind.title(), systemImage: suggestion.kind.symbol).font(.headline)
+                Label(suggestion.workout?.title() ?? suggestion.kind.title(), systemImage: suggestion.kind.symbol).font(.headline)
                 Spacer()
                 Text(L10n.schedule().minutes(suggestion.minutes)).foregroundStyle(Theme.secondary)
             }
@@ -354,7 +354,9 @@ struct SuggestionRow: View {
             if let timing = suggestion.timing {
                 Text(timing).font(.footnote).foregroundStyle(Theme.secondary)
             }
-            Text(suggestion.kind.howTo()).font(.footnote).foregroundStyle(Theme.secondary)
+            if suggestion.workout == nil {
+                Text(suggestion.kind.howTo()).font(.footnote).foregroundStyle(Theme.secondary)
+            }
             HStack(spacing: 10) {
                 Button("Done") { model.markActivity(suggestion, done: true) }
                     .buttonStyle(.borderedProminent)

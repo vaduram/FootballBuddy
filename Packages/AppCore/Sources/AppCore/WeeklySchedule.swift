@@ -30,9 +30,13 @@ public struct TeamSession: Codable, Sendable, Hashable, Identifiable {
 /// The team's weekly training slots.
 public struct WeeklySchedule: Sendable, Hashable {
     public var sessions: [TeamSession]
+    /// Team trainings a week when no slots are known: the player's answer or the competition's default
+    /// (`AppSettings.teamSessionsEstimate`, LEVEL_AND_OFFSEASON.md L1).
+    public var assumedPerWeek: Int?
 
-    public init(sessions: [TeamSession]) {
+    public init(sessions: [TeamSession], assumedPerWeek: Int? = nil) {
         self.sessions = sessions
+        self.assumedPerWeek = assumedPerWeek
     }
 
     /// Settings saved before the schedule existed only had weekdays: one session per day, time unknown.
@@ -45,7 +49,8 @@ public struct WeeklySchedule: Sendable, Hashable {
     }
 
     public var weekdays: Set<Int> { Set(sessions.map(\.weekday)) }
-    public var perWeek: Int { sessions.count }
+    /// T: the slots, or the assumed count while there are none.
+    public var perWeek: Int { sessions.isEmpty ? max(0, assumedPerWeek ?? 0) : sessions.count }
 
     /// Monday first, then by start time.
     public var ordered: [TeamSession] {
@@ -75,9 +80,14 @@ extension Calendar {
 }
 
 extension AppSettings {
-    /// The team schedule; falls back to the plain training days of older settings.
+    /// The team schedule; falls back to the plain training days of older settings. Without any slots it carries
+    /// the assumed T, so plans and the week plan count the team's trainings the same way (L1).
     public var schedule: WeeklySchedule {
-        get { teamSessions.isEmpty ? .fromTrainingDays(trainingDays) : WeeklySchedule(sessions: teamSessions) }
+        get {
+            var schedule = teamSessions.isEmpty ? WeeklySchedule.fromTrainingDays(trainingDays) : WeeklySchedule(sessions: teamSessions)
+            if schedule.sessions.isEmpty { schedule.assumedPerWeek = teamPerWeek }
+            return schedule
+        }
         set {
             teamSessions = newValue.sessions
             trainingDays = newValue.weekdays
@@ -131,6 +141,15 @@ public enum ScheduleFormat {
         formatter.dateStyle = .none
         formatter.timeStyle = .short
         return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(minutes * 60)))
+    }
+
+    /// "7 December" in the language's usual order.
+    public static func dayMonth(_ date: Date, language: AppLanguage, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: language.clockLocaleIdentifier)
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate("dMMMM")
+        return formatter.string(from: date)
     }
 }
 

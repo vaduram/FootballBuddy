@@ -26,10 +26,13 @@ public struct PlanAnchor: Codable, Sendable, Hashable {
     /// Heart rate at the reference running speed when the plan started, and that speed.
     public var fitnessAtStart: Double?
     public var fitnessSpeedKmh: Double?
+    /// The team trainings a week a typical baseline was sized for (450 · T + 720); `nil` in plans saved before
+    /// levels, which used two.
+    public var typicalTeamSessions: Int?
 
     public init(baseline: Double, baselineWeeks: Int, usualAtStart: Double? = nil, weekOneShare: Double = PlanProgress.weekOneShare,
                 longestGapDays: Int = 0, effortByWeekday: [Int: Double] = [:], effortOverall: Double? = nil,
-                fitnessAtStart: Double? = nil, fitnessSpeedKmh: Double? = nil) {
+                fitnessAtStart: Double? = nil, fitnessSpeedKmh: Double? = nil, typicalTeamSessions: Int? = nil) {
         self.baseline = baseline
         self.baselineWeeks = baselineWeeks
         self.usualAtStart = usualAtStart
@@ -39,6 +42,7 @@ public struct PlanAnchor: Codable, Sendable, Hashable {
         self.effortOverall = effortOverall
         self.fitnessAtStart = fitnessAtStart
         self.fitnessSpeedKmh = fitnessSpeedKmh
+        self.typicalTeamSessions = typicalTeamSessions
     }
 
     public var isTypical: Bool { baselineWeeks == 0 }
@@ -185,9 +189,10 @@ public enum PlanProgress {
 
     // MARK: Anchor
 
-    /// B and the rest of the anchor from the history before `start`.
+    /// B and the rest of the anchor from the history before `start`. Without three normal weeks B is the typical
+    /// week of a team that trains `teamPerWeek` times (two when unknown).
     public static func anchor(start: Date, loads: [SessionLoad], extras: [ActivityLogEntry], usualWeek: Double?,
-                              fitness: HeartRateAtSpeed? = nil, calendar: Calendar) -> PlanAnchor {
+                              fitness: HeartRateAtSpeed? = nil, teamPerWeek: Int? = nil, calendar: Calendar) -> PlanAnchor {
         let startWeek = TrainingPlanner.weekStart(start, calendar)
         var normalWeeks: [Date] = []
         for back in 1...lookbackWeeks {
@@ -214,10 +219,12 @@ public enum PlanProgress {
 
         let gap = longestGap(before: start, loads: loads, extras: extras, calendar: calendar)
         let drift = own != nil && gap >= driftDays
-        return PlanAnchor(baseline: own ?? typicalWeek, baselineWeeks: own == nil ? 0 : recent.count, usualAtStart: usualWeek,
-                          weekOneShare: drift ? driftWeekOneShare : weekOneShare, longestGapDays: gap,
+        let team = teamPerWeek ?? LevelDefaults.fallbackTeamSessions
+        return PlanAnchor(baseline: own ?? LevelDefaults.typicalWeek(teamSessions: team), baselineWeeks: own == nil ? 0 : recent.count,
+                          usualAtStart: usualWeek, weekOneShare: drift ? driftWeekOneShare : weekOneShare, longestGapDays: gap,
                           effortByWeekday: efforts, effortOverall: all.count >= minimumEfforts ? Stats.median(all) : nil,
-                          fitnessAtStart: fitness?.recentMean, fitnessSpeedKmh: fitness?.recentMean == nil ? nil : fitness?.referenceKmh)
+                          fitnessAtStart: fitness?.recentMean, fitnessSpeedKmh: fitness?.recentMean == nil ? nil : fitness?.referenceKmh,
+                          typicalTeamSessions: own == nil ? team : nil)
     }
 
     /// Longest run of empty days in the 28 days before `start`.

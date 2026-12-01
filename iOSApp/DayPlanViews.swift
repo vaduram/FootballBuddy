@@ -10,7 +10,7 @@ extension AppModel {
     }
 
     var loadTarget: LoadTarget? {
-        let snapshot = planSnapshot.flatMap { $0.isFinished ? nil : $0 }
+        let snapshot = planSnapshot.flatMap { $0.isRunning ? $0 : nil }
         var context = TargetContext(memory: trainingMemory, readiness: readiness, schedule: settings.schedule,
                                     usualWeek: loadTrend.comparableUsual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
         context.weekLimit = snapshot?.load?.high

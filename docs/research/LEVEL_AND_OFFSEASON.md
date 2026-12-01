@@ -1,7 +1,8 @@
 # Úroveň soutěže a pauza mezi částmi sezóny
 
 Rešerše a návrh 30. 11. 2026 pro stories **#286** („Všechno podle soutěže, kterou hráč hraje“) a **#288**
-(„Plán na pauzu mezi částmi sezóny: udržet kondici, nebo na sobě zapracovat“). Jen dokument, žádný kód.
+(„Plán na pauzu mezi částmi sezóny: udržet kondici, nebo na sobě zapracovat“). F1 a F2 jsou od 1. 12. 2026 v kódu,
+stav a odchylky v části 5.
 
 Navazuje na `LEAGUE_LEVELS.md`, `PLAYER_CARD.md`, `WEEK_PLANNING.md`, `FITNESS_TESTS.md`, `BODY_COMPOSITION.md`
 a `algorithms/PLANNING.md`, `WORKOUTS.md`, `LOAD.md`. Co je tam už ověřené, tady jen odkazuji.
@@ -484,6 +485,87 @@ Každá fáze aktualizuje `PLANNING.md` (sekce Implemented), `WEEK_PLANNING.md` 
 10. **Halový fotbal a futsal v zimě:** počítat jako zápas (těžký den)? Doporučuji ano.
 11. **Sdílení úrovně a tréninků týdně do komunity:** zatím ne (nic nového nemá odcházet bez rozhodnutí).
     Komunita by ale časem dala lepší data o českých soutěžích než rešerše. Rozhodnout později.
+12. **Co se změní stávajícím hráčům (z revize 1. 12. 2026):** hráč bez rozvrhu týmu počítal dosud s T = 0, teď
+    s T = 2 (1.5 #2). A všichni stávající hráči dostanou ambici „držet krok“, aniž by si ji vybrali. Doplňky
+    v týdenním plánu bez běžícího plánu:
+    - bez rozvrhu: dřív 2 síly, 1 kondice (i intervaly), 1 horní polovina, 3 mobility; teď 1 síla, 0 kondice,
+      0 horní poloviny, 3 mobility, bez intervalů;
+    - rozvrh 2× týdně: dřív 1 síla, 1 lehká kondice, 1 horní polovina; teď jen 1 síla (a mobilita).
+
+    Knihovna doplňků (`WorkoutRules.weeklyCap`) ambici nezná: i při „držet krok“ dovolí týdně 1 sílu, 1 tvrdou
+    kondici, 1 sprinty a 1 horní polovinu (při T = 2). Hráči bez rozvrhu v ní ale klesnou stropy z 2 na 1 (síla,
+    tvrdá kondice, plyometrie, sprinty, horní polovina), protože T je teď 2 místo 0.
+    **Doporučuji:** T = 2 bez rozvrhu nechat (je to výchozí hodnota z 1.5 #2 a typický týden 1 620 se nemění).
+    Stávajícím hráčům nechat „zlepšit se“, tedy dnešní doplňky, dokud ambici sami nezmění; noví hráči začnou na
+    „držet krok“. Knihovnu nechat beze změny, protože si z ní hráč vybírá sám; ambici drží týdenní plán.
+
+---
+
+## Část 5: Stav implementace (1. 12. 2026, větev `feature/level-offseason`)
+
+F1 a F2 jsou v kódu, F3 částečně (cíle a jiné sporty, protože tabulka týdne je sdílená). Rozhodnutí 4.5 mají
+doporučené výchozí hodnoty, každé jedna konstanta nebo přepínač:
+
+| # | Výchozí hodnota v kódu | Kde |
+|---|---|---|
+| 1 | třídy + česká mapa (`CompetitionLevel`, `CzechCompetitions`, úrovně 1–10, názvy česky) | `CompetitionLevel.swift` |
+| 2 | rozhoduje počet tréninků: rozvrh > odpověď hráče > výchozí T třídy > 2 (`teamSessionsEstimate`) | `CompetitionLevel.swift` |
+| 3 | KP a I. A třída → T = 2 (`defaultTeamSessions`) | `CompetitionLevel.swift` |
+| 4 | ambice výchozí „držet krok“ (`LevelAmbition.standard`); „další úroveň“ na Úrovních je sbalená | `CompetitionLevel.swift`, `LevelsView.swift` |
+| 5 | pauza „udržet“ = 2 H + 1 S; dnešní šablona přestávky změněna na totéž (S 1, K 2, H 0, M 1); „víc“ = 4–5 dní nebo „zapracovat na sobě“ | `TrainingPlan.swift`, `BreakPlan.swift` |
+| 6 | příprava po pauze až 10 týdnů, když hráč zadal první týmový trénink (`preseasonWeeksAfterBreak = 3...10`) | `TrainingPlan.swift` |
+| 7 | jeden hlavní cíl + slabší noha jako doplněk | `BreakPlan.swift` |
+| 8 | tělo jen se zapnutým měřením těla (dotazník ho jinak nenabídne), text 0,7 % týdně, žádné rady k jídlu | `BreakQuestionnaireView` |
+| 9 | testy se nabízejí („Bez testu“ jde vybrat), nejvýš jednou za 2 týdny | `BreakPlanner.tests` |
+| 10 | futsal, hokej, squash = těžký den, uberou H; lyže, běžky, jiné uberou E (odvozeno) | `BreakSport.isHard` |
+| 11 | úroveň, T ani ambice se nesdílí (`PlayerShareProfile` beze změny, test `theLevelIsNeverShared`) | `Community.swift` |
+
+**Co je v kódu (F1):** L1–L3; typický týden bez historie 450 · T + 720 (`PlanAnchor.typicalTeamSessions`, poznámka
+plánu říká počet tréninků); `AppSettings.schedule` bez slotů nese odhadnuté T, takže doplňky, plány i týdenní přehled
+počítají s ním; ambice „držet krok“ mění doplňky v sezóně a výchozí stropy týdne (1 S, 1 H jen při T ≤ 1, bez horní
+poloviny); otázky v onboardingu a Nastavení → Klub (soutěž, „Týmové tréninky týdně“ 0–6, ambice, text proč se ptáme);
+popisek reference karty „jeden portugalský regionální tým, který trénuje třikrát týdně“ (ověřeno 1. 12. 2026: Miguel
+2022, Healthcare 10(4):594, Rio Maior SC, „a match (Sunday) and three training sessions“,
+https://www.mdpi.com/2227-9032/10/4/594).
+
+**Co je v kódu (F2):** dotazník (otázky 1–8 a test) v Plány → Přestávka, náhled fází a prvního týdne; fáze 3.2
+(`BreakPlanner.phases`), týden podle tabulky 3.2 s kartami knihovny podle míst a minut, rozmístění bez 3 těžkých dnů po
+sobě a se silou ≥ 2 dny od sebe, brána R8 (≥ 70 %, ≤ 1 červené ráno) jen pro týdny bloku a mostu, lehčí týden vždy
+lehčí, nic se nedohání, 2 týdny pod 50 % → nabídka změnit odpovědi, most k 0,4–0,5 a 0,5–0,6 × B, testy po odpočinku,
+v lehčím týdnu a v prvním týdnu mostu, od týdne prvního týmového tréninku návrh přípravy. Týdenní plán ukazuje jednotky
+pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží i kartu knihovny.
+
+**Opravy po revizi (1. 12. 2026):**
+
+- Pauza naplánovaná před posledním zápasem začne až po něm. Do té doby běží týden, doplňky i rada dne jako bez ní;
+  plán ukazuje „Začíná 7. prosince“.
+- Další zápas z rozpisu je první zápas nové sezóny, jen když je v budoucnu a aspoň 3 týdny po posledním zápase
+  (bez posledního zápasu 3 týdny od dneška). Zápas o pár dní později znamená, že sezóna ještě běží. Jinak je pauza
+  bez konce. Řádek s koncem v náhledu odpovídá plánu („končí prvním týmovým tréninkem“, „pět týdnů před prvním
+  zápasem“, nebo „bez konce“).
+- Jeden den nemá nikdy dvě jednotky, které se zapisují stejně (plyometrie se zapisuje jako síla). Celý týden jde
+  tedy odškrtnout a brána 70 % i nabídka po dvou slabých týdnech počítají správně.
+- Týdny odpočinku a týdny pryč v minulosti nejsou „splněno“ ani „vynecháno“, jen „Týden odpočinku“ a „Pryč“.
+- Sedm dní týdenního plánu bere dny příštího týdne z příštího týdne plánu: týden pryč zůstane prázdný, po konci
+  pauzy jsou zpět týmové tréninky.
+- Data pauzy jsou uložená v poledne, takže cesta o pár časových pásem neposune týden.
+- Nový dotazník po skončené pauze začne s novými daty a převezme jen preference (cíl, dny, minuty, místa, test).
+  Nový plán dostane nový výchozí týden B.
+- F1: „Nevím“ u české soutěže smaže i třídu, takže T = 2 a text „nevíme, jakou soutěž hraješ“. Když hráč zadá
+  počet tréninků sám, tlačítko „Použít odhad“ ho vrátí na odhad.
+
+**Odchylky od textu výše (k rozhodnutí):**
+
+- **Odpočinek:** pravidlo říká 1 týden při L ≤ 3, příklad léta (L = 4) ale 1 týden. Kód drží příklad: 1 týden při
+  L ≤ 4, jinak 2.
+- **Minimální dávka:** tabulka 3.2 dává cíli síla (2 a 3 dny) a rychlost (2 dny) jen jedno H; tvrzení „H ≥ 2 ve všech
+  řádcích“ platí jen pro udržet a vytrvalost. Kód drží tabulku.
+- **X6 (plavecké intervaly)** jsou v knihovně těžká jednotka, proto jsou v H, ne v E.
+- **Slabší noha** nemá `ActivityKind.ballWork`: je jen na obrazovce plánu, nepočítá se do brány ani týdenního plánu
+  (nový druh aktivity by zasáhl watch a widgety).
+- **Nepřeneseno:** přesun 1 vynechané jednotky v týdnu (kód nepřesouvá nic), „≥ 10 dní nic → blok o stupeň níž“
+  (kód jen opakuje týden), zastavení při nemoci (platí stávající pravidla), učení T ze záznamů (1.5 #3), řádek „ve tvé
+  soutěži“ na kartě a růst objemu pro „připravit se výš“ (F4).
 
 ---
 
