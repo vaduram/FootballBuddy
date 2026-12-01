@@ -186,19 +186,56 @@ public enum IFT3015 {
         lastCompletedStage >= 1 ? speedKmh(stage: min(lastCompletedStage, maxStage)) : nil
     }
 
-    /// Seconds into the run at which each 20 m line is reached; a turn at every 40 m end costs 0.7 s.
+    /// Seconds into the run at which each 20 m line is reached; a turn at every end line costs 0.7 s.
+    /// From an end line the turns come after 40, 80, … m; from the middle line after 20, 60, … m.
     public static func lineTimes(stage: Int) -> [Double] {
         let metersPerSecond = speedKmh(stage: stage) / 3.6
+        let fromMiddle = startsAtMiddle(stage: stage)
         var times: [Double] = []
         var k = 1
         while true {
-            let turns = Double((k - 1) / 2)
+            let turns = Double(fromMiddle ? k / 2 : (k - 1) / 2)
             let t = Double(k) * lineMeters / metersPerSecond + turns * turnSeconds
             guard t < runSeconds - 0.25 else { break }
             times.append(t)
             k += 1
         }
         return times
+    }
+
+    /// Whether the stage's run starts at the middle line. Stage 1 starts at an end line; each later run
+    /// starts at the line nearest to where the beeps put the player when the previous run stopped,
+    /// the line the 15 s walk goes to (Buchheit 2008; the app's step "walk to the nearest line").
+    public static func startsAtMiddle(stage: Int) -> Bool {
+        middleStarts[min(max(1, stage), middleStarts.count) - 1]
+    }
+
+    private static let middleStarts: [Bool] = {
+        var fromMiddle = false
+        var result: [Bool] = []
+        for stage in 1...(maxStage + 1) {
+            result.append(fromMiddle)
+            let meters = pacedMeters(after: runSeconds, metersPerSecond: speedKmh(stage: stage) / 3.6, fromMiddle: fromMiddle)
+            // Position between the end lines (0…40 m) on the back-and-forth course.
+            let lap = ((fromMiddle ? lineMeters : 0) + meters).truncatingRemainder(dividingBy: 2 * shuttleMeters)
+            let position = lap <= shuttleMeters ? lap : 2 * shuttleMeters - lap
+            fromMiddle = abs(position - lineMeters) < min(position, shuttleMeters - position)
+        }
+        return result
+    }()
+
+    /// Metres from the start line the beeps have covered after `seconds` of a run, pausing 0.7 s at each end line.
+    static func pacedMeters(after seconds: Double, metersPerSecond: Double, fromMiddle: Bool) -> Double {
+        var time = 0.0, meters = 0.0
+        var turnAt = fromMiddle ? lineMeters : shuttleMeters
+        while true {
+            let reached = time + (turnAt - meters) / metersPerSecond
+            if reached >= seconds { return meters + (seconds - time) * metersPerSecond }
+            meters = turnAt
+            time = reached + turnSeconds
+            if time >= seconds { return meters }
+            turnAt += shuttleMeters
+        }
     }
 
     /// `elapsed` counts from the first stage's start.

@@ -51,6 +51,24 @@ struct IFTAutoEndTests {
         #expect(IFTAutoEnd.lastCompletedStage(stoppedAt: lateMoment) == 14)
     }
 
+    @Test func aStageFromTheMiddleLineEndsAtItsOwnLastLine() {
+        // Stage 2 starts at the middle line: its last line is at 26.11 s, the 3 m zone 1.27 s before it.
+        #expect(IFTAutoEnd.lastCompletedStage(stoppedAt: IFT3015.stageStart(2) + 24.5) == 1)
+        #expect(IFTAutoEnd.lastCompletedStage(stoppedAt: IFT3015.stageStart(2) + 25) == 2)
+    }
+
+    /// Every line beep comes when the paced runner, pausing 0.7 s at each end line, is on that line.
+    @Test func lineBeepsMatchThePacedRunnerOnEveryStage() {
+        for stage in 1...IFT3015.maxStage {
+            let speed = IFT3015.speedKmh(stage: stage) / 3.6
+            let middle = IFT3015.startsAtMiddle(stage: stage)
+            for (index, time) in IFT3015.lineTimes(stage: stage).enumerated() {
+                let meters = IFT3015.pacedMeters(after: time, metersPerSecond: speed, fromMiddle: middle)
+                #expect(isClose(meters, Double(index + 1) * IFT3015.lineMeters, tolerance: 0.001), "stage \(stage) line \(index + 1)")
+            }
+        }
+    }
+
     @Test func notStartingTheNextRunCountsTheStageJustFinished() throws {
         let stop = IFT3015.stageStart(14) + IFT3015.runSeconds
         let now = IFT3015.stageStart(15) + 15
