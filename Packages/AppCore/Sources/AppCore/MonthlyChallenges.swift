@@ -196,10 +196,14 @@ enum MonthlyChallenges {
 
         let last = previous.first ?? [], before = previous.dropFirst().first ?? []
         let rested = candidates.filter { !(last.contains($0.kind) && before.contains($0.kind)) }
-        let ranked = (rested.count >= 2 ? rested : candidates)
-            .map { ($0, $0.need + jitterWeight * jitter(month.key, $0.kind) - (last.contains($0.kind) ? repeatPenalty : 0)) }
-            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.kind.seed < $1.0.kind.seed }
-            .map(\.0)
+        let pool = rested.count >= 2 ? rested : candidates
+        let scores: [Double] = pool.map { candidate -> Double in
+            let penalty: Double = last.contains(candidate.kind) ? repeatPenalty : 0
+            return candidate.need + jitterWeight * jitter(month.key, candidate.kind) - penalty
+        }
+        let ranked = pool.indices.sorted { (a: Int, b: Int) -> Bool in
+            scores[a] != scores[b] ? scores[a] > scores[b] : pool[a].kind.seed < pool[b].kind.seed
+        }.map { pool[$0] }
         var chosen: [(kind: ChallengeKind, target: Int, need: Double)] = []
         for candidate in ranked where chosen.count < maxPerMonth && !chosen.contains(where: { $0.kind.group == candidate.kind.group }) {
             chosen.append(candidate)
