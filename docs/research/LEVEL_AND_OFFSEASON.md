@@ -485,6 +485,19 @@ Každá fáze aktualizuje `PLANNING.md` (sekce Implemented), `WEEK_PLANNING.md` 
 10. **Halový fotbal a futsal v zimě:** počítat jako zápas (těžký den)? Doporučuji ano.
 11. **Sdílení úrovně a tréninků týdně do komunity:** zatím ne (nic nového nemá odcházet bez rozhodnutí).
     Komunita by ale časem dala lepší data o českých soutěžích než rešerše. Rozhodnout později.
+12. **Co se změní stávajícím hráčům (z revize 1. 12. 2026):** hráč bez rozvrhu týmu počítal dosud s T = 0, teď
+    s T = 2 (1.5 #2). A všichni stávající hráči dostanou ambici „držet krok“, aniž by si ji vybrali. Doplňky
+    v týdenním plánu bez běžícího plánu:
+    - bez rozvrhu: dřív 2 síly, 1 kondice (i intervaly), 1 horní polovina, 3 mobility; teď 1 síla, 0 kondice,
+      0 horní poloviny, 3 mobility, bez intervalů;
+    - rozvrh 2× týdně: dřív 1 síla, 1 lehká kondice, 1 horní polovina; teď jen 1 síla (a mobilita).
+
+    Knihovna doplňků (`WorkoutRules.weeklyCap`) ambici nezná: i při „držet krok“ dovolí týdně 1 sílu, 1 tvrdou
+    kondici, 1 sprinty a 1 horní polovinu (při T = 2). Hráči bez rozvrhu v ní ale klesnou stropy z 2 na 1 (síla,
+    tvrdá kondice, plyometrie, sprinty, horní polovina), protože T je teď 2 místo 0.
+    **Doporučuji:** T = 2 bez rozvrhu nechat (je to výchozí hodnota z 1.5 #2 a typický týden 1 620 se nemění).
+    Stávajícím hráčům nechat „zlepšit se“, tedy dnešní doplňky, dokud ambici sami nezmění; noví hráči začnou na
+    „držet krok“. Knihovnu nechat beze změny, protože si z ní hráč vybírá sám; ambici drží týdenní plán.
 
 ---
 
