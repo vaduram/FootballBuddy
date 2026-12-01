@@ -55,6 +55,7 @@ extension ExerciseAnimationStrings {
         cueLungeBottom: "Hinteres Knie knapp über dem Boden, Oberkörper aufrecht.",
         cueLungeRise: "Über den vorderen Fuß hochdrücken.",
         cuePushUpDown: "Brust bis knapp über den Boden senken, Körper in einer Linie.",
+        cuePushUpBottom: "Brust knapp über dem Boden; der Körper bleibt in einer Linie.",
         cuePushUpUp: "Den Boden wegdrücken, bis die Ellbogen gestreckt sind.",
         cuePushUpLine: "Hände unter den Schultern; die Hüfte hängt nicht durch und geht nicht hoch.",
         cueNordicLower: "Langsam nach vorn neigen: eine gerade Linie von Kopf bis Knie.",

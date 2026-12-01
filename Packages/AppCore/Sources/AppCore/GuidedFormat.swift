@@ -14,9 +14,10 @@ public struct GuidedLine: Sendable, Hashable, Identifiable {
 
 /// Every text the watch shows for a guided plan, in the player's language.
 public enum GuidedFormat {
-    /// The workout's name, or the mobility set with its length.
+    /// The workout's name, or the mobility set with its length as the pain gate left it (the plan's own minutes).
     public static func title(_ plan: GuidedPlan, language: AppLanguage = .current) -> String {
-        plan.mobility.map { MobilityFormat.title($0, language: language) } ?? plan.workout.title(in: language)
+        plan.mobility.map { MobilityFormat.title($0, minutes: plan.plannedMinutes, language: language) }
+            ?? plan.workout.title(in: language)
     }
 
     public static func subtitle(_ plan: GuidedPlan, language: AppLanguage = .current) -> String {

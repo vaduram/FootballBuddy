@@ -187,12 +187,25 @@ struct ExerciseAnimationTests {
     }
 
     @Test func stillsCoverEveryMovementWithAnArrow() {
-        for animation in catalog {
+        for animation in drawings {
             let stills = animation.stills()
             #expect(stills.count == animation.phases.filter(\.isMovement).count)
             for still in stills {
                 #expect(still.trail.first == still.from[still.focus] && still.trail.last == still.to[still.focus])
-                #expect(still.from[still.focus].distance(to: still.to[still.focus]) > 0.01, "\(animation.id) \(still.phase.kind)")
+                #expect(still.from[still.focus].distance(to: still.to[still.focus]) > 0.01,
+                        "\(animation.id) mirrored: \(animation.isMirrored) \(still.phase.kind)")
+            }
+        }
+    }
+
+    /// Reduce Motion on the other side: each arrow follows the same joint of the working leg, mirrored.
+    @Test func theOtherSideStillsFollowTheMirroredJoint() {
+        for animation in catalog.filter(\.perSide) {
+            for (a, b) in zip(animation.stills(), animation.mirrored().stills()) {
+                #expect(b.focus == a.focus.mirrored, "\(animation.id) \(a.phase.kind)")
+                for (p, q) in zip(a.trail, b.trail) {
+                    #expect(abs(p.x + q.x) < 1e-9 && abs(p.y - q.y) < 1e-9, "\(animation.id) \(a.phase.kind)")
+                }
             }
         }
     }
@@ -351,15 +364,15 @@ struct ExerciseAnimationTests {
             #expect(angle(frame.pose[.neck] - frame.pose[.pelvis], FigurePoint(0, 1)) < 1)
         }
     }
-    /// "How to do it" lists each step once: the Nordic catch is drawn in two segments but is one step.
+    /// "How to do it" lists each step once: the Nordic catch is drawn in two segments but is one step, and no cue
+    /// shows up twice (the push-up's hold has its own).
     @Test func howToListsEachStepOnce() {
         for id in ExerciseAnimationID.allCases {
-            let steps = id.animation.steps
-            for (a, b) in zip(steps, steps.dropFirst()) {
-                #expect(!(a.kind == b.kind && a.cue == b.cue), "\(id) repeats \(a.kind)")
-            }
+            let cues = id.animation.steps.map(\.cue)
+            #expect(Set(cues).count == cues.count, "\(id) repeats a cue: \(cues)")
         }
         #expect(ExerciseAnimationID.nordicCurl.animation.steps.filter { $0.cue == .nordicCatch }.count == 1)
+        #expect(ExerciseAnimationID.pushUp.animation.steps.map(\.cue) == [.pushUpDown, .pushUpBottom, .pushUpUp, .pushUpLine])
     }
 
 }

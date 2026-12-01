@@ -70,27 +70,33 @@ public enum MobilityPhase: Sendable, Equatable {
 
 /// Every text of the mobility screens that is built from numbers, in the player's language.
 public enum MobilityFormat {
-    /// "Hips · Short", "Yoga · 20 min".
-    public static func title(_ key: MobilitySetKey, language: AppLanguage = .current) -> String {
-        key.set.title(in: language) + " · " + lengthLabel(key, language: language)
+    /// "Hips · Short", "Yoga · 20 min". `minutes`: the length after the pain gate (`MobilitySet.plannedMinutes`, or
+    /// the plan's); without it the catalogue's.
+    public static func title(_ key: MobilitySetKey, minutes: Int? = nil, language: AppLanguage = .current) -> String {
+        key.set.title(in: language) + " · " + lengthLabel(key, minutes: minutes, language: language)
     }
 
     /// The name of a length; yoga and breathing go by their minutes.
-    public static func lengthLabel(_ key: MobilitySetKey, language: AppLanguage = .current) -> String {
+    public static func lengthLabel(_ key: MobilitySetKey, minutes: Int? = nil, language: AppLanguage = .current) -> String {
         guard key.set == .yoga || key.set == .breathing else { return L10n.mobility(language).length(key.length) }
-        return L10n.workouts(language).duration("\(MobilityCatalog.set(key).plannedMinutes)")
+        return L10n.workouts(language).duration("\(minutes ?? MobilityCatalog.set(key).plannedMinutes)")
     }
 
     /// The picker: "Short · 4 min", "20 min".
-    public static func picker(_ key: MobilitySetKey, language: AppLanguage = .current) -> String {
-        guard key.set != .yoga && key.set != .breathing else { return lengthLabel(key, language: language) }
+    public static func picker(_ key: MobilitySetKey, minutes: Int? = nil, language: AppLanguage = .current) -> String {
+        guard key.set != .yoga && key.set != .breathing else { return lengthLabel(key, minutes: minutes, language: language) }
         return lengthLabel(key, language: language) + " · "
-            + L10n.workouts(language).duration("\(MobilityCatalog.set(key).plannedMinutes)")
+            + L10n.workouts(language).duration("\(minutes ?? MobilityCatalog.set(key).plannedMinutes)")
     }
 
     /// Every length of a set for a list row: "4 / 10 min".
     public static func minutes(_ id: MobilitySetID, language: AppLanguage = .current) -> String {
-        L10n.workouts(language).duration(id.lengths.map { "\(MobilityCatalog.set(id, $0).plannedMinutes)" }.joined(separator: " / "))
+        minutes(id.lengths.map { MobilityCatalog.set(id, $0) }, language: language)
+    }
+
+    /// The same for the sets as today's pain gate leaves them.
+    public static func minutes(_ sets: [MobilitySet], language: AppLanguage = .current) -> String {
+        L10n.workouts(language).duration(sets.map { "\($0.plannedMinutes)" }.joined(separator: " / "))
     }
 
     /// "30 s per side", "2 × 30 s per side", "10× per side", "16× alternating", "3 rounds: …", "18 breaths, 4 s in, 6 s out".

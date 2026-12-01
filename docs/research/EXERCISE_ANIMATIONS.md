@@ -32,7 +32,8 @@ Demo screens: `exercises` (list + one frame mid-movement), `exercise` (Nordic, p
   Reduce Motion arrow follows. The loop repeats.
 - **Equipment:** barbell and dumbbell in the hand (grip point), bench, box and mat on the floor, band from an anchor to
   a joint. `box` is in the model but not used by the eight.
-- **Mirroring:** x flips and left and right swap: the other side does the work, facing the other way.
+- **Mirroring:** x flips and left and right swap (the Reduce Motion arrow's joint too): the other side does the work,
+  facing the other way.
 - **Interpolation:** every bone turns about its parent (angle and length blended separately, the shorter way round)
   from a root joint, usually the planted foot. A joint that is in the same place at both ends of a step (a planted
   foot, a hand on the floor) is held there by bending the two bones above it. Linear blending of points would
@@ -46,8 +47,8 @@ Demo screens: `exercises` (list + one frame mid-movement), `exercise` (Nordic, p
 Bone lengths within 0.003 H in every keyframe and in frames at 60 fps (out-of-plane bones never longer); planted
 joints within 0.002 H during each step; nothing below the floor; seen from the side, knees bend forward and in-plane
 elbows backward; the loop ends where it starts; the scaled drawing area holds every frame; mirroring twice is the
-identity; every cue used; timing text per language; workout lines carry the drawing. Per exercise, the checks in the
-table below. LocalizationAuditTests covers the strings; no cue or description names pain or injury.
+identity; the other side's stills follow the mirrored joint; every cue used, none listed twice under How to do it;
+timing text per language; workout lines carry the drawing. Per exercise, the checks in the table below. LocalizationAuditTests covers the strings; no cue or description names pain or injury.
 
 ## The eight exercises
 

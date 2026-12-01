@@ -390,7 +390,7 @@ extension GuidedPlan {
         for i in flexible {
             let seconds = steps[i].seconds ?? 0
             let cut = Double(excess) * Double(seconds) / Double(total)
-            steps[i].seconds = max(300, Int(((Double(seconds) - cut) / 60).rounded(.down)) * 60)
+            steps[i].seconds = max(WorkoutRules.shortestCappedMinutes * 60, Int(((Double(seconds) - cut) / 60).rounded(.down)) * 60)
         }
     }
 }

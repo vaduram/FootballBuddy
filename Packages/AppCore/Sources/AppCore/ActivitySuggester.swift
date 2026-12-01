@@ -179,7 +179,8 @@ public enum ActivitySuggester {
             .mobility: 3,
         ]
         var used: [Date: [ActivitySlot: Int]] = [:]
-        for entry in c.log where entry.done {
+        // Short mobility sets and breathing stay out of the weekly counts (MOBILITY.md decision 4).
+        for entry in c.log where entry.done && entry.countsTowardWeeklyLimits {
             used[weekKey(entry.day), default: [:]][entry.kind.slot, default: 0] += 1
         }
         func capLeft(_ kind: ActivityKind, _ day: Date) -> Bool {

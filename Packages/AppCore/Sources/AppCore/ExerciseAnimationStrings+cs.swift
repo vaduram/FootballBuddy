@@ -55,6 +55,7 @@ extension ExerciseAnimationStrings {
         cueLungeBottom: "Zadní koleno těsně nad podlahou, trup vzpřímený.",
         cueLungeRise: "Odraz se přední nohou do stoje.",
         cuePushUpDown: "Spouštěj hrudník těsně k podlaze, tělo v jedné linii.",
+        cuePushUpBottom: "Hrudník těsně nad podlahou; tělo zůstává v jedné linii.",
         cuePushUpUp: "Odtlač podlahu, až budou lokty natažené.",
         cuePushUpLine: "Dlaně pod rameny; boky neprověšuj ani nezvedej.",
         cueNordicLower: "Padej pomalu vpřed: jedna rovná linie od hlavy ke kolenům.",

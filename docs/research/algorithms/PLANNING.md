@@ -86,7 +86,7 @@ All paths are in `D:/OSOBNI/FootballBuddy/Packages/AppCore/Sources/AppCore/`.
   - strength: 1 per week (2 with ≤ 1 team session)
   - conditioning: 1 (0 with ≥ 3 team sessions)
   - upper body and core: 1
-  - mobility: 3
+  - mobility: 3 (mobility sets up to 10 min and breathing don't count, MOBILITY.md decision 4)
 - **Conditioning placement:** only on days without a team session, ≥ 2 days before and ≥ 3 days after a match. Intervals only with ≤ 1 team session.
 - **Readiness:** red today → only mobility. Orange or a short night → nothing hard today. Load well above → no strength and no intervals.
 - **Weaknesses:**
