@@ -239,4 +239,21 @@ struct CompetitionLevelTests {
         }
         #expect(TeamLevelStrings.strings(.fr).ambitionDetail(.keepUp).contains("tes matchs"))
     }
+
+    @Test func dontKnowClearsTheCzechClassAndTheAnswerCanGoBackToTheEstimate() {
+        var settings = czech(8)
+        #expect(settings.teamSessionsEstimate == TeamSessionsEstimate(count: 1, source: .level))
+        settings.setCzechTier(nil)
+        #expect(settings.competitionClass == nil && settings.competitionLevel == nil)
+        #expect(settings.teamSessionsEstimate == TeamSessionsEstimate(count: 2, source: .fallback))
+        #expect(settings.levelNote(in: .en).hasPrefix(TeamLevelStrings.strings(.en).unknownLevel))
+        // "Use the estimate" clears the player's own count.
+        var divize = czech(4, answer: 2)
+        #expect(divize.teamSessionsEstimate.source == .answer)
+        divize.teamTrainingsPerWeek = nil
+        #expect(divize.teamSessionsEstimate == TeamSessionsEstimate(count: 3, source: .level))
+        for language in AppLanguage.allCases {
+            #expect(!TeamLevelStrings.strings(language).useEstimate.isEmpty)
+        }
+    }
 }

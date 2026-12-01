@@ -32,6 +32,8 @@ public struct TeamLevelStrings: Sendable {
     /// The median of the player's competition, with its unit.
     public let ownMedian: @Sendable (String) -> String
     public let keepUpHint: String
+    /// Back from the player's own count to the estimate.
+    public let useEstimate: String
 
     public static var current: TeamLevelStrings { strings(.current) }
 
@@ -104,7 +106,8 @@ extension TeamLevelStrings {
         },
         nextLevelFolded: "One level up",
         ownMedian: { "Middle player of your competition: \($0)" },
-        keepUpHint: "You aim to keep up with your competition, so the next level stays folded."
+        keepUpHint: "You aim to keep up with your competition, so the next level stays folded.",
+        useEstimate: "Use the estimate"
     )
 
     static let cs = TeamLevelStrings(
@@ -163,7 +166,8 @@ extension TeamLevelStrings {
         },
         nextLevelFolded: "O úroveň výš",
         ownMedian: { "Prostřední hráč tvé soutěže: \($0)" },
-        keepUpHint: "Chceš držet krok se svou soutěží, proto je vyšší úroveň sbalená."
+        keepUpHint: "Chceš držet krok se svou soutěží, proto je vyšší úroveň sbalená.",
+        useEstimate: "Použít odhad"
     )
 
     static let de = TeamLevelStrings(
@@ -222,7 +226,8 @@ extension TeamLevelStrings {
         },
         nextLevelFolded: "Eine Stufe höher",
         ownMedian: { "Mittlerer Spieler deiner Liga: \($0)" },
-        keepUpHint: "Du willst mit deiner Liga mithalten, daher bleibt die nächste Stufe eingeklappt."
+        keepUpHint: "Du willst mit deiner Liga mithalten, daher bleibt die nächste Stufe eingeklappt.",
+        useEstimate: "Schätzung verwenden"
     )
 
     static let fr = TeamLevelStrings(
@@ -281,7 +286,8 @@ extension TeamLevelStrings {
         },
         nextLevelFolded: "Un niveau au-dessus",
         ownMedian: { "Joueur médian de ton championnat : \($0)" },
-        keepUpHint: "Tu veux tenir le rythme de ton championnat, le niveau au-dessus reste donc replié."
+        keepUpHint: "Tu veux tenir le rythme de ton championnat, le niveau au-dessus reste donc replié.",
+        useEstimate: "Utiliser l’estimation"
     )
 
     static let es = TeamLevelStrings(
@@ -340,7 +346,8 @@ extension TeamLevelStrings {
         },
         nextLevelFolded: "Un nivel más arriba",
         ownMedian: { "Jugador mediano de tu competición: \($0)" },
-        keepUpHint: "Quieres estar al nivel de tu competición, así que el nivel superior queda plegado."
+        keepUpHint: "Quieres estar al nivel de tu competición, así que el nivel superior queda plegado.",
+        useEstimate: "Usar la estimación"
     )
 
     static let pl = TeamLevelStrings(
@@ -399,6 +406,7 @@ extension TeamLevelStrings {
         },
         nextLevelFolded: "Poziom wyżej",
         ownMedian: { "Środkowy zawodnik Twoich rozgrywek: \($0)" },
-        keepUpHint: "Chcesz dotrzymać kroku swoim rozgrywkom, więc wyższy poziom jest zwinięty."
+        keepUpHint: "Chcesz dotrzymać kroku swoim rozgrywkom, więc wyższy poziom jest zwinięty.",
+        useEstimate: "Użyj szacunku"
     )
 }

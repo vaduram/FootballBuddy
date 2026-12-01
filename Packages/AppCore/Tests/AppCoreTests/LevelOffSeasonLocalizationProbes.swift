@@ -46,6 +46,7 @@ extension LocalizationAuditTests {
             "nextLevelFolded": probe(s.nextLevelFolded),
             "ownMedian": probe(s.ownMedian),
             "keepUpHint": probe(s.keepUpHint),
+            "useEstimate": probe(s.useEstimate),
         ]
     }
 

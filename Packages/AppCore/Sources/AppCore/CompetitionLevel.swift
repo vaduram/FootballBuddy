@@ -164,10 +164,11 @@ extension AppSettings {
     /// T, the number the plans and the week plan use.
     public var teamPerWeek: Int { teamSessionsEstimate.count }
 
-    /// Picks a Czech tier and keeps the class with it, so the class survives a change of country.
+    /// Picks a Czech tier and keeps the class with it, so the class survives a change of country; "Don't know" clears
+    /// both, so T falls back to a typical amateur (§1.5 #2).
     public mutating func setCzechTier(_ tier: Int?) {
         competitionTier = tier
-        if let level = CzechCompetitions.competition(tier: tier)?.level { competitionLevel = level }
+        competitionLevel = CzechCompetitions.competition(tier: tier)?.level
     }
 
     /// The footer under the level questions: what the app assumes and why it asks.
