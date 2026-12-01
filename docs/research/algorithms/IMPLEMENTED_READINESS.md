@@ -169,6 +169,7 @@ Checked by the scenario tests (`ReadinessScenarioTests`, `SleepScenarioTests`, `
 - Recovery caption "3 of them within 2 days after a match": replaced by "N as expected after a match".
 - Reference lines "only on tap": all guide lines are drawn.
 - n-of-1 validation of the light against later session ratings (READINESS.md 5).
+- **Rozhodnutí pro Martina (1. 12. 2026):** Čtyřtýdenní grafy Zotavení dostávají z Apple Health spánek jen za posledních 60 dní. U nejstarších dnů grafu se proto potřeba spánku počítá z kratší historie než ve tříměsíčním pohledu a výjimečně (3nocový deficit těsně u hranice 3 h) se tentýž den v obou pohledech hodnotí jinak. Možnosti: načítat spánek za 88 dní (28 + 60) všude, nebo to nechat. Doporučuji načítat 88 dní: je to jeden řádek v `AppModel.refreshHealth`, jen se tím trochu posunou i zvyky, které teď vidí spánek jen za 60 dní místo svých 90.
 
 ## 8. Assumptions that would change these rules
 
