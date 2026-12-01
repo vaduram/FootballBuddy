@@ -73,8 +73,8 @@ jobs:
     # macOS minutes are free only on a public repository; a private one needs an explicit opt-in.
     if: ${{ !github.event.repository.private || inputs.paid_run }}
     runs-on: ${{ inputs.device == 'duo' && 'xcode-27' || 'macos-26' }}
-    # The full screenshot set (all, about 85 screens) took 45 min on a slow runner (16 min build + 28 min shots).
-    timeout-minutes: ${{ (inputs.device == 'duo' || inputs.screens == 'all') && 90 || 45 }}
+    # The full set (all) took 45 min on a slow runner; the iPhone set alone (ios, ~72 screens) reached 45.6 min.
+    timeout-minutes: ${{ (inputs.device == 'duo' || inputs.screens == 'all' || inputs.screens == 'ios') && 90 || 45 }}
     steps:
       - uses: actions/checkout@v5
 
