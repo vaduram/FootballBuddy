@@ -45,6 +45,8 @@ enum Route: Hashable {
     case gymSummary(UUID)
     case gymHistory
     case gymExercise(Exercise)
+    case exerciseTechnique
+    case exerciseAnimation(ExerciseAnimationID)
     case jumpTest
     case sprintTest
     case weekReview
@@ -1135,6 +1137,7 @@ final class AppModel {
     /// badges. Settings, pitches and fixtures stay; saved backups are not touched.
     func deleteAll() {
         deletePainLog()
+        RepRecordingFolder.deleteAll()
         saveVideoTests(VideoTestLog())
         saveGymLog(GymLog())
         gymSession = nil
@@ -1544,7 +1547,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) {
             tab = .sessions
         }
@@ -1571,6 +1574,10 @@ final class AppModel {
         case "addtraining": todayPath = [.addTraining]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "gym", "gymswap", "gymsession", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
+        case "workoutmobility": todayPath = [.addTraining, .trainingGoals(.mobility), .trainingOptions(.mobility), .workout(.mobility)]
+        case "exercises": todayPath = [.addTraining, .exerciseTechnique]
+        case "exercise": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.nordicCurl)]
+        case "exercisestill": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.reverseLunge)]
         case "habits": tab = .trends; trendsPath = [.habits]
         case "records": tab = .trends; trendsPath = [.records]
         case "recovery": tab = .trends; trendsPath = [.recovery]
@@ -1750,6 +1757,10 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     /// The file is deleted when this returns, so it is read here.
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         guard let data = try? Data(contentsOf: file.fileURL) else { return }
+        if file.metadata?["type"] as? String == RepRecordingBatch.transferType {
+            RepRecordingFolder.save(data)
+            return
+        }
         onSessionData?(data, file.metadata?["id"] as? String)
     }
 }

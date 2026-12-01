@@ -893,6 +893,16 @@ Why 1×/2× is the default: two developer write-ups (2015, not Apple) describe d
 
 The shortest and longest rest, the 5-s hold and lead and the 15-s freshness are design choices (D). Wrist heart rate scatters several bpm (§5.2), and fast changes after hard efforts are where optical readings struggle most (inferred, not checked): the 5-s hold keeps one low reading from starting a rep.
 
+### 5.6 Rep counting on the watch (beta)
+
+During a guided strength set of a counted exercise the watch shows a live rep count with a "Beta" tag; after Done the player confirms or corrects the number with the Digital Crown. Full design, parameters, synthetic results and the device checklist: GYM.md §4.7 (Czech). In short, all values app defaults (D):
+
+- Sensor: `CMMotionManager` device motion at 50 Hz (every supported watch; the 800/200 Hz batched API is Series 8+ only and delivers once a second), kept alive in the background by the guided workout's `HKWorkoutSession`.
+- Counter (`RepCounter`): vertical acceleration (`userAcceleration` projected on `gravity`), band-passed and integrated twice into a wrist displacement; turning points with hysteresis; one rep per far end (bottom of a split squat, top of a press, step-up or jump); two far ends closer than a minimum period merge; a rep counts only if its swing is 0.5–1.45 × the set's lower-median swing (jumps 0.35–2.5 ×); a top in the last 2 s before Done is the wrist coming up to tap it.
+- Counted exercises today: split squat, Bulgarian split squat, step-up, overhead press, row, countermovement and squat jumps, broad jump, lateral bound, single-leg hop. A one-sided set counts both sides together. Everything else keeps the manual Done.
+- Gate: only movement classes that count ±1 rep in ≥ 90 % of the synthetic benchmark sets (RecoFit and Soro reached about that in the lab) are switched on; real recordings must confirm it. Counting turns off for an exercise after corrections of 2 or more in 3 of its last 5 sets.
+- Recordings for tuning ("Help improve rep counting" in iPhone Settings) are **off by default** until the product owner decides (GYM.md §6.6, decision 10); when on, the watch sends the motion of counted sets with the confirmed counts to the iPhone, where only the player's own share can export them.
+
 ---
 
 ## 6. Wording rules for the app
