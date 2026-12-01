@@ -135,7 +135,7 @@ public struct AchievementLedger: Codable, Sendable, Hashable {
     /// Restoring a backup: counted days of both sides; per month the phone's challenges, with the
     /// best progress and the earliest completion of either side. When the two sides chose a month apart
     /// (a backup restored on a new phone that already picked the month from no history), the side further
-    /// on keeps the whole month, the phone on a tie.
+    /// on keeps the whole month; on a tie the backup, whose month came from the player's history.
     public static func merge(_ phone: AchievementLedger?, _ backup: AchievementLedger?) -> AchievementLedger? {
         guard let backup else { return phone }
         guard let phone else { return backup }
@@ -148,7 +148,7 @@ public struct AchievementLedger: Codable, Sendable, Hashable {
                 continue
             }
             if Set(mine.challenges.map(\.kind)) != Set(other.challenges.map(\.kind)) {
-                if other.standing > mine.standing { months[other.month] = other }
+                if other.standing >= mine.standing { months[other.month] = other }
                 continue
             }
             for i in mine.challenges.indices {

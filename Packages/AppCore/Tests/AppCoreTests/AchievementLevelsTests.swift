@@ -331,9 +331,16 @@ extension AchievementsTests {
         ])])
         let restored = try #require(AchievementLedger.merge(fresh, worked))
         #expect(restored.challengeMonths == worked.challengeMonths)
-        // An older backup of the same player stays behind the phone's month.
+        // A backup behind the phone's month leaves it as it is.
         let kept = try #require(AchievementLedger.merge(worked, fresh))
         #expect(kept.challengeMonths == worked.challengeMonths)
+        // A backup made on the 1st, before anything counted, still brings the month chosen from the history.
+        let untouched = AchievementLedger(challengeMonths: [ChallengeMonth(month: november, challenges: [
+            ChallengeRecord(kind: "checkIns", target: 20), ChallengeRecord(kind: "goodNights", target: 18),
+        ])])
+        var empty = fresh
+        empty.challengeMonths[0].challenges[0].progress = 0
+        #expect(try #require(AchievementLedger.merge(empty, untouched)).challengeMonths == untouched.challengeMonths)
 
         let report = evaluate(AchievementInput(today: date(2026, 11, 21, hour: 12), saved: [:], ledger: restored))
         #expect(try #require(report.ladder(.challenges)).count == 1)
