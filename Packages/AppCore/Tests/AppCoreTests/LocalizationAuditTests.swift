@@ -107,7 +107,8 @@ extension LocalizationAuditTests {
         ("InsightStrings", "ldTipLearning"), ("InsightStrings", "hvTipRegular"), ("InsightStrings", "ldUnrated"),
         ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"), ("SeasonStrings", "shortAppearances"),
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
-        ("MotivationStrings", "streakNow"),
+        ("MotivationStrings", "streakNow"), ("MotivationStrings", "amount"), ("MotivationStrings", "daysLeft"),
+        ("MotivationStrings", "pausedNote"),
         ("ReadinessStrings", "offForDays"),
         ("FitnessStrings", "trendBasisStrap"), ("FitnessStrings", "trendBasisWatch"),
         ("FitnessStrings", "viftFaster"), ("FitnessStrings", "viftSlower"), ("FitnessStrings", "steadyTrend"),
@@ -128,7 +129,7 @@ extension LocalizationAuditTests {
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
     static let invariant: Set<String> = [
         "hvTipRegular en", "hvTipRegular de", "hvTipRegular fr", "hvTipRegular cs", "hvLearning cs",
-        "scopePosition cs", "scopePosition pl", "streakNow pl", "offForDays pl", "gateRedDays de",
+        "scopePosition cs", "scopePosition pl", "streakNow pl", "offForDays pl", "gateRedDays de", "amount pl", "pausedNote pl",
         // "dni" for 2 and 5 days, "treningach" for 2 and 5 sessions; "2-mal", "2 fois".
         "matchIn pl", "inDays pl", "blockBeforeMatch pl", "blockAfterMatch pl", "blockTeamCarries pl",
         "blockWeeklyLimit de", "blockWeeklyLimit fr",
@@ -221,7 +222,13 @@ private func probe(_ f: (String, String, Int, Int) -> String) -> [String] { [f(s
 private func probe(_ f: (PlayingPosition) -> String) -> [String] { PlayingPosition.allCases.map(f) }
 private func probe(_ f: (AchievementKind) -> String) -> [String] { AchievementKind.allCases.map(f) }
 private func probe(_ f: (AchievementCategory) -> String) -> [String] { AchievementCategory.allCases.map(f) }
-private let units: [AchievementUnit] = [.days, .weeks, .nights, .sessions, .kilometres]
+private let units = AchievementUnit.allCases
+private func probe(_ f: (LadderKind) -> String) -> [String] { LadderKind.allCases.map(f) }
+private func probe(_ f: (LadderGroup) -> String) -> [String] { LadderGroup.allCases.map(f) }
+private func probe(_ f: (ChallengeKind) -> String) -> [String] { ChallengeKind.allCases.map(f) }
+private func probe(_ f: (ChallengeKind, Int) -> String) -> [String] {
+    ChallengeKind.allCases.flatMap { kind in [f(kind, i1)] + Probe.counts.map { f(kind, $0) } }
+}
 private func probe(_ f: (Int, AchievementUnit) -> String) -> [String] { units.flatMap { u in [f(i1, u)] + Probe.counts.map { f($0, u) } } }
 private func probe(_ f: (Int, Int, AchievementUnit) -> String) -> [String] { units.flatMap { u in [f(i1, i2, u), f(1, 4, u), f(2, 5, u)] } }
 private func probe(_ f: (PitchZoneTotals.Third) -> String) -> [String] { PitchZoneTotals.Third.allCases.map(f) }
@@ -827,6 +834,28 @@ extension LocalizationAuditTests {
             "zoneSentence": probe(s.zoneSentence),
             "zonesEstimated": probe(s.zonesEstimated),
             "zonesOutside": probe(s.zonesOutside),
+            "ladderTitle": probe(s.ladderTitle),
+            "ladderRule": probe(s.ladderRule),
+            "ladderGroup": probe(s.ladderGroup),
+            "tier": probe(s.tier),
+            "amount": probe(s.amount),
+            "nextTier": probe(s.nextTier),
+            "newLevel": probe(s.newLevel),
+            "levelsHeading": probe(s.levelsHeading),
+            "levelsNote": probe(s.levelsNote),
+            "challengeTitle": probe(s.challengeTitle),
+            "challengeRule": probe(s.challengeRule),
+            "challengesHeading": probe(s.challengesHeading),
+            "daysLeft": probe(s.daysLeft),
+            "pausedNote": probe(s.pausedNote),
+            "challengeComplete": probe(s.challengeComplete),
+            "challengeDone": probe(s.challengeDone),
+            "monthResult": probe(s.monthResult),
+            "pastMonths": probe(s.pastMonths),
+            "noPastMonths": probe(s.noPastMonths),
+            "earnedTotal": probe(s.earnedTotal),
+            "principle": probe(s.principle),
+            "streakPauseNote": probe(s.streakPauseNote),
         ]
     }
 

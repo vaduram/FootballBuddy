@@ -321,6 +321,41 @@ extension DemoData {
         }
     }
 
+    /// Three past months of challenges for the history (one month complete), and a year of counted
+    /// check-ins and nights from before the demo data starts, so the levels show silver and gold.
+    public static func achievementLedger(now: Date, calendar: Calendar = Trends.weekCalendar()) -> AchievementLedger {
+        let today = Days.day(now, calendar)
+        let current = MonthlyChallenges.key(day: today)
+        func done(_ month: Int, _ day: Int) -> Date {
+            Days.date(MonthlyChallenges.Month(key: month).firstDay + day - 1, calendar).addingTimeInterval(8 * 3600)
+        }
+        func record(_ kind: ChallengeKind, _ target: Int, _ progress: Int, _ month: Int, _ day: Int?) -> ChallengeRecord {
+            ChallengeRecord(kind: kind.rawValue, target: target, progress: progress, countedTarget: target,
+                            completedOn: day.map { done(month, $0) })
+        }
+        let months = [
+            ChallengeMonth(month: current - 3, challenges: [
+                record(.checkIns, 12, 12, current - 3, 19), record(.restWeeks, 4, 3, current - 3, nil),
+                record(.warmUpWeeks, 3, 3, current - 3, 24),
+            ]),
+            ChallengeMonth(month: current - 2, challenges: [
+                record(.hrvMornings, 14, 14, current - 2, 22), record(.goodNights, 16, 16, current - 2, 27),
+                record(.ratedSessions, 8, 8, current - 2, 25),
+            ]),
+            ChallengeMonth(month: current - 1, challenges: [
+                record(.checkIns, 20, 17, current - 1, nil), record(.recoveryAfterMatches, 2, 2, current - 1, 15),
+                record(.warmUpWeeks, 3, 3, current - 1, 23),
+            ]),
+        ]
+        let earlier = (today - 400)...(today - 60)
+        return AchievementLedger(counted: [
+            LadderKind.checkIns.rawValue: IntRanges(earlier.filter { $0 % 5 != 0 }),
+            LadderKind.goodNights.rawValue: IntRanges(earlier.filter { $0 % 3 != 0 }),
+            LadderKind.warmUps.rawValue: IntRanges(earlier.filter { $0 % 7 == 2 || $0 % 7 == 4 }),
+            LadderKind.mobility.rawValue: IntRanges(earlier.filter { $0 % 9 == 0 }),
+        ], challengeMonths: months)
+    }
+
     /// Morning lnRMSSD from a strap, measured on most days.
     public static func morningHRV(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
         var random = DemoRandom(seed: 96)
