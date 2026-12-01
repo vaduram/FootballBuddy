@@ -243,10 +243,14 @@ public struct SweatLoss: Sendable, Hashable {
         guard isLoss else { return nil }
         return lossKg * Hydration.replacementPerKg.lowerBound...lossKg * Hydration.replacementPerKg.upperBound
     }
-    /// Sweat ≈ mass lost + drinks during the session (Baker 2017); only with drinks noted. The fluid
-    /// suggestion stays on the net loss, which is what is still missing.
+    /// Sweat ≈ mass lost + drinks during the session (Baker 2017), so a gain counts against the
+    /// drinks; only with drinks noted and `nil` when nothing is left. The fluid suggestion stays on the
+    /// net loss, which is what is still missing.
     public var sweatLitres: Double? {
-        drankLitres.map { max(0, lossKg) + $0 }
+        drankLitres.flatMap { drank in
+            let sweat = lossKg + drank
+            return sweat > 0 ? sweat : nil
+        }
     }
     /// Losses above 2 % of body mass are where performance starts to suffer.
     public var isAboveTwoPercent: Bool { percentOfBodyMass > Hydration.performanceLossPercent + Hydration.slack }
@@ -418,9 +422,9 @@ extension SessionRecord {
 }
 
 extension SessionSummary {
-    /// Without the recording at hand: the end is approximated by the active time, so a half-time
-    /// break moves it a little early.
+    /// The recording's end; in indexes from before it was stored, the end is approximated by the
+    /// active time, so a half-time break moves it a little early.
     public var bodySessionWindow: BodySessionWindow {
-        BodySessionWindow(id: id, start: startDate, end: startDate.addingTimeInterval(activeSeconds), drankLitres: drankLitres)
+        BodySessionWindow(id: id, start: startDate, end: endDate ?? startDate.addingTimeInterval(activeSeconds), drankLitres: drankLitres)
     }
 }

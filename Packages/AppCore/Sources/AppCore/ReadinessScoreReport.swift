@@ -93,16 +93,18 @@ extension ReadinessScoring {
         return lines
     }
 
-    /// A change of at least `changeSentencePoints` and the sign whose points moved most the same way.
+    /// A change of at least `changeSentencePoints`, or any change of colour (READINESS_SCORE.md 2.9), and the
+    /// sign whose points moved most the same way. Only signs with a result on both days are compared: a sign
+    /// missing on one of them was not measured, it did not change. `nil` when no such sign moved that way.
     static func change(from yesterday: ReadinessScore, to today: ReadinessScore) -> (points: Int, sign: String)? {
         let delta = today.value - yesterday.value
-        guard abs(delta) >= changeSentencePoints else { return nil }
-        let points = { (score: ReadinessScore, id: String) in score.contributions.first { $0.id == id }?.points ?? 0 }
-        let ids = ["wellness", "sleep", "restingHR", "hrv"].filter { id in
-            (today.contributions + yesterday.contributions).contains { $0.id == id }
+        guard delta != 0, abs(delta) >= changeSentencePoints || today.level != yesterday.level else { return nil }
+        let points = { (score: ReadinessScore, id: String) in score.contributions.first { $0.id == id }?.points }
+        let moved = ["wellness", "sleep", "restingHR", "hrv"].compactMap { id -> (String, Int)? in
+            guard let now = points(today, id), let before = points(yesterday, id) else { return nil }
+            return (id, (now - before) * delta.signum())
         }
-        let moved = ids.map { ($0, (points(today, $0) - points(yesterday, $0)) * delta.signum()) }
-        guard let sign = moved.max(by: { $0.1 < $1.1 }) else { return nil }
+        guard let sign = moved.max(by: { $0.1 < $1.1 }), sign.1 > 0 else { return nil }
         return (delta, sign.0)
     }
 

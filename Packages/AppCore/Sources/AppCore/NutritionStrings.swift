@@ -72,7 +72,14 @@ public struct NutritionStrings: Sendable {
     public let learnOwnLossTurnOn: String
     /// The litres range with its unit.
     public let ownLoss: @Sendable (String) -> String
+    /// The next session is more than a day away.
     public let noRushDrink: String
+    /// No next session in the app.
+    public let unknownNextDrink: String
+    /// The estimated loss is under the scale's resolution (0.2 kg).
+    public let smallLossDrink: String
+    /// Under a weigh-in: drinks before the second weigh-in hide part of the loss.
+    public let weighInDrinksNote: String
     public let saltNote: String
     public let alcoholNote: String
     public let caffeineNote: String
@@ -95,6 +102,9 @@ public struct NutritionStrings: Sendable {
     public let whyTitle: String
     public let whyRulesTitle: String
     public let whyRules: [String]
+    /// Adults with a known birth year only, like the alcohol and caffeine sentences on the card.
+    public let whyAlcohol: String
+    public let whyCaffeine: String
     public let whyMinor: [String]
     public let whyFoodsTitle: String
     public let foods100Carbs: @Sendable (String) -> String
@@ -256,14 +266,27 @@ extension NutritionStrings {
                                 footer: advice.usesMass ? footerMass : footerPlain)
     }
 
+    func drinkLine(_ drink: FluidDrink, language: AppLanguage) -> String {
+        switch drink {
+        case .litres(let range): L10n.body(language).fluidDrink(litres(range, language: language))
+        case .nextLater: noRushDrink
+        case .nextUnknown: unknownNextDrink
+        case .tooSmall: smallLossDrink
+        }
+    }
+
     func fluidLines(_ advice: RecoveryAdvice, language: AppLanguage) -> [String] {
         let body = L10n.body(language)
         switch advice.fluid {
-        case let .weighed(loss, showsKilograms):
-            return body.fluidLines(loss, showsKilograms: showsKilograms, language: language)
+        case let .weighed(loss, showsKilograms, drink):
+            // The amount stays (BODY_COMPOSITION.md 12); the timing sentence says when it matters.
+            let timing: String? = switch drink {
+            case .nextLater, .nextUnknown: drinkLine(drink, language: language)
+            case .litres, .tooSmall: nil
+            }
+            return body.fluidLines(loss, showsKilograms: showsKilograms, afterDrink: timing, language: language) + [weighInDrinksNote]
         case let .ownLoss(lost, drink):
-            return [ownLoss(litres(lost, language: language)),
-                    drink.map { body.fluidDrink(litres($0, language: language)) } ?? noRushDrink]
+            return [ownLoss(litres(lost, language: language)), drinkLine(drink, language: language)]
         case let .typical(range, minutes, weather):
             var first = typicalSweat(minutes, litres(range, language: language))
             switch weather {
@@ -275,14 +298,20 @@ extension NutritionStrings {
         }
     }
 
-    /// The "Why?" screen: the rules with their per-kilogram numbers (adults), what the grams look
-    /// like, special cases, the medical note and the sources.
+    /// The "Why?" screen: the rules with their per-kilogram numbers (adults; alcohol and caffeine only
+    /// for a known adult), what the grams look like (not under 18, who get no gram amounts), special
+    /// cases, the medical note and the sources.
     public func why(_ advice: RecoveryAdvice, language: AppLanguage = .current) -> [RecoveryWhySection] {
-        let carbs = MealExamples.carbohydrateTable().map { portion($0.food, $0.amount) }
-        let protein = MealExamples.proteinTable().map { portion($0.food, $0.amount) }
-        return [
-            RecoveryWhySection(title: whyRulesTitle, lines: advice.isMinor ? whyMinor : whyRules),
-            RecoveryWhySection(title: whyFoodsTitle, lines: [foods100Carbs(or(carbs)), foods25Protein(or(protein)), whyFoodSource]),
+        let rules = advice.isMinor ? whyMinor
+            : advice.knownAdult ? Array(whyRules.dropLast()) + [whyAlcohol, whyCaffeine] + Array(whyRules.suffix(1)) : whyRules
+        var sections = [RecoveryWhySection(title: whyRulesTitle, lines: rules)]
+        if !advice.isMinor {
+            let carbs = MealExamples.carbohydrateTable().map { portion($0.food, $0.amount) }
+            let protein = MealExamples.proteinTable().map { portion($0.food, $0.amount) }
+            sections.append(RecoveryWhySection(title: whyFoodsTitle,
+                                               lines: [foods100Carbs(or(carbs)), foods25Protein(or(protein)), whyFoodSource]))
+        }
+        return sections + [
             RecoveryWhySection(title: whySpecialTitle, lines: whySpecial),
             RecoveryWhySection(title: disclaimerTitle, lines: [disclaimer]),
             RecoveryWhySection(title: sourcesTitle, lines: RecoveryNutrition.references),
