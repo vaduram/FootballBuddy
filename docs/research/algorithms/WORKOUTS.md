@@ -784,6 +784,10 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 | X5 top-up | moderate | MD-4 | MD+1 | no |
 | M1 | REC | MD-1 (≤ 15 min) | MD+1 | yes |
 
+### 4.2 Custom gym sets (GYM.md phase 1)
+
+Besides the cards above, the player can build a gym set by body part and variant (strength, power, isometric) and swap exercises. Its class is worked out from its exercises and it goes through the same decision table as a library workout: hard leg work is evaluated as S1 (or S3 when mostly jumps), leg isometrics as S1 by default, light leg work as B2, chest/back/shoulders as S8, core as C2; a Nordic or Copenhagen inside also counts as S4/S5. Weights follow the player's rating of each set (RIR → Epley). Details, defaults and open decisions: [GYM_IMPLEMENTED.md](GYM_IMPLEMENTED.md).
+
 ---
 
 ## 5. Intensity anchors: formulas for the app

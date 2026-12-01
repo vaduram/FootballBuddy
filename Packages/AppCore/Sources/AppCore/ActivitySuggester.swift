@@ -45,11 +45,13 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     /// A guided workout ended before all its work: it counts in the load, not as a completed session
     /// for the progression. `nil` for everything else.
     public var partial: Bool?
+    /// A set built in the gym section: its class and category come from its exercises (GymRules.swift).
+    public var gym: GymEntryTag?
     /// The mobility or yoga set, when the player logged one (Mobility.swift); `workout` is then `nil`.
     public var mobility: MobilitySetKey?
 
     public init(day: Date, kind: ActivityKind, done: Bool, workout: WorkoutID? = nil, minutes: Int? = nil, effort: Int? = nil,
-                partial: Bool? = nil, mobility: MobilitySetKey? = nil) {
+                partial: Bool? = nil, gym: GymEntryTag? = nil, mobility: MobilitySetKey? = nil) {
         self.day = day
         self.kind = kind
         self.done = done
@@ -57,7 +59,14 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
         self.minutes = minutes
         self.effort = effort
         self.partial = partial
+        self.gym = gym
         self.mobility = mobility
+    }
+
+    /// Counts as this library workout: logged from it, or a gym set evaluated as it or containing it
+    /// (Nordic and Copenhagen inside a set, GYM.md §6.6 decision 11).
+    public func counts(as id: WorkoutID) -> Bool {
+        workout == id || gym?.template == id || gym?.includes.contains(id) == true
     }
 }
 

@@ -40,6 +40,11 @@ enum Route: Hashable {
     case trainingGoals(WorkoutActivity)
     case trainingOptions(WorkoutGoal)
     case workout(WorkoutID)
+    case gym
+    case gymSession
+    case gymSummary(UUID)
+    case gymHistory
+    case gymExercise(Exercise)
     case mobilityAreas
     case mobilitySets
     case mobilitySet(MobilitySetID)
@@ -132,6 +137,16 @@ final class AppModel {
     var painLog = PainLog()
     var painSheet: PainSheet?
     @ObservationIgnored let painStore: PainLogStore
+    /// The gym diary (AppModel+Gym.swift): sets, weights and ratings, on this phone and in backups.
+    var gymLog = GymLog()
+    /// The gym builder's choice: body part, variant, compound or isolation, place.
+    var gymRequest = GymSetRequest(part: .legs)
+    /// The built set with the player's swaps; `nil` shows the generator's set for `gymRequest`.
+    var gymDraft: GymSetPlan?
+    /// The set in progress on the iPhone.
+    var gymSession: GymSessionState?
+    /// The swap sheet's exercise (the `gymswap` demo screen opens it).
+    var gymSwapping: Exercise?
     /// Camera jump and sprint tests (AppModel+VideoTests.swift); numbers only, videos are never kept.
     var videoTests = VideoTestLog()
 
@@ -212,6 +227,7 @@ final class AppModel {
                     }
                 }
                 if Self.videoDemoScreens.contains(screen ?? "") { videoTests = DemoData.videoTests(now: now) }
+                if Self.gymDemoScreens.contains(screen ?? "") { gymLog = DemoData.gymLog(now: now) }
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
                 sleepNights = DemoData.sleepNights(now: now)
                 restingHeartRate = DemoData.restingHeartRate(now: now)
@@ -233,6 +249,8 @@ final class AppModel {
             playerPhoto = PlayerPhotoStore.load()
             painLog = painStore.load()
             videoTests = stores.state.loadVideoTests()
+            gymLog = stores.state.loadGymLog()
+            gymRequest.place = gymLog.place
             // Summaries from an older analysis (or without the heart-rate profile) are recomputed once.
             try? library.reindexIfOutdated(settings: settings, now: Date())
         }
@@ -629,6 +647,12 @@ final class AppModel {
             .max { $0.startDate < $1.startDate }
         return WorkoutAnchors(maxHeartRate: currentMaxHeartRate, maxHeartRateMeasured: measuredMaxHeartRate != nil,
                               viftKmh: latestIFT?.fitnessTest?.viftKmh)
+    }
+
+    /// A finished gym set: an extra in the activity log like a library workout (GymRules.logEntry).
+    func logActivity(_ entry: ActivityLogEntry) {
+        activityLog.append(entry)
+        saveActivityLog()
     }
 
     /// "Done" on a library workout: an extra in the activity log that counts in load and fatigue.
@@ -1146,6 +1170,8 @@ final class AppModel {
         deletePainLog()
         RepRecordingFolder.deleteAll()
         saveVideoTests(VideoTestLog())
+        saveGymLog(GymLog())
+        gymSession = nil
         for summary in summaries {
             try? library.delete(summary.id)
             EffortReminder.cancel(summary.id)
@@ -1446,6 +1472,7 @@ final class AppModel {
             .including(bodyReadings: BodyComposition.backupReadings(settings: settings.body, readings: bodyReadings))
         contents.painLog = painLog
         contents.videoTests = videoTests
+        contents.gymLog = gymLog
         return contents
     }
 
@@ -1488,6 +1515,7 @@ final class AppModel {
             }
             savePainLog(pain.log)
             saveVideoTests(VideoTestLog.merged(phone: videoTests, other: contents.videoTests))
+            saveGymLog(GymLog.merged(phone: gymLog, other: contents.gymLog))
             var message = String(localized: "Restored \(result.newSessions.count) sessions.")
             if result.sessionsAlreadyOnPhone > 0 {
                 message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
@@ -1550,7 +1578,8 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "mobility", "mobilityset", "exercises", "exercise", "exercisestill", "workoutmobility"].contains(screen) && !Self.painDemoScreens.contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset"].contains(screen) && !Self.painDemoScreens.contains(screen)
+            && !Self.gymDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -1575,6 +1604,7 @@ final class AppModel {
         case "bedtime": todayPath = [.bedtime]
         case "addtraining": todayPath = [.addTraining]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
+        case "gym", "gymswap", "gymsession", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
         case "mobility": todayPath = [.addTraining, .mobilityAreas]
         case "mobilityset": todayPath = [.addTraining, .mobilitySets, .mobilitySet(.evening)]
         case "workoutmobility": todayPath = [.addTraining, .trainingGoals(.mobility), .trainingOptions(.mobility), .workout(.mobility)]

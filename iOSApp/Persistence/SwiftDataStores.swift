@@ -22,6 +22,8 @@ protocol AppStateStore: AnyObject {
     func saveDismissedHalfTimeSplits(_ ids: [String])
     func loadVideoTests() -> VideoTestLog
     func saveVideoTests(_ log: VideoTestLog)
+    func loadGymLog() -> GymLog
+    func saveGymLog(_ log: GymLog)
 }
 
 enum PayloadCoding {
@@ -105,6 +107,7 @@ final class SwiftDataStateStore: AppStateStore {
     static let activityLogKey = "activityLog"
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
     static let videoTestsKey = "videoTests"
+    static let gymLogKey = "gymLog"
 
     private let context: ModelContext
     private let savesImmediately: Bool
@@ -149,6 +152,8 @@ final class SwiftDataStateStore: AppStateStore {
     func saveDismissedHalfTimeSplits(_ ids: [String]) { savePayload(ids, key: Self.dismissedSplitsKey) }
     func loadVideoTests() -> VideoTestLog { loadPayload(VideoTestLog.self, key: Self.videoTestsKey) ?? VideoTestLog() }
     func saveVideoTests(_ log: VideoTestLog) { savePayload(log, key: Self.videoTestsKey) }
+    func loadGymLog() -> GymLog { loadPayload(GymLog.self, key: Self.gymLogKey) ?? GymLog() }
+    func saveGymLog(_ log: GymLog) { savePayload(log, key: Self.gymLogKey) }
 
     // MARK: Settings
 
@@ -300,6 +305,7 @@ final class UserDefaultsStateStore: AppStateStore {
     static let activityLogKey = "activityLog"
     static let dismissedSplitsKey = "dismissedHalfTimeSplits"
     static let videoTestsKey = "videoTests"
+    static let gymLogKey = "gymLog"
 
     private let defaults: UserDefaults
 
@@ -333,4 +339,6 @@ final class UserDefaultsStateStore: AppStateStore {
     func saveDismissedHalfTimeSplits(_ ids: [String]) { defaults.set(ids, forKey: Self.dismissedSplitsKey) }
     func loadVideoTests() -> VideoTestLog { load(VideoTestLog.self, Self.videoTestsKey) ?? VideoTestLog() }
     func saveVideoTests(_ log: VideoTestLog) { store(log, Self.videoTestsKey) }
+    func loadGymLog() -> GymLog { load(GymLog.self, Self.gymLogKey) ?? GymLog() }
+    func saveGymLog(_ log: GymLog) { store(log, Self.gymLogKey) }
 }

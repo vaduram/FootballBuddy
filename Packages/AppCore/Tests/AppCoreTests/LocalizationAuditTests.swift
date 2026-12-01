@@ -44,6 +44,7 @@ struct LocalizationAuditTests {
               instance: { L10n.exerciseAnimation($0) }),
         Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
         Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
+        Table(name: "GymStrings", fields: { fields(of: L10n.gym($0)) }, instance: { L10n.gym($0) }),
         Table(name: "MobilityStrings", fields: { fields(of: L10n.mobility($0)) }, instance: { L10n.mobility($0) }),
         Table(name: "RepStrings", fields: { fields(of: L10n.reps($0)) }, instance: { L10n.reps($0) }),
         Table(name: "ScoreStrings", fields: { fields(of: L10n.score($0)) }, instance: { L10n.score($0) }),
@@ -126,6 +127,7 @@ extension LocalizationAuditTests {
         ("WeekReviewStrings", "hardDays"), ("WeekReviewStrings", "extrasDone"), ("WeekReviewStrings", "sleepAverage"),
         ("WeekReviewStrings", "gateRedDays"), ("WeekReviewStrings", "highlightActiveWeeks"), ("WeekReviewStrings", "highlightWarmUps"),
         ("WeekReviewStrings", "highlightSleep"),
+        ("GymStrings", "contacts"), ("GymStrings", "sessionsCount"), ("GymStrings", "nextTimeReps"),
         ("MobilityStrings", "breaths"),
     ]
 
@@ -138,6 +140,8 @@ extension LocalizationAuditTests {
         "blockWeeklyLimit de", "blockWeeklyLimit fr",
         // "Spieler" for 1 and 7, "zawodników" for 2 and 5.
         "players de", "players pl",
+        // Czech "opakování" is the same for 1, 2 and 5 reps.
+        "nextTimeReps cs",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.
@@ -254,6 +258,14 @@ private func probe(_ f: (EvidenceLevel) -> String) -> [String] { EvidenceLevel.a
 private func probe(_ f: (StudyPopulation) -> String) -> [String] { StudyPopulation.allCases.map(f) }
 private func probe(_ f: (StudyLevel) -> String) -> [String] { StudyLevel.allCases.map(f) }
 private func probe(_ f: (RestKind) -> String) -> [String] { [RestKind.passive, .walk, .walkBack, .easyJog, .easySpin].map(f) }
+private func probe(_ f: (GymPart) -> String) -> [String] { GymPart.allCases.map(f) }
+private func probe(_ f: (GymVariant) -> String) -> [String] { GymVariant.allCases.map(f) }
+private func probe(_ f: (GymMechanicsChoice) -> String) -> [String] { GymMechanicsChoice.allCases.map(f) }
+private func probe(_ f: (GymPlace) -> String) -> [String] { GymPlace.allCases.map(f) }
+private func probe(_ f: (GymSetClass.Kind) -> String) -> [String] { GymSetClass.Kind.allCases.map(f) }
+private func probe(_ f: (GymTempo) -> String) -> [String] { GymTempo.allCases.map(f) }
+private func probe(_ f: (GymTool) -> String) -> [String] { GymTool.allCases.map(f) }
+private func probe(_ f: (SetRating) -> String) -> [String] { SetRating.allCases.map(f) }
 /// LocalizationTests.everyLanguageExplainsTheSameMetrics covers the metric guide.
 private func probe(_ f: () -> [MetricExplanation]) -> [String] { ["metrics"] }
 private func probe(_ f: (StreakLimits) -> [MetricExplanation]) -> [String] { ["metrics"] }
@@ -1493,6 +1505,86 @@ extension LocalizationAuditTests {
             "pnfPress": probe(s.pnfPress),
             "pnfLetGo": probe(s.pnfLetGo),
             "pnfStretch": probe(s.pnfStretch),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: GymStrings) -> [String: [String]] {
+        [
+            "title": probe(s.title),
+            "intro": probe(s.intro),
+            "buildSet": probe(s.buildSet),
+            "historyTitle": probe(s.historyTitle),
+            "noHistory": probe(s.noHistory),
+            "partTitle": probe(s.partTitle),
+            "part": probe(s.part),
+            "variantTitle": probe(s.variantTitle),
+            "variant": probe(s.variant),
+            "variantDetail": probe(s.variantDetail),
+            "mechanicsTitle": probe(s.mechanicsTitle),
+            "mechanics": probe(s.mechanics),
+            "placeTitle": probe(s.placeTitle),
+            "place": probe(s.place),
+            "homeNote": probe(s.homeNote),
+            "exercisesTitle": probe(s.exercisesTitle),
+            "setClass": probe(s.setClass),
+            "window": probe(s.window),
+            "nothingFits": probe(s.nothingFits),
+            "start": probe(s.start),
+            "swap": probe(s.swap),
+            "remove": probe(s.remove),
+            "minutes": probe(s.minutes),
+            "contacts": probe(s.contacts),
+            "limitedBy": probe(s.limitedBy),
+            "safety": probe(s.safety),
+            "setsReps": probe(s.setsReps),
+            "setsSeconds": probe(s.setsSeconds),
+            "setsMeters": probe(s.setsMeters),
+            "kg": probe(s.kg),
+            "bodyweight": probe(s.bodyweight),
+            "rest": probe(s.rest),
+            "tempo": probe(s.tempo),
+            "perHand": probe(s.perHand),
+            "swapTitle": probe(s.swapTitle),
+            "samePattern": probe(s.samePattern),
+            "samePart": probe(s.samePart),
+            "notAgain": probe(s.notAgain),
+            "dislikedTitle": probe(s.dislikedTitle),
+            "offerAgain": probe(s.offerAgain),
+            "difficulty": probe(s.difficulty),
+            "tool": probe(s.tool),
+            "noSwap": probe(s.noSwap),
+            "setOf": probe(s.setOf),
+            "suggested": probe(s.suggested),
+            "weight": probe(s.weight),
+            "reps": probe(s.reps),
+            "seconds": probe(s.seconds),
+            "howWasIt": probe(s.howWasIt),
+            "rating": probe(s.rating),
+            "ratingHint": probe(s.ratingHint),
+            "afterEasy": probe(s.afterEasy),
+            "afterHard": probe(s.afterHard),
+            "afterRight": probe(s.afterRight),
+            "calibration": probe(s.calibration),
+            "fromEstimate": probe(s.fromEstimate),
+            "topOfRange": probe(s.topOfRange),
+            "eased": probe(s.eased),
+            "restart": probe(s.restart),
+            "bigJump": probe(s.bigJump),
+            "logSet": probe(s.logSet),
+            "undoSet": probe(s.undoSet),
+            "finish": probe(s.finish),
+            "exerciseDone": probe(s.exerciseDone),
+            "summaryTitle": probe(s.summaryTitle),
+            "estimate": probe(s.estimate),
+            "nextTime": probe(s.nextTime),
+            "nextTimeReps": probe(s.nextTimeReps),
+            "nextTimeSeconds": probe(s.nextTimeSeconds),
+            "lastSets": probe(s.lastSets),
+            "workingWeight": probe(s.workingWeight),
+            "estimateTrend": probe(s.estimateTrend),
+            "sessionsCount": probe(s.sessionsCount),
         ]
     }
 }

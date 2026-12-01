@@ -81,6 +81,7 @@ struct AddTrainingView: View {
             } header: {
                 Text(verbatim: s.whatToDo)
             }
+            GymEntrySection()
             MobilitySection()
             Section {
                 ForEach(WorkoutCatalog.bodyAreas, id: \.self) { id in
