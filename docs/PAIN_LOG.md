@@ -18,7 +18,8 @@ episode starts or the level rises. The log then does exactly three things:
 2. **Manages load.** Today's suggestion gets lighter and names the reason first:
    pain 1–3/10 → one step lighter; 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
    → recovery only plus "see a professional if it persists"; an emergency or a knock to the head → no training
-   suggestion at all (the FIFA 11+ button and today's extras disappear). `AppModel.painLevels` exposes
+   suggestion at all (the FIFA 11+ button, today's extras and every day's suggestions in the week plan disappear,
+   `PainLog.gate`; with another yes answer Today keeps the head-knock line next to the referral). `AppModel.painLevels` exposes
    `[BodyRegion: Int]` for the extras gate of the workout library: missing area = free, 10 = keep everything off it
    (open yes answer; every area after an emergency or a head knock), at least 4 for an area that leaves the day at
    recovery (a worse trend or a morning that did not settle below 4/10), so the library offers recovery only too.

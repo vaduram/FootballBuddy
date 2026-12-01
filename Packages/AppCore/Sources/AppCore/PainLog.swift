@@ -460,7 +460,10 @@ public struct PainLog: Codable, Sendable, Equatable {
             let region = a.region.title(in: language)
             switch a.rule {
             case .emergency: reasons.append(s.dayEmergency)
-            case .referral: reasons.append(s.dayReferral(region))
+            case .referral:
+                reasons.append(s.dayReferral(region))
+                // Another yes answer wins the area, but the knock to the head still means no training at all.
+                if a.flags.contains(.headKnock) { reasons.append(s.dayHeadKnock) }
             case .headKnock: reasons.append(s.dayHeadKnock)
             case .suddenRecent, .restArea: reasons.append(s.dayRest(region, a.level))
             case .mild: reasons.append(s.dayMild(region, a.level))
@@ -496,6 +499,17 @@ public struct PainLog: Codable, Sendable, Equatable {
         }
         result.keepMatchRoomHonest()
         return result
+    }
+
+    /// The week plan with the pain log applied: after an emergency or a knock to the head no day of it suggests
+    /// anything, as the result screen promises, until the entry is cleared or the questions are answered again.
+    public func gate(_ week: [PlannedDay], now: Date, calendar: Calendar) -> [PlannedDay] {
+        guard assessments(now: now, calendar: calendar).contains(where: \.blocksAllSuggestions) else { return week }
+        return week.map { day in
+            var gated = day
+            gated.suggestions = []
+            return gated
+        }
     }
 
     /// Areas the morning check asks about: pain logged before yesterday's training (the player trained
