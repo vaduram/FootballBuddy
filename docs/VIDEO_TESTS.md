@@ -63,7 +63,10 @@ still 2 s, sprint through 30 m → *Stop* → tap each marker on the first frame
 
 **Timing:** the torso point (Vision root/hip centre) crosses each marker's line; lines are perpendicular to the lane
 in the picture, right when the runner runs over the markers (same depth as the torso). Crossing times are interpolated
-between frames and must hold for 0.1 s. Movement start from video: the torso leaves its still band; for a forward
+between frames and must hold for 0.1 s. Frame times are the frames' own presentation times (`FrameClock(times:fps:)`),
+so a frame the camera dropped does not shift every later crossing (before 2 Dec 2026: index ÷ nominal rate). The clap
+scrubber opens on the found clap, also when it came in the first 1.5 s (`SprintDetector.clapScrubber`).
+Movement start from video: the torso leaves its still band; for a forward
 start √displacement is extrapolated to zero, a lean back counts as the start [Inferred].
 
 **Results:** split and segment times, segment speeds, top speed = fastest segment not starting at 0 m, 30 m time.

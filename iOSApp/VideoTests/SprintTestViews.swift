@@ -599,7 +599,7 @@ struct SprintCaptureFlow: View {
                 return
             }
             let coarseTrack = PersonTracker.track(coarse.map(\.torsoPoints), near: start, maxStep: 12 / coarseFPS * ppm * 1.5 + 20)
-            let coarseClock = FrameClock(fps: coarseFPS, firstTime: coarse[0].time)
+            let coarseClock = FrameClock(times: coarse.map(\.time), fps: coarseFPS)
             guard let window = SprintDetector.runWindow(positions: SprintDetector.positions(coarseTrack, lane: lane), clock: coarseClock,
                                                         from: distances[0], to: distances[distances.count - 1]) else {
                 stage = .failed(s.noRunner)
@@ -624,7 +624,7 @@ struct SprintCaptureFlow: View {
             }
             let track = PersonTracker.track(fine.map(\.torsoPoints), near: resume, maxStep: 12 / fineFPS * ppm * 1.5 + 10)
             let positions = SprintDetector.positions(track, lane: lane)
-            let clock = FrameClock(fps: fineFPS, firstTime: fine[0].time)
+            let clock = FrameClock(times: fine.map(\.time), fps: fineFPS)
             let videoStart = chosen.setup == .wholeRun ? SprintDetector.movementOnset(positions: positions, clock: clock) : nil
             let crossings = SprintDetector.crossings(positions: positions, clock: clock, markers: distances, after: videoStart)
             let gates = zip(distances, crossings).map { SprintGateTime(distance: $0, time: $1) }
@@ -770,20 +770,21 @@ struct SprintReviewView: View {
     @State private var clapFrame: Int
     @State private var useClap: Bool
     @State private var busy = false
+    /// Video seconds of the clap scrubber's first frame.
+    private let clapStart: Double
 
-    private let clapSpan = 1.5
+    private static let clapSpan = 1.5
 
     init(draft: SprintDraft, wearingWatch: Bool, onSave: @escaping (SprintTest) -> Void, onRetake: @escaping () -> Void) {
         self.draft = draft
         self.wearingWatch = wearingWatch
         self.onSave = onSave
         self.onRetake = onRetake
-        _clapFrame = State(initialValue: Int(1.5 * draft.clip.info.fps))
+        let scrubber = SprintDetector.clapScrubber(candidate: draft.clapCandidate, videoStart: draft.test.videoStart,
+                                                   span: Self.clapSpan, fps: draft.clip.info.fps)
+        clapStart = scrubber.start
+        _clapFrame = State(initialValue: scrubber.frame)
         _useClap = State(initialValue: wearingWatch)
-    }
-
-    private var clapStart: Double {
-        max(0, (draft.clapCandidate ?? (draft.test.videoStart ?? 2) - 3) - clapSpan)
     }
 
     var body: some View {
@@ -818,7 +819,7 @@ struct SprintReviewView: View {
                         Text(verbatim: s.clapHint).font(.footnote).foregroundStyle(Theme.secondary)
                         if useClap {
                             FrameScrubber(url: draft.clip.url, fps: draft.clip.info.fps, firstTime: clapStart,
-                                          frameCount: max(2, Int(2 * clapSpan * draft.clip.info.fps)), frame: $clapFrame)
+                                          frameCount: max(2, Int(2 * Self.clapSpan * draft.clip.info.fps)), frame: $clapFrame)
                         }
                         Toggle(isOn: Binding(get: { !useClap }, set: { useClap = !$0 })) { Text(verbatim: s.skipClap) }
                             .font(.subheadline)

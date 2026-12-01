@@ -81,17 +81,54 @@ public enum PersonTracker {
     }
 }
 
-/// Time base of a per-frame series: frame `i` is at `firstTime + i / fps` video seconds.
+/// Time base of a per-frame series: frame `i` is at `firstTime + i / fps` video seconds, or at the
+/// frame's own presentation time when the clock has them.
 public struct FrameClock: Sendable, Equatable {
     public var fps: Double
     public var firstTime: Double
+    /// The frames' video times, ascending. A frame the camera dropped leaves a gap here, which a
+    /// fixed rate would turn into a time error for every later frame.
+    public var times: [Double]?
 
     public init(fps: Double, firstTime: Double = 0) {
         self.fps = fps
         self.firstTime = firstTime
     }
 
-    public func time(_ frame: Double) -> Double { firstTime + frame / fps }
+    /// From the frames' presentation times; the rate becomes their mean rate. `fps`, the nominal
+    /// rate, is used instead when the times are too few or out of order.
+    public init(times: [Double], fps: Double) {
+        firstTime = times.first ?? 0
+        let ascending = times.count >= 2 && zip(times, times.dropFirst()).allSatisfy { $1 > $0 }
+        self.times = ascending ? times : nil
+        if ascending, let last = times.last {
+            self.fps = Double(times.count - 1) / (last - firstTime)
+        } else {
+            self.fps = fps
+        }
+    }
+
+    /// Video seconds at a (fractional) frame index, interpolated between the frames' times.
+    public func time(_ frame: Double) -> Double {
+        guard let times, let last = times.last else { return firstTime + frame / fps }
+        if frame <= 0 { return firstTime + frame / fps }
+        let end = Double(times.count - 1)
+        if frame >= end { return last + (frame - end) / fps }
+        let i = Int(frame.rounded(.down))
+        return times[i] + (times[i + 1] - times[i]) * (frame - Double(i))
+    }
+
+    /// The last frame at or before `time`; 0 before the first frame.
+    public func frame(atOrBefore time: Double) -> Int {
+        guard let times else { return max(0, Int(((time - firstTime) * fps).rounded(.down))) }
+        var low = 0, high = times.count - 1
+        guard time >= times[0] else { return 0 }
+        while low < high {
+            let mid = (low + high + 1) / 2
+            if times[mid] <= time { low = mid } else { high = mid - 1 }
+        }
+        return low
+    }
 }
 
 public enum SprintDetector {
@@ -167,6 +204,14 @@ public enum SprintDetector {
             .min { $0.gap < $1.gap }?.time
     }
 
+    /// The clap scrubber's window, `span` seconds either side of the candidate (3 s before the run
+    /// without one) and cut at the movie's start, and the candidate's frame in it, where it opens.
+    public static func clapScrubber(candidate: Double?, videoStart: Double?, span: Double, fps: Double) -> (start: Double, frame: Int) {
+        let centre = candidate ?? (videoStart ?? 2) - 3
+        let start = max(0, centre - span)
+        return (start, max(0, Int(((centre - start) * fps).rounded())))
+    }
+
     /// The tracked torso in metres along the lane.
     public static func positions(_ track: [ImagePoint?], lane: LaneMapping) -> [Double?] {
         track.map { $0.map(lane.meters) }
@@ -177,7 +222,7 @@ public enum SprintDetector {
     public static func crossings(positions: [Double?], clock: FrameClock, markers: [Double], after start: Double?) -> [Double?] {
         let p = SeriesTools.median3(SeriesTools.fillGaps(positions, maxGap: max(2, Int(0.1 * clock.fps))))
         let hold = max(1, Int(0.1 * clock.fps))
-        let firstFrame = start.map { max(0, Int(((($0 - clock.firstTime) * clock.fps)).rounded(.down))) } ?? 0
+        let firstFrame = start.map { clock.frame(atOrBefore: $0) } ?? 0
         return markers.map { marker in
             guard firstFrame + 1 < p.count else { return nil }
             for i in (firstFrame + 1)..<p.count {

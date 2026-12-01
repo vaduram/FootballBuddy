@@ -150,6 +150,38 @@ struct VideoSprintTests {
         }
     }
 
+    /// Every 50th frame dropped: the crossings follow the frames' own times, while a fixed 240 fps
+    /// clock would put the 30 m line about 0.13 s early (31 frames dropped before it).
+    @Test func crossingsUseTheFramesOwnTimes() {
+        let fps = 240.0
+        let kept = (0..<Int(8 * fps)).filter { $0 % 50 != 49 }
+        let all = torso()
+        let positions = kept.map { all[$0] }
+        let clock = FrameClock(times: kept.map { Double($0) / fps }, fps: fps)
+        #expect(clock.frame(atOrBefore: 2.0) == 471)
+        let markers = [5.0, 10, 20, 30]
+        let found = SprintDetector.crossings(positions: positions, clock: clock, markers: markers, after: 2.0)
+        let fixedRate = SprintDetector.crossings(positions: positions, clock: FrameClock(fps: fps), markers: markers, after: 2.0)
+        for (k, d) in markers.enumerated() {
+            let truth = 2.0 + SprintModel.time(at: d + 0.3, vmax: 8.5, tau: 1.1)
+            #expect(abs((found[k] ?? 0) - truth) < 0.001, "\(d) m")
+        }
+        let truth30 = 2.0 + SprintModel.time(at: 30.3, vmax: 8.5, tau: 1.1)
+        #expect(truth30 - (fixedRate[3] ?? truth30) > 0.1)
+    }
+
+    /// The clap scrubber opens on the found clap, also when the clap came in the first 1.5 s.
+    @Test func clapScrubberOpensOnTheCandidate() {
+        let early = SprintDetector.clapScrubber(candidate: 0.8, videoStart: 9, span: 1.5, fps: 240)
+        #expect(early.start == 0)
+        #expect(early.frame == 192)
+        let later = SprintDetector.clapScrubber(candidate: 6, videoStart: 9, span: 1.5, fps: 240)
+        #expect(later.start == 4.5)
+        #expect(later.frame == 360)
+        let none = SprintDetector.clapScrubber(candidate: nil, videoStart: nil, span: 1.5, fps: 240)
+        #expect(none.start == 0 && none.frame == 0)
+    }
+
     @Test func movementOnsetFromTheVideo() throws {
         let clock = FrameClock(fps: 240)
         let clean = try #require(SprintDetector.movementOnset(positions: torso(), clock: clock))
