@@ -43,6 +43,14 @@ public struct PitchZoneTotals: Sendable, Equatable {
         return all > 0 ? part / all : 0
     }
 
+    /// Every one of the nine zones in `mask`.
+    public static let allZones = (1 << 9) - 1
+
+    /// One bit per zone (index = third × 3 + channel) with at least `minSeconds` of play.
+    public func mask(minSeconds: Double) -> Int {
+        seconds.indices.reduce(0) { seconds[$1] >= minSeconds ? $0 | 1 << $1 : $0 }
+    }
+
     mutating func add(_ other: PitchZoneTotals) {
         for i in 0..<9 {
             seconds[i] += other.seconds[i]

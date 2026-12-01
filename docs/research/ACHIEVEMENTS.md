@@ -1,0 +1,95 @@
+# Achievements, endless levels and monthly challenges
+
+State: 30 Nov 2026. Background for `Achievements`, `AchievementLadders`, `MonthlyChallenges` and `AchievementLedger` (AppCore) and the Achievements screen (Trends → Achievements). Story #302.
+
+## What the research supports
+
+- **Gamification raises physical activity a little, and some of it lasts.** A meta-analysis of 16 randomised trials (2407 participants, mean 12 weeks) found a small to medium effect of gamified interventions on physical activity (Hedges g = 0.42, 95 % CI 0.14–0.69). After the interventions ended the effect was very small (g = 0.15, 0.07–0.23) and came from a sensitivity analysis; the unadjusted follow-up estimate was not significant ([Mazeas, Duclos, Pereira, Chalabaev 2022, J Med Internet Res 24(1):e26779](https://doi.org/10.2196/26779)). *Confidence: medium. General populations, step counts, not football.*
+- **When the game ends, the gain fades.** In the STEP UP trial (adults with overweight or obesity across the US), points and levels for step goals raised daily steps during the 24-week game; activity fell in every arm after it, and only the competition arm stayed above control ([Patel et al. 2019, JAMA Intern Med 179(12):1624–1632](https://doi.org/10.1001/jamainternmed.2019.3505)). *Confidence: medium. Not athletes.* The app takes from it that the game must not end: levels never run out and a new month always brings new challenges.
+- **Autonomous motivation and feeling competent keep people exercising.** A systematic review of 66 studies found that more autonomous forms of motivation, competence satisfaction and intrinsic motives were consistently linked with more exercise, intrinsic motivation especially with long-term adherence ([Teixeira et al. 2012, Int J Behav Nutr Phys Act 9:78](https://doi.org/10.1186/1479-5868-9-78)). *Confidence: medium to high for the association; mostly correlational, non-athletes.* The app takes from it: badges are feedback on what the player did (competence), the player chooses nothing under pressure, and the community part rewards joining, never ranking.
+- **Expected rewards for doing a task can crowd out the wish to do it; informational feedback does not.** A meta-analysis of 128 experiments found that expected tangible rewards contingent on doing or completing a task lowered free-choice intrinsic motivation, while verbal (informational) rewards tended to raise it in adults ([Deci, Koestner, Ryan 1999, Psychol Bull 125(6):627–668](https://doi.org/10.1037/0033-2909.125.6.627)). The size of this effect has been disputed (Cameron and Pierce). *Confidence: medium.* Achievements are therefore only informational: no points to spend, no unlocks of features, no rewards traded for training.
+- **A broken streak lowers what people do next; a break they can blame on outside causes, or repair, hurts less.** Seven experiments: an intact streak shown in a behaviour log raised subsequent engagement compared with a broken one, independent of how much the person actually did; the effect grew when people blamed the break on themselves and shrank when they could "repair" it ([Silverman & Barasch 2023, J Consumer Research 49(6):1095–1117](https://doi.org/10.1093/jcr/ucac029)). *Confidence: medium. Short streaks, lab and online studies, consumers.*
+- **Missing one day does not undo a habit.** In 96 volunteers forming a daily habit over 12 weeks, missing one opportunity did not materially affect habit formation ([Lally et al. 2010, Eur J Soc Psychol 40(6):998–1009](https://doi.org/10.1002/ejsp.674)). *Confidence: medium (from the abstract).*
+- **Goals set from the person's own recent data beat fixed goals.** In a randomised trial, daily step goals set at the 60th percentile of the person's previous 9 days raised activity more than a fixed 10 000-step goal ([Adams et al. 2017, BMC Public Health 17:286](https://doi.org/10.1186/s12889-017-4197-8); pilot: [Adams et al. 2013, PLOS ONE 8(12):e82901](https://doi.org/10.1371/journal.pone.0082901)). *Confidence: medium. Walking, not football.* The monthly targets come from the player's own last eight weeks.
+
+Not found: any study of badges, levels or challenges in amateur footballers, or any evidence that a badge changes training quality or injuries. Nothing here claims either.
+
+## Rules the code follows
+
+1. **Reward regularity, recovery and variety, never load.** No badge, level or challenge counts hard days, weekly load, high-speed running, speed, distance per week or body weight. Distance and sessions appear only as lifetime totals that never ask for a bigger week. Tests (`challengesAndLevelsNeverAskForLoad`) keep words like "harder", "faster", "load", "interval" and "sprint" out of every rule.
+2. **Hard-day limits stay with the planner.** The only training a challenge asks for is light: mobility, an easy run, swim or ride (effort 4 or less when rated), or a recorded session rated 3 or less after a match. "A rest day every week" asks for less, not more. "Rate your sessions" asks for 75 % of the player's usual sessions in a month (3–12), so it never needs more sessions than usual.
+3. **Records are recognition, not targets.** Top speed and longest sprint stay as personal bests that "come on their own" (beat the best by about 1 km/h or 5 m after 5 sessions); no level or challenge asks for a record.
+4. **Illness and pain pause, they never break.** A day is paused when the check-in says "ill", when the pain log leaves the day at recovery (4/10 or more, or a yes to a safety question; from the day it started until a pain-free update, a doctor's clearance or 14 days without an update), and on every day of a running season-break plan. A paused day neither counts nor breaks a daily streak; a week with 3 or more paused days does the same for weekly streaks (follows Silverman & Barasch: an outside cause should not cost the streak). In a challenge month, paused days lower count targets proportionally (6 mobility days with 10 ill days in 30 → 4), and a mostly paused week counts as done for weekly challenges. The pain log is only read on the phone; nothing about it is shown in the achievements beyond "adjusted for N days you marked ill or logged pain".
+5. **The game never ends.** Levels continue for ever: hand-picked first levels, then a fixed step (`LadderKind.levels`). Names: Bronze, Silver, Gold, Platinum, then "Level 5", "Level 6" …
+6. **Short streaks only, long counts.** Streak badges stay short (7 days, 30 days, 4 and 12 weeks). Everything endless is a cumulative count that a missed day never lowers (Lally 2010; Silverman & Barasch 2023).
+7. **Community without pressure.** Community badges and the friends level exist only while the player already shares (opted in); a player who does not share never sees a badge that asks them to. Nothing rewards a rank or beating someone.
+8. **Celebrate only what just happened.** The toast on Today shows the newest unlock dated within 3 days; restored backups and the first evaluation after an update are saved quietly.
+
+## What exists
+
+### Badges (one-off)
+
+| Area | Badges |
+|---|---|
+| Streaks | Check-in week (7 days), check-in month (30), FIFA 11+ habit (twice a week, 4 weeks), every week (4), season rhythm (12 weeks), sleep week (7 nights of 7 h+) |
+| Milestones | First match, first check-in, first FIFA 11+, home ground (first pitch), first morning HRV, whole pitch (≥ 30 s in each of the 9 zones in one session on a saved outline; not for goalkeepers), full month (every challenge of a month) |
+| Community (only while sharing) | Community member, first friend, in your competition |
+| Personal bests | Top speed record, longest sprint record |
+
+The milestones "10/50/100 sessions" and "100/500 km" became levels; their saved dates move to the level keys (`sessions@10`, `distance@100` …) without a toast.
+
+### Levels (endless)
+
+| Level | Counts | First levels, then every |
+|---|---|---|
+| Sessions | recorded sessions | 10, 25, 50, 100, 250, 500, 1000, +500 |
+| Matches | recorded matches | 5, 10, 25, 50, 100, 200, +100 |
+| Distance | km of all recorded sessions | 50, 100, 250, 500, 1000, 2500, +2500 |
+| Active weeks | weeks with a recorded session (not in a row) | 4, 12, 26, 52, 104, 156, +52 |
+| Seasons | July–June seasons with sessions in 8 different weeks | 1, 2, 3, 5, 10, +5 |
+| Pitches | saved pitches with a session | 2, 3, 5, 10, 20, +10 |
+| Check-ins | mornings with a check-in | 7, 30, 100, 200, 365, 500, 750, 1000, +250 |
+| FIFA 11+ | days with the warm-up | 5, 10, 25, 50, 100, 200, 300, +100 |
+| Rated sessions | sessions with an effort rating | 10, 25, 50, 100, 250, 500, +250 |
+| Match diary | matches with a diary entry | 1, 5, 10, 25, 50, +25 |
+| Morning HRV | morning HRV measurements (shown once the player has one) | 7, 30, 100, 200, 365, +200 |
+| Monthly challenges | challenges completed | 1, 5, 10, 25, 50, 100, +50 |
+| Sleep 7 h+ | nights of 7 hours or more | 7, 30, 100, 200, 365, 500, +250 |
+| Mobility | days with mobility | 5, 10, 25, 50, 100, 200, +100 |
+| Recovery after matches | matches followed within 2 days by something light | 1, 5, 10, 25, 50, +25 |
+| Guided workouts | weeks with a completed guided workout (one a week is enough) | 1, 4, 10, 25, 50, +25 |
+| Fitness tests | fitness or camera tests at least 21 days apart (FITNESS.md: retest every 3–6 weeks); tests, never scores | 1, 3, 6, 10, 15, 20, +5 |
+| Friends (only while sharing) | accepted follows either way | 3, 5, 10, 20, 35, 50, +25 |
+
+All thresholds, the 8 weeks of a season and the 21 days between tests (lower end of FITNESS.md's 3–6 weeks) are app defaults, not research values.
+
+### Monthly challenges
+
+Two or three a month, chosen when the month is first seen and then kept, from the 56 days before the month (and the fixtures in it):
+
+| Challenge | Offered when | Target (app default) |
+|---|---|---|
+| Morning check-ins | always | usual per month + 3, between 8 and days − 4 |
+| Morning HRV | ≥ 4 measurements in the window | usual + 2, between 6 and days − 8 |
+| 7-hour nights | ≥ 14 nights of sleep data | share of 7 h nights × days + 2, between 6 and days − 6 |
+| Mobility | extras suggestions on, or mobility in the window | usual + 2, between 4 and 12 days |
+| Recover after matches | ≥ 2 matches expected (fixtures, else the usual rate) | 2 matches |
+| A rest day every week | sessions in the window | every week of the month |
+| FIFA 11+ twice a week | always | weeks of the month − 1, at least 2 |
+| Rate your sessions | ≥ 3 sessions in the window | 75 % of the usual sessions, 3–12 |
+| Match diary | ≥ 2 matches expected | 2 matches |
+
+Choice: each kind gets a need score from the player's own data (for example the share of matches without a light recovery), plus 0.5 × a stable per-month jitter (SplitMix64 of the month and the kind, the same on every device), minus 0.4 if last month had it; a kind the two months before both had sits the month out. The best of each area (mornings, recovery, football) comes first, then the next best up to three. A week belongs to the month that holds 4 or more of its days. Months stay open to late data for 7 days after they end, then freeze. All weights and windows are app defaults.
+
+## Storage
+
+- `AppSettings.achievementDates`: unlock dates (badges by kind, levels as `kind@threshold`); earlier unlocks survive trimmed data.
+- `AppSettings.achievementLedger`: the day (or week) numbers each level that reads trimmed data has counted (check-ins and HRV are kept a year, Health sleep and the extras log 60 days, FIFA 11+ 200 entries), stored as ranges, and every month's challenges with their best progress and completion. Only ever added to; backups merge both sides.
+- `SessionSummary.pitchZonesVisited`: one bit per pitch zone with 30 s or more; filled for sessions analysed from this version on (older ones count once they are reanalysed).
+
+## Not verified or open
+
+- Whether these badges, levels or challenges change anything for amateur footballers. Nothing in the literature tests it; if the app ever measures engagement, that is product data.
+- The season-break pause comes from the plan that runs now; when the player ends the plan, past break weeks stop being paused and a running weekly streak can drop (earned badges stay).
+- Full texts of Lally 2010 and Silverman & Barasch 2023 not read; the points above come from abstracts and publisher summaries.
+- STEP UP found competition the most effective arm. The app leaves competition out of the achievements on purpose (rule 7); that is a design choice, not a finding.
