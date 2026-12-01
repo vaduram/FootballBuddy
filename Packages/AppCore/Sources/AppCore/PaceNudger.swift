@@ -118,7 +118,7 @@ extension PaceGuide {
 ///   back on pace means inside the band (hysteresis);
 /// - two taps at least `minimumGapSeconds` apart, the same direction again only after `repeatSeconds` unless the
 ///   pace came back onto the band in between;
-/// - no GPS speed, or slower than `stoppedKmh` (a stop at a crossing), ends the excursion: no tap.
+/// - no GPS speed, or slower than `stoppedKmh` (a stop at a crossing), ends the excursion: no tap; so does a pause.
 public struct PaceNudger: Sendable {
     public static let minimumBlockSeconds = 60
     public static let settleSeconds = 30.0
@@ -143,6 +143,13 @@ public struct PaceNudger: Sendable {
     /// A new block: its own excursion and settling; the time of the last tap still counts for the gap.
     public mutating func reset() {
         cued = nil
+        off = nil
+    }
+
+    /// Back from a pause: the player gets up to speed again, so an excursion from before the pause no longer counts and
+    /// a new one needs its full hold (longer than the speed window, so it settles like a block start); the last tap
+    /// still counts for the gap and the repeat.
+    public mutating func resume() {
         off = nil
     }
 
