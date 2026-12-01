@@ -101,6 +101,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
 
     func finish(at date: Date) async {
         guard let session, let builder else { return }
+        let routeBuilder = self.routeBuilder
         session.end()
         let workout: HKWorkout? = await withCheckedContinuation { continuation in
             builder.endCollection(withEnd: date) { _, _ in
@@ -117,9 +118,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
                 }
             }
         }
-        self.session = nil
-        self.builder = nil
-        routeBuilder = nil
+        forget(session)
     }
 
     /// Ends the session without saving a workout to Health.
@@ -132,8 +131,14 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
                 continuation.resume()
             }
         }
-        self.session = nil
-        self.builder = nil
+        forget(session)
+    }
+
+    /// Saving takes a moment: a workout started meanwhile has its own session, builder and route, which must stay.
+    private func forget(_ ended: HKWorkoutSession) {
+        guard session === ended else { return }
+        session = nil
+        builder = nil
         routeBuilder = nil
     }
 
