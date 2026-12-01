@@ -329,6 +329,17 @@ public struct ExerciseAnimation: Sendable, Identifiable {
 
     public var duration: Double { phases.reduce(0) { $0 + $1.seconds } }
 
+    /// The "How to do it" lines: each phase with a cue, a phase split into segments (the Nordic catch) listed once.
+    public var steps: [(kind: MovementPhase, cue: ExerciseCue)] {
+        var out: [(kind: MovementPhase, cue: ExerciseCue)] = []
+        for phase in phases {
+            guard let cue = phase.cue else { continue }
+            if let last = out.last, last.kind == phase.kind, last.cue == cue { continue }
+            out.append((phase.kind, cue))
+        }
+        return out
+    }
+
     public func referenceLength(_ bone: FigureBone) -> Double { FigureSkeleton.length(bone, view: view) }
 
     /// The mirror image: the other side does the work, facing the other way.

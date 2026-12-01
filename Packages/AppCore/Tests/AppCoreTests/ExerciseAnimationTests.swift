@@ -351,4 +351,15 @@ struct ExerciseAnimationTests {
             #expect(angle(frame.pose[.neck] - frame.pose[.pelvis], FigurePoint(0, 1)) < 1)
         }
     }
+    /// "How to do it" lists each step once: the Nordic catch is drawn in two segments but is one step.
+    @Test func howToListsEachStepOnce() {
+        for id in ExerciseAnimationID.allCases {
+            let steps = id.animation.steps
+            for (a, b) in zip(steps, steps.dropFirst()) {
+                #expect(!(a.kind == b.kind && a.cue == b.cue), "\(id) repeats \(a.kind)")
+            }
+        }
+        #expect(ExerciseAnimationID.nordicCurl.animation.steps.filter { $0.cue == .nordicCatch }.count == 1)
+    }
+
 }
