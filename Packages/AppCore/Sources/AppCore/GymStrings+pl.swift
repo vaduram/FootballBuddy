@@ -150,6 +150,9 @@ extension GymStrings {
         undoSet: "Cofnij ostatnią serię",
         finish: "Zakończ",
         exerciseDone: "Wszystkie serie zrobione",
+        discard: "Odrzuć trening",
+        discardQuestion: "Odrzucić ten trening? Zapisane serie nie zostaną zachowane.",
+        discardConfirm: "Odrzuć",
 
         summaryTitle: "Trening zrobiony",
         estimate: { "Szacowane maksimum \($0)–\($1) kg: szacunek z twoich serii, nie zmierzone maksimum." },
