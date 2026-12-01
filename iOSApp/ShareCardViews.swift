@@ -1,4 +1,5 @@
 import AppCore
+import PhotosUI
 import SwiftUI
 
 /// What the share sheet turns into an image; RootView shows it as a sheet.
@@ -44,57 +45,39 @@ struct SessionShareData {
 }
 
 /// Renders a session or a season as a story (9:16) or square image and shares it. Heart rate
-/// stays off unless the player switches it on.
+/// stays off unless the player switches it on; the player-card photo is in when there is one.
+/// A photo picked here is for this image only: it stays in memory and is never saved.
 struct ShareCardSheet: View {
     let target: ShareCardTarget
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var format: ShareCardFormat = .story
     @State private var includeHeartRate = false
+    @State private var includePhoto = true
+    @State private var sharePhoto: PlayerPhoto?
+    @State private var pickedItem: PhotosPickerItem?
+    @State private var processing = false
     @State private var image: Image?
 
     private struct RenderKey: Hashable {
         let format: ShareCardFormat
         let includeHeartRate: Bool
+        let includePhoto: Bool
+        let sharePhoto: PlayerPhoto?
     }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 14) {
-                Picker("Format", selection: $format) {
-                    Text("Story").tag(ShareCardFormat.story)
-                    Text("Square").tag(ShareCardFormat.square)
-                }
-                .pickerStyle(.segmented)
-
-                GeometryReader { proxy in
-                    let size = format.size
-                    let scale = min(proxy.size.width / size.width, proxy.size.height / size.height, 1)
-                    card
-                        .scaleEffect(scale)
-                        .frame(width: size.width * scale, height: size.height * scale)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-
-                if sessionData?.averageHeartRate != nil {
-                    Toggle("Include heart rate", isOn: $includeHeartRate)
-                        .font(.subheadline.weight(.semibold))
-                }
-
-                if let image {
-                    ShareLink(item: image, preview: SharePreview(Text(verbatim: "Football Buddy"), image: image)) {
-                        Label("Share", systemImage: "square.and.arrow.up")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 50)
-                            .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
-                            .foregroundStyle(Theme.onAccent)
-                    }
+            Group {
+                // At accessibility text sizes the controls need the room: the preview keeps a fixed
+                // height and the sheet scrolls.
+                if typeSize.isAccessibilitySize {
+                    ScrollView { content(previewHeight: 380) }
                 } else {
-                    ProgressView().frame(minHeight: 50)
+                    content(previewHeight: nil)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 12)
             .background(Theme.background)
             .navigationTitle("Share card")
             .navigationBarTitleDisplayMode(.inline)
@@ -103,22 +86,131 @@ struct ShareCardSheet: View {
                     Button("Close") { dismiss() }
                 }
             }
-            .task(id: RenderKey(format: format, includeHeartRate: includeHeartRate)) {
+            .task(id: RenderKey(format: format, includeHeartRate: includeHeartRate, includePhoto: includePhoto,
+                                sharePhoto: sharePhoto)) {
                 render()
+            }
+            .loadsPlayerPhoto($pickedItem, processing: $processing) { photo in
+                sharePhoto = photo
+                includePhoto = true
+            }
+            .onAppear {
+                if model.demoScreen == "sharesquare" { format = .square }
             }
         }
     }
 
-    @ViewBuilder
-    private var card: some View {
-        switch target {
-        case .session:
-            if let data = sessionData {
-                SessionShareCard(data: data, format: format, includeHeartRate: includeHeartRate)
+    private func content(previewHeight: CGFloat?) -> some View {
+        VStack(spacing: 14) {
+            Picker("Format", selection: $format) {
+                Text("Story").tag(ShareCardFormat.story)
+                Text("Square").tag(ShareCardFormat.square)
             }
-        case .season(let season):
-            SeasonShareCard(card: model.playerCard(for: season), format: format)
+            .pickerStyle(.segmented)
+
+            GeometryReader { proxy in
+                let size = format.size
+                let scale = min(proxy.size.width / size.width, proxy.size.height / size.height, 1)
+                card
+                    .scaleEffect(scale)
+                    .frame(width: size.width * scale, height: size.height * scale)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(height: previewHeight)
+
+            photoControls
+
+            if sessionData?.averageHeartRate != nil {
+                Toggle("Include heart rate", isOn: $includeHeartRate)
+                    .font(.subheadline.weight(.semibold))
+            }
+
+            if let image {
+                ShareLink(item: image, preview: SharePreview(Text(verbatim: "Football Buddy"), image: image)) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Theme.accentFill, in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(Theme.onAccent)
+                }
+            } else {
+                ProgressView().frame(minHeight: 50)
+            }
         }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+    }
+
+    /// The photo the card shows: one picked for this image, else the player-card photo.
+    private var photo: PlayerPhoto? { sharePhoto ?? model.playerPhoto }
+
+    private var shownPhoto: CardPhoto? { includePhoto ? photo?.cardPhoto : nil }
+
+    @ViewBuilder
+    private var photoControls: some View {
+        if photo != nil {
+            Toggle("Include my photo", isOn: $includePhoto)
+                .font(.subheadline.weight(.semibold))
+        }
+        if photo == nil || includePhoto {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    photoButtons
+                    Spacer(minLength: 0)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    photoButtons
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(.subheadline.weight(.semibold))
+            .disabled(processing)
+        }
+        if processing {
+            PhotoProcessingRow()
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if includePhoto, let sharePhoto {
+            VStack(alignment: .leading, spacing: 4) {
+                if !sharePhoto.isCutout { Text(PlayerCardStrings.current.photoNoPerson) }
+                Text("This photo is used for this image only and is not saved.")
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    private var photoButtons: some View {
+        PhotosPicker(selection: $pickedItem, matching: .images) {
+            Label(photo == nil ? LocalizedStringKey("Add my photo") : LocalizedStringKey("Use another photo"),
+                  systemImage: "person.crop.square")
+        }
+        if sharePhoto != nil, model.playerPhoto != nil {
+            Button("Back to card photo") { sharePhoto = nil }
+        }
+    }
+
+    /// Shared images have a fixed size and look the same whatever text size the phone uses.
+    private var card: some View {
+        Group {
+            switch target {
+            case .session:
+                if let data = sessionData {
+                    SessionShareCard(data: data, format: format, includeHeartRate: includeHeartRate, photo: shownPhoto)
+                }
+            case .season(let season):
+                SeasonShareCard(card: seasonCard(season), format: format)
+            }
+        }
+        .dynamicTypeSize(.large)
+    }
+
+    private func seasonCard(_ season: Season) -> PlayerCardData {
+        var card = model.playerCard(for: season)
+        card.photo = shownPhoto
+        return card
     }
 
     private var sessionData: SessionShareData? {
@@ -174,10 +266,13 @@ enum ShareStyle {
     }
 }
 
+/// With a photo the player stands beside the heatmap in a story; a square has no room for both, so
+/// there the photo takes the heatmap's place. The numbers stay clear of the photo.
 struct SessionShareCard: View {
     let data: SessionShareData
     let format: ShareCardFormat
     let includeHeartRate: Bool
+    var photo: CardPhoto?
 
     var body: some View {
         let story = format == .story
@@ -215,17 +310,35 @@ struct SessionShareCard: View {
             }
 
             if story {
-                PitchCanvas(heatmap: data.heatmap, orientation: .vertical)
+                if let photo {
+                    HStack(alignment: .bottom, spacing: 8) {
+                        PitchCanvas(heatmap: data.heatmap, orientation: .vertical)
+                            .frame(width: 164, height: 254)
+                        CardPortrait(photo: photo, wholePhotoSize: CGSize(width: 136, height: 210))
+                    }
                     .frame(height: 290)
-                    .frame(maxWidth: .infinity)
+                } else {
+                    PitchCanvas(heatmap: data.heatmap, orientation: .vertical)
+                        .frame(height: 290)
+                        .frame(maxWidth: .infinity)
+                }
                 numbers(columns: 3)
             } else {
                 HStack(alignment: .top, spacing: 14) {
-                    PitchCanvas(heatmap: data.heatmap, orientation: .vertical).frame(height: 170)
-                    numbers(columns: 2)
+                    if let photo {
+                        numbers(columns: 2)
+                        // Takes the height left under the title, so the player stands on the bottom margin.
+                        CardPortrait(photo: photo, wholePhotoSize: CGSize(width: 118, height: 170))
+                            .frame(width: 124)
+                    } else {
+                        PitchCanvas(heatmap: data.heatmap, orientation: .vertical).frame(height: 170)
+                        numbers(columns: 2)
+                    }
                 }
             }
-            Spacer(minLength: 0)
+            if story || photo == nil {
+                Spacer(minLength: 0)
+            }
         }
         .padding(24)
         .frame(width: format.size.width, height: format.size.height, alignment: .topLeading)

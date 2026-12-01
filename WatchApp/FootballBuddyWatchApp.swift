@@ -29,6 +29,7 @@ struct FootballBuddyWatchApp: App {
                     }
                     test.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
                     guidedWorkout.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
+                    guidedWorkout.watchMaxHeartRate = { [weak workout] in workout?.maxHeartRate }
                     guidedWorkout.isOtherWorkoutOpen = { [weak workout, weak test] in
                         (workout?.hasOpenSession ?? false) || (test?.isActive ?? false)
                     }

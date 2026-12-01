@@ -23,6 +23,17 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         }
     }
 
+    /// Points of one sign in the number (`ScoreContribution`).
+    public struct Points: Codable, Sendable, Equatable {
+        public var id: String
+        public var points: Int
+
+        public init(id: String, points: Int) {
+            self.id = id
+            self.points = points
+        }
+    }
+
     public struct NextMatch: Codable, Sendable, Equatable {
         public var date: Date
         public var hasKickoffTime: Bool
@@ -55,10 +66,16 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     /// Marked ill in today's check-in: the widget says rest, not a count of signs. Optional so older snapshots decode.
     public var ill: Bool?
 
+    /// The readiness number 0–100 (`ReadinessScore.value`); `nil` without one, and in snapshots from older versions.
+    public var score: Int?
+    /// Each sign's points in the number, adding up to `score − ReadinessScoring.usualDay`.
+    public var points: [Points]?
+
     public var isIll: Bool { ill == true }
 
     public init(generatedAt: Date, level: Level, signs: [Sign], adviceType: String, nextMatch: NextMatch?,
-                loadThisWeek: Double, loadUsual: Double?, checkInDone: Bool, ill: Bool? = nil) {
+                loadThisWeek: Double, loadUsual: Double?, checkInDone: Bool, ill: Bool? = nil, score: Int? = nil,
+                points: [Points]? = nil) {
         self.generatedAt = generatedAt
         self.level = level
         self.signs = signs
@@ -68,11 +85,13 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         self.loadUsual = loadUsual
         self.checkInDone = checkInDone
         self.ill = ill
+        self.score = score
+        self.points = points
     }
 
     /// Built from the same calculators as the Today screen, so the widget never disagrees with it.
     public init(readiness: Readiness, advice: TrainingAdvice, nextMatch: NextMatch?, load: LoadTrend,
-                checkInDone: Bool, now: Date) {
+                checkInDone: Bool, now: Date, score: ReadinessScore? = nil) {
         let level: Level = switch readiness.level {
         case .green: .green
         case .orange: .orange
@@ -89,7 +108,13 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         }
         self.init(generatedAt: now, level: level, signs: signs, adviceType: advice.type.rawValue, nextMatch: nextMatch,
                   loadThisWeek: load.lastSevenDays, loadUsual: load.comparableUsual, checkInDone: checkInDone,
-                  ill: readiness.ill ? true : nil)
+                  ill: readiness.ill ? true : nil, score: score?.value,
+                  points: score.map { $0.contributions.map { Points(id: $0.id, points: $0.points) } })
+    }
+
+    /// The points of one sign in the number; `nil` without a number or for a sign without a result.
+    public func points(of id: String) -> Int? {
+        points?.first { $0.id == id }?.points
     }
 
     /// Same content on the same day: a newer timestamp alone is not worth a widget reload or a
@@ -162,6 +187,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
                     Sign(id: "restingHR", status: .normal), Sign(id: "hrv", status: .insufficientData)],
             adviceType: TrainingType.light.rawValue,
             nextMatch: NextMatch(date: now.addingTimeInterval(2 * 86_400), hasKickoffTime: true, opponent: "FK Dubina", isHome: true),
-            loadThisWeek: 1210, loadUsual: 1350, checkInDone: true)
+            loadThisWeek: 1210, loadUsual: 1350, checkInDone: true, score: 53,
+            points: [Points(id: "sleep", points: -35), Points(id: "wellness", points: 2), Points(id: "restingHR", points: 1)])
     }
 }

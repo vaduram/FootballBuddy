@@ -44,6 +44,7 @@ struct LocalizationAuditTests {
               instance: { L10n.exerciseAnimation($0) }),
         Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
         Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
+        Table(name: "ScoreStrings", fields: { fields(of: L10n.score($0)) }, instance: { L10n.score($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -981,6 +982,20 @@ extension LocalizationAuditTests {
             "recoveryRestingBelow": probe(s.recoveryRestingBelow),
             "recoveryHRVSharpDrop": probe(s.recoveryHRVSharpDrop),
             "recoveryHRVAbove": probe(s.recoveryHRVAbove),
+            "recoveryDayInside": probe(s.recoveryDayInside),
+            "recoveryDayAbove": probe(s.recoveryDayAbove),
+            "recoveryDayBelow": probe(s.recoveryDayBelow),
+            "recoveryDayBelowNotOff": probe(s.recoveryDayBelowNotOff),
+            "recoveryDayFocal": probe(s.recoveryDayFocal),
+            "recoveryDayBelowPostMatch": probe(s.recoveryDayBelowPostMatch),
+            "recoveryDayExpectedAfterMatch": probe(s.recoveryDayExpectedAfterMatch),
+            "recoveryDayShortNight": probe(s.recoveryDayShortNight),
+            "recoveryDaySleepBelowUsual": probe(s.recoveryDaySleepBelowUsual),
+            "recoveryDaySleepExpected": probe(s.recoveryDaySleepExpected),
+            "recoveryDaySleepLonger": probe(s.recoveryDaySleepLonger),
+            "recoveryDayHRVSharpDrop": probe(s.recoveryDayHRVSharpDrop),
+            "recoveryDayLearning": probe(s.recoveryDayLearning),
+            "recoveryDayNotJudged": probe(s.recoveryDayNotJudged),
         ]
     }
 }
@@ -1299,6 +1314,21 @@ extension LocalizationAuditTests {
             "heartRising": probe(s.heartRising),
             "target": probe(s.target),
             "lastRep": probe(s.lastRep),
+            "paceSection": probe(s.paceSection),
+            "paceNone": probe(s.paceNone),
+            "paceHint": probe(s.paceHint),
+            "paceTaps": probe(s.paceTaps),
+            "paceStyleCount": probe(s.paceStyleCount),
+            "paceStyleRhythm": probe(s.paceStyleRhythm),
+            "paceStyleOff": probe(s.paceStyleOff),
+            "restByHeartRate": probe(s.restByHeartRate),
+            "restRule": probe(s.restRule),
+            "restUntil": probe(s.restUntil),
+            "restAtLeast": probe(s.restAtLeast),
+            "restAtMost": probe(s.restAtMost),
+            "restReady": probe(s.restReady),
+            "restNoHeartRate": probe(s.restNoHeartRate),
+            "heartRecovering": probe(s.heartRecovering),
             "saved": probe(s.saved),
             "batterySaved": probe(s.batterySaved),
             "effortValue": probe(s.effortValue),
@@ -1361,6 +1391,44 @@ extension LocalizationAuditTests {
             "warmUpSummary": probe(s.warmUpSummary),
             "warmUpHowItWorks": probe(s.warmUpHowItWorks),
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),
+            "metrics": probe(s.metrics),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: ScoreStrings) -> [String: [String]] {
+        [
+            "name": probe(s.name),
+            "outOf100": probe(s.outOf100),
+            "usualDay": probe(s.usualDay),
+            "withLevel": probe(s.withLevel),
+            "accessibility": probe(s.accessibility),
+            "todayAbove": probe(s.todayAbove),
+            "todayNear": probe(s.todayNear),
+            "todayBelow": probe(s.todayBelow),
+            "off": probe(s.off),
+            "expectedAfterMatch": probe(s.expectedAfterMatch),
+            "adding": probe(s.adding),
+            "taking": probe(s.taking),
+            "allNearUsual": probe(s.allNearUsual),
+            "restNearUsual": probe(s.restNearUsual),
+            "provisional": probe(s.provisional),
+            "learning": probe(s.learning),
+            "ill": probe(s.ill),
+            "changeUp": probe(s.changeUp),
+            "changeDown": probe(s.changeDown),
+            "barsTitle": probe(s.barsTitle),
+            "notCounted": probe(s.notCounted),
+            "offTag": probe(s.offTag),
+            "afterMatchTag": probe(s.afterMatchTag),
+            "illName": probe(s.illName),
+            "trendNote": probe(s.trendNote),
+            "trendCaption": probe(s.trendCaption),
+            "trendEmpty": probe(s.trendEmpty),
+            "trendLines": probe(s.trendLines),
+            "legendNumber": probe(s.legendNumber),
+            "legendProvisional": probe(s.legendProvisional),
             "metrics": probe(s.metrics),
         ]
     }

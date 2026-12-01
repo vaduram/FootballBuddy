@@ -38,7 +38,7 @@ public enum MetricGuide {
             summary: "How well you have recovered, from up to four signs compared with your own normal.",
             what: "A traffic light built from your morning check-in, last night's sleep, your resting heart rate and, if you use a chest strap, your morning HRV. Every sign is compared with your own usual values, never with other players.",
             why: "Fatigue builds up quietly: you often notice it only when you play badly. These signs tend to change a day or two after a hard match, a short night or a stressful week, so they help you choose how hard to train today.",
-            howItWorks: "Ready (green): no sign is off. Go easier (orange): one sign is off. Easy day (red): two or more are off. A sign outside your everyday range for a known reason, such as the day after a match, counts as expected, not off. Without today's check-in the colour is provisional. If you tick \"I feel ill\" in the check-in, the day says rest whatever the signs show, and it stays out of your usual values. A sign counts only after the app has learned your usual values; until then it shows Learning. There is no hidden score: each sign shows its own numbers, and when several are off the app names one likely shared cause, such as alcohol, an evening match or a short night.",
+            howItWorks: "Ready (green): no sign is off. Go easier (orange): one sign is off. Easy day (red): two or more are off. A sign outside your everyday range for a known reason, such as the day after a match, counts as expected, not off. Without today's check-in the colour is provisional. If you tick \"I feel ill\" in the check-in, the day says rest whatever the signs show, and it stays out of your usual values. A sign counts only after the app has learned your usual values; until then it shows Learning. There is no hidden score: each sign shows its own numbers, the number from 0 to 100 lists the points each sign adds, and when several are off the app names one likely shared cause, such as alcohol, an evening match or a short night.",
             whatToDo: "Green: train as planned. Orange: keep the plan, one step easier. Red: keep it easy or rest, and check again tomorrow. How you feel still matters more than any number.",
             limits: "It describes your recovery. It does not predict injuries or illness and it is not a medical assessment. No brand's readiness score has been properly validated for amateur players. If something hurts or you feel ill, ask a professional.",
             evidence: "Comparing several signs with your own normal is common in sports science. The rule \"two or more signs off\" is a simple, open convention (Apple Vitals uses the same idea), not a validated model: no study has tested a two-sign rule against outcomes."
@@ -133,11 +133,13 @@ public enum MetricGuide {
     /// `limits`: the player's hard days in a row before a light and a recovery day, quoted in the texts.
     public static func all(in language: AppLanguage, limits: StreakLimits = .typical) -> [MetricExplanation] {
         let load = L10n.load(language)
-        return L10n.strings(language).metrics().map { e in
-            guard e.id == "dayAdvice" else { return e }
-            return MetricExplanation(id: e.id, title: e.title, summary: e.summary, what: e.what, why: e.why,
-                                     howItWorks: e.howItWorks + " " + load.dayAdviceAddendum(limits.light, limits.recovery), whatToDo: e.whatToDo,
-                                     limits: e.limits, evidence: e.evidence)
+        // The readiness number follows the light it restates.
+        return L10n.strings(language).metrics().flatMap { e -> [MetricExplanation] in
+            if e.id == "readiness" { return [e] + L10n.score(language).metrics() }
+            guard e.id == "dayAdvice" else { return [e] }
+            return [MetricExplanation(id: e.id, title: e.title, summary: e.summary, what: e.what, why: e.why,
+                                      howItWorks: e.howItWorks + " " + load.dayAdviceAddendum(limits.light, limits.recovery), whatToDo: e.whatToDo,
+                                      limits: e.limits, evidence: e.evidence)]
         }.map(L10n.planning(language).adjust) + L10n.planning(language).metrics() + load.metrics(limits)
     }
 
@@ -156,6 +158,7 @@ public enum MetricGuide {
     }
 
     public static var readiness: MetricExplanation { find("readiness") }
+    public static var readinessScore: MetricExplanation { find("readinessScore") }
     public static var checkIn: MetricExplanation { find("checkIn") }
     public static var sleep: MetricExplanation { find("sleep") }
     public static var restingHeartRate: MetricExplanation { find("restingHeartRate") }

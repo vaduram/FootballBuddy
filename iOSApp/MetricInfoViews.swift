@@ -179,6 +179,7 @@ struct PersonalInsightSection: View {
                 ForEach(items, id: \.self) { item in
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: symbol).foregroundStyle(tint).frame(width: 18)
+                            .accessibilityHidden(true)
                         Text(item).font(.body).fixedSize(horizontal: false, vertical: true)
                     }
                 }
