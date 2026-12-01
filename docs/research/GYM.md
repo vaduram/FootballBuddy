@@ -483,6 +483,90 @@ Profil cviku = signál, odstup, práh. Kód v AppCore (testovatelný na Windows 
 - Data pohybu zůstanou na hodinkách. Na iPhone jdou jen počty a opravy.
 - Na ladění prahů je potřeba nahrát Martinovy série. Navrhuji vývojářský režim „nahrávat série“ s uložením na hodinkách nebo iPhonu a s exportem jen ručně. Nic neodchází bez Martinova rozhodnutí.
 
+### 4.7 Implementace: základ počítání (#295, beta)
+
+Stav 30. 11. 2026, větev `feature/rep-counting`. Kód: `RepCounter.swift`, `RepCounting.swift`, `RepRecording.swift`, `RepStrings.swift` (AppCore), `WatchApp/RepCountingController.swift`, `WatchApp/RepCountingViews.swift`. Testy: `RepCounterTests`, `RepCounterBenchmarkTests`, syntetické série v `RepSynth.swift`. **Na skutečných hodinkách nic z toho neběželo.** Všechna čísla níže jsou D (výchozí hodnoty aplikace), naladěná jen na syntetických sériích.
+
+**Senzor.** `CMMotionManager`, device motion 50 Hz: `userAcceleration`, `gravity`, `rotationRate`. Apple: `CMMotionManager` dává vzorky jednotlivě a v reálném čase, „The maximum supported frequency is 100 Hz“; `CMBatchedSensorManager` má 800 Hz akcelerometr a 200 Hz device motion, ale jen Series 8 a Ultra, po dávkách „a batch of data per second“ a jen s běžícím HealthKit workoutem [G45]. Pro živý počet je lepší nízká latence a podpora všech hodinek, proto `CMMotionManager`. Na pozadí data tečou, dokud běží `HKWorkoutSession` (vedený trénink ji má): WWDC16 713 ukazuje počítání švihů z 50 Hz device motion na pozadí během workoutu a varuje, že aplikace s vysokou zátěží CPU se pozastaví [G46]. Výpočet je pár filtrů na vzorek. *Jistota: vysoká u rychlostí (Apple), střední, že to platí beze změny na watchOS 10–26 (zdroj je z roku 2016).*
+
+**Algoritmus (`RepCounter`).** Plán ví, který cvik je na řadě, takže se jen počítá. Inspirace: RecoFit počítá vrcholy a kontroluje je periodou opakování („autocorrelation-based period estimation combined with peak counting“) a upozorňuje na dvojitý vrchol u dřepu [G40, úryvek z PDF]. Tady je místo autokorelace minimální perioda a kontrola rozkmitu.
+
+1. **Svislé zrychlení** = `userAcceleration · gravity / |gravity|`. Core Motion má `gravity` mířící dolů (hodinky na stole displejem nahoru: z = −1). Že `userAcceleration` má stejnou konvenci (zrychlení nahoru je pak kladné), je odvozené z převodní tabulky cizí knihovny, ne z textu Applu. Při opačném znaménku se počítá druhý konec každého opakování, počet zůstane. *Ověřit na hodinkách.*
+2. **Posun zápěstí:** dvě dolní propusti (2–3 Hz podle cviku), horní propust 0,08 Hz proti posunu senzoru, pak dvakrát „děravá“ integrace se stejnou rohovou frekvencí. Výsledek je posun v metrech, zkreslený pásmovou propustí, ale s jedním hrbem na opakování a s velikostí podle rozsahu pohybu, ne podle tempa. Prvních 0,4 s série jen změří posun senzoru a filtry z něj začnou; jinak by se posun při dvojí integraci tvářil jako velký první pohyb.
+3. **Body obratu** s hysterezí: obrat se uzná, až se posun vrátí aspoň o max(0,5 × minSwing; min(0,35 × typický rozkmit; 1,2 × minSwing)). Strop chrání před tím, aby velký první pohyb (zvednutí činek) schoval opakování po něm.
+4. **Počítá se vzdálený konec** opakování: u dřepu a výpadu dno, u tlaku, přítahu, výstupu a skoku vrchol. Rozkmit = vzdálenost k obratu před a po něm, menší z obou (pásmová propust po každém opakování přestřelí). První opakování začíná z klidu, bere větší.
+5. **Dva konce blíž než minPeriod** jsou jedno opakování (dvojitý vrchol u pauzy dole).
+6. **Kontrola rozkmitu:** opakování se počítá, jen když je jeho rozkmit 0,5–1,45× typického rozkmitu série (dolní medián; u skoků 0,35–2,5×). Pod tím vypadne nedotažený pokus, nad tím zvednutí činek ze země a jejich odložení.
+7. **Konec série:** vrchol v posledních 2 s před „Hotovo“ je ruka, která se zvedá k displeji, a nepočítá se. Živý počet ho může na chvíli ukázat, konečný ne.
+8. **Pauza** (držení činky mezi opakováními, výdech, změna strany) jen zastaví posun; nový obrat bez pohybu nevznikne.
+
+**Profily** (`RepProfileID`, raw value je klíč pro katalog `GymExerciseInfo.countProfile`):
+
+| Profil | Osa | Počítá | minSwing | minPeriod | Dolní propust | Rozkmit | Stav |
+|---|---|---|---|---|---|---|---|
+| `lowerBodyDown` | svislá | dno | 0,10 m | 1,2 s | 2 Hz | 0,5–1,45 | zapnuto (beta) |
+| `lowerBodyUp` | svislá | vrchol | 0,10 m | 1,2 s | 2 Hz | 0,5–1,45 | zapnuto (beta) |
+| `armsUp` | svislá | vrchol | 0,08 m | 0,9 s | 2,5 Hz | 0,5–1,45 | zapnuto (beta) |
+| `jump` | svislá | vrchol | 0,20 m | 1,0 s | 3 Hz | 0,35–2,5 | zapnuto (beta) |
+| `hops` | svislá | vrchol | 0,012 m | 0,25 s | 6 Hz (horní 0,5 Hz) | 0,5–1,45 | vypnuto: synteticky 82 % ±1 |
+| `push` | hlavní osa pohybu (PCA v rámci hodinek) | první pohyb | 0,10 m | 1,0 s | 2,5 Hz | 0,5–1,45 | vypnuto: synteticky 42 % ±1 |
+| `armsDown` | svislá | dno | 0,08 m | 0,9 s | 2,5 Hz | 0,5–1,45 | bez syntetiky, vypnuto |
+| `calfRaise` | svislá | vrchol | 0,03 m | 0,8 s | 2,5 Hz | 0,5–1,45 | bez syntetiky, vypnuto |
+
+**Které cviky se počítají** (`RepCountingCatalog`, dnešní výčet `Exercise`): dřep ve výpadu a bulharský dřep (`lowerBodyDown`), výstup na stupínek (`lowerBodyUp`), tlak nad hlavu a přítah (`armsUp`), výskok s protipohybem, výskok z dřepu, skok z místa, odraz do strany a skok na jedné noze (`jump`). Jen ve vedeném silovém tréninku (aktivita posilovna nebo střed), jen hlavní série s opakováními (ne rozcvička, výdrže, běhy) a vždy se štítkem „Beta“. Vše ostatní má ruční „Hotovo“ jako dřív.
+
+Záměrně ne, i když §2.5 říká „ano“ nebo „možná“:
+- `squat` v knihovně znamená dřep **nebo** mrtvý tah s trap bar činkou. Jeden začíná nahoře, druhý dole, a velká činka je „možná“ ([G42]: chyba 2,5 opakování).
+- `benchPress` znamená bench **nebo** kliky. U kliku zůstává ruka na zemi a zápěstí se jen naklání. Totéž platí pro shyby (`chinUp`) a bradla: v §2.5 bych je z „ano“ přeřadil na „možná“ (D).
+- Pogo poskoky, Pallof press a rollout: jejich profily neprošly syntetickou laťkou (níže).
+- Výpony, Nordic, kodaňský cvik: „možná“ v §2.5.
+
+**Doporučené mapování pro katalog (§2.5, D):** `lowerBodyDown` pro dřepy s jednoručkami, výpady, bulharský dřep, rumunský tah; `lowerBodyUp` pro výstup; `armsUp` pro tlaky nad hlavu, přítahy, bicepsy, upažování, švih s kettlebellem; `armsDown` pro bench z horní polohy, stahování kladky, triceps na kladce; `jump` pro všechny jednotlivé skoky; `hops` pro poskoky; `push` pro Pallof, rollout, hod od prsou. Zapnout jen ty, jejichž profil je v `RepCountingCatalog.validated`.
+
+**Syntetické série** (`RepSynth`, vlastní model, ne nahrávky). Zápěstí jede po trajektoriích s minimálním trhnutím. Hodinky jsou v náhodném natočení a při pohybu se otáčejí. Odhad gravity v Core Motion se plete o náhodně bloudící úhel (σ 1,5°, ve „hlučném“ scénáři 3°) a víc při rychlém otáčení; ta chyba prosakuje do `userAcceleration`. Šum 0,012 g (0,036 g), 50 Hz s rozptylem 1 ms a 1 % vypadlých vzorků. Před sérií přešlapování, na konci zvednutí ruky k displeji. Scénáře: rovnoměrná série; tempo ±35 % a poslední dvě opakování 2–2,8× pomalejší (únava); pauza 5–10 s mezi opakováními; výdrž 1,5–2,5 s v krajní poloze; nedotažený pokus na 30 % (nepočítá se) a mělké opakování na 70 % (počítá se); zvednutí činek ze země a odložení; hluk; spouštění 3 s. U jednostranných cviků polovina sérií obě strany s přechodem.
+
+Výsledek (25 sérií na scénář):
+
+| Profil | Sérií | Přesně | ±1 | Průměrná chyba | Navíc / chybí | Nejslabší scénář |
+|---|---|---|---|---|---|---|
+| `lowerBodyDown` (výpady, bulharský dřep) | 200 | 82 % | 99,5 % | 0,18 | 21 / 15 | hluk: 96 % ±1 |
+| `lowerBodyUp` (výstup) | 200 | 96 % | 100 % | 0,04 | 6 / 3 | zvedání činek: 68 % přesně |
+| `armsUp` (tlak, přítah) | 200 | 91 % | 98,5 % | 0,12 | 16 / 3 | zvedání činek a nadhoz na ramena: 88 % ±1, 32 % přesně |
+| `jump` (skoky) | 100 | 93 % | 99 % | 0,08 | 7 / 0 | hluk: 96 % ±1 |
+| `hops` (poskoky) | 100 | 31 % | 82 % | 0,89 | 60 / 9 | tempo: 64 % ±1 → **vypnuto** |
+| `push` (Pallof, rollout) | 175 | 13 % | 42 % | 2,74 | 10 / 142 | výdrž na konci: 20 % ±1 → **vypnuto** |
+
+Chyby zapnutých profilů jsou hlavně +1 u zvedání a odkládání činek a u skoků v hluku. Poskoky (rychlé a malé) přičítají přešlapování. Tlak po hlavní ose ztrácí osu při změně strany a v pauzách.
+
+Laťka z §4.3 (±1 v ≥ 90 % sérií) je pro zapnuté profily test (`RepCounterBenchmarkTests`), takže změna, která ji na syntetice shodí, neprojde.
+
+**Co z toho plyne.** Syntetika ukazuje, že algoritmus zvládá jevy, které jsem namodeloval. Neukazuje, že zvládne skutečné zápěstí. Skutečná posilovna bude horší: Oberhofer 2021 naměřil s komerční aplikací chybu 1,4–2,6 opakování na sérii [G42]. *Jistota, že na hodinkách projde laťkou: nízká až střední, dokud nejsou nahrávky.*
+
+**Na hodinkách.**
+- Během silové série počítaného cviku je místo předepsaných opakování velké živé číslo, „z 12“ a štítek „Beta“. Jednostranná série se počítá za obě strany dohromady („obě strany“).
+- Po „Hotovo“ hned naskočí obrazovka „Opakování“: číslo, korunkou opravit (i VoiceOver přejetím), „Uložit“ (i dvojím klepnutím prstů). Pauza mezi sériemi mezitím běží a obrazovka ukazuje, kolik zbývá. Po poslední sérii přijde před otázkou na úsilí.
+- Když hráč nepotvrdí a jde dál, platí napočítané číslo. Do pravidla důvěry se nezapočítá a nahrávka ho označí jako nepotvrzené.
+- **Pravidlo důvěry** (§4.5): oprava o 2 a víc ve 3 z posledních 5 sérií cviku počítání u cviku vypne. Hodinky pak u série napíšou proč. Klíč je cvik + verze profilu, takže přeladěný profil začne znovu. Znovuzapnutí ručně zatím nejde.
+- Počty a opravy zatím nejdou do iPhonu. Patří do `LoggedSet` z fáze 2 (§6.4), kterou staví jiná větev.
+
+**Nahrávky pro ladění.** V Nastavení iPhonu sekce „Beta: počítání opakování“, přepínač „Pomoct vylepšit počítání opakování“, **výchozí vypnuto**, protože tvoje rozhodnutí 10 (§6.6) zatím nepadlo. Když ho zapneš, hodinky u každé spočítané série uloží pohyb (50 Hz `userAcceleration`, `gravity`, `rotationRate`), napočítané a potvrzené číslo, cvik, profil a ruku. Odhad: binárně do 20 B na vzorek, v JSON (base64) asi 40 kB na 40s sérii. Po tréninku jde jeden soubor do iPhonu (WatchConnectivity), ten ho uloží do Application Support. Ven se dostane jen ručně přes „Připravit všechny nahrávky ke sdílení“ (existující export se souhlasem) a smaže ho „Smazat všechna data“. Bez přepínače z hodinek nic neodchází.
+
+**Co ověří jen skutečné hodinky** (patří do kontrolního seznamu v ROADMAP):
+1. Znaménko `userAcceleration`: počítá se dno dřepu a vrchol tlaku, ne naopak? Počet by se lišit neměl, čas přičtení ano.
+2. Že `CMMotionManager` dává 50 Hz i se zhasnutým displejem během vedeného tréninku a jak nepravidelně.
+3. Skutečný šum a chyba gravity při otáčení zápěstí (model: 1,5°, resp. 3°).
+4. Přesnost na tvých sériích po cvicích: laťka ±1 v ≥ 90 % sérií. Do té doby „Beta“.
+5. Skutečné tvary okolo série: zvedání a odkládání činek, chůze ke stojanu, ruka k displeji před „Hotovo“.
+6. Skoky: jak moc přehluší švih paží dopad.
+7. Spotřeba baterie (Apple ji neuvádí, §4.6).
+8. Ovládání korunkou a dvojím klepnutím na malých hodinkách.
+
+**Rozhodnutí pro tebe:**
+1. Rozhodnutí 10: smí se přepínač nahrávek zapnout (zatím vypnuto)?
+2. Mají potvrzené počty jít do iPhonu už teď, nebo až s fází 2 (`LoggedSet`)?
+3. Má jít vypnuté počítání u cviku znovu zapnout ručně (např. v nastavení cviku)?
+4. Shyby, kliky a bradla přeřadit v §2.5 z „ano“ na „možná“ (ruka se nehýbe)?
+
 ---
 
 ## 5. Animace cviků
@@ -694,6 +778,7 @@ Značka v hranatých závorkách říká, co jsem četl. „Převzato“ = z WOR
 - [G43] Brennan L, Weakley J, Johnston R, Creaby M. 2025. Exercise classification in resistance training: a systematic review of technological approaches. Sports Med 55:2529–2565. https://doi.org/10.1007/s40279-025-02281-8 [abstrakt, Crossref]
 - [G44] Coates S, Wahlström J. 2023. LEAN: real-time analysis of resistance training using wearable computing. Sensors 23(10):4602. https://doi.org/10.3390/s23104602 [abstrakt, Crossref; čísla chyb jen sekundárně]
 - [G45] Apple. 2023. What's new in Core Motion (WWDC23, session 10179). https://developer.apple.com/videos/play/wwdc2023/10179/ [přepis] ; dále `docs/research/SENSORS_AND_SAMPLING.md`, tabulka „Pohyb“ a zdroje D24–D26.
+- [G46] Apple. 2016. Health and Fitness with Core Motion (WWDC16, session 713). https://developer.apple.com/videos/play/wwdc2016/713/ [přepis přes asciiwwdc.com: 50 Hz device motion, práce na pozadí jen během workoutu, nízké CPU, počítání švihů z rotace kolem gravitace] ; RecoFit [G40]: v PDF jsem přečetl jen nadpisy oddílů o počítání (minPeriod, maxPeriod) a úryvky přes vyhledávač, tělo textu se z PDF vytáhnout nepodařilo.
 
 **Animace a licence** (vše otevřeno 30. 11. 2026, pokud není uvedeno jinak)
 - [G50] yuhonas/free-exercise-db: README a LICENSE.md (Unlicense). https://github.com/yuhonas/free-exercise-db ; issue #2, odpověď správce 27. 6. 2023. https://github.com/yuhonas/free-exercise-db/issues/2

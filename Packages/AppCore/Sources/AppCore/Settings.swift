@@ -64,6 +64,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var nextMatchDate: Date?
     /// Collect accelerometer windows for kick detection (beta, Series 8 and newer).
     public var collectKickData = false
+    /// Keep the wrist motion of counted strength sets with the confirmed count, to tune rep counting (beta). Off by
+    /// default: storing it waits for Martin's decision 10 in GYM.md §6.6. Stays on the watch and iPhone.
+    public var collectRepMotion = false
     /// Hour of the daily check-in reminder; `nil` means off.
     public var checkInReminderHour: Int?
     /// Days the player usually trains, as `Calendar` weekdays (1 = Sunday).
@@ -166,6 +169,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         automaticWeather = try c.decodeIfPresent(Bool.self, forKey: .automaticWeather) ?? d.automaticWeather
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
+        collectRepMotion = try c.decodeIfPresent(Bool.self, forKey: .collectRepMotion) ?? d.collectRepMotion
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
         trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays
         warmUpReminder = try c.decodeIfPresent(Bool.self, forKey: .warmUpReminder) ?? d.warmUpReminder

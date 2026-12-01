@@ -117,7 +117,7 @@ struct SettingsView: View {
                     }
                     if exportURLs.isEmpty || model.settings.recordingSharingConsent == nil {
                         Button("Prepare all recordings for sharing") {
-                            let files = model.summaries.compactMap { model.exportFile($0.id) }
+                            let files = model.summaries.compactMap { model.exportFile($0.id) } + RepRecordingFolder.files()
                             if model.settings.recordingSharingConsent == nil {
                                 consentFiles = files
                                 model.showRecordingConsent = true
@@ -125,7 +125,7 @@ struct SettingsView: View {
                                 exportURLs = files
                             }
                         }
-                        .disabled(model.summaries.isEmpty)
+                        .disabled(model.summaries.isEmpty && RepRecordingFolder.files().isEmpty)
                     } else {
                         ShareLink(items: exportURLs) {
                             Text("Share \(exportURLs.count) recordings (JSON)")
@@ -223,6 +223,17 @@ struct SettingsView: View {
                     Text("Beta: shots and passes")
                 } footer: {
                     Text("Apple Watch Series 8, Ultra or newer keeps 2-second bursts of wrist motion around possible kicks (about 1 MB per match) for the coming shot and pass detection. Nothing to tap during play. Uses more battery.")
+                }
+
+                Section {
+                    Toggle("Help improve rep counting", isOn: Binding(
+                        get: { model.settings.collectRepMotion },
+                        set: { value in model.update { $0.collectRepMotion = value } }
+                    ))
+                } header: {
+                    Text("Beta: rep counting")
+                } footer: {
+                    Text("In guided strength sets the watch counts the reps of some exercises from wrist motion, and you confirm or correct the number after each set. With this on, the watch also keeps the motion of each counted set with your number (about 40 kB a set), to tune the counting. It stays on your watch and iPhone and leaves them only if you share your recordings yourself.")
                 }
 
                 Section {
