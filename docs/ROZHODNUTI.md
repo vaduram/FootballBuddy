@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 1. 12. 2026, main `0908e5e`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 1. 12. 2026 večer, main `8393ceb`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 111 otevřených otázek v 9 oblastech. U 56 z nich kód už běží s výchozí volbou.
+**Počet:** 112 otevřených otázek v 9 oblastech. U 67 z nich kód už běží s výchozí volbou.
 
 ---
 
@@ -22,7 +22,7 @@ Tam stačí potvrdit.
 | 2 | **P5** Bude do 1–2 let Android nebo web? | Volbu backendu komunity (K1, #252): CloudKit, nebo rovnou AWS. Na tom stojí K2–K11 |
 | 3 | **Otázky z ověření metrik (#263):** Z1–Z7, L12–L15, G14, H4 | 13 malých bodů, u každého doporučení. Odpověď „ano / jinak“ uvolní hotové opravy |
 | 4 | **S1** Poloha pro počasí a hledání hřiště jde třetím stranám bez dotazu (#282) | Vydání: bez souhlasu hrozí odmítnutí v App Review |
-| 5 | **L1–L6** Úroveň soutěže (#286) a zimní pauza (#288) | Nic z toho není postavené. Odpovědi odblokují fáze F1 a F2 |
+| 5 | **L1–L11, L19** Úroveň soutěže (#286) a zimní pauza (#288) | Postavené s doporučenými volbami (#327), stačí potvrdit. L19 mění doplňky stávajícím hráčům |
 | 6 | **G2 a G10** Posilovna: izometrie nohou před zápasem a nahrávky pohybu | G2 je jediný bod posilovny bez doporučení. G10 odblokuje ladění počítání opakování (H5–H7) |
 | 7 | **S3** Odborná kontrola deníku bolesti před vydáním (MDR, fyzioterapeut, GDPR) | Vydání. Má dlouhou dobu dodání, proto teď |
 | 8 | **V1** Klipy z Veo videa podle časové osy hodinek (#229) | Malá funkce bez počítačového vidění. Chybí jen ukázkové MP4 a souhlas klubu |
@@ -36,9 +36,10 @@ Tam stačí potvrdit.
 | Opravy vypnutého kódu komunity (BACKEND_ARCHITECTURE.md kap. 1.2 a §9 bod 4, #263) | schválil | hotovo (#264, #274, #276); rozhraní v AppCore a trvalé ID hráče jsou v kódu | K7, K8 |
 | Francouzština „tu“ všude, i v komunitě (#263) | schválil | hotovo (#266, #267) | — |
 | Připravenost jako jedno číslo 0–100 (#284, READINESS_SCORE.md kap. 5 bod 1) | chtěl | hotovo (#315) | R2–R12 |
-| Posilovna: sety, váhy, výměna cviku, animace (#290–#296) | chtěl | rešerše #307, fáze 1 na větvi | G1–G14, H5–H7 |
-| Sety mobility a jógy (#298) | chtěl | rešerše #305, fáze 1 na větvi `feature/mobility-yoga` | M1–M12 |
-| Karta výživy a pití po tréninku (#300) | chtěl | rešerše #308, fáze 1 a 2 na větvi `feature/nutrition-card` | N1–N12 |
+| Posilovna: sety, váhy, výměna cviku, animace (#290–#296) | chtěl | hotovo (#318 počítání opakování, #319 animace, #322 posilovna) | G1–G14, H5–H7 |
+| Sety mobility a jógy (#298) | chtěl | hotovo (#320) | M1–M12 |
+| Karta výživy a pití po tréninku (#300) | chtěl | hotovo (#323) | N1–N12 |
+| Všechno podle soutěže a plán na pauzu (#286, #288) | chtěl | hotovo (#327) | L1–L11, L19 |
 | Odznaky bez konce a měsíční výzvy (#302) | chtěl | hotovo (#316) | O1, O2 |
 | Vlastní fotka na kartách ke sdílení a na kartě sezóny (#301) | chtěl | hotovo (#313) | O3 |
 | Hlídání tempa a pauza podle tepu (#303) | chtěl | hotovo (#311) | H1–H3 |
@@ -229,24 +230,25 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 
 ## 4. Plánování a úroveň soutěže
 
-### L1–L11: úroveň soutěže a pauza mezi částmi sezóny
+### L1–L11 a L19: úroveň soutěže a pauza mezi částmi sezóny
 **Kde:** LEVEL_AND_OFFSEASON.md §4.5, stories #286 a #288 (tvoje poznámka: „zimní příprava si zaslouží mnohem víc
-propracovat“). **Dnes:** nic z návrhu není postavené (#310 je jen dokument); co aplikace dělá teď, je v §1.1.
-**Blokuje:** fáze F1–F4 (§4.4).
+propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, přehled je v §5 dokumentu. F3 částečně.
+**Blokuje:** jen změnu výchozích voleb; fáze F3–F4 (§4.4).
 
 | ID | Otázka a možnosti | Doporučení | Dnes |
 |---|---|---|---|
-| L1 | Jak měřit úroveň: třídy + česká mapa · jen číslo úrovně v zemi | Třídy + česká mapa. Číslo úrovně se mezi zeměmi nedá srovnat (§1.2). | soutěž je volný text |
-| L2 | Rozpor soutěže a počtu tréninků: vyhrává počet tréninků (T)? | Ano. | počty doplňků už jdou podle T |
-| L3 | Výchozí T pro krajský přebor a I. A třídu: 2 (jeden měřený tým) · 3 (názor trenéra) | 2 a zeptat se. | bez historie typický týden se 2 tréninky |
-| L4 | Ambice: výchozí „držet krok se soutěží“? | Ano. „Další úroveň“ se pak bez volby ukáže jen sbaleně. | „další úroveň“ se ukazuje vždy |
-| L5 | Pauza „udržet“: nový minimální plán (2 intenzivní + 1 síla) · dnešní šablona „udržet formu“ (2 S, 2 K, U, M) | Minimální jako výchozí, dnešní jako „víc“. | šablona „udržet formu“ |
-| L6 | Délka přípravy až 10 týdnů, když hráč zadá začátek týmové přípravy? | Ano. | strop 6 týdnů |
-| L7 | Jeden hlavní cíl pauzy, nebo dva? | Jeden + slabší noha jako doplněk. | nepostavené |
-| L8 | Tělo jako cíl: jen se sledováním těla, strop 0,7 % týdně, bez rad k jídlu. Souhlas? | Ano (návrh dokumentu). | nepostavené |
-| L9 | Testy během pauzy: nabízet · vyžadovat | Nabízet. | nepostavené |
-| L10 | Halový fotbal a futsal v zimě počítat jako zápas (těžký den)? | Ano. | nepostavené |
-| L11 | Sdílet úroveň a tréninky týdně do komunity? | Zatím ne, rozhodnout později. Komunita by časem dala lepší data o českých soutěžích. | nesdílí se |
+| L1 | Jak měřit úroveň: třídy + česká mapa · jen číslo úrovně v zemi | Třídy + česká mapa. Číslo úrovně se mezi zeměmi nedá srovnat (§1.2). | **výchozí:** třídy + česká mapa (úrovně 1–10) |
+| L2 | Rozpor soutěže a počtu tréninků: vyhrává počet tréninků (T)? | Ano. | **výchozí:** rozhoduje T: rozvrh > tvoje odpověď > výchozí T soutěže > 2 |
+| L3 | Výchozí T pro krajský přebor a I. A třídu: 2 (jeden měřený tým) · 3 (názor trenéra) | 2 a zeptat se. | **výchozí:** KP a I. A třída → T = 2, v nastavení klubu jde změnit |
+| L4 | Ambice: výchozí „držet krok se soutěží“? | Ano. „Další úroveň“ se pak bez volby ukáže jen sbaleně. | **výchozí:** „držet krok“; „O úroveň výš“ je na Úrovních sbalené |
+| L5 | Pauza „udržet“: nový minimální plán (2 intenzivní + 1 síla) · dnešní šablona „udržet formu“ (2 S, 2 K, U, M) | Minimální jako výchozí, dnešní jako „víc“. | **výchozí:** minimální plán (2 intenzivní + 1 síla); „víc“ = 4–5 dní nebo „zapracovat na sobě“ |
+| L6 | Délka přípravy až 10 týdnů, když hráč zadá začátek týmové přípravy? | Ano. | **výchozí:** až 10 týdnů, když zadáš první týmový trénink |
+| L7 | Jeden hlavní cíl pauzy, nebo dva? | Jeden + slabší noha jako doplněk. | **výchozí:** jeden cíl + slabší noha |
+| L8 | Tělo jako cíl: jen se sledováním těla, strop 0,7 % týdně, bez rad k jídlu. Souhlas? | Ano (návrh dokumentu). | **výchozí:** jen se zapnutým měřením těla, 0,7 % týdně, bez rad k jídlu |
+| L9 | Testy během pauzy: nabízet · vyžadovat | Nabízet. | **výchozí:** nabízí se, nejvýš jednou za 2 týdny |
+| L10 | Halový fotbal a futsal v zimě počítat jako zápas (těžký den)? | Ano. | **výchozí:** futsal, hokej, squash = těžký den |
+| L11 | Sdílet úroveň a tréninky týdně do komunity? | Zatím ne, rozhodnout později. Komunita by časem dala lepší data o českých soutěžích. | **výchozí:** nesdílí se |
+| L19 | Stávající hráči: bez rozvrhu týmu teď počítáme T = 2 (dřív 0) a všichni dostali „držet krok“, aniž si ho vybrali. Bez rozvrhu tak klesnou doplňky z 2 sil, 1 kondice a 1 horní poloviny na 1 sílu; s rozvrhem 2× týdně ubude lehká kondice a horní polovina (LEVEL_AND_OFFSEASON.md §4.5 bod 12, z revize 1. 12.) | T = 2 nechat; stávajícím hráčům nechat „zlepšit se“, dokud ambici sami nezmění; knihovnu nechat. | zatím nerozhodnuto: všichni na „držet krok“ |
 
 ### L12–L15: plánování dne, otázky z ověření metrik
 **Kde:** #263 a souhrn v #251 (L12, L13); komentář v #263 k vedeným tréninkům 2, PR #265 (L14, L15).
@@ -281,8 +283,7 @@ propracovat“). **Dnes:** nic z návrhu není postavené (#310 je jen dokument)
 ## 5. Posilovna, mobilita, výživa
 
 ### G1–G12: posilovna
-**Kde:** GYM.md §6.6. Výchozí volby jsou v GYM_IMPLEMENTED.md §8 na větvi `feature/gym-phase1` (zatím jen lokálně,
-ne na GitHubu ani v main). **Blokuje:** G2 ovlivní pravidla kolem zápasu; G10 ladění počítání opakování (fáze 4).
+**Kde:** GYM.md §6.6. Výchozí volby jsou v algorithms/GYM_IMPLEMENTED.md §8 (main, #322). **Blokuje:** G2 ovlivní pravidla kolem zápasu; G10 ladění počítání opakování (fáze 4).
 
 | ID | Otázka a možnosti | Doporučení | Dnes |
 |---|---|---|---|
@@ -304,8 +305,8 @@ ne na GitHubu ani v main). **Blokuje:** G2 ovlivní pravidla kolem zápasu; G10 
   paralely. Krok `hipStretches` (flexory i adduktory) ukazuje jen protažení flexorů kyčle.
 - **Možnosti:** schválit · jiné mapování · nakreslit další cviky.
 - **Doporučení:** zdroj nedoporučuje („decision for Martin“).
-- **Dnes:** **výchozí:** takto namapováno na větvi `feature/exercise-animation`.
-- **Kde:** docs/research/EXERCISE_ANIMATIONS.md „Library links“ (na větvi).
+- **Dnes:** **výchozí:** takto namapováno (main, #319).
+- **Kde:** docs/research/EXERCISE_ANIMATIONS.md „Library links“.
 
 ### G14. Rutiny pro partie trvají déle, než slibuje text. Co s tím?
 - **Problém:** PAIN.md §3 slibuje 6–10 min. S výchozími pauzami trvají 10–15 min (rovnováha v kotníku), 16–27 min
@@ -316,8 +317,7 @@ ne na GitHubu ani v main). **Blokuje:** G2 ovlivní pravidla kolem zápasu; G10 
 - **Kde:** #263 (komentář 30. 11. k vedeným tréninkům 2), WORKOUTS.md §5.1 „Open gap“. Souvisí s M12.
 
 ### M1–M12: mobilita a jóga
-**Kde:** MOBILITY_YOGA.md §6. Výchozí volby jsou v docs/MOBILITY.md na větvi `feature/mobility-yoga` (na GitHubu,
-nesloučeno). **Blokuje:** M5 fázi 3 (připomínky), M6 a M8 fázi 2, M7 fázi 5.
+**Kde:** MOBILITY_YOGA.md §6. Výchozí volby jsou v docs/MOBILITY.md (main, #320). **Blokuje:** M5 fázi 3 (připomínky), M6 a M8 fázi 2, M7 fázi 5.
 
 | ID | Otázka a možnosti | Doporučení | Dnes |
 |---|---|---|---|
@@ -335,8 +335,7 @@ nesloučeno). **Blokuje:** M5 fázi 3 (připomínky), M6 a M8 fázi 2, M7 fázi 
 | M12 | Výměna strany 5 s místo 15 s i v rutinách B1–B4? Řešit spolu s G14, nebo zvlášť? | Zdroj nedoporučuje. | **výchozí:** 5 s jen v setech mobility |
 
 ### N1–N12: výživa a pití po tréninku
-**Kde:** NUTRITION.md §4.5. Výchozí volby jsou v IMPLEMENTED_NUTRITION.md §1 na větvi `feature/nutrition-card`
-(na GitHubu, nesloučeno). Všechny odpovídají doporučení. **Blokuje:** N6 a N10 fázi 3 (karta před zápasem).
+**Kde:** NUTRITION.md §4.5. Výchozí volby jsou v algorithms/IMPLEMENTED_NUTRITION.md §1 (main, #323). Všechny odpovídají doporučení. **Blokuje:** N6 a N10 fázi 3 (karta před zápasem).
 
 | ID | Otázka a možnosti | Doporučení | Dnes |
 |---|---|---|---|
@@ -385,7 +384,7 @@ nesloučeno). **Blokuje:** M5 fázi 3 (připomínky), M6 a M8 fázi 2, M7 fázi 
 - **Kde:** #263 (komentář 30. 11. k PR #272).
 
 ### H5–H7: počítání opakování (beta)
-**Kde:** GYM.md §4.7 „Rozhodnutí pro tebe“ na větvi `feature/rep-counting` (na GitHubu, nesloučeno). Bod 1 tamtéž je G10.
+**Kde:** GYM.md §4.7 „Rozhodnutí pro tebe“ (main, #318). Bod 1 tamtéž je G10.
 
 | ID | Otázka | Doporučení | Dnes |
 |---|---|---|---|
