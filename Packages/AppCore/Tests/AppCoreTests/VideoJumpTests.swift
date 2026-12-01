@@ -132,6 +132,38 @@ struct VideoJumpTests {
         #expect(empty == nil)
     }
 
+    /// Not found: both marks start on one frame, so the jump reads 0 cm and cannot be kept untouched.
+    @Test func undetectedJumpStartsWithNoHeight() {
+        let marks = JumpDetection.reviewMarks(nil, frameCount: 960)
+        #expect(marks.takeOff == marks.landing)
+        let untouched = JumpTrial(takeOffFrame: marks.takeOff, landingFrame: marks.landing, fps: 240, source: .automatic)
+        #expect(!untouched.isPlausible)
+        let found = JumpDetection(takeOffFrame: 360, landingFrame: 490, scale: 400, legsBent: false)
+        let kept = JumpDetection.reviewMarks(found, frameCount: 960)
+        #expect(kept.takeOff == 360 && kept.landing == 490)
+    }
+
+    /// A bystander standing in the picture and listed first in every other frame: the series stays
+    /// the jumper's, and a frame without the jumper stays empty instead of taking the bystander.
+    @Test func followsTheJumperPastABystander() throws {
+        let jump = SyntheticJump()
+        let frames: [[JumpBody]] = jump.heights.enumerated().map { i, height in
+            let ankleY = 2000 - (height ?? 0)
+            let jumper = JumpBody(hips: ImagePoint(x: 500, y: ankleY - 0.9 * jump.scale), ankles: ImagePoint(x: 500, y: ankleY))
+            let bystander = JumpBody(hips: ImagePoint(x: 900, y: 700), ankles: ImagePoint(x: 900, y: 1000))
+            if i == 300 { return [bystander] }
+            return i.isMultiple(of: 2) ? [bystander, jumper] : [jumper, bystander]
+        }
+        let people = JumpSeries.jumper(frames, maxStep: 1.5 * 1920 / jump.fps)
+        #expect(people[300] == nil)
+        #expect(people.enumerated().allSatisfy { i, body in i == 300 || body?.ankles?.x == 500 })
+        let series = try #require(JumpSeries.heights(ankles: people.map { $0?.ankles }, hips: people.map { $0?.hips }))
+        let found = try #require(JumpFlightDetector.detect(heights: series.heights, fps: jump.fps, legLength: series.legLength))
+        #expect(abs(found.takeOffFrame - jump.takeOffFrame) <= 1)
+        #expect(abs(found.landingFrame - jump.landingFrame) <= 1)
+        #expect(JumpSeries.jumper([[], [JumpBody(hips: nil, ankles: ImagePoint(x: 1, y: 1))]], maxStep: 10) == [nil, nil])
+    }
+
     /// A phone held sideways: "up" runs along +x in the picture; heights still rise with the jump.
     @Test func heightsFollowTheBodyAxis() throws {
         let ankles: [ImagePoint?] = [ImagePoint(x: 100, y: 50), ImagePoint(x: 100, y: 52), nil, ImagePoint(x: 140, y: 50)]

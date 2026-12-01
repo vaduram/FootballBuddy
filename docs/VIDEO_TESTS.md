@@ -25,7 +25,9 @@ stored: frames, crossing times, start, clap time, body mass and height.
 2. Tap *Record*: 5 s countdown with beeps, a start beep, then 4 s of slow motion (highest rate up to 240 fps).
 3. Hands on hips, dip and jump; legs straight in the air, land on the balls of the feet.
 4. The phone finds take-off and landing, shows the height and a frame scrubber for both frames; the player keeps the
-   jump or retakes it. Three jumps; the best counts.
+   jump or retakes it. Three jumps; the best counts. When nothing was found, both marks start on the same frame
+   (0 cm, "Use jump" off) until the player sets them (`JumpDetection.reviewMarks`); before 2 Dec 2026 they started a
+   sixth of the clip apart, which read as a plausible 54.5 cm that could be kept untouched.
 
 **Height:** h = g·t²/8 from the flight time (My Jump; Balsalobre-Fernández et al. 2015: ICC 0.997, bias
 1.1 ± 0.5 cm vs force plate). One frame changes h by g·t/(4·fps), about 0.5 cm at 240 fps.
@@ -36,6 +38,10 @@ it falls with g). Take-off is where the line through the push-off velocities (30
 meets it; landing likewise with the landing deceleration. On synthetic jumps: ±1 frame clean, ±3 frames with 4 mm
 keypoint noise. If the implied hip-to-ankle length is not 0.6–1.2 m, the legs were bent in the air (a known flight-time
 error) and the app says so. Frame differencing of the feet region was not built; Vision has no toe points.
+The jumper is the tallest person (hips to ankles) where someone is first seen, then followed by the hips from frame to
+frame (`JumpSeries.jumper`), so a bystander in the picture never takes over; until 2 Dec 2026 each frame took whoever
+showed the most joints. The scrubber asks the movie for the middle of each frame, so rounding the time to 1/600 s
+never shows the frame before.
 
 **Trend:** latest best vs the mean of up to 3 earlier tests in 12 weeks. Probable change beyond 2.8 % (single-trial
 CV, Markovic et al. 2004), clear beyond 5.6 % (2×; Haugen & Buchheit 2016, Fig. 2 logic) [Inferred transfer].
