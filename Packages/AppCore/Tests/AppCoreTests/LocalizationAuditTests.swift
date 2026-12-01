@@ -25,6 +25,7 @@ struct LocalizationAuditTests {
         Table(name: "FitnessStrings", fields: { fields(of: L10n.fitness($0)) }, instance: { L10n.fitness($0) }),
         Table(name: "MotivationStrings", fields: { fields(of: L10n.motivation($0)) }, instance: { L10n.motivation($0) }),
         Table(name: "PlanStrings", fields: { fields(of: L10n.plans($0)) }, instance: { L10n.plans($0) }),
+        Table(name: "TeamLevelStrings", fields: { fields(of: TeamLevelStrings.strings($0)) }, instance: { TeamLevelStrings.strings($0) }),
         Table(name: "PlayerCardStrings", fields: { fields(of: PlayerCardStrings.strings($0)) },
               instance: { PlayerCardStrings.strings($0) }),
         Table(name: "MetricStrings", fields: { fields(of: L10n.metrics($0)) }, instance: { L10n.metrics($0) }),

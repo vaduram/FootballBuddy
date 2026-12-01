@@ -19,10 +19,13 @@ public struct WeeklyReviewInput: Sendable {
     public var warmUps: [Date]
     /// The running plan with its anchor.
     public var plan: TrainingPlan?
+    /// Shapes the in-season plan's extras as on the plan screen (`AppSettings.ambition`).
+    public var ambition: LevelAmbition
 
     public init(now: Date, sessions: [SessionSummary], extras: [ActivityLogEntry] = [], calibration: LoadCalibration = LoadCalibration(),
                 readiness: ReadinessInput? = nil, fixtures: [Fixture] = [], manualNextMatch: Date? = nil,
-                schedule: WeeklySchedule = WeeklySchedule(sessions: []), warmUps: [Date] = [], plan: TrainingPlan? = nil) {
+                schedule: WeeklySchedule = WeeklySchedule(sessions: []), warmUps: [Date] = [], plan: TrainingPlan? = nil,
+                ambition: LevelAmbition = .improve) {
         self.now = now
         self.sessions = sessions
         self.extras = extras
@@ -33,6 +36,7 @@ public struct WeeklyReviewInput: Sendable {
         self.schedule = schedule
         self.warmUps = warmUps
         self.plan = plan
+        self.ambition = ambition
     }
 }
 
@@ -246,7 +250,7 @@ public struct WeeklyReview: Sendable {
         guard let weekAfter = calendar.date(byAdding: .day, value: 7, to: week.end), plan.start < weekAfter else { return nil }
         let next = TrainingPlanner.snapshot(plan, today: week.end, teamPerWeek: input.schedule.perWeek, readiness: .unknown,
                                             loadWellAbove: false, log: input.extras, calendar: calendar, language: language,
-                                            history: history)
+                                            history: history, ambition: input.ambition)
         let reviewed = plan.start < week.end ? next.weeks.first { $0.start == week.start } : nil
         return Plan(week: reviewed, gate: reviewed == nil ? nil : next.gate, next: next)
     }

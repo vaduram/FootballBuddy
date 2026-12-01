@@ -85,10 +85,25 @@ public struct PlanWeekTarget: Sendable, Hashable {
     }
 
     /// The week plan's own caps when no plan runs (ActivitySuggester's defaults), so readiness and a taper
-    /// can ease them the same way as a plan's week.
-    public static func unplanned(teamPerWeek: Int) -> PlanWeekTarget {
-        PlanWeekTarget(strength: teamPerWeek >= 2 ? 1 : 2, conditioning: teamPerWeek >= 3 ? 0 : 1, upperCore: 1, mobility: 3,
-                       intervals: teamPerWeek <= 1)
+    /// can ease them the same way as a plan's week. Keeping up with the competition asks only for the minimum
+    /// (LEVEL_AND_OFFSEASON.md §1.4): one strength session, one hard conditioning session only for a team that
+    /// trains at most once a week.
+    public static func unplanned(teamPerWeek: Int, ambition: LevelAmbition = .improve) -> PlanWeekTarget {
+        var target = inSeason(teamPerWeek: teamPerWeek, ambition: ambition)
+        target.mobility = 3
+        return target
+    }
+
+    /// The in-season week's extras for a team that trains `teamPerWeek` times (PLANNING.md R9; WORKOUTS.md §3.2).
+    public static func inSeason(teamPerWeek: Int, ambition: LevelAmbition = .improve) -> PlanWeekTarget {
+        switch ambition {
+        case .keepUp:
+            PlanWeekTarget(strength: 1, conditioning: teamPerWeek <= 1 ? 1 : 0, upperCore: 0, mobility: 2,
+                           intervals: teamPerWeek <= 1)
+        case .improve, .stepUp:
+            PlanWeekTarget(strength: teamPerWeek >= 2 ? 1 : 2, conditioning: teamPerWeek >= 3 ? 0 : 1, upperCore: 1, mobility: 2,
+                           intervals: teamPerWeek <= 1)
+        }
     }
 
     public func count(_ slot: ActivitySlot) -> Int {
@@ -251,8 +266,10 @@ public enum TrainingPlanner {
 
     // MARK: Templates
 
-    /// The week's target for a player whose team trains `teamPerWeek` times (ignored during a break).
-    public static func week(_ kind: TrainingPlanKind, index: Int, of total: Int?, teamPerWeek: Int) -> PlanWeek {
+    /// The week's target for a player whose team trains `teamPerWeek` times (ignored during a break); the ambition
+    /// shapes only the in-season extras (LEVEL_AND_OFFSEASON.md L3).
+    public static func week(_ kind: TrainingPlanKind, index: Int, of total: Int?, teamPerWeek: Int,
+                            ambition: LevelAmbition = .improve) -> PlanWeek {
         let t = PlanWeekTarget.self
         let focus: PlanFocus
         var target: PlanWeekTarget
@@ -275,8 +292,7 @@ public enum TrainingPlanner {
             }
         case .inSeason:
             focus = .maintain
-            target = t.init(strength: teamPerWeek >= 2 ? 1 : 2, conditioning: teamPerWeek >= 3 ? 0 : 1, upperCore: 1,
-                            mobility: 2, intervals: teamPerWeek <= 1)
+            target = t.inSeason(teamPerWeek: teamPerWeek, ambition: ambition)
         case .seasonBreak:
             // PLANNING.md R10: one week off before a break of up to 3 weeks, two before a longer one; then two
             // short high-intensity sessions and one or two strength sessions a week (Spiering 2021; Joo 2018).
@@ -335,12 +351,13 @@ public enum TrainingPlanner {
     public static func snapshot(_ plan: TrainingPlan, today: Date, teamPerWeek: Int, readiness: ReadinessLevel,
                                 loadWellAbove: Bool, log: [ActivityLogEntry], calendar: Calendar = Trends.weekCalendar(),
                                 language: AppLanguage = .current, history: PlanHistory? = nil,
-                                adjustment: TrainingAdjustment? = nil) -> PlanSnapshot {
+                                adjustment: TrainingAdjustment? = nil, ambition: LevelAmbition = .improve) -> PlanSnapshot {
         let start = weekStart(plan.start, calendar)
         let index = max(0, weeksBetween(start, weekStart(today, calendar), calendar))
         func weekDate(_ i: Int) -> Date { calendar.date(byAdding: .weekOfYear, value: i, to: start) ?? start }
         let anchor: PlanAnchor? = history.map { h in
-            plan.anchor ?? PlanProgress.anchor(start: plan.start, loads: h.loads, extras: log, usualWeek: nil, calendar: calendar)
+            plan.anchor ?? PlanProgress.anchor(start: plan.start, loads: h.loads, extras: log, usualWeek: nil, teamPerWeek: teamPerWeek,
+                                               calendar: calendar)
         }
         let n = max(plan.weeks ?? plan.kind.defaultWeeks ?? 3, 2)
         let progresses = anchor != nil && (plan.kind == .preseason || plan.kind == .comeback)
@@ -353,7 +370,8 @@ public enum TrainingPlanner {
             case .comeback:
                 return Self.week(.comeback, index: min(level, n - 1), of: n, teamPerWeek: teamPerWeek)
             case .inSeason, .seasonBreak:
-                return Self.week(plan.kind, index: plan.weeks.map { min(i, $0 - 1) } ?? i, of: plan.weeks, teamPerWeek: teamPerWeek)
+                return Self.week(plan.kind, index: plan.weeks.map { min(i, $0 - 1) } ?? i, of: plan.weeks, teamPerWeek: teamPerWeek,
+                                 ambition: ambition)
             }
         }
         func counts(_ goal: PlanWeekTarget, _ i: Int) -> (done: Int, skipped: Int) {
@@ -458,11 +476,12 @@ public enum TrainingPlanner {
 
     /// The plan with its anchor; a plan saved before anchors existed gets one from the history before its start.
     public static func anchored(_ plan: TrainingPlan, loads: [SessionLoad], extras: [ActivityLogEntry], usualWeek: Double?,
-                                fitness: HeartRateAtSpeed? = nil, calendar: Calendar = Trends.weekCalendar()) -> TrainingPlan {
+                                fitness: HeartRateAtSpeed? = nil, teamPerWeek: Int? = nil,
+                                calendar: Calendar = Trends.weekCalendar()) -> TrainingPlan {
         guard plan.anchor == nil else { return plan }
         var copy = plan
         copy.anchor = PlanProgress.anchor(start: plan.start, loads: loads, extras: extras, usualWeek: usualWeek, fitness: fitness,
-                                          calendar: calendar)
+                                          teamPerWeek: teamPerWeek, calendar: calendar)
         return copy
     }
 
@@ -519,7 +538,11 @@ public enum TrainingPlanner {
         switch plan.kind {
         case .preseason, .comeback:
             let b = tens(anchor.baseline)
-            lines.append(anchor.isTypical ? p.baselineTypical(b) : p.baselineOwn(b, anchor.baselineWeeks))
+            if anchor.isTypical, let team = anchor.typicalTeamSessions, team != LevelDefaults.fallbackTeamSessions {
+                lines.append(TeamLevelStrings.strings(language).baselineTypicalTeam(b, team))
+            } else {
+                lines.append(anchor.isTypical ? p.baselineTypical(b) : p.baselineOwn(b, anchor.baselineWeeks))
+            }
             if let load {
                 let goal = p.weekGoal(tens(load.low), tens(load.high))
                 lines.append(lastWeekLoad.map { goal + " " + p.lastWeek(tens($0)) } ?? goal)

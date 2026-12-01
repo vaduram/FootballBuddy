@@ -74,6 +74,13 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var country: String?
     public var competition: String?
     public var club: String?
+    /// Czech tier 1–10 (`CzechCompetitions`); with the class and the answer below it stays on this phone.
+    public var competitionTier: Int?
+    /// The competition's class, chosen directly outside Czechia (CompetitionLevel.swift).
+    public var competitionLevel: CompetitionLevel?
+    /// The player's answer to "How many times a week does your team train?"; a team schedule wins over it.
+    public var teamTrainingsPerWeek: Int?
+    public var ambition: LevelAmbition = .standard
     /// Where the club's fixtures come from; `nil` until the player chooses.
     public var fixtureSource: FixtureSource?
     /// https or webcal link to an iCalendar feed, for `.calendarLink`.
@@ -170,6 +177,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
         country = try c.decodeIfPresent(String.self, forKey: .country)
         competition = try c.decodeIfPresent(String.self, forKey: .competition)
         club = try c.decodeIfPresent(String.self, forKey: .club)
+        competitionTier = try? c.decodeIfPresent(Int.self, forKey: .competitionTier)
+        competitionLevel = try? c.decodeIfPresent(CompetitionLevel.self, forKey: .competitionLevel)
+        teamTrainingsPerWeek = try? c.decodeIfPresent(Int.self, forKey: .teamTrainingsPerWeek)
+        ambition = (try? c.decodeIfPresent(LevelAmbition.self, forKey: .ambition)) ?? d.ambition
         fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
