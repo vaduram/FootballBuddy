@@ -84,6 +84,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// raw value. Kept because check-ins, HRV and Health sleep are trimmed to a window; `nil` until
     /// the first evaluation, which saves what the history already shows without celebrating it.
     public var achievementDates: [String: Date]?
+    /// What the endless levels have counted and this and past months' challenges (AchievementLedger.swift);
+    /// `nil` until the first evaluation with levels, which saves the history quietly.
+    public var achievementLedger: AchievementLedger?
     /// The team's weekly trainings; read through `schedule`, which falls back to `trainingDays`.
     public var teamSessions: [TeamSession] = []
     /// Opt-in suggestions for gym, swimming and other activities around the team's week.
@@ -173,6 +176,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
         achievementDates = try c.decodeIfPresent([String: Date].self, forKey: .achievementDates)
+        achievementLedger = try? c.decodeIfPresent(AchievementLedger.self, forKey: .achievementLedger)
         teamSessions = try c.decodeIfPresent([TeamSession].self, forKey: .teamSessions) ?? d.teamSessions
         suggestExtraActivities = try c.decodeIfPresent(Bool.self, forKey: .suggestExtraActivities) ?? d.suggestExtraActivities
         extraActivities = Set((try? c.decodeIfPresent([String].self, forKey: .extraActivities))?.compactMap(ActivityKind.init(rawValue:)) ?? [])

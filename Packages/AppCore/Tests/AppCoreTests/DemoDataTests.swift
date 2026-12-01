@@ -21,11 +21,18 @@ struct DemoDataTests {
         let report = Achievements.evaluate(AchievementInput(
             today: now, sessions: try library.summaries(), wellness: DemoData.wellness(now: now),
             sleep: DemoData.sleepNights(now: now), morningHRV: DemoData.morningHRV(now: now),
-            warmUps: warmUps, hasPitch: true
+            warmUps: warmUps, hasPitch: true, ledger: DemoData.achievementLedger(now: now, calendar: calendar)
         ), calendar: calendar)
         let earned = report.achievements.filter(\.isEarned).map(\.kind)
         #expect(earned.contains(.checkIn30) && earned.contains(.firstMatch) && earned.contains(.firstPitch))
-        #expect(!earned.contains(.sessions10) && !earned.contains(.distance500))
+        #expect(earned.contains(.fullMonth), "\(earned)")
+        // Levels at several heights, with one still to start, and a history of three months.
+        let levels = Set(report.ladders.map(\.level))
+        #expect(levels.contains(0) && levels.contains { $0 >= 4 } && levels.contains(1))
+        #expect(try #require(report.ladder(.sessions)).level == 0)
+        #expect(report.challengeHistory.count == 3)
+        #expect((2...3).contains(report.challenges.challenges.count))
+        #expect(report.challenges.challenges.contains { $0.progress > 0 })
     }
 
     @Test func demoSessionsLookLikeAnAmateur() throws {

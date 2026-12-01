@@ -90,6 +90,7 @@ extension AppModel {
         painLog = log
         painStore.save(log)
         publishWidgetSnapshot()
+        refreshAchievements()
     }
 
     static var painLogCSVURL: URL {

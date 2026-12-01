@@ -82,7 +82,7 @@ struct TodayView: View {
                 }
                 .overlay(alignment: .top) {
                     if let celebration = model.celebration {
-                        AchievementToast(achievement: celebration) { model.openAchievements() }
+                        AchievementToast(celebration: celebration) { model.openAchievements() }
                             .padding(.horizontal, 20)
                             .padding(.top, 6)
                             .transition(.move(edge: .top).combined(with: .opacity))

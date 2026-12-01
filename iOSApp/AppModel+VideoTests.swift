@@ -9,6 +9,7 @@ extension AppModel {
     func saveVideoTests(_ log: VideoTestLog) {
         videoTests = log
         library.guidedSprintSpeeds = log.guidedSprintSpeeds
+        refreshAchievements()
         guard !demo else { return }
         state.saveVideoTests(log)
     }

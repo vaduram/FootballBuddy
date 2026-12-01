@@ -25,6 +25,7 @@ enum Route: Hashable {
     case club
     case fixtures
     case achievements
+    case challengeHistory
     case community
     case league
     case levels
@@ -83,9 +84,12 @@ final class AppModel {
     /// The story or square image being prepared for sharing.
     var shareCard: ShareCardTarget?
     private(set) var warmUps: [Date] = []
-    private(set) var achievements: [Achievement] = []
-    /// A fresh unlock for the toast on Today; cleared when the toast goes.
-    var celebration: Achievement?
+    /// Badges, levels and this month's challenges (Achievements.swift); `nil` before the first evaluation.
+    private(set) var achievementReport: AchievementReport?
+    /// A fresh unlock, level or completed challenge for the toast on Today; cleared when the toast goes.
+    var celebration: Celebration?
+    /// Set by the `achievementlevels` demo screen: the Achievements screen scrolls down to the levels once.
+    var scrollToLevels = false
     /// Set by the `pitchzones` demo screen: the Pitch screen scrolls down to the zones once.
     var scrollToZones = false
     /// Set by the `sleepstages` demo screen: the Sleep sheet scrolls down to the stages once.
@@ -177,6 +181,7 @@ final class AppModel {
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
             settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.cardName = "Martin V."
+            settings.achievementLedger = DemoData.achievementLedger(now: now)
             if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
             settings.nutrition.approximateMassKg = 75
@@ -669,6 +674,7 @@ final class AppModel {
         if let cutoff = Calendar.current.date(byAdding: .day, value: -60, to: Date()) {
             activityLog.removeAll { $0.day < cutoff }
         }
+        refreshAchievements()
         guard !demo else { return }
         state.saveActivityLog(activityLog)
     }
@@ -712,22 +718,40 @@ final class AppModel {
 
     // MARK: Achievements
 
-    /// Re-evaluates from the history, saves new unlock dates without reindexing the library and
-    /// queues the newest fresh unlock for the toast.
+    /// Re-evaluates from the history, saves new unlock dates and the levels' ledger without reindexing
+    /// the library and queues the newest fresh unlock, level or challenge for the toast.
     func refreshAchievements() {
         let report = Achievements.evaluate(AchievementInput(
             today: Date(), sessions: summaries, wellness: wellness, sleep: sleepNights, morningHRV: morningHRV,
             warmUps: warmUps, hasPitch: settings.pitches.contains { $0.source != .estimated },
-            saved: settings.achievementDates
+            saved: settings.achievementDates, activities: activityLog,
+            videoTests: videoTests.jumps.map(\.date) + videoTests.sprints.map(\.date), fixtures: fixtures.map(\.kickoff),
+            pain: settings.painLogConsent == nil ? [] : painLog.entries, plan: settings.trainingPlan,
+            position: settings.position, extrasOn: settings.suggestExtraActivities,
+            community: communityProgress, ledger: settings.achievementLedger
         ), calendar: .current)
-        achievements = report.achievements
-        if settings.achievementDates != report.saved {
+        achievementReport = report
+        if settings.achievementDates != report.saved || settings.achievementLedger != report.ledger {
             settings.achievementDates = report.saved
+            settings.achievementLedger = report.ledger
             state.saveSettings(settings)
         }
-        if let fresh = report.fresh.last {
+        if let fresh = report.celebrations.last {
             celebration = fresh
         }
+    }
+
+    /// The community facts for its badges, only while the player shares: no badge asks anyone to start.
+    private var communityProgress: CommunityProgress? {
+        guard community.isSharing, let profile = community.profile, let joined = profile.consentedAt else { return nil }
+        var friends: [UUID: Date] = [:]
+        for request in community.graph.requests where request.status == .accepted {
+            guard request.from == profile.id || request.to == profile.id else { continue }
+            let other = request.from == profile.id ? request.to : request.from
+            friends[other] = min(friends[other] ?? request.date, request.date)
+        }
+        return CommunityProgress(joinedOn: joined, competitionSince: community.sharesInCompetition ? joined : nil,
+                                 friendsSince: Array(friends.values))
     }
 
     func openAchievements() {
@@ -1111,7 +1135,10 @@ final class AppModel {
         saveActivityLog()
         dismissedSplits = []
         if !demo { state.saveDismissedHalfTimeSplits([]) }
-        updateWithoutReindex { $0.achievementDates = nil }
+        updateWithoutReindex {
+            $0.achievementDates = nil
+            $0.achievementLedger = nil
+        }
         clearBodyData()
         clearNutritionMass()
         celebration = nil
@@ -1532,7 +1559,11 @@ final class AppModel {
         case "jumptest": tab = .trends; trendsPath = [.fitnessTests, .jumpTest]
         case "sprinttest": tab = .trends; trendsPath = [.fitnessTests, .sprintTest]
         case "achievements": tab = .trends; trendsPath = [.achievements]
-        case "celebration": celebration = achievements.first { $0.kind == .checkIn30 && $0.isEarned }
+        case "achievementlevels": tab = .trends; trendsPath = [.achievements]; scrollToLevels = true
+        case "challengehistory": tab = .trends; trendsPath = [.achievements, .challengeHistory]
+        case "celebration":
+            celebration = achievementReport?.ladders.first { $0.kind == .checkIns && $0.isEarned }
+                .map { Celebration.level(LevelUnlock(kind: $0.kind, level: $0.level, date: Date())) }
         case "settings": tab = .settings
         case "speedzones": tab = .settings; settingsPath = [.speedZones]
         case "heartrate": tab = .settings; settingsPath = [.heartRate]
