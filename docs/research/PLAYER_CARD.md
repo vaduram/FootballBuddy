@@ -101,7 +101,10 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
   neběží, typicky v simulátoru), použije se celá fotka v rámečku s přechodem.
 - Fotka se zmenší na 1 200 bodů delší strany a uloží do Application Support (`PlayerCard/photo.bin`,
   ochrana souboru `complete`). Je v záloze (sekce 10). Nikam se neposílá, není součástí sdílení s
-  komunitou; na obrázku se objeví jen ve sdílecí kartě, kterou hráč pošle sám.
+  komunitou; na obrázku se objeví jen ve sdílecí kartě, kterou hráč pošle sám. „Smazat všechna data“
+  ji smaže taky.
+- Zmenšuje se už při dekódování (ImageIO, náhled s otočením podle EXIF), takže fotka 48 Mpx ani
+  panoráma nepotřebuje v paměti celou bitmapu (u 48 Mpx asi 190 MB).
 - Na kartě je fotka v rámu širokém 184 bodů (silueta 210), aby široký výřez nepřekryl celkové číslo.
 - Demo nemá fotku skutečného člověka: bez fotky je silueta `figure.soccer`; obrazovky `share`,
   `sharesquare`, `shareseason` a `season` mají místo výřezu kreslenou postavu (`DemoPlayerPhoto`).

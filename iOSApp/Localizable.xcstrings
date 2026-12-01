@@ -23852,36 +23852,36 @@
         }
       }
     },
-    "Sessions, check-ins, the pain log, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.": {
+    "Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, deník bolesti, ranní HRV, rozcvičky a odznaky. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne."
+            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, deník bolesti, ranní HRV, rozcvičky, odznaky a fotka na kartě. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einheiten, Morgen-Check-ins, das Schmerztagebuch, morgendliche HRV, Aufwärmprogramme und Erfolge werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen."
+            "value": "Einheiten, Morgen-Check-ins, das Schmerztagebuch, morgendliche HRV, Aufwärmprogramme, Erfolge und dein Kartenfoto werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées."
+            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements, les succès et la photo de ta carte sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, el registro de dolor, la VFC matutina, los calentamientos y los logros. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan."
+            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, el registro de dolor, la VFC matutina, los calentamientos, los logros y la foto de tu tarjeta. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, dziennik bólu, poranne HRV, rozgrzewki i odznaki. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte."
+            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, dziennik bólu, poranne HRV, rozgrzewki, odznaki i zdjęcie z karty. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte."
           }
         }
       }
