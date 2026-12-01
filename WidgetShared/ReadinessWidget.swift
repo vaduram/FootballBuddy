@@ -67,6 +67,17 @@ struct ReadinessWidgetView: View {
     let entry: ReadinessEntry
 
     private var strings: WidgetStrings { .current }
+    private var scoreStrings: ScoreStrings { L10n.score }
+
+    /// "82 · Ready" with a number, else the level's word.
+    private func headline(_ snapshot: ReadinessSnapshot) -> String {
+        scoreStrings.headline(snapshot, widget: strings)
+    }
+
+    /// "Football readiness 82 out of 100, Ready, based on 4 of 4 signs. Light training" for VoiceOver; `nil` without a number.
+    private func spokenScore(_ snapshot: ReadinessSnapshot) -> String? {
+        scoreStrings.widgetAccessibility(snapshot, widget: strings).map { "\($0) \(snapshot.adviceTitle)" }
+    }
 
     /// `nil` when there is nothing to show or the snapshot is from another day.
     private var current: ReadinessSnapshot? {
@@ -188,7 +199,24 @@ struct ReadinessWidgetView: View {
 
     // MARK: Accessory (lock screen, watch face, Smart Stack)
 
+    @ViewBuilder
     private var circular: some View {
+        if let s = current, let score = s.score, !s.isIll {
+            Gauge(value: Double(score), in: 0...100) {
+                Image(systemName: symbol(s))
+            } currentValueLabel: {
+                Text(String(score)).monospacedDigit()
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .tint(levelColor(s.level))
+            .widgetAccentable()
+            .accessibilityLabel(spokenScore(s) ?? spokenState(s))
+        } else {
+            levelCircle
+        }
+    }
+
+    private var levelCircle: some View {
         ZStack {
             AccessoryWidgetBackground()
             if let s = current {
@@ -218,8 +246,8 @@ struct ReadinessWidgetView: View {
                             .foregroundStyle(levelColor(s.level))
                             .widgetAccentable()
                             .accessibilityHidden(true)
-                        Text(strings.title(s)).font(.headline).lineLimit(1)
-                            .accessibilityLabel(Text(verbatim: "\(strings.readiness): \(strings.title(s))"))
+                        Text(headline(s)).font(.headline).lineLimit(1)
+                            .accessibilityLabel(Text(verbatim: spokenScore(s) ?? "\(strings.readiness): \(strings.title(s))"))
                     }
                     Text(s.adviceTitle).font(.body).lineLimit(1)
                     Text(matchOrCheckInLine(s)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -235,20 +263,31 @@ struct ReadinessWidgetView: View {
     @ViewBuilder
     private var inline: some View {
         if let s = current {
-            Label("\(strings.title(s)) · \(s.adviceTitle)", systemImage: symbol(s))
+            Label("\(headline(s)) · \(s.adviceTitle)", systemImage: symbol(s))
         } else {
             Label(strings.openToUpdate, systemImage: "soccerball")
         }
     }
 
     #if os(watchOS)
+    @ViewBuilder
     private var corner: some View {
-        Image(systemName: current.map { symbol($0) } ?? "soccerball")
-            .font(.title3.weight(.bold))
-            .foregroundStyle(current.map { levelColor($0.level) } ?? Theme.accent)
-            .widgetAccentable()
-            .widgetLabel(current.map { "\(strings.title($0)) · \($0.adviceTitle)" } ?? strings.readiness)
-            .accessibilityLabel(current.map { spokenState($0) } ?? "\(strings.readiness): \(strings.openToUpdate)")
+        if let s = current, let score = s.score, !s.isIll {
+            Text(String(score))
+                .font(.title3.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(levelColor(s.level))
+                .widgetAccentable()
+                .widgetLabel("\(strings.title(s)) · \(s.adviceTitle)")
+                .accessibilityLabel(spokenScore(s) ?? spokenState(s))
+        } else {
+            Image(systemName: current.map { symbol($0) } ?? "soccerball")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(current.map { levelColor($0.level) } ?? Theme.accent)
+                .widgetAccentable()
+                .widgetLabel(current.map { "\(strings.title($0)) · \($0.adviceTitle)" } ?? strings.readiness)
+                .accessibilityLabel(current.map { spokenState($0) } ?? "\(strings.readiness): \(strings.openToUpdate)")
+        }
     }
     #endif
 
@@ -257,14 +296,15 @@ struct ReadinessWidgetView: View {
     #if os(iOS)
     private func badge(_ snapshot: ReadinessSnapshot) -> some View {
         let level = snapshot.level
-        return Label(strings.title(snapshot), systemImage: symbol(snapshot))
+        return Label(headline(snapshot), systemImage: symbol(snapshot))
             .font(.caption.weight(.bold))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(levelColor(level), in: Capsule())
             .foregroundStyle(level == .unknown ? Theme.text : Theme.onAccent)
             .lineLimit(1)
-            .accessibilityLabel(Text(verbatim: "\(strings.readiness): \(strings.title(snapshot))"))
+            .minimumScaleFactor(0.75)
+            .accessibilityLabel(Text(verbatim: spokenScore(snapshot) ?? "\(strings.readiness): \(strings.title(snapshot))"))
     }
 
     private var small: some View {
@@ -305,10 +345,18 @@ struct ReadinessWidgetView: View {
                                     .foregroundStyle(statusColor(sign.status))
                                     .frame(width: 16)
                                 Text(strings.sign(sign.id)).font(.caption).foregroundStyle(Theme.text).lineLimit(1)
+                                Spacer(minLength: 4)
+                                if let points = s.points(of: sign.id) {
+                                    Text(ReadinessScoring.signed(points))
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(Theme.text)
+                                        .monospacedDigit()
+                                }
                             }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(Text(strings.sign(sign.id)))
-                            .accessibilityValue(statusName(sign.status))
+                            .accessibilityValue(s.points(of: sign.id).map { statusName(sign.status) + Text(verbatim: ", \(ReadinessScoring.signed($0))") }
+                                                ?? statusName(sign.status))
                         }
                         if let ratio = s.loadRatio {
                             Text(strings.loadOfUsual(Int((ratio * 100).rounded())))

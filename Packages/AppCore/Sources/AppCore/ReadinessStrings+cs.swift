@@ -104,6 +104,21 @@ extension ReadinessStrings {
         recoveryRestingAcute: { "Nad tvým obvyklým rozmezím ve \($0) z posledních 3 dnů" },
         recoveryRestingBelow: "Průměr za 7 dní pod tvým obvyklým rozmezím (nepočítá se jako odchylka)",
         recoveryHRVSharpDrop: "Dnes i včera výrazně pod tvým normálem",
-        recoveryHRVAbove: "Průměr za 7 dní nad tvým obvyklým rozmezím (nepočítá se jako odchylka)"
+        recoveryHRVAbove: "Průměr za 7 dní nad tvým obvyklým rozmezím (nepočítá se jako odchylka)",
+
+        recoveryDayInside: "V tvém obvyklém rozmezí",
+        recoveryDayAbove: "Nad tvým obvyklým rozmezím",
+        recoveryDayBelow: "Pod tvým obvyklým rozmezím",
+        recoveryDayBelowNotOff: "Pod tvým obvyklým rozmezím (nepočítá se jako odchylka)",
+        recoveryDayFocal: "Jedna odpověď výrazně pod obvyklou",
+        recoveryDayBelowPostMatch: "Níž, než po zápase obvykle míváš",
+        recoveryDayExpectedAfterMatch: "Níž, jak po zápase obvykle míváš",
+        recoveryDayShortNight: { "Krátká noc: \($0) nebo méně" },
+        recoveryDaySleepBelowUsual: { "Pod \($0) a o víc než \($1) méně než obvykle" },
+        recoveryDaySleepExpected: "Podle očekávání po večerním zápase",
+        recoveryDaySleepLonger: "Delší než obvykle",
+        recoveryDayHRVSharpDrop: "To ráno i ráno předtím výrazně pod tvým normálem",
+        recoveryDayLearning: "Teprve se učím tvůj normál",
+        recoveryDayNotJudged: "Nehodnoceno: za posledních 7 dní málo hodnot"
     )
 }

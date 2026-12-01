@@ -311,6 +311,7 @@ public enum BackupMerge {
             mergedSettings.painLogConsent = settings.painLogConsent ?? restored.painLogConsent
         }
         mergedSettings.achievementDates = mergeAchievementDates(settings.achievementDates, backup.settings?.achievementDates)
+        mergedSettings.achievementLedger = AchievementLedger.merge(settings.achievementLedger, backup.settings?.achievementLedger)
         // The phone's community ID wins, because its profile publishes under it; a phone without one
         // takes the backup's, so the player's shared records stay theirs after a reinstall. Never one the player deleted:
         // a backup made before the deletion still holds it.

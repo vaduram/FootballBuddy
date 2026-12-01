@@ -111,6 +111,9 @@ Status: built on `feature/sprint-technique`, 2026-11-29 (plan slice 3 of
 (`VideoTechniqueTests`: hint, no hint, both running directions, a tilted phone, 120 and 240 fps, 3 px keypoint noise,
 every notice). **Not verified:** Vision on real sprint clips, the touchdown frames it picks, and agreement with a coach
 scoring the same video. Sources were checked on 29 Nov 2026; [Inferred] marks app defaults no source gives.
+Measures shown without judging them (contact and flight time, foot at touchdown, trunk in the first steps) and the
+answer to "isn't the ankle position important?" were added on `feature/sprint-technique-2`, 2026-11-30, verified the
+same way (simulated runners only); sources checked on 30 Nov 2026.
 
 ### What the app judges and shows
 
@@ -119,6 +122,7 @@ scoring the same video. Sources were checked on 29 Nov 2026; [Inferred] marks ap
 | Foot lands in front of the knee (S-MAS "shin angle") | **Hint**, medium or high confidence | Touchdowns with the hip between 20 and 30 m. Shin angle = knee→ankle line against the picture's vertical; the hint when the median over ≥ 3 measured steps is over 5° with the ankle in front, in ≥ 60 % of them [Inferred]. |
 | Foot ahead of the hips at touchdown | Number in the hint (cm) | Hip centre to ankle along the lane. Not a trigger: the hip centre stands in for the centre of mass and the ankle for the contact point. |
 | Step rate, step length, trunk lean at touchdown | Numbers, "not judged" | Step rate from touchdown to touchdown, length = zone speed / rate, trunk = hip centre → Vision neck. |
+| Foot at touchdown, ground contact and flight, trunk in the first steps | Rows "Measured, not judged" with confidence | See [Measured, not judged](#measured-not-judged). |
 
 - At most three hints per video (`TechniqueAnalyzer.maxHints`); today one check can fire.
 - Confidence [Inferred]: **high** with ≥ 4 steps, ≥ 75 % showing it, median ≥ 10°, hip-to-ankle ≥ 140 px and ≥ 80 % of
@@ -130,14 +134,102 @@ scoring the same video. Sources were checked on 29 Nov 2026; [Inferred] marks ap
 - Touchdown [Inferred]: the lower ankle (Vision's left and right swap from the side, so no labels) counts as planted
   while it moves along the lane at under a quarter of the hip speed (±20 ms window); a planted run of 0.05–0.30 s is a
   contact; touchdown is its first frame that is not more than 3 cm above the contact's median ankle height. The stance
-  knee is the knee nearest the planted ankle. Axes come from the tapped markers, so a tilted phone does not tilt the
-  angles. When filmed at 240 fps the app reads 20–30 m again at the full rate (the run pass reads every second frame).
+  knee: with both knees and both ankles seen, the knee–ankle pairing whose longer shank is shorter, else the knee nearest
+  the planted ankle. At touchdown the swing knee can be as near the planted ankle as the stance knee ("knees together"),
+  where "nearest knee" picked the wrong leg on the simulated runner (found 30 Nov; the first version used it). Axes come
+  from the tapped markers, so a tilted phone does not tilt the angles. When filmed at 240 fps the app reads 20–30 m again at the full rate (the run pass reads every second frame).
 - Speed reasons shown in the app: Hunter et al. 2005 and Clark et al. 2025 (below). The cue ("step down under the hips",
   the foot coming down and back just before landing) is coaching language for the "active touchdown" Hunter et al.
   describe; no source tested it. Hints never talk about injuries (`TechniqueLocalizationTests`).
 - Only numbers are stored: the hint, the medians and a stick figure of the example touchdown (joint positions in metres
   from the hip). The review screen opens the clip at that frame (frame scrubber); after saving, the clip is deleted as
   before and the results screen draws the stick figure.
+
+### Measured, not judged
+
+Numbers the camera can measure but no source turns into a cue, or the camera cannot measure well enough to judge.
+Each has a confidence [all rules Inferred] and opens a sheet: the numbers, the frame (the clip on the review screen,
+else the stored stick figure: touchdown and toe-off side by side for the contact, a dashed vertical through the knee
+for the shin, up from the hip for the trunk), how it is measured, what studies say, the confidence. Code:
+`TechniqueAnalyzer.touchdownMeasure`, `contactMeasure`, `startLean`; stored as `SprintTechnique.measures` (optional,
+so tests saved before it decode).
+
+| Measure | Where | Rule | Confidence |
+|---|---|---|---|
+| Foot at touchdown | 20–30 m, only when the foot-ahead hint does not fire | Median shin angle and median ankle ahead of the hips over ≥ 3 measured steps (as the hint) | High: ≥ 4 steps, hip–ankle ≥ 140 px, ≥ 80 % clear frames; else medium |
+| Ground contact and flight | 20–30 m | Contact = touchdown → toe-off, flight = toe-off → next touchdown (steps 0.15–0.45 s apart); medians over ≥ 3 contacts of 0.06–0.25 s; flight needs ≥ 2 | High: ≥ 4 contacts, analysed at ≥ 200 fps, hip–ankle ≥ 140 px, ≥ 80 % clear, ≥ 75 % of contacts within 20 ms of the median; else medium |
+| Trunk in the first steps | Whole run, hips 1–5 m | Median over the frames of hip centre → neck against the vertical from the markers; ≥ 8 frames with hip and neck at ≥ 0.5, covering ≥ 60 % of 1–5 m, ≥ 50 % of the zone's frames clear, trunk ≥ 25 px | High: trunk ≥ 50 px and ≥ 80 % clear; else medium (the 1080p whole run gives about 30 px) |
+
+- **Toe-off** [Inferred for sprinting]: the frame where the stance knee (hip centre–knee–ankle) is straightest, from
+  40 % of the planted run (at least 30 ms after touchdown) until the stance ankle is 20 cm above where it landed or
+  0.30 s; 3-frame median then 3-frame mean, a parabola for the sub-frame time; it counts only when the knee then bends
+  by 4°. Peak knee extension is the best joint-centre toe-off rule in running gait ([Fellin et al. 2010, J Sci Med
+  Sport](https://doi.org/10.1016/j.jsams.2010.03.006), abstract: 3.35 m/s, markers, 4.9 ms error overground), and
+  [Young et al. 2023, Sensors](https://pmc.ncbi.nlm.nih.gov/articles/PMC9866353/) (methods read) found contacts from
+  the BlazePose hip–knee–ankle angle of one iPhone (treadmill, 8–14 km/h; contact time error 11–14 ms, slightly
+  short). Neither tested sprinting. The end of the planted ankle is not used: the heel rises while the toes still push,
+  so the ankle moves before toe-off [Inferred].
+- **Why no hints:** contact time is a result, not a cue: faster runners reach top speed by pushing harder into the
+  ground, not by repositioning their legs faster ([Weyand et al. 2000, J Appl Physiol](https://doi.org/10.1152/jappl.2000.89.5.1991),
+  abstract: 33 runners, 6.2–11.1 m/s, swing time did not vary with top speed); in 98 college athletes contact time,
+  step rate, step length, flight length and duty factor correlated with top speed (0.51 ≤ |r| ≤ 0.78; the abstract
+  gives no sign) and team-sport players at the same speed had longer contacts and shorter flights than track athletes
+  ([Meng et al. 2024, Sports Biomech](https://doi.org/10.1080/14763141.2024.2423281), abstract). No source gave a cue
+  that changes them. Trunk lean: sources conflict (below). Foot at touchdown: the hint rule covers it.
+- Simulated runner (the swing knee now bends right after toe-off, the stance knee straightens until it): contact and
+  flight within 1.5 frames at 240 and 120 fps, within 3 frames with 3 px noise; trunk lean within 1.5° on a 30 px trunk
+  (2.5° with 3 px noise), both directions and a tilted phone.
+- The results screen shows the latest whole run's trunk lean in the technique card when the card shows a finish-zone
+  run (`VideoTestLog.startLeanTest`).
+
+### The ankle and the foot (Martin, 30 Nov 2026)
+
+"Isn't the ankle position important?" Short answer, medium-high confidence:
+
+1. **Where the ankle lands is what the app already measures**, and it is the foot-related feature with the most
+   evidence: ankle in front of the knee (shin angle, S-MAS item 10) and how far ahead of the hips it lands (Hunter et
+   al. 2005; Clark et al. 2025). In acceleration, sprinters whose foot landed further behind the centre of mass (r =
+   −0.672) and whose shank leaned further forward at touchdown (r = −0.764) had a better ratio of forces
+   ([King et al. 2023, J Sports Sci](https://doi.org/10.1080/02640414.2023.2172797), abstract; 14 male sprinters from
+   blocks).
+2. **How the foot itself is angled cannot be measured with Apple Vision.** `VNDetectHumanBodyPoseRequest` returns 19
+   joints (nose, eyes, ears, neck, shoulders, elbows, wrists, root, hips, knees, ankles;
+   [docs](https://developer.apple.com/documentation/vision/vnhumanbodyposeobservation/jointname)),
+   `VNDetectHumanBodyPose3DRequest` 17 (top and centre of the head, centre shoulder, shoulders, elbows, wrists, spine,
+   root, hips, knees, ankles; [docs](https://developer.apple.com/documentation/vision/vnhumanbodypose3dobservation/jointname)),
+   the iOS 18 Swift `HumanBodyPoseObservation` the same 19. No heel, toe or foot point anywhere (Apple docs read 30 Nov
+   2026). So dorsiflexion at touchdown ("toe up"), foot strike (heel, mid or forefoot) and foot angle are invisible.
+   ARKit body tracking names `leftFoot` and `rightFoot`, but it runs on a live AR session, not on a recorded 240 fps
+   clip [Inferred from the API, not tried].
+3. **The evidence for foot angle is weaker and mixed.** Within team-sport players, foot angle at touchdown correlated
+   with top speed (Clark et al. 2025), but the text gives no sign convention (Fig. 1C), so the direction cannot be read;
+   the authors call the team-sport players' contact "more flat-footed" than the track athletes' and link it to longer
+   contacts. In acceleration, early-stance dorsiflexion range went with a better ratio of forces (r = 0.728; King et al.
+   2023) while the ankle angle at touchdown did not [search snippet of the full text]. At top speed, nine athletes who
+   got faster over six months had stiffer ankles, i.e. less dorsiflexion in stance
+   ([Nagahara & Zushi 2017, J Sports Med Phys Fitness](https://doi.org/10.23736/S0022-4707.16.06622-6), abstract);
+   in sprinters, plantarflexion velocity at toe-off went with sprint times and peak dorsiflexion velocity did not
+   ([Martín-Fuentes & van den Tillaar 2022, IJERPH](https://doi.org/10.3390/ijerph19116786), IMU, abstract). No study
+   found that tests a "toe up" cue for speed (search 30 Nov 2026; medium confidence that none exists).
+4. **What it would take:** a pose model with heel and toe points (MediaPipe Pose Landmarker: 33 points with heel and
+   foot index, iOS SDK; see [research/VIDEO_ANALYSIS.md](research/VIDEO_ANALYSIS.md) B2) run on the clip on the phone,
+   ≥ 240 fps, the finish-zone setup (a 25 cm foot is about 45 px at the ~175 px/m the hint needs, where 3 px tilts the
+   heel–toe line by about 5° [Inferred]), and a check on 20–30 real clips against manual digitising, because the foot is
+   where even multi-camera markerless systems disagree most at top-speed touchdown (Crespeau & Morin 2026). Effort M–L
+   and a new dependency: a decision for Martin.
+
+**Other features considered** (30 Nov 2026):
+
+| Feature | Evidence | Side phone + Vision | Decision |
+|---|---|---|---|
+| Touchdown distance, shin angle at top speed | Hunter 2005; Clark 2025; S-MAS items 9–10 | Joint centres, 20–30 m | Hint, or the "foot at touchdown" measure |
+| Shin angle in the first steps | King 2023 (sprinters, blocks) | Whole-run picture: shank about 25 px, 3 px error is about 10° per step | Not built: too small. Needs a start-zone setup (phone near 5 m) |
+| Dorsiflexion, foot strike, foot angle | Mixed (above) | No foot points | Not possible |
+| Contact and flight time | Meng 2024; Weyand 2000 | Ankle and knee, approximate | Measure |
+| Trunk lean in acceleration | Conflicting (Calderbank 2023; Kugler & Janshen 2010) | Trunk about 30 px, median over about 100 frames | Measure |
+| Thigh / knee drive, back-side mechanics | Thigh angles not related to top speed in team sport (Clark 2025); front-side mechanics did not predict sprint performance (Haugen 2018) | Far leg often hidden | Not built |
+| Swing-knee angle at the other leg's touchdown | Correlated with top speed within team sport (Clark 2025; direction not in the text) | Needs the swing leg's hip–knee–ankle through left/right swaps | Not built; a candidate once real clips exist |
+| Arm action | "Ambiguous and underinvestigated" ([Macadam et al. 2018, Strength Cond J](https://ro.ecu.edu.au/ecuworkspost2013/6770/), abstract) | Far arm hidden | Not built |
 
 ### Research: S-MAS and 2D pose
 
@@ -188,14 +280,18 @@ is framed around hamstring injury and does **not** test any item against sprint 
   from vertical) and touchdown distance trivial, while
   [Kugler & Janshen 2010, J Biomech](https://doi.org/10.1016/j.jbiomech.2009.07.041) (abstract only) tied whole-body
   forward lean at toe-off to the force direction (r = 0.93) in PE students. So the app shows the trunk angle and does
-  not judge it.
+  not judge it, at touchdown in 20–30 m and since 30 Nov also in the first steps (whole run, hips 1–5 m).
 - *Acceleration in general.* Only the whole-run picture sees 0–10 m, where the runner is about 50 px from hip to ankle.
+  The trunk (about 30 px) is measured as a median over about 100 frames; the shank (about 25 px) at single touchdowns
+  is not.
 - *Front-side mechanics, thigh at toe-off, heel recovery.* They need the far leg; within team-sport players thigh angles
   did not relate to top speed (Clark 2025); "front-side mechanics did not predict maximal linear sprinting performance"
   in sprinters ([Haugen et al. 2018, IJSPP](https://doi.org/10.1123/ijspp.2016-0812), search snippets only).
 - *Contact time.* Clark, Meng & Stearne 2020 ([Biol Open, read](https://pmc.ncbi.nlm.nih.gov/articles/PMC7595692/))
   measured it from heel and ball markers at 200 Hz; Vision has no foot points, and an ankle-only contact has an unknown
-  bias, so the app does not show it.
+  bias, so the first version did not show it. Since 30 Nov it is shown as approximate numbers, not judged, with toe-off
+  from the straightest knee instead of the foot ([Measured, not judged](#measured-not-judged)); its bias on real
+  sprints is still unknown.
 - *Pelvis drop, trunk rotation, knee valgus, arm crossing.* Not visible from the side.
 
 **2D pose accuracy.**
@@ -219,3 +315,5 @@ is framed around hamstring injury and does **not** test any item against sprint 
 
 **Still needed:** 20–30 real finish-zone clips (own and willing teammates, with consent), scored once by a coach or
 physio on S-MAS items 9 and 10, to set the 5° margin, the confidence levels and the touchdown rule on real Vision output.
+For the contact times, the same clips with touchdown and toe-off picked by hand at 240 fps (or a contact mat) give the
+toe-off rule's real bias; for the trunk in the first steps, a few whole runs with the angle digitised by hand.

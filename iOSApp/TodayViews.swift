@@ -7,86 +7,95 @@ struct TodayView: View {
     var body: some View {
         @Bindable var model = model
         NavigationStack(path: $model.todayPath) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.secondary)
-                    AdaptiveColumns {
-                        adviceCard
-                        WeekReviewCard()
-                        TeamWeekCard()
-                        AddTrainingCard()
-                        PlanTodayCard()
-                        ScheduleSuggestionCard()
-                        readinessCard
-                    } trailing: {
-                        checkInCard
-                        PainTodayCard()
-                        loadCard
-                        nextMatchCard
-                        TodayBodyNote()
-                        if let plan = model.bedtimePlan {
-                            BedtimeCard(plan: plan)
-                        }
-                    }
-                    NavigationLink {
-                        MetricGuideView()
-                    } label: {
-                        Label("How readiness and load work", systemImage: "book")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    Text("Football Buddy describes your training and recovery. It does not predict or diagnose injuries; if something hurts, ask a professional.")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
-            }
-            .background(Theme.background)
-            .navigationTitle("Today")
-            .navigationDestination(for: Route.self) { RouteView(route: $0) }
-            .refreshable {
-                await model.refreshHealth()
-                await model.refreshFixtures(force: true)
-            }
-            .task { await model.refreshHealth() }
-            .sheet(isPresented: $model.showCheckIn) {
-                CheckInView()
-            }
-            .sheet(isPresented: $model.showHRV) {
-                HRVMeasurementView()
-            }
-            .sheet(isPresented: $model.showWarmUp) {
-                WarmUpView()
-            }
-            .sheet(item: $model.shownExplanation) { explanation in
-                NavigationStack {
-                    MetricInfoView(explanation: explanation)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { model.shownExplanation = nil }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondary)
+                        AdaptiveColumns {
+                            adviceCard
+                            WeekReviewCard()
+                            TeamWeekCard()
+                            AddTrainingCard()
+                            PlanTodayCard()
+                            ScheduleSuggestionCard()
+                            readinessCard
+                                .id("readinessCard")
+                        } trailing: {
+                            checkInCard
+                            PainTodayCard()
+                            loadCard
+                            nextMatchCard
+                            TodayBodyNote()
+                            if let plan = model.bedtimePlan {
+                                BedtimeCard(plan: plan)
                             }
                         }
-                }
-            }
-            .overlay(alignment: .top) {
-                if let celebration = model.celebration {
-                    AchievementToast(achievement: celebration) { model.openAchievements() }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 6)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                        .task(id: celebration.id) {
-                            // The demo screen keeps it for the screenshot.
-                            guard !model.demo else { return }
-                            try? await Task.sleep(for: .seconds(6))
-                            withAnimation { model.celebration = nil }
+                        NavigationLink {
+                            MetricGuideView()
+                        } label: {
+                            Label("How readiness and load work", systemImage: "book")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
+                        Text("Football Buddy describes your training and recovery. It does not predict or diagnose injuries; if something hurts, ask a professional.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 24)
                 }
+                .background(Theme.background)
+                .navigationTitle("Today")
+                .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                .refreshable {
+                    await model.refreshHealth()
+                    await model.refreshFixtures(force: true)
+                }
+                .task { await model.refreshHealth() }
+                .task {
+                    guard model.scrollToReadiness else { return }
+                    model.scrollToReadiness = false
+                    try? await Task.sleep(for: .milliseconds(400))
+                    proxy.scrollTo("readinessCard", anchor: .top)
+                }
+                .sheet(isPresented: $model.showCheckIn) {
+                    CheckInView()
+                }
+                .sheet(isPresented: $model.showHRV) {
+                    HRVMeasurementView()
+                }
+                .sheet(isPresented: $model.showWarmUp) {
+                    WarmUpView()
+                }
+                .sheet(item: $model.shownExplanation) { explanation in
+                    NavigationStack {
+                        MetricInfoView(explanation: explanation)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Done") { model.shownExplanation = nil }
+                                }
+                            }
+                    }
+                }
+                .overlay(alignment: .top) {
+                    if let celebration = model.celebration {
+                        AchievementToast(celebration: celebration) { model.openAchievements() }
+                            .padding(.horizontal, 20)
+                            .padding(.top, 6)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .task(id: celebration.id) {
+                                // The demo screen keeps it for the screenshot.
+                                guard !model.demo else { return }
+                                try? await Task.sleep(for: .seconds(6))
+                                withAnimation { model.celebration = nil }
+                            }
+                    }
+                }
+                .animation(.spring(duration: 0.45), value: model.celebration?.id)
+                .sensoryFeedback(.success, trigger: model.celebration?.id) { _, new in new != nil }
             }
-            .animation(.spring(duration: 0.45), value: model.celebration?.id)
-            .sensoryFeedback(.success, trigger: model.celebration?.id) { _, new in new != nil }
         }
     }
 
@@ -137,12 +146,14 @@ struct TodayView: View {
         let readiness = model.readiness
         return Card {
             HStack {
-                Text("Readiness").font(.headline)
+                Text(L10n.score.name).font(.headline)
                 MetricInfoButton(explanation: MetricGuide.readiness)
                     .padding(.vertical, -12)
                 Spacer()
                 ReadinessBadge(level: readiness.level, ill: readiness.ill)
             }
+            ReadinessScoreSection(report: model.readinessScoreReport(for: readiness), readiness: readiness)
+            Divider().overlay(Theme.divider)
             ForEach(readiness.components) { component in
                 HStack(alignment: .top, spacing: 10) {
                     HStack(alignment: .top, spacing: 10) {
@@ -367,7 +378,9 @@ struct ReadinessBadge: View {
             .foregroundStyle(level == .unknown ? Theme.text : Theme.onAccent)
     }
 
-    private var title: String {
+    private var title: String { Self.title(level, ill: ill) }
+
+    static func title(_ level: ReadinessLevel, ill: Bool) -> String {
         if ill { return String(localized: "Rest today") }
         return switch level {
         case .green: String(localized: "Ready")
