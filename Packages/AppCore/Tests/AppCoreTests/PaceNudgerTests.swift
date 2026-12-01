@@ -94,6 +94,28 @@ struct PaceNudgerTests {
         #expect(Array(times.prefix(5)) == [30, 90, 150, 210, 450])
     }
 
+    @Test func aPauseEndsTheExcursion() {
+        /// A 5-min run, slow from 80 s, paused at 100 s of active time. The speed window still holds the walk of the
+        /// pause for a while after it.
+        func pausedRun(after: (Double) -> Double) -> [Tap] {
+            var nudger = PaceNudger()
+            var out: [Tap] = []
+            for tick in 0...(300 * 5) {
+                let t = Double(tick) / 5
+                if tick == 100 * 5 { nudger.resume() }
+                let speed = t < 80 ? 9 : t < 100 ? 7.5 : after(t)
+                if let cue = nudger.check(speed, target: 9...9, elapsedInBlock: t, blockSeconds: 300, now: t) {
+                    out.append((t, cue))
+                }
+            }
+            return out
+        }
+        // Getting going again for 15 s, then on pace: the 20 s before the pause do not add up to a tap.
+        #expect(pausedRun { $0 < 115 ? 5 : 9 }.isEmpty)
+        // Still slow after the pause: the first tap after a full hold from the restart, then every minute.
+        #expect(pausedRun { _ in 7.5 }.map(\.time) == [130, 190, 250])
+    }
+
     /// Random smoothed speeds over many blocks: the rule's promises hold whatever the GPS does.
     @Test func randomSpeedsKeepTheRulesPromises() {
         var random = SeededRandom(seed: 0x5EED_0F_FA57)

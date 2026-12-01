@@ -493,6 +493,7 @@ final class GuidedWorkoutController {
             if let pausedAt { pausedTotal += Date().timeIntervalSince(pausedAt) }
             pausedAt = nil
             isPaused = false
+            paceNudger.resume()
             if !demo { health.resume() }
         } else {
             pausedAt = Date()

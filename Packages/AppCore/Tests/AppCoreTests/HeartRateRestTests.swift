@@ -138,6 +138,35 @@ struct HeartRateRestTests {
         #expect(fresh == nil)
     }
 
+    @Test func aHeartRateLostAfterThePlannedRestStillGetsTheCountdown() {
+        // A sprint rest (planned 2:30, longest 3:45), the heart rate above the target until it is lost at 3:20.
+        let rest = GuidedPlan.heartRateRest(planned: 150, allOut: true, targetBpm: 125)
+        let bpm = { (t: Double) -> Double? in t < 200 ? 140 : nil }
+        let lost = decide(rest, bpm: bpm)
+        #expect((lost?.at ?? 0) == 200)
+        #expect((lost?.end ?? 0) == 205)
+        // The watch's loop: three clicks and Start, as after any rest that ends early, not Start at once.
+        var run = GuidedRun(blocks: [GuidedBlock(kind: .rest, part: .main, step: 0, seconds: rest.maxSeconds),
+                                     GuidedBlock(kind: .work, part: .main, step: 0, seconds: 15)])
+        _ = run.tick(at: GuidedRun.countdownSeconds)
+        let start = run.blockStart
+        var monitor = HeartRateRestMonitor()
+        var events: [GuidedEvent] = []
+        for tick in 1...(210 * 5) {
+            let now = start + Double(tick) / 5
+            events += run.tick(at: now)
+            guard run.index == 0 else { continue }
+            let elapsed = run.elapsed(at: now)
+            if let end = monitor.check(bpm(elapsed), rest: rest, elapsedInBlock: elapsed) {
+                run.endEarly(at: run.blockStart + end, now: now)
+            }
+        }
+        #expect(events == [.countdown(3), .countdown(2), .countdown(1), .started(.work)])
+        #expect(run.blockStart == start + 205)
+        // Lost too close to the longest rest: no decision, the rest runs out with its own countdown.
+        #expect(decide(rest) { $0 < 222 ? 140 : nil } == nil)
+    }
+
     @Test func endingARestEarlyGivesTheCountdownAndTheStart() {
         let rest = GuidedBlock(kind: .rest, part: .main, step: 0, seconds: 270)
         let work = GuidedBlock(kind: .work, part: .main, step: 0, seconds: 15)
