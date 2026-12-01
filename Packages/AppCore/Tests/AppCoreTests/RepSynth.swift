@@ -196,6 +196,8 @@ enum RepScenario: String, CaseIterable {
     case noisy
     /// A 3-s lowering on every rep.
     case slowLowering
+    /// Standing still 2–3.5 s after the last rep before the wrist comes up to tap Done.
+    case stillBeforeDone
 }
 
 /// The movement of one class, in metres and seconds.
@@ -226,7 +228,7 @@ struct RepMovement {
         RepMovement(profile: .armsUp, depth: 0.25...0.55, go: 0.6...1.2, back: 0.9...1.8, reps: 6...10, direction: 1, roll: 0.4),
         // Countermovement and squat jumps with a reset: arm swing, take-off, landing.
         RepMovement(profile: .jump, depth: 0.7...1.1, go: 0.3...0.45, back: 0.4...0.7, reps: 3...6, direction: 1, roll: 0.6,
-                    scenarios: [.steady, .tempo, .pauseNear, .noisy]),
+                    scenarios: [.steady, .tempo, .pauseNear, .noisy, .stillBeforeDone]),
         // Pogo hops: small continuous bounces.
         RepMovement(profile: .hops, depth: 0.04...0.08, go: 0.2...0.25, back: 0.2...0.25, reps: 10...20, direction: 1, roll: 0,
                     scenarios: [.steady, .tempo, .pauseNear, .noisy]),
@@ -336,7 +338,7 @@ struct RepMovement {
                 if rep == pauseAfter { s.hold(random.range(5...10)) }
             }
         }
-        s.hold(random.range(0.5...2))
+        s.hold(random.range(scenario == .stillBeforeDone ? 2...3.5 : 0.5...2))
         if scenario == .setup && profile != .jump && profile != .hops {
             let floor = random.range(0.55...0.75) + (profile == .armsUp ? 0.45 : 0)
             s.move(random.range(0.9...1.3), dz: -floor, dx: 0.1, roll: 0.3)

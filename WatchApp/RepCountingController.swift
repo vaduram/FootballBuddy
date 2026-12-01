@@ -86,6 +86,11 @@ final class RepCountingController {
         }
     }
 
+    /// The workout is paused: the wrist's movement until it goes on is not part of the set.
+    func setPaused(_ paused: Bool) {
+        box.setPaused(paused)
+    }
+
     private func countChanged(_ value: Int) {
         guard isCounting else { return }
         count = value
@@ -188,6 +193,7 @@ private final class CounterBox: @unchecked Sendable {
     private var samples: [RepMotionSample] = []
     private var keepSamples = false
     private var firstTime: Double?
+    private var paused = false
 
     func reset(_ counter: RepCounter, keepSamples: Bool) {
         lock.lock()
@@ -196,13 +202,20 @@ private final class CounterBox: @unchecked Sendable {
         self.keepSamples = keepSamples
         samples = []
         firstTime = nil
+        paused = false
+    }
+
+    func setPaused(_ paused: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.paused = paused
     }
 
     /// The new count when it changed.
     func add(_ sample: RepMotionSample) -> Int? {
         lock.lock()
         defer { lock.unlock() }
-        guard var counter else { return nil }
+        guard !paused, var counter else { return nil }
         let before = counter.count
         counter.add(sample)
         self.counter = counter

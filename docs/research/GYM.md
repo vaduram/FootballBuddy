@@ -497,8 +497,9 @@ Stav 30. 11. 2026, větev `feature/rep-counting`. Kód: `RepCounter.swift`, `Rep
 4. **Počítá se vzdálený konec** opakování: u dřepu a výpadu dno, u tlaku, přítahu, výstupu a skoku vrchol. Rozkmit = vzdálenost k obratu před a po něm, menší z obou (pásmová propust po každém opakování přestřelí). První opakování začíná z klidu, bere větší.
 5. **Dva konce blíž než minPeriod** jsou jedno opakování (dvojitý vrchol u pauzy dole).
 6. **Kontrola rozkmitu:** opakování se počítá, jen když je jeho rozkmit 0,5–1,45× typického rozkmitu série (dolní medián; u skoků 0,35–2,5×). Pod tím vypadne nedotažený pokus, nad tím zvednutí činek ze země a jejich odložení.
-7. **Konec série:** vrchol v posledních 2 s před „Hotovo“ je ruka, která se zvedá k displeji, a nepočítá se. Živý počet ho může na chvíli ukázat, konečný ne.
+7. **Konec série:** vrchol v posledních 2 s před „Hotovo“ je ruka, která se zvedá k displeji, a nepočítá se. U profilů, které počítají dno: když hráč po posledním opakování chvíli stojí a pak zvedne ruku, filtry se usazují a zvednutí ruky z toho udělá mělké „dno“ (synteticky asi 0,6 × opakování). Poslední dno, které se pozná až v posledních 2 s a je menší než 0,8 × typický rozkmit, se proto nepočítá (D; profil `lowerBodyDown` má verzi 2, takže opravy staré verze se do pravidla důvěry nepočítají). Skutečné poslední opakování je zhruba stejně hluboké jako ostatní a zůstane. Živý počet může obojí na chvíli ukázat, konečný ne.
 8. **Pauza** (držení činky mezi opakováními, výdech, změna strany) jen zastaví posun; nový obrat bez pohybu nevznikne.
+9. **Pozastavený trénink:** dokud je vedený trénink pozastavený, vzorky se nepočítají.
 
 **Profily** (`RepProfileID`, raw value je klíč pro katalog `GymExerciseInfo.countProfile`):
 
@@ -513,26 +514,27 @@ Stav 30. 11. 2026, větev `feature/rep-counting`. Kód: `RepCounter.swift`, `Rep
 | `armsDown` | svislá | dno | 0,08 m | 0,9 s | 2,5 Hz | 0,5–1,45 | bez syntetiky, vypnuto |
 | `calfRaise` | svislá | vrchol | 0,03 m | 0,8 s | 2,5 Hz | 0,5–1,45 | bez syntetiky, vypnuto |
 
-**Které cviky se počítají** (`RepCountingCatalog`, dnešní výčet `Exercise`): dřep ve výpadu a bulharský dřep (`lowerBodyDown`), výstup na stupínek (`lowerBodyUp`), tlak nad hlavu a přítah (`armsUp`), výskok s protipohybem, výskok z dřepu, skok z místa, odraz do strany a skok na jedné noze (`jump`). Jen ve vedeném silovém tréninku (aktivita posilovna nebo střed), jen hlavní série s opakováními (ne rozcvička, výdrže, běhy) a vždy se štítkem „Beta“. Vše ostatní má ruční „Hotovo“ jako dřív.
+**Které cviky se počítají** (`RepCountingCatalog`, dnešní výčet `Exercise`): dřep ve výpadu a bulharský dřep (`lowerBodyDown`), výstup na stupínek (`lowerBodyUp`), tlak nad hlavu (`armsUp`), výskok s protipohybem, výskok z dřepu, skok z místa, odraz do strany a skok na jedné noze (`jump`). Jen ve vedeném silovém tréninku (aktivita posilovna nebo střed), jen hlavní série s opakováními (ne rozcvička, výdrže, běhy) a vždy se štítkem „Beta“. Vše ostatní má ruční „Hotovo“ jako dřív.
 
 Záměrně ne, i když §2.5 říká „ano“ nebo „možná“:
 - `squat` v knihovně znamená dřep **nebo** mrtvý tah s trap bar činkou. Jeden začíná nahoře, druhý dole, a velká činka je „možná“ ([G42]: chyba 2,5 opakování).
 - `benchPress` znamená bench **nebo** kliky. U kliku zůstává ruka na zemi a zápěstí se jen naklání. Totéž platí pro shyby (`chinUp`) a bradla: v §2.5 bych je z „ano“ přeřadil na „možná“ (D).
+- `row` znamená přítah s jednoručkou, kladky **nebo** přítah pod hrazdou. U kladky jde ruka vodorovně, pod hrazdou se nehýbe; synteticky přítah kladky (2 cm svisle) napočítal 0–1 z 10. Počítat až v katalogu posilovny, kde je přítah s jednoručkou zvlášť.
 - Pogo poskoky, Pallof press a rollout: jejich profily neprošly syntetickou laťkou (níže).
 - Výpony, Nordic, kodaňský cvik: „možná“ v §2.5.
 
 **Doporučené mapování pro katalog (§2.5, D):** `lowerBodyDown` pro dřepy s jednoručkami, výpady, bulharský dřep, rumunský tah; `lowerBodyUp` pro výstup; `armsUp` pro tlaky nad hlavu, přítahy, bicepsy, upažování, švih s kettlebellem; `armsDown` pro bench z horní polohy, stahování kladky, triceps na kladce; `jump` pro všechny jednotlivé skoky; `hops` pro poskoky; `push` pro Pallof, rollout, hod od prsou. Zapnout jen ty, jejichž profil je v `RepCountingCatalog.validated`.
 
-**Syntetické série** (`RepSynth`, vlastní model, ne nahrávky). Zápěstí jede po trajektoriích s minimálním trhnutím. Hodinky jsou v náhodném natočení a při pohybu se otáčejí. Odhad gravity v Core Motion se plete o náhodně bloudící úhel (σ 1,5°, ve „hlučném“ scénáři 3°) a víc při rychlém otáčení; ta chyba prosakuje do `userAcceleration`. Šum 0,012 g (0,036 g), 50 Hz s rozptylem 1 ms a 1 % vypadlých vzorků. Před sérií přešlapování, na konci zvednutí ruky k displeji. Scénáře: rovnoměrná série; tempo ±35 % a poslední dvě opakování 2–2,8× pomalejší (únava); pauza 5–10 s mezi opakováními; výdrž 1,5–2,5 s v krajní poloze; nedotažený pokus na 30 % (nepočítá se) a mělké opakování na 70 % (počítá se); zvednutí činek ze země a odložení; hluk; spouštění 3 s. U jednostranných cviků polovina sérií obě strany s přechodem.
+**Syntetické série** (`RepSynth`, vlastní model, ne nahrávky). Zápěstí jede po trajektoriích s minimálním trhnutím. Hodinky jsou v náhodném natočení a při pohybu se otáčejí. Odhad gravity v Core Motion se plete o náhodně bloudící úhel (σ 1,5°, ve „hlučném“ scénáři 3°) a víc při rychlém otáčení; ta chyba prosakuje do `userAcceleration`. Šum 0,012 g (0,036 g), 50 Hz s rozptylem 1 ms a 1 % vypadlých vzorků. Před sérií přešlapování, na konci zvednutí ruky k displeji. Scénáře: rovnoměrná série; tempo ±35 % a poslední dvě opakování 2–2,8× pomalejší (únava); pauza 5–10 s mezi opakováními; výdrž 1,5–2,5 s v krajní poloze; nedotažený pokus na 30 % (nepočítá se) a mělké opakování na 70 % (počítá se); zvednutí činek ze země a odložení; hluk; spouštění 3 s; 2–3,5 s klidu po poslední sérii, než ruka jde k displeji. U jednostranných cviků polovina sérií obě strany s přechodem.
 
 Výsledek (25 sérií na scénář):
 
 | Profil | Sérií | Přesně | ±1 | Průměrná chyba | Navíc / chybí | Nejslabší scénář |
 |---|---|---|---|---|---|---|
-| `lowerBodyDown` (výpady, bulharský dřep) | 200 | 82 % | 99,5 % | 0,18 | 21 / 15 | hluk: 96 % ±1 |
-| `lowerBodyUp` (výstup) | 200 | 96 % | 100 % | 0,04 | 6 / 3 | zvedání činek: 68 % přesně |
-| `armsUp` (tlak, přítah) | 200 | 91 % | 98,5 % | 0,12 | 16 / 3 | zvedání činek a nadhoz na ramena: 88 % ±1, 32 % přesně |
-| `jump` (skoky) | 100 | 93 % | 99 % | 0,08 | 7 / 0 | hluk: 96 % ±1 |
+| `lowerBodyDown` (výpady, bulharský dřep) | 225 | 88 % | 100 % | 0,12 | 8 / 18 | zvedání činek: 72 % přesně |
+| `lowerBodyUp` (výstup) | 225 | 96 % | 100 % | 0,04 | 6 / 3 | zvedání činek: 68 % přesně |
+| `armsUp` (tlak, přítah) | 225 | 92 % | 98,7 % | 0,10 | 16 / 3 | zvedání činek a nadhoz na ramena: 88 % ±1, 32 % přesně |
+| `jump` (skoky) | 125 | 94 % | 99,2 % | 0,06 | 7 / 0 | hluk: 96 % ±1 |
 | `hops` (poskoky) | 100 | 31 % | 82 % | 0,89 | 60 / 9 | tempo: 64 % ±1 → **vypnuto** |
 | `push` (Pallof, rollout) | 175 | 13 % | 42 % | 2,74 | 10 / 142 | výdrž na konci: 20 % ±1 → **vypnuto** |
 

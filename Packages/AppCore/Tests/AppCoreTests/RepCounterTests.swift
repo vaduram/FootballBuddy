@@ -83,6 +83,35 @@ struct RepCounterTests {
         #expect(seen == [0, 1, 2, 3, 4, 5])
     }
 
+    /// Standing still for 2–3 s after the last split squat, then raising the wrist to tap Done: the filters settling
+    /// look like a shallow bottom, which is not a rep. A last rep right before Done still counts.
+    @Test func aStillMomentBeforeDoneAddsNoBottom() {
+        for still in [0.0, 2.0, 3.0] {
+            let samples = cleanSet(reps: 8, depth: 0.4, direction: -1) { s in
+                s.hold(still)
+                s.move(0.6, dz: 0.2, dx: 0.1, roll: 1.2)
+            }
+            #expect(RepCounter.count(samples, profile: .profile(.lowerBodyDown)) == 8, "still \(still) s")
+        }
+        var exact = 0
+        for seed in 1...10 {
+            var s = RepSynth()
+            s.hold(2)
+            for _ in 0..<8 {
+                s.move(1.5, dz: -0.35)
+                s.hold(0.2)
+                s.move(1.0, dz: 0.35)
+                s.hold(0.4)
+            }
+            s.hold(seed.isMultiple(of: 2) ? 2 : 3)
+            s.move(0.6, dz: 0.2, dx: 0.1, roll: 1.2)
+            s.hold(1)
+            var random = RepRandom(seed: UInt64(seed))
+            if RepCounter.count(s.samples(random: &random), profile: .profile(.lowerBodyDown)) == 8 { exact += 1 }
+        }
+        #expect(exact >= 9, "\(exact) of 10 exact")
+    }
+
     /// Samples out of order or without gravity are skipped, not fatal.
     @Test func badSamplesAreSkipped() {
         var counter = RepCounter(.armsUp)
@@ -104,9 +133,10 @@ struct RepCounterTests {
             #expect(RepCountingCatalog.validated.contains(profile.id), "\(exercise)")
         }
         let counted = Set(Exercise.allCases.filter { RepCountingCatalog.profile(for: $0) != nil })
-        #expect(counted == [.splitSquat, .splitSquatRearFoot, .stepUp, .overheadPress, .row, .countermovementJump, .squatJump,
+        #expect(counted == [.splitSquat, .splitSquatRearFoot, .stepUp, .overheadPress, .countermovementJump, .squatJump,
                             .broadJump, .lateralBound, .singleLegHop])
-        for exercise: Exercise in [.squat, .benchPress, .chinUp, .nordic, .standingCalfRaise, .copenhagenShort, .frontPlank,
+        // The library's row may be a cable or an inverted row, where the wrist does not go up and down.
+        for exercise: Exercise in [.squat, .benchPress, .chinUp, .row, .nordic, .standingCalfRaise, .copenhagenShort, .frontPlank,
                                    .pogoHops, .pallofPress, .rollout] {
             #expect(RepCountingCatalog.profile(for: exercise) == nil, "\(exercise)")
         }
