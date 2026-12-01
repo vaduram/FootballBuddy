@@ -1172,8 +1172,8 @@ final class AppModel {
         reload()
     }
 
-    /// "Delete all data": sessions, check-ins, the pain log, morning HRV, warm-ups, the activity log and
-    /// badges. Settings, pitches and fixtures stay; saved backups are not touched.
+    /// "Delete all data": sessions, check-ins, the pain log, morning HRV, warm-ups, the activity log,
+    /// badges and the card photo. Settings, pitches and fixtures stay; saved backups are not touched.
     func deleteAll() {
         deletePainLog()
         RepRecordingFolder.deleteAll()
@@ -1206,6 +1206,7 @@ final class AppModel {
         }
         clearBodyData()
         clearNutritionMass()
+        setPlayerPhoto(nil)
         celebration = nil
         reload()
         rescheduleWarmUpReminders()

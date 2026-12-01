@@ -100,6 +100,15 @@ public struct ChallengeMonth: Codable, Sendable, Hashable {
     /// 1...12
     public var monthOfYear: Int { month % 12 + 1 }
     public var completed: Int { challenges.filter { $0.completedOn != nil }.count }
+
+    /// How far the player got: challenges completed, then the share of the targets reached.
+    var standing: (Int, Double) {
+        let reached = challenges.reduce(0.0) { (sum: Double, record: ChallengeRecord) -> Double in
+            let target: Int = max(1, record.countedTarget ?? record.target)
+            return sum + min(1.0, Double(record.progress) / Double(target))
+        }
+        return (completed, reached)
+    }
 }
 
 /// What the endless levels and the monthly challenges remember beyond the data the app keeps:
@@ -124,7 +133,9 @@ public struct AchievementLedger: Codable, Sendable, Hashable {
     }
 
     /// Restoring a backup: counted days of both sides; per month the phone's challenges, with the
-    /// best progress and the earliest completion of either side.
+    /// best progress and the earliest completion of either side. When the two sides chose a month apart
+    /// (a backup restored on a new phone that already picked the month from no history), the side further
+    /// on keeps the whole month; on a tie the backup, whose month came from the player's history.
     public static func merge(_ phone: AchievementLedger?, _ backup: AchievementLedger?) -> AchievementLedger? {
         guard let backup else { return phone }
         guard let phone else { return backup }
@@ -134,6 +145,10 @@ public struct AchievementLedger: Codable, Sendable, Hashable {
         for other in backup.challengeMonths {
             guard var mine = months[other.month] else {
                 months[other.month] = other
+                continue
+            }
+            if Set(mine.challenges.map(\.kind)) != Set(other.challenges.map(\.kind)) {
+                if other.standing >= mine.standing { months[other.month] = other }
                 continue
             }
             for i in mine.challenges.indices {

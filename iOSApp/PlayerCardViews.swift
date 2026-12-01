@@ -1,5 +1,6 @@
 import AppCore
 import CoreImage
+import ImageIO
 import PhotosUI
 import SwiftUI
 import Vision
@@ -409,12 +410,11 @@ enum PlayerPhotoProcessor {
     }
 
     static func processNow(_ data: Data) -> PlayerPhoto? {
-        guard let source = UIImage(data: data) else { return nil }
-        let image = downscaled(source)
-        if let cg = image.cgImage, let cutout = cutOut(cg) {
+        guard let cg = downscaled(data) else { return nil }
+        if let cutout = cutOut(cg) {
             return PlayerPhoto(image: cutout, isCutout: true)
         }
-        return image.jpegData(compressionQuality: 0.85).map { PlayerPhoto(image: $0, isCutout: false) }
+        return UIImage(cgImage: cg).jpegData(compressionQuality: 0.85).map { PlayerPhoto(image: $0, isCutout: false) }
     }
 
     /// PNG of the foreground instances cropped to their extent, transparent elsewhere.
@@ -434,15 +434,20 @@ enum PlayerPhotoProcessor {
         }
     }
 
-    /// Upright and at most `maxSide` points on the long side; keeps the file and the mask small.
-    static func downscaled(_ image: UIImage) -> UIImage {
-        let scale = min(1, maxSide / max(image.size.width, image.size.height, 1))
-        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-        let format = UIGraphicsImageRendererFormat.default()
-        format.scale = 1
-        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
+    /// Upright (its EXIF orientation applied) and at most `maxSide` pixels on the long side; keeps the file
+    /// and the mask small. Decoded straight at that size, so a 48 MP photo or a panorama never needs its
+    /// full-size bitmap (about 190 MB) in memory.
+    static func downscaled(_ data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else {
+            return nil
         }
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxSide,
+        ] as CFDictionary
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
     }
 }
 

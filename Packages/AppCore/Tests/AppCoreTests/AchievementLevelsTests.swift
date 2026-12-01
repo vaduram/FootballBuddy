@@ -137,6 +137,32 @@ extension AchievementsTests {
         #expect(ladder.progressLine(L10n.motivation(.en)) == "2 of 4 weeks")
     }
 
+    @Test func aGuidedWorkoutOnSundayIsCelebratedOnItsOwnDay() throws {
+        let sunday = date(2026, 11, 22, hour: 18).addingTimeInterval(0.4)
+        let log = [ActivityLogEntry(day: sunday, kind: .intervals, done: true, workout: .fifteenFifteen, minutes: 25, effort: 7)]
+        let report = evaluate(AchievementInput(today: date(2026, 11, 22, hour: 19), saved: [:], activities: log,
+                                               ledger: AchievementLedger()))
+        let ladder = try #require(report.ladder(.guidedWeeks))
+        #expect(ladder.level == 1 && ladder.earnedOn == sunday)
+        #expect(report.freshLevels.map(\.kind) == [.guidedWeeks])
+    }
+
+    @Test func extrasMarkedDoneKeepTheirDayAfterAFlightWest() throws {
+        // "Done" on a suggestion stores the day's midnight in Prague; 16 November is a Monday.
+        let log = [2, 4, 6, 9].map { ActivityLogEntry(day: date(2026, 11, $0), kind: .mobility, done: true) }
+            + [ActivityLogEntry(day: date(2026, 11, 16), kind: .intervals, done: true, workout: .fifteenFifteen),
+               ActivityLogEntry(day: date(2026, 11, 17, hour: 14).addingTimeInterval(0.4), kind: .mobility, done: true, minutes: 15)]
+        var report = evaluate(AchievementInput(today: date(2026, 11, 18, hour: 12), saved: [:], activities: log, ledger: AchievementLedger()))
+        #expect(try #require(report.ladder(.mobility)).count == 5)
+        #expect(try #require(report.ladder(.guidedWeeks)).count == 1)
+        for zone in ["Europe/London", "America/New_York", "Asia/Tokyo", "Europe/Prague"] {
+            report = evaluate(AchievementInput(today: date(2026, 11, 20, hour: 12), saved: report.saved, activities: log,
+                                               ledger: report.ledger), calendar: Self.calendar(zone))
+            #expect(try #require(report.ladder(.mobility)).count == 5, "\(zone)")
+            #expect(try #require(report.ladder(.guidedWeeks)).count == 1, "\(zone)")
+        }
+    }
+
     @Test func morningHRVLevelAppearsOnceThePlayerMeasures() throws {
         let none = evaluate(AchievementInput(today: date(2026, 11, 20, hour: 12)))
         #expect(!none.ladders.contains { $0.kind == .hrvMornings })
@@ -290,6 +316,34 @@ extension AchievementsTests {
         let mine = try #require(merged.challengeMonths.last?.challenges.first)
         #expect(mine.target == 10 && mine.progress == 10)
         #expect(mine.completedOn == date(2026, 11, 20))
+    }
+
+    @Test func aBackupRestoredOnANewPhoneKeepsTheMonthThePlayerWorkedOn() throws {
+        let november = 2026 * 12 + 10
+        // The new phone chose November from no history before the restore.
+        let fresh = AchievementLedger(challengeMonths: [ChallengeMonth(month: november, challenges: [
+            ChallengeRecord(kind: "checkIns", target: 8, progress: 1), ChallengeRecord(kind: "warmUpWeeks", target: 3),
+        ])])
+        let worked = AchievementLedger(challengeMonths: [ChallengeMonth(month: november, challenges: [
+            ChallengeRecord(kind: "checkIns", target: 20, progress: 14),
+            ChallengeRecord(kind: "goodNights", target: 18, progress: 18, completedOn: date(2026, 11, 19)),
+            ChallengeRecord(kind: "ratedSessions", target: 6, progress: 3),
+        ])])
+        let restored = try #require(AchievementLedger.merge(fresh, worked))
+        #expect(restored.challengeMonths == worked.challengeMonths)
+        // A backup behind the phone's month leaves it as it is.
+        let kept = try #require(AchievementLedger.merge(worked, fresh))
+        #expect(kept.challengeMonths == worked.challengeMonths)
+        // A backup made on the 1st, before anything counted, still brings the month chosen from the history.
+        let untouched = AchievementLedger(challengeMonths: [ChallengeMonth(month: november, challenges: [
+            ChallengeRecord(kind: "checkIns", target: 20), ChallengeRecord(kind: "goodNights", target: 18),
+        ])])
+        var empty = fresh
+        empty.challengeMonths[0].challenges[0].progress = 0
+        #expect(try #require(AchievementLedger.merge(empty, untouched)).challengeMonths == untouched.challengeMonths)
+
+        let report = evaluate(AchievementInput(today: date(2026, 11, 21, hour: 12), saved: [:], ledger: restored))
+        #expect(try #require(report.ladder(.challenges)).count == 1)
     }
 
     @Test func settingsRoundTripTheLedgerAndSkipUnknownChallenges() throws {

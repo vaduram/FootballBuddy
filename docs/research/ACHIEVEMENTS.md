@@ -17,9 +17,9 @@ Not found: any study of badges, levels or challenges in amateur footballers, or 
 ## Rules the code follows
 
 1. **Reward regularity, recovery and variety, never load.** No badge, level or challenge counts hard days, weekly load, high-speed running, speed, distance per week or body weight. Distance and sessions appear only as lifetime totals that never ask for a bigger week. Tests (`challengesAndLevelsNeverAskForLoad`) keep words like "harder", "faster", "load", "interval" and "sprint" out of every rule.
-2. **Hard-day limits stay with the planner.** The only training a challenge asks for is light: mobility, an easy run, swim or ride (effort 4 or less when rated), or a recorded session rated 3 or less after a match. "A rest day every week" asks for less, not more. "Rate your sessions" asks for 75 % of the player's usual sessions in a month (3–12), so it never needs more sessions than usual.
+2. **Hard-day limits stay with the planner.** The only training a challenge asks for is light: mobility, an easy run, swim or ride (effort 4 or less when rated), or a recorded session rated 3 or less after a match. "A rest day every week" asks for less, not more. "Rate your sessions" asks for 75 % of the player's usual sessions in a month (3–12) and is offered only when that share makes 3 or more, so it never needs more sessions than usual.
 3. **Records are recognition, not targets.** Top speed and longest sprint stay as personal bests that "come on their own" (beat the best by about 1 km/h or 5 m after 5 sessions); no level or challenge asks for a record.
-4. **Illness and pain pause, they never break.** A day is paused when the check-in says "ill", when the pain log leaves the day at recovery (4/10 or more, or a yes to a safety question; from the day it started until a pain-free update, a doctor's clearance or 14 days without an update), and on every day of a running season-break plan. A paused day neither counts nor breaks a daily streak; a week with 3 or more paused days does the same for weekly streaks (follows Silverman & Barasch: an outside cause should not cost the streak). In a challenge month, paused days lower count targets proportionally (6 mobility days with 10 ill days in 30 → 4), and a mostly paused week counts as done for weekly challenges. The pain log is only read on the phone; nothing about it is shown in the achievements beyond "adjusted for N days you marked ill or logged pain".
+4. **Illness and pain pause, they never break.** A day is paused when the check-in says "ill", when the pain log leaves the day at recovery (4/10 or more, or a yes to a safety question; from the day it started until a pain-free update, a doctor's clearance or 14 days without an update), and on every day of a running season-break plan. A paused day neither counts nor breaks a daily streak; a week with 3 or more paused days does the same for weekly streaks (follows Silverman & Barasch: an outside cause should not cost the streak). In a challenge month, paused days lower count targets proportionally (6 mobility days with 10 ill days in 30 → 4; not check-ins, as the check-in is where the player marks the day ill), and a mostly paused week counts as done for weekly challenges. The pain log is only read on the phone; nothing about it is shown in the achievements beyond "adjusted for N days you marked ill or logged pain".
 5. **The game never ends.** Levels continue for ever: hand-picked first levels, then a fixed step (`LadderKind.levels`). Names: Bronze, Silver, Gold, Platinum, then "Level 5", "Level 6" …
 6. **Short streaks only, long counts.** Streak badges stay short (7 days, 30 days, 4 and 12 weeks). Everything endless is a cumulative count that a missed day never lowers (Lally 2010; Silverman & Barasch 2023).
 7. **Community without pressure.** Community badges and the friends level exist only while the player already shares (opted in); a player who does not share never sees a badge that asks them to. Nothing rewards a rank or beating someone.
@@ -57,7 +57,7 @@ The milestones "10/50/100 sessions" and "100/500 km" became levels; their saved 
 | Sleep 7 h+ | nights of 7 hours or more | 7, 30, 100, 200, 365, 500, +250 |
 | Mobility | days with mobility | 5, 10, 25, 50, 100, 200, +100 |
 | Recovery after matches | matches followed within 2 days by something light | 1, 5, 10, 25, 50, +25 |
-| Guided workouts | weeks with a completed guided workout (one a week is enough) | 1, 4, 10, 25, 50, +25 |
+| Guided workouts | weeks with a completed guided workout (one a week is enough), dated by the week's first one | 1, 4, 10, 25, 50, +25 |
 | Fitness tests | fitness or camera tests at least 21 days apart (FITNESS.md: retest every 3–6 weeks); tests, never scores | 1, 3, 6, 10, 15, 20, +5 |
 | Friends (only while sharing) | accepted follows either way | 3, 5, 10, 20, 35, 50, +25 |
 
@@ -76,15 +76,17 @@ Two or three a month, chosen when the month is first seen and then kept, from th
 | Recover after matches | ≥ 2 matches expected (fixtures, else the usual rate) | 2 matches |
 | A rest day every week | sessions in the window | every week of the month |
 | FIFA 11+ twice a week | always | weeks of the month − 1, at least 2 |
-| Rate your sessions | ≥ 3 sessions in the window | 75 % of the usual sessions, 3–12 |
+| Rate your sessions | 75 % of the usual sessions makes 3 or more | 75 % of the usual sessions, at most 12 |
 | Match diary | ≥ 2 matches expected | 2 matches |
+
+A month first seen after it began (a newcomer, weeks without the app) asks no more than its days can still bring: what the days before today already hold plus a perfect rest of the month (fixtures or the usual rate for matches and sessions). A challenge nothing could complete any more is left out, so such a month can have just one.
 
 Choice: each kind gets a need score from the player's own data (for example the share of matches without a light recovery), plus 0.5 × a stable per-month jitter (SplitMix64 of the month and the kind, the same on every device), minus 0.4 if last month had it; a kind the two months before both had sits the month out. The best of each area (mornings, recovery, football) comes first, then the next best up to three. A week belongs to the month that holds 4 or more of its days. Months stay open to late data for 7 days after they end, then freeze. All weights and windows are app defaults.
 
 ## Storage
 
 - `AppSettings.achievementDates`: unlock dates (badges by kind, levels as `kind@threshold`); earlier unlocks survive trimmed data.
-- `AppSettings.achievementLedger`: the day (or week) numbers each level that reads trimmed data has counted (check-ins and HRV are kept a year, Health sleep and the extras log 60 days, FIFA 11+ 200 entries), stored as ranges, and every month's challenges with their best progress and completion. Only ever added to; backups merge both sides.
+- `AppSettings.achievementLedger`: the day (or week) numbers each level that reads trimmed data has counted (check-ins and HRV are kept a year, Health sleep and the extras log 60 days, FIFA 11+ 200 entries), stored as ranges, and every month's challenges with their best progress and completion. Only ever added to; backups merge both sides. When the two sides chose a month's challenges apart (a backup restored on a new phone that had already picked the month from no history), the side further on keeps the month, the backup on a tie. "Done" on a planned day stores that day's local midnight; it is read like a check-in stamp, so a flight west does not add a shifted copy of the day.
 - `SessionSummary.pitchZonesVisited`: one bit per pitch zone with 30 s or more; filled for sessions analysed from this version on (older ones count once they are reanalysed).
 
 ## Not verified or open
@@ -93,3 +95,6 @@ Choice: each kind gets a need score from the player's own data (for example the 
 - The season-break pause comes from the plan that runs now; when the player ends the plan, past break weeks stop being paused and a running weekly streak can drop (earned badges stay).
 - Full texts of Lally 2010 and Silverman & Barasch 2023 not read; the points above come from abstracts and publisher summaries.
 - STEP UP found competition the most effective arm. The app leaves competition out of the achievements on purpose (rule 7); that is a design choice, not a finding.
+- Days counted from a moment (a session, a set logged with its length) take their day from the time zone the phone is in. After a long flight, a session or set logged close to midnight can add a second day to a level that keeps counted days (mobility, recovery after matches). Stamped days (check-ins, sleep, HRV, "Done" on a planned day) are not affected.
+- Rozhodnutí: poznámka u výzvy „Upraveno: N dní s nemocí nebo bolestí“ se ukáže i za dny, které pozastavil plán přestávky v sezóně, takže hráči říká něco, co nezadal. Doporučení: změnit text na „N dní nemoci, bolesti nebo přestávky“ ve všech 6 jazycích.
+- Rozhodnutí: výzva „Hodnoť jednotky“ se teď nenabízí hráči, který má obvykle méně než asi 4 jednotky za měsíc (dřív dostal cíl 3 i při 2 jednotkách měsíčně, a musel by tedy trénovat víc než obvykle). Druhá možnost: nabídnout mu menší cíl 1–2. Doporučení: nechat, jak je teď (výzvu nenabízet).
