@@ -162,6 +162,18 @@ struct WeeklyReviewTests {
         #expect(review(week(0)).sleepLines(in: .en) == ["No sleep data this week."])
     }
 
+    /// A day with only a nap or a broken recording (under 3 hours) is no night on Recovery or in the sleep sign,
+    /// so here it neither pulls the average down nor counts as a night.
+    @Test func aDayUnderThreeHoursIsNoNight() {
+        let before = (1...28).map { SleepNight(day: day(-$0), asleepSeconds: 8 * 3600) }
+        let thisWeek = (0..<6).map { SleepNight(day: day($0), asleepSeconds: 7.5 * 3600) }
+            + [SleepNight(day: day(6), asleepSeconds: 1.5 * 3600)]
+        let r = review(week(0), readiness: ReadinessInput(now: sunday, sleep: before + thisWeek))
+        #expect(r.sleep.nights == 6)
+        #expect(r.sleep.averageHours == 7.5)
+        #expect(r.highlights.contains(.sleep(6)))
+    }
+
     // MARK: Fitness
 
     @Test func steadyRunsGiveTheTrendsCardsLine() {
