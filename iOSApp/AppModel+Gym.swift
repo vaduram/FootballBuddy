@@ -111,7 +111,12 @@ extension AppModel {
         switch screen {
         case "gymswap":
             // The research's example: swapping the single-leg exercise (the player dislikes lunges).
-            gymSwapping = gymPlan.exercises.first { $0.info?.pattern == .singleLeg }?.exercise
+            // A sheet asked for while its view is still being pushed is dropped, so wait for the push.
+            let target = gymPlan.exercises.first { $0.info?.pattern == .singleLeg }?.exercise
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(800))
+                self?.gymSwapping = target
+            }
         case "gymsession":
             var running = GymSessionState(plan: gymPlan, started: Date().addingTimeInterval(-22 * 60))
             for rating in [SetRating.right, .easy] {
