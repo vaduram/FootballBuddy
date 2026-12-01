@@ -39,6 +39,9 @@ extension AchievementsTests {
         later.today = date(2026, 12, 20, hour: 12)
         later.wellness += (1...19).map { checkIn(date(2026, 12, $0)) }
         later.sessions += (1...5).map { session(date(2026, 12, 2 + 3 * $0, hour: 18)) }
+        // The rest of the habits went on too, so every target can still be reached on the 20th.
+        later.sleep += (3...19).map { SleepNight(day: date(2026, 12, $0), asleepSeconds: 7.5 * 3600) }
+        later.warmUps += [3, 8, 10, 15, 17].map { date(2026, 12, $0, hour: 17) }
         let late = evaluate(later)
 
         #expect(early.challenges.month == december)
@@ -221,5 +224,47 @@ extension AchievementsTests {
         #expect(cs.challengeRule(.goodNights, 3) == "Spi aspoň 7 hodin 3 noci tohoto měsíce.")
         #expect(pl.amount(22, .matches) == "22 mecze")
         #expect(L10n.motivation(.fr).amount(1, .friends) == "1 ami")
+    }
+
+    @Test func aMonthFirstSeenLateAsksOnlyForWhatItsDaysCanStillBring() throws {
+        // A newcomer on Sunday 27 December: five mornings are left, and only the week of 28 December can still
+        // have two warm-ups (the week of 21 December has just today).
+        let first = evaluate(AchievementInput(today: date(2026, 12, 27, hour: 12)))
+        let checkIns = try #require(first.challenges.challenges.first { $0.kind == .checkIns })
+        #expect(checkIns.plannedTarget == 5)
+        let warmUps = try #require(first.challenges.challenges.first { $0.kind == .warmUpWeeks })
+        #expect(warmUps.plannedTarget == 1)
+
+        // A perfect rest of the month completes every challenge.
+        let input = AchievementInput(today: date(2027, 1, 1, hour: 12), wellness: (27...31).map { checkIn(date(2026, 12, $0)) },
+                                     warmUps: [date(2026, 12, 29, hour: 18), date(2026, 12, 31, hour: 18)],
+                                     saved: first.saved, ledger: first.ledger)
+        let past = try #require(evaluate(input).challengeHistory.first { $0.month == december })
+        #expect(past.completed == past.challenges.count)
+    }
+
+    @Test func rateYourSessionsNeverAsksForMoreSessionsThanUsual() throws {
+        // Two sessions a month: rating three would need more sessions than usual.
+        var offered: [ChallengeStatus] = []
+        for month in 1...24 {
+            let start = date(2025 + (month - 1) / 12, (month - 1) % 12 + 1, 1)
+            let few = [10, 24, 38, 52].map { session(prague.date(byAdding: .day, value: -$0, to: start)!.addingTimeInterval(18 * 3600)) }
+            let report = evaluate(AchievementInput(today: start.addingTimeInterval(12 * 3600), sessions: few))
+            offered += report.challenges.challenges.filter { $0.kind == .ratedSessions }
+        }
+        #expect(offered.isEmpty, "\(offered.map(\.plannedTarget))")
+
+        // Two sessions a week: three of every four rated.
+        var regular = false
+        for month in 1...12 {
+            let start = date(2026, month, 1)
+            let sessions = (1...16).map { session(prague.date(byAdding: .day, value: -3 * $0 - 1, to: start)!.addingTimeInterval(18 * 3600)) }
+            let report = evaluate(AchievementInput(today: start.addingTimeInterval(12 * 3600), sessions: sessions))
+            if let rated = report.challenges.challenges.first(where: { $0.kind == .ratedSessions }) {
+                #expect(rated.plannedTarget <= 16 * 31 / 56)
+                regular = true
+            }
+        }
+        #expect(regular)
     }
 }

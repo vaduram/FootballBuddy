@@ -132,7 +132,8 @@ enum MonthlyChallenges {
 
     /// The month's challenges from the data before it starts (and the fixtures in it) and the kinds of the
     /// two months before (`previous`, the latest first): the same history gives the same challenges, and
-    /// nothing logged inside the month changes them.
+    /// nothing logged inside the month changes them, except that a month first seen after it began (a
+    /// newcomer, weeks without the app) asks no more than `reachable` and leaves out what can no longer be done.
     static func generate(_ month: Month, _ data: AchievementData, previous: [[ChallengeKind]] = []) -> [ChallengeRecord] {
         let start = month.firstDay - baselineDays, end = month.firstDay - 1
         let days = Double(month.days)
@@ -174,10 +175,11 @@ enum MonthlyChallenges {
             candidates.append((.matchNotes, 2, matches.isEmpty ? 0.5 : 1 - Double(noted) / Double(matches.count)))
         }
 
-        if windowSessions.count >= 3 {
+        // Only when three of every four usual sessions make 3 or more: a lower usual month would need extra sessions.
+        let rated = Int((perMonth(windowSessions.count) * 0.75).rounded())
+        if rated >= 3 {
             let unrated = windowSessions.filter { $0.summary.effort == nil }.count
-            candidates.append((.ratedSessions, clamp(Int((perMonth(windowSessions.count) * 0.75).rounded()), 3, 12),
-                               Double(unrated) / Double(windowSessions.count)))
+            candidates.append((.ratedSessions, min(rated, 12), Double(unrated) / Double(windowSessions.count)))
         }
 
         let mobility = data.mobilityDays.filter(inWindow).count
@@ -192,6 +194,15 @@ enum MonthlyChallenges {
                 return !(monday...(monday + 6)).filter(inWindow).contains(where: data.isRestDay)
             }.count
             candidates.append((.restWeeks, month.weeks.count, Double(withoutRest) / Double(max(1, windowWeeks.count))))
+        }
+
+        let share = Double(month.lastDay - max(data.today, month.firstDay) + 1) / days
+        let sessionsAhead = Int((perMonth(windowSessions.count) * share).rounded(.up))
+        let matchesAhead = fixtures > 0 ? data.fixtureDays.filter { $0 >= data.today && $0 <= month.lastDay }.count
+            : Int((perMonth(matches.count) * share).rounded(.up))
+        candidates = candidates.compactMap { candidate -> (kind: ChallengeKind, target: Int, need: Double)? in
+            let most = reachable(candidate.kind, month, data, sessionsAhead: sessionsAhead, matchesAhead: matchesAhead)
+            return most >= 1 ? (candidate.kind, min(candidate.target, most), candidate.need) : nil
         }
 
         let last = previous.first ?? [], before = previous.dropFirst().first ?? []
@@ -215,6 +226,45 @@ enum MonthlyChallenges {
             .sorted { $0.kind.group.rawValue != $1.kind.group.rawValue ? $0.kind.group.rawValue < $1.kind.group.rawValue
                 : $0.kind.seed < $1.kind.seed }
             .map { ChallengeRecord(kind: $0.kind.rawValue, target: $0.target) }
+    }
+
+    /// The most a challenge chosen today can still reach in `month`: what the days before today hold plus a
+    /// perfect rest of the month. On the month's first day it never limits a target.
+    static func reachable(_ kind: ChallengeKind, _ month: Month, _ data: AchievementData,
+                          sessionsAhead: Int, matchesAhead: Int) -> Int {
+        let today = max(data.today, month.firstDay)
+        let gone: [Int] = Array(month.firstDay..<today)
+        let ahead = max(0, month.lastDay - today + 1)
+        let played = data.sessions.filter { $0.day >= month.firstDay && $0.day < today }
+        switch kind {
+        case .checkIns:
+            return gone.filter { data.checkInDays[$0] != nil }.count + ahead
+        case .hrvMornings:
+            return gone.filter { data.hrvDays[$0] != nil }.count + ahead
+        case .goodNights:
+            return gone.filter { (data.sleepHours[$0] ?? 0) >= Achievements.sleepHours }.count + ahead
+        case .mobility:
+            return gone.filter { data.mobilityDays.contains($0) }.count + ahead
+        case .ratedSessions:
+            // A session already played can still be rated.
+            return played.count + sessionsAhead
+        case .matchNotes:
+            return played.filter { $0.summary.kind == .match }.count + matchesAhead
+        case .recoveryAfterMatches:
+            let open = played.filter { $0.summary.kind == .match && (data.recovered(matchDay: $0.day) != nil || $0.day >= today - 2) }
+            return open.count + matchesAhead
+        case .warmUpWeeks:
+            return month.weeks.filter { (week: Int) -> Bool in
+                let days = (week * 7 - 3)...(week * 7 + 3)
+                let before = data.warmUpDays.filter { days.contains($0) && $0 < today }.count
+                return before + days.filter { $0 >= today }.count >= FIFA11Plus.sessionsPerWeek || data.pausedWeeks.contains(week)
+            }.count
+        case .restWeeks:
+            return month.weeks.filter { (week: Int) -> Bool in
+                let days = (week * 7 - 3)...(week * 7 + 3)
+                return days.contains { $0 >= today || data.isRestDay($0) } || data.pausedWeeks.contains(week)
+            }.count
+        }
     }
 
     /// SplitMix64 of the month and the kind: stable on every platform and run (Swift's `Hasher` is seeded per process).
