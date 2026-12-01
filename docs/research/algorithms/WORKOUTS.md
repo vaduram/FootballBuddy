@@ -813,6 +813,8 @@ The library card, the workout page and the watch's plan screen show one number: 
 
 The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap or shorter-day scale cuts only the continuous parts (R1, R2, X2) and the page then says "Today N min"; set-based workouts keep their length on a shorter day.
 
+The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differently: every block has a time (repetitions at a set tempo), a 5-s rest switches sides or rounds and a 15-s rest moves to the next exercise, so their plan has no transitions left and its length is exactly the §3.1 formula of MOBILITY_YOGA.md. The library workouts above keep these rules.
+
 **Open gap (product decision):** the body-area routines of PAIN.md §3 state 6–10 min, but with the watch's default rest between sets (60 s strength, 30 s mobility) their plans take 10–15 min (ankle balance), 16–27 min (calf strength), 14–19 min (knee strength) and 11–13 min (back and trunk).
 
 ### 5.2 Heart-rate taps on the watch

@@ -344,10 +344,13 @@ public enum BackupMerge {
     /// Also merges the old UserDefaults log into the SwiftData store.
     public static func mergeActivityLog(phone: [ActivityLogEntry], other: [ActivityLogEntry],
                                         calendar: Calendar = Calendar(identifier: .gregorian)) -> [ActivityLogEntry] {
-        struct Key: Hashable { let day: Date; let kind: ActivityKind; let workout: WorkoutID? }
-        var seen = Set(phone.map { Key(day: calendar.startOfDay(for: $0.day), kind: $0.kind, workout: $0.workout) })
+        struct Key: Hashable { let day: Date; let kind: ActivityKind; let workout: WorkoutID?; let mobility: MobilitySetID? }
+        func key(_ entry: ActivityLogEntry) -> Key {
+            Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set)
+        }
+        var seen = Set(phone.map(key))
         var merged = phone
-        for entry in other where seen.insert(Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind, workout: entry.workout)).inserted {
+        for entry in other where seen.insert(key(entry)).inserted {
             merged.append(entry)
         }
         return merged.sorted { $0.day < $1.day }

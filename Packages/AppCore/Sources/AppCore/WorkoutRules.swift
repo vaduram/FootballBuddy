@@ -186,7 +186,8 @@ public struct WorkoutDayContext: Sendable, Hashable {
 
 /// What the player has done that counts against the rules for a day.
 public struct WorkoutHistory: Sendable {
-    /// Done extras in the day's calendar week, the day itself included.
+    /// Done extras in the day's calendar week, the day itself included; short mobility sets and breathing stay out
+    /// (`ActivityLogEntry.countsTowardWeeklyLimits`).
     public var week: [ActivityLogEntry]
     /// Done extras on the day itself.
     public var today: [ActivityLogEntry]
@@ -524,7 +525,7 @@ public struct WorkoutPlanner: Sendable {
             phases[id] = progress(WorkoutCatalog.workout(id), offset: offset).phase
         }
         return WorkoutHistory(
-            week: done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date },
+            week: done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date && $0.countsTowardWeeklyLimits },
             today: today,
             lastDay: done.filter { calendar.isDate($0.day, inSameDayAs: date) || calendar.isDate($0.day, inSameDayAs: yesterday) },
             phases: phases)

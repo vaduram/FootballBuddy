@@ -82,6 +82,7 @@ struct AddTrainingView: View {
                 Text(verbatim: s.whatToDo)
             }
             GymEntrySection()
+            MobilitySection()
             Section {
                 ForEach(WorkoutCatalog.bodyAreas, id: \.self) { id in
                     let availability = planner.availability(id)

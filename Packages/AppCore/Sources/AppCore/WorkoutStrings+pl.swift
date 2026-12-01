@@ -7,7 +7,7 @@ extension WorkoutStrings {
         addTraining: "Dodaj trening",
         whatToDo: "Co chcesz robić?",
         whatToImprove: "Co chcesz poprawić?",
-        bodyAreasTitle: "Części ciała",
+        bodyAreasTitle: "Siła i równowaga według partii",
         bodyAreasIntro: "Ogólne programy siły i równowagi dla piłkarzy, takie same dla wszystkich. Wybierz, co ci odpowiada.",
         fitsToday: "Pasuje dziś",
         notToday: "Nie dziś",
