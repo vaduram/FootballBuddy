@@ -72,7 +72,8 @@ struct TrainingPlanTests {
         #expect(first.focus == .recharge)
         #expect(first.target.strength == 0 && !first.target.intervals)
         #expect(later.focus == .keepFit)
-        #expect(later.target.intervals && later.target.strength == 2 && later.target.conditioning == 2)
+        // LEVEL_AND_OFFSEASON.md §2.3: the minimal dose, two short hard sessions and one strength session.
+        #expect(later.target.intervals && later.target.strength == 1 && later.target.conditioning == 2 && later.target.upperCore == 0)
         #expect(later.target.hardSessions == 2)
         #expect(first.target.teamPaused && later.target.teamPaused)
     }

@@ -30,6 +30,9 @@ public enum TrainingPlanKind: String, Codable, Sendable, CaseIterable, Identifia
     public var id: String { rawValue }
 
     public static let preseasonWeeks = 3...6
+    /// From the first team training the player entered, pre-season runs to the first match: up to 10 weeks, as Czech
+    /// amateur winters need (LEVEL_AND_OFFSEASON.md §2.1, L5, decision 4.5 #6).
+    public static let preseasonWeeksAfterBreak = 3...10
     public static let comebackWeeks = 2...4
 
     /// Length when nothing else decides it; `nil` for open-ended plans.
@@ -51,6 +54,8 @@ public enum PlanFocus: String, Sendable, CaseIterable {
     case maintain
     case recharge, keepFit
     case easeIn, rebuild, backToNormal
+    /// The off-season plan's phases (BreakPlan.swift); rest is `recharge`, the weeks after the last block `keepFit`.
+    case block, deload, bridge, away
 
     public func title(in language: AppLanguage = .current) -> String { L10n.plans(language).focusTitles[self] ?? rawValue }
     public func detail(in language: AppLanguage = .current) -> String { L10n.plans(language).focusDetails[self] ?? "" }
@@ -71,6 +76,9 @@ public struct PlanWeekTarget: Sendable, Hashable {
     public var minutesScale: Double
     /// The team does not train (a break), so its weekly sessions are left out of the plan.
     public var teamPaused: Bool
+    /// The off-season plan's days with their library workouts; the week plan follows them instead of placing the
+    /// counts itself (`ActivitySuggester`).
+    public var layout: [BreakDay]?
 
     public init(strength: Int, conditioning: Int, upperCore: Int, mobility: Int, intervals: Bool,
                 minutesScale: Double = 1, teamPaused: Bool = false, hardSessions: Int? = nil) {
@@ -139,12 +147,15 @@ public struct TrainingPlan: Codable, Sendable, Hashable {
     /// The player's pre-break week and the rest of what the plan is sized from; plans saved before it
     /// existed get it the first time they are opened (`TrainingPlanner.anchored`).
     public var anchor: PlanAnchor?
+    /// The off-season questionnaire's answers; a break without them follows the plain template.
+    public var breakSetup: BreakPlanSetup?
 
-    public init(kind: TrainingPlanKind, start: Date, weeks: Int?, anchor: PlanAnchor? = nil) {
+    public init(kind: TrainingPlanKind, start: Date, weeks: Int?, anchor: PlanAnchor? = nil, breakSetup: BreakPlanSetup? = nil) {
         self.kind = kind
         self.start = start
         self.weeks = weeks
         self.anchor = anchor
+        self.breakSetup = breakSetup
     }
 }
 
@@ -226,6 +237,8 @@ public struct PlanSnapshot: Sendable {
     public var anchor: PlanAnchor? = nil
     /// Plain lines under the week's focus: the baseline, the load goal, why the plan moved on or stayed.
     public var notes: [String] = []
+    /// Two weeks of the off-season plan in a row went under half done: offer fewer days or keeping fit.
+    public var offerLighterBreak = false
 
     /// This week repeats last week's level.
     public var isRepeating: Bool { gate.map { !$0.advances } ?? false }
@@ -294,15 +307,16 @@ public enum TrainingPlanner {
             focus = .maintain
             target = t.inSeason(teamPerWeek: teamPerWeek, ambition: ambition)
         case .seasonBreak:
-            // PLANNING.md R10: one week off before a break of up to 3 weeks, two before a longer one; then two
-            // short high-intensity sessions and one or two strength sessions a week (Spiering 2021; Joo 2018).
+            // PLANNING.md R10: one week off before a break of up to 3 weeks, two before a longer one; then the minimal
+            // dose that held fitness, two short high-intensity sessions and one strength session a week (Spiering 2021;
+            // Joo 2018; LEVEL_AND_OFFSEASON.md §2.3, decision 4.5 #5).
             if index < Self.rechargeWeeks(total) {
                 focus = .recharge
                 target = t.init(strength: 0, conditioning: 0, upperCore: 0, mobility: 2, intervals: false, minutesScale: 0.8,
                                 teamPaused: true)
             } else {
                 focus = .keepFit
-                target = t.init(strength: 2, conditioning: 2, upperCore: 1, mobility: 1, intervals: true, teamPaused: true,
+                target = t.init(strength: 1, conditioning: 2, upperCore: 0, mobility: 1, intervals: true, teamPaused: true,
                                 hardSessions: 2)
             }
         case .comeback:
@@ -352,6 +366,10 @@ public enum TrainingPlanner {
                                 loadWellAbove: Bool, log: [ActivityLogEntry], calendar: Calendar = Trends.weekCalendar(),
                                 language: AppLanguage = .current, history: PlanHistory? = nil,
                                 adjustment: TrainingAdjustment? = nil, ambition: LevelAmbition = .improve) -> PlanSnapshot {
+        if plan.kind == .seasonBreak, let setup = plan.breakSetup {
+            return breakSnapshot(plan, setup: setup, today: today, readiness: readiness, loadWellAbove: loadWellAbove, log: log,
+                                 calendar: calendar, language: language, history: history, adjustment: adjustment, teamPerWeek: teamPerWeek)
+        }
         let start = weekStart(plan.start, calendar)
         let index = max(0, weeksBetween(start, weekStart(today, calendar), calendar))
         func weekDate(_ i: Int) -> Date { calendar.date(byAdding: .weekOfYear, value: i, to: start) ?? start }
@@ -608,6 +626,22 @@ public enum TrainingPlanner {
         let sinceLast = last.map { days($0, day, calendar) }
         let sinceFootball = lastFootball.map { days(calendar.startOfDay(for: $0), day, calendar) }
         let thisWeek = weekStart(day, calendar)
+
+        // L5: a break planned up to the first team training hands over to pre-season there.
+        if let current, current.kind == .seasonBreak, let teamStart = current.breakSetup?.teamStart {
+            let teamWeek = weekStart(teamStart, calendar)
+            let first = current.breakSetup?.firstMatch.map { calendar.startOfDay(for: $0) } ?? next
+            if thisWeek >= teamWeek, let first, first > day {
+                let range = TrainingPlanKind.preseasonWeeksAfterBreak
+                let weeks = min(max(weeksBetween(teamWeek, weekStart(first, calendar), calendar), range.lowerBound), range.upperBound)
+                let plan = TrainingPlan(kind: .preseason, start: teamWeek, weeks: weeks)
+                if let dismissed, dismissed.kind == .preseason, days(calendar.startOfDay(for: dismissed.day), day, calendar) < dismissalDays {
+                    return nil
+                }
+                return PlanSuggestion(plan: plan, title: title(plan, calendar: calendar, language: language),
+                                      reason: BreakStrings.strings(language).reasonTeamPreseason(weeks))
+            }
+        }
 
         let plan: TrainingPlan
         let reason: String

@@ -65,8 +65,10 @@ public struct ActivitySuggestion: Sendable, Hashable, Identifiable {
     public var reason: String
     /// "After team training, or at least 6 hours apart." when it shares the day with a team training.
     public var timing: String?
+    /// The library card the off-season plan picked for this day.
+    public var workout: WorkoutID? = nil
 
-    public var id: String { "\(Int(day.timeIntervalSince1970))-\(kind.rawValue)" }
+    public var id: String { "\(Int(day.timeIntervalSince1970))-\(kind.rawValue)" + (workout.map { "-\($0.rawValue)" } ?? "") }
 }
 
 public struct PlannedDay: Sendable, Identifiable {
@@ -128,6 +130,9 @@ public struct ActivityPlanContext: Sendable {
 public enum ActivitySuggester {
     public static func week(_ c: ActivityPlanContext, calendar: Calendar, days: Int = 7,
                             language: AppLanguage = .current) -> [PlannedDay] {
+        if let plan = c.plan, plan.teamPaused, let layout = plan.layout {
+            return breakWeek(c, plan: plan, layout: layout, calendar: calendar, days: days, language: language)
+        }
         let s = L10n.schedule(language)
         let today = calendar.startOfDay(for: c.today)
         let dates = (0..<days).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
