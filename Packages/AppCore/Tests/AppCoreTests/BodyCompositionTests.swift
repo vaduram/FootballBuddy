@@ -49,6 +49,19 @@ struct BodyCompositionTests {
         #expect(average == expected)
     }
 
+    /// The Trends link never calls a single reading the 7-day average: with fewer than three readings in the
+    /// last 7 days it names the last reading and its day, as the trend card does.
+    @Test func theTrendsLineCallsOnlyAnAverageAnAverage() {
+        let s = L10n.body(.en)
+        let day: (Date) -> String = { _ in "18 Nov" }
+        let single = BodyTrends.trend([reading(80.4, day: -10)], metric: .mass, weeks: 4, today: at(12), calendar: calendar)
+        #expect(s.summary(single, day: day, language: .en) == "Last reading 80.4 kg · 18 Nov")
+        let three = [reading(79, day: -6), reading(80, day: -1), reading(81, day: 0)]
+        let averaged = BodyTrends.trend(three, metric: .mass, weeks: 4, today: at(12), calendar: calendar)
+        #expect(s.summary(averaged, day: day, language: .en) == "7-day average 80.0 kg")
+        #expect(s.summary(nil, day: day, language: .en) == s.trendsNoReadings)
+    }
+
     @Test func readingsOlderThanSevenDaysDoNotEnterTheAverage() {
         let readings = [reading(70, day: -7), reading(80, day: -2), reading(80, day: -1), reading(80, day: 0)]
 

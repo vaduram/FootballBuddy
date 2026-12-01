@@ -112,6 +112,17 @@ extension BodyStrings {
         }
     }
 
+    /// The Trends link's line: the 7-day average, or with fewer than three readings in the last 7 days the
+    /// last reading and its day, as the trend card shows it. `day` formats the date for the screen.
+    public func summary(_ trend: BodyTrend?, day: (Date) -> String, language: AppLanguage = .current) -> String {
+        guard let trend else { return trendsNoReadings }
+        if let average = trend.weekAverage {
+            return weekAverage(value(trend.metric, average, language: language))
+        }
+        guard let reading = trend.latest else { return trendsNoReadings }
+        return latest(value(trend.metric, reading.value, language: language), day(reading.date))
+    }
+
     /// What happened in one session and what to drink, one line each; under 18 without kilograms.
     /// `afterDrink` follows the line on how much to drink (the after-training card's timing sentence).
     /// The sweat line shows whenever drinks were noted, even without a measurable loss.

@@ -384,12 +384,10 @@ struct BodySettingsSection: View {
 }
 
 extension AppModel {
-    /// The Trends link's second line.
+    /// The Trends link's second line: a single reading is never called the 7-day average.
     var bodyTrendsSubtitle: String {
         let s = L10n.body
         if isBodyMinor { return s.fluidTitle }
-        guard let mass = bodyOverview(weeks: 4)?.trends.first(where: { $0.metric == .mass }),
-              let average = mass.weekAverage ?? mass.latest?.value else { return s.trendsNoReadings }
-        return s.weekAverage(s.value(.mass, average))
+        return s.summary(bodyOverview(weeks: 4)?.trends.first(where: { $0.metric == .mass }), day: { Fmt.day($0) })
     }
 }
