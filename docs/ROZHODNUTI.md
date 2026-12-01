@@ -1,0 +1,509 @@
+# Rozhodnutí pro Martina
+
+Stav 1. 12. 2026, main `0908e5e`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
+píšu „zdroj nedoporučuje“.
+
+**Jak odpovědět:** napiš ID a „ano“ (beru doporučení), nebo „jinak: …“. Třeba „P1 ano, Z3 jinak: …“.
+
+**Sloupec „Dnes“:** co aplikace dělá teď. *main* = sloučené. *větev …* = postavené na rozpracované větvi, zatím
+nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
+Tam stačí potvrdit.
+
+**Počet:** 111 otevřených otázek v 9 oblastech. U 56 z nich kód už běží s výchozí volbou.
+
+---
+
+## Nejdůležitější: 8 rozhodnutí, která odblokují nejvíc práce
+
+| # | Rozhodnutí | Co odblokuje |
+|---|---|---|
+| 1 | **P1** Zaplatit Apple Developer Program (#84) | TestFlight (P2), iCloud (P3), komunitu (K2), výzvy s kamarády (K9), upozornění, vydání do App Store |
+| 2 | **P5** Bude do 1–2 let Android nebo web? | Volbu backendu komunity (K1, #252): CloudKit, nebo rovnou AWS. Na tom stojí K2–K11 |
+| 3 | **Otázky z ověření metrik (#263):** Z1–Z7, L12–L15, G14, H4 | 13 malých bodů, u každého doporučení. Odpověď „ano / jinak“ uvolní hotové opravy |
+| 4 | **S1** Poloha pro počasí a hledání hřiště jde třetím stranám bez dotazu (#282) | Vydání: bez souhlasu hrozí odmítnutí v App Review |
+| 5 | **L1–L6** Úroveň soutěže (#286) a zimní pauza (#288) | Nic z toho není postavené. Odpovědi odblokují fáze F1 a F2 |
+| 6 | **G2 a G10** Posilovna: izometrie nohou před zápasem a nahrávky pohybu | G2 je jediný bod posilovny bez doporučení. G10 odblokuje ladění počítání opakování (H5–H7) |
+| 7 | **S3** Odborná kontrola deníku bolesti před vydáním (MDR, fyzioterapeut, GDPR) | Vydání. Má dlouhou dobu dodání, proto teď |
+| 8 | **V1** Klipy z Veo videa podle časové osy hodinek (#229) | Malá funkce bez počítačového vidění. Chybí jen ukázkové MP4 a souhlas klubu |
+
+---
+
+## Už rozhodnuto: otevřené jsou jen detaily
+
+| Co | Tvoje rozhodnutí | Stav | Detaily níže |
+|---|---|---|---|
+| Opravy vypnutého kódu komunity (BACKEND_ARCHITECTURE.md kap. 1.2 a §9 bod 4, #263) | schválil | hotovo (#264, #274, #276); rozhraní v AppCore a trvalé ID hráče jsou v kódu | K7, K8 |
+| Francouzština „tu“ všude, i v komunitě (#263) | schválil | hotovo (#266, #267) | — |
+| Připravenost jako jedno číslo 0–100 (#284, READINESS_SCORE.md kap. 5 bod 1) | chtěl | hotovo (#315) | R2–R12 |
+| Posilovna: sety, váhy, výměna cviku, animace (#290–#296) | chtěl | rešerše #307, fáze 1 na větvi | G1–G14, H5–H7 |
+| Sety mobility a jógy (#298) | chtěl | rešerše #305, fáze 1 na větvi `feature/mobility-yoga` | M1–M12 |
+| Karta výživy a pití po tréninku (#300) | chtěl | rešerše #308, fáze 1 a 2 na větvi `feature/nutrition-card` | N1–N12 |
+| Odznaky bez konce a měsíční výzvy (#302) | chtěl | hotovo (#316) | O1, O2 |
+| Vlastní fotka na kartách ke sdílení a na kartě sezóny (#301) | chtěl | hotovo (#313) | O3 |
+| Hlídání tempa a pauza podle tepu (#303) | chtěl | hotovo (#311) | H1–H3 |
+| Sběr nahrávek od kamarádů, varianta A: ruční export se souhlasem (#60) | „Ano“ (28. 11.) | export hotový | S2 (varianta B) |
+| Highlighty v deníku zápasu (#304) | „hudba budoucnosti, jen pokud napojíme Veo“ (30. 11.) | odloženo | V1, V2 |
+| Žebříček jako jedno číslo s rozpadem (#77), kamarádi přes žádost a schválení (#79) | rozhodl | v kódu, vypnuté (COMMUNITY.md „Co Martin rozhodl“) | K2 |
+
+Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, transparentnost podle GDPR).
+
+---
+
+## 1. Platforma a vydání
+
+### P1. Zaplatit Apple Developer Program?
+- **Možnosti:** koupit hned · koupit, až přijde Mac (asi 17. 12.) · nekoupit.
+- **Doporučení:** koupit, až přijde Mac. Bez něj aplikace nejde do App Store ani TestFlightu a nejde iCloud ani
+  upozornění. Cena 99 USD ročně nezávisí na počtu uživatelů (BACKEND_ARCHITECTURE.md Shrnutí bod 1, §9 bod 2;
+  cenu potvrzuje [Apple](https://developer.apple.com/programs/enroll/), čteno 1. 12. 2026).
+- **Dnes:** bezplatný účet. S Macem jde jen vlastní zařízení a build platí 7 dní (ROADMAP.md).
+- **Kde:** #84, ROADMAP.md „Čeká na rozhodnutí“ bod 1.
+- **Blokuje:** P2, P3, K2, K9, K11 (varianta CloudKit), upozornění, kontrolu privacy manifestu v App Store Connect (#281).
+
+### P2. Rozdat aplikaci kamarádům přes TestFlight?
+- **Možnosti:** ano, po P1 · zatím ne.
+- **Doporučení:** zdroj nedoporučuje. Issue jen říká, že navazuje na P1.
+- **Dnes:** nic.
+- **Kde:** #90, feature #89.
+- **Blokuje:** testy u kamarádů a data od testerů (#59).
+
+### P3. Zapnout synchronizaci a zálohu přes iCloud?
+- **Možnosti:** zapnout po P1 · nechat jen ruční zálohu do souboru.
+- **Doporučení:** zapnout po zaplacení účtu. Soukromá data jdou do iCloud kvóty hráče a tebe nestojí nic
+  (BACKEND_ARCHITECTURE.md Shrnutí bod 2, §8 „Teď“).
+- **Dnes:** ruční záloha do souboru funguje. Automatická záloha do iCloud Drive a SwiftData s CloudKitem jsou
+  připravené a vypnuté (ICLOUD.md).
+- **Kde:** #56, docs/ICLOUD.md.
+- **Blokuje:** synchronizaci mezi zařízeními. Pozor na S3: před synchronizací je potřeba DPIA.
+
+### P4. Nechat soukromá data natrvalo v iCloudu, i když se komunita jednou přesune jinam?
+- **Možnosti:** ano · přesunout je později na vlastní backend.
+- **Doporučení:** ano. V iCloudu nic nestojí a přesouvat je není nutné (BACKEND_ARCHITECTURE.md Shrnutí bod 6, §9 bod 3).
+- **Dnes:** data jsou jen v telefonu.
+- **Blokuje:** nic hned. Usnadní K1.
+
+### P5. Bude do 1–2 let Android nebo web?
+- **Možnosti:** ano: komunitu rovnou mimo CloudKit (krok 2 místo kroku 1) · ne: CloudKit pro fázi kamarádů.
+- **Doporučení:** zdroj nedoporučuje. Je to produktová otázka pro tebe.
+- **Dnes:** jen iPhone a Apple Watch.
+- **Kde:** BACKEND_ARCHITECTURE.md §9 bod 1.
+- **Blokuje:** K1, a tím celou komunitu.
+
+---
+
+## 2. Komunita a backend
+
+### K1. Na čem poběží komunita?
+- **Možnosti** (BACKEND_ARCHITECTURE.md §8): teď nic na serveru · pro kamarády (10–100) veřejná databáze CloudKitu ·
+  při růstu A) zůstat na CloudKitu s malým serverovým jobem, nebo B) komunitu na vlastní backend v EU (AWS
+  Frankfurt, případně Supabase) a soukromá data nechat v iCloudu. Issue #252 navrhuje AWS (Lambda, DynamoDB,
+  Cognito, mediány na serveru).
+- **Doporučení:** teď žádný server. Pro kamarády CloudKit. Při růstu B (AWS Frankfurt), až to ukážou data
+  z CloudKit Console. Placená správa uživatelů (Cognito, Firebase, Supabase) je největší položka; přihlášení přes
+  Sign in with Apple a identity pool je zdarma (Shrnutí bod 5). AWS nenahradí distribuci, push ani Sign in with Apple (#252).
+- **Dnes:** rozhraní `CommunityService` v AppCore, CloudKit implementace hotová a vypnutá, demo režim. Na AWS nic
+  nenasazeno a bez tvého OK nebude.
+- **Kde:** #252, BACKEND_ARCHITECTURE.md §7–9, ROADMAP.md bod 3.
+- **Blokuje:** K2–K6, K9–K11. Závisí na P5.
+
+### K2. Zapnout sdílení komunity přes CloudKit?
+- **Možnosti:** zapnout po P1 · počkat na K1.
+- **Doporučení:** pro fázi kamarádů ano (BACKEND_ARCHITECTURE.md §8). Předtím projít kontrolní seznam v COMMUNITY.md:
+  schéma a oprávnění v CloudKit Console, test se dvěma Apple ID, štítky soukromí.
+- **Dnes:** `CloudKitCommunityService.isEnabled = false`.
+- **Kde:** #136, docs/COMMUNITY.md „Než se CloudKit zapne“.
+- **Blokuje:** ostré vyzkoušení komunity, K9. Závisí na P1, K7, K8.
+
+### K3. Souhrnné záznamy po soutěžích a malý serverový job?
+- **Co job dělá:** počítá mediány a žebříček soutěže a po smazání účtu uklidí žádosti, které o hráči vytvořili jiní.
+- **Možnosti:** mediány počítá telefon · malý serverový job („Apple + malý server“, ~0 USD v bezplatných rámcích) · až s K1.
+- **Doporučení:** do ~100 hráčů stačí telefon. Před větším spuštěním job (BACKEND_ARCHITECTURE.md §8, §9 bod 5).
+- **Dnes:** dva stránkované dotazy; objem roste s počtem hráčů. Okamžitý výmaz cizích žádostí chybí. Text potvrzení
+  mazání se má upravit podle tohoto rozhodnutí (COMMUNITY.md „Smazání sdílených dat“, Apple 5.1.1(v)).
+- **Kde:** #237, docs/COMMUNITY.md „Co zbývá a čeká na rozhodnutí“.
+- **Blokuje:** větší spuštění komunity, přesný text o mazání.
+
+### K4. Sign in with Apple teď, nebo až při přechodu na vlastní backend?
+- **Doporučení:** až při přechodu. Identifikátor jde získat kdykoli později (BACKEND_ARCHITECTURE.md §9 bod 6).
+- **Dnes:** žádné přihlášení. Hráč má náhodné UUID.
+
+### K5. Schválit spouštěče přechodu na vlastní backend?
+- **Návrh:** chyby `requestRateLimited` nad 1 %, víc než 10 000 sdílejících hráčů, podvody v mediánech, Android.
+- **Doporučení:** schválit jako výchozí seznam (BACKEND_ARCHITECTURE.md §9 bod 7).
+- **Dnes:** nic neběží.
+
+### K6. Rozpočtový alarm před prvním placeným nasazením?
+- **Doporučení:** ano, např. AWS Budgets, nastavit **před** nasazením čehokoli placeného (BACKEND_ARCHITECTURE.md §9 bod 8).
+- **Dnes:** nic nenasazeno.
+
+### K7. Kdo koho sleduje, může dotazem zjistit kdokoli přihlášený. Co s tím?
+- **Možnosti:** (a) přijmout · (b) šifrovat žadatele klíčem cíle (CryptoKit HPKE, klíč v iCloud Keychain) ·
+  (c) kamarádi přes `CKShare` ze soukromé databáze (jiný postup než žádost a schválení) · (d) vlastní backend s řízením přístupu (K1).
+- **Doporučení:** zdroj nedoporučuje.
+- **Dnes:** odpovědi žadatele neobsahují, žádosti ano.
+- **Kde:** docs/COMMUNITY.md „Co zbývá a čeká na rozhodnutí“.
+- **Blokuje:** K2.
+
+### K8. Týdny hráčů, kteří sdílejí jen s kamarády, jsou ve veřejné databázi čitelné pro všechny. Co s tím?
+- **Možnosti:** sdílená zóna `CKShare` · vlastní backend · přijmout.
+- **Doporučení:** správná cesta je `CKShare` nebo vlastní backend (COMMUNITY.md).
+- **Dnes:** týdny jdou do veřejné databáze jako dřív; souhlas říká, že je ostatní vidí.
+- **Kde:** docs/COMMUNITY.md „Co zbývá“ a kontrolní seznam bod 4.
+- **Blokuje:** K2.
+
+### K9. Výzvy s kamarády?
+- **Co:** týdenní výzvy (km, tréninky) mezi kamarády.
+- **Doporučení:** zdroj nedoporučuje; čeká na P1. Odvozeno mnou: odznaky dnes soutěž záměrně vynechávají (O1),
+  výzvy mezi kamarády by to změnily.
+- **Dnes:** nic.
+- **Kde:** #127, #130 bod 10.
+- **Blokuje:** nic dalšího. Závisí na P1 a K2.
+
+### K10. Týmový režim pro trenéra: chceš ho vůbec? Kdo bude provozovat server?
+- **Co:** trenér vidí připravenost a zátěž týmu a plánuje. Potřebuje server, účty, GDPR (zdravotní údaje hráčů) a placený účet.
+- **Doporučení:** zdroj nedoporučuje.
+- **Dnes:** nic.
+- **Kde:** #128, #130 bod 15. Z 15 bodů #130 čekají na tebe jen body 10 (K9) a 15 (K10).
+
+### K11. Sdílená databáze hřišť: kde?
+- **Co se sdílí:** jen tvar hřiště (4 rohy) a název z OSM. Nikdy kdo, kdy a jak často hrál.
+- **Možnosti:** (a) veřejná databáze CloudKit (P1) · (b) vlastní server · (c) doplnit hřiště ručně do OpenStreetMap.
+- **Doporučení:** zdroj nevybírá. U CloudKitu varuje, že každý záznam nese autora a čas; radí nahrávat až po
+  několika použitích, se zpožděním v týdenní dávce, a raději slučovat na vlastním serveru (jistota střední).
+- **Dnes:** hřiště si pamatuje jen telefon.
+- **Kde:** #205, docs/AUTOMATION.md 3a.
+
+---
+
+## 3. Připravenost, zátěž a metriky
+
+### Z1–Z7: otázky z ověření metrik
+**Kde:** #263 a souhrn ověření metrik v [#251](https://github.com/vaduram/FootballBuddy/issues/251#issuecomment-7265190105)
+(„Potřebuju tvoje rozhodnutí“), Z6 a Z7 z komentáře v #263 (30. 11., opravy #262). **Blokuje:** jen příslušnou opravu.
+
+| ID | Otázka | Doporučení (z #263) | Dnes |
+|---|---|---|---|
+| Z1 | **Skok prahu sprintu bez testu 30-15.** Hráč s top rychlostí 25,99 km/h má sprint od 21,66 km/h, rychlejší s 26,05 km/h od 20,84 km/h. | Plynulý přechod, aby rychlejší hráč nikdy neměl nižší práh. Návrh, ne převzaté pravidlo; jistota střední. | skok trvá |
+| Z2 | **Večerní zápas a spánkový dluh.** Věta řekne „podle očekávání“ a dluh ze tří nocí zmizí. | Nechat vysvětlení večerního zápasu, ale dluh ukázat dál. | dluh zmizí |
+| Z3 | **Těžký den podle tepu u hodnoceného tréninku** (15+ min ve vysokém tepu). | Počítat jako těžký, tep je objektivní. Jistota střední. | tep se bere jen u nehodnocených |
+| Z4 | **Drift GPS ve stoje.** Při šumu 2 m přidá stání asi 420 m za 10 min. | Počkat na skutečnou nahrávku z hodinek, teď neměnit. | beze změny |
+| Z5 | **Práh únavy (z) proti hranici připravenosti.** LOAD.md si v tom odporuje (z auditu 3). | Zdroj doporučení nedává. | otevřené |
+| Z6 | **Karta zátěže** bere jen hodnocené tréninky, nedotrénování i odhady (LOAD.md 3.2, 3.7). Má karta brát i odhady? | Ano, se značkou „včetně odhadu“. Čísla na kartě a v radách pak budou stejná. | karta bez odhadů (změnu jsem v kódu nenašel; jistota střední) |
+| Z7 | **Pauza po dovolené** (≥ 10 dní) skončí jen nahraným tréninkem, ne zalogovaným doplňkem (kolo, posilovna). | Ukončit ji jakýmkoli zaznamenaným tréninkem. | doplněk pauzu neukončí (LOAD.md 3.2) |
+
+### Z8. Odhad hřiště z trasy: co se zbloudilými GPS body?
+- **Problém:** pár zbloudilých bodů nebo procházka mimo hřiště nafoukne obdélník a pokřiví heatmapu.
+- **Možnosti:** ořezat asi 1 % krajních bodů · nechat pravidlo „obdélník pokryje každý bod“.
+- **Doporučení:** audit navrhuje ořez. Je ale v rozporu s dosavadním pravidlem, proto rozhodnutí.
+- **Dnes:** obdélník pokryje každý bod. Týká se jen hřiště odhadnutého ze stopy, ne z OSM ani ručně zadaného.
+- **Kde:** #148 (nález z PR #146).
+
+### Z9. Oura: číst noční HRV přes Oura API v2?
+- **Možnosti:** zůstat u Apple Zdraví · přidat Oura API v2 v toku bez serveru.
+- **Doporučení:** jen pokud o Ouru uživatelé stojí. Hlídat podmínky: neúčtovat za funkce z dat Oury, držet data
+  jen nezbytně dlouho. Jistota střední (DEVICE_INTEGRATIONS.md kap. 6, bod 4).
+- **Potřeba:** registrace aplikace u Oury, token na 30 dní bez obnovy, do schválení nejvýš 10 uživatelů.
+- **Dnes:** spánek a tep z Oury jdou přes Apple Zdraví. Noční HRV ne.
+- **Kde:** ROADMAP.md bod 7, docs/research/DEVICE_INTEGRATIONS.md.
+
+### R2–R12: připravenost jako číslo, detaily
+**Kde:** READINESS_SCORE.md kap. 5, v kódu IMPLEMENTED_READINESS.md 3a (main, #315). Bod 1 (zavést číslo) je rozhodnutý.
+**Blokuje:** nic. Každá volba je jedna konstanta v `ReadinessScoring`.
+
+| ID | Otázka a možnosti | Doporučení | Dnes |
+|---|---|---|---|
+| R2 | Vzorec: A (semafor + jemná část ±15) · B (vede nejslabší ukazatel) · C (vážený průměr) | A. C by dal některé zelené dny pod oranžové. | **výchozí:** A |
+| R3 | Váhy: třetina dotazník, spánek, srdce · čtvrtina každý ukazatel · dotazník 0,4, ostatní 0,2 | Třetiny. Bez výsledků jsou rovné váhy rozumná volba. | **výchozí:** třetiny; klidový tep a HRV po šestině |
+| R4 | Den po zápase: proti běžnému dni (−5) · proti pásmu po zápase (0) | −5 | **výchozí:** −5, semafor zůstane zelený |
+| R5 | HRV a tep lepší než normál: přidávají body · nepřidávají (strop 95) | Přidávají po horní okraj pásma, 100 je dosažitelné. | **výchozí:** přidávají |
+| R6 | Nemoc: bez čísla · strop 25 | Bez čísla. | **výchozí:** bez čísla |
+| R7 | Přesnost: celá čísla · po 5 · škála 0–10 jako Apple | Celá čísla, podíly se přesně sečtou. | **výchozí:** celá čísla |
+| R8 | Minimum ukazatelů s výsledkem: 2 · 1 | 2 | **výchozí:** 2; semafor se ukáže i s 1 |
+| R9 | Kde: všude najednou · 4 týdny jen karta Dnes, pak podle šumu | Všude, střední widget s podíly. | **výchozí:** karta Dnes, widgety, komplikace, Smart Stack |
+| R10 | Název a odlišení od Apple Readiness (0–10) | Např. „Připravenost na fotbal“, vždy „ze 100“. | **výchozí:** „Připravenost na fotbal“ + „/100“ v 6 jazycích |
+| R11 | Graf čísla za 28 dní na Regeneraci | Nepovinné; zdroj nedoporučuje. | **výchozí:** ano, čáry 70 a 40 |
+| R12 | Ověření na datech (kap. 4.2): jen v zařízení · dobrovolný export | Jen v zařízení. | nepostavené |
+
+---
+
+## 4. Plánování a úroveň soutěže
+
+### L1–L11: úroveň soutěže a pauza mezi částmi sezóny
+**Kde:** LEVEL_AND_OFFSEASON.md §4.5, stories #286 a #288 (tvoje poznámka: „zimní příprava si zaslouží mnohem víc
+propracovat“). **Dnes:** nic z návrhu není postavené (#310 je jen dokument); co aplikace dělá teď, je v §1.1.
+**Blokuje:** fáze F1–F4 (§4.4).
+
+| ID | Otázka a možnosti | Doporučení | Dnes |
+|---|---|---|---|
+| L1 | Jak měřit úroveň: třídy + česká mapa · jen číslo úrovně v zemi | Třídy + česká mapa. Číslo úrovně se mezi zeměmi nedá srovnat (§1.2). | soutěž je volný text |
+| L2 | Rozpor soutěže a počtu tréninků: vyhrává počet tréninků (T)? | Ano. | počty doplňků už jdou podle T |
+| L3 | Výchozí T pro krajský přebor a I. A třídu: 2 (jeden měřený tým) · 3 (názor trenéra) | 2 a zeptat se. | bez historie typický týden se 2 tréninky |
+| L4 | Ambice: výchozí „držet krok se soutěží“? | Ano. „Další úroveň“ se pak bez volby ukáže jen sbaleně. | „další úroveň“ se ukazuje vždy |
+| L5 | Pauza „udržet“: nový minimální plán (2 intenzivní + 1 síla) · dnešní šablona „udržet formu“ (2 S, 2 K, U, M) | Minimální jako výchozí, dnešní jako „víc“. | šablona „udržet formu“ |
+| L6 | Délka přípravy až 10 týdnů, když hráč zadá začátek týmové přípravy? | Ano. | strop 6 týdnů |
+| L7 | Jeden hlavní cíl pauzy, nebo dva? | Jeden + slabší noha jako doplněk. | nepostavené |
+| L8 | Tělo jako cíl: jen se sledováním těla, strop 0,7 % týdně, bez rad k jídlu. Souhlas? | Ano (návrh dokumentu). | nepostavené |
+| L9 | Testy během pauzy: nabízet · vyžadovat | Nabízet. | nepostavené |
+| L10 | Halový fotbal a futsal v zimě počítat jako zápas (těžký den)? | Ano. | nepostavené |
+| L11 | Sdílet úroveň a tréninky týdně do komunity? | Zatím ne, rozhodnout později. Komunita by časem dala lepší data o českých soutěžích. | nesdílí se |
+
+### L12–L15: plánování dne, otázky z ověření metrik
+**Kde:** #263 a souhrn v #251 (L12, L13); komentář v #263 k vedeným tréninkům 2, PR #265 (L14, L15).
+
+| ID | Otázka | Doporučení (z #263) | Dnes |
+|---|---|---|---|
+| L12 | **MD+2 bez týmového tréninku:** Dnes říká „lehký trénink“, týdenní plán „volno po zápase“. | Sjednotit podle Dnes, protože bere ranní data. Úsudek; specifikace to nechává otevřené (PLANNING §1.4). | rozpor trvá |
+| L13 | **Připomínka rozcvičky u tréninku v 7:00 a dřív:** pravidla „2 h předem“ a „ne před 7:00“ jdou proti sobě. | U tréninku před 9:00 připomenout večer předem. | rozpor trvá |
+| L14 | **Kratší den (únava ×0,8)** zkracuje jen souvislé běhy (R1, R2, X2). Silové a intervalové tréninky zůstanou stejně dlouhé. | Ubrat jednu sérii nebo jeden úsek. | zkracuje jen souvislé běhy (WORKOUTS.md §5.1) |
+| L15 | **R1 má v katalogu 39–59 min** (dřív 30–50). Kratší den má strop 47 min místo 40. | Nechat. Je to jen přesnější výpočet délky. | 39–59 min |
+
+### L16. Volitelný „speed primer“ na MD-2?
+- **Co:** R7-lite, nejvýš 6 × 10–20 m s plnou pauzou, jen při zelené připravenosti a aspoň 3 dny po zápase.
+- **Doporučení:** zdroj to nechává na tobě; důkazy jen D (návrh). MD-2 nese u profesionálů ještě 56–61 % zrychlení zápasu.
+- **Dnes:** **výchozí:** v kódu zapnuto (`WorkoutRules`, varianta speedLite). Jestli jsi to už schválil, nevím.
+- **Kde:** WORKOUTS.md §3.2, §7 („PO decisions“ bod 1).
+
+### L17. Těžké intervaly po týmovém tréninku pro hráče s nejvýš 1 tréninkem týdně?
+- **Doporučení:** zdroj to nechává na tobě.
+- **Dnes:** **výchozí:** v kódu povoleno po týmovém tréninku, ne blíž než 3 dny od zápasu (`WorkoutRules`). Jestli jsi to schválil, nevím.
+- **Kde:** WORKOUTS.md §7 („PO decisions“ bod 3).
+
+### L18. Načítat rozpis zápasů ze svazových dat?
+- **Problém:** bez souhlasu provozovatele dat to nejde (podmínky fotbal.cz, Livesport, Fotbal u nás).
+- **Možnosti:** požádat provozovatele o souhlas · zůstat u ICS, kalendáře a ručního zadání.
+- **Doporučení:** zdroj nedoporučuje.
+- **Dnes:** odkaz ICS, kalendář iPhonu, ručně.
+- **Kde:** #41.
+
+---
+
+## 5. Posilovna, mobilita, výživa
+
+### G1–G12: posilovna
+**Kde:** GYM.md §6.6. Výchozí volby jsou v GYM_IMPLEMENTED.md §8 na větvi `feature/gym-phase1` (zatím jen lokálně,
+ne na GitHubu ani v main). **Blokuje:** G2 ovlivní pravidla kolem zápasu; G10 ladění počítání opakování (fáze 4).
+
+| ID | Otázka a možnosti | Doporučení | Dnes |
+|---|---|---|---|
+| G1 | Animace: vlastní postavička · Lottie knihovna za ~1 299 USD · mix (postavička + dokoupit složité cviky) | Vlastní postavička: žádné licenční riziko, malá velikost. | **výchozí:** vlastní postavička, 8 cviků na větvi `feature/exercise-animation` |
+| G2 | Izometrie nohou (výdrže, nízký objem) na MD-2 jako lehké nohy, nebo držet MD-3 jako ostatní nohy? | GYM.md nedoporučuje, je to otevřená otázka (§1.3). | **výchozí:** přísnější volba, MD-3 a MD+3 |
+| G3 | Objemová varianta (svaly): vždy · jen mimo sezónu · vůbec | Skrýt. Fotbalová literatura dává přednost vysoké intenzitě (§2.3). | **výchozí:** skrytá |
+| G4 | Hodnocení: jen tři tlačítka · i otázka „kolik by ještě šlo?“ u „lehké“. Zapisovat opakování vždy? | Zdroj nedoporučuje. | **výchozí:** tři tlačítka, opakování vždy, bez otázky |
+| G5 | Olympijské zvedání (přemístění z visu): skrýt · nabízet s varováním | Skrýt, potřebuje trenéra (§2.5). | **výchozí:** není v katalogu |
+| G6 | Přidat „rameno“ do deníku bolesti a do brány? Mění deník bolesti, 6 jazyků, testy zakázaných slov. | Zdroj nedoporučuje. | **výchozí:** nepřidané, horní polovina zatěžuje „jiné“ |
+| G7 | Limity u vlastních setů: blokovat jako knihovna · jen varovat („Tento týden už nohy byly“) | Zdroj nedoporučuje. | **výchozí:** blokovat; bolest a nemoc blokují vždy |
+| G8 | Výměna cviku nikdy nebere ohled na bolest? | Ano, kvůli MDR. | **výchozí:** generátor bolest nečte |
+| G9 | Jednotky: jen kg · i lb | Zdroj nedoporučuje. | **výchozí:** jen kg |
+| G10 | Smí aplikace nahrávat pohyb tvých sérií pro ladění počítání? Data jen v zařízení, export jen ručně. | Zdroj nedoporučuje; čeká na tebe. | **výchozí:** přepínač vypnutý (větev `feature/rep-counting`) |
+| G11 | Nordic a kodaňský cvik uvnitř setu nohou: počítat do jejich týdenního limitu a progrese? | Ano. | **výchozí:** počítají se |
+| G12 | Obrázky z free-exercise-db nepoužít vůbec, CC BY-SA jen po právní kontrole. Souhlas? | Ano (návrh dokumentu; původ obrázků neznámý). | **výchozí:** žádné cizí obrázky |
+
+### G13. Které kresby patří ke krokům knihovny?
+- **Co:** krok `squat` (knihovna píše „half or back squat, or trap-bar deadlift“) ukazuje dřep s činkou vzadu do
+  paralely. Krok `hipStretches` (flexory i adduktory) ukazuje jen protažení flexorů kyčle.
+- **Možnosti:** schválit · jiné mapování · nakreslit další cviky.
+- **Doporučení:** zdroj nedoporučuje („decision for Martin“).
+- **Dnes:** **výchozí:** takto namapováno na větvi `feature/exercise-animation`.
+- **Kde:** docs/research/EXERCISE_ANIMATIONS.md „Library links“ (na větvi).
+
+### G14. Rutiny pro partie trvají déle, než slibuje text. Co s tím?
+- **Problém:** PAIN.md §3 slibuje 6–10 min. S výchozími pauzami trvají 10–15 min (rovnováha v kotníku), 16–27 min
+  (síla lýtek), 14–19 min (síla kolen) a 11–13 min (záda a trup).
+- **Možnosti:** zkrátit pauzy na 30 s · nechat délky a opravit text.
+- **Doporučení:** zkrátit pauzy u těchto rutin na 30 s. Jsou to lehká cvičení, ne silový trénink. Návrh bez opory ve zdroji (#263).
+- **Dnes:** karta ukazuje skutečnou délku.
+- **Kde:** #263 (komentář 30. 11. k vedeným tréninkům 2), WORKOUTS.md §5.1 „Open gap“. Souvisí s M12.
+
+### M1–M12: mobilita a jóga
+**Kde:** MOBILITY_YOGA.md §6. Výchozí volby jsou v docs/MOBILITY.md na větvi `feature/mobility-yoga` (na GitHubu,
+nesloučeno). **Blokuje:** M5 fázi 3 (připomínky), M6 a M8 fázi 2, M7 fázi 5.
+
+| ID | Otázka a možnosti | Doporučení | Dnes |
+|---|---|---|---|
+| M1 | Kde: nová sekce „Mobilita a jóga“ v Přidat trénink · cíle uvnitř aktivity „Mobilita“ | Nová sekce. „Body areas“ přejmenovat na „Síla a rovnováha podle partie“. | **výchozí:** tak postaveno |
+| M2 | Bolest: vypnout set partie při jakékoli bolesti · dovolit jemnou mobilitu při 1–3/10. Přidat krk, ramena a hrudník do deníku bolesti? | Vypnout při jakékoli bolesti (hranice MDR). K novým partiím zdroj nedoporučuje (viz G6). | **výchozí:** vypnuto při jakékoli bolesti, partie nepřidané |
+| M3 | Večer v den zápasu povolit dýchání a krátký večerní set jako „ne trénink“? | Ano, žádná zátěž. | **výchozí:** povoleno |
+| M4 | Sety do 10 min a dýchání nepočítat do stropu 3× týdně? | Ano. | **výchozí:** nepočítají se |
+| M5 | Připomínky ve v1: které režimy? | Pevný čas a „se spánkem“. | **výchozí:** žádné, až fáze 3 |
+| M6 | Zapisovat dýchání do Zdraví jako Mindful Minutes? Nové oprávnění. | Ano, s vlastním dotazem. | **výchozí:** nezapisuje se, čeká na tebe |
+| M7 | Obrázky cviků: v1 jen text · kreslené (asi 60 podkladů) | Jen text. | **výchozí:** jen text, háček pro animace připravený |
+| M8 | Haptika stran (`navigationLeftTurn` / `RightTurn`) | Nejdřív vyzkoušet na tvých hodinkách. | **výchozí:** nepoužitá |
+| M9 | Dynamický set jen pro vlastní trénink, MD-1 a doma; před týmovým tréninkem dál FIFA 11+. Souhlas? | Ano (návrh dokumentu). | **výchozí:** tak postaveno |
+| M10 | Zátěž: mobilitu a jógu zapisovat s námahou 2 (dýchání 1), nebo je z výpočtu vynechat? | Zapisovat (návrh §5.1). | **výchozí:** zapisují se |
+| M11 | Text karty M1: nechat „Strečink ve studiích zranění nesnížil“ · zpřesnit na „ve většině studií“ | Nechat; novější a větší metaanalýza [Y12]. | **výchozí:** beze změny |
+| M12 | Výměna strany 5 s místo 15 s i v rutinách B1–B4? Řešit spolu s G14, nebo zvlášť? | Zdroj nedoporučuje. | **výchozí:** 5 s jen v setech mobility |
+
+### N1–N12: výživa a pití po tréninku
+**Kde:** NUTRITION.md §4.5. Výchozí volby jsou v IMPLEMENTED_NUTRITION.md §1 na větvi `feature/nutrition-card`
+(na GitHubu, nesloučeno). Všechny odpovídají doporučení. **Blokuje:** N6 a N10 fázi 3 (karta před zápasem).
+
+| ID | Otázka a možnosti | Doporučení | Dnes |
+|---|---|---|---|
+| N1 | Zdroj hmotnosti: (a) jen z Těla · (b) z Těla nebo ručně po 5 kg · (c) nikdy | (b) | **výchozí:** (b) |
+| N2 | Karta ve výchozím stavu zapnutá, nebo vypnutá? | Zapnutá, hmotnost jen na přání. Bez hmotnosti nečte nic citlivého. | **výchozí:** zapnutá |
+| N3 | Běžný tréninkový den: ACSM 5–7 g/kg · UEFA 3–6 g/kg | 5–7 pro hlavní trénink od 45 min, 3–5 pro lehký. Jistota nízká. | **výchozí:** 5–7 při námaze ≥ 5 a ≥ 45 min, jinak 3–5 |
+| N4 | MD+1 6–8 g/kg i pro amatéry? | Jen po aspoň 60 odehraných minutách. | **výchozí:** tak |
+| N5 | Alkohol: (a) neutrální věta · (b) s čísly · (c) nic | (a), čísla jen v „Proč?“. | **výchozí:** (a), jen dospělí, po zápase, jde vypnout |
+| N6 | Kofein jen větou o spánku; dávka před zápasem až ve fázi 3 a jen pro dospělé? | Ano. | **výchozí:** jen věta o spánku |
+| N7 | Do 18 let: talíř a příklady, bez g/kg, nic o alkoholu a kofeinu? | Ano. | **výchozí:** tak |
+| N8 | Denní součet sacharidů na kartě („450–600 g“), nebo jen další jídlo? | Součet jen u zápasu, MD-1, MD+1 a dvou jednotek. | **výchozí:** tak |
+| N9 | Příklady jídel: obecné · místní podle jazyka | Obecné, fungují v 6 jazycích. | **výchozí:** obecné |
+| N10 | Hodinky: nic · jeden řádek ve fázi 3 | Nic do fáze 3. | **výchozí:** nic |
+| N11 | Upozornění 30 min po tréninku? | Ne, karta na Dnes stačí. | **výchozí:** žádné |
+| N12 | Odhadovat litry i pro jednotky bez vážení z dřívějších vážení? | Ano, jako pásmo „podle tvých dřívějších vážení“. | **výchozí:** ano |
+
+---
+
+## 6. Hodinky a haptika
+
+### H1. Který styl ťukání při hlídání tempa je nejsrozumitelnější?
+- **Možnosti:** 1×/2× · rytmus (5 cvaknutí, která se zrychlují nebo zpomalují) · jen obrazovka.
+- **Doporučení:** výchozí 1×/2×: počet poznáš i bez zvuku. Rytmus stojí asi 2 s tepu ze zápěstí. Který styl je
+  nejjasnější, máš vyzkoušet na hodinkách; žádná studie to na běžícím zápěstí netestovala.
+- **Dnes:** **výchozí:** 1×/2× (main, #311).
+- **Kde:** WORKOUTS.md §5.4, §7.
+
+### H2. Sedí význam 1× a 2×?
+- **Dnes:** 1 ťuknutí = jsi pomalý, zrychli. 2 ťuknutí = jsi rychlý, zpomal (`PaceHapticStyle.count`).
+- **Proč se ptám:** tvoje zadání v #303 zní „pomaleji 1× zavibrovat, rychleji 2×“. Dá se číst oběma směry.
+  Tuhle nejasnost jsem odvodil sám z textu #303 a kódu; dokument ji neuvádí.
+- **Možnosti:** nechat · prohodit.
+
+### H3. Pauza podle tepu: jaký výchozí cíl?
+- **Možnosti:** 65 % max. tepu · pevně 110 tepů/min (tvůj příklad).
+- **Doporučení:** 65 % max. tepu (Laursen 2002). Pevné číslo je pro 20letého a 45letého jiný podíl maxima.
+  110 jde nastavit (90–160 po 5). Volba je ve výchozím stavu vypnutá, protože studie používaly pevné pauzy.
+- **Dnes:** **výchozí:** vypnuto; po zapnutí 65 % max. tepu (main, #311).
+- **Kde:** WORKOUTS.md §5.5.
+
+### H4. Má se hotová obrazovka vedeného tréninku nebo testu zavřít sama?
+- **Problém:** hotová obrazovka se počítá jako otevřená. Siri ani Ovládání nespustí nový záznam, dokud hráč neťukne Hotovo.
+  U zápasu se hotová obrazovka zavře sama.
+- **Doporučení:** udělat to jako u zápasu; výsledek je v tu chvíli už uložený.
+- **Dnes:** hotová obrazovka blokuje nový záznam (#272).
+- **Kde:** #263 (komentář 30. 11. k PR #272).
+
+### H5–H7: počítání opakování (beta)
+**Kde:** GYM.md §4.7 „Rozhodnutí pro tebe“ na větvi `feature/rep-counting` (na GitHubu, nesloučeno). Bod 1 tamtéž je G10.
+
+| ID | Otázka | Doporučení | Dnes |
+|---|---|---|---|
+| H5 | Mají potvrzené počty jít do iPhonu už teď, nebo až s fází 2 (`LoggedSet`)? | Zdroj nedoporučuje. | **výchozí:** zatím nejdou |
+| H6 | Má jít vypnuté počítání u cviku znovu zapnout ručně (např. v nastavení cviku)? | Zdroj nedoporučuje. | **výchozí:** ručně zapnout nejde |
+| H7 | Shyby, kliky a bradla přeřadit v §2.5 z „ano“ na „možná“? Ruka se při nich skoro nehýbe. | Přeřadit (návrh D). | **výchozí:** nepočítají se |
+
+---
+
+## 7. Motivace a karty
+
+### O1. Soutěžení v odznacích chybí záměrně. Nechat?
+- **Co:** studie STEP UP našla soutěž jako nejúčinnější složku. Aplikace ji v odznacích a výzvách vynechává
+  a nic neodměňuje pořadí (pravidlo 7). Je to designová volba, ne výsledek studie.
+- **Doporučení:** dokument volbu drží, neklade ji jako otázku. Uvádím ji, protože souvisí s K9.
+- **Dnes:** **výchozí:** bez soutěže (main, #316).
+- **Kde:** ACHIEVEMENTS.md „Rules the code follows“ bod 7, „Not verified or open“.
+
+### O2. Ukončení plánu pauzy zruší pozastavení minulých týdnů. Přijmout, nebo opravit?
+- **Co:** když hráč plán pauzy ukončí, minulé týdny pauzy přestanou být pozastavené. Běžící týdenní série pak může
+  spadnout. Získané odznaky zůstanou.
+- **Doporučení:** zdroj nedoporučuje.
+- **Dnes:** chová se tak (main).
+- **Kde:** ACHIEVEMENTS.md „Not verified or open“.
+
+### O3. „Použít jinou fotku“ na obrázku ke sdílení se neukládá. Nechat?
+- **Proč tak:** druhý uložený soubor by znamenal další data v telefonu i v záloze. Cena: příště ji musíš vybrat znovu.
+- **Doporučení:** nechat (rozhodnutí zapsané v dokumentu).
+- **Dnes:** **výchozí:** neukládá se (main, #313).
+- **Kde:** PLAYER_CARD.md „Fotka na obrázku ke sdílení“.
+
+### O4. Reference karty hráče později z dat komunity?
+- **Návrh:** až bude v komunitě aspoň 50 hráčů na pozici, nahradit reference rozložením hráčů s hodinkami (a verzovat je).
+- **Proč:** dnes je reference jeden portugalský amatérský tým a abstrakt jedné studie. Hodinky (1 Hz) rychlý běh
+  podhodnocují, takže hráči mohou vycházet systematicky níž.
+- **Doporučení:** dokument to navrhuje. Rozhodnout až s K2.
+- **Dnes:** reference ze studií. Karta ani fotka se nesdílí.
+- **Kde:** PLAYER_CARD.md „Co není ověřené“.
+
+---
+
+## 8. Video a kamera
+
+### V1. Klipy z Veo videa podle časové osy hodinek?
+- **Co:** naimportuješ MP4 zápasu a jednou označíš výkop. Aplikace pak ukáže tvé sprinty, top rychlost a zrychlení
+  s přeskokem v čase a exportem klipu. Bez počítačového vidění, vše v telefonu.
+- **Doporučení:** udělat brzy, je to malé (S). Riziko: kamera, která sleduje míč, tě v tu chvíli nemusí mít v záběru.
+- **Potřeba od tebe:** jedno MP4 celého zápasu z Veo + odpovídající záznam z hodinek, souhlas klubu, jakou kameru
+  a plán Veo klub má, jestli má Analytics 2.
+- **Dnes:** nic.
+- **Kde:** #229, docs/research/VIDEO_ANALYSIS.md A4 a C (fáze 4a).
+- **Blokuje:** V2 a odložené highlighty (#304).
+
+### V2. Vlastní sledování hráčů ve Veo videu?
+- **Doporučení:** až naposled. Je to výzkum (L), nejdražší, nejméně přesné a právně nejsložitější. Jen v telefonu,
+  jen vlastní stopa, souhlas klubu, právní posouzení. Nikdy nestahovat soukromé API Veo.
+- **Potřeba:** několik zápasů s daty z hodinek, ověřit, jestli jde stáhnout panorama; upozornit klub a spoluhráče; pravidla pro mládež.
+- **Dnes:** nic.
+- **Kde:** #230, docs/research/VIDEO_ANALYSIS.md A4, C (fáze 5).
+
+### V3. Měřit chodidlo (úhel, dopad na patu nebo špičku)?
+- **Problém:** Apple Vision končí u kotníku, nemá patu ani špičku.
+- **Možnosti:** přidat MediaPipe Pose Landmarker (33 bodů včetně paty a špičky, v telefonu), 240 fps, zóna cíle,
+  kontrola na 20–30 klipech proti ručnímu odečtu; práce M–L a nová závislost · nechat.
+- **Doporučení:** zdroj nedoporučuje. Důkazy pro úhel chodidla jsou slabší a smíšené. Studii, která by testovala
+  pokyn „špička nahoru“ pro rychlost, rešerše nenašla (jistota střední).
+- **Dnes:** aplikace měří, kde chodidlo dopadá (kotník před kolenem, vzdálenost před kyčlemi). To má nejvíc důkazů.
+- **Kde:** docs/VIDEO_TESTS.md „The ankle and the foot“ bod 4.
+
+### V4. Nasbírat skutečné klipy pro nápovědu k technice sprintu?
+- **Potřeba:** 20–30 klipů ze zóny cíle (ty a spoluhráči se souhlasem), jednou ohodnocené trenérem nebo
+  fyzioterapeutem (S-MAS body 9 a 10). K tomu ručně určený dopad a odraz při 240 fps a pár celých běhů s ručně
+  změřeným úhlem trupu.
+- **Doporučení:** bez nich nejde nastavit rezervu 5°, úrovně jistoty ani pravidlo dopadu na skutečných datech.
+- **Pozor:** video zůstává v telefonu. Klipy spoluhráčů by musely odejít z jejich telefonu, to je tvoje rozhodnutí.
+- **Dnes:** prahy naladěné jen na syntetických datech, štítek beta.
+- **Kde:** docs/VIDEO_TESTS.md „Limits and open points“ a „Still needed“, VIDEO_ANALYSIS.md C (fáze 3).
+
+---
+
+## 9. Soukromí a GDPR
+
+### S1. Poloha pro počasí a hledání hřiště odchází třetím stranám bez dotazu. Ptát se?
+- **Dnes:** po každém tréninku s GPS jde poloha do Open-Meteo (zaokrouhleně asi na 1 km, logy až 90 dní)
+  a do Overpass (přesný výřez ±300 m, délku logů rozbor nenašel). Ve výchozím stavu zapnuto, bez dotazu.
+  Privacy manifest polohu uvádí (#281).
+- **Možnosti:** (1) při prvním tréninku s GPS se jednou zeptat, volba jde změnit v Nastavení · (2) obojí vypnout
+  a zapínat jen v Nastavení · (3) nechat a jen uvést v zásadách (hrozí odmítnutí).
+- **Doporučení:** (1). Jistota střední; je to výklad pravidel App Review a GDPR, ne právní posouzení.
+- **Kde:** #282 a komentář v něm.
+- **Blokuje:** vydání. App Review 5.1.2(i) chce souhlas před posláním osobních údajů třetí straně; zásady ochrany
+  soukromí musí obě služby jmenovat (5.1.1(i)).
+
+### S2. Sběr nahrávek od kamarádů: i automatický upload (varianta B)?
+- **Možnosti:** stačí varianta A (ruční export se souhlasem) · přidat B.
+- **Co B potřebuje:** tvůj osobní AWS účet, rozhodnutí, kdo data uvidí, a výslovný souhlas (tep je zdravotní údaj, čl. 9 GDPR).
+- **Doporučení:** zdroj nedoporučuje.
+- **Dnes:** varianta A hotová.
+- **Kde:** #60 (komentář 28. 11.), ROADMAP.md bod 5.
+
+### S3. Kdy a kdo udělá odbornou kontrolu deníku bolesti před vydáním?
+- **Co je potřeba** (PAIN_LOG.md „Needs review before release“):
+  1. MDR: konzultant nebo předběžné posouzení notifikovanou osobou. Jde o varovné otázky a o „bolavá partie → lehčí den“.
+  2. Sportovní fyzioterapeut: texty R1–R10 v 6 jazycích, Ottawa otázky pro vlastní použití, prahy 3/10 a 4/10, text „Volej 112“.
+  3. GDPR: text souhlasu, volná poznámka (140 znaků), záloha není šifrovaná (šifrování je otevřená práce).
+     DPIA je potřeba před jakoukoli synchronizací nebo serverem.
+  4. Texty pro App Store podle stejných pravidel.
+  5. Uvolnění zámku na slovo hráče („lékař nebo fyzio to zkontroloval“).
+- **Doporučení:** zdroj říká jen „před vydáním“. Kdo a kdy, je na tobě.
+- **Dnes:** nic z toho neproběhlo.
+- **Kde:** docs/PAIN_LOG.md (mimo seznam zdrojů úkolu, přidáno kvůli vydání).
+- **Blokuje:** vydání; DPIA i P3 a K1.
+
+### S4. Cviky navazující na bolest: zůstat u varianty A?
+- **Možnosti:** A: varovné signály, ubrání zátěže, knihovna k vlastnímu výběru · automatické cvičení podle bolesti
+  (nejspíš zdravotnický prostředek, MDR třída IIa).
+- **Doporučení:** A.
+- **Dnes:** A je postavená (#214). Aplikace nikdy nenabízí cvik „na bolest“. Tím je vyřízený i bod 2 z WORKOUTS.md §7
+  (deník bolesti podle partie).
+- **Kde:** #192, ROADMAP.md bod 6 („doporučuji ne kvůli MDR“).
+- **Zbývá:** potvrdit, že tím #192 končí.
