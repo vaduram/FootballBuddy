@@ -408,14 +408,12 @@ struct ExerciseAnimationContent: View {
             }
             Card {
                 Text(verbatim: s.howTo).font(.headline)
-                ForEach(Array(animation.phases.enumerated()), id: \.offset) { _, phase in
-                    if let cue = phase.cue {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: s.phase(phase.kind)).font(.subheadline.weight(.semibold))
-                            Text(verbatim: s.cue(cue)).font(.subheadline).foregroundStyle(Theme.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
+                ForEach(Array(animation.steps.enumerated()), id: \.offset) { _, step in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: s.phase(step.kind)).font(.subheadline.weight(.semibold))
+                        Text(verbatim: s.cue(step.cue)).font(.subheadline).foregroundStyle(Theme.secondary)
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
             Card {
