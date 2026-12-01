@@ -239,7 +239,7 @@ struct ReadinessScoreTests {
         #expect(ReadinessScoring.sentences(f, yesterday: c, language: .en) == [
             "Today 90, close to your usual day (85).",
             "Adding points: sleep +4.",
-            "36 more than yesterday. Biggest change: HRV.",
+            "36 more than yesterday. Biggest change: sleep.",
             "Provisional: today's check-in is missing and can still change the number a lot.",
         ])
     }
@@ -251,6 +251,27 @@ struct ReadinessScoreTests {
         let near = score(parts(0.3, -0.25, -0.33, -0.2), level: .green)
         #expect(abs(near.value - b.value) < ReadinessScoring.changeSentencePoints)
         #expect(ReadinessScoring.change(from: b, to: near) == nil)
+    }
+
+    @Test func aChangeComparesOnlySignsMeasuredOnBothDaysAndFollowsTheColour() throws {
+        // Yesterday the check-in was off; this morning it is not filled in yet.
+        let checkInOff = score(parts(-1, 0, 0, nil, off: ["wellness"]), level: .orange)
+        let noCheckIn = score(parts(nil, 0.1, 0, nil), level: .green, provisional: true)
+        let flat = score(parts(nil, 0, 0, nil), level: .green, provisional: true)
+        let change = try #require(ReadinessScoring.change(from: checkInOff, to: noCheckIn))
+        #expect(change.points == 36)
+        #expect(change.sign == "sleep")
+        #expect(flat.value - checkInOff.value == 35)
+        #expect(ReadinessScoring.change(from: checkInOff, to: flat) == nil)
+
+        // Green 73 to orange 65: under 10 points, but the colour changed.
+        let green = score(parts(-0.8, -0.8, -0.8, -0.8), level: .green)
+        let orange = score(parts(1, 1, 1, -1, off: ["hrv"]), level: .orange)
+        let colour = try #require(ReadinessScoring.change(from: green, to: orange))
+        #expect(green.value == 73 && orange.value == 65)
+        #expect(colour.points == -8)
+        #expect(colour.sign == "hrv")
+        #expect(ReadinessScoring.sentences(orange, yesterday: green, language: .en).contains("8 less than yesterday. Biggest change: HRV."))
     }
 
     @Test func sentencesNeverClaimValidationPercentOrInjury() {
