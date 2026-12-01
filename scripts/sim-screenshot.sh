@@ -23,8 +23,22 @@ if [ -n "${SIM_DISPLAYS:-}" ]; then
 fi
 
 for screen in "$@"; do
-    # shellcheck disable=SC2086 # SIM_LAUNCH_ARGS is a list of words
-    launched=$(xcrun simctl launch --terminate-running-process "$UDID" "$BID" -demo -screen "$screen" ${SIM_LAUNCH_ARGS:-})
+    # The watch simulator sometimes refuses a launch ("Scene update failed"); a later try usually works.
+    launched=""
+    for attempt in 1 2 3; do
+        # shellcheck disable=SC2086 # SIM_LAUNCH_ARGS is a list of words
+        if launched=$(xcrun simctl launch --terminate-running-process "$UDID" "$BID" -demo -screen "$screen" ${SIM_LAUNCH_ARGS:-}); then
+            break
+        fi
+        launched=""
+        stamp "$screen: launch failed (try $attempt of 3)"
+        sleep 5
+    done
+    if [ -z "$launched" ]; then
+        echo "::warning::$screen: the app could not be launched, so there is no screenshot"
+        echo "$screen" >> "$PREFIX-crashed.txt"
+        continue
+    fi
     pid=${launched##*: }
     sleep 4
     # A demo screen that crashes leaves the home screen in the shot; flag it instead of passing silently.
