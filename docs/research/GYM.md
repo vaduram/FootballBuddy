@@ -711,6 +711,7 @@ struct GymPlace: Codable { var name: String; var equipment: Set<GymEquipment>; v
 10. **Nahrávky pohybu na ladění počítání:** smím připravit režim nahrávání tvých sérií (data jen v zařízení, export jen ručně)?
 11. **Plný set nohou s Nordic a kodaňským cvikem:** má se počítat i do jejich vlastního týdenního limitu a progrese?
 12. **Open data:** souhlas, že obrázky z free-exercise-db nepoužijeme vůbec a CC BY-SA obrázky jen po právní kontrole?
+13. **Týdenní limit horní poloviny:** set je zatím jedna partie, takže prsa, záda a ramena jsou tři sety. Prsa a záda ve stejný den už aplikace pustí, ale týdenní limit horní poloviny (2 tréninky jako S8) platí pro všechny partie dohromady: po prsou a zádech v týdnu už ramena nejdou. Doporučuji (D, návrh aplikace) počítat do limitu den, ne set (dvě partie v jeden den = jeden trénink horní poloviny), dokud aplikace neumí spojit partie do jednoho setu (§2.6).
 
 ---
 

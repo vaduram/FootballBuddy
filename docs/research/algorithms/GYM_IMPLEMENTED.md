@@ -84,7 +84,7 @@ Group 1 = same pattern, another exercise; group 2 = shares the primary part, ano
 
 ## 6. Weights and autoregulation (GYM.md §3.2–3.6)
 
-**Rating → reps in reserve:** easy 4, right 2, hard 0.5, and 0 when reps were missed. No rating: full count = right, fewer = hard (§3.2, D). **Estimate (e1RM):** Epley with reps + RIR, `w × (1 + (r + RIR)/30)`; shown only as a range (RIR ± 1 rep, since RIR guesses are off by about one rep [G27]) and labelled "not a tested max".
+**Rating → reps in reserve:** easy 4, right 2, hard 0.5, and 0 when reps were missed. No rating: full count = right, fewer = hard (§3.2, D). A set with 0 reps is a **missed set** whatever the button: it counts as hard, gives no estimate, and the next set is 15 % lighter (the −15 % set cap), rounded down to the equipment increment and at least one increment lighter (D). **Estimate (e1RM):** Epley with reps + RIR, `w × (1 + (r + RIR)/30)`; shown only as a range (RIR ± 1 rep, since RIR guesses are off by about one rep [G27]) and labelled "not a tested max". The range on the summary and history screens is that of the set the estimate comes from.
 
 **Next set, same session:** `w = e1RM / (1 + (target reps + target RIR)/30)`, rounded **down** to the equipment increment, then at most +20 % / −15 % against the last set (§3.5). Two additions (D): "easy" always moves up at least one increment (with rounding down, a light weight would otherwise never move); "right" with the full count keeps the weight.
 
@@ -92,12 +92,12 @@ Group 1 = same pattern, another exercise; group 2 = shares the primary part, ano
 
 **A typed weight wins:** a set whose weight differs from the suggestion is the player's choice; the next set and the next session are worked out from it and the sets after it, never from earlier ones. A typed weight more than 30 % above the best so far shows one line about safety pins; nothing is refused.
 
-**Next session:** e1RM = the best estimate of last session's deciding sets with r + RIR ≤ 12 [G32]; × 0.9 after 14 days or more without the exercise (`WorkoutProgression.restartGapDays`). Then (§3.6, inside ACSM's 2–10 % [G22]):
+**Next session:** weighted exercises build on the last session that had a weight: the same exercise done with the body's weight at another place (split squats at home) is skipped, and the first weighted session is still the calibration (D). e1RM = the best estimate of last session's deciding sets with r + RIR ≤ 12 [G32]; × 0.9 after 14 days or more without the exercise (`WorkoutProgression.restartGapDays`). Then (§3.6, inside ACSM's 2–10 % [G22]):
 - every set at the top of the range and none hard → at least one equipment step up;
 - at most +10 % (compound) / +5 % (isolation) above last session's working weight, but always at least one increment allowed;
 - two sessions in a row with more than half the sets hard, or below the range → 5 % lighter; never more than 10 % below last time unless restarting.
 
-Bodyweight reps: +1 rep when every set reached the target and none was hard (up to the range top); −1 after a hard session. Holds: +5 s the same way, between 15 and 45 s. Loaded power and carries: one step up after "easy", down after "hard". Jumps, maximal pushes and the card doses stay fixed.
+Bodyweight reps: +1 rep when every set reached the target and none was hard (up to the range top); −1 after a hard session. Holds: +5 s the same way, between 15 and 45 s. Loaded power and carries: the weight of last session's last set (from the last typed weight on), one increment up after "easy", one down after "hard", the same after "right"; 10 % lighter after 14 days or more. Jumps, maximal pushes and the card doses stay fixed.
 
 **Martin's example** (GYM.md §3.5) is `GymTests.martinsSeventyKilosWorkLikeTheResearchExample`: suggested 50 kg, he does 70 kg × 5 "right" → e1RM 86.3 kg, next set 70 kg ("hard" with 3 reps → 60 kg, "easy" → 72.5 kg); next session 4 × 4 at RIR 1.5 → 72.9 → **72.5 kg**.
 
@@ -129,8 +129,9 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 - Hard leg sets are "new eccentric work" like S1: the first two need ≥ 4 days to the match; their exposures count library S1/S3 sessions and custom sets together.
 - A Nordic or Copenhagen inside the set is also checked as its own programme (build-up windows, its weekly cap, already done today); when that is what blocks, the screen names it ("Nordic hamstring: …") so the player can swap it.
 - Regions = all exercises' regions. Upper-body exercises load `other` (no shoulder region, decision 6).
-- **Logged:** Finish asks minutes and effort (as every extra) and writes one `ActivityLogEntry` with the class's activity kind (`gymStrength` for hard legs, `gymUpperCore` otherwise) and a `GymEntryTag` (template, class, category, programmes inside, diary id). It counts in session load (effort × minutes), residual fatigue, hard days, the week plan, weekly caps (`WorkoutHistory` reads the tag), progression exposures and the red-morning check. The Nordic/Copenhagen inside count toward their own cap and build-up/maintenance phase (decision 11).
-- The diary (`GymLog`) is its own store key (`gymLog`) and backup section (tag 31); it stays on the phone and in backups. Nothing leaves the device.
+- **Logged:** Finish asks minutes (prefilled from the start to the last set, 5–180) and effort (as every extra) and writes one `ActivityLogEntry` dated at the last set, with the class's activity kind (`gymStrength` for hard legs, `gymUpperCore` otherwise) and a `GymEntryTag` (template, class, category, programmes inside, diary id, body part). Class, category and programmes come only from the exercises with at least one set: a skipped Nordic is no Nordic session. It counts in session load (effort × minutes), residual fatigue, hard days, the week plan, weekly caps (`WorkoutHistory` reads the tag), progression exposures and the red-morning check. The Nordic/Copenhagen inside count toward their own cap and build-up/maintenance phase (decision 11).
+- **Upper-body parts on one day:** a set is one part in phase 1, so a gym set of chest does not make back or shoulders "already done" the same day (another set of the same part does; so do the library S8 and entries logged before the part was kept). The weekly cap of 2 upper-body sessions covers all parts together (open decision 13, GYM.md §6.6).
+- The diary (`GymLog`) is its own store key (`gymLog`) and backup section (tag 31); it stays on the phone and in backups. Nothing leaves the device. A restore keeps every gym set of a day in the activity log (the merge key includes the diary session id).
 
 ## 8. Decisions for Martin (GYM.md §6.6): defaults used
 
@@ -148,6 +149,7 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 | 10 | Recording sets for rep counting | not built (phase 4) | — |
 | 11 | Nordic/Copenhagen inside a set count toward their limits | yes (GYM.md default) | `GymDefaults.programmesCountInsideSets = true` |
 | 12 | Open-data images | none used | — |
+| 13 | Weekly limit for upper-body parts | the S8 cap (2 a week) covers chest, back and shoulders together | `GymRules.classify` |
 
 ## 9. iPhone
 

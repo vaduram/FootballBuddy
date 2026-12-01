@@ -340,13 +340,20 @@ public enum BackupMerge {
         )
     }
 
-    /// One entry per activity, library workout and day; the phone's entry wins over the other list's.
+    /// One entry per activity, library workout, gym session and day; the phone's entry wins over the other list's.
     /// Also merges the old UserDefaults log into the SwiftData store.
     public static func mergeActivityLog(phone: [ActivityLogEntry], other: [ActivityLogEntry],
                                         calendar: Calendar = Calendar(identifier: .gregorian)) -> [ActivityLogEntry] {
-        struct Key: Hashable { let day: Date; let kind: ActivityKind; let workout: WorkoutID?; let mobility: MobilitySetID? }
+        struct Key: Hashable {
+            let day: Date
+            let kind: ActivityKind
+            let workout: WorkoutID?
+            let mobility: MobilitySetID?
+            let gym: UUID?
+        }
         func key(_ entry: ActivityLogEntry) -> Key {
-            Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set)
+            Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set,
+                gym: entry.gym?.session)
         }
         var seen = Set(phone.map(key))
         var merged = phone

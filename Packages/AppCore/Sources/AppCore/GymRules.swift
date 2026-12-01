@@ -16,13 +16,17 @@ public struct GymEntryTag: Codable, Sendable, Hashable {
     public var includes: [WorkoutID]
     /// The session in the gym diary.
     public var session: UUID
+    /// The body part chosen in the builder; `nil` on entries logged before it was kept.
+    public var part: GymPart?
 
-    public init(template: WorkoutID, workoutClass: WorkoutClass, category: WorkoutCategory, includes: [WorkoutID], session: UUID) {
+    public init(template: WorkoutID, workoutClass: WorkoutClass, category: WorkoutCategory, includes: [WorkoutID], session: UUID,
+                part: GymPart? = nil) {
         self.template = template
         self.workoutClass = workoutClass
         self.category = category
         self.includes = includes
         self.session = session
+        self.part = part
     }
 }
 
@@ -131,8 +135,16 @@ public enum GymRules {
     public static func evaluate(_ plan: GymSetPlan, planner: WorkoutPlanner, offset: Int = 0) -> GymVerdict {
         let setClass = classify(plan)
         let workout = workout(plan, setClass: setClass)
+        var history = planner.history(offset)
+        if setClass.kind == .upperBody {
+            // Phase 1 builds one part per set: chest in the morning does not make back in the evening "the same thing twice".
+            history.today.removeAll { entry in
+                guard let gym = entry.gym, let part = gym.part else { return false }
+                return gym.template == .upperBody && part != plan.request.part
+            }
+        }
         let result = WorkoutRules.evaluate(workout, on: planner.context(offset), progress: planner.progress(workout, offset: offset),
-                                           history: planner.history(offset))
+                                           history: history)
         if !result.isAllowed { return GymVerdict(setClass: setClass, availability: result, limitedBy: nil) }
         for item in plan.exercises {
             guard GymDefaults.programmesCountInsideSets, let id = GymCatalog.programme(of: item.exercise) else { continue }
@@ -149,11 +161,12 @@ public enum GymRules {
     }
 
     /// The activity-log entry of a finished session: it counts in load, fatigue, the weekly caps and the hard days.
+    /// Class and programmes come from the exercises that have a set, so a skipped Nordic is not a Nordic session.
     public static func logEntry(_ session: GymSessionLog, plan: GymSetPlan) -> ActivityLogEntry {
-        let c = classify(plan)
+        let c = classify(plan.keeping(Set(session.exercises.filter { !$0.sets.isEmpty }.map(\.exercise))))
         return ActivityLogEntry(day: session.date, kind: c.logKind, done: true, minutes: session.minutes, effort: session.effort,
                                 gym: GymEntryTag(template: c.template, workoutClass: c.workoutClass, category: c.category,
-                                                 includes: c.includes, session: session.id))
+                                                 includes: c.includes, session: session.id, part: session.request.part))
     }
 
     /// Minutes for the plan: a warm-up, then every set's work and rest and a minute to set up each exercise (D).
