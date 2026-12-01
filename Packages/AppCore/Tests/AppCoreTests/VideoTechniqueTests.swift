@@ -297,6 +297,63 @@ struct VideoTechniqueTests {
         }
     }
 
+    /// The far ankle unclear on every contact of one leg: only every second touchdown is found, and
+    /// "toe-off to the next touchdown found" spans a whole step, so it is no flight.
+    @Test func missedContactsGiveNoFlight() throws {
+        let runner = SyntheticSprinter(speed: 6.5, stepRate: 4.6)
+        let far = (-4..<40).filter { $0 % 2 != 0 }.map { (runner.touchdown($0) - 0.01)...(runner.touchdown($0) + runner.contact + 0.01) }
+        let samples = runner.samples().map { sample -> PoseSample in
+            var sample = sample
+            if far.contains(where: { $0.contains(sample.time - 3) }) { sample.joints[.leftAnkle]?.confidence = 0.3 }
+            return sample
+        }
+
+        let technique = TechniqueAnalyzer.analyze(samples, fps: runner.fps, lane: runner.lane)
+
+        let contact = try #require(technique.measure(.contact))
+        let noFlight = contact.flight == nil
+        #expect(abs(contact.value - runner.contact) <= 1.5 / runner.fps, "\(contact.value)")
+        #expect(noFlight, "\(contact.flight ?? 0)")
+        // Nor is it one step: the rate would read half and the step length double.
+        if let rate = technique.stepRate { #expect(abs(rate - runner.stepRate) < 0.3, "\(rate)") }
+    }
+
+    @Test func flightNeedsTheNextStepFound() throws {
+        func steps(_ gap: Double) -> [TechniqueAnalyzer.Step] {
+            (0..<4).map { n in TechniqueAnalyzer.Step(time: Double(n) * gap, hip: 22 + Double(n) * 2, toeOff: Double(n) * gap + 0.11) }
+        }
+
+        let next = try #require(TechniqueAnalyzer.contactMeasure(steps(1 / 4.6), fps: 240, leg: 150, clearShare: 0.9))
+        let skipped = try #require(TechniqueAnalyzer.contactMeasure(steps(2 / 4.6), fps: 240, leg: 150, clearShare: 0.9))
+
+        let flight = try #require(next.flight)
+        let noFlight = skipped.flight == nil
+        #expect(abs(flight - (1 / 4.6 - 0.11)) < 1e-9)
+        #expect(noFlight)
+        #expect(abs(skipped.value - 0.11) < 1e-9)
+    }
+
+    /// The sheet captions the first figure "Touchdown": a toe-off without its touchdown is not shown.
+    @Test func contactFiguresAlwaysStartWithTheTouchdown() throws {
+        let body = TechniqueFigure(points: [PoseJoint.root.rawValue: ImagePoint(x: 0, y: 0)], highlight: [])
+        let gap = 1 / 4.6
+        let toeOffOnly = (0..<4).map { n in
+            TechniqueAnalyzer.Step(time: Double(n) * gap, hip: 22 + Double(n) * 2, toeOff: Double(n) * gap + 0.11, toeOffFigure: body)
+        }
+        let touchdownOnly = toeOffOnly.map { step -> TechniqueAnalyzer.Step in
+            var step = step
+            step.figure = body
+            step.toeOffFigure = nil
+            return step
+        }
+
+        let first = try #require(TechniqueAnalyzer.contactMeasure(toeOffOnly, fps: 240, leg: 150, clearShare: 0.9))
+        let second = try #require(TechniqueAnalyzer.contactMeasure(touchdownOnly, fps: 240, leg: 150, clearShare: 0.9))
+
+        #expect(first.figures.isEmpty)
+        #expect(second.figures == [body])
+    }
+
     @Test func footUnderTheBodyIsShownAsAMeasure() throws {
         let technique = SyntheticSprinter(shinAtTouchdown: -4, footAhead: 0.12).analyze()
         #expect(technique.hints.isEmpty)

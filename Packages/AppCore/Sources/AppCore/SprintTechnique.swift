@@ -239,6 +239,10 @@ public enum TechniqueAnalyzer {
     static let landingSlack = 0.03
     /// [Inferred] Plausible sprint ground contacts from touchdown to toe-off, seconds.
     static let contactTimeRange = 0.06...0.25
+    /// [Inferred] Longest flight counted, seconds. Sprint flights are about 0.10–0.14 s; when the
+    /// contact between two touchdowns was not found (the far ankle unclear), "toe-off to the next
+    /// touchdown found" spans a whole step and lasts 0.3 s or more.
+    static let maxFlight = 0.25
     /// [Inferred] The stance ankle this far above where it landed is surely off the ground.
     static let liftOff = 0.20
     /// [Inferred] The straightest knee counts as toe-off only when the knee then bends this much.
@@ -309,7 +313,13 @@ public enum TechniqueAnalyzer {
         guard measured.count >= minimumSteps else { return notice(.lowConfidence, found: steps.count) }
 
         let shins = measured.compactMap(\.shin)
-        let gaps = zip(steps, steps.dropFirst()).map { $1.time - $0.time }.filter { $0 > 0.15 && $0 < 0.45 }
+        let gaps = zip(steps, steps.dropFirst()).compactMap { step, next -> Double? in
+            let gap = next.time - step.time
+            guard gap > 0.15, gap < 0.45 else { return nil }
+            // Two steps, the contact between them not found.
+            if let toeOff = step.toeOff, next.time - toeOff > maxFlight { return nil }
+            return gap
+        }
         let stepRate = Stats.median(gaps).map { 1 / $0 }
         var result = SprintTechnique(analysedFPS: fps, stepsFound: steps.count, steps: measured.count, speed: speed,
                                      stepRate: stepRate, stepLength: stepRate.map { speed / $0 },
@@ -344,7 +354,7 @@ public enum TechniqueAnalyzer {
         guard contacts.count >= minimumSteps, let median = Stats.median(contacts) else { return nil }
         let flights = zip(steps, steps.dropFirst()).compactMap { step, next -> Double? in
             guard let toeOff = step.toeOff, step.contact.map(contactTimeRange.contains) == true,
-                  (0.15...0.45).contains(next.time - step.time), next.time > toeOff else { return nil }
+                  (0.15...0.45).contains(next.time - step.time), next.time > toeOff, next.time - toeOff <= maxFlight else { return nil }
             return next.time - toeOff
         }
         let consistent = Double(contacts.filter { abs($0 - median) <= contactSpread }.count) / Double(contacts.count)
@@ -352,10 +362,11 @@ public enum TechniqueAnalyzer {
         let pictured = timed.filter { $0.figure != nil && $0.toeOffFigure != nil }
         guard let example = (pictured.isEmpty ? timed : pictured)
             .min(by: { abs(($0.contact ?? 0) - median) < abs(($1.contact ?? 0) - median) }) else { return nil }
+        // The sheet captions the first figure "touchdown" and the second "toe-off": a toe-off alone is not shown.
+        let figures = example.figure.map { [$0] + (example.toeOffFigure.map { [$0] } ?? []) } ?? []
         return TechniqueMeasure(kind: .contact, confidence: high ? .high : .medium, value: median,
                                 flight: flights.count >= 2 ? Stats.median(flights) : nil, count: contacts.count,
-                                frameTime: example.time, distance: example.hip,
-                                figures: [example.figure, example.toeOffFigure].compactMap { $0 })
+                                frameTime: example.time, distance: example.hip, figures: figures)
     }
 
     /// Trunk lean in the first steps (whole-run setup): the median over the frames with the hips
