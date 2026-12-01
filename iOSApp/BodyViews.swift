@@ -29,7 +29,7 @@ struct BodyView: View {
                     BodyAccuracyCard()
                     sourceCard
                 } else if let overview, overview.hasReadings {
-                    Picker("Period", selection: $weeks) {
+                    Picker("Time range", selection: $weeks) {
                         Text("4 weeks").tag(4)
                         Text("12 weeks").tag(12)
                     }
