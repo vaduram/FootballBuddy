@@ -660,10 +660,13 @@ final class AppModel {
         saveActivityLog()
     }
 
-    /// "Done" on a library workout: an extra in the activity log that counts in load and fatigue.
+    /// "Done" on a library workout: an extra in the activity log that counts in load and fatigue. Once a day: a watch
+    /// result for it that came in while the sheet was open stays, with this effort if the watch sent none.
     func logWorkout(_ id: WorkoutID, minutes: Int, effort: Int) {
-        activityLog.append(ActivityLogEntry(day: Date(), kind: id.workout.logKind, done: true, workout: id, minutes: minutes,
-                                            effort: effort))
+        let entry = ActivityLogEntry(day: Date(), kind: id.workout.logKind, done: true, workout: id, minutes: minutes, effort: effort)
+        let updated = entry.addingDone(to: activityLog, calendar: .current)
+        guard updated != activityLog else { return }
+        activityLog = updated
         saveActivityLog()
     }
 
