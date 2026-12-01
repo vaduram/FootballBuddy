@@ -332,7 +332,7 @@ extension SprintTest {
             if timed.count >= SprintModel.minimumSplits, timed.contains(where: { $0.distance <= 10 }),
                timed.allSatisfy({ $0.time > 0 }), let fit = SprintModel.fit(timed) {
                 if fit.rmse <= SprintModel.maxRMSE {
-                    profile = SprintModel.profile(fit, bodyMassKg: bodyMassKg, heightM: heightM, temperatureC: airTemperatureC)
+                    profile = SprintModel.profile(fit, bodyMassKg: modelBodyMassKg, heightM: heightM, temperatureC: airTemperatureC)
                 }
             }
         }

@@ -212,11 +212,13 @@ struct SprintProfileCard: View {
                 Spacer()
             }
             if let profile = result.profile {
+                // Newtons and watts need the player's own mass; without one (under 18) only per kg.
+                let massGiven = test.bodyMassKg != nil
                 ProfileRow(label: s.f0, value: Fmt.number(profile.f0PerKg, digits: 1) + " N/kg",
-                           detail: Fmt.number(profile.f0, digits: 0) + " N")
+                           detail: massGiven ? Fmt.number(profile.f0, digits: 0) + " N" : nil)
                 ProfileRow(label: s.v0, value: Fmt.number(profile.v0, digits: 2) + " m/s", detail: Fmt.kmh(profile.v0) + " km/h")
                 ProfileRow(label: s.pmax, value: Fmt.number(profile.pmaxPerKg, digits: 1) + " W/kg",
-                           detail: Fmt.number(profile.pmax, digits: 0) + " W")
+                           detail: massGiven ? Fmt.number(profile.pmax, digits: 0) + " W" : nil)
                 ProfileRow(label: s.slope, value: Fmt.number(profile.slopePerKg, digits: 2), detail: nil)
                 ProfileRow(label: s.vmax, value: Fmt.kmh(profile.vmax) + " km/h", detail: "τ " + Fmt.number(profile.tau, digits: 2) + " s")
                 if result.profileApproximate {
@@ -397,7 +399,8 @@ struct SprintCaptureFlow: View {
     @State private var setup = SprintSetup.wholeRun
     @State private var spacing = 5.0
     @State private var wearingWatch = false
-    @State private var bodyMass = SprintTest.defaultBodyMassKg
+    /// `nil` under 18: no kilograms are shown or asked for.
+    @State private var bodyMass: Double? = SprintTest.defaultBodyMassKg
     @State private var height = SprintTest.defaultHeightM
     @State private var clipURL: URL?
 
@@ -440,7 +443,8 @@ struct SprintCaptureFlow: View {
             }
         }
         .onAppear {
-            bodyMass = model.latestBodyMassKg ?? model.videoTests.sprints.last?.bodyMassKg ?? SprintTest.defaultBodyMassKg
+            bodyMass = SprintTest.setupBodyMass(isMinor: model.isBodyMinor, scaleKg: model.latestBodyMassKg,
+                                                previousTestKg: model.videoTests.sprints.last?.bodyMassKg)
             height = model.videoTests.sprints.last?.heightM ?? SprintTest.defaultHeightM
         }
         .onDisappear { camera.shutDown() }
@@ -489,8 +493,10 @@ struct SprintCaptureFlow: View {
                 }
             }
             Section {
-                Stepper(value: $bodyMass, in: 35...140, step: 1) {
-                    LabeledContent { Text(verbatim: Fmt.number(bodyMass, digits: 0) + " kg") } label: { Text(verbatim: s.bodyMass) }
+                if let mass = bodyMass {
+                    Stepper(value: Binding(get: { mass }, set: { bodyMass = $0 }), in: 35...140, step: 1) {
+                        LabeledContent { Text(verbatim: Fmt.number(mass, digits: 0) + " kg") } label: { Text(verbatim: s.bodyMass) }
+                    }
                 }
                 Stepper(value: $height, in: 1.4...2.15, step: 0.01) {
                     LabeledContent { Text(verbatim: Fmt.number(height, digits: 2) + " m") } label: { Text(verbatim: s.height) }

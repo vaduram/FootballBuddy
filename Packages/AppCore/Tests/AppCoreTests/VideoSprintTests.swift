@@ -103,6 +103,24 @@ struct VideoSprintTests {
         #expect(SprintTest.markers(setup: .finishZone, spacing: 5) == [20, 25, 30])
     }
 
+    /// Under 18 the setup shows and pre-fills no kilograms, not even the scale's (BODY_COMPOSITION.md
+    /// §4 rule 7, as on the after-training card). The test is saved without a mass and keeps its profile per kg.
+    @Test func noBodyMassForPlayersUnder18() throws {
+        #expect(SprintTest.setupBodyMass(isMinor: true, scaleKg: 61, previousTestKg: 60) == nil)
+        #expect(SprintTest.setupBodyMass(isMinor: false, scaleKg: 61, previousTestKg: 60) == 61)
+        #expect(SprintTest.setupBodyMass(isMinor: false, scaleKg: nil, previousTestKg: 60) == 60)
+        #expect(SprintTest.setupBodyMass(isMinor: false, scaleKg: nil, previousTestKg: nil) == SprintTest.defaultBodyMassKg)
+        var young = test(start: 2.0, watch: true)
+        young.bodyMassKg = nil
+        let profile = try #require(young.result?.profile)
+        let adult = try #require(test(start: 2.0, watch: true).result?.profile)
+        #expect(isClose(profile.f0PerKg, adult.f0PerKg, tolerance: 1e-9))
+        let read = try JSONDecoder().decode(SprintTest.self, from: JSONEncoder().encode(young))
+        #expect(read.bodyMassKg == nil)
+        let earlier = try JSONDecoder().decode(SprintTest.self, from: JSONEncoder().encode(test(start: 2.0)))
+        #expect(earlier.bodyMassKg == SprintTest.defaultBodyMassKg)
+    }
+
     @Test func impossibleSegmentsAreRejected() {
         var bad = test(start: 2.0)
         bad.gates[3].time = bad.gates[2].time.map { $0 + 0.1 }

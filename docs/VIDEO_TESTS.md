@@ -56,7 +56,9 @@ CV, Markovic et al. 2004), clear beyond 5.6 % (2×; Haugen & Buchheit 2016, Fig.
 - *Finish zone*: phone at 25 m, sees 20–30 m. Gives top speed; the 30 m time needs the watch's start.
 
 **Player steps:** set up markers → choose setup, spacing, "I'm wearing the watch", body mass and height (for air
-resistance) → place the phone as told → *Record* → walk to the start, (clap once in view if wearing the watch), stand
+resistance; body mass is pre-filled from the scale or the previous test, and under 18 it is neither shown nor asked
+for, the after-training card's rule from BODY_COMPOSITION.md §4: the model then uses 75 kg for the air resistance and
+the profile shows N/kg and W/kg without newtons and watts) → place the phone as told → *Record* → walk to the start, (clap once in view if wearing the watch), stand
 still 2 s, sprint through 30 m → *Stop* → tap each marker on the first frame in order → the phone finds the run
 (30 fps pass), times it (full rate in the run window, crop following the runner because a runner 25 m away is only
 ~100 px tall), shows splits; with the watch the player confirms the clap frame → *Save*.
