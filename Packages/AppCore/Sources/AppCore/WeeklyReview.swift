@@ -64,6 +64,7 @@ public struct WeeklyReview: Sendable {
     }
 
     public struct Sleep: Sendable, Equatable {
+        /// Nights of 3 hours or more only, as Recovery and the sleep sign count them.
         public var averageHours: Double?
         public var nights: Int
         /// The median of the 28 nights before the week, as the sleep sign uses it.
@@ -220,7 +221,7 @@ public struct WeeklyReview: Sendable {
     }
 
     static func sleep(_ input: ReadinessInput, week: DateInterval, calendar: Calendar) -> Sleep {
-        let nights = input.sleep.filter { $0.day >= week.start && $0.day < week.end && $0.day <= input.now }
+        let nights = input.sleep.filter { $0.countsAsNight && $0.day >= week.start && $0.day < week.end && $0.day <= input.now }
         let average = nights.isEmpty ? nil : nights.reduce(0) { $0 + $1.hours } / Double(nights.count)
         let usual = ReadinessCalculator.sleepMedian(day: week.start, nights: input.sleep, context: input.context(calendar: calendar),
                                                     calendar: calendar)
@@ -295,7 +296,7 @@ public struct WeeklyReview: Sendable {
         let warmUps = FIFA11Plus.completionsThisWeek(input.warmUps, now: week.start, calendar: calendar)
         if warmUps >= FIFA11Plus.sessionsPerWeek { list.append(.warmUps(warmUps)) }
 
-        let nights = input.readiness.sleep.filter { $0.day >= week.start && $0.day < week.end }
+        let nights = input.readiness.sleep.filter { $0.countsAsNight && $0.day >= week.start && $0.day < week.end }
         if nights.count >= sleepHighlightNights, nights.allSatisfy({ $0.hours >= Achievements.sleepHours }) {
             list.append(.sleep(nights.count))
         }

@@ -449,6 +449,7 @@ Kód: `Packages/AppCore/Sources/AppCore/SleepStages.swift`, texty `SleepStageStr
 - **Vzorce (aspoň 5 nocí v každé skupině, 90 dní):** REM po 3 a více drincích proti večerům bez alkoholu, při méně než 5 takových nocích po jakémkoli alkoholu; hluboký spánek a REM po večerních zápasech (výkop od 18:00), při méně než 5 po zápasových dnech; hluboký spánek po pozdním kofeinu. Alkohol a kofein vynechávají noci po zápase jako deník návyků. Vzorec se ukáže jen při rozdílu aspoň 10 min (core 20 min), v obou směrech, se štítkem „jasné / náznak“ z `PatternTest`. Věta „zatím žádný jasný rozdíl“ (6.4) se neukazuje, aby sekce nerostla.
 - **Karty fází:** k čemu fáze je, co pomáhá, co ji narušuje (se štítky zdrojů z 6.6 a dalších: Ebrahim 2013, Chang 2015, Walker 2002, Pan a Rickard 2015, Boulos 2019, Halson 2014), jak přesné to je a síla důkazů.
 - **Nezavedeno (otevřené):** přepínač na skrytí fází (5.2, bod 10), nová řada rozsahu po změně hodinek nebo přechodu na watchOS 26 (6.2), vzorec „trénink těsně před spaním“ (6.4).
+- **Hodinky a prsten zároveň (k rozhodnutí):** noc se vybírá podle nejdelšího hlavního spánku (hodinky vyhrají jen při rozdílu do 10 min), ne podle toho, kdo zapisuje fáze, jak chce 6.1. Kdo nosí obojí, má noci střídavě z obou zařízení: obvyklý rozsah se plní pomalu a některá rána ukážou „poslední noc bez fází“, i když hodinky fáze mají. Doporučení: fáze brát ze zařízení, které fáze zapisuje (přednost hodinky), délku spánku nechat, jak je.
 
 ---
 

@@ -570,11 +570,10 @@ final class AppModel {
         if let ceiling = pain.ceiling { context.restDay = ceiling }
         // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
         let adjustment = trainingAdjustment
-        var week = ReadinessTrend.withoutHardExtras(
+        let week = ReadinessTrend.withoutHardExtras(
             unplannedReasons(ActivitySuggester.week(context, calendar: calendar), adjustment: adjustment),
             days: adjustment.hardExtrasOffDays, note: L10n.planning().extrasTrend)
-        if pain.blocksAllSuggestions, !week.isEmpty { week[0].suggestions = [] }
-        return week
+        return painLog.gate(week, now: Date(), calendar: calendar)
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {

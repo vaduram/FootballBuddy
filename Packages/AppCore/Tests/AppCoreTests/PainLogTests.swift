@@ -109,6 +109,38 @@ struct PainLogTests {
         #expect(result.lines == [L10n.pain(.en).headKnockBody])
     }
 
+    /// Another yes answer makes the area a referral, but Today still says "no training" as for the knock alone,
+    /// not only "recovery only until then".
+    @Test func aKnockToTheHeadWithAnotherYesStillSaysNoTraining() {
+        let e = entry(.ankle, level: 5, flags: [.cannotWalk, .headKnock])
+        let log = makeLog(e)
+        #expect(log.assess(e, now: now, calendar: calendar).rule == .referral)
+        let effect = log.dayEffect(now: now, calendar: calendar, language: .en)
+        #expect(effect.blocksAllSuggestions)
+        #expect(effect.reasons == [L10n.pain(.en).dayReferral("Ankle"), L10n.pain(.en).dayHeadKnock])
+        let adjusted = log.adjust(advice(.main), now: now, calendar: calendar, language: .en)
+        #expect(adjusted.reasons.contains(L10n.pain(.en).dayHeadKnock))
+    }
+
+    /// "Football Buddy won't suggest any training until then": no day of the week plan suggests anything,
+    /// not only today. Plain pain and a cleared entry leave the week plan as it is.
+    @Test func anEmergencyOrAKnockToTheHeadEmptiesTheWholeWeekPlan() {
+        let week = (0..<7).map { offset in
+            PlannedDay(day: day(offset), isMatchDay: false, matchLabel: nil, matchDayCode: nil, teamSessions: [],
+                       suggestions: [ActivitySuggestion(day: day(offset), kind: .intervals, minutes: 30, reason: "plan")],
+                       logged: [], note: nil)
+        }
+        for flag in [PainQuestion.headKnock, .chestPain] {
+            let gated = makeLog(entry(.other, level: 2, flags: [flag])).gate(week, now: now, calendar: calendar)
+            #expect(gated.count == 7)
+            #expect(gated.allSatisfy { $0.suggestions.isEmpty })
+        }
+        #expect(makeLog(entry(.hamstring, level: 5)).gate(week, now: now, calendar: calendar).allSatisfy { $0.suggestions.count == 1 })
+        var cleared = makeLog(entry(.other, level: 2, flags: [.headKnock]))
+        cleared.clear(cleared.entries[0].id, now: now)
+        #expect(cleared.gate(week, now: now, calendar: calendar).allSatisfy { $0.suggestions.count == 1 })
+    }
+
     @Test func sevenOutOfTenIsAReferralR9() {
         let e = entry(.groin, level: 7)
         let result = makeLog(e).result(for: e, now: now, calendar: calendar)

@@ -18,7 +18,8 @@ episode starts or the level rises. The log then does exactly three things:
 2. **Manages load.** Today's suggestion gets lighter and names the reason first:
    pain 1–3/10 → one step lighter; 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
    → recovery only plus "see a professional if it persists"; an emergency or a knock to the head → no training
-   suggestion at all (the FIFA 11+ button and today's extras disappear). `AppModel.painLevels` exposes
+   suggestion at all (the FIFA 11+ button, today's extras and every day's suggestions in the week plan disappear,
+   `PainLog.gate`; with another yes answer Today keeps the head-knock line next to the referral). `AppModel.painLevels` exposes
    `[BodyRegion: Int]` for the extras gate of the workout library: missing area = free, 10 = keep everything off it
    (open yes answer; every area after an emergency or a head knock), at least 4 for an area that leaves the day at
    recovery (a worse trend or a morning that did not settle below 4/10), so the library offers recovery only too.
@@ -102,6 +103,23 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 4. **Copy and marketing:** App Store text, screenshots and onboarding must follow the same word rules (Art. 2(12)).
 5. **Self-declared clearance:** "a doctor or physio has checked it" lifts the lock on the player's word; a reviewer
    should confirm that is acceptable.
+6. **Plán týdne a bolavé místo (k rozhodnutí):** Při bolesti 4/10 a víc nebo s odkazem k odborníkovi hlídá aplikace
+   jen dnešek a knihovnu cvičení. Plán týdne na další dny dál navrhuje posilovnu, běh nebo intervaly, i když text
+   odkazu slibuje „pro ni do té doby trénink neplánuje“. Doporučení: dát druhům doplňků oblasti, které zatěžují, a
+   dokud záznam platí, vynechat je i v plánu týdne, stejně jako to dělá knihovna.
+7. **Znovu otázky po dvou dnech (k rozhodnutí):** PAIN.md 5.2 (řádek 4) chce u náhlé bolesti po 48 h znovu
+   bezpečnostní otázky. Aplikace se ptá jen u nové epizody nebo vyšší úrovně, takže otok nebo potíže s chůzí, které
+   přijdou později, se při stejné úrovni nezachytí. Doporučení: u náhlé bolesti se zeptat znovu při první aktualizaci
+   po 2 dnech.
+8. **Obnova zálohy po odvolání souhlasu (k rozhodnutí):** Když hráč souhlas odvolá a pak obnoví starší zálohu, deník
+   se vrátí i s původním datem souhlasu, bez nového dotazu. Doporučení: před obnovou deníku znovu ukázat souhlas.
+9. **Mírná bolest v den zápasu (k rozhodnutí):** Při 1–3/10 v den zápasu, den před ním nebo v den regenerace zůstane
+   doporučení stejné, ale řádek říká „o stupeň lehčeji“. Doporučení: v tyto dny místo něj ukázat existující větu
+   „Dnes zápas: před hrou to prober s trenérem.“ (u regenerace jen vynechat „o stupeň lehčeji“).
+10. **Úprava cviku podle bolavého místa (k rozhodnutí):** Knihovna při bolavém koleni radí u Copenhagenu krátkou páku
+    a při bolavých tříslech vynechat prsový kop. Je to úprava cviku podle bolesti, tedy blízko „cvičení pro bolest“.
+    Doporučení: takový cvik raději celý vynechat jako u ostatních zatížených oblastí, nebo to výslovně dát do
+    regulatorní revize (bod 1).
 
 ## Code map
 

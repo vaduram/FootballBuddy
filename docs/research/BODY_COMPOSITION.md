@@ -250,6 +250,10 @@ Code: `Packages/AppCore/Sources/AppCore/BodyComposition.swift`, `BodyStrings.swi
 | 14 | Two switches (body mass; body fat and lean mass), off by default; HealthKit types requested only for the switched-on level; neutral text checked by `BodyWordingTests` in six languages; one neutral accent colour; "Turn off" on the Body screen; never in community, widgets or exports; backups only with "Include in backups"; Delete all data turns it off and removes readings restored from a backup | Under 18 (by birth year, so the year someone turns 18 still counts): no body-composition switch, no trend chart, sweat loss and morning note as percentages only |
 | 15 | No per-kg metric | As decided |
 
+Open decisions:
+
+- **Dvě váhy v jednom trendu (k rozhodnutí):** V automatickém režimu se každý den vezme váha, která ten den vážila. Kdo se váží doma i v posilovně, má v trendu a 7denním průměru střídavě dvě váhy, které se mohou lišit o několik desetin kila (2.5: pokaždé stejná váha). Doporučení: trend jen z váhy s nejvíc dny, druhou jen po ručním výběru.
+
 ---
 
 ## 6. What would change these recommendations
