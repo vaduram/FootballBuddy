@@ -150,6 +150,9 @@ extension GymStrings {
         undoSet: "Letzten Satz zurücknehmen",
         finish: "Beenden",
         exerciseDone: "Alle Sätze geschafft",
+        discard: "Einheit verwerfen",
+        discardQuestion: "Diese Einheit verwerfen? Die eingetragenen Sätze werden nicht gespeichert.",
+        discardConfirm: "Verwerfen",
 
         summaryTitle: "Einheit geschafft",
         estimate: { "Geschätztes Maximum \($0)–\($1) kg: eine Schätzung aus deinen Sätzen, kein getestetes Maximum." },

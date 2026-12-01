@@ -26,7 +26,9 @@ public enum RepCountingCatalog {
         switch exercise {
         case .splitSquat, .splitSquatRearFoot: Entry(profile: .lowerBodyDown, countability: .countable)
         case .stepUp: Entry(profile: .lowerBodyUp, countability: .countable)
-        case .overheadPress, .row: Entry(profile: .armsUp, countability: .countable)
+        case .overheadPress: Entry(profile: .armsUp, countability: .countable)
+        // The library's row is a dumbbell, cable or inverted row: only the dumbbell row moves the wrist up and down.
+        case .row: Entry(profile: .armsUp, countability: .notYet)
         case .countermovementJump, .squatJump, .broadJump, .lateralBound, .singleLegHop: Entry(profile: .jump, countability: .countable)
         case .pogoHops: Entry(profile: .hops, countability: .countable)
         case .pallofPress, .rollout: Entry(profile: .push, countability: .countable)

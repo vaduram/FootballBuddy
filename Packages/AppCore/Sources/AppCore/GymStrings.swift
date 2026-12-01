@@ -102,6 +102,10 @@ public struct GymStrings: Sendable {
     public let undoSet: String
     public let finish: String
     public let exerciseDone: String
+    /// Throwing the session away: the button, the question and the confirming button.
+    public let discard: String
+    public let discardQuestion: String
+    public let discardConfirm: String
 
     // Summary and history
     public let summaryTitle: String

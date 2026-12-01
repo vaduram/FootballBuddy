@@ -150,6 +150,9 @@ extension GymStrings {
         undoSet: "Vrátit poslední sérii",
         finish: "Dokončit",
         exerciseDone: "Všechny série hotové",
+        discard: "Zahodit trénink",
+        discardQuestion: "Zahodit tento trénink? Zapsané série se neuloží.",
+        discardConfirm: "Zahodit",
 
         summaryTitle: "Set hotový",
         estimate: { "Odhad maxima \($0)–\($1) kg: odhad z tvých sérií, ne změřené maximum." },

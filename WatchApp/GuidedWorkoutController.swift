@@ -500,6 +500,7 @@ final class GuidedWorkoutController {
             haptics.cancel()
             if !demo { health.pause() }
         }
+        reps.setPaused(isPaused)
     }
 
     /// End early: keep what was done, or throw it away (nothing goes to Health or the phone).

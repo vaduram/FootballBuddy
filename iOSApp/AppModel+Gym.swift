@@ -12,6 +12,13 @@ extension AppModel {
         state.saveGymLog(log)
     }
 
+    /// The set in progress is stored after every change, so a closed or killed app does not lose it.
+    func saveGymSession(_ session: GymSessionState?) {
+        gymSession = session
+        guard !demo else { return }
+        state.saveGymSession(session)
+    }
+
     /// The Nordic and Copenhagen levels, for their card doses inside a set.
     var gymProgress: [WorkoutID: WorkoutProgress] {
         let planner = workoutPlanner
@@ -51,15 +58,17 @@ extension AppModel {
 
     /// "Don't suggest this exercise again": marked, and replaced in today's set by the first alternative.
     func dislikeGymExercise(_ exercise: Exercise) {
-        let options = GymGenerator.swaps(for: exercise, in: gymPlan, disliked: gymLog.dislikedSet.union([exercise]),
+        // The set on screen: after the dislike the generator would fill the slot by its own order, not the swap list's.
+        let plan = gymPlan
+        let options = GymGenerator.swaps(for: exercise, in: plan, disliked: gymLog.dislikedSet.union([exercise]),
                                          timesDone: gymLog.timesDone)
         var log = gymLog
         log.setDisliked(exercise, true)
         saveGymLog(log)
         if let replacement = options.samePattern.first ?? options.samePart.first {
-            swapGymExercise(exercise, with: replacement)
+            gymDraft = GymGenerator.swap(plan, replacing: exercise, with: replacement, progress: gymProgress)
         } else {
-            removeGymExercise(exercise)
+            gymDraft = GymGenerator.remove(plan, exercise)
         }
     }
 
@@ -70,26 +79,35 @@ extension AppModel {
     }
 
     func startGymSession() {
-        gymSession = GymSessionState(plan: gymPlan, started: Date())
+        saveGymSession(GymSessionState(plan: gymPlan, started: Date()))
     }
 
     func logGymSet(_ set: GymSetLog, at index: Int) {
-        gymSession?.log(set, at: index)
+        guard var running = gymSession else { return }
+        var set = set
+        set.time = set.time ?? Date()
+        running.log(set, at: index)
+        saveGymSession(running)
     }
 
     func undoGymSet(at index: Int) {
-        gymSession?.removeLastSet(at: index)
+        guard var running = gymSession else { return }
+        running.removeLastSet(at: index)
+        saveGymSession(running)
     }
 
     func selectGymExercise(_ index: Int) {
-        gymSession?.current = index
+        guard var running = gymSession else { return }
+        running.current = index
+        saveGymSession(running)
     }
 
     /// The finished set goes to the diary and to the activity log, where it counts for load, fatigue and the caps.
+    /// It is dated at its last set, so a Finish tapped hours later does not move it to another day.
     @discardableResult
     func finishGymSession(minutes: Int, effort: Int) -> UUID? {
         guard let running = gymSession else { return nil }
-        gymSession = nil
+        saveGymSession(nil)
         let session = running.finished(minutes: minutes, effort: effort, at: Date())
         guard !session.exercises.isEmpty else { return nil }
         var log = gymLog
@@ -101,7 +119,7 @@ extension AppModel {
     }
 
     func discardGymSession() {
-        gymSession = nil
+        saveGymSession(nil)
     }
 
     // MARK: Demo screens

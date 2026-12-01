@@ -144,7 +144,7 @@ final class AppModel {
     var gymRequest = GymSetRequest(part: .legs)
     /// The built set with the player's swaps; `nil` shows the generator's set for `gymRequest`.
     var gymDraft: GymSetPlan?
-    /// The set in progress on the iPhone.
+    /// The set in progress on the iPhone; stored on every change (`saveGymSession`), not in backups.
     var gymSession: GymSessionState?
     /// The swap sheet's exercise (the `gymswap` demo screen opens it).
     var gymSwapping: Exercise?
@@ -255,6 +255,7 @@ final class AppModel {
             videoTests = stores.state.loadVideoTests()
             gymLog = stores.state.loadGymLog()
             gymRequest.place = gymLog.place
+            gymSession = stores.state.loadGymSession()
             // Summaries from an older analysis (or without the heart-rate profile) are recomputed once.
             try? library.reindexIfOutdated(settings: settings, now: Date())
         }
@@ -1178,7 +1179,7 @@ final class AppModel {
         RepRecordingFolder.deleteAll()
         saveVideoTests(VideoTestLog())
         saveGymLog(GymLog())
-        gymSession = nil
+        saveGymSession(nil)
         for summary in summaries {
             try? library.delete(summary.id)
             EffortReminder.cancel(summary.id)

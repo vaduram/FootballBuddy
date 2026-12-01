@@ -35,15 +35,18 @@ public struct GymSetLog: Codable, Sendable, Hashable {
     public var suggested: Double?
     /// The reps the set aimed at.
     public var target: Int?
+    /// When it was logged; a session is dated at its last set. `nil` in diaries from before it was kept.
+    public var time: Date?
 
     public init(load: Double? = nil, reps: Int? = nil, seconds: Int? = nil, rating: SetRating? = nil, suggested: Double? = nil,
-                target: Int? = nil) {
+                target: Int? = nil, time: Date? = nil) {
         self.load = load
         self.reps = reps
         self.seconds = seconds
         self.rating = rating
         self.suggested = suggested
         self.target = target
+        self.time = time
     }
 
     /// The player changed the suggested weight.
@@ -52,8 +55,12 @@ public struct GymSetLog: Codable, Sendable, Hashable {
         return abs(load - suggested) > 0.01
     }
 
-    /// No rating: the full count is "right", fewer reps is "hard" (GYM.md §3.2).
+    /// Reps were the measure and not one was done: a missed set, whatever the button said.
+    public var isMissed: Bool { reps == 0 && (target ?? 1) > 0 }
+
+    /// No rating: the full count is "right", fewer reps is "hard" (GYM.md §3.2). A missed set is always "hard".
     public var effectiveRating: SetRating {
+        if isMissed { return .hard }
         if let rating { return rating }
         guard let reps, let target else { return .right }
         return reps >= target ? .right : .hard
@@ -183,6 +190,11 @@ public enum GymLoadEngine {
         let steps = Self.steps(info)
         switch prescription.mode {
         case .estimate:
+            if let load = last.load, last.isMissed {
+                // No rep says nothing about the maximum: the largest drop a set allows, at least one step.
+                let next = max(steps.minimum, min(load - steps.increment, roundDown(load * (1 - setDropCap), to: steps.increment)))
+                return GymSuggestion(load: next, reps: prescription.reps, reason: .afterSet(.hard), change: next - load)
+            }
             guard let load = last.load, let estimate = estimatedMax(last), let reps = prescription.reps else {
                 return GymSuggestion(load: last.load, reps: prescription.reps, reason: .noLoad)
             }
@@ -233,16 +245,26 @@ public enum GymLoadEngine {
         /// The heaviest weight of the deciding sets.
         public var workingLoad: Double? { deciding.compactMap(\.load).max() }
 
-        /// The best estimate from sets with reps + RIR ≤ 12 (later sets are tired, so the best one counts).
-        public var estimatedMax: Double? {
-            deciding.filter { set in
-                guard let reps = set.reps else { return false }
-                return Double(reps) + GymLoadEngine.repsInReserve(set) <= GymLoadEngine.estimateRepCap
-            }.compactMap(GymLoadEngine.estimatedMax).max()
+        /// The set the estimate comes from: the best of the deciding sets with reps + RIR ≤ 12 (later sets are
+        /// tired, so the best one counts). A missed set has no estimate.
+        public var estimateSet: GymSetLog? {
+            deciding.compactMap { set -> (GymSetLog, Double)? in
+                guard let reps = set.reps, Double(reps) + GymLoadEngine.repsInReserve(set) <= GymLoadEngine.estimateRepCap,
+                      let estimate = GymLoadEngine.estimatedMax(set) else { return nil }
+                return (set, estimate)
+            }.max { $0.1 < $1.1 }?.0
         }
+
+        public var estimatedMax: Double? { estimateSet.flatMap(GymLoadEngine.estimatedMax) }
 
         /// More than half of the sets were hard.
         var feltHard: Bool { sets.filter { $0.effectiveRating == .hard }.count * 2 > sets.count }
+    }
+
+    /// The exercise's first session with a weight (GYM.md §3.4): no earlier session of it carried one. A weighted
+    /// exercise done with the body's weight at another place is still to calibrate.
+    public static func isCalibration(_ prescription: GymPrescription, history: [Past]) -> Bool {
+        prescription.usesLoad ? !history.contains { $0.workingLoad != nil } : history.isEmpty
     }
 
     /// The first set of the next session: from the last session's estimate, capped against its working weight,
@@ -252,15 +274,25 @@ public enum GymLoadEngine {
         let sorted = history.filter { !$0.sets.isEmpty }.sorted { $0.date < $1.date }
         switch prescription.mode {
         case .estimate, .byFeel:
-            guard let last = sorted.last, let working = last.workingLoad else {
+            // Only sessions with a weight count: split squats with the body's weight at home say nothing about the dumbbells.
+            let weighted = sorted.filter { $0.workingLoad != nil }
+            guard let last = weighted.last, let working = last.workingLoad else {
                 return GymSuggestion(load: startLoad(info), reps: prescription.reps, reason: .calibration)
             }
-            let first = sorted.first?.date ?? last.date
+            let first = weighted.first?.date ?? last.date
             let steps = Self.steps(info, daysSinceFirst: days(first, today, calendar))
             let restart = days(last.date, today, calendar) >= WorkoutProgression.restartGapDays
             if prescription.mode == .byFeel {
-                let base = restart ? max(steps.minimum, roundDown(working * restartFactor, to: steps.increment)) : working
-                return GymSuggestion(load: base, reps: prescription.reps, reason: restart ? .restart : .fromEstimate, change: base - working)
+                // Last session's last weight, one step up after "easy" and down after "hard" (GYM_IMPLEMENTED.md §6).
+                let final = last.deciding.last(where: { $0.load != nil })
+                let load = final?.load ?? working
+                let rating = final?.effectiveRating ?? .right
+                if restart {
+                    let base = max(steps.minimum, roundDown(load * restartFactor, to: steps.increment))
+                    return GymSuggestion(load: base, reps: prescription.reps, reason: .restart, change: base - load)
+                }
+                let next = rating == .easy ? load + steps.increment : rating == .hard ? max(steps.minimum, load - steps.increment) : load
+                return GymSuggestion(load: next, reps: prescription.reps, reason: .afterSet(rating), change: next - load)
             }
             guard let reps = prescription.reps else {
                 return GymSuggestion(load: working, reps: nil, reason: .fromEstimate, change: 0)
@@ -278,7 +310,7 @@ public enum GymLoadEngine {
             }
             let cap = info.mechanics == .compound ? compoundSessionCap : isolationSessionCap
             next = min(next, max(working + steps.increment, roundDown(working * (1 + cap), to: steps.increment)))
-            let hardTwice = sorted.suffix(2).count == 2 && sorted.suffix(2).allSatisfy(\.feltHard)
+            let hardTwice = weighted.suffix(2).count == 2 && weighted.suffix(2).allSatisfy(\.feltHard)
             let below = (last.deciding.compactMap(\.reps).max() ?? 0) < range.lowerBound
             if (hardTwice || below) && !restart {
                 next = min(next, roundDown(working * (1 - easedDrop), to: steps.increment))
