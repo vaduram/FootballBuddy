@@ -146,6 +146,7 @@ struct WorkoutRulesScenarioTests {
             case .loadHigh: (c.loadRatio ?? 0) > ReadinessCalculator.wellAboveUsualLoad
             case .oneHardPerDay: to == 3
             case .weeklyLimit: true
+            case .dayLimit: to == 1 && w.id == .mobility
             case .newExercise: w.isNovelEccentric
             case .alreadyDone: true
             }

@@ -55,6 +55,7 @@ extension ExerciseAnimationStrings {
         cueLungeBottom: "Rodilla trasera justo encima del suelo, tronco erguido.",
         cueLungeRise: "Empuja con el pie delantero para subir.",
         cuePushUpDown: "Baja el pecho cerca del suelo, el cuerpo en línea.",
+        cuePushUpBottom: "El pecho justo encima del suelo; el cuerpo sigue en línea.",
         cuePushUpUp: "Empuja el suelo hasta estirar los codos.",
         cuePushUpLine: "Manos bajo los hombros; la cadera ni se hunde ni sube.",
         cueNordicLower: "Inclínate despacio: una línea recta de la cabeza a las rodillas.",

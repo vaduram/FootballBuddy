@@ -757,7 +757,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 
 #### M1. Mobility / pre-match routine
 - **Goal:** range of motion, feeling loose.
-- **Protocol:** **10–20 min**: hip flexor and adductor stretches, thoracic rotations, ankle mobility, glute bridges, leg swings. On MD-1: ≤ 15 min, no long static holds right before intense efforts (D).
+- **Protocol:** **10–20 min**: hip flexor and adductor stretches, thoracic rotations, ankle mobility, glute bridges, leg swings. On MD-1: ≤ 15 min together with the mobility sets done that day (M1 gets what they left, at least 5 min, or waits; MOBILITY.md), no long static holds right before intense efforts (D).
 - **Anchors:** RPE 1–2.
 - **Frequency:** ≤ 3×/week (existing cap).
 - **MD window:** any day except MD.
@@ -900,8 +900,8 @@ The shortest and longest rest, the 5-s hold and lead and the 15-s freshness are 
 During a guided strength set of a counted exercise the watch shows a live rep count with a "Beta" tag; after Done the player confirms or corrects the number with the Digital Crown. Full design, parameters, synthetic results and the device checklist: GYM.md §4.7 (Czech). In short, all values app defaults (D):
 
 - Sensor: `CMMotionManager` device motion at 50 Hz (every supported watch; the 800/200 Hz batched API is Series 8+ only and delivers once a second), kept alive in the background by the guided workout's `HKWorkoutSession`.
-- Counter (`RepCounter`): vertical acceleration (`userAcceleration` projected on `gravity`), band-passed and integrated twice into a wrist displacement; turning points with hysteresis; one rep per far end (bottom of a split squat, top of a press, step-up or jump); two far ends closer than a minimum period merge; a rep counts only if its swing is 0.5–1.45 × the set's lower-median swing (jumps 0.35–2.5 ×); a top in the last 2 s before Done is the wrist coming up to tap it.
-- Counted exercises today: split squat, Bulgarian split squat, step-up, overhead press, row, countermovement and squat jumps, broad jump, lateral bound, single-leg hop. A one-sided set counts both sides together. Everything else keeps the manual Done.
+- Counter (`RepCounter`): vertical acceleration (`userAcceleration` projected on `gravity`), band-passed and integrated twice into a wrist displacement; turning points with hysteresis; one rep per far end (bottom of a split squat, top of a press, step-up or jump); two far ends closer than a minimum period merge; a rep counts only if its swing is 0.5–1.45 × the set's lower-median swing (jumps 0.35–2.5 ×); a top in the last 2 s before Done is the wrist coming up to tap it; a last bottom recognised only in those 2 s and smaller than 0.8 × the typical swing is the filters settling after a still moment, not a rep. Counting stops while the workout is paused.
+- Counted exercises today: split squat, Bulgarian split squat, step-up, overhead press, countermovement and squat jumps, broad jump, lateral bound, single-leg hop. A one-sided set counts both sides together. Everything else keeps the manual Done; the library's row is not counted, since the step may be a cable or inverted row where the wrist does not move up and down.
 - Gate: only movement classes that count ±1 rep in ≥ 90 % of the synthetic benchmark sets (RecoFit and Soro reached about that in the lab) are switched on; real recordings must confirm it. Counting turns off for an exercise after corrections of 2 or more in 3 of its last 5 sets.
 - Recordings for tuning ("Help improve rep counting" in iPhone Settings) are **off by default** until the product owner decides (GYM.md §6.6, decision 10); when on, the watch sends the motion of counted sets with the confirmed counts to the iPhone, where only the player's own share can export them.
 

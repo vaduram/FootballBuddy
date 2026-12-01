@@ -77,6 +77,7 @@ public struct ExerciseAnimationStrings: Sendable {
     public let cueLungeBottom: String
     public let cueLungeRise: String
     public let cuePushUpDown: String
+    public let cuePushUpBottom: String
     public let cuePushUpUp: String
     public let cuePushUpLine: String
     public let cueNordicLower: String
@@ -149,6 +150,7 @@ extension ExerciseAnimationStrings {
         case .lungeBottom: cueLungeBottom
         case .lungeRise: cueLungeRise
         case .pushUpDown: cuePushUpDown
+        case .pushUpBottom: cuePushUpBottom
         case .pushUpUp: cuePushUpUp
         case .pushUpLine: cuePushUpLine
         case .nordicLower: cueNordicLower
@@ -246,6 +248,7 @@ extension ExerciseAnimationStrings {
         cueLungeBottom: "Back knee just above the floor, trunk upright.",
         cueLungeRise: "Push through the front foot to stand.",
         cuePushUpDown: "Lower the chest close to the floor, body in one line.",
+        cuePushUpBottom: "Chest just above the floor; the body stays in one line.",
         cuePushUpUp: "Push the floor away until the elbows are straight.",
         cuePushUpLine: "Hands under the shoulders; hips neither sag nor pike.",
         cueNordicLower: "Lean forward slowly: one straight line from head to knees.",

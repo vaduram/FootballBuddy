@@ -500,6 +500,7 @@ final class GuidedWorkoutController {
             haptics.cancel()
             if !demo { health.pause() }
         }
+        reps.setPaused(isPaused)
     }
 
     /// End early: keep what was done, or throw it away (nothing goes to Health or the phone).
@@ -560,17 +561,18 @@ final class GuidedWorkoutController {
         }
     }
 
-    /// After the workout: one tap on the effort (or Skip), like after a match.
+    /// After the workout: one tap on the effort (or Skip), like after a match. A mobility set keeps its fixed effort.
     func saveEffort(_ value: Int?) {
         guard screen == .effort, var finished = result else { return }
-        finished.effort = value.map { min(10, max(1, $0)) }
+        finished.effort = GuidedResult.effort(value, mobility: finished.mobility)
         result = finished
         if !demo, let plan { reps.finishWorkout(plan, sync: sync) }
         send(finished)
         screen = .finished
     }
 
-    /// Wrist down on the effort question: send it without effort instead of holding it back.
+    /// Wrist down on the effort question: send it without effort (a mobility set with its fixed one) instead of
+    /// holding it back.
     func appDidEnterBackground() {
         if screen == .effort { saveEffort(nil) }
     }

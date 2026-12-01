@@ -37,6 +37,8 @@ public enum WorkoutBlock: Sendable, Hashable {
     case loadHigh
     case oneHardPerDay
     case weeklyLimit(Int)
+    /// MD-1: the mobility sets done today used up this many minutes of mobility for the day.
+    case dayLimit(Int)
     case newExercise
     case alreadyDone
 
@@ -52,7 +54,7 @@ public enum WorkoutBlock: Sendable, Hashable {
     public var isCalendar: Bool {
         switch self {
         case .matchDay, .matchTomorrow, .congested, .teamAfterMatch, .dayAfterMatch, .beforeMatch, .afterMatch,
-             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .newExercise, .alreadyDone:
+             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .dayLimit, .newExercise, .alreadyDone:
             true
         default:
             false
@@ -237,6 +239,9 @@ public struct WorkoutHistory: Sendable {
         }.count
     }
     func count(_ id: WorkoutID) -> Int { week.filter { $0.counts(as: id) }.count }
+
+    /// Minutes of the mobility and yoga sets done on the day (MD-1 shares 15 min between them and M1).
+    var mobilitySetMinutesToday: Int { today.filter { $0.mobility != nil }.reduce(0) { $0 + ($1.minutes ?? 0) } }
 }
 
 public enum WorkoutRules {
@@ -245,6 +250,8 @@ public enum WorkoutRules {
     /// Easy extras on MD-2 stay at 30 minutes or less (§3.2 A).
     public static let matchMinus2EasyMinutes = 30
     public static let matchMinus1MobilityMinutes = 15
+    /// The shortest a capped extra gets (`GuidedPlan.fit`); with less left of a day's limit it waits.
+    public static let shortestCappedMinutes = 5
     public static let dayAfterMatchSpinMinutes = 25
     public static let lightFatigueScale = 0.8
     public static let highLoadScale = 0.9
@@ -318,7 +325,9 @@ public enum WorkoutRules {
         if to == 0 || since == 0 { return .blocked(.matchDay) }
         if to == 1 {
             guard workout.id == .mobility else { return .blocked(.matchTomorrow) }
-            permit.minutesCap = matchMinus1MobilityMinutes
+            let left = matchMinus1MobilityMinutes - history.mobilitySetMinutesToday
+            guard left >= shortestCappedMinutes else { return .blocked(.dayLimit(matchMinus1MobilityMinutes)) }
+            permit.minutesCap = left
         }
         if let to, let since, to + since <= DayPlanner.congestedMatchDays, ![.recovery, .lowLeg].contains(cls) {
             return .blocked(.congested)

@@ -516,3 +516,84 @@ struct MobilityTests {
         }
     }
 }
+
+// MARK: Review fixes (2026-12-01)
+
+extension MobilityTests {
+    /// Decision 4 in the week plan too: short sets and breathing don't fill the "mobility 3× a week" count.
+    @Test func weekPlanLeavesShortSetsOutOfTheWeeklyMobilityCount() {
+        let weekCalendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        func mobilityDays(_ log: [ActivityLogEntry]) -> Int {
+            let context = ActivityPlanContext(today: day(3, hour: 8), schedule: WeeklySchedule(sessions: []), fixtures: [],
+                                              recordedMatches: [], manualNextMatch: nil, available: [.mobility],
+                                              readiness: .green, lastNightHours: 7.5, loadWellAbove: false, log: log)
+            return ActivitySuggester.week(context, calendar: weekCalendar, days: 3, language: .en)
+                .filter { $0.suggestions.contains { $0.kind == .mobility } }.count
+        }
+        let breathing = (0..<3).map { logged(MobilitySetKey(.breathing, .short), $0) }
+        let shortAreas = (0..<3).map { logged(MobilitySetKey(.hips, .short), $0) }
+        let yoga = (0..<3).map { logged(MobilitySetKey(.yoga, .short), $0) }
+        #expect(mobilityDays([]) == 3)
+        #expect(mobilityDays(breathing) == 3)
+        #expect(mobilityDays(shortAreas) == 3)
+        #expect(mobilityDays(yoga) == 0)
+    }
+
+    /// MD-1: the sets done today and M1 share the 15 minutes; with less than 5 left M1 waits.
+    @Test func matchMinusOneM1GetsWhatTheSetsLeft() {
+        #expect(planner(matches: [1]).availability(.mobility).permit?.minutesCap == 15)
+        let pre = logged(MobilitySetKey(.preTraining, .long), 0)
+        #expect(planner(matches: [1], log: [pre]).availability(.mobility).permit?.minutesCap == 7)
+        let breathing = logged(MobilitySetKey(.breathing, .short), 0)
+        let full = planner(matches: [1], log: [pre, breathing]).availability(.mobility)
+        #expect(full.block == .dayLimit(15))
+        #expect(WorkoutFormat.block(.dayLimit(15), language: .en) == "Match tomorrow: at most 15 min of mobility today.")
+        // A set yesterday leaves today's minutes alone.
+        #expect(planner(matches: [1], log: [logged(MobilitySetKey(.preTraining, .long), -1)]).availability(.mobility)
+            .permit?.minutesCap == 15)
+    }
+
+    /// The effort of a set is fixed, so a result from the watch is never unrated.
+    @Test func watchResultsOfASetAlwaysCarryTheFixedEffort() {
+        let yoga = MobilitySetKey(.yoga, .short), breathing = MobilitySetKey(.breathing, .long)
+        func checkpoint(_ key: MobilitySetKey?) -> GuidedCheckpoint {
+            GuidedCheckpoint(planID: UUID(), workout: .mobility, activeSeconds: 300, completedWork: 3, totalWork: 9,
+                             savedAt: day(0), mobility: key)
+        }
+        #expect(checkpoint(yoga).result.effort == 2)
+        #expect(checkpoint(breathing).result.effort == 1)
+        #expect(checkpoint(nil).result.effort == nil)
+        #expect(GuidedResult.effort(nil, mobility: yoga) == 2)
+        #expect(GuidedResult.effort(4, mobility: yoga) == 4)
+        #expect(GuidedResult.effort(nil, mobility: nil) == nil)
+        // A result decoded without an effort is still logged with it.
+        var decoded = checkpoint(yoga).result
+        decoded.effort = nil
+        #expect(decoded.logEntry.effort == 2)
+        #expect(WorkoutLoad.sessionLoads([decoded.logEntry]).first?.load == 10)
+    }
+
+    /// The watch title, the picker and the list row show the length the pain gate leaves.
+    @Test func labelsShowTheLengthAfterThePainGate() {
+        let gated = MobilityCatalog.set(.yoga, .short).without([.lowerBack])
+        #expect(gated.plannedMinutes < 20)
+        let plan = GuidedPlanner.mobilityPlan(gated)
+        #expect(GuidedFormat.title(plan, language: .en) == "Yoga · \(gated.plannedMinutes) min")
+        #expect(GuidedFormat.title(GuidedPlanner.mobilityPlan(set(.yoga)), language: .en) == "Yoga · 20 min")
+        #expect(MobilityFormat.picker(gated.key, minutes: gated.plannedMinutes, language: .en) == "\(gated.plannedMinutes) min")
+        let hips = MobilityCatalog.set(.hips, .long).without([.knee])
+        #expect(MobilityFormat.picker(hips.key, minutes: hips.plannedMinutes, language: .en) == "Long · \(hips.plannedMinutes) min")
+        #expect(MobilityFormat.minutes([set(.hips), hips], language: .en) == "4 / \(hips.plannedMinutes) min")
+    }
+
+    /// "Done" on the phone and the watch's result log a set once a day, in any length.
+    @Test func aSetIsLoggedOnceADayFromEitherSide() {
+        let watch = logged(MobilitySetKey(.yoga, .long), 0)
+        #expect(logged(MobilitySetKey(.yoga, .short), 0).isAlreadyLogged(in: [watch], calendar: calendar))
+        #expect(!logged(MobilitySetKey(.hips, .short), 0).isAlreadyLogged(in: [watch], calendar: calendar))
+        #expect(!logged(MobilitySetKey(.yoga, .short), 1).isAlreadyLogged(in: [watch], calendar: calendar))
+        // M1 from the library is not a set.
+        let m1 = ActivityLogEntry(day: day(0, hour: 10), kind: .mobility, done: true, workout: .mobility, minutes: 15, effort: 2)
+        #expect(!logged(MobilitySetKey(.yoga, .short), 0).isAlreadyLogged(in: [m1], calendar: calendar))
+    }
+}

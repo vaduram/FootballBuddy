@@ -150,6 +150,9 @@ extension GymStrings {
         undoSet: "Deshacer la última serie",
         finish: "Terminar",
         exerciseDone: "Todas las series hechas",
+        discard: "Descartar la sesión",
+        discardQuestion: "¿Descartar esta sesión? Las series que anotaste no se guardan.",
+        discardConfirm: "Descartar",
 
         summaryTitle: "Sesión terminada",
         estimate: { "Máximo estimado \($0)–\($1) kg: una estimación a partir de tus series, no un máximo medido." },

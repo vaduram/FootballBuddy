@@ -109,23 +109,28 @@ public struct RepProfile: Sendable, Hashable {
     /// `reversalCap` × `minSwing`, so a big first move (lifting the weights) cannot hide the reps after it.
     public var reversalShare = 0.35
     public var reversalCap = 1.2
-    /// A top this close to Done is the wrist coming up to tap it (profiles counting tops only).
+    /// A top this close to Done is the wrist coming up to tap it. Profiles counting bottoms drop a last bottom
+    /// recognised this close to Done when it is smaller than `settleShare` × the set's typical swing.
     public var doneGuard = 2.0
+    /// The band-pass settles after the last rep; standing still and then raising the wrist turns that into a shallow
+    /// bottom (about 0.6 × a rep on synthetic sets). A real last rep is about as deep as the others.
+    public var settleShare = 0.8
     /// Raised when the counting changes, so a player's corrections of the old version stop counting against it.
     public var version = 1
 
     public static func profile(_ id: RepProfileID) -> RepProfile {
         switch id {
-        case .lowerBodyDown: RepProfile(id: id, axis: .vertical, farEnd: .bottom, minSwing: 0.10, minPeriod: 1.2, lowPassHz: 2)
+        // Version 2: the guard before Done for bottoms.
+        case .lowerBodyDown: RepProfile(id: id, axis: .vertical, farEnd: .bottom, minSwing: 0.10, minPeriod: 1.2, lowPassHz: 2, version: 2)
         case .lowerBodyUp: RepProfile(id: id, axis: .vertical, farEnd: .top, minSwing: 0.10, minPeriod: 1.2, lowPassHz: 2)
         case .armsUp: RepProfile(id: id, axis: .vertical, farEnd: .top, minSwing: 0.08, minPeriod: 0.9, lowPassHz: 2.5)
-        case .armsDown: RepProfile(id: id, axis: .vertical, farEnd: .bottom, minSwing: 0.08, minPeriod: 0.9, lowPassHz: 2.5)
+        case .armsDown: RepProfile(id: id, axis: .vertical, farEnd: .bottom, minSwing: 0.08, minPeriod: 0.9, lowPassHz: 2.5, version: 2)
         // Arm swing and landing make the swings of jumps uneven; a set of jumps has no weights to pick up.
         case .jump: RepProfile(id: id, axis: .vertical, farEnd: .top, minSwing: 0.20, minPeriod: 1.0, lowPassHz: 3,
                                swingRatio: 0.35...2.5)
         case .hops: RepProfile(id: id, axis: .vertical, farEnd: .top, minSwing: 0.012, minPeriod: 0.25, lowPassHz: 6,
                                highPassHz: 0.5, doneGuard: 0)
-        case .push: RepProfile(id: id, axis: .principal, farEnd: .firstMove, minSwing: 0.10, minPeriod: 1.0, lowPassHz: 2.5)
+        case .push: RepProfile(id: id, axis: .principal, farEnd: .firstMove, minSwing: 0.10, minPeriod: 1.0, lowPassHz: 2.5, version: 2)
         case .calfRaise: RepProfile(id: id, axis: .vertical, farEnd: .top, minSwing: 0.03, minPeriod: 0.8, lowPassHz: 2.5)
         }
     }
@@ -140,6 +145,8 @@ public struct RepCandidate: Sendable, Hashable {
     public var before: Double
     /// To the near-end turn after it, once there is one.
     public var after: Double?
+    /// When the turn was recognised: some way into the movement back from the far end.
+    public var confirmed: Double = 0
 
     /// The smaller of the two: the band-pass overshoots after every rep, which inflates the swing on one side of a
     /// small movement. The first rep starts from rest, without the overshoot, so it takes the larger.
@@ -220,11 +227,21 @@ public struct RepCounter: Sendable {
     }
 
     /// The count when the player taps Done: a top in the last `doneGuard` seconds was the wrist coming up to the
-    /// screen. The live `count` may show it for a moment.
+    /// screen. For bottoms, a shallow last bottom recognised only as the wrist came up was the filters settling after a
+    /// still moment. The live `count` may show either for a moment.
     public func finalCount() -> Int {
-        guard sign > 0, profile.doneGuard > 0, let end = lastTime else { return count }
+        guard profile.doneGuard > 0, let end = lastTime else { return count }
         var kept = self
-        kept.candidates.removeAll { $0.time > end - profile.doneGuard }
+        if sign > 0 {
+            kept.candidates.removeAll { $0.time > end - profile.doneGuard }
+        } else if sign < 0, let last = candidates.last, last.confirmed > end - profile.doneGuard {
+            let others = Array(candidates.dropLast())
+            guard let typical = Self.typicalSwing(others.indices.map { others[$0].swing(first: $0 == 0) }),
+                  last.swing(first: candidates.count == 1) < profile.settleShare * typical else { return count }
+            kept.candidates.removeLast()
+        } else {
+            return count
+        }
         return Self.consistentCount(kept.swings, ratio: profile.swingRatio)
     }
 
@@ -363,7 +380,7 @@ public struct RepCounter: Sendable {
     private mutating func farEnd(_ value: Double, time: Double) {
         let swing = abs(value - lastNearEnd)
         guard swing >= profile.minSwing else { return }
-        let candidate = RepCandidate(time: time, value: value, before: swing)
+        let candidate = RepCandidate(time: time, value: value, before: swing, confirmed: lastTime ?? time)
         if let last = candidates.last, time - last.time < profile.minPeriod {
             if swing > last.before { candidates[candidates.count - 1] = candidate }
         } else {

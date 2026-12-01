@@ -51,6 +51,11 @@ public struct GymSetPlan: Codable, Sendable, Hashable {
     }
 
     public var isEmpty: Bool { exercises.isEmpty }
+
+    /// The same plan with only these exercises, in their order.
+    public func keeping(_ kept: Set<Exercise>) -> GymSetPlan {
+        GymSetPlan(request: request, exercises: exercises.filter { kept.contains($0.exercise) })
+    }
 }
 
 /// The swap screen's two groups (GYM.md §2.4): same movement first, then the same body part.
@@ -114,7 +119,11 @@ public enum GymGenerator {
               !plan.exercises.contains(where: { $0.exercise == new }) else { return plan }
         var copy = plan
         let current = plan.exercises[index]
-        let isPrimary = current.prescription.role == .primary && info.mechanics == .compound
+        // The slot decides, so a main lift swapped to an isolation exercise and back gets its main dose again.
+        let planSlots = Self.slots(plan.request)
+        let primarySlot = planSlots.indices.contains(current.slot) && planSlots[current.slot].primary
+        let otherPrimary = plan.exercises.indices.contains { $0 != index && plan.exercises[$0].prescription.role == .primary }
+        let isPrimary = (current.prescription.role == .primary || primarySlot && !otherPrimary) && info.mechanics == .compound
         copy.exercises[index] = GymPlannedExercise(exercise: new, slot: current.slot, variant: current.variant,
                                                    prescription: GymPrescription.make(info, variant: current.variant, isPrimary: isPrimary,
                                                                                      place: plan.request.place, progress: progress))
