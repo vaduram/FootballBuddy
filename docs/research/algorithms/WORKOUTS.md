@@ -938,7 +938,9 @@ During a guided strength set of a counted exercise the watch shows a live rep co
 - **PO decisions:**
   - (1) the optional MD-2 speed primer (R7-lite);
   - (2) whether to add a region-specific pain log (the app has only the soreness item today);
-  - (3) whether HMET extras should be allowed on team days for T ≤ 1 players.
+  - (3) whether HMET extras should be allowed on team days for T ≤ 1 players;
+  - (4) Běh s nastaveným tempem bez GPS (pás, hala, dlouhý výpadek signálu) nedostane žádné ťuknutí: tempové bez rychlosti nejdou a tepové jsou v takovém bloku vypnuté (§5.4). Tempo se pamatuje u tréninku, takže to potká i hráče, který si ho kdysi nastavil venku. Doporučení: když blok 60 s po začátku pořád nemá rychlost z GPS, ťukat v něm podle tepu jako při „Jen na displeji“;
+  - (5) Při cíli 5 km/h hodinky nikdy neťuknou „rychleji“, protože pod 4 km/h se bere jako zastavení; při 5,5 km/h jen mezi 4 a 4,5 km/h. Doporučení: nejnižší tempo v nabídce zvednout na 6 km/h.
 
 ---
 
