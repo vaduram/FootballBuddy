@@ -40,9 +40,12 @@ struct LocalizationAuditTests {
         Table(name: "GuidedStrings", fields: { fields(of: L10n.guided($0)) }, instance: { L10n.guided($0) }),
         Table(name: "VideoTestStrings", fields: { fields(of: L10n.video($0)) }, instance: { L10n.video($0) }),
         Table(name: "TechniqueStrings", fields: { fields(of: L10n.technique($0)) }, instance: { L10n.technique($0) }),
+        Table(name: "ExerciseAnimationStrings", fields: { fields(of: L10n.exerciseAnimation($0)) },
+              instance: { L10n.exerciseAnimation($0) }),
         Table(name: "WeekReviewStrings", fields: { fields(of: L10n.weekReview($0)) }, instance: { L10n.weekReview($0) }),
         Table(name: "IntentStrings", fields: { fields(of: IntentStrings.strings($0)) }, instance: { IntentStrings.strings($0) }),
         Table(name: "MobilityStrings", fields: { fields(of: L10n.mobility($0)) }, instance: { L10n.mobility($0) }),
+        Table(name: "RepStrings", fields: { fields(of: L10n.reps($0)) }, instance: { L10n.reps($0) }),
         Table(name: "ScoreStrings", fields: { fields(of: L10n.score($0)) }, instance: { L10n.score($0) }),
     ]
 
@@ -1490,6 +1493,21 @@ extension LocalizationAuditTests {
             "pnfPress": probe(s.pnfPress),
             "pnfLetGo": probe(s.pnfLetGo),
             "pnfStretch": probe(s.pnfStretch),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: RepStrings) -> [String: [String]] {
+        [
+            "beta": probe(s.beta),
+            "ofTarget": probe(s.ofTarget),
+            "bothSides": probe(s.bothSides),
+            "confirmTitle": probe(s.confirmTitle),
+            "confirmHint": probe(s.confirmHint),
+            "counted": probe(s.counted),
+            "save": probe(s.save),
+            "countingOff": probe(s.countingOff),
         ]
     }
 }

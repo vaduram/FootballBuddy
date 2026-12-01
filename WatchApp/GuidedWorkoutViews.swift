@@ -13,6 +13,8 @@ struct GuidedRootView: View {
             case .closed, .list: GuidedListView()
             case .waiting: GuidedWaitingView()
             case .overview: GuidedOverviewView()
+            // The count of the set just done comes first, over the rest or the effort question.
+            case .running where guided.reps.pending != nil, .effort where guided.reps.pending != nil: RepConfirmView()
             case .running: GuidedLiveView()
             case .effort: GuidedEffortView()
             case .finished: GuidedSummaryView()
@@ -389,7 +391,9 @@ private struct GuidedManualContent: View {
             GuidedHeader(block: block, color: Theme.accent)
             Text(verbatim: GuidedFormat.name(block, in: plan)).font(.footnote.weight(.semibold)).lineLimit(3)
                 .minimumScaleFactor(0.8)
-            if let dose = GuidedFormat.manualDose(block, in: plan) {
+            if guided.reps.isCounting {
+                RepLiveCount(dose: GuidedFormat.manualDose(block, in: plan))
+            } else if let dose = GuidedFormat.manualDose(block, in: plan) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(verbatim: dose)
                         .font(.system(size: 32, weight: .bold, design: .rounded))
@@ -404,6 +408,10 @@ private struct GuidedManualContent: View {
             }
             ForEach(GuidedFormat.intensity(step), id: \.self) { line in
                 Text(verbatim: line).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
+            }
+            if guided.reps.turnedOff {
+                Text(verbatim: L10n.reps.countingOff).font(.caption2).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Button {
                 guided.complete()

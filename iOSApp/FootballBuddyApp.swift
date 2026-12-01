@@ -146,6 +146,8 @@ struct RouteView: View {
         case .mobilitySets: MobilityWholeSetsView()
         case .mobilitySet(let id): MobilitySetView(id: id)
         case .mobilityExercise(let id): MobilityExerciseView(id: id)
+        case .exerciseTechnique: ExerciseTechniqueListView()
+        case .exerciseAnimation(let id): ExerciseAnimationDetailView(id: id)
         case .jumpTest: JumpTestView()
         case .sprintTest: SprintTestView()
         case .weekReview: WeekReviewView()

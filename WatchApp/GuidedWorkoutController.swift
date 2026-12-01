@@ -62,6 +62,8 @@ final class GuidedWorkoutController {
     var batteryWarning = false
     var heartRateSource: FitnessHeartRateSource?
     var errorMessage: String?
+    /// Live rep counting in strength sets (beta).
+    let reps = RepCountingController()
     /// Pace targets, pace taps and heart-rate rests, set on the plan screen and kept on the watch.
     private(set) var options = GuidedOptions.decode(UserDefaults.standard.data(forKey: GuidedOptions.storageKey))
     /// Asks the match controller, which owns the Bluetooth strap, to connect a known strap.
@@ -371,10 +373,12 @@ final class GuidedWorkoutController {
         let time = activeTime(at: date)
         now = time
         let before = run.index
+        let completedBefore = run.completedWork
         let events = run.tick(at: time)
         if run.index != before || run.isFinished {
             blockChanged(from: before, wall: wall - (time - run.blockStart))
         }
+        followReps(events, from: before, completedBefore: completedBefore)
         cue(events)
         if run.isFinished {
             finish(lowBattery: false)
@@ -428,6 +432,15 @@ final class GuidedWorkoutController {
         saveCheckpoint(at: Date())
     }
 
+    /// A counted strength set starts the counter; leaving it with Done asks for the count, a skip drops it.
+    private func followReps(_ events: [GuidedEvent], from previous: Int, completedBefore: Int) {
+        if run.index != previous || run.isFinished {
+            reps.endSet(completed: run.completedWork > completedBefore)
+        }
+        guard events.contains(.started(.work)), let plan, let block = run.current, block.kind == .work else { return }
+        reps.beginSet(plan.steps[block.step], in: plan)
+    }
+
     private func cue(_ events: [GuidedEvent]) {
         // Several blocks can pass in one tick after a suspension: only the last cue is felt.
         guard let event = events.last else { return }
@@ -464,10 +477,12 @@ final class GuidedWorkoutController {
         let time = activeTime(at: date)
         now = time
         let before = run.index
+        let completedBefore = run.completedWork
         let events = action(&run, time)
         if run.index != before || run.isFinished {
             blockChanged(from: before, wall: date.timeIntervalSince(sessionStart))
         }
+        followReps(events, from: before, completedBefore: completedBefore)
         cue(events)
         if run.isFinished { finish(lowBattery: false) }
     }
@@ -495,6 +510,7 @@ final class GuidedWorkoutController {
             return
         }
         stopSensors()
+        reps.cancelWorkout()
         UserDefaults.standard.set(false, forKey: Self.activeKey)
         clearCheckpoint()
         if !demo { Task { await health.discard() } }
@@ -534,6 +550,7 @@ final class GuidedWorkoutController {
         }
         if lowBattery {
             savedOnLowBattery = true
+            if !demo { reps.finishWorkout(plan, sync: sync) }
             send(finished)
             screen = .finished
             play(.failure)
@@ -548,6 +565,7 @@ final class GuidedWorkoutController {
         guard screen == .effort, var finished = result else { return }
         finished.effort = value.map { min(10, max(1, $0)) }
         result = finished
+        if !demo, let plan { reps.finishWorkout(plan, sync: sync) }
         send(finished)
         screen = .finished
     }
@@ -697,6 +715,18 @@ final class GuidedWorkoutController {
             let legs = plans[1]
             show(legs, block: mainWork(legs, 1), into: 20)
             heartRate = 118
+        case "guidedreps", "guidedrepconfirm":
+            let singleLeg = make(.singleLeg, level: 0, minutesAgo: 5)
+            plans = [singleLeg] + plans
+            let block = mainWork(singleLeg, 1)
+            if name == "guidedreps" {
+                show(singleLeg, block: block, into: 24)
+                reps.showDemo(count: 9, step: singleLeg.steps[singleLeg.blocks[block].step])
+            } else {
+                show(singleLeg, block: block + 1, into: 12)
+                reps.showDemoConfirmation(counted: 15, value: 16, step: singleLeg.steps[singleLeg.blocks[block].step])
+            }
+            heartRate = 121
         case "guidedrunplan":
             demoShowsOptions = true
             options.setPace(9, for: .easyRun)
