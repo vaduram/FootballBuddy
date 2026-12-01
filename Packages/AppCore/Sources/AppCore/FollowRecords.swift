@@ -97,12 +97,14 @@ public enum FollowRecords {
             }
         }
 
-        let built = newest.values.map { request -> FollowRequest in
+        let answered: [FollowRequest] = newest.values.map { request -> FollowRequest in
             var request = request
             if let answer = answerFor[request.id] { request.status = answer.accepted ? .accepted : .declined }
             return request
         }
-        .sorted { $0.date != $1.date ? $0.date < $1.date : $0.id.uuidString < $1.id.uuidString }
+        let built = answered.sorted { (a: FollowRequest, b: FollowRequest) -> Bool in
+            a.date != b.date ? a.date < b.date : a.id.uuidString < b.id.uuidString
+        }
         let blocks = blocking.sorted { $0.uuidString < $1.uuidString }.map { FollowBlock(blocker: player, blocked: $0) }
         let others = Set(built.flatMap { [$0.from, $0.to] }).subtracting([player])
         let state = FollowState(graph: FollowGraph(requests: built, blocks: blocks),
