@@ -208,6 +208,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var goalsFor: Int?
     public var goalsAgainst: Int?
     public var diary: MatchDiary?
+    /// Litres drunk during the session, from the details (optional: older indexes lack it).
+    public var drankLitres: Double?
     /// Guided fitness tests only.
     public var fitnessTest: FitnessTestOutcome?
     /// The saved pitch the session counts for, for the pitch list (optional: older indexes lack it
@@ -265,6 +267,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         goalsFor = record.details.goalsFor
         goalsAgainst = record.details.goalsAgainst
         diary = record.details.diary
+        drankLitres = record.details.drankLitres
         fitnessTest = FitnessTestScorer.outcome(record)
         pitchLink = SessionPitchLink(record.details)
         pitchZonesVisited = analysis.pitchZones.flatMap { $0.estimatedPitch ? nil : $0.total.mask(minSeconds: Achievements.zoneSeconds) }

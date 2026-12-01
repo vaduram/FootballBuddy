@@ -77,6 +77,11 @@ public struct BodyStrings: Sendable {
     public let turnOff: String
     public let trendsNoReadings: String
     public let minorNote: String
+    /// Sweat litres with unit, drunk litres with unit.
+    public let fluidSweat: @Sendable (String, String) -> String
+    public let drankTitle: String
+    public let drankNotEntered: String
+    public let drankFooter: String
 }
 
 extension BodyStrings {
@@ -113,11 +118,20 @@ extension BodyStrings {
         let share = percent(Format.number(loss.percentOfBodyMass, digits: 1, language: language))
         var lines = [
             showsKilograms ? fluidLoss(kg(Format.number(loss.lossKg, digits: 1, language: language)), share) : fluidLossShare(share),
-            fluidDrink(litres(Format.number(litresRange.lowerBound, digits: 1, language: language),
-                              Format.number(litresRange.upperBound, digits: 1, language: language))),
         ]
+        if showsKilograms, let sweat = loss.sweatLitres, let drank = loss.drankLitres {
+            lines.append(fluidSweat(litre(sweat, language: language), litre(drank, language: language)))
+        }
+        lines.append(fluidDrink(litres(Format.number(litresRange.lowerBound, digits: 1, language: language),
+                                       Format.number(litresRange.upperBound, digits: 1, language: language))))
         if loss.isAboveTwoPercent { lines.append(fluidAboveTwoPercent) }
         return lines
+    }
+
+    /// "0.6 L": the litres pattern with both ends the same, minus the range.
+    public func litre(_ value: Double, language: AppLanguage = .current) -> String {
+        let number = Format.number(value, digits: 1, language: language)
+        return litres(number, number).replacingOccurrences(of: "\(number)–\(number)", with: number)
     }
 
     public func morning(_ note: MorningWeightNote, language: AppLanguage = .current) -> String {
@@ -184,7 +198,11 @@ extension BodyStrings {
         sourceFooter: "Automatic uses the scale that measured on the most days. Two scales are never mixed within a day or within a before-and-after pair.",
         turnOff: "Turn off body measurements",
         trendsNoReadings: "No readings yet",
-        minorNote: "Under 18, Football Buddy shows only fluid lost in sessions and the morning note, as percentages."
+        minorNote: "Under 18, Football Buddy shows only fluid lost in sessions and the morning note, as percentages.",
+        fluidSweat: { "Sweat in the session: about \($0) (drunk during it: \($1))." },
+        drankTitle: "Drank during the session",
+        drankNotEntered: "Not entered",
+        drankFooter: "With weigh-ins before and after the session, this turns the body-mass loss into sweat. Every drink counts."
     )
 
     static let cs = BodyStrings(
@@ -237,7 +255,11 @@ extension BodyStrings {
         sourceFooter: "Automaticky se použije váha, která měřila nejvíc dní. Dvě váhy se nikdy nemíchají v jednom dni ani v jedné dvojici před a po.",
         turnOff: "Vypnout tělesná měření",
         trendsNoReadings: "Zatím žádná měření",
-        minorNote: "Do 18 let Football Buddy zobrazuje jen úbytek tekutin při tréninku a ranní poznámku, v procentech."
+        minorNote: "Do 18 let Football Buddy zobrazuje jen úbytek tekutin při tréninku a ranní poznámku, v procentech.",
+        fluidSweat: { "Pot během jednotky: asi \($0) (během ní vypito \($1))." },
+        drankTitle: "Vypito během jednotky",
+        drankNotEntered: "Nezadáno",
+        drankFooter: "S vážením před jednotkou a po ní z toho vznikne odhad potu. Počítá se každé pití."
     )
 
     static let de = BodyStrings(
@@ -290,7 +312,11 @@ extension BodyStrings {
         sourceFooter: "Automatisch nimmt die Waage, die an den meisten Tagen gemessen hat. Zwei Waagen werden nie innerhalb eines Tages oder eines Vorher-nachher-Paars gemischt.",
         turnOff: "Körpermessungen ausschalten",
         trendsNoReadings: "Noch keine Messungen",
-        minorNote: "Unter 18 zeigt Football Buddy nur den Flüssigkeitsverlust im Training und den Morgenhinweis, in Prozent."
+        minorNote: "Unter 18 zeigt Football Buddy nur den Flüssigkeitsverlust im Training und den Morgenhinweis, in Prozent.",
+        fluidSweat: { "Schweiß in der Einheit: etwa \($0) (währenddessen getrunken: \($1))." },
+        drankTitle: "Während der Einheit getrunken",
+        drankNotEntered: "Nicht eingetragen",
+        drankFooter: "Mit Wiegen vor und nach der Einheit wird daraus eine Schätzung des Schweißes. Jedes Getränk zählt."
     )
 
     static let fr = BodyStrings(
@@ -343,7 +369,11 @@ extension BodyStrings {
         sourceFooter: "En automatique, la balance qui a mesuré le plus de jours est utilisée. Deux balances ne sont jamais mélangées dans une même journée ni dans une même paire avant/après.",
         turnOff: "Désactiver les mesures corporelles",
         trendsNoReadings: "Pas encore de mesures",
-        minorNote: "Avant 18 ans, Football Buddy n'affiche que les pertes de liquide en séance et la note du matin, en pourcentage."
+        minorNote: "Avant 18 ans, Football Buddy n'affiche que les pertes de liquide en séance et la note du matin, en pourcentage.",
+        fluidSweat: { "Sueur pendant la séance : environ \($0) (bu pendant la séance : \($1))." },
+        drankTitle: "Bu pendant la séance",
+        drankNotEntered: "Non renseigné",
+        drankFooter: "Avec une pesée avant et après la séance, cela donne une estimation de ta sueur. Toutes les boissons comptent."
     )
 
     static let es = BodyStrings(
@@ -396,7 +426,11 @@ extension BodyStrings {
         sourceFooter: "En automático se usa la báscula que midió más días. Nunca se mezclan dos básculas en un mismo día ni en un mismo par antes/después.",
         turnOff: "Desactivar las mediciones corporales",
         trendsNoReadings: "Aún no hay mediciones",
-        minorNote: "Con menos de 18 años, Football Buddy solo muestra el líquido perdido en las sesiones y la nota de la mañana, en porcentaje."
+        minorNote: "Con menos de 18 años, Football Buddy solo muestra el líquido perdido en las sesiones y la nota de la mañana, en porcentaje.",
+        fluidSweat: { "Sudor en la sesión: unos \($0) (bebido durante la sesión: \($1))." },
+        drankTitle: "Bebido durante la sesión",
+        drankNotEntered: "Sin indicar",
+        drankFooter: "Con pesadas antes y después de la sesión, esto da una estimación del sudor. Cuenta toda bebida."
     )
 
     static let pl = BodyStrings(
@@ -449,6 +483,10 @@ extension BodyStrings {
         sourceFooter: "Automatycznie używana jest waga, która mierzyła w najwięcej dni. Dwie wagi nigdy nie są mieszane w jednym dniu ani w jednej parze przed i po.",
         turnOff: "Wyłącz pomiary ciała",
         trendsNoReadings: "Brak pomiarów",
-        minorNote: "Poniżej 18 lat Football Buddy pokazuje tylko utratę płynów na treningu i poranną notatkę, w procentach."
+        minorNote: "Poniżej 18 lat Football Buddy pokazuje tylko utratę płynów na treningu i poranną notatkę, w procentach.",
+        fluidSweat: { "Pot w trakcie jednostki: około \($0) (wypite w trakcie: \($1))." },
+        drankTitle: "Wypite w trakcie jednostki",
+        drankNotEntered: "Nie podano",
+        drankFooter: "Przy ważeniu przed jednostką i po niej daje to szacunek potu. Liczy się każdy napój."
     )
 }
