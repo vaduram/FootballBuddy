@@ -1113,6 +1113,7 @@ final class AppModel {
     /// badges. Settings, pitches and fixtures stay; saved backups are not touched.
     func deleteAll() {
         deletePainLog()
+        RepRecordingFolder.deleteAll()
         saveVideoTests(VideoTestLog())
         for summary in summaries {
             try? library.delete(summary.id)
@@ -1726,6 +1727,10 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     /// The file is deleted when this returns, so it is read here.
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         guard let data = try? Data(contentsOf: file.fileURL) else { return }
+        if file.metadata?["type"] as? String == RepRecordingBatch.transferType {
+            RepRecordingFolder.save(data)
+            return
+        }
         onSessionData?(data, file.metadata?["id"] as? String)
     }
 }
