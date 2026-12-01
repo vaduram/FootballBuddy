@@ -235,7 +235,7 @@ public enum ExerciseAnimationCatalog {
             keyframes: [top, angle(shoulderHeight: 0.24), angle(shoulderHeight: bottomHeight)].map(pose),
             phases: [
                 AnimationPhase(.lower, [0, 1, 2], seconds: 2.0, cue: .pushUpDown, focus: .neck),
-                AnimationPhase(.hold, [2], seconds: 0.2, cue: .pushUpDown),
+                AnimationPhase(.hold, [2], seconds: 0.2, cue: .pushUpBottom),
                 AnimationPhase(.rise, [2, 1, 0], seconds: 1.0, cue: .pushUpUp, focus: .neck),
                 AnimationPhase(.pause, [0], seconds: 0.8, cue: .pushUpLine),
             ],

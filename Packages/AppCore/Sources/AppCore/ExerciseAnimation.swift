@@ -249,7 +249,7 @@ public enum ExerciseCue: String, Codable, Sendable, CaseIterable {
     case squatDown, squatBottom, squatUp
     case rdlDown, rdlBottom, rdlUp
     case lungeStepBack, lungeLower, lungeBottom, lungeRise
-    case pushUpDown, pushUpUp, pushUpLine
+    case pushUpDown, pushUpBottom, pushUpUp, pushUpLine
     case nordicLower, nordicCatch, nordicPushBack
     case copenhagenLift, copenhagenHold, copenhagenLower
     case bridgeUp, bridgeHold, bridgeDown
@@ -329,12 +329,13 @@ public struct ExerciseAnimation: Sendable, Identifiable {
 
     public var duration: Double { phases.reduce(0) { $0 + $1.seconds } }
 
-    /// The "How to do it" lines: each phase with a cue, a phase split into segments (the Nordic catch) listed once.
+    /// The "How to do it" lines: each phase with a cue; a cue that repeats the line before it (the Nordic catch drawn
+    /// in two segments) is listed once.
     public var steps: [(kind: MovementPhase, cue: ExerciseCue)] {
         var out: [(kind: MovementPhase, cue: ExerciseCue)] = []
         for phase in phases {
             guard let cue = phase.cue else { continue }
-            if let last = out.last, last.kind == phase.kind, last.cue == cue { continue }
+            if let last = out.last, last.cue == cue { continue }
             out.append((phase.kind, cue))
         }
         return out
@@ -350,6 +351,11 @@ public struct ExerciseAnimation: Sendable, Identifiable {
         copy.keyframes = keyframes.map { $0.mirrored() }
         copy.equipment = equipment.map { $0.mirrored() }
         copy.outOfPlane = Set(outOfPlane.map(\.mirrored))
+        copy.phases = phases.map { phase in
+            var mirrored = phase
+            mirrored.focus = phase.focus?.mirrored
+            return mirrored
+        }
         copy.isMirrored.toggle()
         return copy
     }

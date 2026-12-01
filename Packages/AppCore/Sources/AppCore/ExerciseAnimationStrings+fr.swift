@@ -55,6 +55,7 @@ extension ExerciseAnimationStrings {
         cueLungeBottom: "Genou arrière juste au-dessus du sol, buste droit.",
         cueLungeRise: "Pousse sur le pied avant pour te relever.",
         cuePushUpDown: "Descends la poitrine près du sol, le corps aligné.",
+        cuePushUpBottom: "Poitrine juste au-dessus du sol ; ton corps reste aligné.",
         cuePushUpUp: "Repousse le sol jusqu'à tendre les coudes.",
         cuePushUpLine: "Mains sous les épaules ; les hanches ne s'affaissent pas et ne montent pas.",
         cueNordicLower: "Penche-toi lentement : une ligne droite de la tête aux genoux.",

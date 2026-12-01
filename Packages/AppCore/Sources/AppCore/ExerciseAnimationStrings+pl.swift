@@ -55,6 +55,7 @@ extension ExerciseAnimationStrings {
         cueLungeBottom: "Tylne kolano tuż nad podłogą, tułów wyprostowany.",
         cueLungeRise: "Odepchnij się przednią stopą do stania.",
         cuePushUpDown: "Opuść klatkę blisko podłogi, ciało w jednej linii.",
+        cuePushUpBottom: "Klatka tuż nad podłogą; ciało dalej w jednej linii.",
         cuePushUpUp: "Odepchnij podłogę, aż łokcie będą wyprostowane.",
         cuePushUpLine: "Dłonie pod barkami; biodra ani nie opadają, ani nie idą w górę.",
         cueNordicLower: "Opadaj powoli: jedna prosta linia od głowy do kolan.",
