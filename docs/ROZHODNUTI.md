@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 1. 12. 2026 večer, main `8393ceb`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 1. 12. 2026 večer, main `bc2fb77`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 112 otevřených otázek v 9 oblastech. U 67 z nich kód už běží s výchozí volbou.
+**Počet:** 119 otevřených otázek v 9 oblastech. U 68 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1. 12.: R13, G15, M13, H8, H9, O5, O6.
 
 ---
 
@@ -225,6 +225,7 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 | R10 | Název a odlišení od Apple Readiness (0–10) | Např. „Připravenost na fotbal“, vždy „ze 100“. | **výchozí:** „Připravenost na fotbal“ + „/100“ v 6 jazycích |
 | R11 | Graf čísla za 28 dní na Regeneraci | Nepovinné; zdroj nedoporučuje. | **výchozí:** ano, čáry 70 a 40 |
 | R12 | Ověření na datech (kap. 4.2): jen v zařízení · dobrovolný export | Jen v zařízení. | nepostavené |
+| R13 | Spánek ze Zdraví číst za 88 dní místo 60? Nejstarší dny čtyřtýdenního grafu se jinak hodnotí z kratší historie a vzácně jinak než ve tříměsíčním pohledu (IMPLEMENTED_READINESS.md §7, kontrola #333). | 88 dní; jeden řádek kódu, návyky pak uvidí všech 90 dní. | 60 dní |
 
 ---
 
@@ -316,6 +317,13 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Dnes:** karta ukazuje skutečnou délku.
 - **Kde:** #263 (komentář 30. 11. k vedeným tréninkům 2), WORKOUTS.md §5.1 „Open gap“. Souvisí s M12.
 
+### G15. Týdenní limit horní poloviny: počítat dny, nebo sety?
+- **Problém:** set je zatím jedna partie. Prsa a záda ve stejný den už aplikace pustí (#329), ale týdenní limit 2 tréninků horní
+  poloviny platí pro všechny partie dohromady: po prsou a zádech v týdnu už ramena nejdou.
+- **Doporučení:** počítat do limitu den, ne set (dvě partie v jeden den = jeden trénink), dokud nepůjde spojit partie do jednoho setu. Návrh aplikace (D).
+- **Dnes:** počítá se každý set.
+- **Kde:** GYM.md §6.6 bod 13.
+
 ### M1–M12: mobilita a jóga
 **Kde:** MOBILITY_YOGA.md §6. Výchozí volby jsou v docs/MOBILITY.md (main, #320). **Blokuje:** M5 fázi 3 (připomínky), M6 a M8 fázi 2, M7 fázi 5.
 
@@ -333,6 +341,7 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 | M10 | Zátěž: mobilitu a jógu zapisovat s námahou 2 (dýchání 1), nebo je z výpočtu vynechat? | Zapisovat (návrh §5.1). | **výchozí:** zapisují se |
 | M11 | Text karty M1: nechat „Strečink ve studiích zranění nesnížil“ · zpřesnit na „ve většině studií“ | Nechat; novější a větší metaanalýza [Y12]. | **výchozí:** beze změny |
 | M12 | Výměna strany 5 s místo 15 s i v rutinách B1–B4? Řešit spolu s G14, nebo zvlášť? | Zdroj nedoporučuje. | **výchozí:** 5 s jen v setech mobility |
+| M13 | Počítat sety mobility a jógy do odznaku „Vedené tréninky“? | Ano, sety delší než 10 min; krátké sety a dýchání ne. | odznak počítá jen tréninky z knihovny |
 
 ### N1–N12: výživa a pití po tréninku
 **Kde:** NUTRITION.md §4.5. Výchozí volby jsou v algorithms/IMPLEMENTED_NUTRITION.md §1 (main, #323). Všechny odpovídají doporučení. **Blokuje:** N6 a N10 fázi 3 (karta před zápasem).
@@ -392,6 +401,18 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 | H6 | Má jít vypnuté počítání u cviku znovu zapnout ručně (např. v nastavení cviku)? | Zdroj nedoporučuje. | **výchozí:** ručně zapnout nejde |
 | H7 | Shyby, kliky a bradla přeřadit v §2.5 z „ano“ na „možná“? Ruka se při nich skoro nehýbe. | Přeřadit (návrh D). | **výchozí:** nepočítají se |
 
+### H8. Běh bez GPS (pás, hala, výpadek signálu): klepat podle tepu?
+- **Problém:** běh s cílovým tempem bez GPS nedostane žádná klepnutí, ani podle tempa, ani podle tepu.
+- **Doporučení:** když běh 60 s po startu nemá rychlost z GPS, klepat podle tepu.
+- **Dnes:** bez GPS se neklepe.
+- **Kde:** WORKOUTS.md §7 bod 4 (kontrola #332).
+
+### H9. Nejnižší nabízené tempo 6 km/h místo 5?
+- **Problém:** pod 4 km/h aplikace bere běh jako zastavení, takže při cíli 5 km/h „zrychli“ nikdy nepřijde.
+- **Doporučení:** nabízet nejníž 6 km/h.
+- **Dnes:** výběr začíná na 5 km/h.
+- **Kde:** WORKOUTS.md §7 bod 5 (kontrola #332).
+
 ---
 
 ## 7. Motivace a karty
@@ -423,6 +444,16 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** dokument to navrhuje. Rozhodnout až s K2.
 - **Dnes:** reference ze studií. Karta ani fotka se nesdílí.
 - **Kde:** PLAYER_CARD.md „Co není ověřené“.
+
+### O5. Poznámka „Upraveno: N dní s nemocí nebo bolestí“ se ukazuje i u pauzy podle plánu. Přepsat?
+- **Doporučení:** text rozšířit na nemoc, bolest nebo pauzu, v 6 jazycích.
+- **Dnes:** text mluví jen o nemoci a bolesti.
+- **Kde:** ACHIEVEMENTS.md, otevřená rozhodnutí (kontrola #335).
+
+### O6. Výzva „Hodnoť jednotky“ pro hráče s méně než asi 4 tréninky měsíčně: nenabízet, nebo menší cíl 1–2?
+- **Doporučení:** nenabízet (tak je to teď).
+- **Dnes:** **výchozí:** nenabízí se (#335).
+- **Kde:** ACHIEVEMENTS.md, otevřená rozhodnutí.
 
 ---
 
