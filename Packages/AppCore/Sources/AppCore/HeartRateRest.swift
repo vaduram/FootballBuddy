@@ -76,8 +76,10 @@ extension GuidedPlan {
 }
 
 /// Decides when a heart-rate rest is over. The heart rate must stay at or below the target for `holdSeconds`, so
-/// one low reading does not start the rep (D). Without a heart rate the rest keeps its planned length. The rep never
-/// starts before the shortest rest; the countdown begins `leadSeconds` before it, so the clicks and Start fit in.
+/// one low reading does not start the rep (D). Without a heart rate the rest keeps its planned length; a heart rate
+/// that never came down and is lost after that length ends the rest as soon as the countdown allows. The rep never
+/// starts before the shortest rest, and the countdown always begins `leadSeconds` before it, so the clicks and Start
+/// fit in.
 public struct HeartRateRestMonitor: Sendable {
     public static let holdSeconds = 5.0
     public static let leadSeconds = 5.0
@@ -107,7 +109,7 @@ public struct HeartRateRestMonitor: Sendable {
                 end = max(elapsed + Self.leadSeconds, Double(rest.minSeconds))
             }
         } else if elapsed >= Double(rest.plannedSeconds) - Self.leadSeconds {
-            end = Double(rest.plannedSeconds)
+            end = max(Double(rest.plannedSeconds), elapsed + Self.leadSeconds)
         }
         guard let end, end < Double(rest.maxSeconds) else { return nil }
         done = true
