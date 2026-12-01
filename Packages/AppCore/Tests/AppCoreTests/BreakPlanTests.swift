@@ -133,7 +133,7 @@ struct BreakPlanTests {
         let strength = BreakPlanner.days(week, setup: setup).flatMap(\.sessions)
         #expect(strength.filter { $0.slot == .strength }.compactMap(\.workout) == [.heavyLegs, .minimalLegs])
         #expect(strength.first { $0.slot == .intense }?.workout == .bikeFourByFour)
-        #expect(strength.allSatisfy { ($0.workout?.workout.minutes).map { range in range.contains($0.minutes) } ?? true })
+        #expect(strength.allSatisfy { session in session.workout.map { $0.workout.minutes.contains(session.minutes) } ?? true })
 
         // A focus only counts when the player works on themselves.
         setup.goal = .maintain

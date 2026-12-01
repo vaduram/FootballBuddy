@@ -730,3 +730,10 @@ extension TrainingPlanner {
         return lines
     }
 }
+
+extension PlanWeekTarget {
+    /// A break session's minutes in this week: the week's scale, never under 10; the ball work stays as it is.
+    public func minutes(_ session: BreakSession) -> Int {
+        session.slot == .ball ? session.minutes : scaled(session.minutes)
+    }
+}
