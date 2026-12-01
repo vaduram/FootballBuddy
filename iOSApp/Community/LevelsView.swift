@@ -34,8 +34,20 @@ struct LevelsView: View {
                         Text(strings.notEnoughMinutes(report.minutes, report.minimumMinutes))
                             .foregroundStyle(Theme.secondary)
                     }
+                    // LEVEL_AND_OFFSEASON.md §1.4: the own competition first; a higher one stays folded unless the
+                    // player aims higher.
+                    if let own = report.own?.median(metric) {
+                        Text(TeamLevelStrings.current.ownMedian(metric.formatted(own))).font(.subheadline)
+                    }
                     if let gap = row.gap {
-                        Text(gap.text(metric)).font(.subheadline)
+                        if model.settings.ambition == .keepUp {
+                            DisclosureGroup(TeamLevelStrings.current.nextLevelFolded) {
+                                Text(gap.text(metric)).font(.subheadline)
+                                Text(TeamLevelStrings.current.keepUpHint).font(.footnote).foregroundStyle(Theme.secondary)
+                            }
+                        } else {
+                            Text(gap.text(metric)).font(.subheadline)
+                        }
                     }
                 }
                 if community.sharesInCompetition && !row.competitions.isEmpty {

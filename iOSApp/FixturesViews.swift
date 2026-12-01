@@ -39,6 +39,8 @@ struct ClubForm: View {
             Text("The club name tells which side is yours in titles like \"Home - Away\".")
         }
 
+        CompetitionLevelSection()
+
         Section {
             Picker("Fixtures from", selection: Binding(
                 get: { model.settings.fixtureSource },

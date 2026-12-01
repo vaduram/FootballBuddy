@@ -52,7 +52,8 @@ extension AppModel {
         guard plan.anchor == nil else { return plan }
         return TrainingPlanner.anchored(plan, loads: allSessionLoads, extras: activityLog,
                                         usualWeek: ReadinessCalculator.loadTrend(summaries, now: plan.start).usual,
-                                        fitness: HeartRateAtSpeedTrend.compute(summaries: summaries, now: plan.start))
+                                        fitness: HeartRateAtSpeedTrend.compute(summaries: summaries, now: plan.start),
+                                        teamPerWeek: settings.teamPerWeek)
     }
 
     /// Saves the anchor of a plan started before anchors existed, so its baseline stays put.
@@ -104,8 +105,9 @@ extension AppModel {
         }.map { (1...MatchTaper.windowDays).contains($0) } ?? false)
         if let plan = activePlanTarget { return taper ? MatchTaper.ease(plan) : plan }
         let adjustment = trainingAdjustment
-        guard adjustment.step != .none || adjustment.addBack || taper else { return nil }
-        let eased = adjustment.apply(.unplanned(teamPerWeek: settings.schedule.perWeek))
+        // Keeping up with the competition asks for fewer extras than the suggester's own caps (LEVEL_AND_OFFSEASON.md L3).
+        guard adjustment.step != .none || adjustment.addBack || taper || settings.ambition == .keepUp else { return nil }
+        let eased = adjustment.apply(.unplanned(teamPerWeek: settings.schedule.perWeek, ambition: settings.ambition))
         return taper ? MatchTaper.ease(eased) : eased
     }
 

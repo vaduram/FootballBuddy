@@ -8,7 +8,7 @@ extension AppModel {
         let plan = anchoredPlan(stored)
         return TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek, readiness: readiness.level,
                                         loadWellAbove: loadTrend.isWellAbove, log: activityLog, history: planHistory(plan),
-                                        adjustment: trainingAdjustment)
+                                        adjustment: trainingAdjustment, ambition: settings.ambition)
     }
 
     /// This week's target for the week plan; `nil` without a plan or after it ended.
@@ -91,16 +91,20 @@ struct PlansView: View {
     @Environment(AppModel.self) private var model
     @State private var choosing: TrainingPlanKind?
     @State private var confirmStop = false
+    @State private var planningBreak = false
 
     var body: some View {
         let snapshot = model.planSnapshot
         let suggestion = model.planSuggestion
         List {
             if let suggestion {
-                PlanSuggestionSection(suggestion: suggestion)
+                PlanSuggestionSection(suggestion: suggestion, planBreak: { planningBreak = true })
             }
             if let snapshot {
                 currentSection(snapshot)
+                if let setup = snapshot.plan.breakSetup {
+                    BreakPlanSections(snapshot: snapshot, setup: setup, edit: { planningBreak = true })
+                }
                 if !snapshot.isFinished {
                     thisWeekSection
                 }
@@ -114,7 +118,7 @@ struct PlansView: View {
             Section {
                 ForEach(TrainingPlanKind.allCases) { kind in
                     Button {
-                        choosing = kind
+                        if kind == .seasonBreak { planningBreak = true } else { choosing = kind }
                     } label: {
                         PlanKindRow(kind: kind, active: snapshot.map { $0.plan.kind == kind && !$0.isFinished } ?? false)
                     }
@@ -131,6 +135,12 @@ struct PlansView: View {
         .navigationTitle("Training plan")
         .sheet(item: $choosing) { kind in
             PlanStartSheet(kind: kind, suggested: suggestion?.plan.kind == kind ? suggestion?.plan : nil)
+        }
+        .sheet(isPresented: $planningBreak) {
+            BreakQuestionnaireView(setup: model.breakSetupDraft())
+        }
+        .onAppear {
+            if model.demoScreen == "breakquiz" { planningBreak = true }
         }
         .confirmationDialog("Stop the plan?", isPresented: $confirmStop, titleVisibility: .visible) {
             Button("Stop plan", role: .destructive) { model.stopPlan() }
@@ -321,6 +331,8 @@ struct PlanKindRow: View {
 struct PlanSuggestionSection: View {
     @Environment(AppModel.self) private var model
     let suggestion: PlanSuggestion
+    /// A suggested break opens the questionnaire instead of starting the plain template.
+    var planBreak: (() -> Void)? = nil
 
     var body: some View {
         Section {
@@ -329,10 +341,17 @@ struct PlanSuggestionSection: View {
                 Text(suggestion.reason).font(.subheadline)
                 Text(suggestion.plan.kind.summary()).font(.footnote).foregroundStyle(Theme.secondary)
                 HStack(spacing: 10) {
-                    Button("Start plan") { model.startPlan(suggestion.plan) }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accentFill)
-                        .foregroundStyle(Theme.onAccent)
+                    if suggestion.plan.kind == .seasonBreak, let planBreak {
+                        Button(BreakStrings.current.planIt, action: planBreak)
+                            .buttonStyle(.borderedProminent)
+                            .tint(Theme.accentFill)
+                            .foregroundStyle(Theme.onAccent)
+                    } else {
+                        Button("Start plan") { model.startPlan(suggestion.plan) }
+                            .buttonStyle(.borderedProminent)
+                            .tint(Theme.accentFill)
+                            .foregroundStyle(Theme.onAccent)
+                    }
                     Button("Not now") { model.dismissPlanSuggestion(suggestion) }
                         .buttonStyle(.bordered)
                 }
@@ -355,7 +374,9 @@ struct PlanStartSheet: View {
 
     private var range: ClosedRange<Int>? {
         switch kind {
-        case .preseason: TrainingPlanKind.preseasonWeeks
+        // After a planned break the hand-over may suggest up to 10 weeks (LEVEL_AND_OFFSEASON.md L5).
+        case .preseason: (suggested?.weeks ?? 0) > TrainingPlanKind.preseasonWeeks.upperBound
+            ? TrainingPlanKind.preseasonWeeksAfterBreak : TrainingPlanKind.preseasonWeeks
         case .comeback: TrainingPlanKind.comebackWeeks
         case .inSeason, .seasonBreak: nil
         }
@@ -388,7 +409,8 @@ struct PlanStartSheet: View {
                 }
                 Section("Week by week") {
                     ForEach(0..<min(length ?? 2, kind == .inSeason ? 1 : 6), id: \.self) { index in
-                        let week = TrainingPlanner.week(kind, index: index, of: length, teamPerWeek: model.settings.schedule.perWeek)
+                        let week = TrainingPlanner.week(kind, index: index, of: length, teamPerWeek: model.settings.schedule.perWeek,
+                                                        ambition: model.settings.ambition)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: "\(L10n.plans().week(index + 1)) · \(week.focus.title())").font(.subheadline.weight(.semibold))
                             Text(week.focus.detail()).font(.footnote).foregroundStyle(Theme.secondary)

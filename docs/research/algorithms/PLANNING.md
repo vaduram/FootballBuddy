@@ -687,7 +687,7 @@ Branch `feature/planning-research`: R7–R13 as the product owner decided ("impl
 - **Gate:** the next level only when last week reached **≥ 70 %** of the plan (planned extras done, or week load ÷ the target's upper bound, whichever is larger), had **≤ 1 red morning**, and the median effort of its rated trainings was **≤ +1.5** above the pre-break median for those weekdays (no baseline → not checked). Otherwise the week repeats its level. A comeback stretches by its repeats (at most 3 extra weeks) and ends when its last level passes; a pre-season ends with the calendar and its final week always tapers. Without a history the plan follows the calendar as before.
 - **Budget:** the plan week's upper bound replaces 1.3 × usual week × planFactor as the line in `TargetLoad`'s weekly budget (the day steps down and trims as before).
 - **In-season (R9):** a calendar week with 2 matches → conditioning 0, no intervals; a week without a match and ≤ 1 team session, or after 3 weeks with ≤ 1 hard day and no match (with older history) → one hard session (intervals allowed, conditioning ≥ 1). Strength stays ≥ 1.
-- **Break (R10):** 1 week off when the break is ≤ 3 weeks (or open-ended), 2 weeks when longer (only mobility offered); then keep fit: 2 short high-intensity sessions, 2 strength, 1 upper body, 1 mobility. The pre-season suggestion 35 days before the match is unchanged.
+- **Break (R10):** 1 week off when the break is ≤ 3 weeks (or open-ended), 2 weeks when longer (only mobility offered); then keep fit: 2 short high-intensity sessions, ~~2~~ 1 strength, ~~1 upper body~~, 1 mobility (the minimal dose since 1 Dec 2026, see below). The pre-season suggestion 35 days before the match is unchanged; a break planned from the questionnaire follows the section below instead.
 - **Player sees** (Plans screen, under the week's focus): "Your baseline week: about 1,550 (effort × minutes), the middle of your last 4 normal weeks before the break." · "This week: about 1,120–1,280. Last week: 900." · "Last week you did 94 % of the plan and your readiness held, so the plan moves on." / "Last week reached 52 % of the plan (70 % moves it on), so this week repeats its level." / "Your trainings felt like a 7 instead of your usual 5 of 10, so this week repeats its level." · "Two matches this week (Wed, Sun): no extra running, the matches carry the load." · Repeated weeks are marked "repeated" in the week list; ⓘ "Training plans" explains the rules.
 - *Limits:* the suggester places at most one interval session a week, so keep-fit's second hard session is described in text but not placed (the selection belongs to the workout-library branch). The RPE check compares all rated trainings, not only team sessions.
 
@@ -710,6 +710,39 @@ Branch `feature/planning-research`: R7–R13 as the product owner decided ("impl
 ### Threshold sources
 
 The numbers follow the §5 table: taper 0.8 × U7 (Fessi 2016; Bosquet 2007, B/A), ceilings 0.8/0.65 (Oliveira 2019, B), pre-season 0.6 × B / 1.3 / −30–40 % (Mohr 2020; Fessi 2016; Bosquet 2007, C/D), keep fit 2 hard + 1–2 strength (Spiering 2021; Joo 2018; Clemente 2021, A/B), comeback shares and gate (D; Buist 2008 for "no fixed percentage"), FIFA 11+ 2 a week and part 2 after training (Thorborg 2017; Steib 2017; Al Attar 2017, A), trend thresholds and under-load (D). App-only choices added here: B lookback 26 weeks and "normal week" = ≥ 2 sessions, pre-season peak 1.05 × B, range width 0.1 × B, comeback 2- and 4-week tables, max 3 extra comeback weeks, ceiling floor 0.75, taper easing of extras, add-back 0.7 × 14 days, team-led 3 of 4, level after 6.
+
+## Implemented (1 Dec 2026): level and off-season plan
+
+Branch `feature/level-offseason`, [LEVEL_AND_OFFSEASON.md](../LEVEL_AND_OFFSEASON.md) phases F1 and F2 with the
+recommended defaults for its open decisions (listed there, part 5). App defaults unless a source is named.
+
+| File | Content |
+|---|---|
+| `CompetitionLevel.swift` | classes, the Czech map (tiers 1–10), `LevelAmbition`, L1 `AppSettings.teamSessionsEstimate` (schedule > answer > class default > 2), L2 `LevelDefaults.typicalWeek` = 450 · T + 720 |
+| `WeeklySchedule.swift` | a schedule without slots carries the assumed T (`assumedPerWeek`), so every `perWeek` reader uses it |
+| `PlanProgress.swift` | the typical baseline B follows T (`anchor(teamPerWeek:)`, `PlanAnchor.typicalTeamSessions`) |
+| `TrainingPlan.swift` | L3 in-season extras by ambition (`PlanWeekTarget.inSeason`, `unplanned(ambition:)`), new focuses block / deload / bridge / away, `TrainingPlan.breakSetup`, L5 hand-over to pre-season (3–10 weeks), minimal keep-fit template |
+| `BreakPlan.swift` | questionnaire answers, phases, the week by goal and days, library picks, arrangement, tests, the gated snapshot |
+| `ActivitySuggester+Break.swift` | the week plan follows the break's days (`PlanWeekTarget.layout`) |
+| `TeamLevelStrings.swift`, `BreakStrings.swift` | texts in six languages |
+| Tests | `CompetitionLevelTests.swift`, `BreakPlanTests.swift`, updated `TrainingPlanTests.swift` |
+
+- **Level (F1):** T decides every default without history (in-season template, week-plan caps, typical week B,
+  pre-season week 1). Keeping up with the competition (the default ambition) asks in season for 1 strength session,
+  1 hard conditioning session only when the team trains at most once, no upper-body session (Rønnestad 2011;
+  Spiering 2021); "get better" and "get ready for a higher level" keep the previous caps. The extras library's own
+  weekly caps (WORKOUTS.md §3.2) are unchanged: the player picks those sessions.
+- **Off-season (F2):** phases from the end of the season (L weeks to the first team training): rest 1 week when
+  L ≤ 4, else 2 (minus weeks already passed); blocks of 3 rising weeks (minutes × 0.8, 0.9, 1.0) and a lighter
+  fourth (× 0.65); leftover weeks keep fit; the last 2 weeks (1 when L ≤ 4) are the bridge, load 0.4–0.5 then
+  0.5–0.6 × B. Away weeks shift the block and shorten the bridge, never cancel it. The week follows the research table
+  (goal × 2–5 days) with library cards the player's places allow; no three hard days in a row, strength days ≥ 2 apart.
+  A block or bridge week moves on only after ≥ 70 % done and ≤ 1 red morning (R8 gate); missed sessions are not made
+  up; two judged weeks under 50 % offer a lighter plan. Futsal, hockey and squash replace a hard session.
+- **Player sees:** "Block week 2 of 3: a little more than last week, if last week went well." · "Last week reached 33 %
+  of the plan (70 % moves it on), so this week repeats its level." · "Test this week: Submaximal run (HRex)." ·
+  "Your team is back in training: 8 weeks of pre-season to the first match. Check your team's winter training times in
+  Settings."
 
 ---
 

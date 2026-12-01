@@ -145,6 +145,9 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
 
 - Žádné validované celkové hodnocení z dat ze zápasů neexistuje: karta je transparentní shrnutí, ne
   skautská známka.
+- Tým reference trénoval třikrát týdně se zápasem v neděli (Miguel 2022, metody: „a match (Sunday) and three training
+  sessions“, ověřeno 1. 12. 2026). Karta to od 1. 12. 2026 píše v popisku (LEVEL_AND_OFFSEASON.md 1.4): hráč týmu,
+  který trénuje jednou týdně, bude pod ním častěji, i když na svou soutěž stačí.
 - Reference je jeden amatérský tým (Miguel) a abstrakt jedné studie (Gordon). Hodinky (1 Hz) rychlý běh
   a sprinty podhodnocují, takže reální hráči mohou mít tato čísla systematicky nižší. Až bude v komunitě
   aspoň 50 hráčů na pozici, nahradit reference rozložením hráčů s hodinkami (a verzovat je).

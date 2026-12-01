@@ -178,7 +178,8 @@ final class AppModel {
             let weekCalendar = Trends.weekCalendar()
             let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: now)?.start ?? now
             let lastWeek = weekCalendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
-            settings.trainingPlan = TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.trainingPlan = screen == "breakplan" ? AppModel.demoBreakPlan(now: now) : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
+            settings.setCzechTier(6)
             settings.cardName = "Martin V."
             settings.achievementLedger = DemoData.achievementLedger(now: now)
             if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
@@ -555,7 +556,7 @@ final class AppModel {
 
     func markActivity(_ suggestion: ActivitySuggestion, done: Bool) {
         activityLog.removeAll { $0.kind == suggestion.kind && Calendar.current.isDate($0.day, inSameDayAs: suggestion.day) }
-        activityLog.append(ActivityLogEntry(day: suggestion.day, kind: suggestion.kind, done: done))
+        activityLog.append(ActivityLogEntry(day: suggestion.day, kind: suggestion.kind, done: done, workout: suggestion.workout))
         saveActivityLog()
     }
 
@@ -1580,7 +1581,7 @@ final class AppModel {
                                                            club: DemoData.club, matchCount: 14)
         case "schedule": tab = .settings; settingsPath = [.schedule]
         case "week": tab = .settings; settingsPath = [.week]
-        case "plans": tab = .settings; settingsPath = [.plans]
+        case "plans", "breakquiz", "breakplan": tab = .settings; settingsPath = [.plans]
         case "healthsources": tab = .settings; settingsPath = [.healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
         case "sleepstages":
