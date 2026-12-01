@@ -28,7 +28,7 @@ Status: built on `feature/mobility-yoga`, 2026-11-30, for story #298. Research, 
 | Day | What fits | Source |
 |---|---|---|
 | Match day (MD) | breathing, evening short | decision 3 (default below) |
-| MD-1 | dynamic sets (before training, upper back short) and breathing; at most 15 min of mobility in the day | P1, WEEK_PLANNING |
+| MD-1 | dynamic sets (before training, upper back short) and breathing; at most 15 min of mobility in the day, M1 included: M1 gets what the sets left, at least 5 min (`WorkoutRules.shortestCappedMinutes`), otherwise it waits | P1, WEEK_PLANNING |
 | MD+1 | after match, evening, breathing, every short version, yoga 20 | §5.1 |
 | MD+2 | all but the long area sets and yoga 30 | §5.1 |
 | Team-training day | all; sets with static holds say "after the session"; the dynamic set says FIFA 11+ stays the team warm-up | P1, decision 9 |
@@ -52,7 +52,8 @@ telling Claude; the place in the code is named.
    training".
 4. **Weekly limit:** sets up to 10 min and breathing don't count; the longer ones (after match long 18 min, evening
    long 17, yoga 20 and 30) count against the existing limit of 3 recovery extras a week
-   (`MobilitySet.countsTowardWeeklyLimit`, `ActivityLogEntry.countsTowardWeeklyLimits`).
+   (`MobilitySet.countsTowardWeeklyLimit`, `ActivityLogEntry.countsTowardWeeklyLimits`). The short ones stay out of
+   the week plan's "mobility 3× a week" too (`ActivitySuggester`).
 5. **Reminders:** none in phase 1 (phase 3).
 6. **Mindful Minutes in Health:** not written (needs your decision); the watch saves a Flexibility workout as for M1.
 7. **Pictures:** text only. `MobilityExercise.animationID` is the hook for the animation engine
@@ -88,8 +89,9 @@ Reminders (§4), Mindful Minutes, side/PNF/breath haptics and Health workout typ
 - AppCore: `Mobility.swift` (catalogue, sets, formula, pain gate), `MobilityRules.swift` (day rules,
   `WorkoutPlanner.mobilityOption`), `MobilityPlan.swift` (watch plan and timeline, `MobilityFormat`),
   `MobilityStrings*.swift` (6 languages). Touched: `GuidedPlan` (`mobility` on the plan and the step),
-  `GuidedResult`/`GuidedCheckpoint` (`mobility`), `ActivityLogEntry.mobility`, `WorkoutPlanner.history` (short sets
-  out of the weekly counts), `BackupMerge.mergeActivityLog` (two sets of one day stay two), `GuidedFormat.title/name/lines`.
+  `GuidedResult`/`GuidedCheckpoint` (`mobility`), `ActivityLogEntry.mobility`, `WorkoutPlanner.history`
+  and `ActivitySuggester` (short sets out of the weekly counts), `WorkoutRules` (M1 on MD-1 shares the 15 min),
+  `BackupMerge.mergeActivityLog` (two sets of one day stay two), `GuidedFormat.title/name/lines`.
 - iPhone: `MobilityViews.swift`, routes in `AppModel`, demo screens `mobility` and `mobilityset`.
 - Watch: `MobilityWorkoutViews.swift`, `GuidedLiveView` branch, demo screens `guidedmobility` and `guidedhold`.
 - Tests: `MobilityTests.swift`; `LocalizationAuditTests` covers `MobilityStrings`.

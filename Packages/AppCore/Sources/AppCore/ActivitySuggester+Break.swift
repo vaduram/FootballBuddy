@@ -27,7 +27,7 @@ extension ActivitySuggester {
                                   minutesScale: week.minutesScale, teamPaused: true)
         }
         var used: [Date: [ActivitySlot: Int]] = [:]
-        for entry in c.log where entry.done {
+        for entry in c.log where entry.done && entry.countsTowardWeeklyLimits {
             used[weekKey(entry.day), default: [:]][entry.kind.slot, default: 0] += 1
         }
         let todayRed = c.readiness == .red

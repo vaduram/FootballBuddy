@@ -184,6 +184,7 @@ public enum WorkoutFormat {
         case .loadHigh: return s.blockLoadHigh
         case .oneHardPerDay: return s.blockOneHardPerDay
         case .weeklyLimit(let done): return s.blockWeeklyLimit(done)
+        case .dayLimit(let minutes): return L10n.mobility(language).blockDayLimit(minutes)
         case .newExercise: return s.blockNewExercise
         case .alreadyDone: return s.blockAlreadyDone
         }

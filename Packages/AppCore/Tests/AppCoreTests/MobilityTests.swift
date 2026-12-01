@@ -516,3 +516,40 @@ struct MobilityTests {
         }
     }
 }
+
+// MARK: Review fixes (2026-12-01)
+
+extension MobilityTests {
+    /// Decision 4 in the week plan too: short sets and breathing don't fill the "mobility 3× a week" count.
+    @Test func weekPlanLeavesShortSetsOutOfTheWeeklyMobilityCount() {
+        let weekCalendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        func mobilityDays(_ log: [ActivityLogEntry]) -> Int {
+            let context = ActivityPlanContext(today: day(3, hour: 8), schedule: WeeklySchedule(sessions: []), fixtures: [],
+                                              recordedMatches: [], manualNextMatch: nil, available: [.mobility],
+                                              readiness: .green, lastNightHours: 7.5, loadWellAbove: false, log: log)
+            return ActivitySuggester.week(context, calendar: weekCalendar, days: 3, language: .en)
+                .filter { $0.suggestions.contains { $0.kind == .mobility } }.count
+        }
+        let breathing = (0..<3).map { logged(MobilitySetKey(.breathing, .short), $0) }
+        let shortAreas = (0..<3).map { logged(MobilitySetKey(.hips, .short), $0) }
+        let yoga = (0..<3).map { logged(MobilitySetKey(.yoga, .short), $0) }
+        #expect(mobilityDays([]) == 3)
+        #expect(mobilityDays(breathing) == 3)
+        #expect(mobilityDays(shortAreas) == 3)
+        #expect(mobilityDays(yoga) == 0)
+    }
+
+    /// MD-1: the sets done today and M1 share the 15 minutes; with less than 5 left M1 waits.
+    @Test func matchMinusOneM1GetsWhatTheSetsLeft() {
+        #expect(planner(matches: [1]).availability(.mobility).permit?.minutesCap == 15)
+        let pre = logged(MobilitySetKey(.preTraining, .long), 0)
+        #expect(planner(matches: [1], log: [pre]).availability(.mobility).permit?.minutesCap == 7)
+        let breathing = logged(MobilitySetKey(.breathing, .short), 0)
+        let full = planner(matches: [1], log: [pre, breathing]).availability(.mobility)
+        #expect(full.block == .dayLimit(15))
+        #expect(WorkoutFormat.block(.dayLimit(15), language: .en) == "Match tomorrow: at most 15 min of mobility today.")
+        // A set yesterday leaves today's minutes alone.
+        #expect(planner(matches: [1], log: [logged(MobilitySetKey(.preTraining, .long), -1)]).availability(.mobility)
+            .permit?.minutesCap == 15)
+    }
+}

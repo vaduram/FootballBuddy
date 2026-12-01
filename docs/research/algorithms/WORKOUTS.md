@@ -757,7 +757,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 
 #### M1. Mobility / pre-match routine
 - **Goal:** range of motion, feeling loose.
-- **Protocol:** **10–20 min**: hip flexor and adductor stretches, thoracic rotations, ankle mobility, glute bridges, leg swings. On MD-1: ≤ 15 min, no long static holds right before intense efforts (D).
+- **Protocol:** **10–20 min**: hip flexor and adductor stretches, thoracic rotations, ankle mobility, glute bridges, leg swings. On MD-1: ≤ 15 min together with the mobility sets done that day (M1 gets what they left, at least 5 min, or waits; MOBILITY.md), no long static holds right before intense efforts (D).
 - **Anchors:** RPE 1–2.
 - **Frequency:** ≤ 3×/week (existing cap).
 - **MD window:** any day except MD.
