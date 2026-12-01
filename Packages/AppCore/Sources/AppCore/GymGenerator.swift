@@ -30,6 +30,13 @@ public struct GymPlannedExercise: Codable, Sendable, Hashable, Identifiable {
     public var variant: GymVariant
     public var prescription: GymPrescription
 
+    public init(exercise: Exercise, slot: Int, variant: GymVariant, prescription: GymPrescription) {
+        self.exercise = exercise
+        self.slot = slot
+        self.variant = variant
+        self.prescription = prescription
+    }
+
     public var id: Exercise { exercise }
     public var info: GymExerciseInfo? { GymCatalog.info(exercise) }
 }
