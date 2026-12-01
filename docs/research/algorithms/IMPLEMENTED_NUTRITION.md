@@ -1,0 +1,89 @@
+# After-training card: what is live
+
+Implementation record for [NUTRITION.md](../NUTRITION.md) phases 1 and 2 (story #300), branch `feature/nutrition-card`, 30 November 2026. Reference keys [Nn], [Bn] and [Sn] point to the literature list of NUTRITION.md. **Inferred** marks a number or rule that is our design choice, not a tested threshold. Not medical or dietary advice; the card says so.
+
+Code: `Packages/AppCore/Sources/AppCore/RecoveryNutrition.swift` (rules, inputs, food examples), `NutritionStrings.swift` + `NutritionStrings+xx.swift` (text in six languages, French "tu"), `BodyComposition.swift` and `BodyStrings.swift` (drinks during the session → sweat). iPhone: `iOSApp/NutritionViews.swift`, `iOSApp/AppModel+Nutrition.swift`; the card replaces the weigh-in card on the session summary (sessions that ended in the last 48 h), a short card on Today with "Show all", the screen "Why these amounts" (demo screen `aftertraining`), Settings → Nutrition, Details → "Drank during the session" (with body measurements on), and the Body screen's "usual loss" line. Tests: `RecoveryNutritionTests.swift`, `NutritionWordingTests.swift`, the audit in `LocalizationAuditTests.swift`.
+
+## 1. Open decisions of NUTRITION.md 4.5: the recommended answer, one switch each
+
+| # | Question | Applied | Constant or setting |
+|---|---|---|---|
+| 1 | Body mass source | (b) Body module or a manual band in 5 kg steps | `RecoveryNutrition.manualMassAllowed` |
+| 2 | Card on by default? | On; body mass only on opt-in | `NutritionSettings.enabled = true` |
+| 3 | Ordinary training day | 5–7 g/kg at effort ≥ 5 and ≥ 45 min, else 3–5 g/kg (ACSM) | `dailyCarbsPerKg`, `moderateEffort`, `moderateMinutes` |
+| 4 | MD+1 6–8 g/kg for amateurs | Only after ≥ 60 minutes played | `dayAfterMatchMinutes` |
+| 5 | Alcohol | (a) one neutral sentence, numbers only under "Why"; adults, after matches; player can switch it off | `alcoholOnlyAfterMatches`, `NutritionSettings.alcoholNote` |
+| 6 | Caffeine | Only the sleep sentence; no pre-match dose (phase 3) | `caffeineHoursBeforeBed` |
+| 7 | Under 18 | Plate and plain foods, no per-kg values, nothing on alcohol or caffeine | `BodyComposition.isMinor` |
+| 8 | Daily carbohydrate total | Only on match day, MD-1, MD+1 and double days; otherwise the next meal | `dailyTotalOnlyOnHeavyDays` |
+| 9 | Food examples | Plain foods in all languages | `Food` |
+| 10 | Watch | Nothing | — |
+| 11 | Notification after training | None | — |
+| 12 | Own loss for unweighed sessions | Yes, as a band "from your earlier weigh-ins" | `ownLossForUnweighedSessions` |
+
+## 2. Rules and their sources
+
+| Rule | Live value | Source |
+|---|---|---|
+| Next session < 8 h | 1–1.2 g/kg carbohydrate per hour for ≤ 4 h (or until the session); alternative 0.8 g/kg with 0.2–0.4 g/kg protein per hour | [N1] Table 1; [N4] |
+| Next session 8–24 h | Meal within 2 h: ~1 g/kg carbohydrate and 0.3–0.4 g/kg protein; before a session before 12:00 next day, breakfast with ~1 g/kg 1–2 h ahead | [N1][N2]; ~1 g/kg per meal inferred (lower end of 1–4 g/kg [N1]) |
+| Next session > 24 h or unknown | Usual meals; plate share by the day (quarter/third/half, Athlete's Plate) | [N1]; [N22] |
+| Day bands | Light 3–5, moderate 5–7 [N1]; match, MD-1, MD+1 (≥ 60 min), double day 6–8 g/kg [N2] (PRO) | [N1][N2] |
+| Protein | 0.3–0.4 g/kg per meal, 3–4 meals, one before bed; shown per day as 1.2–1.6 g/kg (4 meals, lower half of ACSM 1.2–2.0) | [N1][N2][N3] |
+| Protein without body mass | 20–30 g per meal, e.g. 80 g chicken breast, 4 eggs or 250 g Greek yogurt (≈ 25 g) | overlap of [N5][N2][N3]; [N23] |
+| Fluids, weighed | 1.25–1.5 L per kg lost (existing `Hydration`, reused) | [N1] |
+| Fluids, own loss | Lower to upper quartile of the newest ≤ 10 weighed sessions' net loss per active hour (≥ 3 needed); drink 1.25–1.5 × that when the next session is within a day, else "usual meals and drinks" | [N17] (intra-individual 5–7 %), [B39]; quartiles inferred |
+| Fluids, typical | 0.5–1.5 L per active hour, "players usually sweat …"; invitation to weigh before and after | [N16] rounded (≈ 80 % of players, inferred) |
+| Heat / cool | Felt temperature ≥ 25 °C adds "more in the heat"; < 15 °C adds "even in cool weather" | 25 °C NUTRITION.md 3.1 (app default); 15 °C inferred from [B43] |
+| Sodium | One sentence whenever fluids show | [N1][N5] |
+| Alcohol | Neutral sentence; 1–1.5 g/kg vs 0.5 g/kg only under "Why" | [N9]–[N13], [N2] |
+| Caffeine | Sleep sentence when bedtime (tonight's plan) is < 9 h after the session | [S59] (8.8 h), [N8] |
+| Drinks during the session | Sweat ≈ net loss + drinks, shown with the weigh-in; the drink suggestion stays on the net loss | [N17], [N1] |
+
+Rounding (3.1 rule 9): grams per meal or hour to 5 g, per day to 25 g, litres to 0.1 L, halves up. Body mass to 5 kg. Example A (75 kg, 90-min match, training in 49 h) gives 450–600 g a day, first meal 75 g, protein 25–30 g per meal and 90–120 g a day, 0.8–2.3 L typical, 1.5–1.8 L after a 1.2 kg loss. Example B (evening training, 07:00 next day, 12 °C, bed 23:00) gives a 75 g / 25–30 g meal, a 75 g breakfast, the cool-weather range and the sleep sentence. Both are tests.
+
+## 3. Inputs
+
+| Input | Live rule |
+|---|---|
+| Body mass | Body module on: 7-day mean (≥ 3 readings) → reading within 30 days → manual band → none. Rounded to 5 kg. Never under 18. Never printed on the card ("for your approximate body mass"); `theCardNeverPrintsTheBodyMass` checks it. |
+| Next session | Recorded sessions after this one, the team week (timed slots; a slot without a time counts from the next day), fixtures, the manual next-match date. Earliest calendar day first, timed before untimed. |
+| Today and tomorrow | Match today = this session is a match or a fixture/manual match that day; MD-1 = match tomorrow; tomorrow MD-1 = match in two days; double day = 2+ sessions (recorded + planned later that day). |
+| Effort | Rated effort, else the load channels' estimate per minute (heart rate × the player's effort-per-TRIMP ratio, else the usual load per minute), else effort 5 (duration decides). |
+| Minutes played | Match diary, else active time. |
+| Temperature | Player's noted temperature, else the looked-up felt temperature, else the air temperature. |
+| Bedtime | Tonight's bedtime plan, only for a session that ended on that day. |
+
+## 4. App defaults (inferred)
+
+8 h and 24 h gaps (from [N1] and [B39]); 60 min for MD+1; effort 5 and 45 min for a moderate day; 25 °C and 15 °C; 9 h before bed; morning session = before 12:00; summary shows the card for 48 h after the session; Today shows it until midnight, after a session ending at 18:00 or later until 11:00 the next day; a manual mass asks to be checked after 90 days; manual range 40–130 kg; own loss needs ≥ 3 weighed sessions of ≥ 20 min, uses the newest 10.
+
+## 5. Food values (USDA FoodData Central, SR Legacy [N23])
+
+| Food | FDC ID | Carbohydrate g/100 g | Protein g/100 g | Unit |
+|---|---|---|---|---|
+| Rice, white, long-grain, cooked | 168878 | 28.17 | 2.69 | g |
+| Pasta, cooked, enriched, no salt | 169737 | 30.86 | 5.8 | g |
+| Potatoes, boiled, without skin | 170440 | 20.01 | 1.71 | g |
+| Bread, white | 174924 | 49.42 | 8.85 | g (40 g slice) |
+| Oats, dry | 173904 | 67.7 | 13.15 | g |
+| Banana, raw | 173944 | 22.84 | 1.09 | piece = 120 g |
+| Milk, 2 % fat | 171267 | 4.8 | 3.3 | ml × 1.03 g |
+| Chicken breast, roasted | 171477 | 0 | 31.02 | g |
+| Egg, whole, raw | 171287 | 0.72 | 12.56 | piece = 50 g |
+| Greek yogurt, plain, low-fat | 170903 | 3.94 | 9.95 | g |
+
+Access: the primary nutrient of each food is from NUTRITION.md 3.5 (USDA API, 30 Nov). The second nutrient (protein of the starches, bread, banana and milk; carbohydrate of eggs and yogurt) comes from USDA SR Legacy values as several third-party mirrors republish them, because the USDA API was rate-limited when this was built; every mirror agreed. Portions are sized to the card's grams and rounded to 10 g (eggs and bananas to pieces); the totals shown are computed from the rounded portions, so they can differ from the target by a few grams.
+
+## 6. Wording and privacy
+
+- No calories, no rating of food, no weight advice, no "must"/"ideal": `NutritionWordingTests` checks every string and rendered cards in six languages. French addresses the player with "tu" (the test bans "vous").
+- Under 18: no g/kg, no body mass, no examples with grams, no alcohol or caffeine, weigh-ins as percentages only (`underEighteenGetsNoPerKilogramAmountsAlcoholOrCaffeine`).
+- The approximate body mass goes into backups only with "Include body mass in backups"; Delete all data removes it. The card never goes to the community, widgets, the player card or exports; nothing leaves the device.
+
+## 7. Not done
+
+- Phase 3: pre-match card (MD-1, meal 3–4 h before kickoff), caffeine before matches for adults, one line on the watch.
+- The own-loss rate is net loss (drinks during the session are not subtracted for unweighed sessions); sweat rate is shown only for weighed sessions with drinks noted.
+- Shared family scale (BODY_COMPOSITION.md decision 13) still open: an odd reading can enter the 7-day mean.
+- Not tested on a device; the screenshots come from the simulator's demo data.

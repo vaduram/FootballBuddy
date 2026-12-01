@@ -1,0 +1,217 @@
+import AppCore
+import SwiftUI
+
+// The after-training card (#300): fluids, carbohydrate and protein by the time to the next session.
+// Text and numbers come from AppCore (RecoveryNutrition, NutritionStrings).
+
+/// The whole card: on the session summary and at the top of the "Why?" screen.
+struct AfterTrainingCard: View {
+    let text: RecoveryCardText
+    /// Shows the "Why these amounts?" link to this session's screen.
+    var whyID: UUID?
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 2) {
+                Label {
+                    Text(verbatim: text.title)
+                } icon: {
+                    Image(systemName: "fork.knife")
+                }
+                .font(.headline)
+                if let headline = text.headline {
+                    Text(verbatim: headline)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            ForEach(text.rows) { row in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: row.label)
+                        .font(.subheadline.weight(.semibold))
+                    ForEach(row.lines, id: \.self) { line in
+                        Text(verbatim: line)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if let note = text.note {
+                Label {
+                    Text(verbatim: note)
+                } icon: {
+                    Image(systemName: "scalemass")
+                }
+                .font(.footnote)
+            }
+            Text(verbatim: text.footer)
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            if let whyID {
+                NavigationLink(value: Route.afterTraining(whyID)) {
+                    Text(verbatim: L10n.nutrition.whyLink)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+        }
+    }
+}
+
+/// In a session summary: the card for sessions of the last two days, else the weigh-in card alone.
+struct SessionRecoveryCard: View {
+    @Environment(AppModel.self) private var model
+    let record: SessionRecord
+
+    var body: some View {
+        if RecoveryNutrition.showsOnSummary(end: record.bodySessionWindow.end, now: Date()),
+           let advice = model.recoveryAdvice(for: record.id) {
+            AfterTrainingCard(text: L10n.nutrition.card(advice), whyID: record.id)
+        } else {
+            SessionFluidCard(record: record)
+        }
+    }
+}
+
+/// On Today after a session: the first meal and the first fluid line; the rest one tap away.
+struct TodayAfterTrainingCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let session = model.todayRecoverySession, let advice = model.recoveryAdvice(for: session.id) {
+            let s = L10n.nutrition
+            let text = s.card(advice)
+            Card {
+                HStack(alignment: .firstTextBaseline) {
+                    Label {
+                        Text(verbatim: text.title)
+                    } icon: {
+                        Image(systemName: "fork.knife")
+                    }
+                    .font(.headline)
+                    Spacer()
+                    Button {
+                        model.dismissTodayRecovery(session.id)
+                    } label: {
+                        Image(systemName: "xmark")
+                            .frame(width: 44, height: 44)
+                    }
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.vertical, -12)
+                    .accessibilityLabel(Text(verbatim: s.hide))
+                }
+                if let headline = text.headline {
+                    Text(verbatim: headline)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                }
+                ForEach(text.summaryLines, id: \.self) { line in
+                    Text(verbatim: line)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                NavigationLink(value: Route.afterTraining(session.id)) {
+                    Text(verbatim: s.showAll)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+        }
+    }
+}
+
+/// The full card, then why: the rules with their per-kilogram numbers, what the grams look like,
+/// special cases, the medical note and the sources.
+struct AfterTrainingView: View {
+    @Environment(AppModel.self) private var model
+    let id: UUID
+
+    var body: some View {
+        let s = L10n.nutrition
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let advice = model.recoveryAdvice(for: id) {
+                    AfterTrainingCard(text: s.card(advice))
+                    ForEach(s.why(advice)) { section in
+                        Card {
+                            Text(verbatim: section.title).font(.headline)
+                            ForEach(section.lines, id: \.self) { line in
+                                Text(verbatim: line)
+                                    .font(section.title == s.sourcesTitle ? Font.footnote : Font.subheadline)
+                                    .foregroundStyle(section.title == s.sourcesTitle ? Theme.secondary : Theme.text)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                } else {
+                    ContentUnavailableView("Session not found", systemImage: "exclamationmark.triangle")
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
+        }
+        .background(Theme.background)
+        .navigationTitle(Text(verbatim: s.whyTitle))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Settings: the card, the optional approximate body mass (5 kg steps) and the alcohol sentence.
+struct NutritionSettingsSection: View {
+    @Environment(AppModel.self) private var model
+
+    private var massSteps: [Int] {
+        Array(stride(from: RecoveryNutrition.manualMassRange.lowerBound, through: RecoveryNutrition.manualMassRange.upperBound,
+                     by: RecoveryNutrition.massStepKg))
+    }
+
+    var body: some View {
+        let s = L10n.nutrition
+        let nutrition = model.settings.nutrition
+        let minor = model.isBodyMinor
+        Section {
+            Toggle(isOn: Binding(get: { model.settings.nutrition.enabled }, set: { model.setNutritionCard($0) })) {
+                Text(verbatim: s.settingsToggle)
+            }
+            if nutrition.enabled && !minor {
+                Picker(selection: Binding(
+                    get: { model.settings.nutrition.approximateMassKg ?? 0 },
+                    set: { model.setApproximateMass($0 == 0 ? nil : $0) }
+                )) {
+                    Text(verbatim: s.massNotSet).tag(0)
+                    ForEach(massSteps, id: \.self) { kg in
+                        Text(verbatim: s.massValue(kg)).tag(kg)
+                    }
+                } label: {
+                    Text(verbatim: s.massTitle)
+                }
+                if nutrition.approximateMassKg != nil {
+                    Toggle(isOn: Binding(get: { model.settings.nutrition.massInBackups },
+                                         set: { model.setNutritionMassInBackups($0) })) {
+                        Text(verbatim: s.massBackupToggle)
+                    }
+                }
+                Toggle(isOn: Binding(get: { model.settings.nutrition.alcoholNote }, set: { model.setAlcoholNote($0) })) {
+                    Text(verbatim: s.alcoholToggle)
+                }
+            }
+        } header: {
+            Text(verbatim: s.settingsTitle)
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: s.settingsFooter)
+                if nutrition.enabled {
+                    if minor {
+                        Text(verbatim: s.minorSettingsNote)
+                    } else {
+                        Text(verbatim: s.massFooter)
+                        if nutrition.approximateMassKg != nil, let date = nutrition.approximateMassSetAt {
+                            Text(verbatim: s.massSetOn(date.formatted(date: .abbreviated, time: .omitted)))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -85,6 +85,9 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     public var temperatureC: Double?
     /// Weather looked up for the session's place and hour. Optional, so older sessions still decode.
     public var weather: WeatherSample?
+    /// Litres the player drank during the session; with weigh-ins before and after it turns the
+    /// body-mass loss into a sweat estimate. Optional, so older sessions still decode.
+    public var drankLitres: Double?
 
     public init(name: String, opponent: String? = nil, goalsFor: Int? = nil, goalsAgainst: Int? = nil,
                 effort: Int? = nil, notes: String = "", pitchID: UUID? = nil, pitchOverride: PitchCalibration? = nil,

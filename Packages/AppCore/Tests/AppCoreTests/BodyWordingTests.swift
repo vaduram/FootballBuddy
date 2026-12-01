@@ -130,6 +130,8 @@ extension LocalizationAuditTests {
             "backupToggle": [s.backupToggle], "backupFooter": [s.backupFooter], "sourceTitle": [s.sourceTitle],
             "sourceAutomatic": [s.sourceAutomatic], "sourceFooter": [s.sourceFooter], "turnOff": [s.turnOff],
             "trendsNoReadings": [s.trendsNoReadings], "minorNote": [s.minorNote],
+            "fluidSweat": texts(s.fluidSweat), "drankTitle": [s.drankTitle], "drankNotEntered": [s.drankNotEntered],
+            "drankFooter": [s.drankFooter],
         ]
     }
 }

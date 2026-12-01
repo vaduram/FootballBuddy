@@ -51,11 +51,14 @@ public struct BodySessionWindow: Sendable, Hashable {
     public var id: UUID
     public var start: Date
     public var end: Date
+    /// Litres the player noted drinking during the session.
+    public var drankLitres: Double?
 
-    public init(id: UUID, start: Date, end: Date) {
+    public init(id: UUID, start: Date, end: Date, drankLitres: Double? = nil) {
         self.id = id
         self.start = start
         self.end = end
+        self.drankLitres = drankLitres
     }
 }
 
@@ -226,6 +229,8 @@ public struct SweatLoss: Sendable, Hashable {
     public var sessionID: UUID
     public var before: BodyReading
     public var after: BodyReading
+    /// What the player noted drinking during the session, if anything.
+    public var drankLitres: Double? = nil
 
     /// Body mass lost between the weigh-ins. Drinks during the session are not known, so the sweat
     /// itself was at least this much.
@@ -237,6 +242,11 @@ public struct SweatLoss: Sendable, Hashable {
     public var fluidLitres: ClosedRange<Double>? {
         guard isLoss else { return nil }
         return lossKg * Hydration.replacementPerKg.lowerBound...lossKg * Hydration.replacementPerKg.upperBound
+    }
+    /// Sweat ≈ mass lost + drinks during the session (Baker 2017); only with drinks noted. The fluid
+    /// suggestion stays on the net loss, which is what is still missing.
+    public var sweatLitres: Double? {
+        drankLitres.map { max(0, lossKg) + $0 }
     }
     /// Losses above 2 % of body mass are where performance starts to suffer.
     public var isAboveTwoPercent: Bool { percentOfBodyMass > Hydration.performanceLossPercent + Hydration.slack }
@@ -278,7 +288,7 @@ public enum Hydration {
               let pre = before.filter({ $0.source.id == source }).max(by: { $0.date < $1.date }),
               let post = after.filter({ $0.source.id == source }).min(by: { $0.date < $1.date }),
               pre.value > 0 else { return nil }
-        return SweatLoss(sessionID: session.id, before: pre, after: post)
+        return SweatLoss(sessionID: session.id, before: pre, after: post, drankLitres: session.drankLitres)
     }
 
     /// Newest session first.
@@ -402,7 +412,8 @@ extension BackupContents {
 extension SessionRecord {
     /// From the start to the end of the last active interval, pauses included.
     public var bodySessionWindow: BodySessionWindow {
-        BodySessionWindow(id: id, start: startDate, end: startDate.addingTimeInterval(intervals.map(\.end).max() ?? 0))
+        BodySessionWindow(id: id, start: startDate, end: startDate.addingTimeInterval(intervals.map(\.end).max() ?? 0),
+                          drankLitres: details.drankLitres)
     }
 }
 
@@ -410,6 +421,6 @@ extension SessionSummary {
     /// Without the recording at hand: the end is approximated by the active time, so a half-time
     /// break moves it a little early.
     public var bodySessionWindow: BodySessionWindow {
-        BodySessionWindow(id: id, start: startDate, end: startDate.addingTimeInterval(activeSeconds))
+        BodySessionWindow(id: id, start: startDate, end: startDate.addingTimeInterval(activeSeconds), drankLitres: drankLitres)
     }
 }

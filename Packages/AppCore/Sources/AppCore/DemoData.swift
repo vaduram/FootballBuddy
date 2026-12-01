@@ -139,6 +139,8 @@ public enum DemoData {
                 record.details.pitchID = trainingPitch.id
             }
             record.details.weather = weather(for: record, temperatureC: 8 + Double(entry.seed % 7), humidity: 62 + Double(entry.seed % 5) * 6)
+            // The player noted drinks during the match with weigh-ins five days ago (the Body screen's sweat line).
+            if entry.daysAgo == 5 { record.details.drankLitres = 0.6 }
             if let diary = diaryPlan[entry.daysAgo] {
                 record.details.opponent = diary.opponent
                 record.details.goalsFor = diary.goalsFor

@@ -413,6 +413,10 @@ Zelenina a ovoce navíc podle chuti; sacharidů přidají málo. Sodík tohoto d
 
 ---
 
+### 4.6 Co aplikace umí (30. 11. 2026)
+
+Fáze 1 a 2 jsou hotové podle doporučení v 4.5 (každé rozhodnutí je jedna konstanta nebo přepínač). Pravidla, výchozí hodnoty aplikace, zdroje a hodnoty potravin: [algorithms/IMPLEMENTED_NUTRITION.md](algorithms/IMPLEMENTED_NUTRITION.md). Fáze 3 (karta před zápasem, kofein před zápasem, řádek na hodinkách) zatím ne.
+
 ## 5. Co by změnilo doporučení
 
 - **Studie výživy u amatérských fotbalistů** (glykogen, výkon, skutečný příjem). Pak upravit pásma 5–7 a MD+1.
