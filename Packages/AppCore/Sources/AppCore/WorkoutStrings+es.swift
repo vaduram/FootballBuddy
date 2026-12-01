@@ -7,7 +7,7 @@ extension WorkoutStrings {
         addTraining: "Añadir un entrenamiento",
         whatToDo: "¿Qué quieres hacer?",
         whatToImprove: "¿Qué quieres mejorar?",
-        bodyAreasTitle: "Zonas del cuerpo",
+        bodyAreasTitle: "Fuerza y equilibrio por zona",
         bodyAreasIntro: "Programas generales de fuerza y equilibrio para futbolistas, iguales para todos. Elige lo que te guste.",
         fitsToday: "Encaja hoy",
         notToday: "Hoy no",

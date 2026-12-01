@@ -2,6 +2,8 @@
 
 Podklad pro story #298 (rodič #297). Stav k 30. 11. 2026. Jen rešerše a návrh, žádný kód.
 
+**Fáze 1 je postavená** (větev `feature/mobility-yoga`): katalog, všech 31 setů, délky vzorcem, brána bolesti, pravidla dne a hodinky. Co aplikace dělá a které výchozí volby za rozhodnutí z §6 použila, je v [../MOBILITY.md](../MOBILITY.md).
+
 Navazuje na: [algorithms/WORKOUTS.md](algorithms/WORKOUTS.md) (karta M1, §5.1 délka plánu na hodinkách), [algorithms/PAIN.md](algorithms/PAIN.md) (§3 rutiny podle partie, §4 hranice MDR), [../PAIN_LOG.md](../PAIN_LOG.md), [WEEK_PLANNING.md](WEEK_PLANNING.md) (MD-1 nejvýš 15 min mobility, mobilita max. 3× týdně), [DAY_PLANNING.md](DAY_PLANNING.md) (připomínka spánku). Kód: `Workouts.swift` (M1, B1–B4), `GuidedPlan.swift`, `GuidedRun.swift`, `WarmUp.swift`, `TrainingPrompts.swift`, `iOSApp/Reminders.swift`, `Shared/GuidedHealthConfiguration.swift`.
 
 Konvence (stejné jako DAY_PLANNING.md):

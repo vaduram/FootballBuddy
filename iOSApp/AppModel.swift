@@ -40,6 +40,10 @@ enum Route: Hashable {
     case trainingGoals(WorkoutActivity)
     case trainingOptions(WorkoutGoal)
     case workout(WorkoutID)
+    case mobilityAreas
+    case mobilitySets
+    case mobilitySet(MobilitySetID)
+    case mobilityExercise(MobilityExerciseID)
     case exerciseTechnique
     case exerciseAnimation(ExerciseAnimationID)
     case jumpTest
@@ -101,6 +105,8 @@ final class AppModel {
     private(set) var activityLog: [ActivityLogEntry] = []
     /// When each workout last went to the watch; the watch logs it when the player finishes it there.
     private(set) var sentToWatch: [WorkoutID: Date] = [:]
+    /// The same for the mobility sets, per set.
+    private(set) var mobilitySentToWatch: [MobilitySetID: Date] = [:]
     var tab: AppTab = .today
     var todayPath: [Route] = []
     var sessionsPath: [Route] = []
@@ -662,6 +668,31 @@ final class AppModel {
         guard updated != activityLog else { return }
         activityLog = updated
         saveActivityLog()
+    }
+
+    // MARK: Mobility and yoga sets
+
+    /// "Done" on a mobility set: logged as mobility with the set, so it counts in the load (MOBILITY.md).
+    func logMobility(_ key: MobilitySetKey, minutes: Int, effort: Int) {
+        activityLog.append(ActivityLogEntry(day: Date(), kind: .mobility, done: true, minutes: minutes, effort: effort, mobility: key))
+        saveActivityLog()
+    }
+
+    /// "Start on watch" for a set: the set as today's pain gate leaves it, every block timed.
+    func sendMobilityToWatch(_ key: MobilitySetKey) async -> GuidedLaunchOutcome {
+        if demo {
+            mobilitySentToWatch[key.set] = Date()
+            return .opened
+        }
+        guard receiver.isPaired else { return .notPaired }
+        let plan = GuidedPlanner.mobilityPlan(workoutPlanner.mobilitySet(key.set, key.length))
+        guard receiver.send(plan) else { return .appMissing }
+        mobilitySentToWatch[key.set] = Date()
+        return await WatchAppLauncher.open(plan.activity)
+    }
+
+    func mobilitySentToWatchToday(_ id: MobilitySetID) -> Bool {
+        mobilitySentToWatch[id].map { Calendar.current.isDateInToday($0) } ?? false
     }
 
     func undoActivity(_ entry: ActivityLogEntry) {
@@ -1519,7 +1550,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility"].contains(screen) && !Self.painDemoScreens.contains(screen) {
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "mobility", "mobilityset", "exercises", "exercise", "exercisestill", "workoutmobility"].contains(screen) && !Self.painDemoScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -1544,6 +1575,8 @@ final class AppModel {
         case "bedtime": todayPath = [.bedtime]
         case "addtraining": todayPath = [.addTraining]
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
+        case "mobility": todayPath = [.addTraining, .mobilityAreas]
+        case "mobilityset": todayPath = [.addTraining, .mobilitySets, .mobilitySet(.evening)]
         case "workoutmobility": todayPath = [.addTraining, .trainingGoals(.mobility), .trainingOptions(.mobility), .workout(.mobility)]
         case "exercises": todayPath = [.addTraining, .exerciseTechnique]
         case "exercise": todayPath = [.addTraining, .exerciseTechnique, .exerciseAnimation(.nordicCurl)]

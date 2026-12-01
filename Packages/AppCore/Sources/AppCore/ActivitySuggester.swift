@@ -45,9 +45,11 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
     /// A guided workout ended before all its work: it counts in the load, not as a completed session
     /// for the progression. `nil` for everything else.
     public var partial: Bool?
+    /// The mobility or yoga set, when the player logged one (Mobility.swift); `workout` is then `nil`.
+    public var mobility: MobilitySetKey?
 
     public init(day: Date, kind: ActivityKind, done: Bool, workout: WorkoutID? = nil, minutes: Int? = nil, effort: Int? = nil,
-                partial: Bool? = nil) {
+                partial: Bool? = nil, mobility: MobilitySetKey? = nil) {
         self.day = day
         self.kind = kind
         self.done = done
@@ -55,6 +57,7 @@ public struct ActivityLogEntry: Codable, Sendable, Hashable {
         self.minutes = minutes
         self.effort = effort
         self.partial = partial
+        self.mobility = mobility
     }
 }
 
