@@ -192,8 +192,11 @@ struct NutritionSettingsSection: View {
                         Text(verbatim: s.massBackupToggle)
                     }
                 }
-                Toggle(isOn: Binding(get: { model.settings.nutrition.alcoholNote }, set: { model.setAlcoholNote($0) })) {
-                    Text(verbatim: s.alcoholToggle)
+                // The alcohol sentence needs a known adult birth year (RecoveryContext.knownAdult).
+                if model.settings.birthYear != nil {
+                    Toggle(isOn: Binding(get: { model.settings.nutrition.alcoholNote }, set: { model.setAlcoholNote($0) })) {
+                        Text(verbatim: s.alcoholToggle)
+                    }
                 }
             }
         } header: {

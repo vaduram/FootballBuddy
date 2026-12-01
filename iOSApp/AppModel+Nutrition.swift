@@ -14,9 +14,9 @@ extension AppModel {
         // Rated effort, else the effort the load channels estimate from heart rate or the usual load per minute.
         let load = loadCalibration.load(summary)
         let effort = summary.effort.map(Double.init) ?? (load.activeMinutes > 0 ? load.load / load.activeMinutes : nil)
-        // Tonight's plan only fits a session from this evening.
+        // Tonight's plan only fits a session from this evening (one that ran past midnight included).
         let plan = bedtimePlan
-        let bedtime = plan.flatMap { calendar.isDate(window.end, inSameDayAs: $0.night) ? $0.bedtime : nil }
+        let bedtime = plan.flatMap { calendar.isDate(window.start, inSameDayAs: $0.night) ? $0.bedtime : nil }
         let context = RecoveryNutrition.context(
             window: window, kind: summary.kind, activeSeconds: summary.activeSeconds, effort: effort,
             minutesPlayed: (record?.details.diary ?? summary.diary)?.minutesPlayed, temperatureC: record?.details.feltTemperatureC,

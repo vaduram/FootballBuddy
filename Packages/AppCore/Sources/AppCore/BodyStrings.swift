@@ -113,17 +113,25 @@ extension BodyStrings {
     }
 
     /// What happened in one session and what to drink, one line each; under 18 without kilograms.
-    public func fluidLines(_ loss: SweatLoss, showsKilograms: Bool = true, language: AppLanguage = .current) -> [String] {
-        guard loss.isLoss, let litresRange = loss.fluidLitres else { return [fluidNoLoss] }
-        let share = percent(Format.number(loss.percentOfBodyMass, digits: 1, language: language))
-        var lines = [
-            showsKilograms ? fluidLoss(kg(Format.number(loss.lossKg, digits: 1, language: language)), share) : fluidLossShare(share),
-        ]
+    /// `afterDrink` follows the line on how much to drink (the after-training card's timing sentence).
+    /// The sweat line shows whenever drinks were noted, even without a measurable loss.
+    public func fluidLines(_ loss: SweatLoss, showsKilograms: Bool = true, afterDrink: String? = nil,
+                           language: AppLanguage = .current) -> [String] {
+        var lines: [String]
+        if loss.isLoss {
+            let share = percent(Format.number(loss.percentOfBodyMass, digits: 1, language: language))
+            lines = [showsKilograms ? fluidLoss(kg(Format.number(loss.lossKg, digits: 1, language: language)), share)
+                                    : fluidLossShare(share)]
+        } else {
+            lines = [fluidNoLoss]
+        }
         if showsKilograms, let sweat = loss.sweatLitres, let drank = loss.drankLitres {
             lines.append(fluidSweat(litre(sweat, language: language), litre(drank, language: language)))
         }
+        guard let litresRange = loss.fluidLitres else { return lines }
         lines.append(fluidDrink(litres(Format.number(litresRange.lowerBound, digits: 1, language: language),
                                        Format.number(litresRange.upperBound, digits: 1, language: language))))
+        if let afterDrink { lines.append(afterDrink) }
         if loss.isAboveTwoPercent { lines.append(fluidAboveTwoPercent) }
         return lines
     }

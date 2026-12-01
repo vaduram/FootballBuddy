@@ -125,7 +125,7 @@ struct RecoveryNutritionTests {
         let advice = RecoveryNutrition.advice(c, calendar: calendar)
         let fluid = lines(english(advice), .fluid)
 
-        guard case .weighed(_, let showsKilograms) = advice.fluid else {
+        guard case .weighed(_, let showsKilograms, _) = advice.fluid else {
             Issue.record("expected the weigh-in")
             return
         }
@@ -303,7 +303,7 @@ struct RecoveryNutritionTests {
         #expect(!advice.caffeineBeforeSleep)
         #expect(!advice.massCheckDue)
         #expect(advice.examples.isEmpty)
-        guard case .weighed(_, let showsKilograms) = advice.fluid else {
+        guard case .weighed(_, let showsKilograms, _) = advice.fluid else {
             Issue.record("expected the weigh-in")
             return
         }
@@ -370,8 +370,8 @@ struct RecoveryNutritionTests {
         var later = soon
         later.next = timed(18, day: 3)
 
-        #expect(RecoveryNutrition.advice(soon, calendar: calendar).fluid == .ownLoss(litres: 0.9...1.4, drink: 1.1...2.1))
-        #expect(RecoveryNutrition.advice(later, calendar: calendar).fluid == .ownLoss(litres: 0.9...1.4, drink: nil))
+        #expect(RecoveryNutrition.advice(soon, calendar: calendar).fluid == .ownLoss(litres: 0.9...1.4, drink: .litres(1.1...2.1)))
+        #expect(RecoveryNutrition.advice(later, calendar: calendar).fluid == .ownLoss(litres: 0.9...1.4, drink: .nextLater))
     }
 
     @Test func ownLossNeedsThreeWeighedSessionsAndTakesTheQuartiles() throws {
@@ -630,5 +630,228 @@ struct RecoveryNutritionTests {
         let half = 0.5, earlier = 0.3
         #expect(saved.drankLitres == half)
         #expect(untouched.drankLitres == earlier)
+    }
+
+    // MARK: Review fixes (December 2026)
+
+    private func adultSettings(birthYear: Int? = 1992) -> AppSettings {
+        var settings = AppSettings()
+        settings.birthYear = birthYear
+        settings.nutrition.approximateMassKg = 75
+        return settings
+    }
+
+    private func context(_ window: BodySessionWindow, kind: SessionKind = .training, activeSeconds: Double, effort: Double = 4,
+                         sessions: [SessionSummary] = [], schedule: WeeklySchedule = WeeklySchedule(sessions: []),
+                         fixtures: [AppCore.Fixture] = [], settings: AppSettings? = nil, bedtime: Date? = nil) -> RecoveryContext {
+        RecoveryNutrition.context(window: window, kind: kind, activeSeconds: activeSeconds, effort: effort, minutesPlayed: nil,
+                                  temperatureC: nil, sessions: sessions, schedule: schedule, fixtures: fixtures, manualNextMatch: nil,
+                                  readings: [], settings: settings ?? adultSettings(), bedtime: bedtime, now: window.end,
+                                  calendar: calendar)
+    }
+
+    @Test func theDayAfterAMatchWithSixtyMinutesPlayedIsHeavyToo() throws {
+        let match = summary(start: at(15), minutes: 90, kind: .match)
+        let short = summary(start: at(15), minutes: 50, kind: .match)
+        let training = summary(start: at(10, day: 1), minutes: 60)
+        let window = BodySessionWindow(id: training.id, start: at(10, day: 1), end: at(11, day: 1))
+
+        let after = context(window, activeSeconds: 3600, sessions: [match, training])
+        let afterShort = context(window, activeSeconds: 3600, sessions: [short, training])
+        let advice = RecoveryNutrition.advice(after, calendar: calendar)
+
+        let ninety = 90
+        let daily = try #require(advice.daily)
+        #expect(after.matchMinutesYesterday == ninety)
+        #expect(advice.today == .heavy)
+        #expect(daily.days == .today)
+        #expect(daily.grams == 450...600)
+        #expect(first(english(advice), .carbs) == "Today about 450–600 g in total.")
+        #expect(RecoveryNutrition.today(afterShort) == .light)
+        #expect(RecoveryNutrition.advice(afterShort, calendar: calendar).daily == nil)
+    }
+
+    @Test func aWeighInKeepsItsAmountSaysWhenItMattersAndWhatHidesTheLoss() {
+        var later = context(kind: .match, start: 15, minutes: 90, next: timed(18, day: 2))
+        later.weighIn = loss(1.2)
+        var unknown = later
+        unknown.next = nil
+        var soon = later
+        soon.next = timed(20, day: 0)
+
+        let s = L10n.nutrition(.en)
+        let laterLines = lines(english(RecoveryNutrition.advice(later, calendar: calendar)), .fluid)
+        let unknownLines = lines(english(RecoveryNutrition.advice(unknown, calendar: calendar)), .fluid)
+        let soonLines = lines(english(RecoveryNutrition.advice(soon, calendar: calendar)), .fluid)
+
+        guard case .weighed(_, _, .nextLater) = RecoveryNutrition.advice(later, calendar: calendar).fluid,
+              case .weighed(_, _, .nextUnknown) = RecoveryNutrition.advice(unknown, calendar: calendar).fluid,
+              case .weighed(_, _, .litres) = RecoveryNutrition.advice(soon, calendar: calendar).fluid else {
+            Issue.record("expected the weigh-in with its timing")
+            return
+        }
+        let drink = "To recover fully before your next session, drink about 1.5–1.8 L over the next few hours, ideally with a meal or a salty snack."
+        #expect(laterLines == ["1.2 kg lighter after the session (1.6% of body mass)", drink, s.noRushDrink, s.weighInDrinksNote])
+        #expect(unknownLines == ["1.2 kg lighter after the session (1.6% of body mass)", drink, s.unknownNextDrink, s.weighInDrinksNote])
+        #expect(soonLines == ["1.2 kg lighter after the session (1.6% of body mass)", drink, s.weighInDrinksNote])
+        for language in AppLanguage.allCases {
+            let text = L10n.nutrition(language).card(RecoveryNutrition.advice(later, calendar: calendar), language: language)
+            #expect(text.row(.fluid)?.lines.last == L10n.nutrition(language).weighInDrinksNote, "\(language)")
+        }
+    }
+
+    @Test func aSessionPastMidnightBelongsToTheEveningItStarted() throws {
+        // Monday 22:45 to Tuesday 00:25; Tuesday has an untimed team session, or an all-day fixture.
+        let window = BodySessionWindow(id: UUID(), start: at(22.75, day: 2), end: at(24.5, day: 2))
+        let tuesday = calendar.startOfDay(for: at(0, day: 3))
+        let slot = context(window, activeSeconds: 6000, schedule: WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: nil)]))
+        let fixture = context(window, activeSeconds: 6000,
+                              fixtures: [AppCore.Fixture(kickoff: tuesday, hasKickoffTime: false, opponent: "FK Dubina", isHome: true)])
+
+        let slotAdvice = RecoveryNutrition.advice(slot, calendar: calendar)
+        let headline = try #require(english(slotAdvice).headline)
+        #expect(slot.next == UpcomingSession(date: tuesday, timeKnown: false, isMatch: false))
+        #expect(slotAdvice.gap == .again(hours: 0, tomorrow: true, morning: false))
+        #expect(headline == "Next session tomorrow")
+        #expect(fixture.next == UpcomingSession(date: tuesday, timeKnown: false, isMatch: true))
+        #expect(fixture.matchTomorrow)
+        #expect(!fixture.matchToday)
+        #expect(RecoveryNutrition.today(fixture) == .heavy)
+        #expect(RecoveryNutrition.todayVisibleUntil(end: window.end, start: window.start, calendar: calendar) == at(11, day: 3))
+    }
+
+    @Test func alcoholAndCaffeineNeedAKnownAdultBirthYear() {
+        let match = summary(start: at(15), minutes: 90, kind: .match)
+        let window = BodySessionWindow(id: match.id, start: at(15), end: at(16.5))
+        let unknown = context(window, kind: .match, activeSeconds: 5400, sessions: [match], settings: adultSettings(birthYear: nil),
+                              bedtime: at(21))
+        let known = context(window, kind: .match, activeSeconds: 5400, sessions: [match], settings: adultSettings(), bedtime: at(21))
+
+        let withoutAge = RecoveryNutrition.advice(unknown, calendar: calendar)
+        let adult = RecoveryNutrition.advice(known, calendar: calendar)
+
+        #expect(!withoutAge.alcohol)
+        #expect(!withoutAge.caffeineBeforeSleep)
+        #expect(withoutAge.usesMass)
+        #expect(adult.alcohol)
+        #expect(adult.caffeineBeforeSleep)
+        for language in AppLanguage.allCases {
+            let s = L10n.nutrition(language)
+            let hidden = s.why(withoutAge, language: language).flatMap(\.lines)
+            let shown = s.why(adult, language: language).flatMap(\.lines)
+            #expect(!hidden.contains(s.whyAlcohol) && !hidden.contains(s.whyCaffeine), "\(language)")
+            #expect(shown.contains(s.whyAlcohol) && shown.contains(s.whyCaffeine), "\(language)")
+            #expect(shown.count == hidden.count + 2, "\(language)")
+        }
+    }
+
+    @Test func theSweatLineShowsWithoutAMeasurableLossAndAGainCountsAgainstTheDrinks() throws {
+        var small = loss(0.1)
+        small.drankLitres = 1.0
+        var gained = loss(-0.3)
+        gained.drankLitres = 1.0
+        var allBack = loss(-1.2)
+        allBack.drankLitres = 1.0
+
+        let sweat = try #require(small.sweatLitres)
+        let gainedSweat = try #require(gained.sweatLitres)
+        #expect(abs(sweat - 1.1) < 1e-9)
+        #expect(abs(gainedSweat - 0.7) < 1e-9)
+        #expect(allBack.sweatLitres == nil)
+        #expect(L10n.body(.en).fluidLines(small, language: .en) == [
+            "Less than 0.2 kg between the two weigh-ins: no measurable loss.",
+            "Sweat in the session: about 1.1 L (drunk during it: 1.0 L).",
+        ])
+        #expect(L10n.body(.en).fluidLines(gained, showsKilograms: false, language: .en).count == 1)
+    }
+
+    @Test func ownLossSaysWhyThereIsNothingExtraToDrink() {
+        var tiny = context(start: 10, minutes: 30, next: timed(13.5, day: 0))
+        tiny.ownLossPerHour = 0.1...0.25
+        var unknown = context(start: 10, minutes: 90, next: nil)
+        unknown.ownLossPerHour = 0.6...0.9
+        var later = unknown
+        later.next = timed(18, day: 3)
+
+        #expect(RecoveryNutrition.advice(tiny, calendar: calendar).fluid == .ownLoss(litres: 0.1...0.1, drink: .tooSmall))
+        #expect(RecoveryNutrition.advice(unknown, calendar: calendar).fluid == .ownLoss(litres: 0.9...1.4, drink: .nextUnknown))
+        #expect(RecoveryNutrition.advice(later, calendar: calendar).fluid == .ownLoss(litres: 0.9...1.4, drink: .nextLater))
+        for language in AppLanguage.allCases {
+            let s = L10n.nutrition(language)
+            func drinkLine(_ c: RecoveryContext) -> String? {
+                s.card(RecoveryNutrition.advice(c, calendar: calendar), language: language).row(.fluid)?.lines.last
+            }
+            #expect(drinkLine(tiny) == s.smallLossDrink, "\(language)")
+            #expect(drinkLine(unknown) == s.unknownNextDrink, "\(language)")
+            #expect(drinkLine(later) == s.noRushDrink, "\(language)")
+            #expect(Set([s.smallLossDrink, s.unknownNextDrink, s.noRushDrink]).count == 3, "\(language)")
+        }
+    }
+
+    @Test func todayKeepsTheCardUntilElevenByTheClockAfterTheRecordedEnd() throws {
+        var prague = Calendar(identifier: .gregorian)
+        prague.timeZone = try #require(TimeZone(identifier: "Europe/Prague"))
+        for (month, day) in [(3, 28), (10, 24)] {
+            let end = try #require(prague.date(from: DateComponents(year: 2026, month: month, day: day, hour: 20)))
+            let until = RecoveryNutrition.todayVisibleUntil(end: end, calendar: prague)
+            #expect(prague.component(.hour, from: until) == 11, "\(month)/\(day)")
+            #expect(prague.component(.day, from: until) == day + 1, "\(month)/\(day)")
+        }
+
+        // 16:30, 40 minutes, a 20-minute break, 40 minutes: the recording ends at 18:10, after 80 active minutes.
+        var record = SessionRecord(kind: .training, startDate: at(16.5))
+        record.intervals = [ActiveInterval(period: 0, start: 0, end: 2400), ActiveInterval(period: 1, start: 3600, end: 6000)]
+        let session = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                               context: AnalysisContext(currentYear: 2026)))
+        #expect(session.bodySessionWindow.end == at(18 + 1.0 / 6))
+        let nextMorning = RecoveryNutrition.todaySession([session], settings: NutritionSettings(), now: at(10.5, day: 1), calendar: calendar)
+        #expect(nextMorning?.id == session.id)
+    }
+
+    @Test func foodExamplesNeverCarryMoreThanTheCardNames() {
+        for mass in stride(from: 35.0, through: 130, by: 5) {
+            let contexts = [
+                context(start: 9, minutes: 90, next: timed(12, day: 0), mass: mass),
+                context(start: 19, minutes: 90, next: timed(7, day: 1), mass: mass),
+                context(kind: .match, start: 15, minutes: 90, next: timed(18, day: 2), mass: mass),
+                context(start: 18, minutes: 75, next: timed(18, day: 3), mass: mass),
+            ]
+            let about = RecoveryNutrition.aboutCap(RecoveryNutrition.round5(mass))
+            let proteinTop = RecoveryNutrition.proteinPerMeal(mass).upperBound
+            for c in contexts {
+                let advice = RecoveryNutrition.advice(c, calendar: calendar)
+                #expect(!advice.examples.isEmpty, "\(mass)")
+                for example in advice.examples {
+                    switch example.role {
+                    case .hourly:
+                        guard case .hourly(let perHour, _, _, _) = advice.carbs else {
+                            Issue.record("hourly example without hourly carbohydrate")
+                            continue
+                        }
+                        #expect(example.carbs <= perHour.upperBound, "\(mass) kg: \(example)")
+                    case .meal, .alternative:
+                        #expect(example.carbs <= about, "\(mass) kg: \(example)")
+                        #expect(example.protein <= proteinTop, "\(mass) kg: \(example)")
+                    case .light, .breakfast:
+                        #expect(example.carbs <= about, "\(mass) kg: \(example)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func underEighteenTheWhyScreenShowsNoGramAmounts() {
+        let c = RecoveryContext(sessionID: UUID(), kind: .match, start: at(15), end: at(16.5), activeSeconds: 5400,
+                                matchMinutesToday: 90, next: timed(18, day: 2), isMinor: true)
+        let advice = RecoveryNutrition.advice(c, calendar: calendar)
+
+        for language in AppLanguage.allCases {
+            let s = L10n.nutrition(language)
+            let sections = s.why(advice, language: language)
+            #expect(!sections.contains { $0.title == s.whyFoodsTitle }, "\(language)")
+            for line in sections.flatMap(\.lines) where !RecoveryNutrition.references.contains(line) {
+                #expect(!line.contains(" g ") && !line.contains("g/kg") && !line.contains(" kg"), "\(language): \(line)")
+            }
+        }
     }
 }

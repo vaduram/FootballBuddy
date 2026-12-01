@@ -107,8 +107,9 @@ public enum RecoveryNutrition {
     public static let todayUntilHourAfterEvening = Hydration.morningHours.upperBound
     /// The manual body mass asks to be checked after three months [B45].
     public static let massCheckDays = 90.0
-    /// The weighed-in loss: drink 1.25–1.5 L per kg; the urgency rule of [B39] (within a day).
-    public static let urgentGapHours = 24.0
+    /// A food example may carry at most this share more than an "about" amount on the card; an hourly
+    /// example stays inside the hourly range.
+    public static let exampleMarginShare = 0.1
 
     // NUTRITION.md 4.5 decisions, the recommended answer as one switch each.
     /// 4.5/8: the daily carbohydrate total only on match, MD-1, MD+1 and double days.
@@ -159,10 +160,12 @@ public struct RecoveryContext: Sendable, Hashable {
     public var effort: Double?
     /// Minutes played in a match today (this one or an earlier recorded one); `nil` without a known match.
     public var matchMinutesToday: Int?
+    /// Minutes played in a recorded match the day before; `nil` without one. From 60 today is MD+1.
+    public var matchMinutesYesterday: Int?
     public var matchToday: Bool
     public var matchTomorrow: Bool
     public var matchInTwoDays: Bool
-    /// Football sessions on the day of `end`, this one included, and on the next day.
+    /// Football sessions on the day the session started, this one included, and on the next day.
     public var sessionsToday: Int
     public var sessionsTomorrow: Int
     public var next: UpcomingSession?
@@ -175,17 +178,20 @@ public struct RecoveryContext: Sendable, Hashable {
     public var bodyMassKg: Double?
     public var massSource: MassSource?
     public var isMinor: Bool
+    /// The player's birth year is known and says 18 or older: only then the alcohol and caffeine sentences.
+    public var knownAdult: Bool
     public var bedtime: Date?
     public var bodyTrackingOn: Bool
     public var alcoholNote: Bool
     public var massCheckDue: Bool
 
     public init(sessionID: UUID, kind: SessionKind, start: Date, end: Date, activeSeconds: Double, effort: Double? = nil,
-                matchMinutesToday: Int? = nil, matchToday: Bool = false, matchTomorrow: Bool = false,
-                matchInTwoDays: Bool = false, sessionsToday: Int = 1, sessionsTomorrow: Int = 0, next: UpcomingSession? = nil,
-                temperatureC: Double? = nil, weighIn: SweatLoss? = nil, ownLossPerHour: ClosedRange<Double>? = nil,
-                bodyMassKg: Double? = nil, massSource: MassSource? = nil, isMinor: Bool = false, bedtime: Date? = nil,
-                bodyTrackingOn: Bool = false, alcoholNote: Bool = true, massCheckDue: Bool = false) {
+                matchMinutesToday: Int? = nil, matchMinutesYesterday: Int? = nil, matchToday: Bool = false,
+                matchTomorrow: Bool = false, matchInTwoDays: Bool = false, sessionsToday: Int = 1, sessionsTomorrow: Int = 0,
+                next: UpcomingSession? = nil, temperatureC: Double? = nil, weighIn: SweatLoss? = nil,
+                ownLossPerHour: ClosedRange<Double>? = nil, bodyMassKg: Double? = nil, massSource: MassSource? = nil,
+                isMinor: Bool = false, birthYearKnown: Bool = true, bedtime: Date? = nil, bodyTrackingOn: Bool = false,
+                alcoholNote: Bool = true, massCheckDue: Bool = false) {
         self.sessionID = sessionID
         self.kind = kind
         self.start = start
@@ -193,6 +199,7 @@ public struct RecoveryContext: Sendable, Hashable {
         self.activeSeconds = activeSeconds
         self.effort = effort
         self.matchMinutesToday = matchMinutesToday
+        self.matchMinutesYesterday = matchMinutesYesterday
         self.matchToday = matchToday || kind == .match
         self.matchTomorrow = matchTomorrow
         self.matchInTwoDays = matchInTwoDays
@@ -205,6 +212,7 @@ public struct RecoveryContext: Sendable, Hashable {
         self.bodyMassKg = isMinor ? nil : bodyMassKg
         self.massSource = isMinor || bodyMassKg == nil ? nil : massSource
         self.isMinor = isMinor
+        self.knownAdult = birthYearKnown && !isMinor
         self.bedtime = bedtime
         self.bodyTrackingOn = bodyTrackingOn
         self.alcoholNote = alcoholNote
@@ -264,10 +272,23 @@ public enum FluidWeather: String, Sendable, Hashable {
     case hot, cool, neutral
 }
 
+/// What the fluid row says about drinking after a loss.
+public enum FluidDrink: Sendable, Hashable {
+    /// The next session is within a day: about this much over the next hours.
+    case litres(ClosedRange<Double>)
+    /// The next session is more than a day away: usual meals and drinks.
+    case nextLater
+    /// No next session is known: usual meals and drinks.
+    case nextUnknown
+    /// The loss is under the scale's resolution: nothing extra to drink.
+    case tooSmall
+}
+
 public enum FluidAdvice: Sendable, Hashable {
-    case weighed(SweatLoss, showsKilograms: Bool)
-    /// Estimated from the player's own weigh-ins; `drink` only when the next session is within a day.
-    case ownLoss(litres: ClosedRange<Double>, drink: ClosedRange<Double>?)
+    /// The weigh-in keeps its 1.25–1.5 L per kg; `.nextLater` and `.nextUnknown` add when it matters.
+    case weighed(SweatLoss, showsKilograms: Bool, drink: FluidDrink)
+    /// Estimated from the player's own weigh-ins; litres to drink only when the next session is within a day.
+    case ownLoss(litres: ClosedRange<Double>, drink: FluidDrink)
     /// The honest range for players in general.
     case typical(litres: ClosedRange<Double>, minutes: Int, weather: FluidWeather)
 }
@@ -290,6 +311,8 @@ public struct RecoveryAdvice: Sendable, Hashable {
     public var examples: [MealExample]
     public var massSource: MassSource?
     public var isMinor: Bool
+    /// A known adult: the alcohol and caffeine lines of the "Why" screen too.
+    public var knownAdult: Bool
     public var bodyTrackingOn: Bool
     public var massCheckDue: Bool
 
@@ -301,7 +324,7 @@ public struct RecoveryAdvice: Sendable, Hashable {
 extension RecoveryNutrition {
     public static func advice(_ c: RecoveryContext, calendar: Calendar) -> RecoveryAdvice {
         let mass = c.isMinor ? nil : c.bodyMassKg
-        let gap = Self.gap(end: c.end, next: c.next, calendar: calendar)
+        let gap = Self.gap(end: c.end, next: c.next, start: c.start, calendar: calendar)
         let today = Self.today(c)
         let tomorrowHeavy = Self.tomorrowHeavy(c)
         let heavyDays = today == .heavy || tomorrowHeavy
@@ -318,23 +341,27 @@ extension RecoveryNutrition {
         var examples: [MealExample] = []
         let days: BandDays = today == .heavy ? (tomorrowHeavy ? .todayAndTomorrow : .today) : (tomorrowHeavy ? .tomorrow : .today)
         let dailyDay: CarbDay = heavyDays ? .heavy : today
+        // The examples never carry more than the amounts the card names.
+        func meal(_ starch: Food, _ proteinFood: Food, mass: Double) -> MealExample {
+            MealExamples.meal(starch, protein: proteinFood, carbs: mealCarbsPerKg * mass, protein: proteinPerKgMid * mass,
+                              carbsCap: aboutCap(round5(mealCarbsPerKg * mass)), proteinCap: proteinPerMeal(mass).upperBound)
+        }
 
         switch gap {
         case .quick(let hours):
             if let mass {
                 let alternative = round5(quickAlternativeCarbsPerKgHour * mass)
-                carbs = .hourly(perHour: round5(quickCarbsPerKgHour.lowerBound * mass)...round5(quickCarbsPerKgHour.upperBound * mass),
-                                untilNext: hours <= quickHours, alternative: alternative,
+                let perHour = round5(quickCarbsPerKgHour.lowerBound * mass)...round5(quickCarbsPerKgHour.upperBound * mass)
+                carbs = .hourly(perHour: perHour, untilNext: hours <= quickHours, alternative: alternative,
                                 alternativeProtein: round5(quickAlternativeProteinPerKgHour.lowerBound * mass)...round5(quickAlternativeProteinPerKgHour.upperBound * mass))
-                examples = [MealExamples.hourly(carbs: mealCarbsPerKg * mass)]
+                examples = [MealExamples.hourly(carbs: mealCarbsPerKg * mass, cap: perHour.upperBound)]
             } else {
                 carbs = .hourlySnacks
             }
         case .again(_, let tomorrow, let morning):
             if let mass {
                 carbs = .meal(carbs: round5(mealCarbsPerKg * mass), protein: proteinPerMeal(mass))
-                examples = [MealExamples.meal(.rice, protein: .chicken, carbs: mealCarbsPerKg * mass, protein: proteinPerKgMid * mass),
-                            MealExamples.meal(.potatoes, protein: .eggs, carbs: mealCarbsPerKg * mass, protein: proteinPerKgMid * mass)]
+                examples = [meal(.rice, .chicken, mass: mass), meal(.potatoes, .eggs, mass: mass)]
             } else {
                 carbs = .mealPlate(share)
             }
@@ -343,7 +370,9 @@ extension RecoveryNutrition {
             }
             if tomorrow && morning {
                 breakfast = true
-                if let mass { examples.append(MealExamples.breakfast(carbs: mealCarbsPerKg * mass)) }
+                if let mass {
+                    examples.append(MealExamples.breakfast(carbs: mealCarbsPerKg * mass, cap: aboutCap(round5(mealCarbsPerKg * mass))))
+                }
             }
         case .later:
             if showsDaily {
@@ -351,13 +380,13 @@ extension RecoveryNutrition {
                                   firstMeal: mass.map { round5(mealCarbsPerKg * $0) })
                 carbs = .daily
                 if let mass {
-                    examples = [MealExamples.meal(.pasta, protein: .chicken, carbs: mealCarbsPerKg * mass, protein: proteinPerKgMid * mass),
-                                MealExamples.light(carbs: mealCarbsPerKg * mass)]
+                    examples = [meal(.pasta, .chicken, mass: mass),
+                                MealExamples.light(carbs: mealCarbsPerKg * mass, cap: aboutCap(round5(mealCarbsPerKg * mass)))]
                 }
             } else {
                 carbs = .usualMeals(share)
                 if let mass {
-                    examples = [MealExamples.meal(.pasta, protein: .chicken, carbs: mealCarbsPerKg * mass, protein: proteinPerKgMid * mass)]
+                    examples = [meal(.pasta, .chicken, mass: mass)]
                 }
             }
         }
@@ -372,8 +401,8 @@ extension RecoveryNutrition {
             protein = .gramsWithoutMass(perMeal: proteinPerMealWithoutMass)
         }
 
-        let caffeine = !c.isMinor && c.bedtime.map { $0.timeIntervalSince(c.end) < caffeineHoursBeforeBed * 3600 } == true
-        let alcohol = !c.isMinor && c.alcoholNote && (!alcoholOnlyAfterMatches || c.kind == .match)
+        let caffeine = c.knownAdult && c.bedtime.map { $0.timeIntervalSince(c.end) < caffeineHoursBeforeBed * 3600 } == true
+        let alcohol = c.knownAdult && c.alcoholNote && (!alcoholOnlyAfterMatches || c.kind == .match)
 
         return RecoveryAdvice(
             sessionID: c.sessionID, isMatch: c.kind == .match, gap: gap, today: today, tomorrowHeavy: tomorrowHeavy,
@@ -381,14 +410,22 @@ extension RecoveryNutrition {
             breakfastCarbs: breakfast ? mass.map { round5(mealCarbsPerKg * $0) } : nil,
             protein: protein, fluid: fluid(c, gap: gap), alcohol: alcohol, caffeineBeforeSleep: caffeine,
             examples: c.isMinor ? [] : examples, massSource: mass == nil ? nil : c.massSource, isMinor: c.isMinor,
-            bodyTrackingOn: c.bodyTrackingOn, massCheckDue: c.massCheckDue && c.massSource == .manual
+            knownAdult: c.knownAdult, bodyTrackingOn: c.bodyTrackingOn, massCheckDue: c.massCheckDue && c.massSource == .manual
         )
     }
 
-    /// The time to the next session; a session known only by its day counts by the calendar day.
-    public static func gap(end: Date, next: UpcomingSession?, calendar: Calendar) -> RecoveryGap {
+    /// The most an example may carry for an "about" amount on the card.
+    static func aboutCap(_ grams: Int) -> Int {
+        Int((Double(grams) * (1 + exampleMarginShare) + 1e-9).rounded(.down))
+    }
+
+    /// The time to the next session; a session known only by its day counts by the calendar day. Days
+    /// count from the day the session started, so after a session that ended past midnight the day it
+    /// ended is "tomorrow".
+    public static func gap(end: Date, next: UpcomingSession?, start: Date? = nil, calendar: Calendar) -> RecoveryGap {
         guard let next else { return .later(days: nil) }
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: end), to: calendar.startOfDay(for: next.date)).day ?? 0
+        let anchor = calendar.startOfDay(for: start ?? end)
+        let days = calendar.dateComponents([.day], from: anchor, to: calendar.startOfDay(for: next.date)).day ?? 0
         guard next.timeKnown else {
             guard days >= 1 else { return .later(days: nil) }
             return days == 1 ? .again(hours: 0, tomorrow: true, morning: false) : .later(days: days)
@@ -402,10 +439,12 @@ extension RecoveryNutrition {
         return .later(days: max(days, 1))
     }
 
-    /// Today's carbohydrate day: match, the day before one and double days are heavy; then effort and
-    /// duration decide between moderate and light (NUTRITION.md 3.1 rule 2).
+    /// Today's carbohydrate day: match day, the day before a match, the day after one with ≥ 60 min
+    /// played and double days are heavy; then effort and duration decide between moderate and light
+    /// (NUTRITION.md 3.1 rules 2 and 3, 4.5/4).
     public static func today(_ c: RecoveryContext) -> CarbDay {
-        if c.matchToday || c.matchTomorrow || c.sessionsToday >= 2 { return .heavy }
+        let dayAfterMatch = (c.matchMinutesYesterday ?? 0) >= dayAfterMatchMinutes
+        if c.matchToday || c.matchTomorrow || dayAfterMatch || c.sessionsToday >= 2 { return .heavy }
         let minutes = c.activeSeconds / 60
         let effort = c.effort ?? moderateEffort
         return effort >= moderateEffort && minutes >= moderateMinutes ? .moderate : .light
@@ -417,19 +456,32 @@ extension RecoveryNutrition {
         return dayAfterMatch || c.matchTomorrow || c.matchInTwoDays || c.sessionsTomorrow >= 2
     }
 
+    /// Drinking up a loss is urgent only when the next session is within a day [B39]; a session known
+    /// only as "tomorrow" counts as within a day. `nil` when it is urgent.
+    static func drinkTiming(_ gap: RecoveryGap) -> FluidDrink? {
+        switch gap {
+        case .quick, .again: nil
+        case .later(let days): days == nil ? .nextUnknown : .nextLater
+        }
+    }
+
     static func fluid(_ c: RecoveryContext, gap: RecoveryGap) -> FluidAdvice {
-        if let loss = c.weighIn { return .weighed(loss, showsKilograms: !c.isMinor) }
+        let timing = drinkTiming(gap)
+        if let loss = c.weighIn {
+            let drink: FluidDrink = if let litres = loss.fluidLitres { timing ?? .litres(litres) } else { .tooSmall }
+            return .weighed(loss, showsKilograms: !c.isMinor, drink: drink)
+        }
         let hours = max(c.activeSeconds, 60) / 3600
         if ownLossForUnweighedSessions, !c.isMinor, let rate = c.ownLossPerHour {
             let low = round1(rate.lowerBound * hours), high = max(low, round1(rate.upperBound * hours))
-            let urgent: Bool = switch gap {
-            case .quick, .again: true
-            case .later: false
+            let drink: FluidDrink = if let timing {
+                timing
+            } else if high >= Hydration.minimumLossKg - Hydration.slack {
+                .litres(round1(low * Hydration.replacementPerKg.lowerBound)...max(round1(low * Hydration.replacementPerKg.lowerBound),
+                                                                                 round1(high * Hydration.replacementPerKg.upperBound)))
+            } else {
+                .tooSmall
             }
-            let drink: ClosedRange<Double>? = urgent && high >= Hydration.minimumLossKg
-                ? round1(low * Hydration.replacementPerKg.lowerBound)...max(round1(low * Hydration.replacementPerKg.lowerBound),
-                                                                           round1(high * Hydration.replacementPerKg.upperBound))
-                : nil
             return .ownLoss(litres: low...high, drink: drink)
         }
         let weather: FluidWeather = switch c.temperatureC {
@@ -505,18 +557,20 @@ extension RecoveryNutrition {
     }
 
     /// The first football session or match after `end`: recorded sessions, the team's week, fixtures
-    /// and the manual next-match date. A weekly session or a fixture without a time counts from the
-    /// next day on (on the same day it may be the one just played).
-    public static func nextSession(after end: Date, excluding id: UUID, sessions: [SessionSummary], schedule: WeeklySchedule,
-                                   fixtures: [Fixture], manualMatch: Date?, calendar: Calendar) -> UpcomingSession? {
-        let endDay = calendar.startOfDay(for: end)
+    /// and the manual next-match date. A weekly session or a fixture without a time counts from the day
+    /// after the session started on (on that day it may be the one just played), so after a session
+    /// that ended past midnight the day it ended still counts.
+    public static func nextSession(after end: Date, excluding id: UUID, started start: Date? = nil, sessions: [SessionSummary],
+                                   schedule: WeeklySchedule, fixtures: [Fixture], manualMatch: Date?,
+                                   calendar: Calendar) -> UpcomingSession? {
+        let firstDay = calendar.startOfDay(for: start ?? end)
         var candidates: [UpcomingSession] = sessions.filter { $0.id != id && $0.startDate > end }
             .map { UpcomingSession(date: $0.startDate, timeKnown: true, isMatch: $0.kind == .match) }
-        for offset in 0...7 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: endDay) else { continue }
+        for offset in 0...8 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: firstDay) else { continue }
             for team in schedule.sessions(on: day, calendar: calendar) {
-                if let start = schedule.start(of: team, on: day, calendar: calendar) {
-                    if start > end { candidates.append(UpcomingSession(date: start, timeKnown: true, isMatch: false)) }
+                if let slotStart = schedule.start(of: team, on: day, calendar: calendar) {
+                    if slotStart > end { candidates.append(UpcomingSession(date: slotStart, timeKnown: true, isMatch: false)) }
                 } else if offset >= 1 {
                     candidates.append(UpcomingSession(date: day, timeKnown: false, isMatch: false))
                 }
@@ -525,7 +579,7 @@ extension RecoveryNutrition {
         for fixture in fixtures {
             if fixture.hasKickoffTime {
                 if fixture.kickoff > end { candidates.append(UpcomingSession(date: fixture.kickoff, timeKnown: true, isMatch: true)) }
-            } else if calendar.startOfDay(for: fixture.kickoff) > endDay {
+            } else if calendar.startOfDay(for: fixture.kickoff) > firstDay {
                 candidates.append(UpcomingSession(date: calendar.startOfDay(for: fixture.kickoff), timeKnown: false, isMatch: true))
             }
         }
@@ -533,7 +587,7 @@ extension RecoveryNutrition {
             let day = calendar.startOfDay(for: manualMatch)
             if manualMatch != day, manualMatch > end {
                 candidates.append(UpcomingSession(date: manualMatch, timeKnown: true, isMatch: true))
-            } else if manualMatch == day, day > endDay {
+            } else if manualMatch == day, day > firstDay {
                 candidates.append(UpcomingSession(date: day, timeKnown: false, isMatch: true))
             }
         }
@@ -545,23 +599,26 @@ extension RecoveryNutrition {
         }
     }
 
-    /// Everything the rules need about one session.
+    /// Everything the rules need about one session. "Today" is the day the session started, so a
+    /// session that ended past midnight belongs to the evening it started in.
     public static func context(window: BodySessionWindow, kind: SessionKind, activeSeconds: Double, effort: Double?,
                                minutesPlayed: Int?, temperatureC: Double?, sessions: [SessionSummary], schedule: WeeklySchedule,
                                fixtures: [Fixture], manualNextMatch: Date?, readings: [BodyReading], settings: AppSettings,
                                bedtime: Date?, now: Date, calendar: Calendar) -> RecoveryContext {
         let end = window.end
-        let endDay = calendar.startOfDay(for: end)
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: endDay) ?? endDay
-        let inTwoDays = calendar.date(byAdding: .day, value: 2, to: endDay) ?? endDay
+        let day = calendar.startOfDay(for: window.start)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: day) ?? day
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+        let inTwoDays = calendar.date(byAdding: .day, value: 2, to: day) ?? day
         func sameDay(_ a: Date, _ b: Date) -> Bool { calendar.isDate(a, inSameDayAs: b) }
+        func minutes(_ match: SessionSummary) -> Int { match.diary?.minutesPlayed ?? Int((match.activeSeconds / 60).rounded()) }
         let matchDates = fixtures.map(\.kickoff) + [manualNextMatch].compactMap { $0 }
             + sessions.filter { $0.kind == .match }.map(\.startDate)
 
-        let recordedToday = sessions.filter { sameDay($0.startDate, end) && $0.id != window.id }
-        let plannedLaterToday = schedule.sessions(on: endDay, calendar: calendar)
-            .compactMap { schedule.start(of: $0, on: endDay, calendar: calendar) }.filter { $0 > end }.count
-            + fixtures.filter { $0.hasKickoffTime && sameDay($0.kickoff, end) && $0.kickoff > end }.count
+        let recordedToday = sessions.filter { sameDay($0.startDate, day) && $0.id != window.id }
+        let plannedLaterToday = schedule.sessions(on: day, calendar: calendar)
+            .compactMap { schedule.start(of: $0, on: day, calendar: calendar) }.filter { $0 > end }.count
+            + fixtures.filter { $0.hasKickoffTime && sameDay($0.kickoff, day) && $0.kickoff > end }.count
         let recordedTomorrow = sessions.filter { sameDay($0.startDate, tomorrow) }.count
         let plannedTomorrow = schedule.sessions(on: tomorrow, calendar: calendar).count
             + fixtures.filter { sameDay($0.kickoff, tomorrow) }.count
@@ -570,8 +627,10 @@ extension RecoveryNutrition {
         if kind == .match {
             matchMinutes = minutesPlayed ?? Int((activeSeconds / 60).rounded())
         } else if let earlier = recordedToday.first(where: { $0.kind == .match }) {
-            matchMinutes = earlier.diary?.minutesPlayed ?? Int((earlier.activeSeconds / 60).rounded())
+            matchMinutes = minutes(earlier)
         }
+        let minutesYesterday = sessions.filter { $0.kind == .match && $0.id != window.id && sameDay($0.startDate, yesterday) }
+            .map(minutes).max()
 
         let isMinor = BodyComposition.isMinor(birthYear: settings.birthYear, now: now, calendar: calendar)
         let mass = bodyMass(settings: settings, readings: readings, now: now, calendar: calendar)
@@ -584,17 +643,18 @@ extension RecoveryNutrition {
 
         return RecoveryContext(
             sessionID: window.id, kind: kind, start: window.start, end: end, activeSeconds: activeSeconds, effort: effort,
-            matchMinutesToday: matchMinutes,
-            matchToday: kind == .match || matchDates.contains { sameDay($0, end) },
+            matchMinutesToday: matchMinutes, matchMinutesYesterday: minutesYesterday,
+            matchToday: kind == .match || matchDates.contains { sameDay($0, day) },
             matchTomorrow: matchDates.contains { sameDay($0, tomorrow) },
             matchInTwoDays: matchDates.contains { sameDay($0, inTwoDays) },
             sessionsToday: 1 + recordedToday.count + plannedLaterToday,
             sessionsTomorrow: max(recordedTomorrow, plannedTomorrow),
-            next: nextSession(after: end, excluding: window.id, sessions: sessions, schedule: schedule, fixtures: fixtures,
-                              manualMatch: manualNextMatch, calendar: calendar),
+            next: nextSession(after: end, excluding: window.id, started: window.start, sessions: sessions, schedule: schedule,
+                              fixtures: fixtures, manualMatch: manualNextMatch, calendar: calendar),
             temperatureC: temperatureC, weighIn: weighIn, ownLossPerHour: own?.litresPerHour,
-            bodyMassKg: mass?.kg, massSource: mass?.source, isMinor: isMinor, bedtime: bedtime,
-            bodyTrackingOn: settings.body.enabled, alcoholNote: settings.nutrition.alcoholNote, massCheckDue: checkDue
+            bodyMassKg: mass?.kg, massSource: mass?.source, isMinor: isMinor, birthYearKnown: settings.birthYear != nil,
+            bedtime: bedtime, bodyTrackingOn: settings.body.enabled, alcoholNote: settings.nutrition.alcoholNote,
+            massCheckDue: checkDue
         )
     }
 
@@ -605,20 +665,23 @@ extension RecoveryNutrition {
         now.timeIntervalSince(end) <= summaryWindowHours * 3600
     }
 
-    /// Today shows it until midnight, after an evening session until the next morning (3.1 rule 10).
-    public static func todayVisibleUntil(end: Date, calendar: Calendar) -> Date {
-        let day = calendar.startOfDay(for: end)
-        let midnight = calendar.date(byAdding: .day, value: 1, to: day) ?? end
-        guard calendar.component(.hour, from: end) >= eveningEndHour else { return midnight }
-        return calendar.date(byAdding: .hour, value: todayUntilHourAfterEvening, to: midnight) ?? midnight
+    /// Today shows it until midnight, after an evening session (ending at 18:00 or later, or past
+    /// midnight) until 11:00 the next morning by the clock (3.1 rule 10).
+    public static func todayVisibleUntil(end: Date, start: Date? = nil, calendar: Calendar) -> Date {
+        let day = calendar.startOfDay(for: start ?? end)
+        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { return end }
+        let evening = calendar.component(.hour, from: end) >= eveningEndHour || end >= nextDay
+        guard evening else { return nextDay }
+        return calendar.date(bySettingHour: todayUntilHourAfterEvening, minute: 0, second: 0, of: nextDay) ?? nextDay
     }
 
     /// The latest session whose card Today still shows, unless the player closed it.
     public static func todaySession(_ summaries: [SessionSummary], settings: NutritionSettings, now: Date,
                                     calendar: Calendar) -> SessionSummary? {
         guard settings.enabled, let latest = summaries.max(by: { $0.startDate < $1.startDate }),
-              latest.id != settings.dismissedSessionID,
-              now < todayVisibleUntil(end: latest.bodySessionWindow.end, calendar: calendar) else { return nil }
+              latest.id != settings.dismissedSessionID else { return nil }
+        let window = latest.bodySessionWindow
+        guard now < todayVisibleUntil(end: window.end, start: window.start, calendar: calendar) else { return nil }
         return latest
     }
 }
@@ -710,40 +773,88 @@ public struct MealExample: Sendable, Hashable {
 }
 
 /// Portions sized to the grams on the card, rounded to 10 g; the totals shown are computed from the
-/// rounded portions, so they are what the plate really carries.
+/// rounded portions, so they are what the plate really carries. They never carry more than the card
+/// names: the top of the hourly range, an "about" amount plus `RecoveryNutrition.exampleMarginShare`,
+/// the top of the protein range per meal.
 public enum MealExamples {
     /// A starch and a protein food: the starch carries the carbohydrate, the protein food tops the
-    /// protein up to `protein` grams.
-    static func meal(_ starch: Food, protein proteinFood: Food, carbs: Double, protein: Double) -> MealExample {
-        let starchGrams = round10(carbs / starch.per100g.carbs * 100)
-        let fromStarch = Double(starchGrams) * starch.per100g.protein / 100
-        let missing = max(0, protein - fromStarch)
-        let second: Portion = proteinFood.countsPieces
-            ? Portion(proteinFood, max(1, Int((missing / (proteinFood.gramsPerUnit * proteinFood.per100g.protein / 100)).rounded())))
-            : Portion(proteinFood, max(10, round10(missing / proteinFood.per100g.protein * 100)))
-        return MealExample(role: proteinFood == .eggs ? .alternative : .meal, portions: [Portion(starch, starchGrams), second])
+    /// protein up to `protein` grams. Smaller portions when that would carry more than the caps.
+    static func meal(_ starch: Food, protein proteinFood: Food, carbs: Double, protein: Double, carbsCap: Int,
+                     proteinCap: Int) -> MealExample {
+        let role: MealExample.Role = proteinFood == .eggs ? .alternative : .meal
+        let step = proteinFood.countsPieces ? 1 : 10
+        func example(_ starchGrams: Int) -> MealExample {
+            let fromStarch = Double(starchGrams) * starch.per100g.protein / 100
+            let missing = max(0, protein - fromStarch)
+            let amount = proteinFood.countsPieces
+                ? max(1, Int((missing / (proteinFood.gramsPerUnit * proteinFood.per100g.protein / 100)).rounded()))
+                : max(10, round10(missing / proteinFood.per100g.protein * 100))
+            return MealExample(role: role, portions: [Portion(starch, starchGrams), Portion(proteinFood, amount)])
+        }
+        let primary = example(round10(carbs / starch.per100g.carbs * 100))
+        let starchGrams = primary.portions[0].amount, amount = primary.portions[1].amount
+        let smaller = stride(from: starchGrams, through: max(10, starchGrams - 30), by: -10).flatMap { grams in
+            stride(from: amount, through: step, by: -step).map {
+                MealExample(role: role, portions: [Portion(starch, grams), Portion(proteinFood, $0)])
+            }
+        }
+        return capped(primary, smaller, carbs: carbsCap, protein: proteinCap)
     }
 
-    /// Small appetite after a match: half a litre of milk and bananas [N2][N19].
-    static func light(carbs: Double) -> MealExample {
+    /// Small appetite after a match: half a litre of milk and bananas [N2][N19]; less milk when that
+    /// would carry more than `cap`.
+    static func light(carbs: Double, cap: Int) -> MealExample {
         let milk = Portion(.milk, 500)
         let bananas = max(1, Int(((carbs - milk.carbs) / Portion(.banana, 1).carbs).rounded()))
-        return MealExample(role: .light, portions: [milk, Portion(.banana, bananas)])
+        let primary = MealExample(role: .light, portions: [milk, Portion(.banana, bananas)])
+        let smaller = [500, 400, 300, 250, 200].flatMap { ml in
+            (1...4).map { MealExample(role: .light, portions: [Portion(.milk, ml), Portion(.banana, $0)]) }
+        }
+        return capped(primary, smaller, carbs: cap)
     }
 
-    /// Oats, 300 ml milk and a banana; the oats carry the rest of the carbohydrate.
-    static func breakfast(carbs: Double) -> MealExample {
+    /// Oats, 300 ml milk and a banana; the oats carry the rest of the carbohydrate. Less milk and
+    /// fewer oats when that would carry more than `cap`.
+    static func breakfast(carbs: Double, cap: Int) -> MealExample {
         let milk = Portion(.milk, 300), banana = Portion(.banana, 1)
         let oats = max(30, round10((carbs - milk.carbs - banana.carbs) / Food.oats.per100g.carbs * 100))
-        return MealExample(role: .breakfast, portions: [Portion(.oats, oats), milk, banana])
+        let primary = MealExample(role: .breakfast, portions: [Portion(.oats, oats), milk, banana])
+        let smaller = [1, 0].flatMap { bananas in
+            [300, 250, 200].flatMap { ml in
+                stride(from: 10, through: max(10, oats), by: 10).map {
+                    MealExample(role: .breakfast,
+                                portions: [Portion(.oats, $0), Portion(.milk, ml)] + (bananas > 0 ? [Portion(.banana, bananas)] : []))
+                }
+            }
+        }
+        return capped(primary, smaller, carbs: cap)
     }
 
-    /// One hour's refuelling: milk, a banana and bread (40 g slices).
-    static func hourly(carbs: Double) -> MealExample {
+    /// One hour's refuelling: milk, a banana and bread (40 g slices). Less milk, no banana or no bread
+    /// when that would carry more than `cap`, the top of the hourly range.
+    static func hourly(carbs: Double, cap: Int) -> MealExample {
         let milk = Portion(.milk, 500), banana = Portion(.banana, 1)
         let slice = Portion(.bread, 40)
         let slices = max(1, Int(((carbs - milk.carbs - banana.carbs) / slice.carbs).rounded()))
-        return MealExample(role: .hourly, portions: [milk, banana, Portion(.bread, 40 * slices)])
+        let primary = MealExample(role: .hourly, portions: [milk, banana, Portion(.bread, 40 * slices)])
+        let smaller = [1, 0].flatMap { bananas in
+            [500, 400, 300, 250, 200].flatMap { ml in
+                (0...slices).map {
+                    MealExample(role: .hourly, portions: [Portion(.milk, ml)] + (bananas > 0 ? [Portion(.banana, bananas)] : [])
+                                + ($0 > 0 ? [Portion(.bread, 40 * $0)] : []))
+                }
+            }
+        }
+        return capped(primary, smaller, carbs: cap)
+    }
+
+    /// `primary` when it carries at most `carbs` and `protein` grams; otherwise the smaller example
+    /// that comes closest to the caps from below, or the smallest of all when none fits.
+    static func capped(_ primary: MealExample, _ smaller: [MealExample], carbs: Int, protein: Int = .max) -> MealExample {
+        func fits(_ example: MealExample) -> Bool { example.carbs <= carbs && example.protein <= protein }
+        if fits(primary) { return primary }
+        if let best = smaller.filter(fits).max(by: { ($0.carbs, $0.protein) < ($1.carbs, $1.protein) }) { return best }
+        return ([primary] + smaller).min { ($0.carbs, $0.protein) < ($1.carbs, $1.protein) } ?? primary
     }
 
     /// The amount of each food that carries `grams` of protein (eggs in pieces), for the line without body mass.
