@@ -1,0 +1,169 @@
+# Gym sets: what phase 1 implemented
+
+State: 30 Nov 2026, branch `feature/gym-phase1`. GitHub #291 (sets by body part), #292 (swap), #293 (weights). Companion to [GYM.md](../GYM.md) (the research and proposal, Czech): what the code does, with which defaults, where each number comes from, and what is still inferred or missing. Phase 1 is AppCore + iPhone; the watch (phase 2), animations (#294), rep counting (#295) and the camera (#296) come later.
+
+Evidence levels as in GYM.md: **A** meta-analysis or RCT, **B** controlled or observational study, **C** review or practice, **D** an app default (inferred). Citations [Gx] are GYM.md §8.
+
+## 1. Code map
+
+| File | Content |
+|---|---|
+| `GymCatalog.swift` | patterns, parts, variants, tools, places, `GymExerciseInfo` (one row of GYM.md §2.5), `GymCatalog.all` (70 rows), `GymDefaults` (§6.6 switches) |
+| `GymGenerator.swift` | `GymSetRequest`, `GymSetPlan`, slots per part × variant, `generate`, `swap`, `swaps` (the swap list) |
+| `GymPrescription.swift` | roles, doses per variant (§3.1), tempo, progression mode |
+| `GymLoad.swift` | `SetRating`, `GymSetLog`, `GymLoadEngine` (RIR, Epley, next set, next session, steps, start weights, big jump) |
+| `GymLog.swift` | the diary (`GymLog`, `GymSessionLog`), history per exercise, `GymSessionState` (a set in progress) |
+| `GymRules.swift` | class from content, `Workout` value for `WorkoutRules.evaluate`, Nordic/Copenhagen as their own programmes, the activity-log entry (`GymEntryTag`) |
+| `GymFormat.swift`, `GymStrings*.swift` | screen lines and all texts in six languages; exercise names are in `WorkoutStrings*` (full) and `GuidedStrings*` (watch, ≤ 20 characters) |
+| `DemoData+Gym.swift` | three weeks of demo sessions for the screenshots |
+| Small edits | `Exercise` (+44 cases), `ActivityLogEntry.gym`, `WorkoutHistory` counts, `WorkoutProgression` filter, red mornings, backup tag 31 |
+| iPhone | `GymViews.swift` (builder, swap sheet, set logging, summary, history), `AppModel+Gym.swift`, the `gymLog` store key, routes and demo screens |
+| Tests | `GymTests.swift`; `LocalizationAuditTests` probes `GymStrings` |
+
+## 2. Catalogue
+
+70 exercises: 44 new `Exercise` cases plus 26 the library already had (one enum, no second list). Each row has pattern, parts (first = primary), compound/isolation, variants, tool, fixtures (rack, bench, box, bar, dip bars, anchor, wheel), "doable without the tool", difficulty 1–3, loaded `BodyRegion`s, one-sided or not, how the work is measured, and the watch column of GYM.md §2.5. Names in en, cs, de, fr, es, pl (French uses "tu").
+
+| Part | Exercises |
+|---|---|
+| Legs, strength | back squat, goblet squat, leg press, trap-bar deadlift, Romanian deadlift, single-leg RDL, hip thrust, glute bridge, rear-foot-elevated split squat, split squat, reverse and forward lunge, step-up, Nordic, lying leg curl, leg extension, Copenhagen (short lever), side-lying adduction, standing and single-leg calf raise |
+| Legs, power | squat jump, countermovement jump, box jump, trap-bar jump, kettlebell swing, broad jump, split-squat jump, lateral bound, single-leg hop, pogo hops |
+| Legs, isometric | wall sit, isometric squat against pins, isometric mid-thigh pull, split-squat hold, Copenhagen hold, calf-raise hold |
+| Core | front and side plank, hollow hold, dead bug, bird-dog, rollout, Pallof press and hold, suitcase carry, cable woodchop, rotational throw, med-ball slam |
+| Chest | barbell and dumbbell bench press, incline dumbbell press, push-up, plyometric push-up, med-ball chest pass, push-up hold, chest fly, dips |
+| Back | pull-up, lat pulldown, chin-up hold, barbell row, one-arm dumbbell row, seated cable row, inverted row |
+| Shoulders | overhead press, dumbbell shoulder press, push press, lateral raise, face pull, band pull-apart |
+
+Not in phase 1 (GYM.md phase 5): arms, the hang power clean (decision 5), the other §2.5 rows. The S8 library step names ("bench press or push-ups") stay as they are; the catalogue uses its own specific cases.
+
+**Animation hook:** every row has `animationID = "gym." + exercise` and the iPhone draws `GymExerciseFigure(exercise:)` where the animation goes (today the part's symbol). Nothing depends on the animation branch.
+
+**Places** (D): gym (everything), home with dumbbells (dumbbells, band, bodyweight; a chair, a step and a sofa count as bench, box and anchor), no equipment. An exercise whose tool is missing but that can be done without it (split squat) is logged in reps.
+
+## 3. Set generator (GYM.md §2.6)
+
+Each part × variant is a list of slots; a slot takes the first exercise that fits the pattern, the slot's variant, the place, the compound/isolation choice and is not disliked or already in the set. Order inside a slot: the exercise the player did most recently (so the load engine builds on it), then the slot's preferred list, then easier first (D).
+
+| Part × variant | Slots |
+|---|---|
+| Legs, strength | squat or hinge (heavy, first) · single leg · knee flexion (Nordic) · adduction (Copenhagen) · calf |
+| Legs, power | vertical jump · horizontal or lateral jump · swing or loaded jump · single-leg jump · Nordic (low volume) |
+| Legs, isometric | squat push · mid-thigh pull · split-squat hold · Copenhagen hold · calf hold |
+| Core, strength / power / isometric | anti-extension · anti-rotation · carry · rotation / throw · woodchop · slam / plank · Pallof hold · side plank · hollow hold |
+| Chest | horizontal push heavy · incline or dumbbells · dips · fly (power: plyometric push-up, chest pass; isometric: push-up hold) |
+| Back | vertical pull · horizontal pull · second horizontal pull · face pull (isometric: chin-up hold; no power set) |
+| Shoulders | overhead press · lateral raise · face pull · row (power: push press, slam; isometric: push-up hold) |
+| Full body | squat or hinge · single leg · horizontal push · horizontal pull · vertical push or pull · core |
+
+- "Compound" keeps the compound slots and adds a second squat/hinge and a hip-dominant lift; "isolation" keeps the Nordic and the Copenhagen (GYM.md §2.6) and adds leg extension and leg curl (D). Core ignores the choice (all compound).
+- A part offers only the variants the catalogue can fill (back has no power set yet).
+- Power sets keep jump contacts ≤ 80 (S3, [G9]); later jump exercises lose sets, not below 2.
+- One part per set. Combining chest, back and shoulders into one upper-body set (§2.6) is left for later.
+
+## 4. Swap list (GYM.md §2.4)
+
+Group 1 = same pattern, another exercise; group 2 = shares the primary part, another pattern. Filters: available at the place, supports the slot's variant, not already in the set. Score: pattern +3, primary part +2, variant +2, mechanics +1, tool +1, **same family +1 (D, added so a forward lunge offers the reverse lunge first, as GYM.md's example lists)**, −1 per difficulty step above the current exercise; ties go to the less often done. "Don't suggest this exercise again" marks it disliked, replaces it in today's set with the first alternative, keeps it out of new sets and shows it greyed at the bottom of the swap list with "Suggest again".
+
+**Pain is not an input** of the generator or the swap list (the functions have no pain parameter; a test checks the set and the list are the same with a sore knee). A sore region blocks the whole set through the rules, as for library workouts (§7).
+
+## 5. Prescription (GYM.md §3.1)
+
+| Role | Dose | Effort | Rest | Tempo | Source |
+|---|---|---|---|---|---|
+| Strength, first heavy compound lift | 4 × 4, range 4–6 | RIR 1–2 (target 1.5) | 3 min | down ~2 s, up fast | ACSM 3–5 × 3–6, 2–3 min [G22]; S1 4 × 4 RIR 1–2; value D |
+| Strength, other compound | 3 × 6, range 6–10 | RIR 1–3 (2) | 2 min | as above | ACSM [G22]; range §3.6; value D |
+| Strength, isolation | 3 × 8, range 6–10 | RIR 1–3 (2) | 75 s | as above | ACSM 60–90 s; value D |
+| Bodyweight reps | 3 × 8, range 6–12 | RIR 1–3 | 90 s | as above | D (ACSM beginner row 8–12) |
+| Nordic, Copenhagen | the library card's dose at the player's level (S4: 2 × 4 … 3 × 6, maintenance 2 × 5; S5 per side) | — | 75 s | lower in 3 s | WORKOUTS.md S4, S5 |
+| Power, jumps | 3 × 5 (one-legged 3 × 4 per leg) | maximal intent | 90 s | high or far, land softly | [G9]; S3; rest D |
+| Power, loaded | 3 × 5 | never to failure | 2.5 min | as fast as possible | ACSM [G22]; value D |
+| Isometric, maximal push | 4 × 5 s | push as hard and fast as possible | 90 s | — | Lum & Barbosa 1–5 s, 30–90 s total [G23]; value D |
+| Isometric, hold | 3 × 30 s | hard but good position | 75 s | — | [G23]; time D |
+| Carry | 3 × 20 m per side | — | 75 s | steady | C2 |
+| Volume (hidden) | 3 × 10, range 8–12 | RIR 1–3 | 90 s | down ~2 s | ACSM [G22] |
+
+## 6. Weights and autoregulation (GYM.md §3.2–3.6)
+
+**Rating → reps in reserve:** easy 4, right 2, hard 0.5, and 0 when reps were missed. No rating: full count = right, fewer = hard (§3.2, D). **Estimate (e1RM):** Epley with reps + RIR, `w × (1 + (r + RIR)/30)`; shown only as a range (RIR ± 1 rep, since RIR guesses are off by about one rep [G27]) and labelled "not a tested max".
+
+**Next set, same session:** `w = e1RM / (1 + (target reps + target RIR)/30)`, rounded **down** to the equipment increment, then at most +20 % / −15 % against the last set (§3.5). Two additions (D): "easy" always moves up at least one increment (with rounding down, a light weight would otherwise never move); "right" with the full count keeps the weight.
+
+**First session of an exercise (calibration, §3.4):** the light start weight, target RIR 3 (§3.8), no +20 % cap ("big jumps only in calibration"), "hard" takes at least 10 % off, "right" means this is the working weight. The optional "Do you know a weight you can do N times?" question is not built; typing the weight does the same.
+
+**A typed weight wins:** a set whose weight differs from the suggestion is the player's choice; the next set and the next session are worked out from it and the sets after it, never from earlier ones. A typed weight more than 30 % above the best so far shows one line about safety pins; nothing is refused.
+
+**Next session:** e1RM = the best estimate of last session's deciding sets with r + RIR ≤ 12 [G32]; × 0.9 after 14 days or more without the exercise (`WorkoutProgression.restartGapDays`). Then (§3.6, inside ACSM's 2–10 % [G22]):
+- every set at the top of the range and none hard → at least one equipment step up;
+- at most +10 % (compound) / +5 % (isolation) above last session's working weight, but always at least one increment allowed;
+- two sessions in a row with more than half the sets hard, or below the range → 5 % lighter; never more than 10 % below last time unless restarting.
+
+Bodyweight reps: +1 rep when every set reached the target and none was hard (up to the range top); −1 after a hard session. Holds: +5 s the same way, between 15 and 45 s. Loaded power and carries: one step up after "easy", down after "hard". Jumps, maximal pushes and the card doses stay fixed.
+
+**Martin's example** (GYM.md §3.5) is `GymTests.martinsSeventyKilosWorkLikeTheResearchExample`: suggested 50 kg, he does 70 kg × 5 "right" → e1RM 86.3 kg, next set 70 kg ("hard" with 3 reps → 60 kg, "easy" → 72.5 kg); next session 4 × 4 at RIR 1.5 → 72.9 → **72.5 kg**.
+
+**Equipment steps and start weights (D, §3.4 and §3.6):**
+
+| Tool | Increment (rounding) | Step up between sessions | Start | Lightest |
+|---|---|---|---|---|
+| Barbell, trap bar | 2.5 kg | legs 5 kg for the first 4 weeks of the exercise, then 2.5; upper body 2.5 | 20 kg (empty bar) | 20 kg |
+| Dumbbells (per hand) | 2 kg | 2 kg | legs and core 6 kg, upper body 4 kg | 2 kg |
+| Kettlebell | 4 kg | 4 kg | 12 kg | 8 kg |
+| Machine, cable | 2.5 kg | 2.5 kg | 5 kg | 2.5 kg |
+| Medicine ball | 1 kg | 1 kg | 3 kg (D, not in GYM.md) | 1 kg |
+
+Kilograms only (decision 9). The player's own gym (dumbbell list, plates) is phase 5.
+
+## 7. Rules and the log (GYM.md §1.3, §6.3)
+
+The class comes from the content; the set is then a `Workout` value (id of its template, everything else from content) through the unchanged `WorkoutRules.evaluate`: match calendar, readiness, sleep, sore legs, rest-day call, fatigue, hard-day streak, weekly load, weekly caps, new eccentric work, the same thing twice, sore regions.
+
+| Content | Class | Category (weekly cap) | Template | Before / after match | Team day | Effort target (D) |
+|---|---|---|---|---|---|---|
+| Squat, hinge, single leg, Nordic, jumps or full body as strength/power; jumps the majority | hard | plyometrics | S3 | MD-3 / MD+3 | after team | 5–7 |
+| … otherwise | hard | lower strength | S1 | MD-3 / MD+3 | after team or ≥ 6 h | 7–8 |
+| Leg isometrics only | hard (decision 2 default) | lower strength | S1 | MD-3 / MD+3 | after team or ≥ 6 h | 5–7 |
+| Calves, groin, leg extension only | low leg | body area | B2 | MD-2 / MD+2 | yes | 4–6 |
+| Chest, back, shoulders | low leg | upper body | S8 | MD-2 / MD+1 | yes | 6–7 |
+| Core only | low leg | core (2 a week) | C2 | MD-2 / MD+1 | yes | 4–6 |
+
+- Hard leg sets are "new eccentric work" like S1: the first two need ≥ 4 days to the match; their exposures count library S1/S3 sessions and custom sets together.
+- A Nordic or Copenhagen inside the set is also checked as its own programme (build-up windows, its weekly cap, already done today); when that is what blocks, the screen names it ("Nordic hamstring: …") so the player can swap it.
+- Regions = all exercises' regions. Upper-body exercises load `other` (no shoulder region, decision 6).
+- **Logged:** Finish asks minutes and effort (as every extra) and writes one `ActivityLogEntry` with the class's activity kind (`gymStrength` for hard legs, `gymUpperCore` otherwise) and a `GymEntryTag` (template, class, category, programmes inside, diary id). It counts in session load (effort × minutes), residual fatigue, hard days, the week plan, weekly caps (`WorkoutHistory` reads the tag), progression exposures and the red-morning check. The Nordic/Copenhagen inside count toward their own cap and build-up/maintenance phase (decision 11).
+- The diary (`GymLog`) is its own store key (`gymLog`) and backup section (tag 31); it stays on the phone and in backups. Nothing leaves the device.
+
+## 8. Decisions for Martin (GYM.md §6.6): defaults used
+
+| # | Question | Default in phase 1 | Where |
+|---|---|---|---|
+| 1 | Animation style | own figure (recommended); phase 1 only leaves `animationID` and `GymExerciseFigure` | — |
+| 2 | Leg isometrics near a match | **not decided in GYM.md**; the stricter option: hard, MD-3 / MD+3 | `GymDefaults.isometricLegsAsLowLeg = false` |
+| 3 | Volume variant | hidden (recommended) | `GymDefaults.showsHypertrophy = false` |
+| 4 | Rating | three buttons, reps always logged, no "how many more?" question | `GymDefaults.asksRepsLeftAfterEasy = false` |
+| 5 | Olympic lifts | not offered (recommended); none in the catalogue | `GymDefaults.offersOlympicLifts = false` |
+| 6 | Shoulder region | not added; upper body loads `other` | catalogue rows |
+| 7 | Limits for custom sets | block exactly like the library (sore areas, pain and illness always block) | `GymDefaults.customSetsFollowLimits = true` |
+| 8 | Pain and swap | the swap list never uses pain (recommended, MDR) | no pain input in `GymGenerator` |
+| 9 | Units | kg only | `GymStrings.kg` |
+| 10 | Recording sets for rep counting | not built (phase 4) | — |
+| 11 | Nordic/Copenhagen inside a set count toward their limits | yes (GYM.md default) | `GymDefaults.programmesCountInsideSets = true` |
+| 12 | Open-data images | none used | — |
+
+## 9. iPhone
+
+"Add a training" has a **Gym sessions** section: *Build a session* and *Gym history*.
+- **Builder:** body part (6 chips) → type (strength / power / isometric) → compound / isolation / both → place. Below: the set's class and match window, today's verdict (or the reason and the nearest day), minutes, jump contacts, then the exercises with sets × reps × suggested kg, how to do them, a Swap button (swipe to remove), Start, and the safety line (pins or a spotter, never to failure on the big lifts).
+- **Swap sheet:** same movement, same body part, disliked; "Don't suggest this exercise again".
+- **During the set:** exercise, set n of N, the suggested weight large with − / + by the equipment increment, why it is that weight, the big-jump line, reps or seconds, three buttons Easy / Right / Hard (logging the set and starting the rest timer), the sets so far with undo, the exercise list to jump between, Finish → minutes and effort → summary.
+- **Summary:** each exercise's sets, the estimate range, next time. **History:** exercises (last weight) and sessions; per exercise a chart of working weight with the estimate band and every session's sets.
+
+Demo screens (CI screenshots): `gym`, `gymswap`, `gymsession`, `gymsummary`, `gymhistory`.
+
+## 10. What is inferred, open or not done
+
+- Every single value picked inside a research range (doses, rests, caps, steps, start weights, the RIR mapping) is D; GYM.md §7 lists why the research could not pin them down.
+- "Easy always moves up", "right keeps the weight", the family bonus in the swap score, calibration at RIR 3, and "hard session = more than half the sets hard" are mine (D).
+- GYM.md's "first two weeks at RIR 3" is applied only to the first session of each exercise: the app has no beginner setting, and applying it for two weeks would contradict the research's own worked example (70 kg → 72.5 kg).
+- Leg isometrics are classed hard until Martin decides (decision 2).
+- Not built: the watch (phase 2), rep counting, animations, arms, combining upper-body parts into one set, the player's own gym (dumbbells, plates), a deload rule for custom sets (the library's 4th-week deload is not applied to them), a beginner flag, lb.
+- Checked only by tests and simulator screenshots; never used in a real gym.

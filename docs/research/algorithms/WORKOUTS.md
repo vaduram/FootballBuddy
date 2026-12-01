@@ -784,6 +784,10 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 | X5 top-up | moderate | MD-4 | MD+1 | no |
 | M1 | REC | MD-1 (≤ 15 min) | MD+1 | yes |
 
+### 4.2 Custom gym sets (GYM.md phase 1)
+
+Besides the cards above, the player can build a gym set by body part and variant (strength, power, isometric) and swap exercises. Its class is worked out from its exercises and it goes through the same decision table as a library workout: hard leg work is evaluated as S1 (or S3 when mostly jumps), leg isometrics as S1 by default, light leg work as B2, chest/back/shoulders as S8, core as C2; a Nordic or Copenhagen inside also counts as S4/S5. Weights follow the player's rating of each set (RIR → Epley). Details, defaults and open decisions: [GYM_IMPLEMENTED.md](GYM_IMPLEMENTED.md).
+
 ---
 
 ## 5. Intensity anchors: formulas for the app
@@ -808,6 +812,8 @@ The library card, the workout page and the watch's plan screen show one number: 
 - 15 s to move on wherever one piece of work follows another without a rest (next exercise, other side).
 
 The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap or shorter-day scale cuts only the continuous parts (R1, R2, X2) and the page then says "Today N min"; set-based workouts keep their length on a shorter day.
+
+The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differently: every block has a time (repetitions at a set tempo), a 5-s rest switches sides or rounds and a 15-s rest moves to the next exercise, so their plan has no transitions left and its length is exactly the §3.1 formula of MOBILITY_YOGA.md. The library workouts above keep these rules.
 
 **Open gap (product decision):** the body-area routines of PAIN.md §3 state 6–10 min, but with the watch's default rest between sets (60 s strength, 30 s mobility) their plans take 10–15 min (ankle balance), 16–27 min (calf strength), 14–19 min (knee strength) and 11–13 min (back and trunk).
 
@@ -888,6 +894,16 @@ Why 1×/2× is the default: two developer write-ups (2015, not Apple) describe d
 | 30-15 IFT and the submaximal test | no | — | Fixed protocols (Buchheit 2008; docs/research/FITNESS_TESTS.md). The submax intro only says to warm up the same way every time and start once breathing has settled, because the heart rate is the result (D; no heart-rate threshold before a test is supported) |
 
 The shortest and longest rest, the 5-s hold and lead and the 15-s freshness are design choices (D). Wrist heart rate scatters several bpm (§5.2), and fast changes after hard efforts are where optical readings struggle most (inferred, not checked): the 5-s hold keeps one low reading from starting a rep.
+
+### 5.6 Rep counting on the watch (beta)
+
+During a guided strength set of a counted exercise the watch shows a live rep count with a "Beta" tag; after Done the player confirms or corrects the number with the Digital Crown. Full design, parameters, synthetic results and the device checklist: GYM.md §4.7 (Czech). In short, all values app defaults (D):
+
+- Sensor: `CMMotionManager` device motion at 50 Hz (every supported watch; the 800/200 Hz batched API is Series 8+ only and delivers once a second), kept alive in the background by the guided workout's `HKWorkoutSession`.
+- Counter (`RepCounter`): vertical acceleration (`userAcceleration` projected on `gravity`), band-passed and integrated twice into a wrist displacement; turning points with hysteresis; one rep per far end (bottom of a split squat, top of a press, step-up or jump); two far ends closer than a minimum period merge; a rep counts only if its swing is 0.5–1.45 × the set's lower-median swing (jumps 0.35–2.5 ×); a top in the last 2 s before Done is the wrist coming up to tap it.
+- Counted exercises today: split squat, Bulgarian split squat, step-up, overhead press, row, countermovement and squat jumps, broad jump, lateral bound, single-leg hop. A one-sided set counts both sides together. Everything else keeps the manual Done.
+- Gate: only movement classes that count ±1 rep in ≥ 90 % of the synthetic benchmark sets (RecoFit and Soro reached about that in the lab) are switched on; real recordings must confirm it. Counting turns off for an exercise after corrections of 2 or more in 3 of its last 5 sets.
+- Recordings for tuning ("Help improve rep counting" in iPhone Settings) are **off by default** until the product owner decides (GYM.md §6.6, decision 10); when on, the watch sends the motion of counted sets with the confirmed counts to the iPhone, where only the player's own share can export them.
 
 ---
 

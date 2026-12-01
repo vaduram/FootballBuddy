@@ -52,6 +52,7 @@ Hodinky musí mít watchOS 10 nebo novější (Series 3 nestačí). Ovládání 
 - [ ] Vedený trénink: „Spustit na hodinkách“ hodinky opravdu otevře (`startWatchApp`), připravená session se nespustí dvakrát, haptika při tepu mimo pásmo neotravuje.
 - [ ] Tempo běhu: 1 a 2 ťuknutí jdou při běhu rozlišit, rytmus (5 cvaknutí) hodinky přehrají celý; při stálém tempu na dráze žádné falešné ťuknutí, při zpomalení o 15 % ťuknutí do 2 minut; tunel nebo les nic nespustí.
 - [ ] Pauza podle tepu: po sprintu začne úsek až po plánované pauze, u sérií 15/15 dřív, když tep klesne; bez tepu podle času.
+- [ ] Počítání opakování (beta): 50 Hz pohybu i se zhasnutým displejem, znaménko zrychlení (dno dřepu, vrchol tlaku), přesnost po cvicích ±1 v ≥ 90 % sérií, korunka a dvojí klepnutí, baterie. Celý seznam je v `docs/research/GYM.md` §4.7.
 - [ ] Ovládání (watchOS 26): oba prvky jsou v Ovládacím centru a ve Smart Stacku, klepnutí otevře aplikaci a záznam začne i ze zavřené aplikace.
 - [ ] Siri a Action button při otevřeném vedeném tréninku nic nespustí.
 - [ ] Komplikace ve všech čtyřech rodinách a ve Smart Stacku.

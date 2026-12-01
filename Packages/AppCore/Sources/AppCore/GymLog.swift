@@ -1,0 +1,211 @@
+import Foundation
+
+// The gym diary on the iPhone (docs/research/GYM.md §6.1): every set with weight, reps and rating, the
+// exercises the player does not want offered again, and the place last used. It stays on the phone and in
+// backups; the activity log gets one entry per session so load and fatigue count it (GymRules.logEntry).
+
+public struct GymExerciseLog: Codable, Sendable, Hashable, Identifiable {
+    public var exercise: Exercise
+    public var prescription: GymPrescription
+    public var sets: [GymSetLog]
+
+    public init(exercise: Exercise, prescription: GymPrescription, sets: [GymSetLog] = []) {
+        self.exercise = exercise
+        self.prescription = prescription
+        self.sets = sets
+    }
+
+    public var id: Exercise { exercise }
+}
+
+public struct GymSessionLog: Codable, Sendable, Hashable, Identifiable {
+    public var id: UUID
+    public var date: Date
+    public var request: GymSetRequest
+    public var exercises: [GymExerciseLog]
+    public var minutes: Int?
+    public var effort: Int?
+
+    public init(id: UUID = UUID(), date: Date, request: GymSetRequest, exercises: [GymExerciseLog], minutes: Int? = nil,
+                effort: Int? = nil) {
+        self.id = id
+        self.date = date
+        self.request = request
+        self.exercises = exercises
+        self.minutes = minutes
+        self.effort = effort
+    }
+
+    public var setCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+}
+
+/// One session of one exercise, for the history screen.
+public struct GymExercisePoint: Sendable, Hashable, Identifiable {
+    public var date: Date
+    public var sets: [GymSetLog]
+    /// The heaviest weight that day.
+    public var topLoad: Double?
+    /// The estimated maximum (only sets with reps + RIR ≤ 12), shown as a range.
+    public var estimate: Double?
+    public var estimateRange: ClosedRange<Double>?
+    public var bestReps: Int?
+    public var bestSeconds: Int?
+
+    public var id: Date { date }
+}
+
+public struct GymLog: Codable, Sendable, Hashable {
+    public var sessions: [GymSessionLog]
+    /// "Don't suggest again" (GYM.md §2.4 step 5).
+    public var disliked: [Exercise]
+    public var place: GymPlace
+
+    public init(sessions: [GymSessionLog] = [], disliked: [Exercise] = [], place: GymPlace = .gym) {
+        self.sessions = sessions
+        self.disliked = disliked
+        self.place = place
+    }
+
+    public var isEmpty: Bool { sessions.isEmpty && disliked.isEmpty }
+
+    public var dislikedSet: Set<Exercise> { Set(disliked) }
+
+    public mutating func add(_ session: GymSessionLog) {
+        sessions.removeAll { $0.id == session.id }
+        sessions.append(session)
+        sessions.sort { $0.date < $1.date }
+    }
+
+    public mutating func remove(_ id: UUID) { sessions.removeAll { $0.id == id } }
+
+    public mutating func setDisliked(_ exercise: Exercise, _ disliked: Bool) {
+        self.disliked.removeAll { $0 == exercise }
+        if disliked { self.disliked.append(exercise) }
+    }
+
+    /// Exercise → when it was last done, so the generator keeps the usual ones.
+    public var lastDone: [Exercise: Date] {
+        var result: [Exercise: Date] = [:]
+        for session in sessions {
+            for item in session.exercises where !item.sets.isEmpty {
+                result[item.exercise] = max(result[item.exercise] ?? .distantPast, session.date)
+            }
+        }
+        return result
+    }
+
+    public var timesDone: [Exercise: Int] {
+        var result: [Exercise: Int] = [:]
+        for session in sessions {
+            for item in session.exercises where !item.sets.isEmpty { result[item.exercise, default: 0] += 1 }
+        }
+        return result
+    }
+
+    /// The earlier sessions of an exercise, oldest first, for the load engine.
+    public func past(_ exercise: Exercise, before date: Date = .distantFuture) -> [GymLoadEngine.Past] {
+        sessions.filter { $0.date < date }.compactMap { session in
+            let sets = session.exercises.filter { $0.exercise == exercise }.flatMap(\.sets)
+            return sets.isEmpty ? nil : GymLoadEngine.Past(date: session.date, sets: sets)
+        }
+    }
+
+    /// The first set of the next session for a planned exercise (the builder's "4 × 4 · 72.5 kg").
+    public func suggestion(_ item: GymPlannedExercise, today: Date, calendar: Calendar = .current) -> GymSuggestion? {
+        guard let info = item.info else { return nil }
+        return GymLoadEngine.nextSession(info, prescription: item.prescription, history: past(item.exercise, before: today),
+                                         today: today, calendar: calendar)
+    }
+
+    /// The history screen of one exercise (GYM.md §6.2 screen 7), oldest first.
+    public func history(_ exercise: Exercise) -> [GymExercisePoint] {
+        past(exercise).map { past in
+            let best = past.sets.max { (GymLoadEngine.estimatedMax($0) ?? 0) < (GymLoadEngine.estimatedMax($1) ?? 0) }
+            return GymExercisePoint(date: past.date, sets: past.sets, topLoad: past.sets.compactMap(\.load).max(),
+                                    estimate: past.estimatedMax,
+                                    estimateRange: past.estimatedMax == nil ? nil : best.flatMap(GymLoadEngine.estimateRange),
+                                    bestReps: past.sets.compactMap(\.reps).max(), bestSeconds: past.sets.compactMap(\.seconds).max())
+        }
+    }
+
+    /// Exercises with any logged set, the most recent first.
+    public var exercisesDone: [Exercise] {
+        lastDone.sorted { $0.value > $1.value }.map(\.key)
+    }
+
+    /// Backup restore: sessions by id, the other device's dislikes added.
+    public static func merged(phone: GymLog, other: GymLog) -> GymLog {
+        var result = phone
+        for session in other.sessions where !phone.sessions.contains(where: { $0.id == session.id }) { result.add(session) }
+        for exercise in other.disliked where !result.disliked.contains(exercise) { result.disliked.append(exercise) }
+        return result
+    }
+}
+
+/// A set in progress on the iPhone (GYM.md §6.2 screen 5): what was logged, and what comes next.
+public struct GymSessionState: Codable, Sendable, Hashable {
+    public var id: UUID
+    public var started: Date
+    public var plan: GymSetPlan
+    public var logs: [GymExerciseLog]
+    /// The exercise on screen.
+    public var current: Int
+
+    public init(plan: GymSetPlan, started: Date, id: UUID = UUID()) {
+        self.id = id
+        self.started = started
+        self.plan = plan
+        self.logs = plan.exercises.map { GymExerciseLog(exercise: $0.exercise, prescription: $0.prescription) }
+        self.current = 0
+    }
+
+    public var setsDone: Int { logs.reduce(0) { $0 + $1.sets.count } }
+
+    public func isDone(_ index: Int) -> Bool {
+        logs.indices.contains(index) && logs[index].sets.count >= logs[index].prescription.sets
+    }
+
+    public var allDone: Bool { logs.indices.allSatisfy(isDone) }
+
+    /// What the next set of exercise `index` should be: the first one from the history, later ones from the last set.
+    public func suggestion(_ index: Int, log: GymLog, calendar: Calendar = .current) -> GymSuggestion? {
+        guard logs.indices.contains(index), let info = GymCatalog.info(logs[index].exercise) else { return nil }
+        let item = logs[index]
+        let past = log.past(item.exercise, before: started)
+        if let last = item.sets.last {
+            return GymLoadEngine.nextSet(after: last, prescription: item.prescription, info: info, calibration: past.isEmpty)
+        }
+        return GymLoadEngine.nextSession(info, prescription: item.prescription, history: past, today: started, calendar: calendar)
+    }
+
+    /// The best weight so far (this session or the last), for the big-jump line.
+    public func bestLoad(_ index: Int, log: GymLog) -> Double? {
+        guard logs.indices.contains(index) else { return nil }
+        let item = logs[index]
+        return (item.sets.compactMap(\.load) + log.past(item.exercise, before: started).flatMap { $0.sets.compactMap(\.load) }).max()
+    }
+
+    public mutating func log(_ set: GymSetLog, at index: Int) {
+        guard logs.indices.contains(index) else { return }
+        logs[index].sets.append(set)
+        if isDone(index), let next = logs.indices.first(where: { !isDone($0) && $0 > index }) ?? logs.indices.first(where: { !isDone($0) }) {
+            current = next
+        }
+    }
+
+    public mutating func removeLastSet(at index: Int) {
+        guard logs.indices.contains(index), !logs[index].sets.isEmpty else { return }
+        logs[index].sets.removeLast()
+    }
+
+    /// The finished session for the diary; exercises without a set are left out.
+    public func finished(minutes: Int?, effort: Int?, at date: Date) -> GymSessionLog {
+        GymSessionLog(id: id, date: date, request: plan.request, exercises: logs.filter { !$0.sets.isEmpty }, minutes: minutes,
+                      effort: effort)
+    }
+
+    /// Minutes since the start, rounded, at least 5.
+    public func minutesSoFar(now: Date) -> Int {
+        max(5, Int((now.timeIntervalSince(started) / 60).rounded()))
+    }
+}

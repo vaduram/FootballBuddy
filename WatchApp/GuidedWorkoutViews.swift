@@ -13,6 +13,8 @@ struct GuidedRootView: View {
             case .closed, .list: GuidedListView()
             case .waiting: GuidedWaitingView()
             case .overview: GuidedOverviewView()
+            // The count of the set just done comes first, over the rest or the effort question.
+            case .running where guided.reps.pending != nil, .effort where guided.reps.pending != nil: RepConfirmView()
             case .running: GuidedLiveView()
             case .effort: GuidedEffortView()
             case .finished: GuidedSummaryView()
@@ -96,7 +98,7 @@ struct GuidedPlanTile: View {
                     if highlighted {
                         Text(verbatim: L10n.guided.newFromPhone).font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
                     }
-                    Text(verbatim: plan.workout.title()).font(.headline).lineLimit(2)
+                    Text(verbatim: GuidedFormat.title(plan)).font(.headline).lineLimit(2)
                     Text(verbatim: GuidedFormat.subtitle(plan)).font(.caption2).foregroundStyle(Theme.secondary)
                     Text(plan.created, format: .relative(presentation: .named))
                         .font(.caption2)
@@ -139,7 +141,7 @@ struct GuidedOverviewView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     if let plan = guided.plan {
-                        Text(verbatim: plan.workout.title()).font(.headline).foregroundStyle(Theme.accent)
+                        Text(verbatim: GuidedFormat.title(plan)).font(.headline).foregroundStyle(Theme.accent)
                         Text(verbatim: GuidedFormat.subtitle(plan)).font(.caption2).foregroundStyle(Theme.secondary)
                         let lines = GuidedFormat.lines(plan)
                         ForEach(GuidedPart.allCases, id: \.self) { part in
@@ -182,6 +184,7 @@ struct GuidedOverviewView: View {
     private static let optionsID = "options"
 
     private func header(_ part: GuidedPart, plan: GuidedPlan) -> String {
+        if plan.mobility != nil { return L10n.mobility.exercisesTitle }
         let title = GuidedFormat.partTitle(part)
         guard part == .main, let rounds = plan.rounds, rounds > 1 else { return title }
         return "\(title) · \(rounds)×"
@@ -291,6 +294,8 @@ struct GuidedLiveView: View {
             VStack(alignment: .leading, spacing: 2) {
                 if run.isCountingDown(at: guided.now) {
                     GuidedCountdown()
+                } else if let block = run.current, guided.plan?.mobility != nil {
+                    MobilityLiveContent(block: block)
                 } else if let block = run.current {
                     switch (block.kind, block.isManual) {
                     case (.rest, _): GuidedRestContent(block: block)
@@ -386,7 +391,9 @@ private struct GuidedManualContent: View {
             GuidedHeader(block: block, color: Theme.accent)
             Text(verbatim: GuidedFormat.name(block, in: plan)).font(.footnote.weight(.semibold)).lineLimit(3)
                 .minimumScaleFactor(0.8)
-            if let dose = GuidedFormat.manualDose(block, in: plan) {
+            if guided.reps.isCounting {
+                RepLiveCount(dose: GuidedFormat.manualDose(block, in: plan))
+            } else if let dose = GuidedFormat.manualDose(block, in: plan) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(verbatim: dose)
                         .font(.system(size: 32, weight: .bold, design: .rounded))
@@ -401,6 +408,10 @@ private struct GuidedManualContent: View {
             }
             ForEach(GuidedFormat.intensity(step), id: \.self) { line in
                 Text(verbatim: line).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
+            }
+            if guided.reps.turnedOff {
+                Text(verbatim: L10n.reps.countingOff).font(.caption2).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Button {
                 guided.complete()
@@ -666,7 +677,7 @@ struct GuidedSummaryView: View {
                     Text(verbatim: lowBattery ? s.batterySaved : s.saved).font(.headline)
                 }
                 if let plan = guided.plan {
-                    Text(verbatim: plan.workout.title()).font(.footnote).foregroundStyle(Theme.secondary)
+                    Text(verbatim: GuidedFormat.title(plan)).font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 if let result = guided.result {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {

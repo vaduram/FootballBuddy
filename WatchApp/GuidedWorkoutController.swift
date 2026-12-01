@@ -62,6 +62,8 @@ final class GuidedWorkoutController {
     var batteryWarning = false
     var heartRateSource: FitnessHeartRateSource?
     var errorMessage: String?
+    /// Live rep counting in strength sets (beta).
+    let reps = RepCountingController()
     /// Pace targets, pace taps and heart-rate rests, set on the plan screen and kept on the watch.
     private(set) var options = GuidedOptions.decode(UserDefaults.standard.data(forKey: GuidedOptions.storageKey))
     /// Asks the match controller, which owns the Bluetooth strap, to connect a known strap.
@@ -371,10 +373,12 @@ final class GuidedWorkoutController {
         let time = activeTime(at: date)
         now = time
         let before = run.index
+        let completedBefore = run.completedWork
         let events = run.tick(at: time)
         if run.index != before || run.isFinished {
             blockChanged(from: before, wall: wall - (time - run.blockStart))
         }
+        followReps(events, from: before, completedBefore: completedBefore)
         cue(events)
         if run.isFinished {
             finish(lowBattery: false)
@@ -428,6 +432,15 @@ final class GuidedWorkoutController {
         saveCheckpoint(at: Date())
     }
 
+    /// A counted strength set starts the counter; leaving it with Done asks for the count, a skip drops it.
+    private func followReps(_ events: [GuidedEvent], from previous: Int, completedBefore: Int) {
+        if run.index != previous || run.isFinished {
+            reps.endSet(completed: run.completedWork > completedBefore)
+        }
+        guard events.contains(.started(.work)), let plan, let block = run.current, block.kind == .work else { return }
+        reps.beginSet(plan.steps[block.step], in: plan)
+    }
+
     private func cue(_ events: [GuidedEvent]) {
         // Several blocks can pass in one tick after a suspension: only the last cue is felt.
         guard let event = events.last else { return }
@@ -464,10 +477,12 @@ final class GuidedWorkoutController {
         let time = activeTime(at: date)
         now = time
         let before = run.index
+        let completedBefore = run.completedWork
         let events = action(&run, time)
         if run.index != before || run.isFinished {
             blockChanged(from: before, wall: date.timeIntervalSince(sessionStart))
         }
+        followReps(events, from: before, completedBefore: completedBefore)
         cue(events)
         if run.isFinished { finish(lowBattery: false) }
     }
@@ -495,6 +510,7 @@ final class GuidedWorkoutController {
             return
         }
         stopSensors()
+        reps.cancelWorkout()
         UserDefaults.standard.set(false, forKey: Self.activeKey)
         clearCheckpoint()
         if !demo { Task { await health.discard() } }
@@ -526,7 +542,7 @@ final class GuidedWorkoutController {
         heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
         let finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end,
                                     minutes: GuidedResult.minutes(activeSeconds: max(0, active)), effort: nil,
-                                    completedWork: run.completedWork, totalWork: run.totalWork)
+                                    completedWork: run.completedWork, totalWork: run.totalWork, mobility: plan.mobility)
         result = finished
         if !demo {
             saveCheckpoint(at: end)
@@ -534,6 +550,7 @@ final class GuidedWorkoutController {
         }
         if lowBattery {
             savedOnLowBattery = true
+            if !demo { reps.finishWorkout(plan, sync: sync) }
             send(finished)
             screen = .finished
             play(.failure)
@@ -548,6 +565,7 @@ final class GuidedWorkoutController {
         guard screen == .effort, var finished = result else { return }
         finished.effort = value.map { min(10, max(1, $0)) }
         result = finished
+        if !demo, let plan { reps.finishWorkout(plan, sync: sync) }
         send(finished)
         screen = .finished
     }
@@ -588,7 +606,8 @@ final class GuidedWorkoutController {
     private func saveCheckpoint(at date: Date) {
         guard !demo, let plan else { return }
         let checkpoint = GuidedCheckpoint(planID: plan.id, workout: plan.workout, activeSeconds: max(0, activeTime(at: date)),
-                                          completedWork: run.completedWork, totalWork: run.totalWork, savedAt: date)
+                                          completedWork: run.completedWork, totalWork: run.totalWork, savedAt: date,
+                                          mobility: plan.mobility)
         UserDefaults.standard.set(try? JSONEncoder().encode(checkpoint), forKey: Self.checkpointKey)
     }
 
@@ -696,6 +715,18 @@ final class GuidedWorkoutController {
             let legs = plans[1]
             show(legs, block: mainWork(legs, 1), into: 20)
             heartRate = 118
+        case "guidedreps", "guidedrepconfirm":
+            let singleLeg = make(.singleLeg, level: 0, minutesAgo: 5)
+            plans = [singleLeg] + plans
+            let block = mainWork(singleLeg, 1)
+            if name == "guidedreps" {
+                show(singleLeg, block: block, into: 24)
+                reps.showDemo(count: 9, step: singleLeg.steps[singleLeg.blocks[block].step])
+            } else {
+                show(singleLeg, block: block + 1, into: 12)
+                reps.showDemoConfirmation(counted: 15, value: 16, step: singleLeg.steps[singleLeg.blocks[block].step])
+            }
+            heartRate = 121
         case "guidedrunplan":
             demoShowsOptions = true
             options.setPace(9, for: .easyRun)
@@ -718,6 +749,14 @@ final class GuidedWorkoutController {
             show(sprints, block: mainWork(sprints, 1) + 1, into: 80)
             heartRate = 131
             lastRepMeters = 31
+        case "guidedmobility":
+            plan = GuidedPlanner.mobilityPlan(MobilityCatalog.set(.hips, .short), created: Date())
+            screen = .overview
+        case "guidedhold":
+            // The second side of the kneeling hip flexor stretch, 12 s in.
+            let hips = GuidedPlanner.mobilityPlan(MobilityCatalog.set(.hips, .short), created: Date())
+            show(hips, block: 6, into: 12)
+            heartRate = 84
         case "guideddone":
             plan = fourByFour
             result = GuidedResult(planID: fourByFour.id, workout: .fourByFour, end: Date(), minutes: 38, effort: 8,

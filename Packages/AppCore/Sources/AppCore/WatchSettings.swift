@@ -10,6 +10,8 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     public var halfMinutes: Int
     /// Record accelerometer windows around possible kicks. Optional: older phones do not send it.
     public var collectMotion: Bool?
+    /// Keep the motion of counted strength sets (`AppSettings.collectRepMotion`). Optional: older phones do not send it.
+    public var collectRepMotion: Bool?
     /// The team's trainings, for the start prompt at training time. Optional: older phones do not send it.
     public var teamSessions: [TeamSession]?
     /// Upcoming matches, for the start prompt before kick-off.
@@ -26,6 +28,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
 
     public init(settings: AppSettings, maxHeartRate: Double, upcomingMatches: [WatchMatch]? = nil) {
         self.init(maxHeartRate: maxHeartRate, halfMinutes: settings.defaultHalfMinutes, collectMotion: settings.collectKickData)
+        collectRepMotion = settings.collectRepMotion
         teamSessions = settings.schedule.sessions
         self.upcomingMatches = upcomingMatches
     }

@@ -186,7 +186,8 @@ public struct WorkoutDayContext: Sendable, Hashable {
 
 /// What the player has done that counts against the rules for a day.
 public struct WorkoutHistory: Sendable {
-    /// Done extras in the day's calendar week, the day itself included.
+    /// Done extras in the day's calendar week, the day itself included; short mobility sets and breathing stay out
+    /// (`ActivityLogEntry.countsTowardWeeklyLimits`).
     public var week: [ActivityLogEntry]
     /// Done extras on the day itself.
     public var today: [ActivityLogEntry]
@@ -203,9 +204,10 @@ public struct WorkoutHistory: Sendable {
         self.phases = phases
     }
 
-    /// A logged entry's category: from its workout, or from the old activity kinds.
+    /// A logged entry's category: from its workout, a gym set's own, or from the old activity kinds.
     static func category(_ entry: ActivityLogEntry) -> WorkoutCategory {
         if let workout = entry.workout { return WorkoutCatalog.workout(workout).category }
+        if let gym = entry.gym { return gym.category }
         switch entry.kind {
         case .gymStrength: return .lowerStrength
         case .intervals: return .hardMetabolic
@@ -217,6 +219,7 @@ public struct WorkoutHistory: Sendable {
 
     static func isHard(_ entry: ActivityLogEntry) -> Bool {
         if let workout = entry.workout { return WorkoutCatalog.workout(workout).workoutClass.isHard }
+        if let gym = entry.gym { return gym.workoutClass.isHard }
         return entry.kind == .gymStrength || entry.kind == .intervals
     }
 
@@ -226,8 +229,14 @@ public struct WorkoutHistory: Sendable {
         return WorkoutRules.effective(WorkoutCatalog.workout(id), phase: phase).0.isHard
     }
 
-    func count(_ category: WorkoutCategory) -> Int { week.filter { Self.category($0) == category }.count }
-    func count(_ id: WorkoutID) -> Int { week.filter { $0.workout == id }.count }
+    /// A gym set with the Nordic or Copenhagen inside counts against that programme's cap too.
+    func count(_ category: WorkoutCategory) -> Int {
+        week.filter { entry in
+            Self.category(entry) == category
+                || entry.gym?.includes.contains { WorkoutCatalog.workout($0).category == category } == true
+        }.count
+    }
+    func count(_ id: WorkoutID) -> Int { week.filter { $0.counts(as: id) }.count }
 }
 
 public enum WorkoutRules {
@@ -406,7 +415,7 @@ public enum WorkoutRules {
             if (to ?? 99) < 4 { return .blocked(.newExercise) }
             permit.notes.append(.firstSessions)
         }
-        if history.today.contains(where: { $0.workout == workout.id }) { return .blocked(.alreadyDone) }
+        if history.today.contains(where: { $0.counts(as: workout.id) }) { return .blocked(.alreadyDone) }
         if workout.activity == .running && hardLike && history.lastDay.contains(where: { WorkoutHistory.category($0) == .lowerStrength }) {
             permit.notes.append(.considerBike)
         }
@@ -512,11 +521,11 @@ public struct WorkoutPlanner: Sendable {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: date) ?? date
         let today = done.filter { calendar.isDate($0.day, inSameDayAs: date) }
         var phases: [WorkoutID: WorkoutPhase] = [:]
-        for id in Set(today.compactMap(\.workout)) where id == .nordic || id == .copenhagen {
+        for id in [WorkoutID.nordic, .copenhagen] where today.contains(where: { $0.counts(as: id) }) {
             phases[id] = progress(WorkoutCatalog.workout(id), offset: offset).phase
         }
         return WorkoutHistory(
-            week: done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date },
+            week: done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date && $0.countsTowardWeeklyLimits },
             today: today,
             lastDay: done.filter { calendar.isDate($0.day, inSameDayAs: date) || calendar.isDate($0.day, inSameDayAs: yesterday) },
             phases: phases)

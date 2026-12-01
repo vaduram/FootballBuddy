@@ -234,7 +234,7 @@ extension WorkoutProgression {
     /// morning"): only the mornings after logged library workouts are judged, so the whole log stays cheap.
     public static func redMornings(after log: [ActivityLogEntry], readiness input: ReadinessInput,
                                    calendar: Calendar) -> Set<Date> {
-        let mornings = log.filter { $0.done && $0.workout != nil }
+        let mornings = log.filter { $0.done && ($0.workout != nil || $0.gym != nil) }
             .compactMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0.day)) }
         return Set(ReadinessCalculator.levels(input, on: mornings, calendar: calendar).filter { $0.value == .red }.keys)
     }
