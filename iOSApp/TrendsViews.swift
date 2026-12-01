@@ -11,7 +11,7 @@ struct TrendsView: View {
         NavigationStack(path: $model.trendsPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Picker("Period", selection: $weeks) {
+                    Picker("Time range", selection: $weeks) {
                         Text("4 weeks").tag(4)
                         Text("12 weeks").tag(12)
                         Text("Season").tag(40)

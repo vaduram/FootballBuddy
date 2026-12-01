@@ -357,7 +357,7 @@ struct RecoveryDetailView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let series = shown {
                     if hasMonths {
-                        Picker("Period", selection: $showsMonths) {
+                        Picker("Time range", selection: $showsMonths) {
                             Text("4 weeks").tag(false)
                             Text("3 months").tag(true)
                         }
