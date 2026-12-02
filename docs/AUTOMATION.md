@@ -130,7 +130,7 @@ Status: built on `feature/app-intents`, 2026-11-29; watch controls on `feature/w
 
 | Action | Where | How to trigger | What it does |
 |---|---|---|---|
-| Start session | watch | Apple Watch Ultra: Settings > Action Button > Workout > Football Buddy, First Press = *Match or training*, *Match* or *Training*; Shortcuts app | Starts recording like a tap on the start screen. *Match or training* records the match the start screen offers (1 h before to 30 min after kick-off, `FixtureAutofill.currentMatch`), otherwise a training. |
+| Start session | watch | Apple Watch Ultra: Settings > Action Button > Workout > Football Buddy, First Press = *Match or training*, *Match* or *Training*; Shortcuts app | Starts recording like a tap on the start screen. *Match or training* records the match the start screen offers (1 h before to 30 min after kick-off, `FixtureAutofill.currentMatch`), otherwise a training. The watch keeps the fixtures the phone sent last, so a press that launches the app decides before WatchConnectivity has activated. |
 | Pause / Resume session | watch | Ultra: Action and side button together | Pauses or resumes the running match or training. |
 | Start match / Start training | watch | "Start a match in Football Buddy", "Record a training with Football Buddy"; Shortcuts app | Same start, kind fixed. |
 | Start match / Start training (controls) | watch, watchOS 26 | Control Center, the Smart Stack, and the Action button on Apple Watch Ultra (no Workout setting needed) | Opens the app and starts recording, kind fixed. During a session it only opens the app. |

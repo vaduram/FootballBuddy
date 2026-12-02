@@ -105,8 +105,12 @@ final class WorkoutController {
             }
         }
         // Before the journal is replayed: WatchConnectivity delivers the settings only after activation.
+        // The fixtures too: an Action button press that launches the app at kick-off decides match or training
+        // before activation has finished.
         if let stored = PhoneSync.storedSettings {
             latestSettings = stored
+            upcomingMatches = stored.upcomingMatches ?? []
+            pitches = stored.pitches ?? []
             useSettings(stored)
         }
         sync.onSettings = { [weak self] settings in
