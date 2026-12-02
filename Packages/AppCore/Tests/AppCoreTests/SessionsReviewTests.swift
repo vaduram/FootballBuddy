@@ -1,0 +1,67 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// What the player sees about a finished session: the list, the session screen, the watch's summary,
+/// records, trends and the season agree on the same numbers.
+struct SessionsReviewTests {
+    typealias Scenario = SessionMatchScenarioTests
+    static let start = Scenario.start
+
+    /// A session saved earlier keeps the anchors it was analysed with: two faster sessions after it move
+    /// the MSS from 27.4 to 31.0 km/h, yet opening it or entering its effort gives the numbers its row shows.
+    @Test(arguments: [SpeedZoneMode.fixed, .personal])
+    func anOlderSessionKeepsItsNumbersWhenNewerOnesMoveTheAnchors(mode: SpeedZoneMode) throws {
+        var settings = AppSettings()
+        settings.speedZoneMode = mode
+        let now = Self.start.addingTimeInterval(30 * 86_400)
+        // Efforts at 22.5 km/h are sprints under 80 % of 27.4 km/h but not of 31.0 km/h; speed-ups to
+        // 4.7 m/s are accelerations under 60 % of 27.4 km/h but not of 31.0 km/h.
+        for efforts in [6.25, 4.7] {
+            let library = SessionLibrary(store: InMemorySessionStore())
+            for (i, top) in [7.3, 7.4, 7.5, 7.6, 8.0].enumerated() {
+                try library.save(Scenario.training(day: i, top: top, seed: UInt64(i + 1)), settings: settings, now: now)
+            }
+            let older = Scenario.training(day: 10, top: 7.7, efforts: efforts, seed: 99)
+            let saved = try library.save(older, settings: settings, now: now)
+            for (i, top) in [8.6, 8.7].enumerated() {
+                try library.save(Scenario.training(day: 11 + i, top: top, seed: UInt64(i + 50)), settings: settings, now: now)
+            }
+
+            let opened = try library.open(older.id, settings: settings, now: now).1
+            #expect(opened.report.movement.sprints.count == saved.sprints)
+            #expect(opened.report.movement.accelerations.count == saved.accelerations)
+            #expect(opened.thresholds == saved.speedThresholds)
+            let edited = try library.updateDetails(older.id, details: SessionDetails(name: "Training", effort: 6),
+                                                   settings: settings, now: now)
+            #expect(edited.sprints == saved.sprints)
+            #expect(edited.accelerations == saved.accelerations)
+            let listed = try #require(try library.summaries().first { $0.id == older.id })
+            #expect(listed.sprints == saved.sprints)
+
+            // A reindex (a settings change) moves every session to today's anchors, list and screen together.
+            try library.reindex(settings: settings, now: now)
+            let reindexed = try #require(try library.summaries().first { $0.id == older.id })
+            let reopened = try library.open(older.id, settings: settings, now: now).1
+            #expect(reopened.report.movement.sprints.count == reindexed.sprints)
+            #expect(reopened.report.movement.accelerations.count == reindexed.accelerations)
+        }
+    }
+
+    /// Resting heart rate places only the reserve zones on the session screen; one that Health delivers after
+    /// the session was saved still applies, and nothing the row shows moves.
+    @Test func reserveZonesUseTodaysRestingHeartRate() throws {
+        var settings = AppSettings()
+        settings.heartRateZoneMode = .reserve
+        let now = Self.start.addingTimeInterval(86_400)
+        let library = SessionLibrary(store: InMemorySessionStore())
+        let (record, _, _) = Scenario.match(seed: 5)
+        let saved = try library.save(record, settings: settings, now: now)
+        library.restingHeartRate = 55
+        let opened = try library.open(record.id, settings: settings, now: now).1
+        #expect(opened.heartRateZones == .heartRateReserve(maxHeartRate: opened.maxHeartRateUsed, restingHeartRate: 55))
+        #expect(opened.secondsAbove85 == saved.secondsAbove85)
+        #expect(opened.report.heartRate?.average == saved.averageHeartRate)
+    }
+
+}

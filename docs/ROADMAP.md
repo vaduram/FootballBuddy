@@ -12,7 +12,7 @@ Nic z toho zatím neběželo na skutečném iPhonu ani hodinkách. Ověřené je
 | Spuštění záznamu | Z aplikace, z komplikace a Smart Stacku, Siri a Zkratky, Action button, Ovládání ve watchOS 26 (Ovládací centrum). Nový záznam se nespustí přes otevřený zápas, test ani vedený trénink |
 | Hrudní pás | BLE pás přímo k hodinkám (tep 1 Hz má přednost), ranní HRV přes pás na iPhonu, automatické připojení |
 | Přenos | Kompaktní binární formát + LZFSE, žurnál, potvrzení příjmu, opakované odeslání |
-| Analýza tréninku | Vzdálenost, rychlostní a tepové zóny (osobní), sprinty, zrychlení, heatmapa a zóny hřiště, poločasy, rekordy, srovnání. Uskočený GPS bod nedělá falešný sprint, zóny končí s poločasem, seznam a detail ukazují stejná čísla |
+| Analýza tréninku | Vzdálenost, rychlostní a tepové zóny (osobní), sprinty, zrychlení, heatmapa a zóny hřiště, poločasy, rekordy, srovnání. Uskočený GPS bod nedělá falešný sprint, zóny končí s poločasem, seznam a detail ukazují stejná čísla i po novějších záznamech |
 | Zátěž a únava | sRPE a tepové kanály, zbývající únava, těžké dny, týdenní zátěž proti obvyklé; pauza ≥ 10 dní pozastaví srovnání |
 | Připravenost | Ranní dotazník, spánek (fáze, potřeba, večerka), klidový tep, HRV, semafor proti vlastnímu normálu, nemoc, deník návyků |
 | Plánování | Doporučení dne podle zápasů, týdenní plán, tréninkové plány a ladění formy, knihovna extra tréninků s osobní intenzitou, FIFA 11+ |

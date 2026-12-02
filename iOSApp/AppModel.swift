@@ -258,7 +258,9 @@ final class AppModel {
             gymLog = stores.state.loadGymLog()
             gymRequest.place = gymLog.place
             gymSession = stores.state.loadGymSession()
-            // Summaries from an older analysis (or without the heart-rate profile) are recomputed once.
+            // Summaries from an older analysis (or without the heart-rate profile) are recomputed once, with
+            // the camera sprints in the MSS.
+            library.guidedSprintSpeeds = videoTests.guidedSprintSpeeds
             try? library.reindexIfOutdated(settings: settings, now: Date())
         }
         library.guidedSprintSpeeds = videoTests.guidedSprintSpeeds
