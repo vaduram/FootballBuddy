@@ -507,6 +507,17 @@ public enum TrainingPlanner {
         return snapshot
     }
 
+    /// The team does not train while a break plan runs (WEEK_PLANNING.md §6: the team's schedule is ignored during a break):
+    /// from the break's first week to its last, as `snapshot` counts them (`isRunning` with a team-paused target). A cheap
+    /// check for the day advice, the extras library, the load target and the after-training card, which read it often.
+    public static func pausesTeam(_ plan: TrainingPlan?, today: Date, calendar: Calendar = Trends.weekCalendar()) -> Bool {
+        guard let plan, plan.kind == .seasonBreak else { return false }
+        let index = weeksBetween(weekStart(plan.start, calendar), weekStart(today, calendar), calendar)
+        // A plain break template counts its first week as running even before it starts; a planned break waits for it.
+        if index < 0 && plan.breakSetup != nil { return false }
+        return plan.weeks.map { max(0, index) < $0 } ?? true
+    }
+
     /// The plan with its anchor; a plan saved before anchors existed gets one from the history before its start.
     public static func anchored(_ plan: TrainingPlan, loads: [SessionLoad], extras: [ActivityLogEntry], usualWeek: Double?,
                                 fitness: HeartRateAtSpeed? = nil, teamPerWeek: Int? = nil,

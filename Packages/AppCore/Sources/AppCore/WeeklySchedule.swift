@@ -48,6 +48,9 @@ public struct WeeklySchedule: Sendable, Hashable {
         })
     }
 
+    /// No team trainings at all (T = 0): the team's week while a break plan pauses it (`TrainingPlanner.pausesTeam`).
+    public static let paused = WeeklySchedule(sessions: [], assumedPerWeek: 0)
+
     public var weekdays: Set<Int> { Set(sessions.map(\.weekday)) }
     /// T: the slots, or the assumed count while there are none.
     public var perWeek: Int { sessions.isEmpty ? max(0, assumedPerWeek ?? 0) : sessions.count }
@@ -96,13 +99,14 @@ extension AppSettings {
 }
 
 extension DayContext {
-    /// `init(today:fixtures:…)` plus the team training on that day, if any.
+    /// `init(today:fixtures:…)` plus the team training on that day, if any. `teamPaused`: a break plan runs, so no day is a
+    /// team day (WEEK_PLANNING.md §6) and every day is the free day the week plan shows.
     public init(today: Date, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
                 readiness: Readiness, lastNightHours: Double?, load: LoadTrend, calendar: Calendar,
-                schedule: WeeklySchedule) {
+                schedule: WeeklySchedule, teamPaused: Bool = false) {
         self.init(today: today, fixtures: fixtures, recordedMatches: recordedMatches, manualNextMatch: manualNextMatch,
                   readiness: readiness, lastNightHours: lastNightHours, load: load, calendar: calendar)
-        teamSession = schedule.sessions(on: today, calendar: calendar).first
+        teamSession = teamPaused ? nil : schedule.sessions(on: today, calendar: calendar).first
         self.schedule = schedule
     }
 }

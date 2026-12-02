@@ -39,6 +39,18 @@ extension AppModel {
         return adjustment.respectingBreaks(running: kind, wellness: wellness, now: Date(), calendar: .current)
     }
 
+    // MARK: The team's week during a break
+
+    /// A break plan runs: the team does not train (WEEK_PLANNING.md §6), as the week plan already shows.
+    var teamPaused: Bool {
+        TrainingPlanner.pausesTeam(settings.trainingPlan, today: Date())
+    }
+
+    /// The team's week for the day advice, the extras library, the load target and the after-training card.
+    var teamSchedule: WeeklySchedule {
+        teamPaused ? .paused : settings.schedule
+    }
+
     // MARK: Plan anchor and history (R8–R11)
 
     /// Every session in its load channels, for the plan's baseline week.
@@ -135,7 +147,7 @@ extension AppModel {
     }
 
     var hasTeamTrainingToday: Bool {
-        !settings.schedule.sessions(on: Date(), calendar: .current).isEmpty
+        !teamSchedule.sessions(on: Date(), calendar: .current).isEmpty
     }
 
     /// The team led the full warm-up today: it counts as a completion.

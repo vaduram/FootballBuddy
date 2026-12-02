@@ -12,6 +12,8 @@ public enum WorkoutBlock: Sendable, Hashable {
     /// Marked ill in today's check-in: rest, nothing from the library (as on Today).
     case ill
     case painStop
+    /// An emergency answer or a knock to the head in the pain log: no training suggestion at all, not even recovery.
+    case painLogStop
     case sore(BodyRegion)
     case matchDay
     case matchTomorrow
@@ -30,6 +32,8 @@ public enum WorkoutBlock: Sendable, Hashable {
     case teamCarriesIntervals(teamSessions: Int)
     case readinessRed
     case readinessOrange
+    /// Readiness off on several of the last mornings (PLANNING.md R13): no hard extras for three days, as Today says.
+    case readinessTrend
     case shortNight
     case soreLegs
     case restDay(TrainingType)
@@ -45,7 +49,7 @@ public enum WorkoutBlock: Sendable, Hashable {
     /// A sore area is the reason: the screens give no "next possible" day for it.
     public var dependsOnSoreness: Bool {
         switch self {
-        case .painStop, .sore: true
+        case .painStop, .painLogStop, .sore: true
         default: false
         }
     }
@@ -149,6 +153,8 @@ public struct WorkoutDayContext: Sendable, Hashable {
     public var pain: [BodyRegion: Int]
     /// Marked ill in today's check-in (today only): rest.
     public var ill = false
+    /// The day falls in the three days without hard extras after a run of off mornings (PLANNING.md R13).
+    public var readinessTrend = false
 
     public init(day: Date, offset: Int = 0, daysToMatch: Int?, daysSinceMatch: Int?, teamSession: Bool = false,
                 teamSessionsPerWeek: Int = 2, readiness: ReadinessLevel = .green, lastNightHours: Double? = nil,
@@ -308,8 +314,9 @@ public enum WorkoutRules {
 
         // C. Sore regions first: safety wins over everything (§3.3).
         let sore = Set(c.soreRegions)
+        if c.painBlocksAll { return .blocked(.painLogStop) }
         if c.painStop {
-            guard !c.painBlocksAll, painStopOptions.contains(workout.id), workout.regions.isDisjoint(with: sore) else {
+            guard painStopOptions.contains(workout.id), workout.regions.isDisjoint(with: sore) else {
                 return .blocked(.painStop)
             }
         } else if let region = BodyRegion.allCases.first(where: { sore.contains($0) && workout.regions.contains($0) }) {
@@ -393,6 +400,7 @@ public enum WorkoutRules {
         if c.readiness == .red && cls != .recovery { return .blocked(.readinessRed) }
         if hardLike {
             if c.readiness == .orange { return .blocked(.readinessOrange) }
+            if c.readinessTrend { return .blocked(.readinessTrend) }
             if let hours = c.lastNightHours, ReadinessCalculator.isShortNight(hours) { return .blocked(.shortNight) }
             if let soreness = c.soreness, soreness <= soreLegsItem { return .blocked(.soreLegs) }
         }
@@ -455,6 +463,9 @@ public struct WorkoutPlanner: Sendable {
     public var redMornings: Set<Date>
     /// Marked ill in today's check-in (`Readiness.ill`): today rests.
     public var ill = false
+    /// Hard extras stay out for this many days from today after a run of off mornings (`TrainingAdjustment.hardExtrasOffDays`),
+    /// as the day advice and the week plan say.
+    public var hardExtrasOffDays = 0
 
     public init(today: Date, calendar: Calendar, matchDays: Set<Date>, schedule: WeeklySchedule,
                 readiness: ReadinessLevel = .unknown, lastNightHours: Double? = nil, soreness: Int? = nil,
@@ -521,6 +532,7 @@ public struct WorkoutPlanner: Sendable {
             hardDayStreak: offset == 0 ? hardDayStreak : 0, hardStreakLimit: hardStreakLimit, loadRatio: thisWeek ? loadRatio : nil,
             lowLoadTwoWeeks: thisWeek && lowLoadTwoWeeks, shortAppearance: short, pain: pain)
         context.ill = offset == 0 && ill
+        context.readinessTrend = offset < hardExtrasOffDays
         return context
     }
 

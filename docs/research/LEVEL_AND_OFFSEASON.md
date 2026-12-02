@@ -554,6 +554,13 @@ pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží
 - F1: „Nevím“ u české soutěže smaže i třídu, takže T = 2 a text „nevíme, jakou soutěž hraješ“. Když hráč zadá
   počet tréninků sám, tlačítko „Použít odhad“ ho vrátí na odhad.
 
+**Opravy po revizi Dnes (2. 12. 2026):**
+
+- Během pauzy neplatí týmový rozvrh ani mimo plán týdne: doporučení dne, knihovna doplňků, cílová zátěž a karta po
+  tréninku berou tým jako přerušený (`TrainingPlanner.pausesTeam`, `WeeklySchedule.paused`).
+- „Bez týmu a zápasů odpadají pravidla kolem zápasu“ platí jen bez zápasu. Přátelák nebo turnaj v kalendáři během
+  pauzy drží dny kolem sebe jako v sezóně (`WEEK_PLANNING.md` část 6).
+
 **Odchylky od textu výše (k rozhodnutí):**
 
 - **Odpočinek:** pravidlo říká 1 týden při L ≤ 3, příklad léta (L = 4) ale 1 týden. Kód drží příklad: 1 týden při

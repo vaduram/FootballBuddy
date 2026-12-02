@@ -136,6 +136,8 @@ public struct TargetContext: Sendable {
     public var weekLimit: Double?
     /// Match days the player marked as important (PLANNING.md R7).
     public var importantMatches: [Date] = []
+    /// The pain log asks for no training at all (an emergency answer or a knock to the head): no load to aim for.
+    public var noTraining = false
 
     public init(memory: TrainingMemory, readiness: Readiness? = nil, schedule: WeeklySchedule? = nil, usualWeek: Double? = nil,
                 planFactor: Double = 1) {
@@ -194,9 +196,11 @@ public enum TargetLoad {
     }
 
     /// `matchDays` are kickoffs and recorded matches, past and future: they sort earlier sessions
-    /// into the same day types the planner uses. `nil` on a match day or after a match today.
+    /// into the same day types the planner uses. `nil` on a match day or after a match today, and on a day that rests
+    /// outright: marked ill ("rest today", as the advice and the library say) or no training after the pain log.
     public static func plan(for planned: TrainingType, readiness: ReadinessLevel, sessions: [SessionSummary],
                             matchDays: [Date], now: Date, calendar: Calendar, context: TargetContext? = nil) -> LoadTarget? {
+        if context?.readiness?.ill == true || context?.noTraining == true { return nil }
         var type = planned
         var fatigueLowered = false
         if let context, type != .matchDay,

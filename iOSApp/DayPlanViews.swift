@@ -11,10 +11,11 @@ extension AppModel {
 
     var loadTarget: LoadTarget? {
         let snapshot = planSnapshot.flatMap { $0.isRunning ? $0 : nil }
-        var context = TargetContext(memory: trainingMemory, readiness: readiness, schedule: settings.schedule,
+        var context = TargetContext(memory: trainingMemory, readiness: readiness, schedule: teamSchedule,
                                     usualWeek: loadTrend.comparableUsual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
         context.weekLimit = snapshot?.load?.high
         context.importantMatches = settings.importantMatchDays
+        context.noTraining = painBlocksSuggestions
         // The manual next-match date counts as a match day, as it does for the day advice.
         let manual = nextFixture == nil ? [settings.nextMatchDate].compactMap { $0 } : []
         return TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays + manual,

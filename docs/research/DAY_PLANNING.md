@@ -33,6 +33,10 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 
 - **Personalizace podle typu dne:** předchozí jednotky roztřídíme stejnými pravidly rozpisu (MD+1, MD-1, MD+2, MD-2, ostatní). Pokud jich má hráč v daném typu dne aspoň 3, použije se jeho medián ± 15 %, ale jen uvnitř pásma z tabulky. Když by průnik byl užší než 10 % obvyklé jednotky, zůstane pásmo. Tím se respektuje, jak hráč obvykle trénuje, a zároveň se drží tvar týdne.
 - **Červená připravenost** navíc ponechá jen spodní polovinu rozsahu.
+- **Den bez tréninku nemá cíl** (oprava 2. 12. 2026): když se hráč v check-inu označí za nemocného („dnes odpočívej“)
+  nebo deník bolesti hlásí naléhavou odpověď či úder do hlavy („žádný trénink“), řádek „Odpočinek, nebo zátěž do …,
+  nebo až 30 min velmi lehce“ se neukáže. Knihovna doplňků v ty dny také nic nenabízí.
+- **Během pauzy** (běží plán přestávky) se do týdenního rozpočtu nepočítají týmové tréninky z rozvrhu.
 - **Dokud nejsou 3 ohodnocené jednotky,** obvyklá jednotka je 450 (námaha 6 × 75 min, běžný amatérský trénink). *Odvozeno.*
 - **Nápověda k délce:** minuty = střed rozsahu / střed RPE, zaokrouhleno na 5 min. Například „asi 70 min při námaze 7–8“. Hráč může délku vyměnit za intenzitu, cílem je rozsah zátěže.
 - **Po tréninku:** součet dnešních ohodnocených tréninků se porovná s rozsahem: „v cíli“, „nad cílem“ nebo „pod cílem“. Zápas se do porovnání nepočítá. Když jednotka nemá hodnocení námahy, aplikace o něj požádá.

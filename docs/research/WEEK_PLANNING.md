@@ -89,6 +89,14 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
   ([LEVEL_AND_OFFSEASON.md](LEVEL_AND_OFFSEASON.md), část 5).
 - **Přestávka z dotazníku:** odpočinek → bloky 3 + 1 lehčí → most do přípravy, týden podle cíle a dnů z tabulky 3.2
   téhož dokumentu, konec prvním týmovým tréninkem; pak návrh přípravy až na 10 týdnů.
+- **Přestávka a tým (oprava 2. 12. 2026):** dokud pauza běží (`TrainingPlanner.pausesTeam`), týmový rozvrh neplatí
+  nikde na Dnes: doporučení dne neříká „dnes týmový trénink“, knihovna doplňků nebere týmové dny ani stropy podle T
+  (dřív při T = 3 zablokovala obě intenzivní jednotky pauzy), týdenní rozpočet cílové zátěže nepočítá týmové tréninky
+  a karta po tréninku nečeká na týmový trénink. Rozvrh v Nastavení zůstává a po pauze zase platí.
+- **Přestávka a zápas v kalendáři (oprava 2. 12. 2026):** přátelák nebo halový turnaj během pauzy drží pravidla
+  z tabulky v části 4: den před ním nanejvýš 15 min mobility, den po něm jen lehké kolo, plavání nebo mobilita
+  (≤ 25 min), dva dny po něm volno, síla a náročné jednotky ≥ 3 dny od obou zápasů, ostatní ≥ 2 dny před zápasem.
+  Odložená jednotka se nedohání a den řekne proč (`ActivitySuggester.nearMatch`).
 
 ## Co jsem neověřil
 

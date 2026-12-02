@@ -1,0 +1,276 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// The cards on Today read the same day from different rules: the day advice (DayPlanner + the pain log), the week plan
+/// (ActivitySuggester), the extras library (WorkoutRules), the load target (TargetLoad), the training plan and the
+/// after-training card (RecoveryNutrition). Each scenario mixes features that were reviewed one by one and checks that the
+/// cards do not contradict each other. Wednesday 2 December 2026, 10:00 UTC (`AdviceWorld`).
+struct TodayConsistencyTests {
+    let calendar = AdviceWorld.calendar
+    let now = AdviceWorld.now
+
+    func day(_ offset: Int, hour: Int = 0) -> Date { AdviceWorld.day(offset, hour: hour) }
+
+    /// Monday, Wednesday and Friday at 18:00 (T = 3, a divize team): today is a team day.
+    var teamWeek: WeeklySchedule {
+        WeeklySchedule(sessions: [2, 4, 6].map { TeamSession(weekday: $0, startMinutes: 18 * 60) })
+    }
+
+    /// A Czech winter break from the questionnaire: last match 8 November, team back on 11 January.
+    var winterBreak: TrainingPlan {
+        var setup = BreakPlanSetup()
+        setup.lastMatch = day(-24, hour: 15)
+        setup.teamStart = day(40, hour: 18)
+        setup.firstMatch = day(102, hour: 15)
+        setup.weekdays = [3, 5, 7]
+        return BreakPlanner.plan(setup, today: day(-23), calendar: calendar)
+    }
+
+    func dayContext(schedule: WeeklySchedule, teamPaused: Bool, fixtures: [AppCore.Fixture] = [],
+                    readiness: Readiness = AdviceWorld.readiness(.green)) -> DayContext {
+        DayContext(today: now, fixtures: fixtures, recordedMatches: [], manualNextMatch: nil, readiness: readiness, lastNightHours: 8,
+                   load: LoadTrend(lastSevenDays: 900, usual: 1000), calendar: calendar, schedule: schedule, teamPaused: teamPaused)
+    }
+
+    // MARK: A break plan pauses the team everywhere, not only in the week plan
+
+    /// The cheap check the app reads many times agrees with the plan's own snapshot on every day around the break.
+    @Test func theTeamPauseFollowsTheBreakSnapshot() {
+        let template = TrainingPlan(kind: .seasonBreak, start: day(0), weeks: 3)
+        let preseason = TrainingPlan(kind: .preseason, start: day(-7), weeks: 5)
+        for plan in [winterBreak, template, preseason] {
+            for offset in -45...60 {
+                let today = day(offset, hour: 12)
+                let snapshot = TrainingPlanner.snapshot(plan, today: today, teamPerWeek: 3, readiness: .green, loadWellAbove: false,
+                                                        log: [], calendar: calendar, language: .en)
+                let running = snapshot.isRunning && snapshot.target.teamPaused
+                #expect(TrainingPlanner.pausesTeam(plan, today: today, calendar: calendar) == running, "\(plan.kind) day \(offset)")
+            }
+        }
+        #expect(TrainingPlanner.pausesTeam(winterBreak, today: now, calendar: calendar))
+        #expect(!TrainingPlanner.pausesTeam(nil, today: now, calendar: calendar))
+    }
+
+    /// During the break the week plan shows no team training; the day advice must not send the player to one.
+    @Test func theDayAdviceDoesNotNameTheTeamTrainingInABreak() {
+        let team = L10n.schedule(.en).reasonTeamTrainingToday(ScheduleFormat.time(minutes: 18 * 60, language: .en))
+        let before = DayPlanner.advise(dayContext(schedule: teamWeek, teamPaused: false), calendar: calendar, language: .en)
+        #expect(before.reasons.contains(team))
+
+        let paused = DayPlanner.advise(dayContext(schedule: teamWeek, teamPaused: true), calendar: calendar, language: .en)
+        #expect(!paused.reasons.contains(team))
+        #expect(!paused.reasons.contains(L10n.load(.en).reasonTeamHardDay) && !paused.reasons.contains(L10n.load(.en).reasonTeamNormalDay))
+        #expect(paused.reasons.contains(L10n.load(.en).reasonFreeDay))
+        #expect(!paused.reasons.contains(L10n.load(.en).reasonNoPlanKnown))
+    }
+
+    /// The break's keep-fit weeks ask for two hard sessions; with the team's T = 3 the library used to call every interval
+    /// session "carried by your team" and block it on the team's weekdays.
+    @Test func theLibraryOffersTheBreaksHardSessions() {
+        func planner(_ schedule: WeeklySchedule) -> WorkoutPlanner {
+            WorkoutPlanner(today: now, calendar: calendar, matchDays: [], schedule: schedule, readiness: .green, lastNightHours: 8)
+        }
+        #expect(!planner(teamWeek).availability(.fourByFour).isAllowed)
+        let paused = planner(.paused)
+        #expect(paused.availability(.fourByFour).isAllowed)
+        #expect(paused.availability(.heavyLegs).isAllowed)
+        #expect(!paused.context(0).teamSession && paused.context(0).teamSessionsPerWeek == 0)
+        #expect(WorkoutFormat.summary(paused, language: .en) == L10n.workouts(.en).hardFitsToday)
+    }
+
+    /// The load target's weekly budget counted the paused team's Friday session as still to come.
+    @Test func theLoadBudgetLeavesThePausedTeamOut() {
+        func target(_ schedule: WeeklySchedule) -> LoadTarget? {
+            TargetLoad.plan(for: .moderate, readiness: .green, sessions: [], matchDays: [], now: now, calendar: calendar,
+                            context: TargetContext(memory: AdviceWorld.memory(streak: 0, fatigueIndex: 0.3),
+                                                   readiness: AdviceWorld.readiness(.green), schedule: schedule, usualWeek: 1000))
+        }
+        #expect((target(teamWeek)?.budget?.planned ?? 0) > 0)
+        #expect(target(.paused)?.budget?.planned == 0)
+    }
+
+    /// The after-training card timed the refuelling to the paused team's next training.
+    @Test func theAfterTrainingCardDoesNotWaitForThePausedTeam() {
+        let end = day(0, hour: 9)
+        let team = RecoveryNutrition.nextSession(after: end, excluding: UUID(), sessions: [], schedule: teamWeek, fixtures: [],
+                                                 manualMatch: nil, calendar: calendar)
+        #expect(team?.date == day(0, hour: 18))
+        let paused = RecoveryNutrition.nextSession(after: end, excluding: UUID(), sessions: [], schedule: .paused, fixtures: [],
+                                                   manualMatch: nil, calendar: calendar)
+        #expect(paused == nil)
+    }
+
+    // MARK: A friendly in the break keeps the days around it
+
+    func breakWeek(fixtures: [AppCore.Fixture], today: Date) -> [PlannedDay] {
+        let target = TrainingPlanner.snapshot(winterBreak, today: today, teamPerWeek: 3, readiness: .green, loadWellAbove: false,
+                                              log: [], calendar: calendar, language: .en).target
+        return ActivitySuggester.week(ActivityPlanContext(today: today, schedule: teamWeek, fixtures: fixtures, recordedMatches: [],
+                                                          manualNextMatch: nil, available: [], readiness: .green, lastNightHours: 8,
+                                                          loadWellAbove: false, log: [], plan: target),
+                                      calendar: calendar, language: .en)
+    }
+
+    /// A winter indoor tournament on Friday: the break's Thursday session would land on MD-1 and Saturday's on MD+1, while
+    /// the day advice says "match tomorrow" and "recovery" (WEEK_PLANNING.md §4: the rules around a match still hold).
+    @Test func aFriendlyInTheBreakKeepsTheDaysAroundIt() {
+        let monday = day(5)
+        let free = breakWeek(fixtures: [], today: monday)
+        let thursday = 3, saturday = 5, sunday = 6
+        #expect(!free[thursday].suggestions.isEmpty && !free[saturday].suggestions.isEmpty)
+
+        let friendly = AppCore.Fixture(kickoff: day(9, hour: 19), opponent: "TJ Halovka", isHome: true)
+        let week = breakWeek(fixtures: [friendly], today: monday)
+        #expect(week[4].isMatchDay && week[4].suggestions.isEmpty)
+        #expect(week[thursday].matchDayCode == "MD-1" && week[saturday].matchDayCode == "MD+1")
+        #expect(week[thursday].suggestions.allSatisfy { $0.kind == .mobility && $0.minutes <= WorkoutRules.matchMinus1MobilityMinutes })
+        for suggestion in week[saturday].suggestions + week[sunday].suggestions {
+            let workout = suggestion.workout.map(WorkoutCatalog.workout)
+            #expect(workout?.workoutClass.isHard != true && suggestion.kind != .gymStrength && suggestion.kind != .intervals,
+                    "\(suggestion.kind) on \(suggestion.day)")
+        }
+        #expect(week[sunday].suggestions.isEmpty)
+        if week[thursday].suggestions.isEmpty { #expect(week[thursday].note == L10n.workouts(.en).blockMatchTomorrow) }
+        if week[saturday].suggestions.isEmpty { #expect(week[saturday].note == L10n.workouts(.en).blockDayAfterMatch) }
+
+        // The day advice for Thursday says the same.
+        let advice = DayPlanner.advise(DayContext(today: day(8, hour: 10), fixtures: [friendly], recordedMatches: [], manualNextMatch: nil,
+                                                  readiness: AdviceWorld.readiness(.green), lastNightHours: 8,
+                                                  load: LoadTrend(lastSevenDays: 900, usual: 1000), calendar: calendar,
+                                                  schedule: teamWeek, teamPaused: true),
+                                       calendar: calendar, language: .en)
+        #expect(advice.type == .activation)
+    }
+
+    @Test func breakSessionsNearAMatchFollowTheWeekPlanTable() {
+        // MD-1: mobility only, 15 minutes at most.
+        #expect(ActivitySuggester.nearMatch(.mobility, hard: false, minutes: 30, to: 1, since: nil) == 15)
+        #expect(ActivitySuggester.nearMatch(.easyRun, hard: false, minutes: 30, to: 1, since: nil) == nil)
+        // MD+1: easy swim or ride (25 min) and mobility; MD+2: a day off.
+        #expect(ActivitySuggester.nearMatch(.cycling, hard: false, minutes: 40, to: nil, since: 1) == 25)
+        #expect(ActivitySuggester.nearMatch(.cycling, hard: true, minutes: 30, to: nil, since: 1) == nil)
+        #expect(ActivitySuggester.nearMatch(.mobility, hard: false, minutes: 20, to: nil, since: 2) == nil)
+        // Strength and hard work three days from both matches; easy work two days before.
+        #expect(ActivitySuggester.nearMatch(.gymStrength, hard: false, minutes: 45, to: 2, since: nil) == nil)
+        #expect(ActivitySuggester.nearMatch(.gymStrength, hard: false, minutes: 45, to: 3, since: 3) == 45)
+        #expect(ActivitySuggester.nearMatch(.easyRun, hard: true, minutes: 30, to: 5, since: 2) == nil)
+        #expect(ActivitySuggester.nearMatch(.easyRun, hard: false, minutes: 30, to: 2, since: nil) == 30)
+        #expect(ActivitySuggester.nearMatch(.intervals, hard: true, minutes: 35, to: nil, since: nil) == 35)
+        for language in AppLanguage.allCases {
+            #expect(!ActivitySuggester.matchNote(to: 2, since: nil, language: language).isEmpty)
+        }
+    }
+
+    // MARK: A run of off mornings: no hard extras anywhere for three days
+
+    @Test func offMorningsKeepHardExtrasOutOfTheLibraryToo() {
+        let trend = ReadinessTrend(mornings: [.orange, .orange, .green, .orange, .green])
+        let adjustment = TrainingAdjustment.decide(readiness: .green, trend: trend, loadWellAbove: false)
+        #expect(adjustment.hardExtrasOffDays == 3)
+
+        // A match on Sunday and no team schedule: today would be the main day; the trend takes it to moderate and says
+        // "no hard extras for the next 3 days".
+        let sunday = AppCore.Fixture(kickoff: day(4, hour: 15), opponent: "FK Dubina", isHome: true)
+        var context = dayContext(schedule: WeeklySchedule(sessions: []), teamPaused: false, fixtures: [sunday])
+        #expect(DayPlanner.advise(context, calendar: calendar, language: .en).type == .main)
+        context.adjustment = adjustment
+        let advice = DayPlanner.advise(context, calendar: calendar, language: .en)
+        #expect(advice.type == .moderate && advice.reasons.contains(L10n.planning(.en).reasonOffMornings(3)))
+
+        var planner = WorkoutPlanner(today: now, calendar: calendar, matchDays: [], schedule: WeeklySchedule(sessions: []),
+                                     readiness: .green, lastNightHours: 8)
+        #expect(planner.availability(.fourByFour).isAllowed)
+        planner.hardExtrasOffDays = adjustment.hardExtrasOffDays
+        for offset in 0..<3 {
+            #expect(planner.availability(.fourByFour, offset: offset).block == .readinessTrend)
+            #expect(planner.availability(.heavyLegs, offset: offset).block == .readinessTrend)
+        }
+        #expect(planner.availability(.easyRun).isAllowed)
+        #expect(planner.nextDay(.fourByFour) == day(3))
+        #expect(planner.status(.running) == .easyOnly)
+        #expect(WorkoutFormat.summary(planner, language: .en) == L10n.workouts(.en).easyOnlyToday(L10n.planning(.en).extrasTrend))
+        for language in AppLanguage.allCases {
+            #expect(WorkoutFormat.block(.readinessTrend, language: language) == L10n.planning(language).extrasTrend)
+        }
+    }
+
+    // MARK: Pain log and illness: "no training" means no number to aim for and no library offer
+
+    var headKnock: PainLog {
+        PainLog(entries: [PainEntry(region: .ankle, level: 2, onset: .sudden, since: day(0), recordedAt: day(0, hour: 8),
+                                    flags: [.headKnock], asked: true)])
+    }
+
+    @Test func noTrainingAfterAHeadKnockOnEveryCard() {
+        let log = headKnock
+        let effect = log.dayEffect(now: now, calendar: calendar, language: .en)
+        #expect(effect.blocksAllSuggestions)
+        let advice = log.adjust(DayPlanner.advise(dayContext(schedule: teamWeek, teamPaused: false), calendar: calendar, language: .en),
+                                now: now, calendar: calendar, language: .en)
+        #expect(advice.reasons.contains(L10n.pain(.en).dayHeadKnock))
+
+        // Library: it said "only easy recovery today" and showed the recovery options as blocked by that.
+        let planner = WorkoutPlanner(today: now, calendar: calendar, matchDays: [], schedule: teamWeek, readiness: .green,
+                                     pain: log.extrasGate(now: now, calendar: calendar))
+        #expect(WorkoutFormat.summary(planner, language: .en) == L10n.mobility(.en).blockNothingToday)
+        for id in WorkoutRules.painStopOptions { #expect(planner.availability(id).block == .painLogStop) }
+        #expect(WorkoutFormat.block(.painLogStop, language: .cs) == L10n.mobility(.cs).blockNothingToday)
+
+        // Load target: "Rest, or up to 30 min very easy" under "No training until a doctor or physio says you may".
+        var target = TargetContext(memory: AdviceWorld.memory(streak: 0, fatigueIndex: 0.3), readiness: AdviceWorld.readiness(.green),
+                                   schedule: teamWeek, usualWeek: 1000)
+        #expect(TargetLoad.plan(for: advice.type, readiness: .green, sessions: [], matchDays: [], now: now, calendar: calendar,
+                                context: target) != nil)
+        target.noTraining = true
+        #expect(TargetLoad.plan(for: advice.type, readiness: .green, sessions: [], matchDays: [], now: now, calendar: calendar,
+                                context: target) == nil)
+
+        // Week plan: nothing today, and today's line says so.
+        var c = ActivityPlanContext(today: now, schedule: WeeklySchedule(sessions: []), fixtures: [], recordedMatches: [],
+                                    manualNextMatch: nil, available: [.mobility, .easyRun], readiness: .green, lastNightHours: 8,
+                                    loadWellAbove: false, log: [])
+        c.restDay = effect.ceiling
+        c.painRecovery = effect.ceiling != nil
+        let week = log.gate(ActivitySuggester.week(c, calendar: calendar, language: .en), now: now, calendar: calendar, language: .en)
+        #expect(week.allSatisfy { $0.suggestions.isEmpty })
+        #expect(week[0].note == L10n.mobility(.en).blockNothingToday)
+    }
+
+    @Test func anIllDayHasNoLoadTarget() {
+        let ill = AdviceWorld.readiness(.green, ill: true)
+        let advice = DayPlanner.advise(dayContext(schedule: teamWeek, teamPaused: false, readiness: ill), calendar: calendar, language: .en)
+        #expect(advice.type == .recovery && advice.reasons == [L10n.readiness(.en).reasonIll])
+        let context = TargetContext(memory: AdviceWorld.memory(streak: 0, fatigueIndex: 0.3), readiness: ill, schedule: teamWeek,
+                                    usualWeek: 1000)
+        #expect(TargetLoad.plan(for: advice.type, readiness: ill.level, sessions: [], matchDays: [], now: now, calendar: calendar,
+                                context: context) == nil)
+        var planner = WorkoutPlanner(today: now, calendar: calendar, matchDays: [], schedule: teamWeek, readiness: ill.level)
+        planner.ill = true
+        #expect(WorkoutFormat.summary(planner, language: .en) == L10n.readiness(.en).reasonIll)
+    }
+
+    /// Pain at 4/10 makes today a recovery day; the week plan blamed "your hard days" for it.
+    @Test func aPainRestDaySaysThePainLogNotTheHardDays() {
+        let sore = AdviceWorld.pain(5)
+        let effect = sore.dayEffect(now: now, calendar: calendar, language: .en)
+        #expect(effect.ceiling == .recovery && !effect.blocksAllSuggestions)
+        func week(available: Set<ActivityKind>, pain: Bool) -> [PlannedDay] {
+            var c = ActivityPlanContext(today: now, schedule: WeeklySchedule(sessions: []), fixtures: [], recordedMatches: [],
+                                        manualNextMatch: nil, available: available, readiness: .green, lastNightHours: 8,
+                                        loadWellAbove: false, log: [])
+            c.restDay = .recovery
+            c.painRecovery = pain
+            return ActivitySuggester.week(c, calendar: calendar, language: .en)
+        }
+        let stop = L10n.workouts(.en).painStopMessage
+        let mobility = week(available: [.mobility, .gymStrength], pain: true)[0]
+        #expect(mobility.suggestions.map(\.kind) == [.mobility] && mobility.suggestions.first?.reason == stop)
+        #expect(week(available: [.gymStrength], pain: true)[0].note == stop)
+        // The hard-day rest call keeps its own sentence.
+        #expect(week(available: [.gymStrength], pain: false)[0].note == L10n.load(.en).extrasRestDay)
+        for language in AppLanguage.allCases {
+            #expect(!L10n.workouts(language).painStopMessage.isEmpty)
+        }
+    }
+}

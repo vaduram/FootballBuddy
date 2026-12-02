@@ -3,8 +3,8 @@ import Foundation
 extension ActivitySuggester {
     /// The off-season plan's week: its sessions on the days the player chose, nothing moved to make up a missed one
     /// (LEVEL_AND_OFFSEASON.md §3.2). The day's gates still hold: ill or red today leaves mobility at most, hard work
-    /// waits while the load is well above usual, on an orange morning or after a short night, and the week's eased
-    /// counts cap each slot. Days that fall into the plan's next week follow that week (a week away stays empty); once
+    /// waits while the load is well above usual, on an orange morning or after a short night, the week's eased
+    /// counts cap each slot, and a match on the calendar keeps its days around it (`nearMatch`). Days that fall into the plan's next week follow that week (a week away stays empty); once
     /// the break is over they show the team's trainings again. The weaker-foot add-on has no library card and stays on
     /// the plan screen.
     static func breakWeek(_ c: ActivityPlanContext, plan: PlanWeekTarget, layout: [BreakDay], calendar: Calendar, days: Int,
@@ -41,11 +41,13 @@ extension ActivitySuggester {
                 return PlannedDay(day: day, isMatchDay: true, matchLabel: fixture?.label, matchDayCode: "MD", teamSessions: [],
                                   suggestions: [], logged: logged, note: s.noteMatchDay)
             }
+            let to = matches.filter { $0 > day }.min().flatMap { gap(from: day, to: $0, calendar) }
+            let since = matches.filter { $0 < day }.max().flatMap { gap(from: $0, to: day, calendar) }
             var week = plan
             var weekLayout = layout
             if let layoutWeek, let nextWeek = plan.nextLayout, let next, weekKey(day) > layoutWeek {
                 if nextWeek.breakOver {
-                    return PlannedDay(day: day, isMatchDay: false, matchLabel: nil, matchDayCode: nil,
+                    return PlannedDay(day: day, isMatchDay: false, matchLabel: nil, matchDayCode: code(to: to, since: since),
                                       teamSessions: c.schedule.sessions(on: day, calendar: calendar), suggestions: [], logged: logged,
                                       note: nil)
                 }
@@ -56,12 +58,17 @@ extension ActivitySuggester {
             let planned = weekLayout.first { $0.weekday == weekday }?.sessions ?? []
             var suggestions: [ActivitySuggestion] = []
             var held = false
+            var heldForMatch = false
             for session in planned {
                 guard let id = session.workout else { continue }
                 let workout = id.workout
                 let kind = workout.logKind
                 guard !logged.contains(where: { $0.kind == kind }) else { continue }
                 let hard = workout.workoutClass == .hardMetabolic || workout.workoutClass == .hardNeuromuscular
+                guard let minutes = nearMatch(kind, hard: hard, minutes: week.scaled(session.minutes), to: to, since: since) else {
+                    heldForMatch = true
+                    continue
+                }
                 let blocked = (i == 0 && c.ill)
                     || (i == 0 && (todayRed || restToday) && kind != .mobility)
                     || (hard && (c.loadWellAbove || (i == 0 && todayEasyOnly) || (i <= 1 && c.restDay != nil)))
@@ -72,7 +79,7 @@ extension ActivitySuggester {
                     continue
                 }
                 used[weekKey(day), default: [:]][kind.slot, default: 0] += 1
-                suggestions.append(ActivitySuggestion(day: day, kind: kind, minutes: week.scaled(session.minutes), reason: b.reason(session.slot),
+                suggestions.append(ActivitySuggestion(day: day, kind: kind, minutes: minutes, reason: b.reason(session.slot),
                                                       timing: nil, workout: id))
             }
             var note: String?
@@ -81,8 +88,12 @@ extension ActivitySuggester {
             } else if suggestions.isEmpty {
                 if planned.isEmpty {
                     note = b.noteFreeDay
+                } else if heldForMatch {
+                    note = matchNote(to: to, since: since, language: language)
                 } else if held && i == 0 && todayRed {
                     note = s.reasonTodayRed
+                } else if held && i == 0 && c.painRecovery {
+                    note = L10n.workouts(language).painStopMessage
                 } else if held && i == 0 && c.restDay != nil {
                     note = restToday ? L10n.load(language).extrasRestDay : L10n.load(language).extrasNoHard
                 } else if held && i == 0 && todayEasyOnly {
@@ -93,8 +104,34 @@ extension ActivitySuggester {
                     note = b.noteWeekDone
                 }
             }
-            return PlannedDay(day: day, isMatchDay: false, matchLabel: nil, matchDayCode: nil, teamSessions: [],
+            return PlannedDay(day: day, isMatchDay: false, matchLabel: nil, matchDayCode: code(to: to, since: since), teamSessions: [],
                               suggestions: suggestions, logged: logged, note: note)
         }
+    }
+
+    /// The rules around a match hold in a break too, for a friendly or an indoor tournament on the calendar (WEEK_PLANNING.md
+    /// §4 and §6; LEVEL_AND_OFFSEASON.md §3.2 drops them only because a break has no matches): the day before it at most
+    /// 15 minutes of mobility, the day after it easy recovery only, two days after it a day off, strength and hard work at
+    /// least three days from both matches, other extras at least two days before the next. The minutes the session keeps,
+    /// or `nil` when it waits.
+    static func nearMatch(_ kind: ActivityKind, hard: Bool, minutes: Int, to: Int?, since: Int?) -> Int? {
+        let to = to ?? 99, since = since ?? 99
+        if to == 1 { return kind == .mobility ? min(minutes, WorkoutRules.matchMinus1MobilityMinutes) : nil }
+        if since == 2 { return nil }
+        if since == 1 {
+            guard !hard, [.mobility, .swimming, .cycling].contains(kind) else { return nil }
+            return kind == .mobility ? minutes : min(minutes, WorkoutRules.dayAfterMatchSpinMinutes)
+        }
+        if hard || kind == .gymStrength || kind == .intervals { return to >= 3 && since >= 3 ? minutes : nil }
+        return kind == .mobility || to >= 2 ? minutes : nil
+    }
+
+    /// Why a break session waits for a match, in the library's words.
+    static func matchNote(to: Int?, since: Int?, language: AppLanguage) -> String {
+        let w = L10n.workouts(language)
+        if to == 1 { return w.blockMatchTomorrow }
+        if since == 1 { return w.blockDayAfterMatch }
+        if since == 2 { return L10n.schedule(language).noteDayOff }
+        return (to ?? 99) < 3 ? w.blockBeforeMatch(3) : w.blockAfterMatch(3)
     }
 }

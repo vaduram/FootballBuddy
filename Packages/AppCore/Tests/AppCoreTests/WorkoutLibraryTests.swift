@@ -355,9 +355,9 @@ struct WorkoutLibraryTests {
         #expect(permit(.mobility, c) != nil)
         c.pain = [.knee: 4]
         #expect(block(.easySpin, c) == .painStop)
-        // The pain log reports 10 for every area after an emergency answer or a head knock: nothing at all.
+        // The pain log reports 10 for every area after an emergency answer or a head knock: nothing at all, and it says so.
         c.pain = Dictionary(uniqueKeysWithValues: BodyRegion.allCases.map { ($0, 10) })
-        for workout in WorkoutCatalog.all { #expect(block(workout.id, c) == .painStop, "\(workout.id.code)") }
+        for workout in WorkoutCatalog.all { #expect(block(workout.id, c) == .painLogStop, "\(workout.id.code)") }
         for language in AppLanguage.allCases {
             #expect(WorkoutFormat.block(.painStop, language: language) == L10n.workouts(language).painStopMessage)
         }

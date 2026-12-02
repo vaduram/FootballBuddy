@@ -116,6 +116,8 @@ public struct ActivityPlanContext: Sendable {
     public var restDay: TrainingType?
     /// Marked ill in today's check-in: today rests, nothing is suggested, as on Today (`Readiness.ill`).
     public var ill = false
+    /// The pain log, not the hard days, set `restDay` to recovery: today's line says so, in the library's words.
+    public var painRecovery = false
 
     public init(today: Date, schedule: WeeklySchedule, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
                 available: Set<ActivityKind>, readiness: ReadinessLevel, lastNightHours: Double?, loadWellAbove: Bool,
@@ -196,6 +198,7 @@ public enum ActivitySuggester {
         var strengthDays: [Date] = c.log.filter { $0.done && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day) }
 
         let restToday = c.restDay == .recovery
+        let restText = c.painRecovery ? L10n.workouts(language).painStopMessage : L10n.load(language).extrasRestDay
         func allowed(_ kind: ActivityKind, _ i: Int) -> Bool {
             let info = infos[i]
             guard c.available.contains(kind), !info.isMatch, assigned[i] == nil,
@@ -281,7 +284,7 @@ public enum ActivitySuggester {
             } else if i == 0 && todayRed {
                 assign(.mobility, i, minutes: 15, reason: s.reasonTodayRed)
             } else if i == 0 && restToday {
-                assign(.mobility, i, minutes: 15, reason: L10n.load(language).extrasRestDay)
+                assign(.mobility, i, minutes: 15, reason: restText)
             } else if info.team.isEmpty && info.since != 2 {
                 assign(.mobility, i, reason: s.reasonMobilityFree)
             }
@@ -297,7 +300,7 @@ public enum ActivitySuggester {
                 if i == 0 && todayRed {
                     note = s.reasonTodayRed
                 } else if i == 0 && c.restDay != nil {
-                    note = restToday ? L10n.load(language).extrasRestDay : L10n.load(language).extrasNoHard
+                    note = restToday ? restText : L10n.load(language).extrasNoHard
                 } else if info.since == 2 && info.team.isEmpty {
                     note = s.noteDayOff
                 } else if info.team.isEmpty {
@@ -330,7 +333,7 @@ public enum ActivitySuggester {
         return nil
     }
 
-    private static func gap(from: Date, to: Date, _ calendar: Calendar) -> Int? {
+    static func gap(from: Date, to: Date, _ calendar: Calendar) -> Int? {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: from), to: calendar.startOfDay(for: to)).day
     }
 }
