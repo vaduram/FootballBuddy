@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 
-/// What the iPhone schedules (review of notifications and links from outside, 2 Dec 2026).
+/// What the iPhone schedules and what a tap on it opens (review of notifications and links from outside, 2 Dec 2026).
 /// Wednesday 2 December 2026, 10:00 UTC (`AdviceWorld`).
 struct PhoneReminderTests {
     let calendar = AdviceWorld.calendar
@@ -55,5 +55,89 @@ struct PhoneReminderTests {
         let resting = warmUps(restDays: [now])
         #expect(!resting.contains { calendar.isDate($0, inSameDayAs: now) })
         #expect(resting.contains { calendar.isDate($0, inSameDayAs: day(1)) })
+    }
+
+    // MARK: A tap opens the reminder's screen
+
+    @Test func everyReminderTheAppSchedulesNamesItsScreen() {
+        let session = UUID()
+        let at = day(1, hour: 16)
+        #expect(PhoneReminder(identifier: PhoneReminder.checkInIdentifier) == .checkIn)
+        #expect(PhoneReminder(identifier: PhoneReminder.identifier(PhoneReminder.warmUpPrefix, at: at)) == .warmUp)
+        #expect(PhoneReminder(identifier: PhoneReminder.identifier(PhoneReminder.bedtimePrefix, at: at)) == .bedtime)
+        #expect(PhoneReminder(identifier: PhoneReminder.identifier(PhoneReminder.weeklyReviewPrefix, at: at)) == .weeklyReview)
+        #expect(PhoneReminder(identifier: PhoneReminder.effortIdentifier(session)) == .effort(session))
+    }
+
+    @Test func otherIdentifiersOpenNothing() {
+        for identifier in ["", "prompt-match-1796227200", "effort-not-a-session", "something-else", "warm-up"] {
+            #expect(PhoneReminder(identifier: identifier) == nil, "\(identifier)")
+        }
+    }
+
+    /// One identifier per kind and time: a rebuild replaces the request instead of adding a second one.
+    @Test func aRebuildGivesTheSameIdentifiers() {
+        let at = day(3, hour: 19)
+        #expect(PhoneReminder.identifier(PhoneReminder.weeklyReviewPrefix, at: at)
+            == PhoneReminder.identifier(PhoneReminder.weeklyReviewPrefix, at: at.addingTimeInterval(0.4)))
+        let prefixes = [PhoneReminder.warmUpPrefix, PhoneReminder.bedtimePrefix, PhoneReminder.weeklyReviewPrefix, PhoneReminder.effortPrefix]
+        for prefix in prefixes {
+            #expect(!prefixes.contains { $0 != prefix && $0.hasPrefix(prefix) }, "\(prefix)")
+            #expect(!PhoneReminder.checkInIdentifier.hasPrefix(prefix))
+            #expect(!prefix.hasPrefix(TrainingPrompts.idPrefix))
+        }
+    }
+
+    // MARK: "How hard was it?" once, for the latest session
+
+    /// Three sessions from a tournament day arrive together: one "Rate the effort of your last session", not three.
+    @Test func sessionsArrivingTogetherLeaveOneEffortReminder() {
+        let sessions = (0..<3).map { (id: UUID(), start: day(-1, hour: 9 + 3 * $0)) }
+        var pending: [(identifier: String, start: Date?)] = []
+        for session in sessions {
+            let change = PhoneReminder.effortChange(pending: pending, session: session.id, start: session.start)
+            pending.removeAll { change.remove.contains($0.identifier) }
+            if change.add { pending.append((PhoneReminder.effortIdentifier(session.id), session.start)) }
+        }
+        #expect(pending.map(\.identifier) == [PhoneReminder.effortIdentifier(sessions[2].id)])
+    }
+
+    /// An older session that arrives after a newer one keeps the newer one's reminder.
+    @Test func anOlderSessionDoesNotReplaceTheLatest() {
+        let latest = UUID()
+        let pending = [(identifier: PhoneReminder.effortIdentifier(latest), start: Optional(day(0, hour: 9)))]
+        let change = PhoneReminder.effortChange(pending: pending, session: UUID(), start: day(-2, hour: 18))
+        #expect(!change.add)
+        #expect(change.remove.isEmpty)
+    }
+
+    @Test func otherRemindersAreNotTouched() {
+        let others: [(identifier: String, start: Date?)] = [(PhoneReminder.checkInIdentifier, nil),
+                                                            (PhoneReminder.identifier(PhoneReminder.bedtimePrefix, at: day(0, hour: 22)), nil)]
+        let change = PhoneReminder.effortChange(pending: others, session: UUID(), start: day(0, hour: 9))
+        #expect(change.add)
+        #expect(change.remove.isEmpty)
+    }
+
+    // MARK: The 64 pending requests iOS keeps
+
+    /// Apple keeps the 64 soonest pending requests of an app and drops the rest (UILocalNotification reference; an Apple
+    /// engineer confirmed it for UNNotificationRequest, developer forums thread 811171). The worst case of every kind.
+    @Test func theWorstCaseStaysWellUnderTheSystemLimit() {
+        let monday = day(-2)
+        let everyDay = WeeklySchedule(sessions: (1...7).map { TeamSession(weekday: $0, startMinutes: 20 * 60) })
+        let warmUp = FIFA11Plus.reminderDates(now: monday, schedule: everyDay, defaultHour: 9, completions: [], matchDays: [],
+                                              teamDays: [], calendar: calendar)
+        let bedtime = SleepPlanner.reminderDates(SleepPlanner.plans(from: monday, days: SleepPlanner.reminderNights, nights: [],
+                                                                    wellness: [], fixtures: [], calendar: calendar), now: monday)
+        let weekly = WeeklyReviewReminder.dates(now: monday, chosen: nil, schedule: everyDay, fixtures: [], calendar: calendar)
+        let checkIn = 1
+        let effort = 1
+        let total = warmUp.count + bedtime.count + weekly.count + checkIn + effort
+        #expect(warmUp.count == 14)
+        #expect(bedtime.count == 7)
+        #expect(weekly.count == 4)
+        #expect(total == 27)
+        #expect(total <= PhoneReminder.systemLimit / 2)
     }
 }

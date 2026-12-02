@@ -1,0 +1,71 @@
+import Foundation
+
+/// The iPhone's local notifications (iOSApp/Reminders.swift, iOSApp/EffortReminder.swift): their request identifiers and
+/// the screen a tap opens (`AppModel.openNotification`). See docs/AUTOMATION.md §6.
+public enum PhoneReminder: Equatable, Sendable {
+    /// Repeats daily at the chosen hour; opens the check-in.
+    case checkIn
+    /// Before a team training; opens the FIFA 11+ warm-up.
+    case warmUp
+    /// Half an hour before the suggested bedtime; opens Tonight.
+    case bedtime
+    /// Sunday evening; opens Your week.
+    case weeklyReview
+    /// "How hard was it?" for this session; opens its details, where the effort is rated.
+    case effort(UUID)
+
+    public static let checkInIdentifier = "morning-check-in"
+    public static let warmUpPrefix = "warm-up-"
+    public static let bedtimePrefix = "bedtime-"
+    public static let weeklyReviewPrefix = "weekly-review-"
+    public static let effortPrefix = "effort-"
+
+    /// iOS keeps an app's 64 soonest pending requests and drops the rest: Apple's UILocalNotification reference, confirmed
+    /// for `UNNotificationRequest` by an Apple engineer (developer forums thread 811171, January 2026).
+    public static let systemLimit = 64
+
+    /// A one-off reminder at `date`: the same kind and minute give the same identifier, so a rebuild replaces the request
+    /// instead of adding a second one.
+    public static func identifier(_ prefix: String, at date: Date) -> String {
+        prefix + String(Int(date.timeIntervalSince1970))
+    }
+
+    public static func effortIdentifier(_ session: UUID) -> String {
+        effortPrefix + session.uuidString
+    }
+
+    /// `nil` for anything the iPhone did not schedule (a watch prompt, an unknown or older identifier).
+    public init?(identifier: String) {
+        if identifier == Self.checkInIdentifier {
+            self = .checkIn
+        } else if let id = identifier.dropping(Self.effortPrefix).flatMap({ UUID(uuidString: String($0)) }) {
+            self = .effort(id)
+        } else if identifier.dropping(Self.warmUpPrefix).flatMap({ Int($0) }) != nil {
+            self = .warmUp
+        } else if identifier.dropping(Self.bedtimePrefix).flatMap({ Int($0) }) != nil {
+            self = .bedtime
+        } else if identifier.dropping(Self.weeklyReviewPrefix).flatMap({ Int($0) }) != nil {
+            self = .weeklyReview
+        } else {
+            return nil
+        }
+    }
+
+    /// "Rate the effort of your last session" stays one notification: a new session without an effort takes the place of
+    /// the pending reminders of sessions that started before it, and gets none when a later session already has one (a
+    /// tournament day's sessions arrive together; an old one can arrive after a newer one). `pending` holds the pending
+    /// requests with the start of the session an effort reminder is for (`nil` when unknown); other kinds stay.
+    public static func effortChange(pending: [(identifier: String, start: Date?)], session: UUID,
+                                    start: Date) -> (add: Bool, remove: [String]) {
+        let own = effortIdentifier(session)
+        let efforts = pending.filter { $0.identifier.hasPrefix(effortPrefix) && $0.identifier != own }
+        if efforts.contains(where: { ($0.start ?? .distantPast) > start }) { return (false, []) }
+        return (true, efforts.map(\.identifier))
+    }
+}
+
+private extension String {
+    func dropping(_ prefix: String) -> Substring? {
+        hasPrefix(prefix) ? dropFirst(prefix.count) : nil
+    }
+}

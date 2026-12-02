@@ -89,6 +89,7 @@ struct RootView: View {
                     model.openRequestedScreen()
                     model.rescheduleWarmUpReminders()
                     model.rescheduleWeeklyReview()
+                    model.rescheduleCheckInReminder()
                     model.publishWidgetSnapshot()
                     model.flushPendingEfforts()
                     Task { await model.refreshFixtures() }

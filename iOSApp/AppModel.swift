@@ -382,7 +382,7 @@ final class AppModel {
         guard !settings.checkInHourChosen, let current = settings.checkInReminderHour,
               let learned = learnedCheckInHour, learned != current else { return }
         updateClub { $0.checkInReminderHour = learned }
-        Task { await Reminders.scheduleCheckIn(hour: learned) }
+        rescheduleCheckInReminder()
     }
 
     /// The team week the player's trainings suggest, while no schedule is set and the player
@@ -499,7 +499,7 @@ final class AppModel {
                                        matchDays: fixtures.map(\.kickoff), teamDays: settings.teamWarmUpDays,
                                        plan: settings.trainingPlan, restDays: restToday ? [now] : [])
             : []
-        Task { await Reminders.scheduleWarmUps(at: dates) }
+        Reminders.scheduleWarmUps(at: dates)
     }
 
     func saveMorningHRV(lnRMSSD: Double, heartRate: Double) {
@@ -1063,8 +1063,7 @@ final class AppModel {
             let summary = replaced?.summary ?? ingested
             if !demo, isNew, replaced?.effortFromImport != true {
                 if summary.effort == nil {
-                    let id = summary.id
-                    Task { await EffortReminder.schedule(for: id) }
+                    EffortReminder.schedule(for: summary.id, start: summary.startDate)
                 } else {
                     saveWatchEffortToHealth(summary)
                 }
@@ -1679,8 +1678,7 @@ final class AppModel {
         rescheduleWarmUpReminders()
         rescheduleBedtimeReminders()
         rescheduleWeeklyReview()
-        let checkInHour = settings.checkInReminderHour
-        Task { await Reminders.scheduleCheckIn(hour: checkInHour) }
+        rescheduleCheckInReminder(ask: true)
     }
 
     /// Keeps the latest backup in the app's iCloud Drive folder. Without the iCloud entitlement

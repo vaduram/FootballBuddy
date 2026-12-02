@@ -2,16 +2,39 @@ import AppCore
 import Foundation
 import UserNotifications
 
-/// The daily morning check-in reminder: the check-in only helps when it is filled in regularly.
+/// The iPhone's reminders; their identifiers and what a tap opens are in AppCore (`PhoneReminder`). Each kind is rebuilt
+/// whole: its pending requests are removed, then the new ones added.
 enum Reminders {
-    private static let checkInID = "morning-check-in"
+    /// The rebuilds of one kind run one after another. They await between removing and adding, so two overlapping ones
+    /// (a restore, new fixtures right after launch) would both remove first and both add, keeping an outdated reminder
+    /// next to the new one.
+    @MainActor private static var queues: [String: Task<Void, Never>] = [:]
 
-    static func scheduleCheckIn(hour: Int?) async {
+    @MainActor static func enqueue(_ kind: String, _ work: @escaping @Sendable () async -> Void) {
+        let previous = queues[kind]
+        queues[kind] = Task {
+            await previous?.value
+            await work()
+        }
+    }
+
+    /// The daily morning check-in reminder: the check-in only helps when it is filled in regularly. `ask` when the player
+    /// turns it on; the top-up when the app opens (`ask: false`) never shows the permission prompt.
+    @MainActor static func scheduleCheckIn(hour: Int?, ask: Bool) {
+        enqueue(PhoneReminder.checkInIdentifier) { await Reminders.addCheckIn(hour: hour, ask: ask) }
+    }
+
+    private static func addCheckIn(hour: Int?, ask: Bool) async {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [checkInID])
+        center.removePendingNotificationRequests(withIdentifiers: [PhoneReminder.checkInIdentifier])
         guard let hour else { return }
-        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-        guard granted else { return }
+        if ask {
+            let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+            guard granted else { return }
+        } else {
+            let status = await center.notificationSettings().authorizationStatus
+            guard status == .authorized || status == .provisional else { return }
+        }
 
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Morning check-in")
@@ -20,15 +43,17 @@ enum Reminders {
         time.hour = hour
         time.minute = 0
         let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
-        try? await center.add(UNNotificationRequest(identifier: checkInID, content: content, trigger: trigger))
+        try? await center.add(UNNotificationRequest(identifier: PhoneReminder.checkInIdentifier, content: content, trigger: trigger))
     }
 
-    private static let warmUpPrefix = "warm-up-"
-
     /// One-off reminders, rebuilt whenever the warm-up count or the training days change.
-    static func scheduleWarmUps(at dates: [Date]) async {
+    @MainActor static func scheduleWarmUps(at dates: [Date]) {
+        enqueue(PhoneReminder.warmUpPrefix) { await Reminders.addWarmUps(at: dates) }
+    }
+
+    private static func addWarmUps(at dates: [Date]) async {
         let center = UNUserNotificationCenter.current()
-        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(warmUpPrefix) }
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.warmUpPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         guard !dates.isEmpty else { return }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
@@ -40,17 +65,19 @@ enum Reminders {
             content.body = String(localized: "Training today? Start with the 20-minute FIFA 11+ warm-up.")
             let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
-            let id = warmUpPrefix + String(Int(date.timeIntervalSince1970))
+            let id = PhoneReminder.identifier(PhoneReminder.warmUpPrefix, at: date)
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
     }
 
-    private static let bedtimePrefix = "bedtime-"
-
     /// One-off evening reminders, rebuilt whenever sleep, check-ins or fixtures change the bedtime.
-    static func scheduleBedtimes(_ items: [(date: Date, body: String)]) async {
+    @MainActor static func scheduleBedtimes(_ items: [(date: Date, body: String)]) {
+        enqueue(PhoneReminder.bedtimePrefix) { await Reminders.addBedtimes(items) }
+    }
+
+    private static func addBedtimes(_ items: [(date: Date, body: String)]) async {
         let center = UNUserNotificationCenter.current()
-        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(bedtimePrefix) }
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.bedtimePrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         guard !items.isEmpty else { return }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
@@ -62,19 +89,21 @@ enum Reminders {
             content.body = item.body
             let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: item.date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
-            let id = bedtimePrefix + String(Int(item.date.timeIntervalSince1970))
+            let id = PhoneReminder.identifier(PhoneReminder.bedtimePrefix, at: item.date)
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
     }
 
-    static let weeklyReviewPrefix = "weekly-review-"
-
     /// One-off Sunday reminders with a fixed text: no numbers that could be stale by Sunday, nothing from the
     /// pain log. The reminder is on by default, so until the player allows notifications it is delivered
     /// quietly (provisional) instead of asking at launch; `ask` (turned on in Settings) shows the prompt.
-    static func scheduleWeeklyReview(at dates: [Date], ask: Bool) async {
+    @MainActor static func scheduleWeeklyReview(at dates: [Date], ask: Bool) {
+        enqueue(PhoneReminder.weeklyReviewPrefix) { await Reminders.addWeeklyReview(at: dates, ask: ask) }
+    }
+
+    private static func addWeeklyReview(at dates: [Date], ask: Bool) async {
         let center = UNUserNotificationCenter.current()
-        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(weeklyReviewPrefix) }
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.weeklyReviewPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         guard !dates.isEmpty else { return }
         let status = await center.notificationSettings().authorizationStatus
@@ -92,7 +121,7 @@ enum Reminders {
             content.body = strings.notificationBody
             let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
-            let id = weeklyReviewPrefix + String(Int(date.timeIntervalSince1970))
+            let id = PhoneReminder.identifier(PhoneReminder.weeklyReviewPrefix, at: date)
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
     }
@@ -118,9 +147,49 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// A reminder that comes while the app is open still shows. With a delegate that leaves this out, iOS behaves as if
+    /// it passed no options and the reminder is silent (UNUserNotificationCenterDelegate documentation).
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .list, .sound])
+    }
+
     @MainActor private func flush() {
         guard let pending, let onOpen else { return }
         self.pending = nil
         onOpen(pending)
+    }
+}
+
+extension AppModel {
+    /// `ask` when the player turns the reminder on or picks its hour. The top-up each time the app opens puts it back after
+    /// notifications were allowed later in iOS Settings, after the phone was restored and in a newly chosen app language.
+    func rescheduleCheckInReminder(ask: Bool = false) {
+        guard !demo else { return }
+        Reminders.scheduleCheckIn(hour: settings.checkInReminderHour, ask: ask)
+    }
+
+    /// A tapped reminder opens its screen. Before the onboarding is done nothing opens, as for Siri and the controls.
+    func openNotification(_ identifier: String) {
+        guard settings.onboardingDone, let reminder = PhoneReminder(identifier: identifier) else { return }
+        switch reminder {
+        case .checkIn:
+            tab = .today
+            if todayCheckIn == nil { showCheckIn = true }
+        case .warmUp:
+            tab = .today
+            // As on Today: no warm-up on a day marked ill or after a pain-log emergency or head knock.
+            if !painBlocksSuggestions && !readiness.ill { showWarmUp = true }
+        case .bedtime:
+            tab = .today
+            todayPath = [.bedtime]
+        case .weeklyReview:
+            tab = .today
+            todayPath = [.weekReview]
+        case .effort(let id):
+            tab = .sessions
+            // A session deleted since leaves the player on the list.
+            sessionsPath = summary(id) == nil ? [] : [.summary(id), .details(id)]
+        }
     }
 }

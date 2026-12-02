@@ -69,7 +69,10 @@ enum PhoneControlRunner {
 }
 
 extension AppModel {
+    /// Before the onboarding is done nothing opens: the screen would pop up once it ends, as a stale control request
+    /// would (`ControlRequest.lifetime`).
     func showScreen(_ screen: ControlRequest.Screen) {
+        guard settings.onboardingDone else { return }
         tab = .today
         switch screen {
         case .checkIn: showCheckIn = true

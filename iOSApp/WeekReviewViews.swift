@@ -30,18 +30,12 @@ extension AppModel {
             ? WeeklyReviewReminder.dates(now: Date(), chosen: settings.weeklyReviewMinutes, schedule: settings.schedule,
                                          fixtures: fixtures, plan: settings.trainingPlan)
             : []
-        Task { await Reminders.scheduleWeeklyReview(at: dates, ask: ask) }
+        Reminders.scheduleWeeklyReview(at: dates, ask: ask)
     }
 
     func setWeeklyReviewMinutes(_ minutes: Int?) {
         updateWithoutReindex { $0.weeklyReviewMinutes = minutes }
         rescheduleWeeklyReview()
-    }
-
-    func openNotification(_ identifier: String) {
-        guard identifier.hasPrefix(Reminders.weeklyReviewPrefix) else { return }
-        tab = .today
-        todayPath = [.weekReview]
     }
 }
 
