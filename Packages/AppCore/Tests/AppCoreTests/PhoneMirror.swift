@@ -395,14 +395,17 @@ final class PhoneMirror {
         let plan = anchoredPlan(stored)
         let fitnessNow = plan.anchor?.fitnessAtStart == nil ? nil
             : HeartRateAtSpeedTrend.compute(summaries: summaries, now: now)?.recentMean
+        // The app's `Trends.weekCalendar()` follows the device's time zone, which is `calendar`'s here; the default
+        // would follow the machine running the tests (UTC on CI) and move the plan's weeks.
+        let weekCalendar = Trends.weekCalendar(timeZone: calendar.timeZone)
         let key = PlanKey(adjustment: adjustmentKey, calibration: loadState.calibration, fitnessNow: fitnessNow,
-                          weekCalendar: Trends.weekCalendar())
+                          weekCalendar: weekCalendar)
         if let planCache, planCache.key == key { return planCache.snapshot }
         count("planSnapshot")
         let snapshot = TrainingPlanner.snapshot(plan, today: now, teamPerWeek: settings.schedule.perWeek,
                                                 readiness: readiness.level, loadWellAbove: loadTrend.isWellAbove,
-                                                log: activityLog, history: planHistory(plan), adjustment: trainingAdjustment,
-                                                ambition: settings.ambition)
+                                                log: activityLog, calendar: weekCalendar, history: planHistory(plan),
+                                                adjustment: trainingAdjustment, ambition: settings.ambition)
         planCache = (key, snapshot)
         return snapshot
     }
