@@ -12,7 +12,7 @@ struct SprintsView: View {
             let movement = session.analysis.report.movement
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("\(sprints.count) runs over \(Fmt.number(threshold(session.analysis), digits: 1)) km/h for at least \(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s")
+                    Text("\(sprints.count) runs over \(Fmt.number(session.analysis.thresholds.sprintKmh, digits: 1)) km/h for at least \(Fmt.number(model.settings.sprintMinDuration, digits: 1)) s")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                     let longest = sprints.map(\.meters).max() ?? 0, total = sprints.reduce(0) { $0 + $1.meters }
@@ -42,10 +42,6 @@ struct SprintsView: View {
                 NavigationLink("On pitch", value: Route.pitch(id))
             }
         }
-    }
-
-    private func threshold(_ analysis: SessionAnalysis) -> Double {
-        analysis.report.movement.zones.last?.band.lowerBound ?? 25.2
     }
 
     private func periodTitle(_ period: Int, kind: SessionKind) -> String {

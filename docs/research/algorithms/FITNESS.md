@@ -830,6 +830,7 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
 - Trends and Sessions: the weekly bars (Weekly load, Distance per week) cover the app's Monday–Sunday weeks on every phone (`Trends.chartCalendar`: the phone's own calendar with Monday weeks). Before, a phone whose week starts on Sunday (US) drew each bar and its date label a day early, so a Sunday session sat outside the bar it was counted in.
 - Session: the heart-rate chart's axis follows the session's readings (`HeartRateAnalyzer.chartDomain`: 5 bpm either side, rounded out to tens, at least 40 bpm tall, inside 30–230 bpm; app choices), not a fixed 90–200 bpm that cut off a walk at 70 bpm and peaks above 200. Demo screen `summarycharts` opens the session at that chart.
 - Session: a match recorded in 3 or 4 periods (the watch allows up to 4) shows every period in a "By period" card, one named bar per period; two periods keep the "1st vs 2nd half" card. Before, periods 3 and 4 were left out.
+- Sprints: "8 runs over 25.2 km/h" names the sprint entry the session's analysis used (`SessionAnalysis.thresholds`, from its stored anchors), not the lower edge of the sprint zone. The two differ, by under 0.1 km/h, only when the MSS lies less than about 0.33 km/h above the fast-running entry (the zone keeps 0.1 km/h above it).
 
 **Otevřená rozhodnutí (revize záznamů 2. 12. 2026)**
 
