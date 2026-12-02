@@ -197,6 +197,22 @@ struct PitchFinderTests {
         #expect(cache.mayQuery(now: now.addingTimeInterval(PitchLookupCache.retryAfter)))
     }
 
+    /// The next session on a ground OpenStreetMap has no pitch for searches around a centre a few metres
+    /// off the last one. Its box is never quite inside the cached one, yet the ground was asked about.
+    @Test func nextSessionOnTheSameGroundUsesTheCache() {
+        var cache = PitchLookupCache()
+        let now = Date(timeIntervalSince1970: 1_795_860_000)
+        cache.store([], for: PitchFinder.searchBox(for: track(cx: 0, cy: 0, length: 90, width: 60)) ?? GeoBox.around(origin, radiusMeters: 300), now: now)
+
+        let next = PitchFinder.searchBox(for: track(cx: 12, cy: -7, length: 90, width: 60, count: 700))
+        let nearby = PitchFinder.searchBox(for: track(cx: 400, cy: 0, length: 90, width: 60))
+        let sameGround = next.flatMap { cache.pitches(covering: $0, now: now.addingTimeInterval(7 * 86_400)) } != nil
+        let otherGround = nearby.flatMap { cache.pitches(covering: $0, now: now) } != nil
+
+        #expect(sameGround)
+        #expect(!otherGround)
+    }
+
     @Test func olderPitchesAndSessionsStillDecode() throws {
         let oldPitch = #"{"id":"6F1D8E2A-3C41-4B7E-9A55-0D2C7B1E9F01","name":"Home ground","corners":[{"latitude":49.2,"longitude":16.6},{"latitude":49.2,"longitude":16.601},{"latitude":49.201,"longitude":16.601},{"latitude":49.201,"longitude":16.6}]}"#
         let pitch = try JSONDecoder().decode(PitchCalibration.self, from: Data(oldPitch.utf8))

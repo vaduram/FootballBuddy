@@ -33,6 +33,15 @@ public struct GeoBox: Codable, Sendable, Hashable {
                       north: center.latitude + dLat, east: center.longitude + dLon)
     }
 
+    /// Smaller by `meters` on every side; a box narrower than that shrinks to its centre.
+    func inset(meters: Double) -> GeoBox {
+        let midLat = (south + north) / 2, midLon = (west + east) / 2
+        let dLat = meters / (Geo.earthRadiusMeters * .pi / 180)
+        let dLon = dLat / max(cos(midLat * .pi / 180), 0.01)
+        return GeoBox(south: min(south + dLat, midLat), west: min(west + dLon, midLon),
+                      north: max(north - dLat, midLat), east: max(east - dLon, midLon))
+    }
+
     public func contains(_ other: GeoBox) -> Bool {
         other.south >= south && other.north <= north && other.west >= west && other.east <= east
     }
@@ -441,15 +450,22 @@ public struct PitchLookupCache: Codable, Sendable, Equatable {
     public static let maxEntries = 60
     /// After a refused or failed request, wait this long (the public server asks for at least 30 s).
     public static let retryAfter: TimeInterval = 60
+    /// The next session on a ground searches around a centre a few metres off the last one, so its box is
+    /// never quite inside the cached box. An answer still counts for a box shifted by up to this much: what
+    /// it may lack lies at least 200 m from the new track's centre, too far to hold most of the track.
+    /// Design choice.
+    public static let reuseShiftMeters = 100.0
 
     public private(set) var entries: [Entry] = []
     public private(set) var lastFailure: Date?
 
     public init() {}
 
-    /// The pitches of an earlier answer whose box covers `box`, if it is recent enough.
+    /// The pitches of an earlier answer whose box covers `box` (less `reuseShiftMeters` on each side),
+    /// if it is recent enough.
     public func pitches(covering box: GeoBox, now: Date) -> [OSMPitch]? {
-        entries.last { $0.box.contains(box) && now.timeIntervalSince($0.fetched) < Self.maxAge }?.pitches
+        let core = box.inset(meters: Self.reuseShiftMeters)
+        return entries.last { $0.box.contains(core) && now.timeIntervalSince($0.fetched) < Self.maxAge }?.pitches
     }
 
     public mutating func store(_ pitches: [OSMPitch], for box: GeoBox, now: Date) {
