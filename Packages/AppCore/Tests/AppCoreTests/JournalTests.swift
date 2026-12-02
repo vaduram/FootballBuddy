@@ -52,6 +52,19 @@ struct CompactCodecTests {
 
         #expect(decoded.locations[0].horizontalAccuracy == nil)
     }
+
+    /// Counts are varints, not 16-bit: a long session at 1 Hz GPS and strap heart rate passes 65,536 samples.
+    @Test func moreThan65536SamplesSurvive() throws {
+        var record = SessionRecord(kind: .training, startDate: Date(timeIntervalSince1970: 0))
+        let count = 70_000
+        record.locations = (0..<count).map { LocationSample(time: Double($0), coordinate: Fixture.north(Double($0 % 100)), horizontalAccuracy: 5) }
+        record.heartRates = (0..<count).map { HeartRateSample(time: Double($0), bpm: 100 + Double($0 % 80)) }
+
+        let decoded = try SessionCodec.decode(SessionCodec.encodeForTransfer(record))
+
+        #expect(decoded.locations.count == count && decoded.heartRates.count == count)
+        #expect(decoded.locations.last?.time == Double(count - 1) && decoded.heartRates.last?.bpm == record.heartRates.last?.bpm)
+    }
 }
 
 struct JournalTests {

@@ -141,6 +141,26 @@ struct SessionLibraryTests {
         #expect(stored.periodCount == 2)
     }
 
+    /// End tapped right after Start, or no GPS and no heart rate: the phone must still store it. The
+    /// iPhone store keeps the summary as JSON, which refuses NaN; a session it cannot store is never
+    /// confirmed, and the watch would send it again on every launch.
+    @Test func sessionsWithoutDataStillStore() throws {
+        var zeroLength = SessionRecord(kind: .match, startDate: now, plannedPeriods: 2, plannedPeriodMinutes: 45)
+        zeroLength.intervals = [ActiveInterval(period: 0, start: 0, end: 0)]
+        var noSamples = SessionRecord(kind: .training, startDate: now)
+        noSamples.intervals = [ActiveInterval(period: 0, start: 0, end: 3600)]
+        var oneOfEach = SessionRecord(kind: .match, startDate: now, plannedPeriods: 2, plannedPeriodMinutes: 45)
+        oneOfEach.intervals = [ActiveInterval(period: 0, start: 0, end: 10)]
+        oneOfEach.locations = [LocationSample(time: 1, coordinate: Fixture.north(0), horizontalAccuracy: 5)]
+        oneOfEach.heartRates = [HeartRateSample(time: 1, bpm: 120)]
+
+        for record in [SessionRecord(kind: .training, startDate: now), zeroLength, noSamples, oneOfEach] {
+            let library = SessionLibrary(store: InMemorySessionStore())
+            let summary = try library.ingest(SessionCodec.encodeForTransfer(record), settings: settings, now: now)
+            _ = try JSONEncoder().encode(summary)
+        }
+    }
+
     @Test func deleteAndMissingRecord() throws {
         let directory = temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
