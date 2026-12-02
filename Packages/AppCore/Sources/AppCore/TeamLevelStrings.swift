@@ -369,8 +369,8 @@ extension TeamLevelStrings {
         levelExample: { level in
             switch level {
             case .professional: "Dwie najwyższe ligi, trening prawie codziennie"
-            case .semiProfessional: "Trzecia liga, wielu zawodników pracuje poza piłką"
-            case .upperAmateur: "Czwarta liga, trzy lub cztery treningi w tygodniu"
+            case .semiProfessional: "Trzeci poziom rozgrywek, wielu zawodników pracuje poza piłką"
+            case .upperAmateur: "Czwarty poziom rozgrywek, trzy lub cztery treningi w tygodniu"
             case .regionalAmateur: "Wyższe ligi regionalne, dwa lub trzy treningi w tygodniu"
             case .amateur: "Niższe ligi regionalne, jeden lub dwa treningi w tygodniu"
             case .lowerAmateur: "Ligi okręgowe, mniej więcej jeden trening w tygodniu"
@@ -384,7 +384,7 @@ extension TeamLevelStrings {
         levelEstimate: { level, n in
             "Szacunek dla poziomu \(level): \(n) \(slavicPlural(n, one: "trening", few: "treningi", many: "treningów")) w tygodniu. Zmień, jeśli Twoja drużyna trenuje inaczej."
         },
-        unknownLevel: "Nie znamy jeszcze Twoich rozgrywek, więc liczymy z typowym amatorem: dwa treningi i mecz w tygodniu. Zmień to.",
+        unknownLevel: "Nie znamy jeszcze Twoich rozgrywek, więc zakładamy typowego amatora: dwa treningi i mecz w tygodniu. Zmień to.",
         whyWeAsk: "Dlaczego pytamy: od tego, jak często trenuje Twoja drużyna, zależą dodatkowe treningi i tydzień wyjściowy planu; rozgrywki to tylko pierwszy szacunek. Nic z tego nie opuszcza Twojego iPhone’a.",
         ambition: "Twój cel",
         ambitionTitle: { ambition in
@@ -398,14 +398,14 @@ extension TeamLevelStrings {
             switch ambition {
             case .keepUp: "Minimum, które utrzyma Cię w formie na mecze: jeden trening siłowy w tygodniu, dodatkowe bieganie tylko wtedy, gdy drużyna trenuje najwyżej raz."
             case .improve: "Zwykłe dodatkowe treningi wokół tygodnia drużyny."
-            case .stepUp: "Zwykłe dodatkowe treningi, a ekran Poziomy pokaże, ile biegają rozgrywki o szczebel wyżej."
+            case .stepUp: "Zwykłe dodatkowe treningi, a ekran Poziomy pokaże, ile biega się w rozgrywkach o szczebel wyżej."
             }
         },
         baselineTypicalTeam: { load, n in
             "Tydzień wyjściowy: około \(load), typowy tydzień z \(n) \(slavicPlural(n, one: "treningiem drużyny", few: "treningami drużyny", many: "treningami drużyny")) i meczem. Po trzech zwykłych tygodniach z aplikacją stanie się Twój."
         },
         nextLevelFolded: "Poziom wyżej",
-        ownMedian: { "Środkowy zawodnik Twoich rozgrywek: \($0)" },
+        ownMedian: { "Środek stawki Twoich rozgrywek: \($0)" },
         keepUpHint: "Chcesz dotrzymać kroku swoim rozgrywkom, więc wyższy poziom jest zwinięty.",
         useEstimate: "Użyj szacunku"
     )

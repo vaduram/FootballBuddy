@@ -879,7 +879,7 @@ extension BreakStrings {
             switch focus {
             case .endurance: "Dwa treningi interwałowe w tygodniu poprawiły młodym elitarnym zawodnikom wydolność tlenową o około 10 % w 8 tygodni (Helgerud 2001)."
             case .speed: "Sprinty, podbiegi i skoki z siłą nóg; przy startach same sprinty pomagają mniej niż dodatkowa siła i skoki."
-            case .strength: "Ciężkie nogi dwa razy w tygodniu, mocne cardio na rowerze, który mniej przeszkadza sile niż bieganie."
+            case .strength: "Ciężki trening nóg dwa razy w tygodniu, mocne cardio na rowerze, który mniej przeszkadza sile niż bieganie."
             case .body: "Siła i cardio przy obserwowaniu trendu wagi, najwyżej 0,7 % masy ciała tygodniowo; bez porad dietetycznych."
             }
         },
@@ -936,7 +936,7 @@ extension BreakStrings {
             case .rest: "Odpoczynek"
             case .block: "Blok"
             case .deload: "Lżejszy tydzień"
-            case .maintain: "Utrzymać formę"
+            case .maintain: "Utrzymanie formy"
             case .bridge: "Pomost do okresu przygotowawczego"
             case .away: "Wyjazd"
             }
@@ -945,7 +945,7 @@ extension BreakStrings {
             switch phase {
             case .rest: "Odpoczynek jest częścią planu: tylko lekki ruch, nic do nadrabiania."
             case .block: "Tydzień \(week) z 3 w bloku: trochę więcej niż w zeszłym tygodniu, jeśli poszedł dobrze."
-            case .deload: "Lżejszy tydzień bloku: około jedną trzecią krócej przy tej samej intensywności."
+            case .deload: "Lżejszy tydzień bloku: mniej więcej o jedną trzecią krócej przy tej samej intensywności."
             case .maintain: "Utrzymaj to, co zbudowałeś: ten sam tydzień, nic więcej."
             case .bridge: "Pomost do okresu przygotowawczego: zmiany kierunku, sprinty i gry w małych grupach, żeby pierwszy tydzień z drużyną nie był skokiem."
             case .away: "W tym tygodniu Cię nie ma: nic nie jest zaplanowane, nic do nadrabiania."
@@ -970,7 +970,7 @@ extension BreakStrings {
         testThisWeek: { "Test w tym tygodniu: \($0)." },
         editAnswers: "Zmień odpowiedzi",
         planIt: "Zaplanuj przerwę",
-        offerLighter: "Dwa tygodnie z rzędu poniżej połowy: mniej dni, krótsze treningi albo samo utrzymanie formy może lepiej pasować do Twojej przerwy. Odpowiedzi możesz zmienić w każdej chwili.",
+        offerLighter: "Dwa tygodnie z rzędu poniżej połowy planu: mniej dni, krótsze treningi albo samo utrzymanie formy może lepiej pasować do Twojej przerwy. Odpowiedzi możesz zmienić w każdej chwili.",
         weekGoesOn: { "W zeszłym tygodniu zrobiłeś \($0) % planu. Nic się nie nadrabia: ten tydzień idzie zgodnie z planem." },
         reason: { slot in
             switch slot {

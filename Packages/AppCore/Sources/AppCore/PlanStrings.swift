@@ -337,7 +337,7 @@ extension PlanStrings {
             .comeback: "Po lockdownach w 2020 r. eksperci radzili 3–5 tygodni od umiarkowanej do wysokiej intensywności (Mohr 2020); dwa tygodnie przerwy wymagały dwóch tygodni mocnego treningu, by wrócić do formy (Joo 2018).",
         ],
         focusTitles: [.base: "Baza", .build: "Budowanie", .sharpen: "Szlifowanie", .maintain: "Utrzymanie", .recharge: "Odpoczynek",
-                      .keepFit: "Utrzymać formę", .easeIn: "Łagodny powrót", .rebuild: "Odbudowa", .backToNormal: "Powrót do normy",
+                      .keepFit: "Utrzymanie formy", .easeIn: "Łagodny powrót", .rebuild: "Odbudowa", .backToNormal: "Powrót do normy",
                       .block: "Blok", .deload: "Lżejszy tydzień", .bridge: "Pomost do okresu przygotowawczego", .away: "Wyjazd"],
         focusDetails: [
             .base: "Spokojne biegi i technika ćwiczeń siłowych: najpierw silnik, potem szybkość.",
@@ -350,7 +350,7 @@ extension PlanStrings {
             .rebuild: "Trochę więcej, nadal nic ciężkiego.",
             .backToNormal: "Interwały wracają; po tym tygodniu twój zwykły plan.",
             .block: "Co tydzień trochę więcej: główny cel i minimum dla reszty.",
-            .deload: "Około jedną trzecią krócej przy tej samej intensywności: blok się utrwala.",
+            .deload: "Mniej więcej o jedną trzecią krócej przy tej samej intensywności: blok się utrwala.",
             .bridge: "Ruch piłkarski: zmiany kierunku, sprinty i gry w małych grupach, zanim ruszy drużyna.",
             .away: "Gdy Cię nie ma, nic nie jest zaplanowane i nic się nie nadrabia.",
         ],

@@ -110,7 +110,7 @@ private let polishShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .broadJump: "Skok w dal"
     case .lateralBound: "Skok w bok"
     case .pogoHops: "Sprężyste podskoki"
-    case .singleLegHop: "Skok na jednej nodze"
+    case .singleLegHop: "Skok na 1 nodze"
     case .sideLyingAdduction: "Przywodzenie bokiem"
     case .copenhagenShort: "Kopenhaski, kolano"
     case .copenhagenLong: "Kopenhaski, kostka"

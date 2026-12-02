@@ -83,7 +83,7 @@ extension MobilityStrings {
             case .breathing:
                 "Oddychanie około 6 razy na minutę podnosi zmienność rytmu serca w trakcie i krótko po. W jednym badaniu 15 min przed snem przez 30 dni poprawiło ocenę snu. Po ciężkich interwałach nie przyspieszyło regeneracji, więc aplikacja proponuje je do wyciszenia, a nie do regeneracji."
             default:
-                "Każde rozciąganie daje większy zakres ruchu zaraz po nim. Z tygodniami zakres rośnie, gdy rozciągasz się regularnie co najmniej 2 tygodnie; statyczne przytrzymania i napnij–rozluźnij bardziej niż wymachy. W badaniach działało około 5 min tygodniowo na mięsień, przez co najmniej 5 dni. Badania nie pokazują nic więcej, więc aplikacja nic więcej nie obiecuje."
+                "Każde rozciąganie daje większy zakres ruchu zaraz po nim. Z tygodniami zakres rośnie, gdy rozciągasz się regularnie co najmniej 2 tygodnie; statyczne przytrzymania i napnij–rozluźnij zwiększają go bardziej niż wymachy. W badaniach działało około 5 min tygodniowo na mięsień, co najmniej 5 dni w tygodniu. Badania nie pokazują nic więcej, więc aplikacja nic więcej nie obiecuje."
             }
         },
         kind: { kind in
@@ -173,7 +173,7 @@ private func polishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
                  "Przechylanie się na stronę nogi podporowej.")
     case .hipSwitch9090:
         return T("Przełożenie 90/90",
-                 "Siad, oba kolana zgięte pod kątem prostym, jedno z przodu, drugie z boku. Przełóż oba kolana na drugą stronę. Plecy proste, ręce mogą podpierać za tobą.",
+                 "Siad, oba kolana zgięte pod kątem prostym, jedno z przodu, drugie z boku. Przełóż oba kolana na drugą stronę. Plecy proste, ręce możesz oprzeć za sobą.",
                  "Okrągłe plecy, gwałtowne opadanie kolan.")
     case .kneelingHipFlexor:
         return T("Zginacze bioder w klęku",
@@ -218,7 +218,7 @@ private func polishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
     case .frog:
         return T("Żaba",
                  "Na przedramionach i kolanach, kolana szeroko, piszczele równolegle. Powoli przesuwaj miednicę do tyłu. Mocna pozycja: nigdy jako pierwsze ćwiczenie serii.",
-                 "Miednica opada w wygięcie.")
+                 "Opadająca miednica, wygięte lędźwie.")
     case .inchworm:
         return T("Gąsienica",
                  "Ze stania zrób skłon i połóż dłonie na podłodze (kolana mogą być ugięte). Przejdź dłońmi do podporu. Potem małymi krokami podejdź stopami do dłoni.",
@@ -262,7 +262,7 @@ private func polishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
     case .downDogPedal:
         return T("Pies z głową w dół, pedałowanie",
                  "W psie z głową w dół na zmianę ugnij jedno kolano i dociśnij piętę drugiej nogi do podłogi.",
-                 "Podskakiwanie.")
+                 "Sprężynowanie.")
     case .calfRoll:
         return T("Wałek, łydki",
                  "Siad, łydka na wałku, unieś biodra. Powoli roluj od pięty do miejsca pod kolanem.",
@@ -292,7 +292,7 @@ private func polishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
                  "Klęk podparty. Z wydechem zaokrąglij plecy i opuść głowę. Z wdechem powoli wygnij plecy i unieś głowę. Ruch zaczyna się od miednicy.",
                  "Ruch tylko głową, za szybkie tempo.")
     case .pelvicTilt:
-        return T("Podwijanie miednicy w leżeniu",
+        return T("Podwijanie miednicy",
                  "Leżenie na plecach, kolana zgięte. Lekko dociśnij lędźwie do podłogi, potem pozwól im się lekko wygiąć.",
                  "Odrywanie miednicy od podłogi.")
     case .kneesToChest:

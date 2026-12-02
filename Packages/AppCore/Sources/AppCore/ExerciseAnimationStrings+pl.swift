@@ -53,7 +53,7 @@ extension ExerciseAnimationStrings {
         cueLungeStepBack: "Zrób krok w tył i stań na przedniej części stopy.",
         cueLungeLower: "Opuszczaj tylne kolano pionowo w dół; przednie kolano nad stopą.",
         cueLungeBottom: "Tylne kolano tuż nad podłogą, tułów wyprostowany.",
-        cueLungeRise: "Odepchnij się przednią stopą do stania.",
+        cueLungeRise: "Odepchnij się przednią stopą i wstań.",
         cuePushUpDown: "Opuść klatkę blisko podłogi, ciało w jednej linii.",
         cuePushUpBottom: "Klatka tuż nad podłogą; ciało dalej w jednej linii.",
         cuePushUpUp: "Odepchnij podłogę, aż łokcie będą wyprostowane.",
