@@ -51,6 +51,8 @@ public enum MatchTaper {
         t.conditioning = max(0, t.conditioning - 1)
         t.upperCore = 0
         t.minutesScale *= weekShare
+        // The taper covers the week plan's seven days, next week's days too.
+        t.nextWeek = target.nextWeek.map(ease)
         return t
     }
 

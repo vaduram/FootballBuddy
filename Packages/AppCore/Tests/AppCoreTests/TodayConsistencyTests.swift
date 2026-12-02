@@ -351,4 +351,54 @@ struct TodayConsistencyTests {
                                                  calendar: calendar, language: .en)
         #expect(suggestion?.plan.kind == .inSeason)
     }
+
+    // MARK: The seven days cross into the plan's next week
+
+    /// On Saturday of a pre-season's last build week, Monday to Friday are the lighter sharpen week before the first match.
+    /// The week plan used the build week's counts and lengths for them (two strength sessions, upper body, full minutes).
+    @Test func theWeekPlanFollowsThePlansNextWeek() {
+        let preseason = TrainingPlan(kind: .preseason, start: day(-21), weeks: 5)
+        let saturday = day(3, hour: 10)
+        let snapshot = TrainingPlanner.snapshot(preseason, today: saturday, teamPerWeek: 2, readiness: .green, loadWellAbove: false,
+                                                log: [], calendar: calendar, language: .en)
+        let sharpen = TrainingPlanner.week(.preseason, index: 4, of: 5, teamPerWeek: 2).target
+        #expect(snapshot.week.focus == .build && snapshot.target.nextWeek == sharpen && !snapshot.target.endsThisWeek)
+
+        var c = ActivityPlanContext(today: saturday, schedule: WeeklySchedule(sessions: [], assumedPerWeek: 2), fixtures: [],
+                                    recordedMatches: [], manualNextMatch: nil,
+                                    available: [.gymStrength, .gymUpperCore, .easyRun, .intervals, .mobility],
+                                    readiness: .green, lastNightHours: 8, loadWellAbove: false, log: [], plan: snapshot.target)
+        let week = ActivitySuggester.week(c, calendar: calendar, language: .en)
+        let next = week.dropFirst(2).flatMap { $0.suggestions }
+        #expect(!next.isEmpty)
+        #expect(!next.contains { $0.kind == .gymUpperCore })
+        #expect(next.filter { $0.kind == .gymStrength }.count <= sharpen.strength)
+        #expect(next.filter { $0.kind.slot == .conditioning }.count <= sharpen.conditioning)
+        for suggestion in next where suggestion.kind != .mobility || suggestion.minutes != 15 {
+            #expect(suggestion.minutes == sharpen.scaled(suggestion.kind.defaultMinutes), "\(suggestion.kind) \(suggestion.minutes)")
+        }
+        // The same days without the next week: the build week's counts and full lengths, as before.
+        c.plan?.nextWeek = nil
+        let old = ActivitySuggester.week(c, calendar: calendar, language: .en).dropFirst(2).flatMap { $0.suggestions }
+        #expect(old.contains { $0.minutes == $0.kind.defaultMinutes && $0.kind != .mobility })
+
+        // A taper before an important match eases both weeks.
+        #expect(MatchTaper.ease(snapshot.target).nextWeek == MatchTaper.ease(sharpen))
+    }
+
+    /// A comeback in its last week: next week's days get the usual caps, and their interval session is not "your plan's".
+    @Test func theDaysAfterAPlanGetTheUsualCaps() {
+        let comeback = TrainingPlan(kind: .comeback, start: day(-14), weeks: 3)
+        let snapshot = TrainingPlanner.snapshot(comeback, today: day(3, hour: 10), teamPerWeek: 1, readiness: .green, loadWellAbove: false,
+                                                log: [], calendar: calendar, language: .en)
+        #expect(snapshot.isRunning && snapshot.target.endsThisWeek)
+        #expect(snapshot.target.nextWeek == PlanWeekTarget.unplanned(teamPerWeek: 1))
+        let week = ActivitySuggester.week(ActivityPlanContext(today: day(3, hour: 10), schedule: WeeklySchedule(sessions: [], assumedPerWeek: 1),
+                                                              fixtures: [], recordedMatches: [], manualNextMatch: nil,
+                                                              available: [.intervals, .easyRun], readiness: .green, lastNightHours: 8,
+                                                              loadWellAbove: false, log: [], plan: snapshot.target),
+                                          calendar: calendar, language: .en)
+        let intervals = week.dropFirst(2).flatMap { $0.suggestions }.filter { $0.kind == .intervals }
+        #expect(intervals.allSatisfy { $0.reason == L10n.schedule(.en).reasonIntervals })
+    }
 }

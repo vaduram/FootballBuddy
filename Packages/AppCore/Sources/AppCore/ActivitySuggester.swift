@@ -172,21 +172,29 @@ public enum ActivitySuggester {
 
         let weekCalendar = Trends.weekCalendar(timeZone: calendar.timeZone)
         func weekKey(_ day: Date) -> Date { weekCalendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day }
-        let caps: [ActivitySlot: Int] = c.plan.map { plan in
-            Dictionary(uniqueKeysWithValues: ActivitySlot.allCases.map { ($0, plan.count($0)) })
-        } ?? [
-            .strength: teamPerWeek >= 2 ? 1 : 2,
-            .conditioning: teamPerWeek >= 3 ? 0 : 1,
-            .upperCore: 1,
-            .mobility: 3,
-        ]
+        let thisWeek = weekKey(today)
+        // The plan week a day belongs to: the days in the following calendar week take the plan's next week (a pre-season's
+        // lighter last week, a comeback's next step, or the usual caps once the plan is over), not this week's counts.
+        func plan(_ day: Date) -> PlanWeekTarget? {
+            guard let plan = c.plan, weekKey(day) != thisWeek else { return c.plan }
+            return plan.nextWeek ?? plan
+        }
+        func cap(_ slot: ActivitySlot, _ day: Date) -> Int {
+            if let plan = plan(day) { return plan.count(slot) }
+            switch slot {
+            case .strength: return teamPerWeek >= 2 ? 1 : 2
+            case .conditioning: return teamPerWeek >= 3 ? 0 : 1
+            case .upperCore: return 1
+            case .mobility: return 3
+            }
+        }
         var used: [Date: [ActivitySlot: Int]] = [:]
         // Short mobility sets and breathing stay out of the weekly counts (MOBILITY.md decision 4).
         for entry in c.log where entry.done && entry.countsTowardWeeklyLimits {
             used[weekKey(entry.day), default: [:]][entry.kind.slot, default: 0] += 1
         }
         func capLeft(_ kind: ActivityKind, _ day: Date) -> Bool {
-            used[weekKey(day)]?[kind.slot, default: 0] ?? 0 < caps[kind.slot] ?? 0
+            used[weekKey(day)]?[kind.slot, default: 0] ?? 0 < cap(kind.slot, day)
         }
         func logged(_ day: Date) -> [ActivityLogEntry] {
             c.log.filter { calendar.isDate($0.day, inSameDayAs: day) }
@@ -213,7 +221,7 @@ public enum ActivitySuggester {
         func assign(_ kind: ActivityKind, _ i: Int, minutes: Int? = nil, reason: String, timing: String? = nil) {
             let info = infos[i]
             let length = minutes ?? kind.defaultMinutes
-            assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: c.plan?.scaled(length) ?? length,
+            assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: plan(info.day)?.scaled(length) ?? length,
                                              reason: reason, timing: timing)
             used[weekKey(info.day), default: [:]][kind.slot, default: 0] += 1
             if kind == .gymStrength { strengthDays.append(info.day) }
@@ -245,11 +253,11 @@ public enum ActivitySuggester {
             assign(.gymStrength, i, reason: reason, timing: info.team.isEmpty ? nil : s.timingAfterTeamTraining)
         }
 
-        // Extra conditioning only for players with at most two team sessions a week, unless a plan says otherwise.
-        let intervalsAllowed = c.plan?.intervals ?? (teamPerWeek <= 1)
-        let conditioningKinds: [ActivityKind] = intervalsAllowed
-            ? [.intervals, .easyRun, .cycling, .swimming] : [.easyRun, .cycling, .swimming]
+        // Extra conditioning only for players with at most two team sessions a week, unless a plan says otherwise. The seven
+        // days hold at most this week's number and one interval session; each day's own plan week caps it too.
+        func intervalsAllowed(_ day: Date) -> Bool { plan(day)?.intervals ?? (teamPerWeek <= 1) }
         var conditioningLeft = c.plan?.conditioning ?? 1
+        var intervalsPlaced = false
         let conditioningDays = infos.indices.filter { i in
             let info = infos[i]
             return info.team.isEmpty && (info.to ?? 99) >= 2 && (info.since ?? 99) >= 3
@@ -257,12 +265,14 @@ public enum ActivitySuggester {
             let ga = min(infos[a].to ?? 9, infos[a].since ?? 9), gb = min(infos[b].to ?? 9, infos[b].since ?? 9)
             return ga != gb ? ga > gb : a < b
         }
-        var intervalsPlaced = false
         conditioning: for i in conditioningDays where conditioningLeft > 0 {
-            for kind in conditioningKinds where allowed(kind, i) {
-                let info = infos[i]
+            let info = infos[i]
+            let kinds: [ActivityKind] = intervalsAllowed(info.day)
+                ? [.intervals, .easyRun, .cycling, .swimming] : [.easyRun, .cycling, .swimming]
+            for kind in kinds where allowed(kind, i) {
                 if kind == .intervals && (intervalsPlaced || (info.to ?? 99) < 3 || (info.since ?? 99) < 3) { continue }
-                assign(kind, i, reason: kind == .intervals ? (c.plan == nil ? s.reasonIntervals : L10n.plans(language).reasonIntervals)
+                let fromPlan = c.plan != nil && !(weekKey(info.day) != thisWeek && c.plan?.endsThisWeek == true)
+                assign(kind, i, reason: kind == .intervals ? (fromPlan ? L10n.plans(language).reasonIntervals : s.reasonIntervals)
                     : s.reasonEasyAerobic)
                 intervalsPlaced = intervalsPlaced || kind == .intervals
                 conditioningLeft -= 1

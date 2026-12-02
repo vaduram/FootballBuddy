@@ -82,6 +82,16 @@ public struct PlanWeekTarget: Sendable, Hashable {
     /// The start of the week `layout` belongs to, and the plan's next week for the days after it.
     public var layoutWeek: Date?
     public var nextLayout: BreakWeekLayout?
+    /// The plan's next calendar week (an array of at most one, so the type can hold itself); the week plan's days after
+    /// Sunday follow it. `nil` keeps this week's counts for them.
+    var following: [PlanWeekTarget] = []
+    /// The plan ends with this week: `nextWeek` holds the usual caps, and its interval session is not "your plan's".
+    public var endsThisWeek = false
+
+    public var nextWeek: PlanWeekTarget? {
+        get { following.first }
+        set { following = newValue.map { [$0] } ?? [] }
+    }
 
     public init(strength: Int, conditioning: Int, upperCore: Int, mobility: Int, intervals: Bool,
                 minutesScale: Double = 1, teamPaused: Bool = false, hardSessions: Int? = nil) {
@@ -501,8 +511,23 @@ public enum TrainingPlanner {
             return PlanWeekProgress(index: i, start: weekDate(i), focus: weekTemplate.focus, planned: goal.total, done: done,
                                     skipped: skipped, state: state, repeated: repeated)
         }
+        var shaped = target
+        if !finished {
+            // The week plan's seven days reach into next week: those days follow the plan's next week, or the usual caps
+            // when the plan ends with this one. Today's easing stays with this week (WEEK_PLANNING.md §6).
+            if total.map({ index + 1 < $0 }) ?? true {
+                var next = template(index + 1, level: level(index + 1)).target
+                if plan.kind == .inSeason, let history, let nextStart = calendar.date(byAdding: .day, value: 7, to: weekDate(index)) {
+                    next = inSeasonShape(next, history: history, teamPerWeek: teamPerWeek, today: nextStart, calendar: calendar).target
+                }
+                shaped.nextWeek = next
+            } else {
+                shaped.nextWeek = .unplanned(teamPerWeek: teamPerWeek, ambition: ambition)
+                shaped.endsThisWeek = true
+            }
+        }
         var snapshot = PlanSnapshot(plan: plan, title: title(plan, calendar: calendar, language: language), weekIndex: index,
-                                    week: week, target: target, ease: ease, isFinished: finished, weeks: weeks, totalWeeks: total)
+                                    week: week, target: shaped, ease: ease, isFinished: finished, weeks: weeks, totalWeeks: total)
         snapshot.load = load
         snapshot.lastWeekLoad = lastWeekLoad
         snapshot.gate = finished ? nil : gate
