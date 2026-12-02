@@ -181,7 +181,7 @@ final class PhoneMirror {
     func watchSettings(library: SessionLibrary) -> WatchSettings {
         let horizon = now.addingTimeInterval(14 * 86_400)
         let matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
-            .map { WatchMatch(kickoff: $0.kickoff, label: $0.label) }
+            .map { WatchMatch($0) }
         var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
                                   analysis: try? library.context(now: now, settings: settings))
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))

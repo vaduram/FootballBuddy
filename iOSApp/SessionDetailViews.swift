@@ -26,7 +26,7 @@ struct SprintsView: View {
                     ForEach(periods, id: \.self) { period in
                         let inPeriod = sprints.filter { ($0.period ?? 0) == period }
                         Card {
-                            SectionLabel(text: "\(periodTitle(period, kind: session.record.kind)) · \(inPeriod.count)")
+                            SectionLabel(text: "\(periodTitle(period, of: session.analysis.periods.count, kind: session.record.kind)) · \(inPeriod.count)")
                             ForEach(Array(inPeriod.enumerated()), id: \.offset) { _, sprint in
                                 SprintRow(sprint: sprint, longest: sprints.map(\.meters).max() ?? 1)
                             }
@@ -44,13 +44,10 @@ struct SprintsView: View {
         }
     }
 
-    private func periodTitle(_ period: Int, kind: SessionKind) -> String {
-        guard kind == .match else { return String(localized: "Session") }
-        switch period {
-        case 0: return String(localized: "1st half")
-        case 1: return String(localized: "2nd half")
-        default: return String(localized: "Period \(period + 1)")
-        }
+    /// A session played straight through is one card named after its kind.
+    private func periodTitle(_ period: Int, of count: Int, kind: SessionKind) -> String {
+        guard count > 1 else { return kind == .match ? String(localized: "Match") : String(localized: "Session") }
+        return PeriodName.title(period, of: count, isMatch: kind == .match)
     }
 }
 

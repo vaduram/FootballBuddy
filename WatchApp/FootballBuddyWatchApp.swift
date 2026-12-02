@@ -41,6 +41,10 @@ struct FootballBuddyWatchApp: App {
                     }
                 }
         }
+        // Completed when the closure returns, so it waits until the phone's data is in (PhoneSync.receivePending).
+        .backgroundTask(.watchConnectivity) { [controller] _ in
+            await controller.receivePhoneData()
+        }
     }
 }
 

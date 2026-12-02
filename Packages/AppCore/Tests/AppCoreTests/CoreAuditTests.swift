@@ -142,6 +142,55 @@ struct WatchSettingsAuditTests {
         // Without the mode the watch counts sprints on the standard zones, as with an older phone.
         #expect(decoded.sprintRule == SprintRule(thresholdKmh: SpeedThresholds.standardSprintKmh, minDuration: 3))
     }
+
+    /// The phone can run in another language than the watch (a per-app language on the iPhone): the start screen and
+    /// the match prompt word the match in the watch's language, from the opponent and the side.
+    @Test func theWatchWordsTheMatchInItsOwnLanguage() throws {
+        let kickoff = Date(timeIntervalSince1970: 1_796_000_000)
+        let fromCzechPhone = WatchMatch(kickoff: kickoff, label: "doma proti FK Dubina", opponent: "FK Dubina", isHome: true)
+        let sent = WatchSettings(settings: AppSettings(), maxHeartRate: 188, upcomingMatches: [fromCzechPhone])
+
+        let received = try #require(WatchSettings(context: try sent.context())?.upcomingMatches?.first)
+
+        let english = received.title(.en), german = received.title(.de), polish = received.title(.pl)
+        let expectedEnglish = "vs FK Dubina", expectedGerman = "zu Hause gegen FK Dubina", expectedPolish = "u siebie z FK Dubina"
+        #expect(english == expectedEnglish)
+        #expect(german == expectedGerman)
+        #expect(polish == expectedPolish)
+        let prompts = TrainingPrompts.plan(now: kickoff.addingTimeInterval(-3600), sessions: [], matches: [received],
+                                           calendar: Calendar(identifier: .gregorian), language: .en)
+        #expect(prompts.map(\.title) == ["Match vs FK Dubina"])
+    }
+
+    @Test func awayOrUnknownSideAndAPhoneFixture() {
+        let kickoff = Date(timeIntervalSince1970: 1_796_000_000)
+        let away = WatchMatch(kickoff: kickoff, label: "at FK Meteor", opponent: "FK Meteor", isHome: false).title(.fr)
+        let unknown = WatchMatch(kickoff: kickoff, label: "FK Meteor", opponent: "FK Meteor", isHome: nil).title(.cs)
+        let expectedAway = "à l’extérieur contre FK Meteor", expectedUnknown = "FK Meteor"
+        #expect(away == expectedAway)
+        #expect(unknown == expectedUnknown)
+
+        let fixture = AppCore.Fixture(kickoff: kickoff, opponent: "FK Dubina", isHome: true)
+        let match = WatchMatch(fixture)
+        #expect(match.kickoff == kickoff)
+        #expect(match.opponent == fixture.opponent)
+        #expect(match.isHome == fixture.isHome)
+        #expect(match.label == fixture.label)
+    }
+
+    /// An older phone sends only its own words, and the watch keeps settings it stored before this version:
+    /// both still decode, and the label shows as sent.
+    @Test func aMatchFromAnOlderPhoneKeepsItsLabel() throws {
+        let olderPhone = Data(#"{"maxHeartRate":190,"halfMinutes":45,"upcomingMatches":[{"kickoff":816000000,"label":"doma proti FK Dubina"},{"kickoff":816100000}]}"#.utf8)
+
+        let decoded = try #require(WatchSettings(context: [WatchSettings.contextKey: olderPhone]))
+        let stored = try JSONDecoder().decode(WatchSettings.self, from: olderPhone)
+
+        let titles = (decoded.upcomingMatches ?? []).map { $0.title(.en) }
+        let expected: [String?] = ["doma proti FK Dubina", nil]
+        #expect(titles == expected)
+        #expect(stored == decoded)
+    }
 }
 
 struct PlayerProfileAuditTests {
