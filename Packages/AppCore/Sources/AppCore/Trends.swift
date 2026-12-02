@@ -40,6 +40,17 @@ public enum Trends {
         return calendar
     }
 
+    /// The calendar weekly bar charts bin and label their weeks with: the phone's own calendar (its era,
+    /// month names and time zone) with the Monday weeks of `weekCalendar`. With the phone's week, which
+    /// starts on Sunday in the US, a bar and its axis label would sit a day before the week `weekly` summed.
+    public static func chartCalendar(device: Calendar = .current) -> Calendar {
+        let weeks = weekCalendar(timeZone: device.timeZone)
+        var calendar = device
+        calendar.firstWeekday = weeks.firstWeekday
+        calendar.minimumDaysInFirstWeek = weeks.minimumDaysInFirstWeek
+        return calendar
+    }
+
     /// Calendar weeks from the one holding the season's first day (`Season.containing`) to the one holding
     /// `now`, at least one: the Trends range "Season".
     public static func seasonWeeks(now: Date, calendar: Calendar = Trends.weekCalendar()) -> Int {

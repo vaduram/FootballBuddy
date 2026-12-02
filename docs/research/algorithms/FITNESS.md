@@ -827,6 +827,7 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
 - Card editor: "Stamina 86 · T-score 61"; "Bursts 32/90", "Regularity 1.3/wk".
 - Compare: "2=" in the table, "Place 2 of 5 · level", "Clearly above the group (+0.9 SD)".
 - Trends: the "Top speed per session" line leaves out sessions without GPS, and its "Record" line is the personal record of the Records list (before, the MSS of §2.9, which is the second best). The range "Season" starts at the week of 1 July (`Trends.seasonWeeks`), not 40 weeks back.
+- Trends and Sessions: the weekly bars (Weekly load, Distance per week) cover the app's Monday–Sunday weeks on every phone (`Trends.chartCalendar`: the phone's own calendar with Monday weeks). Before, a phone whose week starts on Sunday (US) drew each bar and its date label a day early, so a Sunday session sat outside the bar it was counted in.
 
 **Otevřená rozhodnutí (revize záznamů 2. 12. 2026)**
 

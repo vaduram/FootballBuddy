@@ -4,6 +4,7 @@ import SwiftUI
 
 struct TrendsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.calendar) private var calendar
     @State private var weeks = 12
 
     var body: some View {
@@ -105,6 +106,7 @@ struct TrendsView: View {
             }
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
+            .environment(\.calendar, Trends.chartCalendar(device: calendar))
             .frame(height: 160)
             HStack(spacing: 0) {
                 Text(model.trainingMemory.ledgerLines().first ?? "").font(.subheadline.weight(.semibold))

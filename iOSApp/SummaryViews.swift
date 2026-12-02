@@ -6,6 +6,7 @@ struct WeeklyDistanceCard: View {
     let weeks: [WeekTotal]
     /// Taller at large text sizes so the axis labels do not run into each other.
     @ScaledMetric(relativeTo: .caption) private var chartHeight: CGFloat = 150
+    @Environment(\.calendar) private var calendar
 
     var body: some View {
         // Weeks before the first recorded session are not part of the player's average or the chart.
@@ -38,6 +39,7 @@ struct WeeklyDistanceCard: View {
                     AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                 }
             }
+            .environment(\.calendar, Trends.chartCalendar(device: calendar))
             .frame(height: chartHeight)
         }
     }
