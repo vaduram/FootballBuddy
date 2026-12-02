@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 v poledne, main `5bc1aac`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 odpoledne, main `6330950`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 154 otevřených otázek v 9 oblastech. U 71 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S11, P6–P8, L20–L22.
+**Počet:** 157 otevřených otázek v 9 oblastech. U 72 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22.
 
 ---
 
@@ -711,3 +711,32 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** přejmenovat. Bez uloženého tréninku hráč přijde o kruhy aktivity.
 - **Dnes:** přepínač tréninky z hodinek neovlivní.
 - **Kde:** docs/AUTOMATION.md D1 (kontrola #344).
+
+### S12. Widgety na zamčené obrazovce a ciferníku ukazují skóre připravenosti a nemoc. Skrývat je?
+- **Dnes:** zamčená obrazovka iPhonu, ciferník a Smart Stack ukazují skóre a úroveň připravenosti, ikonu nemoci
+  a typ doporučení každému, kdo telefon nebo hodinky vidí. Nic není označené jako citlivé; Apple píše, že redakci
+  připravuje vývojář, takže systémová volba „Allow Access When Locked → Lock Screen Widgets“ to nejspíš neskryje
+  (neověřeno). Deník bolesti se na widget nedostane.
+- **Možnosti:** (1) označit skóre, signály a nemoc jako citlivé (`privacySensitive`); skryjí se jen u hráče, který
+  si to v Nastavení iPhonu nebo hodinek zvolí · (2) nechat.
+- **Doporučení:** (1). Jistota střední: Apple to tak popisuje (Platform Security, „WidgetKit security“), vývojáři ale
+  hlásí, že s Face ID redakce nefunguje spolehlivě. Ověřit na zařízení.
+- **Kde:** docs/PRIVACY.md kap. 5 (kontrola soukromí 2. 12.).
+
+### S13. Deník bolesti má výchozí ochranu souborů (třída C). Zpřísnit?
+- **Dnes:** **výchozí:** třída C, jak doporučení radí na teď. SwiftData i deník bolesti mají třídu C: po prvním odemčení od zapnutí jsou čitelné i v zamčeném
+  telefonu. Fotka na kartě a měření z obnovené zálohy mají třídu A.
+- **Proč ne hned:** aplikace se spouští i na pozadí v zamčeném telefonu (přenos z hodinek). S třídou A by se deník
+  neotevřel a do dalšího spuštění by vypadal prázdný, takže doporučení dne by bolest nehlídalo (odvozeno z kódu,
+  neověřeno).
+- **Doporučení:** nechat C do příchodu Macu; pak deník otevírat až po odemčení (`isProtectedDataAvailable`), dát mu
+  třídu A a ověřit na zařízení. Jistota střední.
+- **Kde:** docs/PRIVACY.md kap. 2.
+
+### S14. Hodinky žádají čtení aktivní energie, kterou aplikace nepoužívá
+- **Dnes:** hodinky žádají o čtení tepu a aktivní energie (`WorkoutServices.swift`), text povolení zmiňuje jen tep.
+  Aktivní energii aplikace nikde nečte.
+- **Možnosti:** (1) aktivní energii z žádosti vyjmout · (2) doplnit ji do textu povolení.
+- **Doporučení:** (1), méně dat. Ověřit na hodinkách, že trénink ve Zdraví dál ukazuje kalorie (zapisuje je
+  systémový záznam tréninku; že k tomu čtení není potřeba, je odhad). Jistota střední.
+- **Kde:** docs/PRIVACY.md kap. 1.

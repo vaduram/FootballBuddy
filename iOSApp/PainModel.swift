@@ -96,7 +96,7 @@ extension AppModel {
     }
 
     static var painLogCSVURL: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("Football Buddy pain log.csv")
+        FileManager.default.temporaryDirectory.appendingPathComponent(TemporaryExports.painLogCSVName)
     }
 
     /// The player's own copy, for the share sheet.

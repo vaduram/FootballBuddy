@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// The weather service a sample came from. The player's own temperature is not a source here:
 /// it is `SessionDetails.temperatureC` and always wins.
@@ -321,5 +324,26 @@ public enum PendingWeatherQueue {
 
     static func isExpired(_ item: PendingWeather, now: Date) -> Bool {
         item.attempts >= maxAttempts || now.timeIntervalSince(item.addedAt) > maxAgeDays * 86_400
+    }
+}
+
+/// What an error may say in the system log. An error's own description can carry what the app sent: a URLError keeps
+/// the request URL in its user info, and the weather lookup's URL holds the session's place. So the log gets the
+/// error's kind and code only.
+public enum ErrorLogText {
+    public static func text(_ error: any Error) -> String {
+        switch error {
+        case let error as WeatherFetchError:
+            switch error {
+            case .offline: return "offline"
+            case .http(let status): return "HTTP \(status)"
+            case .rejected: return "rejected by the service"
+            case .unreadable: return "unreadable answer"
+            }
+        case let error as URLError:
+            return "URLError \(error.code.rawValue)"
+        default:
+            return String(reflecting: type(of: error))
+        }
     }
 }
