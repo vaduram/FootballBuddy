@@ -416,7 +416,7 @@ private let germanExercise: @Sendable (Exercise) -> String = { exercise in
     case .singleLegBridge: "Einbeinige Hüftbrücke"
     case .squatJump: "Hocksprung"
     case .benchPress: "Bankdrücken oder Liegestütze"
-    case .row: "Rudern (Kurzhantel, Kabel oder umgekehrt)"
+    case .row: "Rudern (Kurzhantel, Kabel oder unter der Stange)"
     case .chinUp: "Klimmzüge oder Latziehen"
     case .overheadPress: "Schulterdrücken"
     case .coreCircuit: "Fußball-Rumpfzirkel"

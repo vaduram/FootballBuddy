@@ -2260,7 +2260,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pohyb zápěstí ve spočítaných silových sériích a tvoje počty opakování, pokud je zapnuté Pomoct vylepšit počítání opakování"
+            "value": "Pohyb zápěstí ve spočítaných silových sériích a tvoje počty opakování, pokud je zapnuté „Pomoct vylepšit počítání opakování“"
           }
         },
         "de": {
@@ -4770,7 +4770,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour un jour de match fixe, ex. chaque samedi à 15 h. Chaque semaine peut être modifiée ou supprimée ensuite."
+            "value": "Pour un jour de match fixe, p. ex. chaque samedi à 15 h. Chaque semaine peut être modifiée ou supprimée ensuite."
           }
         },
         "es": {

@@ -149,7 +149,7 @@ extension WidgetStrings {
             case .matchDay: "Zápasový den"
             case .recovery: "Regenerace"
             case .activation: "Aktivace"
-            case .light: "Na lehko"
+            case .light: "Nalehko"
             case .moderate: "Střední den"
             case .main: "Hlavní den"
             }

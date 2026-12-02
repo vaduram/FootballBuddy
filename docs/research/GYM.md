@@ -364,7 +364,7 @@ Po každé sérii (D):
 3. Zaokrouhlit **dolů** na krok vybavení (§3.6).
 4. Mez: nejvýš +20 % a nejméně −15 % proti poslední sérii.
 
-**Ruční změna váhy kdykoli:** aplikace ji vždy přijme a nehádá se. Nová váha a hodnocení série s ní mají přednost před vším předtím. Když je skok > 30 % nad dosavadní nejlepší sérií, ukáže jednu větu („Velký skok. Pokud je to dřep nebo tah, máš zarážky?“). Nic nezakáže (D).
+**Ruční změna váhy kdykoli:** aplikace ji vždy přijme a nehádá se. Nová váha a hodnocení série s ní mají přednost před vším předtím. Když je skok > 30 % nad dosavadní nejlepší sérií, ukáže jednu větu („Velký skok. Pokud je to dřep nebo mrtvý tah, máš nastavené zarážky?“). Nic nezakáže (D).
 
 **Martinův příklad (dřep, cíl 5 opakování, RIR 2):**
 - Návrh 50 kg. Martin dá ručně 70 kg, 5 opakování, „akorát“: e1RM = 70 × (1 + 7/30) = 86,3 kg.
@@ -657,7 +657,7 @@ struct GymPlace: Codable { var name: String; var equipment: Set<GymEquipment>; v
 
 ### 6.2 Obrazovky
 
-1. **Posilovna (domov).** Dnešní stav z `WorkoutPlanner`: „Nohy dnes ano“ nebo „Nohy až ve čtvrtek (3 dny do zápasu), horní polovina ano“. Rychlý start šablon S1, S2, S6, S7, S8, C2. Tlačítko „Sestavit set“.
+1. **Posilovna (domov).** Dnešní stav z `WorkoutPlanner`: „Nohy dnes ano“ nebo „Nohy až ve čtvrtek (3 dny do zápasu), horní polovina ano“. Rychlý start šablon S1, S2, S6, S7, S8, C2. Tlačítko „Sestavit trénink“.
 2. **Sestavení setu.** Partie (čipy: Nohy, Střed, Prsa, Záda, Ramena, Paže, Celé tělo) → varianta (Silově / Dynamicky / Izometricky, volitelně Objem) → Vícekloubové / Izolované / Mix → místo (Posilovna / Doma s jednoručkami / Bez vybavení, pamatuje si). Pod tím hotový seznam 4–6 cviků: náhled animace, série × opakování × váha, tlačítko „Vyměnit“, odebrat, přesunout, „Přidat cvik“. Nahoře třída setu a co z ní plyne („Těžké nohy: nejdřív MD-3“).
 3. **Vyměnit.** „Místo: Výpad vpřed“. Skupina „Stejný pohyb, jiné provedení“, skupina „Stejná partie, jiný pohyb“. Ikony: obtížnost, vybavení, hodinky počítají. Akce „Tenhle cvik už nenabízet“.
 4. **Detail cviku.** Animace (přehrát, zpomalit, otočit pohled, když je), 3–4 pokyny, časté chyby, hlavní svaly. Žádná zdravotní tvrzení.

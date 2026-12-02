@@ -5,7 +5,7 @@ private func dias(_ n: Int) -> String { "\(n) \(simplePlural(n, "día", "días")
 extension GymStrings {
     static let es = GymStrings(
         title: "Sesiones de gimnasio",
-        intro: "Monta una sesión por zona del cuerpo. Los pesos siguen cómo te ha ido cada serie.",
+        intro: "Monta una sesión por zona del cuerpo. Los pesos se ajustan según cómo te ha ido cada serie.",
         buildSet: "Crear una sesión",
         historyTitle: "Historial de gimnasio",
         noHistory: "Aún no hay sesiones de gimnasio anotadas.",
@@ -34,7 +34,7 @@ extension GymStrings {
             switch variant {
             case .strength: "Pesado, pocas repeticiones: bajar controlado, subir rápido."
             case .power: "Lo más rápido posible, poco o ningún peso, nunca hasta el agotamiento."
-            case .isometric: "Sin movimiento: empujes máximos cortos o mantenimientos."
+            case .isometric: "Sin movimiento: empujes máximos cortos o posiciones mantenidas."
             case .hypertrophy: "Peso medio, 8–12 repeticiones, descansos más cortos."
             }
         },
@@ -141,8 +141,8 @@ extension GymStrings {
         afterHard: { "\($0) kg: la última serie fue dura." },
         afterRight: "Mismo peso: la última serie fue justa.",
         calibration: "Primera vez: empieza ligero y valora cada serie. Puedes cambiar el peso cuando quieras.",
-        fromEstimate: { "Sigue desde la última vez (máximo estimado unos \($0) kg)." },
-        topOfRange: "La última vez todas las series en lo alto del rango: un escalón más.",
+        fromEstimate: { "Según la última vez (máximo estimado: unos \($0) kg)." },
+        topOfRange: "La última vez todas las series llegaron a lo alto del rango: un escalón más.",
         eased: "La última vez fue duro: un poco más ligero.",
         restart: "Dos semanas o más sin hacerlo: un 10 % más ligero.",
         bigJump: "Gran salto. Si es sentadilla o peso muerto, ¿tienes puestas las barras de seguridad?",

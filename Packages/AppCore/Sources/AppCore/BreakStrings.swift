@@ -252,7 +252,7 @@ extension BreakStrings {
         goalQuestion: "Co chceš v pauze dělat?",
         goalTitle: { goal in
             switch goal {
-            case .maintain: "Odpočinout si a udržet se"
+            case .maintain: "Odpočinout si a udržet formu"
             case .improve: "Zapracovat na sobě"
             }
         },
@@ -274,12 +274,12 @@ extension BreakStrings {
         focusDetail: { focus in
             switch focus {
             case .endurance: "Dvě intervalové jednotky týdně zvedly mladým elitním hráčům aerobní kondici asi o 10 % za 8 týdnů (Helgerud 2001)."
-            case .speed: "Sprinty, kopec a skoky se silou nohou; startům samotné sprinty pomáhají méně než přidaná síla a skoky."
-            case .strength: "Těžké nohy dvakrát týdně, náročná kondice na kole, které brzdí nárůst síly méně než běh."
+            case .speed: "Sprinty, kopce a skoky se silou nohou; startům samotné sprinty pomáhají méně než přidaná síla a skoky."
+            case .strength: "Dvakrát týdně těžký trénink nohou, náročné kardio na kole, které brzdí nárůst síly méně než běh."
             case .body: "Síla a kondice, zatímco se sleduje trend hmotnosti, nejvýš 0,7 % hmotnosti týdně; žádné rady k jídlu."
             }
         },
-        bodyNeedsTracking: "Pro tuto volbu zapni v Nastavení měření těla.",
+        bodyNeedsTracking: "Pro tuto volbu zapni v Nastavení tělesná měření.",
         weakerFoot: "Přidat slabší nohu a techniku",
         weakerFootDetail: "15 minut s míčem dvakrát až třikrát týdně. Lehké: nikdy se nepočítá jako těžký den.",
         daysQuestion: "Kolik dní v týdnu můžeš trénovat?",
@@ -333,7 +333,7 @@ extension BreakStrings {
             case .block: "Blok"
             case .deload: "Lehčí týden"
             case .maintain: "Udržet formu"
-            case .bridge: "Most do přípravy"
+            case .bridge: "Přechod do přípravy"
             case .away: "Pryč"
             }
         },
@@ -343,7 +343,7 @@ extension BreakStrings {
             case .block: "Týden \(week) ze 3 v bloku: o kousek víc než minule, pokud minulý týden vyšel."
             case .deload: "Lehčí týden bloku: asi o třetinu kratší při stejné intenzitě."
             case .maintain: "Udrž, co máš: stejný týden, nic navíc."
-            case .bridge: "Most do přípravy: změny směru, sprinty a malé hry, aby první týden s týmem nebyl skok."
+            case .bridge: "Přechod do přípravy: změny směru, sprinty a malé hry, aby první týden s týmem nebyl skok."
             case .away: "Tento týden jsi pryč: nic naplánováno, nic se nedohání."
             }
         },
@@ -353,7 +353,7 @@ extension BreakStrings {
         slotTitle: { slot in
             switch slot {
             case .intense: "Krátce a náročně"
-            case .easy: "Lehká kondice"
+            case .easy: "Lehké kardio"
             case .strength: "Síla nohou"
             case .speed: "Rychlost a starty"
             case .upperCore: "Horní polovina a střed těla"
@@ -397,9 +397,9 @@ extension BreakStrings {
         start: "Plan starten",
         datesQuestion: "Wann beginnt und endet deine Pause?",
         lastMatch: "Letztes Spiel der Saison",
-        teamStart: "Erstes Teamtraining",
+        teamStart: "Erstes Mannschaftstraining",
         firstMatch: "Erstes Ligaspiel",
-        datesFooter: "Der Plan endet mit deinem ersten Teamtraining. Ohne dieses Datum endet er fünf Wochen vor dem ersten Spiel.",
+        datesFooter: "Der Plan endet mit deinem ersten Mannschaftstraining. Ohne dieses Datum endet er fünf Wochen vor dem ersten Spiel.",
         goalQuestion: "Was willst du in der Pause?",
         goalTitle: { goal in
             switch goal {
@@ -426,7 +426,7 @@ extension BreakStrings {
             switch focus {
             case .endurance: "Zwei Intervalleinheiten pro Woche steigerten bei jungen Elitespielern die aerobe Fitness in 8 Wochen um etwa 10 % (Helgerud 2001)."
             case .speed: "Sprints, Hügel und Sprünge mit Beinkraft; für den Antritt helfen Sprints allein weniger als zusätzliche Kraft und Sprünge."
-            case .strength: "Schwere Beine zweimal pro Woche, die harte Ausdauer auf dem Rad, das der Kraft weniger im Weg steht als Laufen."
+            case .strength: "Schweres Beintraining zweimal pro Woche, die harte Ausdauer auf dem Rad, das der Kraft weniger im Weg steht als Laufen."
             case .body: "Kraft und Ausdauer, während der Gewichtstrend beobachtet wird, höchstens 0,7 % des Körpergewichts pro Woche; keine Ernährungstipps."
             }
         },
@@ -464,7 +464,7 @@ extension BreakStrings {
             }
         },
         sportPerWeek: { "\($0)× pro Woche" },
-        sportFooter: "Futsal, Eishockey und Squash zählen als harter Tag, daher streicht der Plan für jeden eine eigene kurze harte Einheit; andere Sportarten ersetzen eine leichte.",
+        sportFooter: "Futsal, Eishockey und Squash zählen als harter Tag, daher streicht der Plan dafür jeweils eine seiner kurzen harten Einheiten; andere Sportarten ersetzen eine leichte.",
         awayQuestion: "Bist du in manchen Wochen weg?",
         awayFooter: "Der Plan überspringt diese Wochen und verschiebt den Rest; nichts wird nachgeholt.",
         testQuestion: "Ein kurzer Test nach der Erholung?",
@@ -485,7 +485,7 @@ extension BreakStrings {
             case .deload: "Leichtere Woche"
             case .maintain: "Fit bleiben"
             case .bridge: "Brücke zur Vorbereitung"
-            case .away: "Weg"
+            case .away: "Unterwegs"
             }
         },
         phaseNote: { phase, week in
@@ -499,8 +499,8 @@ extension BreakStrings {
             }
         },
         weeksCount: { "\($0) \(simplePlural($0, "Woche", "Wochen"))" },
-        endsAt: { "Endet mit deinem ersten Teamtraining am \($0)." },
-        openEnded: "Ohne Ende: läuft, bis du ihn beendest.",
+        endsAt: { "Endet mit deinem ersten Mannschaftstraining am \($0)." },
+        openEnded: "Ohne Enddatum: läuft, bis du ihn beendest.",
         slotTitle: { slot in
             switch slot {
             case .intense: "Kurz und hart"
@@ -512,12 +512,12 @@ extension BreakStrings {
             case .mobility: "Mobilität"
             }
         },
-        timelineHeader: "Woche für Woche bis zum ersten Teamtraining",
+        timelineHeader: "Woche für Woche bis zum ersten Mannschaftstraining",
         thisWeekHeader: "Die Tage dieser Woche",
         testThisWeek: { "Test diese Woche: \($0)." },
         editAnswers: "Antworten ändern",
         planIt: "Pause planen",
-        offerLighter: "Zwei Wochen nacheinander unter der Hälfte: Weniger Tage, kürzere Einheiten oder nur Fitbleiben passen vielleicht besser zu deiner Pause. Du kannst die Antworten jederzeit ändern.",
+        offerLighter: "Zwei Wochen nacheinander weniger als die Hälfte geschafft: Weniger Tage, kürzere Einheiten oder nur Fitbleiben passen vielleicht besser zu deiner Pause. Du kannst die Antworten jederzeit ändern.",
         weekGoesOn: { "Letzte Woche hast du \($0) % des Plans geschafft. Nichts wird nachgeholt: Diese Woche läuft wie geplant." },
         reason: { slot in
             switch slot {
@@ -577,7 +577,7 @@ extension BreakStrings {
             switch focus {
             case .endurance: "Deux séances d’intervalles par semaine ont amélioré la condition aérobie d’environ 10 % en 8 semaines chez de jeunes joueurs d’élite (Helgerud 2001)."
             case .speed: "Sprints, côtes et sauts avec de la force dans les jambes ; pour les démarrages, les sprints seuls aident moins que l’ajout de force et de sauts."
-            case .strength: "Jambes lourdes deux fois par semaine, le cardio intense à vélo, qui freine moins la force que la course."
+            case .strength: "Musculation lourde des jambes deux fois par semaine, le cardio intense à vélo, qui freine moins la force que la course."
             case .body: "Force et cardio pendant que la tendance du poids est suivie, au plus 0,7 % du poids par semaine ; aucun conseil alimentaire."
             }
         },
@@ -585,7 +585,7 @@ extension BreakStrings {
         weakerFoot: "Ajouter le pied faible et la technique",
         weakerFootDetail: "15 minutes avec un ballon deux ou trois fois par semaine. Léger : ne compte jamais comme une journée dure.",
         daysQuestion: "Combien de jours par semaine peux-tu t’entraîner ?",
-        daysValue: { "\($0) \(simplePlural($0, "jour", "jours")) par semaine" },
+        daysValue: { "\($0) \($0 <= 1 ? "jour" : "jours") par semaine" },
         weekdaysHint: "Choisis tes jours ou laisse l’app décider.",
         minutesQuestion: "Combien de temps peut durer une séance ?",
         minutesValue: { $0 >= 60 ? "\($0)+ min" : "\($0) min" },
@@ -645,11 +645,11 @@ extension BreakStrings {
             case .block: "Semaine \(week) sur 3 du bloc : un peu plus que la semaine dernière, si elle s’est bien passée."
             case .deload: "La semaine plus légère du bloc : environ un tiers plus courte à la même intensité."
             case .maintain: "Garde ce que tu as construit : la même semaine, rien de plus."
-            case .bridge: "Pont vers la préparation : changements de direction, sprints et petits jeux, pour que la première semaine avec l’équipe ne soit pas un saut."
+            case .bridge: "Pont vers la préparation : changements de direction, sprints et petits jeux, pour que la première semaine avec l’équipe ne soit pas un choc."
             case .away: "Tu es absent cette semaine : rien de prévu, rien à rattraper."
             }
         },
-        weeksCount: { "\($0) \(simplePlural($0, "semaine", "semaines"))" },
+        weeksCount: { "\($0) \($0 <= 1 ? "semaine" : "semaines")" },
         endsAt: { "Se termine à ton premier entraînement d’équipe, le \($0)." },
         openEnded: "Sans fin : continue jusqu’à ce que tu l’arrêtes.",
         slotTitle: { slot in
@@ -683,7 +683,7 @@ extension BreakStrings {
         },
         noteFreeDay: "Jour libre dans ton plan de trêve.",
         noteWeekDone: "Les séances de ce type sont faites pour cette semaine.",
-        reasonTeamPreseason: { "Ton équipe reprend l’entraînement : \($0) \(simplePlural($0, "semaine", "semaines")) de préparation jusqu’au premier match. Vérifie les horaires d’entraînement d’hiver de ton équipe dans les Réglages." },
+        reasonTeamPreseason: { "Ton équipe reprend l’entraînement : \($0) \($0 <= 1 ? "semaine" : "semaines") de préparation jusqu’au premier match. Vérifie les horaires d’entraînement d’hiver de ton équipe dans les Réglages." },
         basis: "Fondé sur des études du désentraînement et de la dose minimale : deux séances courtes et intenses et une séance de force par semaine ont maintenu la condition pendant des semaines (Spiering 2021 ; Joo 2018) ; un objectif principal par bloc (Silva 2016). Valeurs par défaut de l’app, pas un programme testé.",
         startsOn: { "Commence le \($0)" },
         endsBeforeMatch: { "Se termine le \($0), cinq semaines avant le premier match." },
@@ -728,7 +728,7 @@ extension BreakStrings {
             switch focus {
             case .endurance: "Dos sesiones de intervalos por semana mejoraron la forma aeróbica de jóvenes jugadores de élite en un 10 % aproximadamente en 8 semanas (Helgerud 2001)."
             case .speed: "Sprints, cuestas y saltos con fuerza de piernas; para las arrancadas, los sprints solos ayudan menos que añadir fuerza y saltos."
-            case .strength: "Piernas pesadas dos veces por semana y el cardio intenso en bici, que estorba menos a la fuerza que correr."
+            case .strength: "Trabajo pesado de piernas dos veces por semana y el cardio intenso en bici, que estorba menos a la fuerza que correr."
             case .body: "Fuerza y cardio mientras se sigue la tendencia del peso, como mucho un 0,7 % del peso por semana; sin consejos de dieta."
             }
         },
@@ -757,7 +757,7 @@ extension BreakStrings {
         sportNone: "Ningún otro deporte",
         sportTitle: { sport in
             switch sport {
-            case .futsal: "Fútbol sala o futsal"
+            case .futsal: "Fútbol indoor o fútbol sala"
             case .hockey: "Hockey sobre hielo"
             case .skiing: "Esquí alpino"
             case .crossCountrySkiing: "Esquí de fondo"
@@ -879,7 +879,7 @@ extension BreakStrings {
             switch focus {
             case .endurance: "Dwa treningi interwałowe w tygodniu poprawiły młodym elitarnym zawodnikom wydolność tlenową o około 10 % w 8 tygodni (Helgerud 2001)."
             case .speed: "Sprinty, podbiegi i skoki z siłą nóg; przy startach same sprinty pomagają mniej niż dodatkowa siła i skoki."
-            case .strength: "Ciężkie nogi dwa razy w tygodniu, mocne cardio na rowerze, który mniej przeszkadza sile niż bieganie."
+            case .strength: "Ciężki trening nóg dwa razy w tygodniu, mocne cardio na rowerze, który mniej przeszkadza sile niż bieganie."
             case .body: "Siła i cardio przy obserwowaniu trendu wagi, najwyżej 0,7 % masy ciała tygodniowo; bez porad dietetycznych."
             }
         },
@@ -936,7 +936,7 @@ extension BreakStrings {
             case .rest: "Odpoczynek"
             case .block: "Blok"
             case .deload: "Lżejszy tydzień"
-            case .maintain: "Utrzymać formę"
+            case .maintain: "Utrzymanie formy"
             case .bridge: "Pomost do okresu przygotowawczego"
             case .away: "Wyjazd"
             }
@@ -945,7 +945,7 @@ extension BreakStrings {
             switch phase {
             case .rest: "Odpoczynek jest częścią planu: tylko lekki ruch, nic do nadrabiania."
             case .block: "Tydzień \(week) z 3 w bloku: trochę więcej niż w zeszłym tygodniu, jeśli poszedł dobrze."
-            case .deload: "Lżejszy tydzień bloku: około jedną trzecią krócej przy tej samej intensywności."
+            case .deload: "Lżejszy tydzień bloku: mniej więcej o jedną trzecią krócej przy tej samej intensywności."
             case .maintain: "Utrzymaj to, co zbudowałeś: ten sam tydzień, nic więcej."
             case .bridge: "Pomost do okresu przygotowawczego: zmiany kierunku, sprinty i gry w małych grupach, żeby pierwszy tydzień z drużyną nie był skokiem."
             case .away: "W tym tygodniu Cię nie ma: nic nie jest zaplanowane, nic do nadrabiania."
@@ -970,7 +970,7 @@ extension BreakStrings {
         testThisWeek: { "Test w tym tygodniu: \($0)." },
         editAnswers: "Zmień odpowiedzi",
         planIt: "Zaplanuj przerwę",
-        offerLighter: "Dwa tygodnie z rzędu poniżej połowy: mniej dni, krótsze treningi albo samo utrzymanie formy może lepiej pasować do Twojej przerwy. Odpowiedzi możesz zmienić w każdej chwili.",
+        offerLighter: "Dwa tygodnie z rzędu poniżej połowy planu: mniej dni, krótsze treningi albo samo utrzymanie formy może lepiej pasować do Twojej przerwy. Odpowiedzi możesz zmienić w każdej chwili.",
         weekGoesOn: { "W zeszłym tygodniu zrobiłeś \($0) % planu. Nic się nie nadrabia: ten tydzień idzie zgodnie z planem." },
         reason: { slot in
             switch slot {

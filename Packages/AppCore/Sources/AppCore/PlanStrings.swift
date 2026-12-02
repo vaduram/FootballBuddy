@@ -124,7 +124,7 @@ extension PlanStrings {
         ],
         focusTitles: [.base: "Základ", .build: "Nabírání", .sharpen: "Ladění", .maintain: "Udržování", .recharge: "Odpočinek",
                       .keepFit: "Udržet formu", .easeIn: "Pozvolný návrat", .rebuild: "Budování", .backToNormal: "Zpět k normálu",
-                      .block: "Blok", .deload: "Lehčí týden", .bridge: "Most do přípravy", .away: "Pryč"],
+                      .block: "Blok", .deload: "Lehčí týden", .bridge: "Přechod do přípravy", .away: "Pryč"],
         focusDetails: [
             .base: "Lehké běhy a technika silových cviků: nejdřív motor, pak rychlost.",
             .build: "Tvrdší: jeden intervalový trénink a dvě silové jednotky.",
@@ -179,7 +179,7 @@ extension PlanStrings {
         ],
         focusTitles: [.base: "Grundlage", .build: "Aufbau", .sharpen: "Feinschliff", .maintain: "Erhalten", .recharge: "Erholen",
                       .keepFit: "Fit bleiben", .easeIn: "Sanfter Einstieg", .rebuild: "Steigern", .backToNormal: "Zurück zur Normalität",
-                      .block: "Block", .deload: "Leichtere Woche", .bridge: "Brücke zur Vorbereitung", .away: "Weg"],
+                      .block: "Block", .deload: "Leichtere Woche", .bridge: "Brücke zur Vorbereitung", .away: "Unterwegs"],
         focusDetails: [
             .base: "Lockere Läufe und Krafttechnik: erst der Motor, dann das Tempo.",
             .build: "Härter: eine Intervalleinheit und zwei Krafteinheiten.",
@@ -284,7 +284,7 @@ extension PlanStrings {
             .comeback: "Tras los confinamientos de 2020, los expertos aconsejaban 3–5 semanas de intensidad moderada a alta (Mohr 2020); dos semanas parado exigieron dos semanas de entrenamiento intenso para recuperar el nivel (Joo 2018).",
         ],
         focusTitles: [.base: "Base", .build: "Carga", .sharpen: "Puesta a punto", .maintain: "Mantenimiento", .recharge: "Recarga",
-                      .keepFit: "Mantenerse en forma", .easeIn: "Vuelta suave", .rebuild: "Reconstrucción", .backToNormal: "Vuelta a la normalidad",
+                      .keepFit: "Mantener la forma", .easeIn: "Vuelta suave", .rebuild: "Reconstrucción", .backToNormal: "Vuelta a la normalidad",
                       .block: "Bloque", .deload: "Semana más ligera", .bridge: "Puente a la pretemporada", .away: "Fuera"],
         focusDetails: [
             .base: "Carreras suaves y técnica de fuerza: primero el motor, luego la velocidad.",
@@ -337,7 +337,7 @@ extension PlanStrings {
             .comeback: "Po lockdownach w 2020 r. eksperci radzili 3–5 tygodni od umiarkowanej do wysokiej intensywności (Mohr 2020); dwa tygodnie przerwy wymagały dwóch tygodni mocnego treningu, by wrócić do formy (Joo 2018).",
         ],
         focusTitles: [.base: "Baza", .build: "Budowanie", .sharpen: "Szlifowanie", .maintain: "Utrzymanie", .recharge: "Odpoczynek",
-                      .keepFit: "Utrzymać formę", .easeIn: "Łagodny powrót", .rebuild: "Odbudowa", .backToNormal: "Powrót do normy",
+                      .keepFit: "Utrzymanie formy", .easeIn: "Łagodny powrót", .rebuild: "Odbudowa", .backToNormal: "Powrót do normy",
                       .block: "Blok", .deload: "Lżejszy tydzień", .bridge: "Pomost do okresu przygotowawczego", .away: "Wyjazd"],
         focusDetails: [
             .base: "Spokojne biegi i technika ćwiczeń siłowych: najpierw silnik, potem szybkość.",
@@ -350,7 +350,7 @@ extension PlanStrings {
             .rebuild: "Trochę więcej, nadal nic ciężkiego.",
             .backToNormal: "Interwały wracają; po tym tygodniu twój zwykły plan.",
             .block: "Co tydzień trochę więcej: główny cel i minimum dla reszty.",
-            .deload: "Około jedną trzecią krócej przy tej samej intensywności: blok się utrwala.",
+            .deload: "Mniej więcej o jedną trzecią krócej przy tej samej intensywności: blok się utrwala.",
             .bridge: "Ruch piłkarski: zmiany kierunku, sprinty i gry w małych grupach, zanim ruszy drużyna.",
             .away: "Gdy Cię nie ma, nic nie jest zaplanowane i nic się nie nadrabia.",
         ],

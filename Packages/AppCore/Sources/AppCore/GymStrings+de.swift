@@ -134,13 +134,13 @@ extension GymStrings {
             switch rating {
             case .easy: "Da ging noch viel"
             case .right: "Ein paar gingen noch"
-            case .hard: "Am Limit oder Wiederholungen verpasst"
+            case .hard: "Am Limit oder nicht geschafft"
             }
         },
         afterEasy: { "\($0) kg: Der letzte Satz war leicht." },
         afterHard: { "\($0) kg: Der letzte Satz war schwer." },
         afterRight: "Gleiches Gewicht: Der letzte Satz passte.",
-        calibration: "Zum ersten Mal: leicht anfangen und jeden Satz bewerten. Du kannst das Gewicht jederzeit ändern.",
+        calibration: "Beim ersten Mal: leicht anfangen und jeden Satz bewerten. Du kannst das Gewicht jederzeit ändern.",
         fromEstimate: { "Baut auf dem letzten Mal auf (geschätztes Maximum etwa \($0) kg)." },
         topOfRange: "Letztes Mal alle Sätze am oberen Ende: eine Stufe höher.",
         eased: "Letztes Mal war es schwer: etwas leichter.",

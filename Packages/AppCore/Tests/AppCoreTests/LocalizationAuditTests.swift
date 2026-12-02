@@ -135,6 +135,8 @@ extension LocalizationAuditTests {
         ("NutritionStrings", "nextInHours"), ("NutritionStrings", "nextInDays"),
         ("GymStrings", "contacts"), ("GymStrings", "sessionsCount"), ("GymStrings", "nextTimeReps"),
         ("MobilityStrings", "breaths"),
+        ("BreakStrings", "daysValue"), ("BreakStrings", "weeksCount"), ("BreakStrings", "reasonTeamPreseason"),
+        ("TeamLevelStrings", "fromSchedule"), ("TeamLevelStrings", "levelEstimate"),
         ("IntentStrings", "lastSessionWithoutGPS"),
     ]
 
@@ -149,6 +151,8 @@ extension LocalizationAuditTests {
         "players de", "players pl",
         // "za 2 dni", "za 5 dni".
         "nextInDays pl",
+        // "2 dni w tygodniu", "5 dni w tygodniu".
+        "daysValue pl",
         // Czech "opakování" is the same for 1, 2 and 5 reps.
         "nextTimeReps cs",
         // Polish "2 min", "5 min".

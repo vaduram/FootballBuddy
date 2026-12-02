@@ -594,7 +594,7 @@ struct RecoveryNutritionTests {
         #expect(abs(sweat - 1.8) < 1e-9)
         #expect(abs(drink.lowerBound - 1.5) < 1e-9 && abs(drink.upperBound - 1.8) < 1e-9)
         #expect(adult.contains("Sweat in the session: about 1.8 L (drunk during it: 0.6 L)."))
-        #expect(czech.contains("Pot během jednotky: asi 1,8 l (během ní vypito 0,6 l)."))
+        #expect(czech.contains("Pot během tréninku: asi 1,8 l (během něj vypito 0,6 l)."))
         #expect(!minor.contains { $0.hasPrefix("Sweat") })
     }
 

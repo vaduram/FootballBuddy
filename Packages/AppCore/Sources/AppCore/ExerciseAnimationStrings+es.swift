@@ -39,7 +39,7 @@ extension ExerciseAnimationStrings {
         nordicCurl: "Curl nórdico",
         nordicCurlShows: "Vista lateral. De rodillas, con los tobillos sujetos y los brazos cruzados sobre el pecho, la figura se inclina despacio hacia delante en línea recta de la cabeza a las rodillas, se frena con las manos cerca del suelo y empuja para volver de rodillas.",
         copenhagenPlank: "Plancha lateral Copenhagen (palanca corta)",
-        copenhagenPlankShows: "Vista frontal, tumbado de lado. Con el antebrazo en el suelo bajo el hombro y la rodilla de arriba sobre un banco, la figura sube la cadera hasta alinear cabeza, cadera y rodilla de arriba, acerca la rodilla de abajo a la de arriba y luego baja despacio.",
+        copenhagenPlankShows: "Vista frontal, tumbada de lado. Con el antebrazo en el suelo bajo el hombro y la rodilla de arriba sobre un banco, la figura sube la cadera hasta alinear cabeza, cadera y rodilla de arriba, acerca la rodilla de abajo a la de arriba y luego baja despacio.",
         gluteBridge: "Puente de glúteo",
         gluteBridgeShows: "Vista lateral. Tumbada boca arriba con las rodillas flexionadas y los pies apoyados, la figura empuja con los talones y sube la cadera hasta alinear hombros, cadera y rodillas, mantiene y baja con control.",
         hipFlexorStretch: "Estiramiento de flexores de cadera con una rodilla en el suelo",
@@ -69,6 +69,6 @@ extension ExerciseAnimationStrings {
         cueBridgeDown: "Baja la cadera con control.",
         cueStretchSetup: "Rodilla trasera bajo la cadera, rodilla delantera sobre el tobillo.",
         cueStretchShift: "Retrovierte la pelvis, aprieta el glúteo de la pierna arrodillada y avanza un poco.",
-        cueStretchHold: "Mantente erguido y aguanta 30–45 s; lo notas delante de la cadera trasera."
+        cueStretchHold: "Mantente erguido y aguanta 30–45 s; lo notas en la parte delantera de la cadera trasera."
     )
 }

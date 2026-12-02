@@ -12,7 +12,7 @@ extension ExerciseAnimationStrings {
         speed: "Rychlost",
         otherSide: "Druhá strana",
         scrub: "Okamžik pohybu",
-        stillNote: "Máš zapnuté Omezit pohyb, proto je pohyb rozložený do obrázků: světlá postava ukazuje, kde krok končí, a šipka jeho směr.",
+        stillNote: "Máš zapnuté „Omezit pohyb“, proto je pohyb rozložený do obrázků: světlá postava ukazuje, kde krok končí, a šipka jeho směr.",
         howTo: "Jak na to",
         sourcesTitle: "Klíčové polohy podle",
         drawingNote: "Kresba, ne video. Tělesné proporce podle Wintera (2009).",

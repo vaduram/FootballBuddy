@@ -139,7 +139,7 @@ extension NutritionStrings {
         massFooter: "Nepovinné, po 5 kg, jen pro gramy na kartě. Nikde jinde se neukazuje a nikdy se nesdílí. Se zapnutými tělesnými měřeními se místo ní použije váha. Smazat všechna data ji smaže.",
         massSetOn: { "Zadáno \($0)." },
         massBackupToggle: "Zahrnout hmotnost do záloh",
-        alcoholToggle: "Věta o alkoholu po zápasech",
+        alcoholToggle: "Poznámka o alkoholu po zápasech",
         minorSettingsNote: "Do 18 let karta neukazuje množství na kilogram ani nic o alkoholu a kofeinu.",
         ownLossRate: { "Tvoje obvyklá ztráta: asi \($0) za hodinu hry, z posledních \($1) vážení." }
     )

@@ -9,7 +9,7 @@ extension MobilityStrings {
         wholeSets: "Series completas",
         wholeSetsDetail: "Antes de entrenar, después de un partido, noche, mañana, yoga, respiración",
         areasFooter: "Corta: una vuelta para ponerte en movimiento. Larga: dos vueltas o contraer–relajar. La amplitud de movimiento crece si haces la versión larga al menos 5 días por semana durante 2–4 semanas; después, 2–3 veces por semana la mantienen.",
-        wholeSetsFooter: "La duración cuenta cada mantenimiento, cada cambio de lado (5 s) y cada paso al siguiente ejercicio (15 s), igual que lo hace el reloj.",
+        wholeSetsFooter: "La duración cuenta cada posición mantenida, cada cambio de lado (5 s) y cada paso al siguiente ejercicio (15 s), igual que lo hace el reloj.",
         shortFitsToday: "Hoy: la versión corta",
         length: { length in
             switch length {
@@ -53,10 +53,10 @@ extension MobilityStrings {
             switch id {
             case .hips: "Flexores de cadera, glúteos y rotación de cadera."
             case .groin: "La cara interna de los muslos, poco a poco hacia una postura más abierta."
-            case .hamstrings: "La parte posterior de los muslos, del movimiento a mantener."
+            case .hamstrings: "La parte posterior de los muslos, de moverte a mantener la posición."
             case .calvesAnkles: "Flexión del tobillo y los dos músculos de la pantorrilla."
             case .quads: "La parte delantera de los muslos y los flexores de cadera."
-            case .lowerBack: "Mover la zona lumbar y posiciones tranquilas."
+            case .lowerBack: "Mover la zona lumbar y descansar en posiciones cómodas."
             case .thoracic: "Girar y abrir la espalda alta."
             case .shoulders: "Círculos de hombros, brazos por encima de la cabeza, pecho."
             case .neck: "Movimiento suave del cuello y círculos de hombros."
@@ -75,21 +75,21 @@ extension MobilityStrings {
             case .recovery:
                 "Por sensación y movimiento. En los estudios, estirar después del ejercicio no devolvió la fuerza más rápido ni redujo las agujetas de los 3 días siguientes."
             case .morning:
-                "Moverte en todo tu rango lo mantiene. Las recomendaciones consideran mejor estirar a diario, y cuentan los mantenimientos de 10–30 s. Las series cortas diarias se suman en la semana."
+                "Moverte en todo tu rango lo mantiene. Las recomendaciones consideran mejor estirar a diario, y cuentan los estiramientos mantenidos de 10–30 s. Las series cortas diarias se suman en la semana."
             case .evening:
                 "Las posiciones tranquilas en el suelo y una espiración larga ayudan a calmarte. En un estudio pequeño, 15 min de respiración lenta antes de dormir durante 30 días mejoraron cómo valoraba la gente su sueño. Ayuda a desconectar y a algunos a dormirse, pero no garantiza el sueño."
             case .yoga:
                 "En un estudio pequeño con deportistas universitarios, 10 semanas de yoga 2 veces por semana mejoraron la flexibilidad y el equilibrio. En futbolistas profesionales, 12 semanas de yoga extra no hicieron más lentos los sprints ni los cambios de dirección (resumen de congreso). En los ensayos, el yoga fue tan seguro como el ejercicio habitual."
             case .breathing:
-                "Respirar unas 6 veces por minuto sube la variabilidad de la frecuencia cardiaca durante y poco después. En un estudio, 15 min antes de dormir durante 30 días mejoraron el sueño valorado. Después de intervalos duros no aceleró la recuperación, así que la app lo ofrece para calmarte, no para recuperar."
+                "Respirar unas 6 veces por minuto sube la variabilidad de la frecuencia cardiaca durante y poco después. En un estudio, 15 min antes de dormir durante 30 días mejoraron la valoración del sueño. Después de intervalos duros no aceleró la recuperación, así que la app lo ofrece para calmarte, no para recuperar."
             default:
-                "Cualquier estiramiento da más amplitud de movimiento justo después. Con las semanas crece si estiras con regularidad al menos 2 semanas; los mantenimientos estáticos y contraer–relajar más que los balanceos. En los estudios funcionaron unos 5 min por semana y músculo, al menos 5 días. Los estudios no muestran más, así que la app no promete más."
+                "Cualquier estiramiento da más amplitud de movimiento justo después. Con las semanas crece si estiras con regularidad al menos 2 semanas; los estiramientos estáticos y contraer–relajar la aumentan más que los balanceos. En los estudios funcionaron unos 5 min por semana y músculo, al menos 5 días. Los estudios no muestran más, así que la app no promete más."
             }
         },
         kind: { kind in
             switch kind {
             case .dynamic: "Dinámico"
-            case .staticHold: "Mantenimiento estático"
+            case .staticHold: "Estático"
             case .pnf: "Contraer–relajar"
             case .yoga: "Yoga"
             case .breathing: "Respiración"
@@ -111,19 +111,19 @@ extension MobilityStrings {
         caution: { caution in
             switch caution {
             case .kneePad: "Pon algo blando bajo las rodillas. Si la presión en la rodilla te molesta, sáltate el ejercicio."
-            case .deepKnee: "Rodilla muy doblada: si la rodilla presiona de forma desagradable, usa la versión más fácil."
+            case .deepKnee: "Rodilla muy doblada: si notas presión en la rodilla, usa la versión más fácil."
             case .headDown: "Cabeza abajo: levántate despacio, puedes marearte."
             case .neckGently: "El cuello, solo con suavidad. No tires con la mano ni gires la cabeza en círculos hacia atrás."
             case .breath: "No aguantes la respiración a la fuerza. Si te mareas, respira con normalidad."
             case .roller: "Nada de rodillo sobre huesos, articulaciones ni la parte de atrás de la rodilla. Solo la presión que soportes bien."
             }
         },
-        cautionStop: "Solo hasta un tirón suave. Dolor agudo, hormigueo, entumecimiento o mareo: para.",
+        cautionStop: "Solo hasta notar una tensión suave. Dolor agudo, hormigueo, entumecimiento o mareo: para.",
         cautionProfessional: "Si un médico o fisioterapeuta te dijo que evitaras una posición, manda lo que dijo.",
         exercise: spanishMobilityExercise,
 
         blockNothingToday: "Registro de dolor: hoy sin sugerencias de entrenamiento.",
-        blockMatchDay: "Día de partido: solo respiración o la calma corta de la noche.",
+        blockMatchDay: "Día de partido: solo respiración o la versión corta de la calma nocturna.",
         blockDynamicOnly: "Partido mañana: hoy solo series en movimiento y respiración, sin posiciones estáticas.",
         blockDayLimit: { "Partido mañana: hoy como mucho \($0) min de movilidad." },
         blockTooSoon: "Es pronto tras el partido para esta versión: la corta sí encaja.",
@@ -181,18 +181,18 @@ private func spanishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExerci
                  "Arquear la zona lumbar e inclinarte adelante en vez de meter la pelvis.")
     case .figureFour:
         return T("Figura 4 tumbado",
-                 "Túmbate boca arriba. Pon un tobillo sobre la otra rodilla y lleva el muslo de abajo hacia el pecho. Si la rodilla de arriba presiona, deja la pierna de abajo más lejos.",
+                 "Túmbate boca arriba. Pon un tobillo sobre la otra rodilla y lleva el muslo de abajo hacia el pecho. Si notas presión en la rodilla de arriba, aleja más la pierna de abajo.",
                  "Levantar la cabeza y los hombros, empujar la rodilla con la mano.")
     case .pigeon:
         return T("Paloma",
-                 "Desde cuadrupedia, lleva una rodilla hacia la mano, con la espinilla en diagonal. Pierna de atrás estirada. Apóyate en las manos o los antebrazos. Versión más fácil: figura 4 tumbado.",
+                 "Desde cuadrupedia, lleva una rodilla hacia la mano del mismo lado, con la espinilla en diagonal. Pierna de atrás estirada. Apóyate en las manos o los antebrazos. Versión más fácil: figura 4 tumbado.",
                  "La pelvis cae hacia el lado de la pierna delantera, presión en la rodilla.")
     case .worldsGreatestStretch:
         return T("Zancada con rotación",
                  "Zancada grande. Apoya en el suelo la mano del lado de la pierna delantera y acerca el codo al pie. Luego gira ese brazo hacia el techo y síguelo con la mirada. Vuelve y repite.",
                  "Rodilla de atrás hundida, espalda redonda.")
     case .gluteBridge:
-        return T("Puente de glúteos",
+        return T("Puente de glúteo",
                  "Boca arriba, rodillas dobladas. Sube la pelvis, aprieta los glúteos, aguanta un momento, baja despacio.",
                  "Arquear la zona lumbar en vez de subir con los glúteos.")
     case .sideLungeShift:
@@ -228,8 +228,8 @@ private func spanishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExerci
                  "Caminando, sube la pierna estirada delante de ti y ve a buscarla con la mano contraria. Sube un poco más en cada paso.",
                  "Espalda redonda, patada con fuerza hasta el tope.")
     case .lyingHamstring:
-        return T("Isquiotibiales tumbado con banda",
-                 "Boca arriba, la banda en un pie. Sube la pierna estirada hasta notar un tirón suave; la otra sigue en el suelo. Hormigueo hacia la pantorrilla o el pie: afloja y para.",
+        return T("Isquiotibiales tumbado",
+                 "Boca arriba, la banda en un pie. Sube la pierna estirada hasta notar una tensión suave; la otra sigue en el suelo. Hormigueo hacia la pantorrilla o el pie: afloja y para.",
                  "Se levanta la pelvis; rodilla muy doblada (un poco está bien).")
     case .hamstringContractRelax:
         return T("Isquiotibiales, contraer–relajar",
@@ -252,11 +252,11 @@ private func spanishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExerci
                  "Zancada mirando a una pared, el pie delantero un poco separado de ella. Lleva la rodilla por encima de los dedos hacia la pared; el talón sigue en el suelo.",
                  "Se levanta el talón, la rodilla se va hacia dentro.")
     case .wallCalfStraight:
-        return T("Pantorrilla en la pared, rodilla estirada",
+        return T("Pantorrilla, rodilla estirada",
                  "Manos en la pared, pierna de atrás estirada, talón en el suelo, punta recta. Lleva la pelvis hacia la pared.",
                  "Punta girada hacia fuera, talón levantado.")
     case .wallCalfBent:
-        return T("Pantorrilla en la pared, rodilla doblada",
+        return T("Pantorrilla, rodilla doblada",
                  "Como con la rodilla estirada, pero dobla la rodilla de atrás y baja más. Lo notas más abajo en la pantorrilla.",
                  "Se levanta el talón.")
     case .downDogPedal:
@@ -292,7 +292,7 @@ private func spanishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExerci
                  "En cuadrupedia. Al espirar, redondea la espalda y baja la cabeza. Al inspirar, arquea despacio la espalda y sube la cabeza. El movimiento empieza en la pelvis.",
                  "Mover solo la cabeza, ir demasiado rápido.")
     case .pelvicTilt:
-        return T("Basculación de pelvis tumbado",
+        return T("Basculación pélvica",
                  "Boca arriba, rodillas dobladas. Pega suavemente la zona lumbar al suelo y luego deja que se arquee un poco.",
                  "Levantar la pelvis del suelo.")
     case .kneesToChest:
@@ -344,7 +344,7 @@ private func spanishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExerci
                  "Con la otra mano, lleva el brazo estirado por delante del pecho. Hombro abajo.",
                  "El tronco gira con el brazo.")
     case .doorwayChest:
-        return T("Pectoral en el marco de la puerta",
+        return T("Pectoral en la puerta",
                  "Antebrazo en el marco de la puerta, codo a la altura del hombro. Da un paso corto adelante y gira el pecho lejos del brazo. Hormigueo hacia la mano: para.",
                  "El hombro se va adelante hacia la oreja.")
     case .puppyPose:
@@ -364,7 +364,7 @@ private func spanishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExerci
                  "Oreja hacia el hombro, el otro hombro hacia abajo. Solo apoya la mano en la cabeza, no tires. Hormigueo hacia el brazo: para.",
                  "Tirar con la mano, hombro levantado.")
     case .shoulderRolls:
-        return T("Círculos de hombros hacia atrás",
+        return T("Círculos de hombros",
                  "Hombros arriba, atrás y abajo en un círculo fluido.",
                  "Círculos pequeños y rápidos.")
     case .sunSalutation:
@@ -412,8 +412,8 @@ private func spanishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExerci
                  "Inspira 4 s, aguanta 4 s, espira 4 s, aguanta 4 s. Nunca aguantes más de 4 s.",
                  "Aguantar la respiración a la fuerza.")
     case .bodyScan:
-        return T("Repaso del cuerpo",
+        return T("Escáner corporal",
                  "Túmbate. Fíjate uno por uno en los pies, las pantorrillas, los muslos, la pelvis, la tripa, las manos, los hombros y la cara, y relaja cada zona.",
-                 "Ir con prisa por el cuerpo.")
+                 "Pasar de una zona a otra con prisa.")
     }
 }
