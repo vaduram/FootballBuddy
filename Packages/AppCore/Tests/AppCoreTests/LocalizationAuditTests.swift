@@ -237,6 +237,7 @@ private func probe(_ f: (String, String, String, String) -> String) -> [String] 
 private func probe(_ f: (Int, String, String) -> String) -> [String] { [f(i1, s1, s2)] + Probe.counts.map { f($0, s1, s2) } }
 private func probe(_ f: (String, String, Int, Int) -> String) -> [String] { [f(s1, s2, i1, i2)] + Probe.counts.map { f(s1, s2, i1, $0) } }
 private func probe(_ f: (PlayingPosition) -> String) -> [String] { PlayingPosition.allCases.map(f) }
+private func probe(_ f: (TrainingType) -> String) -> [String] { TrainingType.allCases.map(f) }
 private func probe(_ f: (AchievementKind) -> String) -> [String] { AchievementKind.allCases.map(f) }
 private func probe(_ f: (AchievementCategory) -> String) -> [String] { AchievementCategory.allCases.map(f) }
 private let units = AchievementUnit.allCases
@@ -662,6 +663,7 @@ extension LocalizationAuditTests {
             "inDays": probe(s.inDays),
             "versus": probe(s.versus),
             "loadOfUsual": probe(s.loadOfUsual),
+            "shortAdvice": probe(s.shortAdvice),
         ]
     }
 

@@ -30,6 +30,13 @@ public struct WidgetStrings: Sendable {
     public let versus: @Sendable (String) -> String
     /// "Load 90 % of usual".
     public let loadOfUsual: @Sendable (Int) -> String
+    /// Today's suggestion in at most `shortAdviceLimit` characters ("Main day"): the watch corner's curved label is a
+    /// single text, with no `ViewThatFits` to fall back on, and the full titles run to 27 characters.
+    public let shortAdvice: @Sendable (TrainingType) -> String
+
+    /// Design choice, not an Apple number (the HIG gives the corner's text size, not a length): the recovery titles,
+    /// single words of 12 letters in German, French and Spanish, cannot be shorter, so no other short title is longer.
+    public static let shortAdviceLimit = 12
 
     public static var current: WidgetStrings { strings(.current) }
 
@@ -52,6 +59,10 @@ public struct WidgetStrings: Sendable {
     /// "1 of 3 signs off", or rest on a day marked ill: an ill day is not judged by its signs.
     public func signsLine(_ snapshot: ReadinessSnapshot) -> String {
         snapshot.isIll ? levelIll : signsOff(snapshot.signsOff, snapshot.signsCounted)
+    }
+
+    public func shortAdviceTitle(_ snapshot: ReadinessSnapshot) -> String {
+        TrainingType(rawValue: snapshot.adviceType).map(shortAdvice) ?? ""
     }
 
     public func level(_ level: ReadinessSnapshot.Level) -> String {
@@ -108,7 +119,17 @@ extension WidgetStrings {
         signsOff: { off, counted in "\(off) of \(counted) signs off" },
         inDays: { n in n == 0 ? "today" : n == 1 ? "tomorrow" : "in \(n) days" },
         versus: { "vs \($0)" },
-        loadOfUsual: { "Load \($0) % of usual" }
+        loadOfUsual: { "Load \($0) % of usual" },
+        shortAdvice: { type in
+            switch type {
+            case .matchDay: "Match day"
+            case .recovery: "Recovery"
+            case .activation: "Activation"
+            case .light: "Light day"
+            case .moderate: "Moderate day"
+            case .main: "Main day"
+            }
+        }
     )
 
     static let cs = WidgetStrings(
@@ -122,7 +143,17 @@ extension WidgetStrings {
         signsOff: { off, counted in "\(off) ze \(counted) mimo normál" },
         inDays: { n in n == 0 ? "dnes" : n == 1 ? "zítra" : "za \(n) \(czechDays(n))" },
         versus: { "proti \($0)" },
-        loadOfUsual: { "Zátěž \($0) % obvyklé" }
+        loadOfUsual: { "Zátěž \($0) % obvyklé" },
+        shortAdvice: { type in
+            switch type {
+            case .matchDay: "Zápasový den"
+            case .recovery: "Regenerace"
+            case .activation: "Aktivace"
+            case .light: "Na lehko"
+            case .moderate: "Střední den"
+            case .main: "Hlavní den"
+            }
+        }
     )
 
     static let de = WidgetStrings(
@@ -136,7 +167,17 @@ extension WidgetStrings {
         signsOff: { off, counted in "\(off) von \(counted) außerhalb der Norm" },
         inDays: { n in n == 0 ? "heute" : n == 1 ? "morgen" : "in \(n) Tagen" },
         versus: { "gegen \($0)" },
-        loadOfUsual: { "Belastung \($0) % des Üblichen" }
+        loadOfUsual: { "Belastung \($0) % des Üblichen" },
+        shortAdvice: { type in
+            switch type {
+            case .matchDay: "Spieltag"
+            case .recovery: "Regeneration"
+            case .activation: "Aktivierung"
+            case .light: "Leicht"
+            case .moderate: "Mittel"
+            case .main: "Haupttag"
+            }
+        }
     )
 
     static let fr = WidgetStrings(
@@ -150,7 +191,17 @@ extension WidgetStrings {
         signsOff: { off, counted in "\(off) sur \(counted) hors de ta norme" },
         inDays: { n in n == 0 ? "aujourd’hui" : n == 1 ? "demain" : "dans \(n) jours" },
         versus: { "contre \($0)" },
-        loadOfUsual: { "Charge \($0) % de l’habitude" }
+        loadOfUsual: { "Charge \($0) % de l’habitude" },
+        shortAdvice: { type in
+            switch type {
+            case .matchDay: "Match"
+            case .recovery: "Récupération"
+            case .activation: "Activation"
+            case .light: "Jour léger"
+            case .moderate: "Jour modéré"
+            case .main: "Jour fort"
+            }
+        }
     )
 
     static let es = WidgetStrings(
@@ -164,7 +215,17 @@ extension WidgetStrings {
         signsOff: { off, counted in "\(off) de \(counted) fuera de lo habitual" },
         inDays: { n in n == 0 ? "hoy" : n == 1 ? "mañana" : "en \(n) días" },
         versus: { "contra \($0)" },
-        loadOfUsual: { "Carga \($0) % de lo habitual" }
+        loadOfUsual: { "Carga \($0) % de lo habitual" },
+        shortAdvice: { type in
+            switch type {
+            case .matchDay: "Partido"
+            case .recovery: "Recuperación"
+            case .activation: "Activación"
+            case .light: "Sesión suave"
+            case .moderate: "Sesión media"
+            case .main: "Día fuerte"
+            }
+        }
     )
 
     static let pl = WidgetStrings(
@@ -178,6 +239,16 @@ extension WidgetStrings {
         signsOff: { off, counted in "\(off) z \(counted) poza normą" },
         inDays: { n in n == 0 ? "dziś" : n == 1 ? "jutro" : "za \(n) dni" },
         versus: { "z \($0)" },
-        loadOfUsual: { "Obciążenie \($0) % zwykłego" }
+        loadOfUsual: { "Obciążenie \($0) % zwykłego" },
+        shortAdvice: { type in
+            switch type {
+            case .matchDay: "Dzień meczu"
+            case .recovery: "Regeneracja"
+            case .activation: "Aktywacja"
+            case .light: "Lekko"
+            case .moderate: "Umiarkowanie"
+            case .main: "Główny dzień"
+            }
+        }
     )
 }
