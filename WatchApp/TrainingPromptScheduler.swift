@@ -54,17 +54,29 @@ enum TrainingPromptScheduler {
             content.sound = .default
             content.categoryIdentifier = prompt.kind == .match ? matchCategory : trainingCategory
             content.userInfo = ["kind": prompt.kind.rawValue]
-            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: prompt.fireDate)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            // A nil trigger would deliver at once; a prompt whose time passed while scheduling is dropped instead.
+            guard let trigger = trigger(for: prompt) else { continue }
             try? await center.add(UNNotificationRequest(identifier: prompt.id, content: content, trigger: trigger))
         }
+    }
+
+    /// A kick-off is a fixed instant, so a match prompt fires a set time before it wherever the player is (an away match
+    /// in another time zone). Team training is a time on the local clock and follows the watch's time zone.
+    private static func trigger(for prompt: TrainingPrompt) -> UNNotificationTrigger? {
+        if prompt.kind == .match {
+            let interval = prompt.fireDate.timeIntervalSinceNow
+            return interval > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false) : nil
+        }
+        let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: prompt.fireDate)
+        return UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
     }
 
     /// A session has started: the prompts due in the next hours would only interrupt it.
     static func withdrawPrompts(sessionStart: Date) async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests().map { request in
-            (id: request.identifier, fireDate: (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate())
+            (id: request.identifier, fireDate: (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+                ?? (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate())
         }
         let ids = TrainingPrompts.idsToWithdraw(pending: pending, sessionStart: sessionStart)
         if !ids.isEmpty {
