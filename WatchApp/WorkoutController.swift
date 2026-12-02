@@ -58,6 +58,8 @@ final class WorkoutController {
     @ObservationIgnored private var dismissedBreakSince: Double?
     /// Kept after a low-battery save until the phone confirms, in case the watch dies first.
     @ObservationIgnored private var journalKeptFor: UUID?
+    /// The finished session the outbox could not take (storage full): its journal is the only copy.
+    @ObservationIgnored private var unsentJournalFor: UUID?
     @ObservationIgnored private var flushCount = 0
     /// Sent by the phone: record accelerometer windows for kick detection.
     var collectMotion = false
@@ -142,6 +144,7 @@ final class WorkoutController {
             }
         }
         recoverFromJournal()
+        sendSetAsideJournals()
         // After the recovery: a session it restored wins over a prompt tap.
         startFromPrompt()
     }
@@ -454,6 +457,10 @@ final class WorkoutController {
         batteryGuard = BatteryGuard()
         guard !demo else { return }
         journalKeptFor = nil
+        if let unsent = unsentJournalFor {
+            journal.setAside(unsent)
+            unsentJournalFor = nil
+        }
         battery.start()
         if case .connected = strapStatus {} else {
             strap.connectKnownStrap()
@@ -590,8 +597,22 @@ final class WorkoutController {
             } else {
                 journal.remove()
             }
+            sendSetAsideJournals()
         } catch {
+            unsentJournalFor = record.id
             errorMessage = String(localized: "The session is kept on the watch and will be sent next time.")
+        }
+    }
+
+    /// Sessions whose journal was set aside because the outbox could not take them: tried again at
+    /// launch and whenever a send works.
+    private func sendSetAsideJournals() {
+        for file in journal.setAsideFiles {
+            guard let data = try? Data(contentsOf: file) else { continue }
+            if let record = SessionJournal.finishedRecord(data) {
+                guard (try? sync.send(PitchMemory.preselected(record, among: pitches))) != nil else { return }
+            }
+            try? FileManager.default.removeItem(at: file)
         }
     }
 

@@ -237,6 +237,20 @@ final class JournalFile {
     func remove() {
         try? FileManager.default.removeItem(at: url)
     }
+
+    /// A finished session the outbox could not take has only its journal: it moves aside under the
+    /// session's id, so the next session's journal does not replace it.
+    func setAside(_ id: UUID) {
+        let target = url.deletingLastPathComponent().appendingPathComponent("\(id.uuidString).fbj")
+        try? FileManager.default.removeItem(at: target)
+        try? FileManager.default.moveItem(at: url, to: target)
+    }
+
+    var setAsideFiles: [URL] {
+        let directory = url.deletingLastPathComponent()
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "fbj" && $0.lastPathComponent != url.lastPathComponent }
+    }
 }
 
 /// Battery level while recording. WatchKit posts no battery notifications, so the controller

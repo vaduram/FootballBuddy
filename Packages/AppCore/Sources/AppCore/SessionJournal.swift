@@ -116,6 +116,21 @@ public enum SessionJournal {
         return (events, length)
     }
 
+    /// The session in a journal that is no longer the running one (set aside because the outbox
+    /// could not take it): ended where its record stops when the finish never reached the file,
+    /// `nil` when it never started.
+    public static func finishedRecord(_ data: Data) -> SessionRecord? {
+        guard var recorder = replay(decode(data)) else { return nil }
+        switch recorder.state {
+        case .ready:
+            return nil
+        case .finished:
+            return recorder.record
+        case .running, .paused, .betweenPeriods:
+            return recorder.finish(at: InterruptedSession.lastActivity(recorder.record))
+        }
+    }
+
     private static func decodePayload(_ tag: Tag, _ payload: Data) throws -> JournalEvent {
         var r = ByteReader(payload)
         switch tag {

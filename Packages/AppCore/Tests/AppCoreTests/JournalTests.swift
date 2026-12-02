@@ -152,6 +152,42 @@ struct JournalTests {
         #expect(afterCut?.state == .running(period: 1))
     }
 
+    /// A session the outbox could not take is sent later from its set-aside journal alone.
+    @Test func setAsideJournalKeepsItsFinish() throws {
+        var journal = try SessionJournal.encode(.header(SessionRecorder(kind: .training, startDate: start).record))
+        journal.append(try SessionJournal.encode(.transition(.start, 0)))
+        journal.append(try SessionJournal.encode(.locations(track(seconds: 60))))
+        journal.append(try SessionJournal.encode(.transition(.finish, 75)))
+
+        let record = try #require(SessionJournal.finishedRecord(journal))
+
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 75)])
+        #expect(record.locations.count == 60)
+    }
+
+    /// The finish did not reach the file (storage full): the session ends where its record stops.
+    @Test func setAsideJournalWithoutFinishEndsWhereTheRecordStops() throws {
+        var journal = try SessionJournal.encode(.header(SessionRecorder(kind: .training, startDate: start).record))
+        journal.append(try SessionJournal.encode(.transition(.start, 0)))
+        journal.append(try SessionJournal.encode(.locations(track(seconds: 60))))
+
+        let record = try #require(SessionJournal.finishedRecord(journal))
+
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 59)])
+        #expect(record.locations.count == 60)
+    }
+
+    @Test func journalThatNeverStartedHoldsNoSession() throws {
+        let header = try SessionJournal.encode(.header(SessionRecorder(kind: .training, startDate: start).record))
+
+        #expect(SessionJournal.finishedRecord(header) == nil)
+        #expect(SessionJournal.finishedRecord(Data()) == nil)
+    }
+
+    private func track(seconds: Int) -> [LocationSample] {
+        (0..<seconds).map { LocationSample(time: Double($0), coordinate: Fixture.north(Double($0) * 3), horizontalAccuracy: 5) }
+    }
+
     @Test func journalWithoutHeaderCannotBeReplayed() throws {
         let data = try SessionJournal.encode(.transition(.start, 0))
 
