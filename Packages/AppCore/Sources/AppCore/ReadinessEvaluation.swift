@@ -26,6 +26,29 @@ public struct ReadinessInput: Sendable {
     public func context(calendar: Calendar) -> ReadinessContext {
         ReadinessContext(matches: matches, wellness: wellness, calendar: calendar)
     }
+
+    /// Everything `ReadinessCalculator.evaluate`, `RecoveryTrends.all` and `ReadinessCalculator.levels` (from a given
+    /// morning) read: the data, the matches over by `now`, the day and the hour of `now` (Apple's resting value for today
+    /// counts from 14:00), the calendar and the language of the text. Equal keys give equal results, so the app keeps a
+    /// result until its key changes (PERFORMANCE.md V3, V4).
+    public struct Key: Hashable, Sendable {
+        var wellness: [WellnessEntry]
+        var sleep: [SleepNight]
+        var restingHeartRate: [DailyValue]
+        var morningHeartRate: [DailyValue]
+        var morningHRV: [DailyValue]
+        var matches: [PlayedMatch]
+        var day: Date
+        var hour: Int
+        var calendar: Calendar
+        var language: AppLanguage
+    }
+
+    public func key(calendar: Calendar, language: AppLanguage = .current) -> Key {
+        Key(wellness: wellness, sleep: sleep, restingHeartRate: restingHeartRate, morningHeartRate: morningHeartRate,
+            morningHRV: morningHRV, matches: matches, day: calendar.startOfDay(for: now),
+            hour: calendar.component(.hour, from: now), calendar: calendar, language: language)
+    }
 }
 
 extension ReadinessCalculator {

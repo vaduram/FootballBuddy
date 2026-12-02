@@ -116,6 +116,11 @@ public final class SessionLibrary {
         context(now: now, settings: settings, others: try store.summaries().filter { $0.id != id })
     }
 
+    /// The same from summaries the caller already read, without decoding them all again (PERFORMANCE.md V6).
+    public func context(now: Date, settings: AppSettings? = nil, summaries: [SessionSummary]) -> AnalysisContext {
+        context(now: now, settings: settings, others: summaries)
+    }
+
     private func context(now: Date, settings: AppSettings?, others: [SessionSummary]) -> AnalysisContext {
         let year = calendar.component(.year, from: now)
         let profile = PlayerProfile(others, now: now, ageEstimate: settings?.estimatedMaxHeartRate(currentYear: year))
