@@ -142,7 +142,7 @@ Sources for the iPhone controls (read 2026-11-30): [ControlWidget](https://devel
 
 ## 6. Připomínky a otevření aplikace zvenku (revize 2. 12. 2026)
 
-Stav po revizi `fix/notify-review`. Identifikátory a to, co klepnutí otevře, jsou v AppCore (`PhoneReminder`, testy `PhoneReminderTests`), plánování v `iOSApp/Reminders.swift` a `iOSApp/EffortReminder.swift`, výzvy na hodinkách v `TrainingPrompts` (AppCore) a `WatchApp/TrainingPromptScheduler.swift`.
+Stav k 2. 12. 2026. Identifikátory a to, co klepnutí otevře, jsou v AppCore (`PhoneReminder`, testy `PhoneReminderTests`), plánování v `iOSApp/Reminders.swift` a `iOSApp/EffortReminder.swift`, výzvy na hodinkách v `TrainingPrompts` (AppCore) a `WatchApp/TrainingPromptScheduler.swift`.
 
 | Druh (iPhone) | Identifikátor | Kdy | Nejvýš čeká | Klepnutí otevře |
 |---|---|---|---|---|
