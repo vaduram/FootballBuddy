@@ -57,6 +57,16 @@ enum Route: Hashable {
     case weekReview
 }
 
+extension Route {
+    /// The recorded session this screen shows.
+    var sessionID: UUID? {
+        switch self {
+        case .summary(let id), .afterTraining(let id), .pitch(let id), .sprints(let id), .details(let id), .compare(let id): id
+        default: nil
+        }
+    }
+}
+
 enum AppTab: Hashable {
     case today, sessions, trends, community, settings
 }
@@ -1202,8 +1212,21 @@ final class AppModel {
         pendingEfforts = PendingEfforts.removing(id, from: pendingEfforts)
         savePendingEfforts()
         cache[id] = nil
-        sessionsPath.removeAll()
+        closeScreens(of: id)
         reload()
+    }
+
+    /// A deleted session's screens leave every tab, with what was pushed on top of them: deleting from
+    /// Records or Today must not leave the player on an empty Details screen.
+    private func closeScreens(of id: UUID) {
+        func trimmed(_ path: [Route]) -> [Route] {
+            path.firstIndex { $0.sessionID == id }.map { Array(path.prefix($0)) } ?? path
+        }
+        todayPath = trimmed(todayPath)
+        sessionsPath = trimmed(sessionsPath)
+        trendsPath = trimmed(trendsPath)
+        communityPath = trimmed(communityPath)
+        settingsPath = trimmed(settingsPath)
     }
 
     /// "Delete all data": sessions, check-ins, the pain log, morning HRV, warm-ups, the activity log,
