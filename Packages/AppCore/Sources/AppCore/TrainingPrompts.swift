@@ -42,9 +42,10 @@ public enum TrainingPrompts {
     }
 
     /// Prompts for team trainings with a start time and matches with a kick-off time within `horizonDays`.
-    /// A day with a match gets only the match prompt.
-    public static func plan(now: Date, sessions: [TeamSession], matches: [WatchMatch], calendar: Calendar,
-                            horizonDays: Int = 7, language: AppLanguage = .current) -> [TrainingPrompt] {
+    /// A day with a match gets only the match prompt; a team training in `teamPause` (a break plan pauses the team,
+    /// `WatchSettings.teamPause`) gets none.
+    public static func plan(now: Date, sessions: [TeamSession], matches: [WatchMatch], teamPause: DateInterval? = nil,
+                            calendar: Calendar, horizonDays: Int = 7, language: AppLanguage = .current) -> [TrainingPrompt] {
         let s = L10n.schedule(language)
         let today = calendar.startOfDay(for: now)
         guard let end = calendar.date(byAdding: .day, value: horizonDays, to: today) else { return [] }
@@ -61,7 +62,8 @@ public enum TrainingPrompts {
         for offset in 0..<horizonDays {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today), !matchDays.contains(day) else { continue }
             for session in schedule.sessions(on: day, calendar: calendar) {
-                guard let start = schedule.start(of: session, on: day, calendar: calendar), start > now else { continue }
+                guard let start = schedule.start(of: session, on: day, calendar: calendar), start > now,
+                      !(teamPause.map { start >= $0.start && start < $0.end } ?? false) else { continue }
                 prompts.append(TrainingPrompt(id: idPrefix + "training-\(Int(start.timeIntervalSince1970))", fireDate: start,
                                               kind: .training, title: session.name ?? s.promptTrainingTitle,
                                               body: s.promptTrainingBody))

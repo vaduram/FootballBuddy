@@ -233,8 +233,35 @@ struct WeeklyScheduleTests {
         #expect(matches == 1)
 
         let old = try JSONDecoder().decode(WatchSettings.self, from: Data(#"{"maxHeartRate":190,"halfMinutes":45}"#.utf8))
-        let noSessions = old.teamSessions == nil
+        let noSessions = old.teamSessions == nil, noPause = old.teamPause == nil
         #expect(noSessions)
+        #expect(noPause)
+    }
+
+    /// A break plan pauses the team (`TrainingPlanner.pausesTeam`), as the week plan shows: the watch hears it with the settings
+    /// and offers no start at training time while it runs, only before a friendly's kick-off. The prompts come back in the
+    /// week the break ends, and settings without the pause (no break plan, or an older phone) prompt as before.
+    @Test func watchPromptsSkipTheTeamTrainingsABreakPauses() throws {
+        var settings = AppSettings()
+        settings.schedule = tueThu
+        settings.trainingPlan = TrainingPlan(kind: .seasonBreak, start: day(0), weeks: 1)
+        let friendly = WatchMatch(kickoff: day(5, hour: 15), label: nil)
+        let sent = WatchSettings(settings: settings, maxHeartRate: 190, upcomingMatches: [friendly], now: day(0, hour: 8),
+                                 calendar: calendar)
+        let received = try #require(WatchSettings(context: try sent.context()))
+        #expect(received.teamPause == DateInterval(start: day(0), end: day(7)))
+        func fireDates(_ watch: WatchSettings) -> [Date] {
+            TrainingPrompts.plan(now: day(0, hour: 8), sessions: watch.teamSessions ?? [], matches: watch.upcomingMatches ?? [],
+                                 teamPause: watch.teamPause, calendar: calendar, horizonDays: 14, language: .en).map(\.fireDate)
+        }
+        let beforeKickOff = day(5, hour: 15).addingTimeInterval(-TrainingPrompts.matchLead)
+        #expect(fireDates(received) == [beforeKickOff, day(8, hour: 18), day(10, hour: 18)])
+
+        settings.trainingPlan = nil
+        let noBreak = WatchSettings(settings: settings, maxHeartRate: 190, upcomingMatches: [friendly], now: day(0, hour: 8),
+                                    calendar: calendar)
+        #expect(noBreak.teamPause == nil)
+        #expect(fireDates(noBreak) == [day(1, hour: 18), day(3, hour: 18), beforeKickOff, day(8, hour: 18), day(10, hour: 18)])
     }
 
     // MARK: Text

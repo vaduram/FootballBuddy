@@ -52,6 +52,27 @@ struct TodayConsistencyTests {
         #expect(!TrainingPlanner.pausesTeam(nil, today: now, calendar: calendar))
     }
 
+    /// The watch gets the pause as one stretch of weeks (`WatchSettings.teamPause`); it holds exactly the days `pausesTeam`
+    /// pauses, from the phone's week on to the look-ahead.
+    @Test func theWatchGetsTheSamePause() {
+        let template = TrainingPlan(kind: .seasonBreak, start: day(0), weeks: 3)
+        let openEnded = TrainingPlan(kind: .seasonBreak, start: day(-14), weeks: nil)
+        let preseason = TrainingPlan(kind: .preseason, start: day(-7), weeks: 5)
+        let horizon = 7 * TrainingPlanner.teamPauseLookaheadWeeks - 7
+        for plan in [winterBreak, template, openEnded, preseason] {
+            for from in [-45, -2, 0, 30, 60] {
+                let pause = TrainingPlanner.teamPause(plan, from: day(from, hour: 12), calendar: calendar)
+                for offset in from...(from + horizon) {
+                    let today = day(offset, hour: 12)
+                    let inPause = pause.map { today >= $0.start && today < $0.end } ?? false
+                    #expect(inPause == TrainingPlanner.pausesTeam(plan, today: today, calendar: calendar),
+                            "\(plan.kind) from \(from) day \(offset)")
+                }
+            }
+        }
+        #expect(TrainingPlanner.teamPause(nil, from: now, calendar: calendar) == nil)
+    }
+
     /// During the break the week plan shows no team training; the day advice must not send the player to one.
     @Test func theDayAdviceDoesNotNameTheTeamTrainingInABreak() {
         let team = L10n.schedule(.en).reasonTeamTrainingToday(ScheduleFormat.time(minutes: 18 * 60, language: .en))

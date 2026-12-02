@@ -15,6 +15,7 @@ public struct WeeklyReviewInput: Sendable {
     public var fixtures: [Fixture]
     /// The date the player set by hand; pass it only when no fixture is known, as the day advice does.
     public var manualNextMatch: Date?
+    /// The team's week as set; a break plan in `plan` pauses it (`TrainingPlanner.pausesTeam`).
     public var schedule: WeeklySchedule
     public var warmUps: [Date]
     /// The running plan with its anchor.
@@ -256,12 +257,15 @@ public struct WeeklyReview: Sendable {
         return Plan(week: reviewed, gate: reviewed == nil ? nil : next.gate, next: next)
     }
 
+    /// No team sessions on the days a break plan pauses the team (`TrainingPlanner.pausesTeam`), as in the week plan.
     static func nextWeek(_ input: WeeklyReviewInput, after week: DateInterval, calendar: Calendar) -> [Day] {
         (0..<7).compactMap { offset -> Day? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: week.end) else { return nil }
             let fixtures = input.fixtures.filter { calendar.isDate($0.kickoff, inSameDayAs: day) }.sorted { $0.kickoff < $1.kickoff }
             let manual = fixtures.isEmpty && (input.manualNextMatch.map { calendar.isDate($0, inSameDayAs: day) } ?? false)
-            return Day(day: day, fixtures: fixtures, manualMatch: manual, teamSessions: input.schedule.sessions(on: day, calendar: calendar))
+            let team = TrainingPlanner.pausesTeam(input.plan, today: day, calendar: calendar)
+                ? [] : input.schedule.sessions(on: day, calendar: calendar)
+            return Day(day: day, fixtures: fixtures, manualMatch: manual, teamSessions: team)
         }
     }
 
@@ -411,12 +415,14 @@ public enum WeeklyReviewReminder {
     /// One-off reminders reach this many Sundays ahead; opening the app tops them up.
     public static let sundaysAhead = 4
 
-    /// Minutes after midnight on `sunday`.
-    public static func minutes(on sunday: Date, chosen: Int?, schedule: WeeklySchedule, fixtures: [Fixture],
+    /// Minutes after midnight on `sunday`. A team session the break `plan` pauses that Sunday (`TrainingPlanner.pausesTeam`)
+    /// does not hold it back.
+    public static func minutes(on sunday: Date, chosen: Int?, schedule: WeeklySchedule, fixtures: [Fixture], plan: TrainingPlan? = nil,
                                calendar: Calendar = Trends.weekCalendar()) -> Int {
         if let chosen { return chosen }
         let day = calendar.startOfDay(for: sunday)
-        var ends = schedule.sessions(on: day, calendar: calendar).compactMap { session in
+        let team = TrainingPlanner.pausesTeam(plan, today: day, calendar: calendar) ? [] : schedule.sessions(on: day, calendar: calendar)
+        var ends = team.compactMap { session in
             session.startMinutes.map { $0 + session.durationMinutes }
         }
         for fixture in fixtures where fixture.hasKickoffTime && calendar.isDate(fixture.kickoff, inSameDayAs: day) {
@@ -429,13 +435,14 @@ public enum WeeklyReviewReminder {
     }
 
     /// The coming Sunday reminders still ahead of `now`.
-    public static func dates(now: Date, chosen: Int?, schedule: WeeklySchedule, fixtures: [Fixture],
+    public static func dates(now: Date, chosen: Int?, schedule: WeeklySchedule, fixtures: [Fixture], plan: TrainingPlan? = nil,
                              calendar: Calendar = Trends.weekCalendar()) -> [Date] {
         let today = calendar.startOfDay(for: now)
         let toSunday = (8 - calendar.component(.weekday, from: today)) % 7
         return (0...sundaysAhead).compactMap { week -> Date? in
             guard let sunday = calendar.date(byAdding: .day, value: toSunday + 7 * week, to: today) else { return nil }
-            let minutes = Self.minutes(on: sunday, chosen: chosen, schedule: schedule, fixtures: fixtures, calendar: calendar)
+            let minutes = Self.minutes(on: sunday, chosen: chosen, schedule: schedule, fixtures: fixtures, plan: plan,
+                                       calendar: calendar)
             return calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: sunday)
         }
         .filter { $0 > now }

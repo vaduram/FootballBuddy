@@ -564,6 +564,9 @@ pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží
   tréninku berou tým jako přerušený (`TrainingPlanner.pausesTeam`, `WeeklySchedule.paused`).
 - „Bez týmu a zápasů odpadají pravidla kolem zápasu“ platí jen bez zápasu. Přátelák nebo turnaj v kalendáři během
   pauzy drží dny kolem sebe jako v sezóně (`WEEK_PLANNING.md` část 6).
+- Týdenní přehled a hodinky berou tým během pauzy také jako přerušený: „Příští týden“ v přehledu neukazuje týmové
+  tréninky, nedělní připomínka na ně nečeká a hodinky v jejich čase nevyzývají ke startu (`WatchSettings.teamPause`;
+  `WEEK_PLANNING.md` části 5 a 6).
 
 **Odchylky od textu výše (k rozhodnutí):**
 

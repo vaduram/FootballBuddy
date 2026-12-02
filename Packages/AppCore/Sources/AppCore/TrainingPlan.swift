@@ -547,6 +547,25 @@ public enum TrainingPlanner {
         return plan.weeks.map { max(0, index) < $0 } ?? true
     }
 
+    /// How far ahead `teamPause` looks. A design choice: the watch plans its prompts a week ahead and the phone sends a newer
+    /// pause each time the app starts.
+    public static let teamPauseLookaheadWeeks = 26
+
+    /// The weeks from today's on in which `pausesTeam` holds, as one stretch, for the watch: it skips its training-time
+    /// prompts there without knowing the plan. `nil` when no week in `teamPauseLookaheadWeeks` is paused; a longer break
+    /// ends at that horizon.
+    public static func teamPause(_ plan: TrainingPlan?, from today: Date, calendar: Calendar = Trends.weekCalendar()) -> DateInterval? {
+        let thisWeek = weekStart(today, calendar)
+        var start: Date?
+        for i in 0...teamPauseLookaheadWeeks {
+            guard let week = calendar.date(byAdding: .weekOfYear, value: i, to: thisWeek) else { break }
+            let paused = i < teamPauseLookaheadWeeks && pausesTeam(plan, today: week, calendar: calendar)
+            if paused && start == nil { start = week }
+            if !paused, let start { return DateInterval(start: start, end: week) }
+        }
+        return nil
+    }
+
     /// The plan with its anchor; a plan saved before anchors existed gets one from the history before its start.
     public static func anchored(_ plan: TrainingPlan, loads: [SessionLoad], extras: [ActivityLogEntry], usualWeek: Double?,
                                 fitness: HeartRateAtSpeed? = nil, teamPerWeek: Int? = nil,

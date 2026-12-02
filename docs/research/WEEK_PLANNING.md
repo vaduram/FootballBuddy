@@ -46,6 +46,11 @@ Vše je **opt-in** (hráč zapne a vybere, k čemu má přístup) a každý náv
 
 - Aplikace třetí strany nemůže na Apple Watch spustit workout sama; automatická detekce tréninku je jen u Apple Workout a i ta pouze **připomíná** ([Apple Community](https://discussions.apple.com/thread/254354704), [MacRumors](https://www.macrumors.com/how-to/use-automatic-workout-detection-watchos-5/)). *Jistota: střední — oficiální dokument, který by to výslovně zakazoval, jsem nenašel; veřejné API pro automatický start ale neexistuje.*
 - Co jde: **lokální notifikace na hodinkách** s akcemi „Spustit trénink / Teď ne“, po klepnutí aplikace rovnou zahájí záznam; z iPhonu **`HKHealthStore.startWatchApp(with:)`**, které otevře naši aplikaci na hodinkách s konfigurací workoutu ([WWDC 2016 „Building Great Workout Apps“](https://nonstrict.eu/wwdcindex/wwdc2016/235/), [příklad 2025](https://sasq.ca/blog/2025/3/2/building-a-workout-app-for-apple-watch)) — i to ale potřebuje akci uživatele na iPhonu; a relevance widgetu ve Smart Stacku (zatím neimplementováno).
+- **Během pauzy (oprava 2. 12. 2026):** v týdnech, kdy plán přestávky ruší tým (`TrainingPlanner.pausesTeam`), hodinky
+  v čase týmového tréninku nevyzývají; výzva před výkopem přáteláku zůstává. iPhone posílá hodinkám tyto týdny jako
+  jeden úsek (`WatchSettings.teamPause` z `TrainingPlanner.teamPause`), nejvýš 26 týdnů dopředu (volba návrhu: hodinky
+  plánují výzvy na 7 dní a iPhone pošle nový úsek při každém spuštění aplikace a při změně plánu). Starší iPhone pole
+  neposílá a hodinky vyzývají jako dřív.
 
 ## 6. Tréninkové plány podle fáze sezóny (`TrainingPlan`, #115)
 
@@ -93,6 +98,10 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
   nikde na Dnes: doporučení dne neříká „dnes týmový trénink“, knihovna doplňků nebere týmové dny ani stropy podle T
   (dřív při T = 3 zablokovala obě intenzivní jednotky pauzy), týdenní rozpočet cílové zátěže nepočítá týmové tréninky
   a karta po tréninku nečeká na týmový trénink. Rozvrh v Nastavení zůstává a po pauze zase platí.
+- **Přestávka v týdenním přehledu (oprava 2. 12. 2026):** „Příští týden“ v přehledu neukazuje týmové tréninky ve dnech,
+  kdy pauza tým ruší, a nedělní připomínka nečeká na nedělní týmový trénink, který pauza ruší
+  (`WeeklyReview.nextWeek`, `WeeklyReviewReminder`). Uplynulý týden přehled podle týmu nehodnotil ani dřív: zameškané
+  týmové tréninky nepočítá a brána plánu přestávky počítá jen jeho vlastní jednotky.
 - **Sedm dní přes konec týdne (oprava 2. 12. 2026):** dny plánu týdne, které padnou do příštího kalendářního týdne, se
   řídí příštím týdnem plánu (třeba lehčím posledním týdnem přípravy), po konci plánu běžnými stropy: jeho počty, délky
   a jestli smí intervaly. Za sedm dní zůstávají nejvýš jedny intervaly a tolik kondice, kolik má tento týden. Dnešní zmírnění podle připravenosti platí jen pro tento týden, zúžení před důležitým zápasem

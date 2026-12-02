@@ -751,7 +751,8 @@ final class AppModel {
         state.saveActivityLog(activityLog)
     }
 
-    /// Settings for the watch, with the team's trainings and the next two weeks of matches for the start prompt.
+    /// Settings for the watch, with the team's trainings, the weeks a break plan pauses them and the next two weeks of matches
+    /// for the start prompt.
     private func currentWatchSettings(_ settings: AppSettings) -> WatchSettings {
         let now = Date()
         let horizon = now.addingTimeInterval(14 * 86_400)
@@ -761,7 +762,7 @@ final class AppModel {
            Calendar.current.component(.hour, from: manual) != 0 {
             matches = [WatchMatch(kickoff: manual, label: nil)]
         }
-        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches)
+        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now)
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         return watch
     }
@@ -844,11 +845,17 @@ final class AppModel {
         change(&next)
         guard next != settings else { return }
         let sourceChanged = next.fixtureSource != settings.fixtureSource || next.fixtureCalendarID != settings.fixtureCalendarID
+        let planChanged = next.trainingPlan != settings.trainingPlan
         settings = next
         state.saveSettings(next)
         community.settingsChanged(next)
         if sourceChanged {
             Task { await findFixtureCalendar(force: true) }
+        }
+        if planChanged {
+            // A break plan pauses the team: the Sunday reminder and the watch's training-time prompts follow it.
+            rescheduleWeeklyReview()
+            receiver.watchSettings = currentWatchSettings(next)
         }
     }
 
