@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 dopoledne, main `d2ba6be`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 v poledne, main `5bc1aac`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 148 otevřených otázek v 9 oblastech. U 70 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H15, O5, O6, Z10–Z19, S5–S11, P6–P8, L20–L22.
+**Počet:** 154 otevřených otázek v 9 oblastech. U 71 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S11, P6–P8, L20–L22.
 
 ---
 
@@ -115,6 +115,16 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 - **Dnes:** podle jazyka.
 - **Kde:** `AppLanguage.clockLocaleIdentifier` ve WeeklySchedule.swift, kontrola #349. Navíc: krátké názvy rad pro roh hodinek (cs, de, fr, es, pl) přeložil
   agent; rodilý mluvčí by je měl zkontrolovat (`WidgetStrings.shortAdvice`).
+
+### U1–U4: připomínky, widget a Siri
+**Kde:** docs/AUTOMATION.md §6, NT1–NT4 (kontrola #359).
+
+| ID | Otázka | Doporučení | Dnes |
+|---|---|---|---|
+| U1 | Má Siri u „Dnešní plán“ říct i číslo připravenosti? Dnes a widgety ho ukazují. | Přidat úvod jako hlavička widgetu („Připravenost 82, připraven.“), jen když ho widget ukazuje. | bez čísla |
+| U2 | Upozornění vypnutá v Nastavení iOS: přepínač připomínky vypadá zapnutý a nic nechodí. | Řádek „Upozornění jsou v Nastavení iOS vypnutá“ s tlačítkem do nastavení aplikace. | nic |
+| U3 | Klepnutí na widget, když je na Dnes otevřená podstránka: podstránka zůstane a připravenost není vidět. | Vrátit Dnes na začátek, kromě rozběhnuté posilovny. | podstránka zůstane |
+| U4 | Čas do postele v noci změny času: skutečné hodiny spánku (na jaře 21:45 místo 22:45), nebo obvyklý čas podle hodin? | Nechat skutečné hodiny spánku. | **výchozí:** skutečné hodiny |
 
 ---
 
@@ -540,6 +550,20 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
   na hodinkách nechat 5, protože otevření aplikace na hodinkách snapshot neobnoví.
 - **Dnes:** 5 (`ReadinessSnapshot.relevance`).
 - **Kde:** docs/WIDGETS.md W1 (kontrola #344).
+
+### H16. Zóny podle rezervy tepu i na hodinkách?
+- **Problém:** s volbou Tepové zóny → Rezerva počítá iPhone zóny z klidového tepu, hodinky živé zóny vždy z maxima.
+  Při stejném tepu tak hodinky během zápasu ukážou jinou zónu, než potom ukáže iPhone.
+- **Doporučení:** poslat hodinkám režim a klidový tep (dvě volitelná pole) a počítat živé zóny jako iPhone. Druhá
+  možnost: nechat a v nastavení napsat, že hodinky ukazují zóny z maxima.
+- **Dnes:** hodinky z maxima.
+- **Kde:** docs/AUTOMATION.md D2 (kontrola #358).
+
+### H17. Vedený trénink, který starší aplikace na hodinkách nepřečte?
+- **Problém:** hodinky ho tiše zahodí, iPhone přitom aplikaci na hodinkách otevře, jako by plán dorazil.
+- **Doporučení:** ukázat na hodinkách „Aktualizuj Football Buddy na hodinkách“ (nový text v 6 jazycích).
+- **Dnes:** nic se neukáže.
+- **Kde:** docs/AUTOMATION.md D3 (kontrola #358).
 
 ---
 
