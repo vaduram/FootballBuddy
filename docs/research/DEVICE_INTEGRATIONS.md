@@ -126,6 +126,12 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
   odmítne, když záznam z hodinek existuje) a hodinky mají víc dat. Ztratí se jen trasa a tep z druhých hodinek
   (např. tep z hrudního pásu Garminu, který může být přesnější). Jistota střední, že hráčům druhý záznam nechybí.
   **Dnes:** (1).
+- **Otevřené rozhodnutí I3: krátký záznam z hodinek uvnitř dlouhého importu.** Import se odmítne, když se s tréninkem
+  v aplikaci překrývá aspoň z poloviny kratšího z nich. Rozcvička z Apple Watch (20 min) uvnitř zápasu z druhých hodinek
+  (120 min) je tak „stejný trénink“ a celý zápas se nenaimportuje. **Možnosti:** (1) nechat · (2) měřit polovinu
+  importovaného souboru: zápas se naimportuje a rozcvička se započítá dvakrát, ale zápas s hodinkami Apple uvnitř
+  importu delšího než dvojnásobek (zapomenutý stop) by prošel dvakrát. **Doporučení:** (2), ztráta celého zápasu je
+  horší než dvakrát započtená rozcvička; úsudek, ne zdroj. **Dnes:** (1). Zjištěno při kontrole #355.
 - **Bez GPS** (jen tep, hala) soubor dál odmítá s hláškou „no GPS track“; **bez tepu** se naimportuje.
 - **Otevřené rozhodnutí I1: pauza uvnitř jednoho segmentu GPX.** Aplikace bere každý `<trkseg>` (u TCX `<Track>`)
   jako jeden aktivní interval. Když exportér dá celý zápas do jednoho segmentu a poločas je jen mezera v časech

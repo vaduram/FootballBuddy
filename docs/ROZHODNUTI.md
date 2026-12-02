@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 dopoledne, main `1c1e589`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 dopoledne, main `d2ba6be`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 146 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H15, O5, O6, Z10–Z17, S5–S11, P6–P8, L20–L22.
+**Počet:** 148 otevřených otázek v 9 oblastech. U 70 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H15, O5, O6, Z10–Z19, S5–S11, P6–P8, L20–L22.
 
 ---
 
@@ -282,6 +282,22 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 - **Doporučení:** dělit na mezeře delší než 2 min (volba aplikace). Jistota nízká, ověřit na skutečných exportech.
 - **Dnes:** pauza se počítá.
 - **Kde:** docs/research/DEVICE_INTEGRATIONS.md I1 (kontrola #352).
+
+### Z18. Import, když potom dorazí stejný zápas z hodinek?
+- **Možnosti:** záznam z hodinek import nahradí a převezme, co hráč u importu zadal · zeptat se hráče · nechat import.
+- **Doporučení:** nahradit. Hodinky mají poločasy, značky, hřiště a námahu; ztratí se jen trasa a tep z druhých
+  hodinek (třeba přesnější tep z hrudního pásu).
+- **Dnes:** **výchozí:** hodinky import nahradí a hráč dostane hlášku (#355).
+- **Kde:** docs/research/DEVICE_INTEGRATIONS.md I2.
+
+### Z19. Krátký záznam z hodinek uvnitř dlouhého importu: zápas odmítnout?
+- **Problém:** rozcvička z Apple Watch (20 min) uvnitř zápasu z druhých hodinek (120 min) se bere jako stejný trénink
+  a celý zápas se nenaimportuje.
+- **Možnosti:** nechat · měřit polovinu importovaného souboru (zápas projde, rozcvička se započítá dvakrát; zápas
+  uvnitř importu se zapomenutým stopem by prošel dvakrát).
+- **Doporučení:** měřit polovinu importu; ztráta celého zápasu je horší. Můj úsudek, ne zdroj.
+- **Dnes:** zápas se odmítne.
+- **Kde:** docs/research/DEVICE_INTEGRATIONS.md I3.
 
 ### Z16. Změnit druh záznamu (zápas / trénink) v aplikaci?
 - **Problém:** zápas spuštěný na hodinkách jako trénink (a naopak) už nejde přepnout. Počítá se pak špatně do sezóny,
