@@ -17,7 +17,7 @@ What does exist is weaker and comes from elite sport. It is about feeding back t
 
 - Show the player's own numbers back, regularly, in one short place: the review only repeats what the app already computes and links to the screens that explain each number (Today, Trends, Recovery, Fitness test, Training plan, Week plan).
 - Compare with the player's own usual, never with norms: the usual week, usual hard days and usual sleep are the same values Today and Trends use.
-- Tie it to what comes next: the review ends with next week's fixtures, team sessions and plan week, so it is actionable without adding advice of its own.
+- Tie it to what comes next: the review ends with next week's fixtures, team sessions and plan week, so it is actionable without adding advice of its own. On days a break plan pauses the team (`TrainingPlanner.pausesTeam`) it lists no team session, as the week plan, and the Sunday reminder does not wait for one.
 - Highlights reward regularity and clear personal bests only, like the achievements: no "hardest week" or "most load" highlight.
 - No injury, risk or medical wording (LOAD.md "No injury claims"), and the pain log never appears in the review or its notification.
 

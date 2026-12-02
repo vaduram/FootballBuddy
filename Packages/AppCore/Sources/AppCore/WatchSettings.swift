@@ -19,6 +19,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     /// The saved pitches nearest to where the player played last (`PitchMemory.forWatch`), so a
     /// session started on one gets it without asking. Optional: older phones do not send it.
     public var pitches: [WatchPitch]?
+    /// The weeks a break plan pauses the team (`TrainingPlanner.teamPause`): no start prompt at team training time in them.
+    /// Optional: older phones do not send it, and their watch keeps prompting.
+    public var teamPause: DateInterval?
 
     public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate
@@ -26,10 +29,12 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         self.collectMotion = collectMotion
     }
 
-    public init(settings: AppSettings, maxHeartRate: Double, upcomingMatches: [WatchMatch]? = nil) {
+    public init(settings: AppSettings, maxHeartRate: Double, upcomingMatches: [WatchMatch]? = nil, now: Date = Date(),
+                calendar: Calendar = Trends.weekCalendar()) {
         self.init(maxHeartRate: maxHeartRate, halfMinutes: settings.defaultHalfMinutes, collectMotion: settings.collectKickData)
         collectRepMotion = settings.collectRepMotion
         teamSessions = settings.schedule.sessions
+        teamPause = TrainingPlanner.teamPause(settings.trainingPlan, from: now, calendar: calendar)
         self.upcomingMatches = upcomingMatches
     }
 

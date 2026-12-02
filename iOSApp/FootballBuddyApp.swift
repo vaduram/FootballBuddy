@@ -85,6 +85,7 @@ struct RootView: View {
             // The reminders are one-off and reach two weeks ahead; opening the app tops them up.
             .onChange(of: scenePhase, initial: true) { oldPhase, phase in
                 if phase == .active {
+                    model.rollDay()
                     model.openRequestedScreen()
                     model.rescheduleWarmUpReminders()
                     model.rescheduleWeeklyReview()
@@ -101,6 +102,12 @@ struct RootView: View {
                     // Some changes don't publish the snapshot themselves (an important match, the level
                     // questions); the widgets get them when the player leaves the app.
                     model.publishWidgetSnapshot()
+                }
+            }
+            // Midnight with the app open: nothing else changes, so Today would keep yesterday's cards.
+            .task {
+                for await _ in NotificationCenter.default.notifications(named: .NSCalendarDayChanged) {
+                    model.rollDay()
                 }
             }
         } else {

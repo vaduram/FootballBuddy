@@ -114,6 +114,8 @@ final class AppModel {
     /// The same for the mobility sets, per set.
     private(set) var mobilitySentToWatch: [MobilitySetID: Date] = [:]
     var tab: AppTab = .today
+    /// The start of the day Today shows; it moves on at midnight while the app stays open (`rollDay`).
+    private(set) var shownDay = Calendar.current.startOfDay(for: Date())
     var todayPath: [Route] = []
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
@@ -284,6 +286,13 @@ final class AppModel {
 
 
     // MARK: Today
+
+    /// The system's day-change notice or a return to the app: Today rebuilds its cards for a new day, and does nothing on the
+    /// same day.
+    func rollDay() {
+        guard let day = DayRollover.newDay(shown: shownDay, now: Date(), calendar: .current) else { return }
+        shownDay = day
+    }
 
     var todayCheckIn: WellnessEntry? {
         wellness.first { Calendar.current.isDateInToday($0.day) }
@@ -751,7 +760,8 @@ final class AppModel {
         state.saveActivityLog(activityLog)
     }
 
-    /// Settings for the watch, with the team's trainings and the next two weeks of matches for the start prompt.
+    /// Settings for the watch, with the team's trainings, the weeks a break plan pauses them and the next two weeks of matches
+    /// for the start prompt.
     private func currentWatchSettings(_ settings: AppSettings) -> WatchSettings {
         let now = Date()
         let horizon = now.addingTimeInterval(14 * 86_400)
@@ -761,7 +771,7 @@ final class AppModel {
            Calendar.current.component(.hour, from: manual) != 0 {
             matches = [WatchMatch(kickoff: manual, label: nil)]
         }
-        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches)
+        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now)
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         return watch
     }
@@ -844,11 +854,17 @@ final class AppModel {
         change(&next)
         guard next != settings else { return }
         let sourceChanged = next.fixtureSource != settings.fixtureSource || next.fixtureCalendarID != settings.fixtureCalendarID
+        let planChanged = next.trainingPlan != settings.trainingPlan
         settings = next
         state.saveSettings(next)
         community.settingsChanged(next)
         if sourceChanged {
             Task { await findFixtureCalendar(force: true) }
+        }
+        if planChanged {
+            // A break plan pauses the team: the Sunday reminder and the watch's training-time prompts follow it.
+            rescheduleWeeklyReview()
+            receiver.watchSettings = currentWatchSettings(next)
         }
     }
 

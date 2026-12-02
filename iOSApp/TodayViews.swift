@@ -10,7 +10,7 @@ struct TodayView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        Text(model.shownDay.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                             .font(.subheadline)
                             .foregroundStyle(Theme.secondary)
                         AdaptiveColumns {
@@ -46,6 +46,8 @@ struct TodayView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
+                    // The cards read the clock themselves; a new day gives them new identities, so each one redraws.
+                    .id(model.shownDay)
                 }
                 .background(Theme.background)
                 .navigationTitle("Today")

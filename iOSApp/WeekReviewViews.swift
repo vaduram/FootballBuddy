@@ -20,7 +20,7 @@ extension AppModel {
     /// The coming Sunday's reminder.
     var nextWeeklyReviewDate: Date? {
         WeeklyReviewReminder.dates(now: Date(), chosen: settings.weeklyReviewMinutes, schedule: settings.schedule,
-                                   fixtures: fixtures).first
+                                   fixtures: fixtures, plan: settings.trainingPlan).first
     }
 
     /// `ask` when the player turned the reminder on: then iOS may show its permission prompt.
@@ -28,7 +28,7 @@ extension AppModel {
         guard !demo else { return }
         let dates = settings.weeklyReviewReminder
             ? WeeklyReviewReminder.dates(now: Date(), chosen: settings.weeklyReviewMinutes, schedule: settings.schedule,
-                                         fixtures: fixtures)
+                                         fixtures: fixtures, plan: settings.trainingPlan)
             : []
         Task { await Reminders.scheduleWeeklyReview(at: dates, ask: ask) }
     }

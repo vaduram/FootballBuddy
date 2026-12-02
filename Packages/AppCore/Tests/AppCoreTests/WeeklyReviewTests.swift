@@ -239,6 +239,24 @@ struct WeeklyReviewTests {
         #expect(r.nextWeek.filter { !$0.isEmpty }.count == 3)
     }
 
+    /// The week plan shows no team training while a break plan runs (`TrainingPlanner.pausesTeam`); next week's list must not
+    /// send the player to one either. A friendly on the calendar still shows.
+    @Test func aBreakPlanLeavesTheTeamOutOfNextWeek() {
+        let schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60), TeamSession(weekday: 5, startMinutes: 18 * 60)])
+        let friendly = [AppCore.Fixture(kickoff: day(12, hour: 15), opponent: "FK Zima", isHome: true)]
+        let running = TrainingPlan(kind: .seasonBreak, start: monday, weeks: 3)
+        let r = review(week(0), fixtures: friendly, schedule: schedule, plan: running)
+        #expect(r.nextWeek.filter { !$0.teamSessions.isEmpty }.isEmpty)
+        #expect(r.nextWeek[5].fixtures.map(\.opponent) == ["FK Zima"])
+        for next in r.nextWeek {
+            #expect(TrainingPlanner.pausesTeam(running, today: next.day, calendar: calendar))
+        }
+
+        let endsThisWeek = TrainingPlan(kind: .seasonBreak, start: day(-7), weeks: 2)
+        #expect(review(week(0), schedule: schedule, plan: endsThisWeek).nextWeek.filter { !$0.teamSessions.isEmpty }.count == 2)
+        #expect(review(week(0), schedule: schedule).nextWeek.filter { !$0.teamSessions.isEmpty }.count == 2)
+    }
+
     @Test func theManualMatchDateCountsWithoutFixtures() {
         let r = review(week(0), manual: day(11, hour: 17))
         #expect(r.nextWeek[4].manualMatch)
@@ -299,6 +317,17 @@ struct WeeklyReviewTests {
         #expect(WeeklyReviewReminder.minutes(on: day(6), chosen: nil, schedule: noSchedule, fixtures: night, calendar: calendar) == 22 * 60)
         let morning = [AppCore.Fixture(kickoff: day(6, hour: 10), opponent: "FC Early", isHome: true)]
         #expect(WeeklyReviewReminder.minutes(on: day(6), chosen: nil, schedule: noSchedule, fixtures: morning, calendar: calendar) == 19 * 60)
+    }
+
+    /// A Sunday team session the break pauses does not happen, so the reminder does not wait for it; after the break it does.
+    @Test func theReminderDoesNotWaitForATeamSessionTheBreakPauses() {
+        let team = WeeklySchedule(sessions: [TeamSession(weekday: 1, startMinutes: 17 * 60, durationMinutes: 90)])
+        let running = TrainingPlan(kind: .seasonBreak, start: monday, weeks: 2)
+        #expect(WeeklyReviewReminder.minutes(on: day(6), chosen: nil, schedule: team, fixtures: [], plan: running, calendar: calendar)
+            == 19 * 60)
+        let dates = WeeklyReviewReminder.dates(now: day(6, hour: 12), chosen: nil, schedule: team, fixtures: [], plan: running,
+                                               calendar: calendar)
+        #expect(dates == [day(6, hour: 19), day(13, hour: 19), day(20, hour: 19, minute: 30), day(27, hour: 19, minute: 30)])
     }
 
     @Test func theChosenTimeWins() {
