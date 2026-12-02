@@ -134,7 +134,7 @@ extension GymStrings {
             switch rating {
             case .easy: "Da ging noch viel"
             case .right: "Ein paar gingen noch"
-            case .hard: "Am Limit oder Wiederholungen verpasst"
+            case .hard: "Am Limit oder nicht geschafft"
             }
         },
         afterEasy: { "\($0) kg: Der letzte Satz war leicht." },
