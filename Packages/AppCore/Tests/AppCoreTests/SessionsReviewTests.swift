@@ -64,4 +64,50 @@ struct SessionsReviewTests {
         #expect(opened.report.heartRate?.average == saved.averageHeartRate)
     }
 
+    /// Bursts of about 3 s at 27 km/h between walking.
+    static func shortBursts(day: Int, seed: UInt64) -> SessionRecord {
+        var mover = SessionSim.Mover(seed: seed)
+        mover.move(seconds: 40, speed: 1.5)
+        for _ in 0..<3 {
+            mover.move(seconds: 4.5, speed: 7.6, acceleration: 4)
+            mover.move(seconds: 40, speed: 1.5, acceleration: 4)
+        }
+        var record = SessionRecord(kind: .training, startDate: start.addingTimeInterval(Double(day) * 86_400))
+        record.intervals = [ActiveInterval(period: 0, start: 0, end: mover.path.duration)]
+        record.locations = SessionSim.Watch().record(mover.path, seed: seed)
+        return record
+    }
+
+    /// The watch's half-time and end screens count sprints with the phone's zones and sprint duration,
+    /// so they show what the session screen will show.
+    @Test(arguments: [(SpeedZoneMode.personal, 2.0), (.fixed, 4.0)])
+    func theWatchCountsTheSprintsThePhoneWillShow(mode: SpeedZoneMode, minDuration: Double) throws {
+        var settings = AppSettings()
+        settings.speedZoneMode = mode
+        settings.sprintMinDuration = minDuration
+        let now = Self.start.addingTimeInterval(30 * 86_400)
+        let library = SessionLibrary(store: InMemorySessionStore())
+        for (i, top) in [7.3, 7.4, 7.5, 7.6, 8.0].enumerated() {
+            try library.save(Scenario.training(day: i, top: top, seed: UInt64(i + 1)), settings: settings, now: now)
+        }
+        let record = mode == .personal ? Scenario.training(day: 10, top: 7.7, efforts: 6.25, seed: 99)
+            : Self.shortBursts(day: 10, seed: 77)
+        let watch = WatchSettings(settings: settings, maxHeartRate: 190, now: now,
+                                  analysis: try library.context(now: now, settings: settings))
+        let onWatch = watch.analysis(of: record, currentYear: 2026)
+        let onPhone = try library.save(record, settings: settings, now: now)
+        #expect(onWatch.report.movement.sprints.count == onPhone.sprints)
+        #expect(isClose(onWatch.report.movement.meters, onPhone.meters))
+        #expect(isClose(onWatch.report.movement.sustainedTopSpeed, onPhone.robustTopSpeed))
+        // The live count while recording uses the same rule.
+        #expect(watch.sprintRule == SprintRule(thresholdKmh: onWatch.thresholds.sprintKmh, minDuration: minDuration))
+        #expect(onWatch.thresholds == onPhone.speedThresholds)
+        // Without these values (an older phone) the watch keeps the standard zones and 2 s.
+        let older = WatchSettings(maxHeartRate: 190, halfMinutes: 45)
+        let standard = SessionAnalysis(record: record, settings: AppSettings(), context: AnalysisContext(currentYear: 2026))
+        #expect(older.analysis(of: record, currentYear: 2026).report.movement.sprints.count == standard.report.movement.sprints.count)
+        #expect(older.sprintRule == SprintRule())
+        #expect(standard.report.movement.sprints.count != onPhone.sprints)
+    }
+
 }

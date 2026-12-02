@@ -773,7 +773,8 @@ final class AppModel {
            Calendar.current.component(.hour, from: manual) != 0 {
             matches = [WatchMatch(kickoff: manual, label: nil)]
         }
-        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now)
+        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
+                                  analysis: try? library.context(now: now, settings: settings))
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         return watch
     }
@@ -1022,6 +1023,9 @@ final class AppModel {
         scheduleCloudBackup()
         publishWidgetSnapshot()
         refreshAchievements()
+        // A new or deleted session moves the top speed the watch's sprint count uses.
+        let watch = currentWatchSettings(settings)
+        if receiver.watchSettings != watch { receiver.watchSettings = watch }
     }
 
     private static let failedTransfersKey = "failedTransfers"
