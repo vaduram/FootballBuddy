@@ -769,6 +769,7 @@ recommended defaults for its open decisions (listed there, part 5). App defaults
 - **Owen 2017:** only the design was confirmed. Its findings are not used.
 - **FIFA 11+ manual details** (part 2 progression criteria, which parts to do before matches) were not checked in this session. The current app behaviour was taken as given.
 - **Every threshold marked D needs product validation.** Suggested validation: log each recommendation, whether the player followed it, and the next-morning check-in. After 3 months, test whether "followed rest-day advice" goes with better check-ins and session RPE at the next team session. This is a descriptive comparison, not causal.
+- **Další doplněk po „Hotovo“ (k rozhodnutí, revize Dnes 2. 12. 2026):** když hráč dnešní doplněk odškrtne nebo odmítne, plán týdne na dnešek hned navrhne jiný (po posilovně třeba intervaly, po odmítnutí běhu mobilitu) a karta „Tento týden“ na Dnes nezmizí. **Doporučuji:** den s odškrtnutým doplňkem (kromě krátké mobility) ani den s odmítnutým už nic dalšího nedostane.
 
 ---
 

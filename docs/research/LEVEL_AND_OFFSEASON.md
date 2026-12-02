@@ -498,6 +498,10 @@ Každá fáze aktualizuje `PLANNING.md` (sekce Implemented), `WEEK_PLANNING.md` 
     **Doporučuji:** T = 2 bez rozvrhu nechat (je to výchozí hodnota z 1.5 #2 a typický týden 1 620 se nemění).
     Stávajícím hráčům nechat „zlepšit se“, tedy dnešní doplňky, dokud ambici sami nezmění; noví hráči začnou na
     „držet krok“. Knihovnu nechat beze změny, protože si z ní hráč vybírá sám; ambici drží týdenní plán.
+13. **Doporučení dne během pauzy (z revize Dnes 2. 12. 2026):** rada dne o plánu pauzy neví. Ve volný den píše
+    „Střední trénink: bez týmu volitelná jednotka, nebo odpočinek“, i když plán má ten den 4 × 4 nebo je týden
+    odpočinku. **Doporučuji:** během pauzy brát typ dne z plánu: den s náročnou jednotkou hlavní, s jinou jednotkou
+    střední, volný den a týden odpočinku lehký („odpočinek nebo volný pohyb“).
 
 ---
 
