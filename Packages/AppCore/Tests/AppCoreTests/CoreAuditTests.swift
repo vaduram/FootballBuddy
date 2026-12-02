@@ -113,6 +113,35 @@ struct WatchSettingsAuditTests {
         #expect(WatchSettings(context: [WatchSettings.contextKey: Data("{".utf8)]) == nil)
         #expect(WatchSettings(context: [WatchSettings.contextKey: "not data"]) == nil)
     }
+
+    /// The watch app can be older than the phone's: a value it does not know (a new zone mode) or a field whose shape
+    /// changed loses only that field, not the half length, the zones, the team's week and the matches with it.
+    @Test func aValueFromANewerPhoneLosesOnlyThatField() throws {
+        var app = AppSettings()
+        app.defaultHalfMinutes = 35
+        app.speedZoneMode = .personal
+        app.sprintMinDuration = 3
+        app.teamSessions = [TeamSession(weekday: 2, startMinutes: 1110)]
+        let match = WatchMatch(kickoff: Date(timeIntervalSinceReferenceDate: 816_000_000), label: "vs FK Dubina")
+        let sent = WatchSettings(settings: app, maxHeartRate: 188, upcomingMatches: [match])
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(sent)) as? [String: Any])
+        json["speedZoneMode"] = "adaptive"
+        json["pitches"] = "a newer shape"
+        json["somethingNew"] = ["x": 1]
+        let data = try JSONSerialization.data(withJSONObject: json)
+
+        let decoded = try #require(WatchSettings(context: [WatchSettings.contextKey: data]))
+
+        #expect(decoded.speedZoneMode == nil)
+        #expect(decoded.pitches == nil)
+        #expect(decoded.maxHeartRate == 188)
+        #expect(decoded.halfMinutes == 35)
+        #expect(decoded.sprintMinDuration == 3)
+        #expect(decoded.teamSessions == sent.teamSessions)
+        #expect(decoded.upcomingMatches == [match])
+        // Without the mode the watch counts sprints on the standard zones, as with an older phone.
+        #expect(decoded.sprintRule == SprintRule(thresholdKmh: SpeedThresholds.standardSprintKmh, minDuration: 3))
+    }
 }
 
 struct PlayerProfileAuditTests {

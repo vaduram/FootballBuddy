@@ -40,8 +40,11 @@ final class WorkoutController {
     let capabilities: DeviceCapabilities
     /// Sent by the phone; until it arrives, zones use the app default.
     var maxHeartRate = AppSettings.fallbackMaxHeartRate
-    /// The phone's last settings: the half-time and end screens and the live sprint count use its zones.
+    /// The phone's settings in use: the half-time and end screens and the live sprint count use its zones. An open
+    /// session keeps the ones it started with.
     @ObservationIgnored private var phoneSettings: WatchSettings?
+    /// The phone's newest settings, taken up when the open session is done.
+    @ObservationIgnored private var latestSettings: WatchSettings?
 
     @ObservationIgnored private var startDate = Date()
     @ObservationIgnored private var frozenTime: Double?
@@ -101,15 +104,22 @@ final class WorkoutController {
                 self.transferDone = true
             }
         }
+        // Before the journal is replayed: WatchConnectivity delivers the settings only after activation.
+        if let stored = PhoneSync.storedSettings {
+            latestSettings = stored
+            useSettings(stored)
+        }
         sync.onSettings = { [weak self] settings in
             Task { @MainActor in
                 guard let self else { return }
-                self.maxHeartRate = settings.maxHeartRate
-                self.phoneSettings = settings
-                self.halfMinutes = settings.halfMinutes
-                self.collectMotion = settings.collectMotion ?? false
+                self.latestSettings = settings
                 self.upcomingMatches = settings.upcomingMatches ?? []
                 self.pitches = settings.pitches ?? []
+                // Settings arriving mid-session (the phone saved an earlier session, the player changed a zone setting)
+                // must not change the zones and sprint rule the open session counts with.
+                if self.recorder == nil {
+                    self.useSettings(settings)
+                }
                 let running = self.recorder.map { $0.state != .finished } ?? false
                 let sessionStart = self.startDate
                 await TrainingPromptScheduler.update(with: settings)
@@ -361,6 +371,17 @@ final class WorkoutController {
 
     private var liveSprintRule: SprintRule {
         phoneSettings?.sprintRule ?? SprintRule()
+    }
+
+    /// The phone's zones, sprint rule, half length and motion switch for the next session.
+    private func useSettings(_ settings: WatchSettings) {
+        maxHeartRate = settings.maxHeartRate
+        phoneSettings = settings
+        collectMotion = settings.collectMotion ?? false
+        // The half length the player is choosing on the setup screen stays.
+        if screen != .setup {
+            halfMinutes = settings.halfMinutes
+        }
     }
 
     // MARK: Actions
@@ -635,6 +656,9 @@ final class WorkoutController {
         errorMessage = nil
         savedOnLowBattery = false
         screen = .start
+        if let latestSettings {
+            useSettings(latestSettings)
+        }
     }
 
     // MARK: Marking a pitch

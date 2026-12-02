@@ -36,6 +36,24 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         self.collectMotion = collectMotion
     }
 
+    /// The watch app can be older than the phone's: each optional field decodes on its own, so a value this version
+    /// does not know (a new zone mode) drops that field, not all the settings.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        maxHeartRate = try c.decode(Double.self, forKey: .maxHeartRate)
+        halfMinutes = try c.decode(Int.self, forKey: .halfMinutes)
+        collectMotion = try? c.decodeIfPresent(Bool.self, forKey: .collectMotion)
+        collectRepMotion = try? c.decodeIfPresent(Bool.self, forKey: .collectRepMotion)
+        teamSessions = try? c.decodeIfPresent([TeamSession].self, forKey: .teamSessions)
+        upcomingMatches = try? c.decodeIfPresent([WatchMatch].self, forKey: .upcomingMatches)
+        pitches = try? c.decodeIfPresent([WatchPitch].self, forKey: .pitches)
+        teamPause = try? c.decodeIfPresent(DateInterval.self, forKey: .teamPause)
+        speedZoneMode = try? c.decodeIfPresent(SpeedZoneMode.self, forKey: .speedZoneMode)
+        sprintMinDuration = try? c.decodeIfPresent(Double.self, forKey: .sprintMinDuration)
+        personalTopSpeedKmh = try? c.decodeIfPresent(Double.self, forKey: .personalTopSpeedKmh)
+        aerobicSpeedKmh = try? c.decodeIfPresent(Double.self, forKey: .aerobicSpeedKmh)
+    }
+
     /// `analysis` is the context the phone gives a session that arrives now (`SessionLibrary.context`).
     public init(settings: AppSettings, maxHeartRate: Double, upcomingMatches: [WatchMatch]? = nil, now: Date = Date(),
                 calendar: Calendar = Trends.weekCalendar(), analysis: AnalysisContext? = nil) {

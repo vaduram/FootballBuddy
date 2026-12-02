@@ -173,6 +173,23 @@ struct ReadinessSnapshotTests {
         #expect(decoded == s)
     }
 
+    /// The watch app can be older than the phone's: a level or sign status it does not know reads as unknown or as
+    /// not enough data, instead of losing the whole snapshot (the watch widget would keep yesterday's).
+    @Test func unknownValuesFromANewerPhoneKeepTheSnapshot() throws {
+        let s = snapshot()
+        var json = try #require(try JSONSerialization.jsonObject(with: s.encoded()) as? [String: Any])
+        json["level"] = "purple"
+        var signs = try #require(json["signs"] as? [[String: Any]])
+        signs[0]["status"] = "trendingDown"
+        json["signs"] = signs
+        let decoded = try #require(ReadinessSnapshot.decode(try JSONSerialization.data(withJSONObject: json)))
+        #expect(decoded.level == .unknown)
+        #expect(decoded.signs[0] == ReadinessSnapshot.Sign(id: "wellness", status: .insufficientData))
+        #expect(Array(decoded.signs.dropFirst()) == Array(s.signs.dropFirst()))
+        #expect(decoded.adviceType == s.adviceType)
+        #expect(decoded.nextMatch == s.nextMatch)
+    }
+
     @Test func smartStackRelevanceFollowsTheDay() {
         let matchDay = snapshot(matchInDays: 0).relevance(now: morning, calendar: calendar)
         let noCheckIn = snapshot(checkInDone: false).relevance(now: morning, calendar: calendar)
