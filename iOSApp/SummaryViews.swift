@@ -202,8 +202,10 @@ struct SessionSummaryView: View {
                 } trailing: {
                     heartRate(record: record, analysis: analysis)
                         .id(Self.heartRateCard)
-                    if analysis.periods.count >= 2 {
+                    if analysis.periods.count == 2 {
                         halves(analysis.periods)
+                    } else if analysis.periods.count > 2 {
+                        periodBars(analysis.periods)
                     }
                     if !record.marks.isEmpty {
                         marks(record)
@@ -373,6 +375,25 @@ struct SessionSummaryView: View {
             if let a = first.heartRate?.average, let b = second.heartRate?.average {
                 PairedBars(title: "Avg heart rate", a: a, b: b) { "\(Int($0.rounded())) bpm" }
                     .spoken(firstHalf, secondHalf) { Spoken.bpm($0) }
+            }
+        }
+    }
+
+    /// Thirds, quarters or extra time (the watch allows up to 4 periods): one named bar per period.
+    private func periodBars(_ periods: [PeriodReport]) -> some View {
+        let names = periods.map { String(localized: "Period \($0.index + 1)") }
+        let averages = periods.compactMap { $0.heartRate?.average }
+        return Card {
+            Text("By period").font(.headline)
+            PeriodBars(title: "Distance", names: names, values: periods.map(\.movement.meters),
+                       format: { "\(Fmt.km($0)) km" }, say: { Spoken.km($0) })
+            PeriodBars(title: "Sprints", names: names, values: periods.map { Double($0.movement.sprints.count) },
+                       format: { "\(Int($0))" }, say: { "\(Int($0))" })
+            PeriodBars(title: "Accelerations", names: names, values: periods.map { Double($0.movement.accelerations.count) },
+                       format: { "\(Int($0))" }, say: { "\(Int($0))" })
+            if averages.count == periods.count {
+                PeriodBars(title: "Avg heart rate", names: names, values: averages,
+                           format: { "\(Int($0.rounded())) bpm" }, say: { Spoken.bpm($0) })
             }
         }
     }

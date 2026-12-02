@@ -236,6 +236,50 @@ struct PairedBars: View {
     }
 }
 
+/// A value per period when there are more than two, each bar named, so no colour legend is needed.
+struct PeriodBars: View {
+    let title: LocalizedStringKey
+    let names: [String]
+    let values: [Double]
+    let format: (Double) -> String
+    /// VoiceOver: "Distance, Period 1 3.1 kilometres, Period 2 …".
+    let say: (Double) -> String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let top = max(values.max() ?? 0, 0.0001)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote).foregroundStyle(Theme.secondary)
+            ForEach(values.indices, id: \.self) { index in
+                let name = Text(verbatim: names[index]).font(.footnote).foregroundStyle(Theme.secondary).fixedSize()
+                if typeSize.isAccessibilitySize {
+                    name
+                    bar(values[index] / top, label: format(values[index]))
+                } else {
+                    HStack(spacing: 8) {
+                        name
+                        bar(values[index] / top, label: format(values[index]))
+                    }
+                }
+            }
+        }
+        .monospacedDigit()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(verbatim: values.indices.map { "\(names[$0]) \(say(values[$0]))" }.joined(separator: ", ")))
+    }
+
+    private func bar(_ share: Double, label: String) -> some View {
+        HStack(spacing: 8) {
+            GeometryReader { proxy in
+                RoundedRectangle(cornerRadius: 3).fill(Theme.seriesA).frame(width: max(2, proxy.size.width * share))
+            }
+            .frame(height: 10)
+            Text(label).font(.subheadline).fixedSize().frame(minWidth: 76, alignment: .trailing)
+        }
+    }
+}
+
 struct SeriesLegend: View {
     let a: LocalizedStringKey
     let b: LocalizedStringKey
