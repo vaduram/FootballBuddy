@@ -40,6 +40,15 @@ public enum Trends {
         return calendar
     }
 
+    /// Calendar weeks from the one holding the season's first day (`Season.containing`) to the one holding
+    /// `now`, at least one: the Trends range "Season".
+    public static func seasonWeeks(now: Date, calendar: Calendar = Trends.weekCalendar()) -> Int {
+        let season = Season.containing(now, calendar: calendar)
+        guard let first = calendar.dateInterval(of: .weekOfYear, for: season.start),
+              let current = calendar.dateInterval(of: .weekOfYear, for: now) else { return 1 }
+        return max(1, (calendar.dateComponents([.weekOfYear], from: first.start, to: current.start).weekOfYear ?? 0) + 1)
+    }
+
     /// The last `weeks` calendar weeks up to the one containing `now`, oldest first.
     public static func weekly(
         _ summaries: [SessionSummary],

@@ -136,4 +136,30 @@ struct SessionsReviewTests {
         #expect(trend.matches == 1)
     }
 
+    /// "Season" on Trends starts at the week of the season's first day (1 July), not 40 weeks back.
+    @Test func theSeasonRangeStartsWithTheSeason() throws {
+        var calendar = Trends.weekCalendar()
+        calendar.timeZone = TimeZone(identifier: "Europe/Prague")!
+        func day(_ y: Int, _ m: Int, _ d: Int) -> Date {
+            calendar.date(from: DateComponents(year: y, month: m, day: d, hour: 12))!
+        }
+        func training(_ date: Date) -> SessionSummary {
+            var summary = SessionSummary(record: SessionRecord(kind: .training, startDate: date),
+                                         analysis: SessionAnalysis(record: SessionRecord(kind: .training, startDate: date),
+                                                                   settings: AppSettings(), context: AnalysisContext(currentYear: 2026)))
+            summary.meters = 5000
+            return summary
+        }
+        let now = day(2026, 12, 2)
+        let weeks = Trends.seasonWeeks(now: now, calendar: calendar)
+        // Monday 29 June 2026 holds 1 July; Monday 30 November holds 2 December: 23 weeks.
+        #expect(weeks == 23)
+        let totals = Trends.weekly([training(day(2026, 7, 1)), training(day(2026, 5, 20)), training(day(2026, 12, 1))],
+                                   weeks: weeks, now: now, calendar: calendar) { $0.meters / 1000 }
+        let first = try #require(totals.first)
+        #expect(first.start == day(2026, 6, 29).addingTimeInterval(-12 * 3600))
+        #expect(isClose(totals.reduce(0) { $0 + $1.total }, 10))
+        // On the season's first day the range is that one week.
+        #expect(Trends.seasonWeeks(now: day(2026, 7, 1), calendar: calendar) == 1)
+    }
 }

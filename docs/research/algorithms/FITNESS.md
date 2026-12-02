@@ -826,3 +826,4 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
 - Season: "Distance 10.21 km ± 0.40 km" until 5 matches; "Last 4 matches: 410 m per 90 minutes (330–450 m), within your normal range. Changes under 28 % are match-to-match noise."
 - Card editor: "Stamina 86 · T-score 61"; "Bursts 32/90", "Regularity 1.3/wk".
 - Compare: "2=" in the table, "Place 2 of 5 · level", "Clearly above the group (+0.9 SD)".
+- Trends: the "Top speed per session" line leaves out sessions without GPS, and its "Record" line is the personal record of the Records list (before, the MSS of §2.9, which is the second best). The range "Season" starts at the week of 1 July (`Trends.seasonWeeks`), not 40 weeks back.
