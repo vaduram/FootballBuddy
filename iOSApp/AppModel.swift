@@ -256,6 +256,8 @@ final class AppModel {
                 bodyReadings = DemoData.bodyReadings(now: now)
             }
         } else {
+            // Nothing is being shared or filmed at launch, so the copies an earlier run left in tmp can go.
+            Self.removeTemporaryExports()
             settings = stores.state.loadSettings() ?? AppSettings()
             wellness = stores.state.loadWellness()
             morningHRV = stores.state.loadMorningHRV()
@@ -1442,7 +1444,7 @@ final class AppModel {
         guard let record = try? library.store.record(id), let data = try? SessionCodec.encode(record) else { return nil }
         let day = record.startDate.formatted(.iso8601.year().month().day())
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("FootballBuddy-\(day)-\(record.kind.rawValue)-\(record.id.uuidString.prefix(8)).json")
+            .appendingPathComponent("\(TemporaryExports.sessionPrefix)\(day)-\(record.kind.rawValue)-\(record.id.uuidString.prefix(8)).json")
         do {
             try data.write(to: url, options: .atomic)
             return url
@@ -1456,7 +1458,7 @@ final class AppModel {
         guard let record = try? library.store.record(id) else { return nil }
         let day = record.startDate.formatted(.iso8601.year().month().day())
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("FootballBuddy-\(day)-\(record.kind.rawValue).gpx")
+            .appendingPathComponent("\(TemporaryExports.sessionPrefix)\(day)-\(record.kind.rawValue).gpx")
         do {
             try Data(GPX.export(record).utf8).write(to: url, options: .atomic)
             return url
@@ -1465,14 +1467,10 @@ final class AppModel {
         }
     }
 
-    /// The recordings and GPX files written for the share sheet (GPS track and heart rate) and a camera clip a
-    /// killed test left behind stay in the temporary folder until iOS clears it; Delete all data removes them.
+    /// The copies written for the share sheet (a session summary writes its recording and GPX each time it opens), a
+    /// backup, the pain log CSV and a camera clip a killed test left behind: removed at launch and with Delete all data.
     static func removeTemporaryExports() {
-        let fileManager = FileManager.default
-        let files = (try? fileManager.contentsOfDirectory(at: fileManager.temporaryDirectory, includingPropertiesForKeys: nil)) ?? []
-        for file in files where file.lastPathComponent.hasPrefix("FootballBuddy-") || file.lastPathComponent.hasPrefix("camera-test-") {
-            try? fileManager.removeItem(at: file)
-        }
+        TemporaryExports.remove(in: FileManager.default.temporaryDirectory)
     }
 
     /// A session recorded by another watch, exported as GPX or TCX.

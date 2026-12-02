@@ -126,7 +126,7 @@ final class HighSpeedCamera: NSObject, AVCaptureFileOutputRecordingDelegate {
 
     func startRecording(maxSeconds: Double, completion: @escaping (URL?) -> Void) {
         guard status == .ready else { return }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("camera-test-\(UUID().uuidString).mov")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(TemporaryExports.cameraClipPrefix)\(UUID().uuidString).mov")
         if let connection = output.connection(with: .video), let angle = rotation?.videoRotationAngleForHorizonLevelCapture,
            connection.isVideoRotationAngleSupported(angle) {
             connection.videoRotationAngle = angle
