@@ -135,6 +135,7 @@ extension LocalizationAuditTests {
         ("NutritionStrings", "nextInHours"), ("NutritionStrings", "nextInDays"),
         ("GymStrings", "contacts"), ("GymStrings", "sessionsCount"), ("GymStrings", "nextTimeReps"),
         ("MobilityStrings", "breaths"),
+        ("IntentStrings", "lastSessionWithoutGPS"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").

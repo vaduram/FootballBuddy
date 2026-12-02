@@ -17,6 +17,8 @@ public struct IntentStrings: Sendable {
     /// Name, when ("yesterday"), minutes played, distance, sprints, top speed.
     public let lastSession: @Sendable (_ name: String, _ when: String, _ minutes: Int, _ distance: String, _ sprints: Int,
                                        _ topSpeed: String) -> String
+    /// Name, when, minutes played: a session without GPS has no distance, sprints or top speed.
+    public let lastSessionWithoutGPS: @Sendable (_ name: String, _ when: String, _ minutes: Int) -> String
 
     public static var current: IntentStrings { strings(.current) }
 
@@ -46,6 +48,9 @@ extension IntentStrings {
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Last session: \(name), \(when). \(minutes) \(simplePlural(minutes, "minute", "minutes")), \(distance), "
                 + "\(sprints) \(simplePlural(sprints, "sprint", "sprints")), top speed \(topSpeed)."
+        },
+        lastSessionWithoutGPS: { name, when, minutes in
+            "Last session: \(name), \(when). \(minutes) \(simplePlural(minutes, "minute", "minutes")), no GPS data."
         }
     )
 
@@ -63,6 +68,10 @@ extension IntentStrings {
             "Naposledy: \(name), \(when). \(minutes) \(czechPlural(minutes, one: "minuta", few: "minuty", many: "minut")), "
                 + "\(distance), \(sprints) \(czechPlural(sprints, one: "sprint", few: "sprinty", many: "sprintů")), "
                 + "nejvyšší rychlost \(topSpeed)."
+        },
+        lastSessionWithoutGPS: { name, when, minutes in
+            "Naposledy: \(name), \(when). \(minutes) \(czechPlural(minutes, one: "minuta", few: "minuty", many: "minut")), "
+                + "bez dat z GPS."
         }
     )
 
@@ -79,6 +88,9 @@ extension IntentStrings {
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Zuletzt: \(name), \(when). \(minutes) \(simplePlural(minutes, "Minute", "Minuten")), \(distance), "
                 + "\(sprints) \(simplePlural(sprints, "Sprint", "Sprints")), Höchstgeschwindigkeit \(topSpeed)."
+        },
+        lastSessionWithoutGPS: { name, when, minutes in
+            "Zuletzt: \(name), \(when). \(minutes) \(simplePlural(minutes, "Minute", "Minuten")), ohne GPS-Daten."
         }
     )
 
@@ -95,6 +107,9 @@ extension IntentStrings {
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Dernière séance : \(name), \(when). \(minutes) \(minutes <= 1 ? "minute" : "minutes"), \(distance), "
                 + "\(sprints) \(sprints <= 1 ? "sprint" : "sprints"), vitesse maximale \(topSpeed)."
+        },
+        lastSessionWithoutGPS: { name, when, minutes in
+            "Dernière séance : \(name), \(when). \(minutes) \(minutes <= 1 ? "minute" : "minutes"), sans données GPS."
         }
     )
 
@@ -111,6 +126,9 @@ extension IntentStrings {
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Última sesión: \(name), \(when). \(minutes) \(simplePlural(minutes, "minuto", "minutos")), \(distance), "
                 + "\(sprints) \(simplePlural(sprints, "sprint", "sprints")), velocidad máxima \(topSpeed)."
+        },
+        lastSessionWithoutGPS: { name, when, minutes in
+            "Última sesión: \(name), \(when). \(minutes) \(simplePlural(minutes, "minuto", "minutos")), sin datos de GPS."
         }
     )
 
@@ -128,6 +146,10 @@ extension IntentStrings {
             "Ostatnio: \(name), \(when). \(minutes) \(slavicPlural(minutes, one: "minuta", few: "minuty", many: "minut")), "
                 + "\(distance), \(sprints) \(slavicPlural(sprints, one: "sprint", few: "sprinty", many: "sprintów")), "
                 + "prędkość maksymalna \(topSpeed)."
+        },
+        lastSessionWithoutGPS: { name, when, minutes in
+            "Ostatnio: \(name), \(when). \(minutes) \(slavicPlural(minutes, one: "minuta", few: "minuty", many: "minut")), "
+                + "bez danych GPS."
         }
     )
 }
