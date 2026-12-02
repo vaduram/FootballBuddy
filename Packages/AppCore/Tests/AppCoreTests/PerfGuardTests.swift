@@ -1,0 +1,70 @@
+import Foundation
+import Testing
+@testable import AppCore
+
+/// The cheap guards of review wave 8 (performance, docs/PERFORMANCE.md): each fix keeps its results identical to the
+/// code it replaced, kept here as a reference where it matters, and the work that grew with the library stays counted.
+struct PerfGuardTests {
+    /// Nine short sessions saved with an older analysis: no sustained top speed or heart rate yet, so the
+    /// anchors move while a reindex goes through them, as after the analysis version 8 update.
+    static func outdatedLibrary() throws -> (SessionLibrary, EncodedSessionStore) {
+        let store = EncodedSessionStore()
+        let library = SessionLibrary(store: store, calendar: PerfData.calendar)
+        let settings = PerfData.settings
+        for index in 0..<9 {
+            let start = PerfData.now.addingTimeInterval(-Double(9 - index) * 3 * 86_400)
+            let record = PerfData.session(kind: index % 3 == 2 ? .match : .training, startDate: start, minutes: 5,
+                                          seed: UInt64(700 + index))
+            var summary = try library.save(record, settings: settings, now: start.addingTimeInterval(3600))
+            summary.sustainedTopSpeed = nil
+            summary.sustainedMaxHeartRate = nil
+            summary.analysisVersion = 7
+            try store.save(record, summary: summary)
+        }
+        return (library, store)
+    }
+
+    /// `SessionLibrary.reindex` before review wave 8: the store read again before every session.
+    static func referenceReindex(_ library: SessionLibrary, settings: AppSettings, now: Date) throws {
+        for summary in try library.store.summaries() {
+            let record = try library.store.record(summary.id)
+            let analysis = try SessionAnalysis(record: record, settings: settings,
+                                               context: library.context(now: now, settings: settings, excluding: record.id))
+            try library.store.save(record, summary: SessionSummary(record: record, analysis: analysis))
+        }
+    }
+
+    @Test func reindexGivesTheSummariesOfTheStoreReadBeforeEverySession() throws {
+        var settings = PerfData.settings
+        settings.speedZoneMode = .personal
+        let (reference, _) = try Self.outdatedLibrary()
+        try Self.referenceReindex(reference, settings: settings, now: PerfData.now)
+        let (library, store) = try Self.outdatedLibrary()
+        let before = store.summaryReads
+        let reindexed = try library.reindexIfOutdated(settings: settings, now: PerfData.now)
+        // One read of every summary for the whole library, not one per session.
+        let reads = store.summaryReads - before
+        #expect(reindexed)
+        #expect(reads == 1)
+        let expected = try reference.summaries()
+        let actual = try library.summaries()
+        #expect(actual == expected)
+        // The anchors did move during the run, so the order of the reads mattered.
+        #expect(Set(actual.compactMap(\.context)).count > 1)
+    }
+
+    /// A new session from the watch reads the summaries once: for its stored anchors (none yet) and for the others'.
+    @Test func savingANewSessionReadsTheSummariesOnce() throws {
+        let (library, store) = try Self.outdatedLibrary()
+        let start = PerfData.now.addingTimeInterval(-3600)
+        let record = PerfData.session(kind: .training, startDate: start, minutes: 3, seed: 790)
+        let before = store.summaryReads
+        let saved = try library.save(record, settings: PerfData.settings, now: PerfData.now)
+        let reads = store.summaryReads - before
+        #expect(reads == 1)
+        let others = try store.summaries().filter { $0.id != record.id }
+        let expected = try library.context(now: PerfData.now, settings: PerfData.settings, excluding: record.id)
+        #expect(others.count == 9)
+        #expect(saved.context == expected)
+    }
+}
