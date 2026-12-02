@@ -114,6 +114,9 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
   po změně dat, takže přes půlnoc zůstaly včerejší. Systémové oznámení o změně dne (`NSCalendarDayChanged`) a návrat do
   aplikace teď Dnes i Trendy přestaví, jen když je to opravdu jiný den (`DayRollover`); změna času v tentýž den nic
   nedělá. Připomínky rozcvičky se po změně plánu (začátek nebo konec pauzy) přeplánují hned, ne až při dalším otevření.
+  Pauzu berou den po dni (`TrainingPlanner.pausesTeam`, oprava z revize připomínek 2. 12. 2026): dřív platilo „je dnes
+  pauza?“ pro celé dva týdny dopředu, takže pauza od příštího týdne nechala připomínky v pauze a pauza končící za pár dnů
+  vypnula i ty po jejím konci.
 - **Přestávka a zápas v kalendáři (oprava 2. 12. 2026):** přátelák nebo halový turnaj během pauzy drží pravidla
   z tabulky v části 4: den před ním nanejvýš 15 min mobility, den po něm jen lehké kolo, plavání nebo mobilita
   (≤ 25 min), dva dny po něm volno, síla a náročné jednotky ≥ 3 dny od obou zápasů, ostatní ≥ 2 dny před zápasem.

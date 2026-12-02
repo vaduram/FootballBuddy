@@ -70,14 +70,20 @@ extension FIFA11Plus {
         })
     }
 
-    /// `reminderDates(now:schedule:…)` without the weekdays the team already leads.
+    /// `reminderDates(now:schedule:…)` without the weekdays the team already leads, the days a break `plan` pauses the team
+    /// (`TrainingPlanner.pausesTeam`, day by day: a break that starts next week or ends in a few days covers only its own
+    /// days) and `restDays`, days without any training suggestion (marked ill, a pain-log emergency or head knock).
     public static func reminderDates(now: Date, schedule: WeeklySchedule, defaultHour: Int, completions: [Date],
-                                     matchDays: [Date], teamDays: [Date], calendar: Calendar = Trends.weekCalendar(),
-                                     horizonDays: Int = 14) -> [Date] {
+                                     matchDays: [Date], teamDays: [Date], plan: TrainingPlan? = nil, restDays: [Date] = [],
+                                     calendar: Calendar = Trends.weekCalendar(), horizonDays: Int = 14) -> [Date] {
         let teamLed = teamLedWeekdays(schedule: schedule, teamDays: teamDays, matchDays: matchDays, now: now, calendar: calendar)
+        let rest = Set(restDays.map { calendar.startOfDay(for: $0) })
         return reminderDates(now: now, schedule: schedule, defaultHour: defaultHour, completions: completions, matchDays: matchDays,
                              calendar: calendar, horizonDays: horizonDays)
-            .filter { !teamLed.contains(calendar.component(.weekday, from: $0)) }
+            .filter { date in
+                !teamLed.contains(calendar.component(.weekday, from: date)) && !rest.contains(calendar.startOfDay(for: date))
+                    && !TrainingPlanner.pausesTeam(plan, today: date, calendar: calendar)
+            }
     }
 
     /// The part 2 level to offer: one up after `sessionsPerLevel` full sessions since the current level was chosen.
