@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 v noci, main `7913053`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 v noci, main `c478c4d`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 132 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H12, O5, O6, Z10–Z14, S5–S9.
+**Počet:** 137 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H14, O5, O6, Z10–Z14, S5–S10, P6, P7.
 
 ---
 
@@ -90,6 +90,20 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 - **Dnes:** jen iPhone a Apple Watch.
 - **Kde:** BACKEND_ARCHITECTURE.md §9 bod 1.
 - **Blokuje:** K1, a tím celou komunitu.
+
+### P6. Automatická kopie na iCloudu: jeden soubor na zařízení?
+- **Problém:** nový telefon přepíše plnou kopii `Latest.footballbuddy`, jakmile má první záznam, ještě než ji hráč obnoví.
+  „Smazat všechna data“ tu kopii nechá.
+- **Doporučení:** jeden soubor na zařízení, nabídnout obnovu z nejnovějšího souboru jiného zařízení a při „Smazat všechna data“
+  smazat kopii tohoto zařízení.
+- **Dnes:** jeden společný soubor; funkce spí, dokud nebude placený účet (P1, P3).
+- **Kde:** docs/ICLOUD.md „K rozhodnutí“ bod 1 (kontrola #341).
+
+### P7. Váha a hmotnost v automatické kopii na iCloudu?
+- **Problém:** měření z váhy a hmotnost jdou do automatické kopie, deník bolesti ne.
+- **Doporučení:** vynechat je stejně jako deník bolesti.
+- **Dnes:** jdou do ní (funkce spí).
+- **Kde:** docs/ICLOUD.md „K rozhodnutí“ bod 2.
 
 ---
 
@@ -444,6 +458,14 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 | H11 | Obrazovka čekání po „Spustit na hodinkách“ zůstává otevřená i po 10 min a blokuje Siri, Ovládání a výzvy (souvisí s H4). | Zavřít po 10 min; pozdní plán počká v seznamu. | zůstává otevřená |
 | H12 | Gesto pauzy na Ultra (Akční a boční tlačítko) pozastaví zápas i trénink, ale ne vedený trénink. | Pozastavit i vedený trénink. | nepozastaví |
 
+### H13–H14: nahrávání z kontroly kódu
+**Kde:** docs/research/STORAGE_TRANSFER_BATTERY.md §3.5 (kontrola #342).
+
+| ID | Otázka | Doporučení | Dnes |
+|---|---|---|---|
+| H13 | Obnova po pádu, když trénink v HealthKitu nepřežil (méně než 5 min od posledních dat): nahrávání jede bez tepu a bez běhu na pozadí, GPS se při spuštěné ruce zastaví. | Spustit od chvíle obnovy nový trénink v HealthKitu. | jede dál bez tepu |
+| H14 | Strop pro zachycené pohyby (sběr dat pro kopy nad 3 g): zápas může dát desítky MB v paměti hodinek i v přenosu (odhad, neověřeno). | 500 oken na záznam (návrh) a změřit na hodinkách. | bez stropu |
+
 ---
 
 ## 7. Motivace a karty
@@ -569,7 +591,7 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Kde:** #192, ROADMAP.md bod 6 („doporučuji ne kvůli MDR“).
 - **Zbývá:** potvrdit, že tím #192 končí.
 
-### S5–S9: deník bolesti z kontroly kódu
+### S5–S10: deník bolesti z kontroly kódu
 **Kde:** docs/PAIN_LOG.md „Needs review before release“ body 6–10 (kontrola #337). Patří k odborné kontrole S3.
 
 | ID | Otázka | Doporučení | Dnes |
@@ -579,3 +601,4 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 | S7 | Obnova zálohy po odvolání souhlasu vrátí deník i staré datum souhlasu bez dotazu. | Znovu ukázat souhlas. | vrátí bez dotazu |
 | S8 | Mírná bolest 1–3/10 v den zápasu, den před ním nebo v den regenerace: den se nemění, ale důvod píše „o stupeň lehčí“. | Ukázat existující větu „domluv se s trenérem“. | „o stupeň lehčí“ |
 | S9 | Knihovna radí hráči s bolestí kolena kratší páku u Copenhagen a s bolestí třísel vynechat kop prsa. To je úprava cviku podle bolavé partie. | Cvik úplně vynechat, nebo dát ke kontrole na shodu s předpisy (MDR). | radí úpravu |
+| S10 | Deník bolesti je v Application Support, takže i v záloze iPhonu (iCloud, Finder), ale souhlas píše „jen v tomto iPhonu“ (docs/PAIN_LOG.md bod 11, kontrola #341). | Nechat v záloze a doplnit do souhlasu „a v záloze tvého iPhonu“. | text to neříká |
