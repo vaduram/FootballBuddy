@@ -410,6 +410,24 @@ struct MatchScheduleTests {
         #expect(monday.reasons.contains { $0.hasPrefix("Two matches within") })
         #expect(advice(daysFromNow: 6).type == .activation)
     }
+
+    /// An all-day match (no kick-off time) is upcoming until its day ends, also on days of 23 and 25 hours: 24 hours
+    /// after its midnight ended it at 23:00 on the day the clocks go back.
+    @Test(arguments: [("Europe/Prague", 2026, 3, 29), ("Europe/Prague", 2026, 10, 25), ("Pacific/Auckland", 2026, 4, 5),
+                      ("Pacific/Auckland", 2026, 9, 27), ("UTC", 2026, 10, 25)])
+    func allDayMatchLastsItsWholeDay(zone: String, year: Int, month: Int, day: Int) throws {
+        let calendar = Trends.weekCalendar(timeZone: try #require(TimeZone(identifier: zone)))
+        let kickoff = try #require(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+        let match = ClubFixture(id: "allDay", kickoff: kickoff, hasKickoffTime: false, opponent: "FK Dubina", isHome: true,
+                                source: .calendarLink)
+        let lateEvening = try #require(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 23, minute: 30)))
+        let nextDay = try #require(calendar.date(byAdding: .day, value: 1, to: kickoff))
+
+        #expect(MatchSchedule.nextFixture([match], now: lateEvening, calendar: calendar)?.id == match.id)
+        #expect(MatchSchedule.lastMatch(fixtures: [match], recordedMatches: [], now: lateEvening, calendar: calendar) == nil)
+        #expect(MatchSchedule.nextFixture([match], now: nextDay, calendar: calendar) == nil)
+        #expect(MatchSchedule.lastMatch(fixtures: [match], recordedMatches: [], now: nextDay, calendar: calendar) == kickoff)
+    }
 }
 
 struct FixtureSettingsTests {
