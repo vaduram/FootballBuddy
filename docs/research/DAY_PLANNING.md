@@ -63,7 +63,7 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 - **Čas do postele** = vstávání − potřeba − 15 min na usnutí, zaokrouhleno dolů na 5 min.
   - Před zápasem navíc **o 30 min dřív**. Opírá se o [D1] a [R55], konkrétní hodnota 30 min je naše volba.
 - **Spánkový dluh:** pokud poslední 3 noci chyběla do potřeby v součtu aspoň 1,5 h, karta to popíše a doporučí dřívější večer. Bez hodnocení a bez varování.
-- **Připomínka:** volitelná, ve výchozím stavu vypnutá. Přijde 30 min před časem do postele, plánuje se na 7 večerů dopředu a přepočítá se při každém obnovení dat.
+- **Připomínka:** volitelná, ve výchozím stavu vypnutá. Přijde 30 min před časem do postele, plánuje se na 7 večerů dopředu (`SleepPlanner.reminderNights`) a přepočítá se při každém obnovení dat. Klepnutí otevře Dnes večer. Noc změny času viz docs/AUTOMATION.md §6 (NT4).
 
 ---
 

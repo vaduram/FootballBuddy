@@ -264,7 +264,7 @@ struct SettingsView: View {
 
     private func setReminder(_ hour: Int?) {
         model.update { $0.checkInReminderHour = hour }
-        Task { await Reminders.scheduleCheckIn(hour: hour) }
+        model.rescheduleCheckInReminder(ask: true)
     }
 }
 

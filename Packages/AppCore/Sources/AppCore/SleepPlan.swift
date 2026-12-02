@@ -122,6 +122,8 @@ public enum SleepPlanner {
     public static let afterEveningMatchMinutes = 30
     public static let wakeBeforeKickoffMinutes = 180
     public static let reminderLeadMinutes = 30
+    /// The bedtime reminders reach this many evenings ahead; new sleep, check-ins or fixtures rebuild them.
+    public static let reminderNights = 7
     static let shortfallToMentionHours = 1.5
     static let weekShortfallToMentionHours = 3.0
 

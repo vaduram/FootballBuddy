@@ -67,6 +67,26 @@ struct ScheduleAuditTests {
         #expect(prompts.allSatisfy { $0.fireDate > evening && $0.kind == .training })
     }
 
+    /// Both clock changes fall on a Sunday, the review's own day.
+    @Test func sundayReviewComesAtSevenWhenTheClocksChange() {
+        let reminders = clockChangeSundays.map { day in
+            WeeklyReviewReminder.dates(now: day, chosen: nil, schedule: WeeklySchedule(sessions: []), fixtures: [], calendar: calendar)
+                .first.map(clock)
+        }
+        #expect(reminders == ["3/29 19:00", "10/25 19:00"])
+    }
+
+    /// The bedtime counts real hours of sleep before a 7:00 wake-up: the night that loses an hour asks for bed an hour
+    /// earlier by the clock, the night that gains one an hour later (docs/AUTOMATION.md §6, NT4).
+    @Test func bedtimeKeepsTheHoursOfSleepWhenTheClocksChange() {
+        let bedtimes = clockChangeSundays.map { sunday -> String? in
+            let saturday = calendar.date(byAdding: .day, value: -1, to: sunday)!
+            return SleepPlanner.plan(night: saturday, nights: [], wellness: [], fixtures: [], today: saturday, calendar: calendar)
+                .map { clock($0.bedtime) }
+        }
+        #expect(bedtimes == ["3/28 21:45", "10/24 23:45"])
+    }
+
     @Test func atMostTwentyPromptsArePending() {
         let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 6))!
         let fourADay = (1...7).flatMap { day in (0..<4).map { TeamSession(weekday: day, startMinutes: (8 + 3 * $0) * 60) } }

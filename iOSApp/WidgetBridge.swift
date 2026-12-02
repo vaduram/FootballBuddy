@@ -26,6 +26,8 @@ extension AppModel {
     /// `footballbuddy://today` and `footballbuddy://checkin` from the widgets.
     func openDeepLink(_ url: URL) -> Bool {
         guard url.scheme == "footballbuddy" else { return false }
+        // During the onboarding the link only opens the app; the check-in would pop up once it ends.
+        guard settings.onboardingDone else { return true }
         tab = .today
         if url.host == "checkin" && todayCheckIn == nil {
             showCheckIn = true

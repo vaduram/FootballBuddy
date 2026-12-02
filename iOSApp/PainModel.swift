@@ -91,6 +91,8 @@ extension AppModel {
         painStore.save(log)
         publishWidgetSnapshot()
         refreshAchievements()
+        // An emergency or a head knock: no warm-up reminder today.
+        rescheduleWarmUpReminders()
     }
 
     static var painLogCSVURL: URL {
