@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 odpoledne, main `07b7fff`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 3. 12. 2026, main `86f1335`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 183 otevřených otázek v 11 oblastech. U 73 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10, Z20–Z23, J1–J10, G16–G18.
+**Počet:** 187 otevřených otázek v 11 oblastech. U 75 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10, Z20–Z23, J1–J10, G16–G18, P9–P12.
 
 ---
 
@@ -117,6 +117,16 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 - **Dnes:** podle jazyka.
 - **Kde:** `AppLanguage.clockLocaleIdentifier` ve WeeklySchedule.swift, kontrola #349. Navíc: krátké názvy rad pro roh hodinek (cs, de, fr, es, pl) přeložil
   agent; rodilý mluvčí by je měl zkontrolovat (`WidgetStrings.shortAdvice`).
+
+### P9–P12: kalendář a cestování
+**Kde:** docs/CALENDAR.md „K rozhodnutí“ body 1–4 (kontrola #380).
+
+| ID | Otázka | Doporučení | Dnes |
+|---|---|---|---|
+| P9 | Uložené dny (check-in, spánek, HRV, důležitý zápas, „Hotovo“) jsou půlnoc v pásmu, kde vznikly. Po přeletu Praha → Londýn je dnešní check-in „včera“ a Dnes ho chce znovu. | Jedno pravidlo pro celé AppCore: uložené dny číst v poledne, jako `Days.stampDay`. | půlnoc, porovnání po dnech |
+| P10 | Celodenní zápasy z rozpisu jsou půlnoc v pásmu v době stažení; po přeletu o den vedle, dokud se rozpis neobnoví. | Stejné pravidlo jako P9. | o den vedle po přeletu |
+| P11 | Co je „dnes“ po přeletu? | Den v pásmu telefonu, uložené dny podle P9. | **výchozí:** pásmo telefonu |
+| P12 | Měsíce výzev uložené před #380 s japonským nebo buddhistickým kalendářem mají rok éry (8, 2569). | Nechat bez převodu (velmi vzácné). | **výchozí:** bez převodu |
 
 ### U1–U4: připomínky, widget a Siri
 **Kde:** docs/AUTOMATION.md §6, NT1–NT4 (kontrola #359).
