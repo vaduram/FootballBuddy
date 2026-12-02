@@ -162,7 +162,7 @@ struct SettingsView: View {
                             model.updateClub { $0.checkInHourChosen = true }
                             setReminder(value)
                         }), in: RoutineLearner.checkInHours) {
-                            LabeledContent("Time", value: "\(hour):00")
+                            LabeledContent("Time", value: ScheduleFormat.time(minutes: hour * 60, language: .current))
                         }
                         if !model.settings.checkInHourChosen, let wake = model.usualWakeMinutes {
                             Text("Follows when you usually wake up (\(ScheduleFormat.time(minutes: wake, language: .current))). Change the time to set it yourself.")

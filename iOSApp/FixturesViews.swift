@@ -311,7 +311,7 @@ struct FixtureEditor: View {
                             Stepper("For \(weeks) weeks", value: $weeks, in: 2...40)
                         }
                     } footer: {
-                        Text("For a fixed match day, e.g. every Saturday at 15:00. Each week can be changed or deleted later.")
+                        Text("For a fixed match day, e.g. every Saturday at 3 pm. Each week can be changed or deleted later.")
                     }
                 }
             }
