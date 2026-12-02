@@ -4,11 +4,11 @@ private func dny(_ n: Int) -> String { "\(n) \(czechPlural(n, one: "den", few: "
 
 extension GymStrings {
     static let cs = GymStrings(
-        title: "Sety do posilovny",
-        intro: "Sestav si set podle partie. Váhy se řídí tím, jak ti šla každá série.",
-        buildSet: "Sestavit set",
+        title: "Tréninky v posilovně",
+        intro: "Sestav si trénink podle partie. Váhy se řídí tím, jak ti šla každá série.",
+        buildSet: "Sestavit trénink",
         historyTitle: "Historie posilovny",
-        noHistory: "Zatím žádný zapsaný set.",
+        noHistory: "Zatím žádný zapsaný trénink v posilovně.",
 
         partTitle: "Partie",
         part: { part in
@@ -55,7 +55,7 @@ extension GymStrings {
             }
         },
         homeNote: "Doma poslouží židle, schod a gauč, pod který zaklesneš nohy.",
-        exercisesTitle: "Tvůj set",
+        exercisesTitle: "Tvůj trénink",
         setClass: { kind in
             switch kind {
             case .heavyLegs: "Těžké na nohy"
@@ -145,7 +145,7 @@ extension GymStrings {
         topOfRange: "Minule všechny série na horní hranici: o krok výš.",
         eased: "Minule to bylo těžké: o něco lehčí.",
         restart: "Dva týdny a déle bez cviku: o 10 % lehčí.",
-        bigJump: "Velký skok. Pokud je to dřep nebo tah, máš zarážky?",
+        bigJump: "Velký skok. Pokud je to dřep nebo mrtvý tah, máš nastavené zarážky?",
         logSet: "Zapsat sérii",
         undoSet: "Vrátit poslední sérii",
         finish: "Dokončit",
@@ -154,7 +154,7 @@ extension GymStrings {
         discardQuestion: "Zahodit tento trénink? Zapsané série se neuloží.",
         discardConfirm: "Zahodit",
 
-        summaryTitle: "Set hotový",
+        summaryTitle: "Trénink hotový",
         estimate: { "Odhad maxima \($0)–\($1) kg: odhad z tvých sérií, ne změřené maximum." },
         nextTime: { "Příště: \($0) kg" },
         nextTimeReps: { "Příště: \($0) opakování" },

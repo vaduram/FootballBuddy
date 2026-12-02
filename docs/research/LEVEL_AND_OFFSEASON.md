@@ -339,7 +339,7 @@ bolest.
 | Odpočinek | 1 týden při L ≤ 3, jinak 2 | jen mobilita a volný pohyb | R10 (`PLANNING.md`), Joo 2018 |
 | Blok | 4 týdny: 3 rostou, 4. lehčí (−30 až −40 % objemu, intenzita drží) | podle cíle (tabulka níž) | `WORKOUTS.md` §3.6, Bosquet 2007 |
 | Další blok nebo udržování | zbytek | stejný cíl, nebo „udržet“ | [odvozeno] |
-| Most do přípravy | poslední 2 týdny (1 při L ≤ 4) | změny směru, sprinty, malá hra; objem k 0,6 × B | 2.5, R8 |
+| Přechod do přípravy | poslední 2 týdny (1 při L ≤ 4) | změny směru, sprinty, malá hra; objem k 0,6 × B | 2.5, R8 |
 
 Příklad české zimy (L = 9): 2 týdny odpočinek, 4 týdny blok, 1 týden udržování, 2 týdny most.
 Léto (L = 4): 1 týden odpočinek, 2 týdny udržování, 1 týden most.
@@ -447,7 +447,7 @@ Hráč I. A třídy. Poslední zápas 9. 11., týmová příprava od 12. 1., prv
 ### 4.3 Obrazovky
 
 - **Onboarding a Nastavení → Klub a zápasy:** výběr soutěže (Česko: seznam úrovní; jinde třída), „Kolikrát
-  týdně trénujete s týmem?“, ⓘ „Proč se ptáme“. Ambice: „Držet krok se soutěží / Zlepšit se / Připravit se výš“.
+  týdně trénujete s týmem?“, ⓘ „Proč se ptáme“. Ambice: „Držet krok se soutěží / Zlepšit se / Připravit se na vyšší úroveň“.
 - **Plány → Zimní pauza (Letní pauza):** dotazník jako průvodce (jedna otázka na obrazovku), na konci
   náhled plánu (fáze na časové ose, první týden) a „Začít“.
 - **Obrazovka plánu:** časová osa fází, týden s konkrétními jednotkami z knihovny, termíny testů, poznámky

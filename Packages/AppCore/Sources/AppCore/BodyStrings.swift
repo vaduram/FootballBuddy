@@ -275,10 +275,10 @@ extension BodyStrings {
         turnOff: "Vypnout tělesná měření",
         trendsNoReadings: "Zatím žádná měření",
         minorNote: "Do 18 let Football Buddy zobrazuje jen úbytek tekutin při tréninku a ranní poznámku, v procentech.",
-        fluidSweat: { "Pot během jednotky: asi \($0) (během ní vypito \($1))." },
-        drankTitle: "Vypito během jednotky",
+        fluidSweat: { "Pot během tréninku: asi \($0) (během něj vypito \($1))." },
+        drankTitle: "Vypito během tréninku",
         drankNotEntered: "Nezadáno",
-        drankFooter: "S vážením před jednotkou a po ní z toho vznikne odhad potu. Počítá se každé pití."
+        drankFooter: "S vážením před tréninkem a po něm z toho vznikne odhad potu. Počítá se každé pití."
     )
 
     static let de = BodyStrings(

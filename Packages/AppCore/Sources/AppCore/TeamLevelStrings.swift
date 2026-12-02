@@ -144,14 +144,14 @@ extension TeamLevelStrings {
         levelEstimate: { level, n in
             "Odhad pro úroveň \(level): \(n) \(czechPlural(n, one: "trénink", few: "tréninky", many: "tréninků")) týdně. Uprav, pokud tvůj tým trénuje jinak."
         },
-        unknownLevel: "Nevíme, jakou soutěž hraješ. Počítáme s typickým amatérem: dva tréninky a zápas týdně. Uprav.",
+        unknownLevel: "Zatím nevíme, jakou soutěž hraješ, proto počítáme s typickým amatérem: dva tréninky a zápas týdně. Uprav si to.",
         whyWeAsk: "Proč se ptáme: podle počtu týmových tréninků se řídí doplňky a výchozí týden plánu, soutěž je jen první odhad. Nic z toho neodchází z iPhonu.",
         ambition: "Kam míříš",
         ambitionTitle: { ambition in
             switch ambition {
             case .keepUp: "Držet krok se soutěží"
             case .improve: "Zlepšit se"
-            case .stepUp: "Připravit se výš"
+            case .stepUp: "Připravit se na vyšší úroveň"
             }
         },
         ambitionDetail: { ambition in

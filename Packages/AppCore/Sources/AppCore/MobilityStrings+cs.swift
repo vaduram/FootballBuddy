@@ -32,10 +32,10 @@ extension MobilityStrings {
         takeCareTitle: "Pozor",
 
         alternating: "střídavě",
-        pnfDose: { "\($0) \(czechPlural($0, one: "kolo", few: "kola", many: "kol")): tlak \($1) s, povolit \($2) s, protáhnout \($3) s" },
+        pnfDose: { "\($0) \(czechPlural($0, one: "kolo", few: "kola", many: "kol")): tlač \($1) s, povol \($2) s, protahuj \($3) s" },
         breaths: { "\($0) \(czechPlural($0, one: "dech", few: "dechy", many: "dechů"))" },
         breathPattern: { "\($0) s nádech, \($1) s výdech" },
-        boxPattern: { "\($0) s nádech, zadržet, výdech, zadržet" },
+        boxPattern: { "\($0) s nádech, zádrž, výdech, zádrž" },
 
         area: czechArea,
         setTitle: { id in
@@ -217,7 +217,7 @@ private func czechMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercise
                  "Kulatá záda místo předklonu z kyčlí.")
     case .frog:
         return T("Žába",
-                 "Na předloktích a kolenou, kolena daleko od sebe, holeně souběžně. Pomalu posouvej pánev dozadu. Silná poloha, nikdy jako první cvik setu.",
+                 "Na předloktích a kolenou, kolena daleko od sebe, holeně souběžně. Pomalu posouvej pánev dozadu. Náročná poloha, nikdy jako první cvik setu.",
                  "Pánev padá do prohnutí.")
     case .inchworm:
         return T("Píďalka",
@@ -412,7 +412,7 @@ private func czechMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercise
                  "Nádech 4 s, zadrž 4 s, výdech 4 s, zadrž 4 s. Zadržet nejvýš 4 s.",
                  "Zadržování dechu silou.")
     case .bodyScan:
-        return T("Uvolnění těla odshora dolů",
+        return T("Skenování těla",
                  "Leh. Postupně si všimni chodidel, lýtek, stehen, pánve, břicha, rukou, ramen a obličeje a každou partii povol.",
                  "Spěch.")
     }

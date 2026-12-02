@@ -252,7 +252,7 @@ extension BreakStrings {
         goalQuestion: "Co chceš v pauze dělat?",
         goalTitle: { goal in
             switch goal {
-            case .maintain: "Odpočinout si a udržet se"
+            case .maintain: "Odpočinout si a udržet formu"
             case .improve: "Zapracovat na sobě"
             }
         },
@@ -274,12 +274,12 @@ extension BreakStrings {
         focusDetail: { focus in
             switch focus {
             case .endurance: "Dvě intervalové jednotky týdně zvedly mladým elitním hráčům aerobní kondici asi o 10 % za 8 týdnů (Helgerud 2001)."
-            case .speed: "Sprinty, kopec a skoky se silou nohou; startům samotné sprinty pomáhají méně než přidaná síla a skoky."
-            case .strength: "Těžké nohy dvakrát týdně, náročná kondice na kole, které brzdí nárůst síly méně než běh."
+            case .speed: "Sprinty, kopce a skoky se silou nohou; startům samotné sprinty pomáhají méně než přidaná síla a skoky."
+            case .strength: "Dvakrát týdně těžký trénink nohou, náročné kardio na kole, které brzdí nárůst síly méně než běh."
             case .body: "Síla a kondice, zatímco se sleduje trend hmotnosti, nejvýš 0,7 % hmotnosti týdně; žádné rady k jídlu."
             }
         },
-        bodyNeedsTracking: "Pro tuto volbu zapni v Nastavení měření těla.",
+        bodyNeedsTracking: "Pro tuto volbu zapni v Nastavení tělesná měření.",
         weakerFoot: "Přidat slabší nohu a techniku",
         weakerFootDetail: "15 minut s míčem dvakrát až třikrát týdně. Lehké: nikdy se nepočítá jako těžký den.",
         daysQuestion: "Kolik dní v týdnu můžeš trénovat?",
@@ -333,7 +333,7 @@ extension BreakStrings {
             case .block: "Blok"
             case .deload: "Lehčí týden"
             case .maintain: "Udržet formu"
-            case .bridge: "Most do přípravy"
+            case .bridge: "Přechod do přípravy"
             case .away: "Pryč"
             }
         },
@@ -343,7 +343,7 @@ extension BreakStrings {
             case .block: "Týden \(week) ze 3 v bloku: o kousek víc než minule, pokud minulý týden vyšel."
             case .deload: "Lehčí týden bloku: asi o třetinu kratší při stejné intenzitě."
             case .maintain: "Udrž, co máš: stejný týden, nic navíc."
-            case .bridge: "Most do přípravy: změny směru, sprinty a malé hry, aby první týden s týmem nebyl skok."
+            case .bridge: "Přechod do přípravy: změny směru, sprinty a malé hry, aby první týden s týmem nebyl skok."
             case .away: "Tento týden jsi pryč: nic naplánováno, nic se nedohání."
             }
         },
@@ -353,7 +353,7 @@ extension BreakStrings {
         slotTitle: { slot in
             switch slot {
             case .intense: "Krátce a náročně"
-            case .easy: "Lehká kondice"
+            case .easy: "Lehké kardio"
             case .strength: "Síla nohou"
             case .speed: "Rychlost a starty"
             case .upperCore: "Horní polovina a střed těla"

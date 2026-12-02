@@ -124,7 +124,7 @@ extension PlanStrings {
         ],
         focusTitles: [.base: "Základ", .build: "Nabírání", .sharpen: "Ladění", .maintain: "Udržování", .recharge: "Odpočinek",
                       .keepFit: "Udržet formu", .easeIn: "Pozvolný návrat", .rebuild: "Budování", .backToNormal: "Zpět k normálu",
-                      .block: "Blok", .deload: "Lehčí týden", .bridge: "Most do přípravy", .away: "Pryč"],
+                      .block: "Blok", .deload: "Lehčí týden", .bridge: "Přechod do přípravy", .away: "Pryč"],
         focusDetails: [
             .base: "Lehké běhy a technika silových cviků: nejdřív motor, pak rychlost.",
             .build: "Tvrdší: jeden intervalový trénink a dvě silové jednotky.",

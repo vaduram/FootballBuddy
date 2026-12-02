@@ -186,7 +186,7 @@ Pokyny („Jak“) a časté chyby jsou návrh textu pro aplikaci (D). Vychází
 - **GR3** Jak: Sed, chodidla k sobě, kolena do stran. Rovná záda, mírný předklon z kyčlí. Chyba: tlačení kolen k zemi rukama, kulatý hrudník.
 - **GR4** Jak: Poloha GR3, ruce na vnitřní straně kolen. 6 s tlač koleny proti rukám lehce, asi čtvrtinou síly. 3 s povol. Pak 20 s protahuj o kousek dál. Tři kola. Chyba: tlak plnou silou, zadržený dech při tlaku.
 - **GR5** Jak: Sed, nohy roznožené, špičky nahoru. Předklon z kyčlí s rovnými zády, ruce před sebe. Kolena můžou být lehce pokrčená. Chyba: kulatá záda místo předklonu z kyčlí.
-- **GR6** Jak: Na předloktích a kolenou, kolena daleko od sebe, holeně souběžně. Pomalu posouvej pánev dozadu. Chyba: pánev padá do prohnutí. Upozornění: U2. Silná poloha, nikdy jako první cvik setu.
+- **GR6** Jak: Na předloktích a kolenou, kolena daleko od sebe, holeně souběžně. Pomalu posouvej pánev dozadu. Chyba: pánev padá do prohnutí. Upozornění: U2. Náročná poloha, nikdy jako první cvik setu.
 
 ### 2.3 Zadní strana stehen (HS)
 
@@ -337,7 +337,7 @@ Záměrně chybí stoj na hlavě, svíčka, pluh, kolo (záklon do mostu z lehu)
 | BR1 | Slow breathing, 6/min / Pomalé dýchání 6 za minutu | dýchání | 4 s nádech + 6 s výdech = 10 s | — | [Y20, Y21] |
 | BR2 | Extended exhale 4–8 / Dlouhý výdech 4–8 | dýchání | 4 s + 8 s = 12 s (5 za min) | — | D (blízké BR1) |
 | BR3 | Box breathing / Dýchání do čtverce | dýchání | 4 + 4 + 4 + 4 s = 16 s | — | D (studii jsem neověřoval) |
-| BR4 | Body scan, short / Uvolnění těla odshora dolů | uvolnění | 180 s, klepnutí každých 30 s | podložka | D (studii jsem neověřoval) |
+| BR4 | Body scan, short / Skenování těla | uvolnění | 180 s, klepnutí každých 30 s | podložka | D (studii jsem neověřoval) |
 
 - **BR1** Jak: Sed nebo leh. Nádech nosem 4 s do břicha, výdech 6 s. Hodinky klepnou na začátku nádechu i výdechu. Chyba: velké nádechy silou, zvedání ramen. Upozornění: U6.
 - **BR2** Jak: Jako BR1, výdech delší. Když je 8 s moc, zkrať ho na 6 s. Upozornění: U6.
