@@ -449,7 +449,7 @@ extension BodyStrings {
         fluidSweat: { "Sudor en la sesión: unos \($0) (bebido durante la sesión: \($1))." },
         drankTitle: "Bebido durante la sesión",
         drankNotEntered: "Sin indicar",
-        drankFooter: "Con pesadas antes y después de la sesión, esto da una estimación del sudor. Cuenta toda bebida."
+        drankFooter: "Con pesadas antes y después de la sesión, esto da una estimación del sudor. Cuentan todas las bebidas."
     )
 
     static let pl = BodyStrings(

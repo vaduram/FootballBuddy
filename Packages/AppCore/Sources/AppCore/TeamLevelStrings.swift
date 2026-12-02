@@ -302,15 +302,15 @@ extension TeamLevelStrings {
             case .upperAmateur: "Amateur de nivel alto"
             case .regionalAmateur: "Amateur regional"
             case .amateur: "Amateur"
-            case .lowerAmateur: "Amateur de base"
+            case .lowerAmateur: "Amateur de nivel bajo"
             case .recreational: "Recreativo"
             }
         },
         levelExample: { level in
             switch level {
             case .professional: "Las dos ligas más altas, entrenamiento casi diario"
-            case .semiProfessional: "Tercera categoría, muchos jugadores trabajan además del fútbol"
-            case .upperAmateur: "Cuarta categoría, tres o cuatro entrenamientos por semana"
+            case .semiProfessional: "Tercera liga del país, muchos jugadores trabajan además del fútbol"
+            case .upperAmateur: "Cuarta liga del país, tres o cuatro entrenamientos por semana"
             case .regionalAmateur: "Ligas regionales altas, dos o tres entrenamientos por semana"
             case .amateur: "Ligas regionales bajas, uno o dos entrenamientos por semana"
             case .lowerAmateur: "Ligas locales, más o menos un entrenamiento por semana"
@@ -324,7 +324,7 @@ extension TeamLevelStrings {
         levelEstimate: { level, n in
             "Estimación para \(level): \(n) \(simplePlural(n, "entrenamiento", "entrenamientos")) por semana. Cámbialo si tu equipo entrena de otra forma."
         },
-        unknownLevel: "Aún no sabemos en qué competición juegas, así que contamos con un amateur típico: dos entrenamientos y un partido por semana. Cámbialo.",
+        unknownLevel: "Aún no sabemos en qué competición juegas, así que partimos de un amateur típico: dos entrenamientos y un partido por semana. Cámbialo.",
         whyWeAsk: "Por qué preguntamos: cuántas veces entrena tu equipo define tus sesiones extra y la semana de partida de un plan; la competición es solo una primera estimación. Nada de esto sale de tu iPhone.",
         ambition: "Tu objetivo",
         ambitionTitle: { ambition in
@@ -338,14 +338,14 @@ extension TeamLevelStrings {
             switch ambition {
             case .keepUp: "El mínimo que te mantiene en forma para tus partidos: una sesión de fuerza por semana y carrera extra solo si tu equipo entrena como mucho una vez."
             case .improve: "Las sesiones extra habituales alrededor de la semana de tu equipo."
-            case .stepUp: "Las sesiones extra habituales, y la pantalla Niveles muestra lo que corre la competición de arriba."
+            case .stepUp: "Las sesiones extra habituales, y la pantalla Niveles muestra cuánto se corre en la competición de arriba."
             }
         },
         baselineTypicalTeam: { load, n in
             "Semana de referencia: unos \(load), una semana típica con \(n) \(simplePlural(n, "entrenamiento de equipo", "entrenamientos de equipo")) y un partido. Tras tres semanas normales con la app pasa a ser la tuya."
         },
         nextLevelFolded: "Un nivel más arriba",
-        ownMedian: { "Jugador mediano de tu competición: \($0)" },
+        ownMedian: { "Jugador medio de tu competición: \($0)" },
         keepUpHint: "Quieres estar al nivel de tu competición, así que el nivel superior queda plegado.",
         useEstimate: "Usar la estimación"
     )

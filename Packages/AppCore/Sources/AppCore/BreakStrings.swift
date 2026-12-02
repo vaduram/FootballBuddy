@@ -728,7 +728,7 @@ extension BreakStrings {
             switch focus {
             case .endurance: "Dos sesiones de intervalos por semana mejoraron la forma aeróbica de jóvenes jugadores de élite en un 10 % aproximadamente en 8 semanas (Helgerud 2001)."
             case .speed: "Sprints, cuestas y saltos con fuerza de piernas; para las arrancadas, los sprints solos ayudan menos que añadir fuerza y saltos."
-            case .strength: "Piernas pesadas dos veces por semana y el cardio intenso en bici, que estorba menos a la fuerza que correr."
+            case .strength: "Trabajo pesado de piernas dos veces por semana y el cardio intenso en bici, que estorba menos a la fuerza que correr."
             case .body: "Fuerza y cardio mientras se sigue la tendencia del peso, como mucho un 0,7 % del peso por semana; sin consejos de dieta."
             }
         },
@@ -757,7 +757,7 @@ extension BreakStrings {
         sportNone: "Ningún otro deporte",
         sportTitle: { sport in
             switch sport {
-            case .futsal: "Fútbol sala o futsal"
+            case .futsal: "Fútbol indoor o fútbol sala"
             case .hockey: "Hockey sobre hielo"
             case .skiing: "Esquí alpino"
             case .crossCountrySkiing: "Esquí de fondo"
