@@ -403,14 +403,14 @@ final class FitnessTestController {
         outcome = FitnessTestScorer.outcome(record)
         screen = .finished
         play(.success)
-        Task {
-            await health.finish(at: end)
-            do {
-                try sync.send(record)
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+        // Into the outbox before HealthKit saves: the test has no journal, and once its workout session
+        // ends the app can be suspended or closed before that save returns.
+        do {
+            try sync.send(record)
+        } catch {
+            errorMessage = error.localizedDescription
         }
+        Task { await health.finish(at: end) }
     }
 
     // MARK: Samples
