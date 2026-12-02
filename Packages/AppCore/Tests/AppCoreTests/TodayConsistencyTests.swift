@@ -350,6 +350,26 @@ struct TodayConsistencyTests {
         #expect(MatchSchedule.nextFixture([allDay], now: day(0, hour: 20), calendar: calendar)?.id == allDay.id)
     }
 
+    /// With the app open over midnight Today kept yesterday's cards. The system's notice comes at midnight, but also after a
+    /// clock change or a new time zone: Today rebuilds only when the day it shows is another one.
+    @Test func todayMovesOnOnlyWhenTheDayChanges() throws {
+        var prague = Calendar(identifier: .gregorian)
+        prague.timeZone = try #require(TimeZone(identifier: "Europe/Prague"))
+        var newYork = prague
+        newYork.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        func at(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0, in calendar: Calendar) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute)) ?? .distantPast
+        }
+        let wednesday = at(12, 2, 0, in: prague)
+        #expect(DayRollover.newDay(shown: wednesday, now: at(12, 2, 23, 59, in: prague), calendar: prague) == nil)
+        #expect(DayRollover.newDay(shown: wednesday, now: at(12, 3, 0, in: prague), calendar: prague) == at(12, 3, 0, in: prague))
+        // Summer time starts at 2:00 on 29 March: the clock jumps, the day stays.
+        #expect(DayRollover.newDay(shown: at(3, 29, 0, in: prague), now: at(3, 29, 3, 30, in: prague), calendar: prague) == nil)
+        // The phone moves to New York's time zone just after midnight in Prague: it is Wednesday evening there.
+        #expect(DayRollover.newDay(shown: at(12, 3, 0, in: prague), now: at(12, 3, 0, 30, in: prague), calendar: newYork)
+            == at(12, 2, 0, in: newYork))
+    }
+
     // MARK: Cards that leave
 
     /// A finished plan kept "Comeback · Finished" on Today for good and hid the plan the fixtures suggest next.

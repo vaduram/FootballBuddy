@@ -110,6 +110,9 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
   návrhu dalšího plánu z rozpisu, který ji dřív zakrýval (`PlanSnapshot.showsOnToday`).
 - **Zápas přes půlnoc (oprava 2. 12. 2026):** výkop ve 22:30 se počítá do 0:30, ale plány počítají po dnech: po půlnoci
   je to včerejší zápas (den po zápase), ne „další zápas za −1 den“ (`MatchSchedule.isOver`).
+- **Dnes po půlnoci s otevřenou aplikací (oprava 2. 12. 2026):** karty Dnes počítají den z hodin, ale překreslí se jen
+  po změně dat, takže přes půlnoc zůstaly včerejší. Systémové oznámení o změně dne (`NSCalendarDayChanged`) a návrat do
+  aplikace teď Dnes přestaví, jen když je to opravdu jiný den (`DayRollover`); změna času v tentýž den nic nedělá.
 - **Přestávka a zápas v kalendáři (oprava 2. 12. 2026):** přátelák nebo halový turnaj během pauzy drží pravidla
   z tabulky v části 4: den před ním nanejvýš 15 min mobility, den po něm jen lehké kolo, plavání nebo mobilita
   (≤ 25 min), dva dny po něm volno, síla a náročné jednotky ≥ 3 dny od obou zápasů, ostatní ≥ 2 dny před zápasem.

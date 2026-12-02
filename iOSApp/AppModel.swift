@@ -114,6 +114,8 @@ final class AppModel {
     /// The same for the mobility sets, per set.
     private(set) var mobilitySentToWatch: [MobilitySetID: Date] = [:]
     var tab: AppTab = .today
+    /// The start of the day Today shows; it moves on at midnight while the app stays open (`rollDay`).
+    private(set) var shownDay = Calendar.current.startOfDay(for: Date())
     var todayPath: [Route] = []
     var sessionsPath: [Route] = []
     var trendsPath: [Route] = []
@@ -284,6 +286,13 @@ final class AppModel {
 
 
     // MARK: Today
+
+    /// The system's day-change notice or a return to the app: Today rebuilds its cards for a new day, and does nothing on the
+    /// same day.
+    func rollDay() {
+        guard let day = DayRollover.newDay(shown: shownDay, now: Date(), calendar: .current) else { return }
+        shownDay = day
+    }
 
     var todayCheckIn: WellnessEntry? {
         wellness.first { Calendar.current.isDateInToday($0.day) }
