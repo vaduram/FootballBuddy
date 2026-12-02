@@ -17,6 +17,10 @@
   iPhonu je výchozí převzít). I při převzetí zůstane přibližná hmotnost z iPhonu, když ji záloha nenese
   (do zálohy jde jen se zapnutou volbou), a dny rozcvičky FIFA 11+ vedené týmem a po tréninku se sloučí
   z obou stran jako rozcvičky samy.
+- **Soubor otevřený z aplikace Soubory, Mailu nebo AirDropu** dostane aplikace jako vlastní kopii
+  (`LSSupportsOpeningDocumentsInPlace` je vypnuté; kopie leží v `Documents/Inbox`, na novějších iOS v
+  `tmp/<bundle id>-Inbox`) a iOS ji sám nesmaže. Aplikace ji po přečtení smaže; smazání deníku bolesti
+  i „Smazat všechna data“ uklidí i starší kopie, protože nesou celý deník.
 - **Přechod na jiné Apple ID:** soubor je jediná cesta, jak data přenést mezi účty. Data v iCloudu
   (CloudKit, iCloud Drive aplikace) patří vždy jednomu Apple ID.
 - **Stejné Apple ID, nový iPhone:** běžná záloha iPhonu (iCloud / Finder) už teď obsahuje data aplikace

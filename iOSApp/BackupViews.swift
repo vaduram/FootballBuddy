@@ -35,13 +35,36 @@ enum BackupFile {
         return url
     }
 
-    /// The files made for the share sheet carry the pain log; deleting the log deletes them too.
+    /// The files made for the share sheet carry the pain log, and so do the copies of opened backups iOS left in the
+    /// inbox; deleting the log deletes them too.
     static func removeTemporaryFiles() {
-        let folder = FileManager.default.temporaryDirectory
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        for file in files where file.pathExtension == BackupArchive.fileExtension {
-            try? FileManager.default.removeItem(at: file)
+        let fileManager = FileManager.default
+        for folder in [fileManager.temporaryDirectory] + inboxFolders {
+            let files = (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.pathExtension == BackupArchive.fileExtension {
+                try? fileManager.removeItem(at: file)
+            }
         }
+    }
+
+    /// A backup opened from Files, Mail or AirDrop arrives as the app's own copy (`LSSupportsOpeningDocumentsInPlace`
+    /// is off) in `Documents/Inbox`, on newer iOS versions in `tmp/<bundle id>-Inbox`, and iOS never removes it.
+    static var inboxFolders: [URL] {
+        let fileManager = FileManager.default
+        let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let temporary = (try? fileManager.contentsOfDirectory(at: fileManager.temporaryDirectory, includingPropertiesForKeys: nil)) ?? []
+        return [documents.appendingPathComponent("Inbox", isDirectory: true)]
+            + temporary.filter { $0.lastPathComponent.hasSuffix("-Inbox") }
+    }
+
+    /// Once read, the copy goes: it is the whole backup, pain log included. Only a copy inside the app's own
+    /// container is removed, never a file the player picked elsewhere.
+    static func removeReceivedCopy(_ url: URL) {
+        let folder = url.deletingLastPathComponent().lastPathComponent
+        guard folder == "Inbox" || folder.hasSuffix("-Inbox") else { return }
+        let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path
+        guard url.resolvingSymlinksInPath().path.hasPrefix(home + "/") else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     static func read(_ url: URL) -> Data? {
@@ -140,6 +163,8 @@ struct BackupSection: View {
         }
         .task { cloudBackup = await CloudBackup.latest() }
         .onChange(of: model.painLog) { backupURL = nil }
+        // Delete all data removes the file; a new or deleted session makes it out of date.
+        .onChange(of: model.summaries) { backupURL = nil }
     }
 
     private func makeBackup() {

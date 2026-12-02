@@ -1179,6 +1179,7 @@ final class AppModel {
     func deleteAll() {
         deletePainLog()
         RepRecordingFolder.deleteAll()
+        Self.removeTemporaryExports()
         saveVideoTests(VideoTestLog())
         saveGymLog(GymLog())
         saveGymSession(nil)
@@ -1205,6 +1206,9 @@ final class AppModel {
         updateWithoutReindex {
             $0.achievementDates = nil
             $0.achievementLedger = nil
+            // FIFA 11+ history kept in the settings, which goes with the warm-ups.
+            $0.teamWarmUpDays = []
+            $0.postTrainingWarmUps = []
         }
         clearBodyData()
         clearNutritionMass()
@@ -1360,6 +1364,16 @@ final class AppModel {
             return url
         } catch {
             return nil
+        }
+    }
+
+    /// The recordings and GPX files written for the share sheet (GPS track and heart rate) and a camera clip a
+    /// killed test left behind stay in the temporary folder until iOS clears it; Delete all data removes them.
+    static func removeTemporaryExports() {
+        let fileManager = FileManager.default
+        let files = (try? fileManager.contentsOfDirectory(at: fileManager.temporaryDirectory, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.lastPathComponent.hasPrefix("FootballBuddy-") || file.lastPathComponent.hasPrefix("camera-test-") {
+            try? fileManager.removeItem(at: file)
         }
     }
 
