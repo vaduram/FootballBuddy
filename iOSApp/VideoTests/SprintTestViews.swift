@@ -212,11 +212,13 @@ struct SprintProfileCard: View {
                 Spacer()
             }
             if let profile = result.profile {
+                // Newtons and watts need the player's own mass; without one (under 18) only per kg.
+                let massGiven = test.bodyMassKg != nil
                 ProfileRow(label: s.f0, value: Fmt.number(profile.f0PerKg, digits: 1) + " N/kg",
-                           detail: Fmt.number(profile.f0, digits: 0) + " N")
+                           detail: massGiven ? Fmt.number(profile.f0, digits: 0) + " N" : nil)
                 ProfileRow(label: s.v0, value: Fmt.number(profile.v0, digits: 2) + " m/s", detail: Fmt.kmh(profile.v0) + " km/h")
                 ProfileRow(label: s.pmax, value: Fmt.number(profile.pmaxPerKg, digits: 1) + " W/kg",
-                           detail: Fmt.number(profile.pmax, digits: 0) + " W")
+                           detail: massGiven ? Fmt.number(profile.pmax, digits: 0) + " W" : nil)
                 ProfileRow(label: s.slope, value: Fmt.number(profile.slopePerKg, digits: 2), detail: nil)
                 ProfileRow(label: s.vmax, value: Fmt.kmh(profile.vmax) + " km/h", detail: "τ " + Fmt.number(profile.tau, digits: 2) + " s")
                 if result.profileApproximate {
@@ -397,7 +399,8 @@ struct SprintCaptureFlow: View {
     @State private var setup = SprintSetup.wholeRun
     @State private var spacing = 5.0
     @State private var wearingWatch = false
-    @State private var bodyMass = SprintTest.defaultBodyMassKg
+    /// `nil` under 18: no kilograms are shown or asked for.
+    @State private var bodyMass: Double? = SprintTest.defaultBodyMassKg
     @State private var height = SprintTest.defaultHeightM
     @State private var clipURL: URL?
 
@@ -440,7 +443,8 @@ struct SprintCaptureFlow: View {
             }
         }
         .onAppear {
-            bodyMass = model.latestBodyMassKg ?? model.videoTests.sprints.last?.bodyMassKg ?? SprintTest.defaultBodyMassKg
+            bodyMass = SprintTest.setupBodyMass(isMinor: model.isBodyMinor, scaleKg: model.latestBodyMassKg,
+                                                previousTestKg: model.videoTests.sprints.last?.bodyMassKg)
             height = model.videoTests.sprints.last?.heightM ?? SprintTest.defaultHeightM
         }
         .onDisappear { camera.shutDown() }
@@ -489,8 +493,10 @@ struct SprintCaptureFlow: View {
                 }
             }
             Section {
-                Stepper(value: $bodyMass, in: 35...140, step: 1) {
-                    LabeledContent { Text(verbatim: Fmt.number(bodyMass, digits: 0) + " kg") } label: { Text(verbatim: s.bodyMass) }
+                if let mass = bodyMass {
+                    Stepper(value: Binding(get: { mass }, set: { bodyMass = $0 }), in: 35...140, step: 1) {
+                        LabeledContent { Text(verbatim: Fmt.number(mass, digits: 0) + " kg") } label: { Text(verbatim: s.bodyMass) }
+                    }
                 }
                 Stepper(value: $height, in: 1.4...2.15, step: 0.01) {
                     LabeledContent { Text(verbatim: Fmt.number(height, digits: 2) + " m") } label: { Text(verbatim: s.height) }
@@ -599,7 +605,7 @@ struct SprintCaptureFlow: View {
                 return
             }
             let coarseTrack = PersonTracker.track(coarse.map(\.torsoPoints), near: start, maxStep: 12 / coarseFPS * ppm * 1.5 + 20)
-            let coarseClock = FrameClock(fps: coarseFPS, firstTime: coarse[0].time)
+            let coarseClock = FrameClock(times: coarse.map(\.time), fps: coarseFPS)
             guard let window = SprintDetector.runWindow(positions: SprintDetector.positions(coarseTrack, lane: lane), clock: coarseClock,
                                                         from: distances[0], to: distances[distances.count - 1]) else {
                 stage = .failed(s.noRunner)
@@ -624,7 +630,7 @@ struct SprintCaptureFlow: View {
             }
             let track = PersonTracker.track(fine.map(\.torsoPoints), near: resume, maxStep: 12 / fineFPS * ppm * 1.5 + 10)
             let positions = SprintDetector.positions(track, lane: lane)
-            let clock = FrameClock(fps: fineFPS, firstTime: fine[0].time)
+            let clock = FrameClock(times: fine.map(\.time), fps: fineFPS)
             let videoStart = chosen.setup == .wholeRun ? SprintDetector.movementOnset(positions: positions, clock: clock) : nil
             let crossings = SprintDetector.crossings(positions: positions, clock: clock, markers: distances, after: videoStart)
             let gates = zip(distances, crossings).map { SprintGateTime(distance: $0, time: $1) }
@@ -770,20 +776,21 @@ struct SprintReviewView: View {
     @State private var clapFrame: Int
     @State private var useClap: Bool
     @State private var busy = false
+    /// Video seconds of the clap scrubber's first frame.
+    private let clapStart: Double
 
-    private let clapSpan = 1.5
+    private static let clapSpan = 1.5
 
     init(draft: SprintDraft, wearingWatch: Bool, onSave: @escaping (SprintTest) -> Void, onRetake: @escaping () -> Void) {
         self.draft = draft
         self.wearingWatch = wearingWatch
         self.onSave = onSave
         self.onRetake = onRetake
-        _clapFrame = State(initialValue: Int(1.5 * draft.clip.info.fps))
+        let scrubber = SprintDetector.clapScrubber(candidate: draft.clapCandidate, videoStart: draft.test.videoStart,
+                                                   span: Self.clapSpan, fps: draft.clip.info.fps)
+        clapStart = scrubber.start
+        _clapFrame = State(initialValue: scrubber.frame)
         _useClap = State(initialValue: wearingWatch)
-    }
-
-    private var clapStart: Double {
-        max(0, (draft.clapCandidate ?? (draft.test.videoStart ?? 2) - 3) - clapSpan)
     }
 
     var body: some View {
@@ -818,7 +825,7 @@ struct SprintReviewView: View {
                         Text(verbatim: s.clapHint).font(.footnote).foregroundStyle(Theme.secondary)
                         if useClap {
                             FrameScrubber(url: draft.clip.url, fps: draft.clip.info.fps, firstTime: clapStart,
-                                          frameCount: max(2, Int(2 * clapSpan * draft.clip.info.fps)), frame: $clapFrame)
+                                          frameCount: max(2, Int(2 * Self.clapSpan * draft.clip.info.fps)), frame: $clapFrame)
                         }
                         Toggle(isOn: Binding(get: { !useClap }, set: { useClap = !$0 })) { Text(verbatim: s.skipClap) }
                             .font(.subheadline)

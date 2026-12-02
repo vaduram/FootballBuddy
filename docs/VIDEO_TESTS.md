@@ -25,7 +25,9 @@ stored: frames, crossing times, start, clap time, body mass and height.
 2. Tap *Record*: 5 s countdown with beeps, a start beep, then 4 s of slow motion (highest rate up to 240 fps).
 3. Hands on hips, dip and jump; legs straight in the air, land on the balls of the feet.
 4. The phone finds take-off and landing, shows the height and a frame scrubber for both frames; the player keeps the
-   jump or retakes it. Three jumps; the best counts.
+   jump or retakes it. Three jumps; the best counts. When nothing was found, both marks start on the same frame
+   (0 cm, "Use jump" off) until the player sets them (`JumpDetection.reviewMarks`); before 2 Dec 2026 they started a
+   sixth of the clip apart, which read as a plausible 54.5 cm that could be kept untouched.
 
 **Height:** h = g·t²/8 from the flight time (My Jump; Balsalobre-Fernández et al. 2015: ICC 0.997, bias
 1.1 ± 0.5 cm vs force plate). One frame changes h by g·t/(4·fps), about 0.5 cm at 240 fps.
@@ -36,6 +38,10 @@ it falls with g). Take-off is where the line through the push-off velocities (30
 meets it; landing likewise with the landing deceleration. On synthetic jumps: ±1 frame clean, ±3 frames with 4 mm
 keypoint noise. If the implied hip-to-ankle length is not 0.6–1.2 m, the legs were bent in the air (a known flight-time
 error) and the app says so. Frame differencing of the feet region was not built; Vision has no toe points.
+The jumper is the tallest person (hips to ankles) where someone is first seen, then followed by the hips from frame to
+frame (`JumpSeries.jumper`), so a bystander in the picture never takes over; until 2 Dec 2026 each frame took whoever
+showed the most joints. The scrubber asks the movie for the middle of each frame, so rounding the time to 1/600 s
+never shows the frame before.
 
 **Trend:** latest best vs the mean of up to 3 earlier tests in 12 weeks. Probable change beyond 2.8 % (single-trial
 CV, Markovic et al. 2004), clear beyond 5.6 % (2×; Haugen & Buchheit 2016, Fig. 2 logic) [Inferred transfer].
@@ -50,14 +56,19 @@ CV, Markovic et al. 2004), clear beyond 5.6 % (2×; Haugen & Buchheit 2016, Fig.
 - *Finish zone*: phone at 25 m, sees 20–30 m. Gives top speed; the 30 m time needs the watch's start.
 
 **Player steps:** set up markers → choose setup, spacing, "I'm wearing the watch", body mass and height (for air
-resistance) → place the phone as told → *Record* → walk to the start, (clap once in view if wearing the watch), stand
+resistance; body mass is pre-filled from the scale or the previous test, and under 18 it is neither shown nor asked
+for, the after-training card's rule from BODY_COMPOSITION.md §4: the model then uses 75 kg for the air resistance and
+the profile shows N/kg and W/kg without newtons and watts) → place the phone as told → *Record* → walk to the start, (clap once in view if wearing the watch), stand
 still 2 s, sprint through 30 m → *Stop* → tap each marker on the first frame in order → the phone finds the run
 (30 fps pass), times it (full rate in the run window, crop following the runner because a runner 25 m away is only
 ~100 px tall), shows splits; with the watch the player confirms the clap frame → *Save*.
 
 **Timing:** the torso point (Vision root/hip centre) crosses each marker's line; lines are perpendicular to the lane
 in the picture, right when the runner runs over the markers (same depth as the torso). Crossing times are interpolated
-between frames and must hold for 0.1 s. Movement start from video: the torso leaves its still band; for a forward
+between frames and must hold for 0.1 s. Frame times are the frames' own presentation times (`FrameClock(times:fps:)`),
+so a frame the camera dropped does not shift every later crossing (before 2 Dec 2026: index ÷ nominal rate). The clap
+scrubber opens on the found clap, also when it came in the first 1.5 s (`SprintDetector.clapScrubber`).
+Movement start from video: the torso leaves its still band; for a forward
 start √displacement is extrapolated to zero, a lean back counts as the start [Inferred].
 
 **Results:** split and segment times, segment speeds, top speed = fastest segment not starting at 0 m, 30 m time.

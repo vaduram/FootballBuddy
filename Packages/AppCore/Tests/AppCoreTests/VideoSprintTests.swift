@@ -103,6 +103,24 @@ struct VideoSprintTests {
         #expect(SprintTest.markers(setup: .finishZone, spacing: 5) == [20, 25, 30])
     }
 
+    /// Under 18 the setup shows and pre-fills no kilograms, not even the scale's (BODY_COMPOSITION.md
+    /// §4 rule 7, as on the after-training card). The test is saved without a mass and keeps its profile per kg.
+    @Test func noBodyMassForPlayersUnder18() throws {
+        #expect(SprintTest.setupBodyMass(isMinor: true, scaleKg: 61, previousTestKg: 60) == nil)
+        #expect(SprintTest.setupBodyMass(isMinor: false, scaleKg: 61, previousTestKg: 60) == 61)
+        #expect(SprintTest.setupBodyMass(isMinor: false, scaleKg: nil, previousTestKg: 60) == 60)
+        #expect(SprintTest.setupBodyMass(isMinor: false, scaleKg: nil, previousTestKg: nil) == SprintTest.defaultBodyMassKg)
+        var young = test(start: 2.0, watch: true)
+        young.bodyMassKg = nil
+        let profile = try #require(young.result?.profile)
+        let adult = try #require(test(start: 2.0, watch: true).result?.profile)
+        #expect(isClose(profile.f0PerKg, adult.f0PerKg, tolerance: 1e-9))
+        let read = try JSONDecoder().decode(SprintTest.self, from: JSONEncoder().encode(young))
+        #expect(read.bodyMassKg == nil)
+        let earlier = try JSONDecoder().decode(SprintTest.self, from: JSONEncoder().encode(test(start: 2.0)))
+        #expect(earlier.bodyMassKg == SprintTest.defaultBodyMassKg)
+    }
+
     @Test func impossibleSegmentsAreRejected() {
         var bad = test(start: 2.0)
         bad.gates[3].time = bad.gates[2].time.map { $0 + 0.1 }
@@ -148,6 +166,38 @@ struct VideoSprintTests {
             #expect(abs((clean[k] ?? 0) - truth) < 0.001, "\(d) m clean")
             #expect(abs((noisy[k] ?? 0) - truth) < 0.006, "\(d) m noisy")
         }
+    }
+
+    /// Every 50th frame dropped: the crossings follow the frames' own times, while a fixed 240 fps
+    /// clock would put the 30 m line about 0.13 s early (31 frames dropped before it).
+    @Test func crossingsUseTheFramesOwnTimes() {
+        let fps = 240.0
+        let kept = (0..<Int(8 * fps)).filter { $0 % 50 != 49 }
+        let all = torso()
+        let positions = kept.map { all[$0] }
+        let clock = FrameClock(times: kept.map { Double($0) / fps }, fps: fps)
+        #expect(clock.frame(atOrBefore: 2.0) == 471)
+        let markers = [5.0, 10, 20, 30]
+        let found = SprintDetector.crossings(positions: positions, clock: clock, markers: markers, after: 2.0)
+        let fixedRate = SprintDetector.crossings(positions: positions, clock: FrameClock(fps: fps), markers: markers, after: 2.0)
+        for (k, d) in markers.enumerated() {
+            let truth = 2.0 + SprintModel.time(at: d + 0.3, vmax: 8.5, tau: 1.1)
+            #expect(abs((found[k] ?? 0) - truth) < 0.001, "\(d) m")
+        }
+        let truth30 = 2.0 + SprintModel.time(at: 30.3, vmax: 8.5, tau: 1.1)
+        #expect(truth30 - (fixedRate[3] ?? truth30) > 0.1)
+    }
+
+    /// The clap scrubber opens on the found clap, also when the clap came in the first 1.5 s.
+    @Test func clapScrubberOpensOnTheCandidate() {
+        let early = SprintDetector.clapScrubber(candidate: 0.8, videoStart: 9, span: 1.5, fps: 240)
+        #expect(early.start == 0)
+        #expect(early.frame == 192)
+        let later = SprintDetector.clapScrubber(candidate: 6, videoStart: 9, span: 1.5, fps: 240)
+        #expect(later.start == 4.5)
+        #expect(later.frame == 360)
+        let none = SprintDetector.clapScrubber(candidate: nil, videoStart: nil, span: 1.5, fps: 240)
+        #expect(none.start == 0 && none.frame == 0)
     }
 
     @Test func movementOnsetFromTheVideo() throws {

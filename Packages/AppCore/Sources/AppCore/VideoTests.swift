@@ -121,7 +121,9 @@ public struct SprintTest: Codable, Sendable, Hashable, Identifiable {
     /// A watch session covering the test was already looked at; `watchNote` says how it went.
     public var watchChecked: Bool
     public var watchNote: SprintWatchNote?
-    public var bodyMassKg: Double
+    /// `nil`: not given. A player under 18 is never shown or asked for kilograms (`setupBodyMass`);
+    /// the profile then uses `defaultBodyMassKg` for the air resistance and is shown per kg only.
+    public var bodyMassKg: Double?
     public var heightM: Double
     /// Air temperature for the drag term, from a session that covers the test; 20 °C without one.
     public var temperatureC: Double?
@@ -130,7 +132,7 @@ public struct SprintTest: Codable, Sendable, Hashable, Identifiable {
 
     public init(id: UUID = UUID(), date: Date, setup: SprintSetup, spacing: Double, fps: Double, gates: [SprintGateTime],
                 videoStart: Double?, watchStart: Double? = nil, clapTime: Double? = nil, watchChecked: Bool = false,
-                watchNote: SprintWatchNote? = nil, bodyMassKg: Double = SprintTest.defaultBodyMassKg,
+                watchNote: SprintWatchNote? = nil, bodyMassKg: Double? = SprintTest.defaultBodyMassKg,
                 heightM: Double = SprintTest.defaultHeightM, temperatureC: Double? = nil, technique: SprintTechnique? = nil) {
         self.id = id
         self.date = date
@@ -170,6 +172,17 @@ public struct SprintTest: Codable, Sendable, Hashable, Identifiable {
 extension SprintTest {
     /// The temperature the air resistance uses.
     public var airTemperatureC: Double { temperatureC ?? SprintModel.defaultTemperatureC }
+
+    /// The mass the force–velocity model uses.
+    public var modelBodyMassKg: Double { bodyMassKg ?? Self.defaultBodyMassKg }
+
+    /// The body mass the sprint setup starts with: the latest scale reading, else the previous
+    /// test's, else the default. `nil` under 18: the setup shows no mass and the test is saved
+    /// without one, the rule of the after-training card (BODY_COMPOSITION.md §4, rule 7).
+    public static func setupBodyMass(isMinor: Bool, scaleKg: Double?, previousTestKg: Double?) -> Double? {
+        guard !isMinor else { return nil }
+        return scaleKg ?? previousTestKg ?? defaultBodyMassKg
+    }
 
     /// Takes the temperature of a session that covers the test: the player's own value or the
     /// looked-up weather. Unchanged when the session has neither or does not cover the test.

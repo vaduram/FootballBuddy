@@ -36,6 +36,28 @@ public struct JumpDetection: Sendable, Equatable {
     public var legsBent: Bool
 
     public var flightFrames: Int { landingFrame - takeOffFrame }
+
+    /// Where the review scrubber's two marks start: the detected frames, or both on one frame a third
+    /// into the clip when nothing was found. Then the height reads 0 and the jump cannot be kept until
+    /// the player sets both frames; two default frames apart would show a made-up height that looks real.
+    public static func reviewMarks(_ detection: JumpDetection?, frameCount: Int) -> (takeOff: Int, landing: Int) {
+        guard let detection else {
+            let frame = max(0, frameCount / 3)
+            return (frame, frame)
+        }
+        return (detection.takeOffFrame, detection.landingFrame)
+    }
+}
+
+/// One person Vision found in a jump frame.
+public struct JumpBody: Sendable, Equatable {
+    public var hips: ImagePoint?
+    public var ankles: ImagePoint?
+
+    public init(hips: ImagePoint?, ankles: ImagePoint?) {
+        self.hips = hips
+        self.ankles = ankles
+    }
 }
 
 /// Finds take-off and landing from the ankle's height in each frame (Vision body pose, the ankle
@@ -156,6 +178,23 @@ public enum JumpSeries {
         guard length > 1, let leg = Stats.median(pairs.map { ($0.dx * $0.dx + $0.dy * $0.dy).squareRoot() }) else { return nil }
         let up = (x: dx / length, y: dy / length)
         return (ankles.map { $0.map { $0.x * up.x + $0.y * up.y } }, leg)
+    }
+
+    /// The jumper in each frame: the tallest person (hips to ankles) where someone first shows both,
+    /// then whoever's hips are nearest the jumper's last ones, as the sprint follows its runner.
+    /// Taking the person with the most joints in each frame can switch to a bystander mid-jump.
+    /// `maxStep`: pixels the hips can move per frame.
+    public static func jumper(_ frames: [[JumpBody]], maxStep: Double) -> [JumpBody?] {
+        func height(_ body: JumpBody) -> Double? {
+            guard let hips = body.hips, let ankles = body.ankles else { return nil }
+            return hips.distance(to: ankles)
+        }
+        guard let first = frames.first(where: { $0.contains { height($0) != nil } }),
+              let start = first.max(by: { (height($0) ?? -1) < (height($1) ?? -1) })?.hips else {
+            return frames.map { _ in nil }
+        }
+        let track = PersonTracker.track(frames.map { $0.compactMap(\.hips) }, near: start, maxStep: maxStep)
+        return zip(frames, track).map { bodies, hips in hips.flatMap { point in bodies.first { $0.hips == point } } }
     }
 }
 

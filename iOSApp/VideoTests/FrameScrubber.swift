@@ -40,7 +40,9 @@ struct FrameScrubber: View {
                 .accessibilityHidden(true)
         }
         .task(id: frame) {
-            image = await VideoPoseReader.image(url, at: firstTime + Double(frame) / max(1, fps))
+            // Asked for the middle of the frame: at its exact start, rounding the time to the image
+            // generator's 1/600 s can land in the frame before (a 240 fps frame is 2.5/600 s).
+            image = await VideoPoseReader.image(url, at: firstTime + (Double(frame) + 0.5) / max(1, fps))
         }
     }
 }

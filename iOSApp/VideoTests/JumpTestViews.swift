@@ -269,6 +269,8 @@ struct JumpCaptureFlow: View {
     @State private var countdown: Int?
     @State private var analyzing = false
     @State private var clip: JumpClip?
+    /// The test is saved; Finish stays on screen while the cover slides away and must not save it again.
+    @State private var saved = false
 
     var body: some View {
         let s = L10n.video
@@ -366,9 +368,16 @@ struct JumpCaptureFlow: View {
             if let info = try? await VideoPoseReader.info(url), let frames = try? await VideoPoseReader.poses(url, info: info), frames.count > 2 {
                 let span = (frames.last?.time ?? 0) - (frames.first?.time ?? 0)
                 let fps = span > 0 ? Double(frames.count - 1) / span : info.fps
-                let people = frames.map { frame in frame.people.max { $0.joints.count < $1.joints.count } }
-                let ankles = people.map { person in person?.ankles.map { ImagePoint(x: Double($0.x), y: Double($0.y)) } }
-                let hips = people.map { person in person?.hips.map { ImagePoint(x: Double($0.x), y: Double($0.y)) } }
+                let bodies = frames.map { frame in
+                    frame.people.map { person in
+                        JumpBody(hips: person.hips.map { ImagePoint(x: Double($0.x), y: Double($0.y)) },
+                                 ankles: person.ankles.map { ImagePoint(x: Double($0.x), y: Double($0.y)) })
+                    }
+                }
+                // The hips move at most about 1.5 picture heights a second.
+                let people = JumpSeries.jumper(bodies, maxStep: 1.5 * Double(max(info.size.width, info.size.height)) / fps)
+                let ankles = people.map { $0?.ankles }
+                let hips = people.map { $0?.hips }
                 let series = JumpSeries.heights(ankles: ankles, hips: hips)
                 let detection = series.flatMap { JumpFlightDetector.detect(heights: $0.heights, fps: fps, legLength: $0.legLength) }
                 result = JumpClip(url: url, fps: fps, firstTime: frames.first?.time ?? 0, frameCount: frames.count, detection: detection)
@@ -391,6 +400,8 @@ struct JumpCaptureFlow: View {
     }
 
     private func finish() {
+        guard !saved else { return }
+        saved = true
         if !trials.isEmpty { model.saveJumpTest(JumpTest(date: Date(), trials: trials)) }
         dismiss()
     }
@@ -418,8 +429,9 @@ struct JumpReviewView: View {
         self.clip = clip
         self.onUse = onUse
         self.onRetake = onRetake
-        _takeOff = State(initialValue: clip.detection?.takeOffFrame ?? clip.frameCount / 3)
-        _landing = State(initialValue: clip.detection?.landingFrame ?? clip.frameCount / 2)
+        let marks = JumpDetection.reviewMarks(clip.detection, frameCount: clip.frameCount)
+        _takeOff = State(initialValue: marks.takeOff)
+        _landing = State(initialValue: marks.landing)
     }
 
     var body: some View {

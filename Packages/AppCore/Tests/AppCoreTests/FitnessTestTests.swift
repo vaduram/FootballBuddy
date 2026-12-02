@@ -99,6 +99,21 @@ struct FitnessTestTests {
         #expect(fast.allSatisfy { $0 < IFT3015.runSeconds })
     }
 
+    /// Stage 1 stops 5.1 m past the middle line (65.1 m), so stage 2 starts there: its first turn is
+    /// after 20 m, and the second line comes 0.7 s later than from an end line.
+    @Test func iftRunsFromTheMiddleLineTurnAfterTwentyMetres() {
+        #expect(!IFT3015.startsAtMiddle(stage: 1))
+        #expect(IFT3015.startsAtMiddle(stage: 2))
+        // 8.5 km/h = 2.361 m/s: 20 m in 8.47 s.
+        let times = IFT3015.lineTimes(stage: 2)
+        #expect(times.count == 3)
+        #expect(isClose(times[0], 8.47, tolerance: 0.01))
+        #expect(isClose(times[1], 17.64, tolerance: 0.01))
+        #expect(isClose(times[2], 26.11, tolerance: 0.01))
+        let middle = (1...IFT3015.maxStage).filter { IFT3015.startsAtMiddle(stage: $0) }
+        #expect(middle == [2, 9, 11, 13, 20, 22, 24])
+    }
+
     @Test func iftPhasesAlternateRunAndRecovery() {
         #expect(IFT3015.phase(at: 10) == .run(stage: 1, elapsed: 10, remaining: 20))
         #expect(IFT3015.phase(at: 35) == .recover(next: 2, remaining: 10))
