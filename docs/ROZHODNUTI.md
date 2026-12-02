@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 v noci, main `c478c4d`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 ráno, main `0854548`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 137 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H14, O5, O6, Z10–Z14, S5–S10, P6, P7.
+**Počet:** 141 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H15, O5, O6, Z10–Z14, S5–S11, P6, P7, L20, L21.
 
 ---
 
@@ -22,7 +22,7 @@ Tam stačí potvrdit.
 | 2 | **P5** Bude do 1–2 let Android nebo web? | Volbu backendu komunity (K1, #252): CloudKit, nebo rovnou AWS. Na tom stojí K2–K11 |
 | 3 | **Otázky z ověření metrik (#263):** Z1–Z7, L12–L15, G14, H4 | 13 malých bodů, u každého doporučení. Odpověď „ano / jinak“ uvolní hotové opravy |
 | 4 | **S1** Poloha pro počasí a hledání hřiště jde třetím stranám bez dotazu (#282) | Vydání: bez souhlasu hrozí odmítnutí v App Review |
-| 5 | **L1–L11, L19** Úroveň soutěže (#286) a zimní pauza (#288) | Postavené s doporučenými volbami (#327), stačí potvrdit. L19 mění doplňky stávajícím hráčům |
+| 5 | **L1–L11, L19, L20** Úroveň soutěže (#286) a zimní pauza (#288) | Postavené s doporučenými volbami (#327), stačí potvrdit. L19 mění doplňky stávajícím hráčům, L20 sladí radu dne s plánem pauzy |
 | 6 | **G2 a G10** Posilovna: izometrie nohou před zápasem a nahrávky pohybu | G2 je jediný bod posilovny bez doporučení. G10 odblokuje ladění počítání opakování (H5–H7) |
 | 7 | **S3** Odborná kontrola deníku bolesti před vydáním (MDR, fyzioterapeut, GDPR) | Vydání. Má dlouhou dobu dodání, proto teď |
 | 8 | **V1** Klipy z Veo videa podle časové osy hodinek (#229) | Malá funkce bez počítačového vidění. Chybí jen ukázkové MP4 a souhlas klubu |
@@ -39,7 +39,7 @@ Tam stačí potvrdit.
 | Posilovna: sety, váhy, výměna cviku, animace (#290–#296) | chtěl | hotovo (#318 počítání opakování, #319 animace, #322 posilovna) | G1–G14, H5–H7 |
 | Sety mobility a jógy (#298) | chtěl | hotovo (#320) | M1–M12 |
 | Karta výživy a pití po tréninku (#300) | chtěl | hotovo (#323) | N1–N12 |
-| Všechno podle soutěže a plán na pauzu (#286, #288) | chtěl | hotovo (#327) | L1–L11, L19 |
+| Všechno podle soutěže a plán na pauzu (#286, #288) | chtěl | hotovo (#327) | L1–L11, L19, L20 |
 | Odznaky bez konce a měsíční výzvy (#302) | chtěl | hotovo (#316) | O1, O2 |
 | Vlastní fotka na kartách ke sdílení a na kartě sezóny (#301) | chtěl | hotovo (#313) | O3 |
 | Hlídání tempa a pauza podle tepu (#303) | chtěl | hotovo (#311) | H1–H3 |
@@ -267,7 +267,7 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 
 ## 4. Plánování a úroveň soutěže
 
-### L1–L11 a L19: úroveň soutěže a pauza mezi částmi sezóny
+### L1–L11, L19 a L20: úroveň soutěže a pauza mezi částmi sezóny
 **Kde:** LEVEL_AND_OFFSEASON.md §4.5, stories #286 a #288 (tvoje poznámka: „zimní příprava si zaslouží mnohem víc
 propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, přehled je v §5 dokumentu. F3 částečně.
 **Blokuje:** jen změnu výchozích voleb; fáze F3–F4 (§4.4).
@@ -286,6 +286,7 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 | L10 | Halový fotbal a futsal v zimě počítat jako zápas (těžký den)? | Ano. | **výchozí:** futsal, hokej, squash = těžký den |
 | L11 | Sdílet úroveň a tréninky týdně do komunity? | Zatím ne, rozhodnout později. Komunita by časem dala lepší data o českých soutěžích. | **výchozí:** nesdílí se |
 | L19 | Stávající hráči: bez rozvrhu týmu teď počítáme T = 2 (dřív 0) a všichni dostali „držet krok“, aniž si ho vybrali. Bez rozvrhu tak klesnou doplňky z 2 sil, 1 kondice a 1 horní poloviny na 1 sílu; s rozvrhem 2× týdně ubude lehká kondice a horní polovina (LEVEL_AND_OFFSEASON.md §4.5 bod 12, z revize 1. 12.) | T = 2 nechat; stávajícím hráčům nechat „zlepšit se“, dokud ambici sami nezmění; knihovnu nechat. | zatím nerozhodnuto: všichni na „držet krok“ |
+| L20 | Rada dne během pauzy o plánu pauzy neví: ve volný den píše „Střední trénink: bez týmu volitelná jednotka, nebo odpočinek“, i když plán má ten den 4 × 4 nebo je týden odpočinku (LEVEL_AND_OFFSEASON.md §4.5 bod 13, kontrola #345) | Brát typ dne z plánu: den s náročnou jednotkou hlavní, s jinou jednotkou střední, volný den a týden odpočinku lehký. | „střední trénink“ bez ohledu na plán |
 
 ### L12–L15: plánování dne, otázky z ověření metrik
 **Kde:** #263 a souhrn v #251 (L12, L13); komentář v #263 k vedeným tréninkům 2, PR #265 (L14, L15).
@@ -314,6 +315,13 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** zdroj nedoporučuje.
 - **Dnes:** odkaz ICS, kalendář iPhonu, ručně.
 - **Kde:** #41.
+
+### L21. Další doplněk po „Hotovo“ nebo „Odmítnout“?
+- **Problém:** když hráč dnešní doplněk odškrtne nebo odmítne, plán týdne na dnešek hned navrhne jiný (po posilovně
+  třeba intervaly, po odmítnutí běhu mobilitu) a karta „Tento týden“ na Dnes nezmizí.
+- **Doporučení:** den s odškrtnutým doplňkem (kromě krátké mobility) ani den s odmítnutým už nic dalšího nedostane.
+- **Dnes:** navrhne další.
+- **Kde:** docs/research/algorithms/PLANNING.md §6 (kontrola #345).
 
 ---
 
@@ -466,6 +474,14 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 | H13 | Obnova po pádu, když trénink v HealthKitu nepřežil (méně než 5 min od posledních dat): nahrávání jede bez tepu a bez běhu na pozadí, GPS se při spuštěné ruce zastaví. | Spustit od chvíle obnovy nový trénink v HealthKitu. | jede dál bez tepu |
 | H14 | Strop pro zachycené pohyby (sběr dat pro kopy nad 3 g): zápas může dát desítky MB v paměti hodinek i v přenosu (odhad, neověřeno). | 500 oken na záznam (návrh) a změřit na hodinkách. | bez stropu |
 
+### H15. Widget ráno nahoru ve Smart Stacku, i když aplikace ještě neběžela?
+- **Problém:** snapshot ze včerejška má relevanci 5, takže pravidlo „ráno, dokud chybí dotazník, 80“ platí jen tehdy,
+  když hráč aplikaci ráno už otevřel. Snapshot ze včerejška přitom znamená, že dnešní dotazník ještě není.
+- **Doporučení:** na iPhonu ráno (5–11 h) se snapshotem ze včerejška relevance 80 a klepnutí rovnou na dotazník;
+  na hodinkách nechat 5, protože otevření aplikace na hodinkách snapshot neobnoví.
+- **Dnes:** 5 (`ReadinessSnapshot.relevance`).
+- **Kde:** docs/WIDGETS.md W1 (kontrola #344).
+
 ---
 
 ## 7. Motivace a karty
@@ -602,3 +618,12 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 | S8 | Mírná bolest 1–3/10 v den zápasu, den před ním nebo v den regenerace: den se nemění, ale důvod píše „o stupeň lehčí“. | Ukázat existující větu „domluv se s trenérem“. | „o stupeň lehčí“ |
 | S9 | Knihovna radí hráči s bolestí kolena kratší páku u Copenhagen a s bolestí třísel vynechat kop prsa. To je úprava cviku podle bolavé partie. | Cvik úplně vynechat, nebo dát ke kontrole na shodu s předpisy (MDR). | radí úpravu |
 | S10 | Deník bolesti je v Application Support, takže i v záloze iPhonu (iCloud, Finder), ale souhlas píše „jen v tomto iPhonu“ (docs/PAIN_LOG.md bod 11, kontrola #341). | Nechat v záloze a doplnit do souhlasu „a v záloze tvého iPhonu“. | text to neříká |
+
+### S11. Přepínač „Ukládat tréninky do Zdraví“ tréninky z hodinek neovlivní. Co s tím?
+- **Problém:** přepínač v Nastavení → Data řídí jen zápis náročnosti z iPhonu. Hodinky trénink do Zdraví uloží vždy
+  (i vedené tréninky). Kdo přepínač vypne, čeká, že ve Zdraví nic nebude.
+- **Možnosti:** přejmenovat na „Ukládat náročnost do Zdraví“ s poznámkou, že hodinky trénink ukládají vždy · poslat
+  volbu hodinkám a při vypnutí trénink zahodit (pak nejsou kruhy aktivity).
+- **Doporučení:** přejmenovat. Bez uloženého tréninku hráč přijde o kruhy aktivity.
+- **Dnes:** přepínač tréninky z hodinek neovlivní.
+- **Kde:** docs/AUTOMATION.md D1 (kontrola #344).
