@@ -88,9 +88,11 @@ platných číslic jsou výpisy totožné.
   záznamů (172 ms na zápas tam a zpět), analýza 11 ms. Na iPhonu odhadem jednotky sekund. Možnosti: přepočítat na
   pozadí a mezitím ukazovat staré souhrny, nebo ukládat záznamy binárním `CompactSessionCodec` místo JSON (změna
   formátu úložiště).
-- **V2. Každé nové hřiště přeindexuje všechno.** `remember` → `update` → `reindex` (`AppModel.swift:2128`, `:1546`),
+- **V2. Každé nové hřiště přeindexuje všechno.** `remember` → `update` → `reindex` (`AppModel.swift:2140`, `:1551`),
   i po automatickém přiřazení hřiště z OpenStreetMap po příchodu záznamu. Přepočítat jen záznamy na tom hřišti by bylo
-  levnější, ale ostatní by si nechaly staré kotvy (MSS, max. tep) — změna chování.
+  levnější, ale ostatní by si nechaly staré kotvy (MSS, max. tep) — změna chování. Opraveno 2. 12.: už uložené
+  hřiště, které aplikace po tréninku najde na mapě znovu, seznam nemění (dřív posunulo `savedAt` a přepočítalo vše
+  po každém tréninku na takovém hřišti), a přepínač „Find pitches automatically“ nepřepočítává.
 - **V3. Dnes počítá semafor pořád 10× a krok úpravy 3× za vykreslení** (s plánem 17× a 6×). Pomohla by cache jako
   u `loadState` (klíč: vstupy + den + hodina; semafor se mění ve 14:00 kvůli klidovému tepu z Apple Watch). Nový klíč
   cache je rozhodnutí, proto není udělané. Odhad z tabulky: Dnes ještě asi o polovinu levnější.

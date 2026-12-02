@@ -47,7 +47,7 @@ struct SettingsView: View {
                     }
                     Toggle("Find pitches automatically", isOn: Binding(
                         get: { model.settings.automaticPitchLookup },
-                        set: { value in model.update { $0.automaticPitchLookup = value } }
+                        set: { value in model.updateWithoutReindex { $0.automaticPitchLookup = value } }
                     ))
                 } header: {
                     Text("Pitches")

@@ -98,6 +98,21 @@ struct PitchMemoryTests {
         #expect(result.pitchID == saved.id)
     }
 
+    /// Any change to the saved pitches re-analyses every session (ROZHODNUTI T2), so finding a known pitch on the
+    /// map again after a session must leave the list exactly as it was.
+    @Test func findingASavedPitchAgainChangesNothing() {
+        let saved = PitchCalibration(name: "Mapped", corners: rectangle(cx: 0, cy: 0), source: .openStreetMap, osmID: 9,
+                                     savedAt: now.addingTimeInterval(-86_400), namedAutomatically: true)
+        let mapped = OSMPitch(id: 9, name: "Mapped", outline: rectangle(cx: 1, cy: 0))
+
+        let result = PitchMemory.remember(ConfirmedOutline(corners: mapped.outline, source: .openStreetMap, osm: mapped,
+                                                           confirmedByPlayer: false),
+                                          into: [saved], now: now, strings: english)
+
+        #expect(result.pitchID == saved.id)
+        #expect(result.pitches == [saved])
+    }
+
     @Test func aNewGroundIsAddedAndATypedNameRenamesAKnownOne() throws {
         let home = pitch("Pitch 1", cx: 0)
         let newID = UUID()
