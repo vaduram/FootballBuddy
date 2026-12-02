@@ -548,7 +548,7 @@ public enum TrainingPlanner {
     }
 
     /// How far ahead `teamPause` looks. A design choice: the watch plans its prompts a week ahead and the phone sends a newer
-    /// pause each time the app starts.
+    /// pause each time the app starts or comes back to the front.
     public static let teamPauseLookaheadWeeks = 26
 
     /// The weeks from today's on in which `pausesTeam` holds, as one stretch, for the watch: it skips its training-time

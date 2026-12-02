@@ -10,6 +10,8 @@ extension AppModel {
         videoTests = log
         library.guidedSprintSpeeds = log.guidedSprintSpeeds
         refreshAchievements()
+        // A camera sprint can move the top speed the watch's sprint count uses.
+        syncWatchSettings()
         guard !demo else { return }
         state.saveVideoTests(log)
     }

@@ -404,6 +404,21 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         UserDefaults.standard.set(settings.collectRepMotion ?? false, forKey: RepCountingController.recordKey)
     }
 
+    private static let settingsKey = "phoneSettings"
+
+    /// The phone's last settings, kept for the next launch: WatchConnectivity hands them over only after activation,
+    /// and a session recovered from its journal before that must count sprints as it did before the app stopped.
+    static var storedSettings: WatchSettings? {
+        UserDefaults.standard.data(forKey: settingsKey).flatMap { try? JSONDecoder().decode(WatchSettings.self, from: $0) }
+    }
+
+    private func receiveSettings(_ context: [String: Any]) {
+        guard let settings = WatchSettings(context: context) else { return }
+        UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: Self.settingsKey)
+        storeRepRecordingSwitch(settings)
+        onSettings?(settings)
+    }
+
     /// A plan from "Start on watch" on the phone.
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
         if let plan = GuidedPlan(userInfo: userInfo) {
@@ -413,10 +428,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let context = session.receivedApplicationContext
-        if let settings = WatchSettings(context: context) {
-            storeRepRecordingSwitch(settings)
-            onSettings?(settings)
-        }
+        receiveSettings(context)
         removeConfirmed(context)
         storeReadiness(context)
         resendPending()
@@ -425,10 +437,7 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        if let settings = WatchSettings(context: applicationContext) {
-            storeRepRecordingSwitch(settings)
-            onSettings?(settings)
-        }
+        receiveSettings(applicationContext)
         removeConfirmed(applicationContext)
         storeReadiness(applicationContext)
     }

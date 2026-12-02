@@ -49,7 +49,7 @@ Vše je **opt-in** (hráč zapne a vybere, k čemu má přístup) a každý náv
 - **Během pauzy (oprava 2. 12. 2026):** v týdnech, kdy plán přestávky ruší tým (`TrainingPlanner.pausesTeam`), hodinky
   v čase týmového tréninku nevyzývají; výzva před výkopem přáteláku zůstává. iPhone posílá hodinkám tyto týdny jako
   jeden úsek (`WatchSettings.teamPause` z `TrainingPlanner.teamPause`), nejvýš 26 týdnů dopředu (volba návrhu: hodinky
-  plánují výzvy na 7 dní a iPhone pošle nový úsek při každém spuštění aplikace a při změně plánu). Starší iPhone pole
+  plánují výzvy na 7 dní a iPhone pošle nový úsek při každém spuštění aplikace i návratu do ní a při změně plánu). Starší iPhone pole
   neposílá a hodinky vyzývají jako dřív.
 
 ## 6. Tréninkové plány podle fáze sezóny (`TrainingPlan`, #115)

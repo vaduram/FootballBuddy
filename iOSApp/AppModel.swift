@@ -1043,6 +1043,14 @@ final class AppModel {
         publishWidgetSnapshot()
         refreshAchievements()
         // A new or deleted session moves the top speed the watch's sprint count uses.
+        syncWatchSettings()
+    }
+
+    /// Sends the watch its settings again when they changed without a settings edit: the sessions or a camera sprint
+    /// moved the anchors, or time did (the next two weeks of matches, the break plan's pause, an aerobic speed that
+    /// got too old). Called on every return to the app, so a phone app kept in memory for days does not leave the
+    /// watch with what was true when it last launched.
+    func syncWatchSettings() {
         let watch = currentWatchSettings(settings)
         if receiver.watchSettings != watch { receiver.watchSettings = watch }
     }
@@ -1907,6 +1915,12 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        pushSettings()
+    }
+
+    /// A watch paired or the watch app installed (also after a watch reset) while this app runs: a context sent before
+    /// did not reach it, and nothing else would send one until the next change.
+    func sessionWatchStateDidChange(_ session: WCSession) {
         pushSettings()
     }
 
