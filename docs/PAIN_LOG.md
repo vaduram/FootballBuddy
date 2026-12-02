@@ -123,6 +123,10 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
     a při bolavých tříslech vynechat prsový kop. Je to úprava cviku podle bolesti, tedy blízko „cvičení pro bolest“.
     Doporučení: takový cvik raději celý vynechat jako u ostatních zatížených oblastí, nebo to výslovně dát do
     regulatorní revize (bod 1).
+11. **Deník v záloze celého iPhonu (k rozhodnutí):** Úložiště deníku leží v Application Support, a tak je i v běžné
+    záloze iPhonu do iCloudu nebo do počítače (Apple zálohuje celý Library kromě Caches); souhlas přitom říká
+    „jen v tomto iPhonu“. Doporučení: v záloze iPhonu ho nechat (jinak se při přechodu na nový iPhon ztratí) a do
+    souhlasu doplnit „a v záloze tvého iPhonu“; druhá možnost je vyloučit ho ze zálohy (`isExcludedFromBackup`).
 
 ## Code map
 

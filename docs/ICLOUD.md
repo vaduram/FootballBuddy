@@ -157,3 +157,16 @@ Záznam doplňkových aktivit a odmítnuté návrhy poločasu byly do 11/2026 je
 (`LegacyMigration.moveListsIfNeeded`, příznak `persistence.swiftData.migrated.lists.v2`) je jednou přesune
 do SwiftData jako řádky `SettingsEntity` s klíči `activityLog` a `dismissedHalfTimeSplits` (bez změny schématu);
 co už ve SwiftData je, vyhrává.
+
+## K rozhodnutí
+
+1. **Automatická kopie v iCloud Drive se přepíše dřív, než ji hráč obnoví (k rozhodnutí):** Na novém iPhonu
+   stačí jeden trénink (třeba ten, který hodinky ještě neposlaly) a za 30 s nahradí `Latest.footballbuddy`
+   malá záloha nového telefonu; úplná záloha ze starého iPhonu tím zmizí. Naopak „Smazat všechna data“
+   kopii nezmění (bez tréninků se nezapisuje), takže smazaná data v iCloudu zůstanou. Doporučení: soubor pro
+   každé zařízení zvlášť (`Latest-<zařízení>.footballbuddy`), obnovu nabízet z nejnovějšího souboru jiného
+   zařízení a po „Smazat všechna data“ kopii tohoto zařízení smazat. Dnes je kopie vypnutá (P3), nic se neděje.
+2. **Měření z váhy a přibližná hmotnost v automatické kopii (k rozhodnutí):** Deník bolesti automatická
+   kopie vynechává, měření z váhy a hmotnost ne: se zapnutou volbou „Zahrnout do záloh“ půjdou samy do
+   iCloud Drive, i když text volby mluví o záložních souborech. Doporučení: vynechat je z automatické kopie
+   stejně jako deník bolesti a v ručním souboru je nechat.
