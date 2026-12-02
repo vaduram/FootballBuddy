@@ -344,11 +344,25 @@ final class WorkoutController {
 
     var periodTitle: String {
         guard kind == .match else { return String(localized: "Training") }
-        switch recorder?.currentPeriod ?? 0 {
-        case 0: return String(localized: "1st half")
-        case 1: return String(localized: "2nd half")
-        case let p: return String(localized: "Period \(p + 1)")
+        return Self.periodTitle(recorder?.currentPeriod ?? 0, of: halves)
+    }
+
+    /// Halves only for a match planned in two parts, as on the phone (`PeriodName`); a match without a break is
+    /// just the match.
+    static func periodTitle(_ index: Int, of count: Int) -> String {
+        switch (count, index) {
+        case (2, 0): return String(localized: "1st half")
+        case (2, 1): return String(localized: "2nd half")
+        case (1, 0): return String(localized: "Match")
+        case let (_, p): return String(localized: "Period \(p + 1)")
         }
+    }
+
+    /// Between periods the recorder already points at the next one.
+    var startNextTitle: String {
+        let next = recorder?.currentPeriod ?? 1
+        if halves == 2 && next == 1 { return String(localized: "Start 2nd half") }
+        return String(localized: "Start period \(next + 1)")
     }
 
     var hasNextHalf: Bool {
