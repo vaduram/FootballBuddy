@@ -174,6 +174,9 @@ final class AppModel {
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
     @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool, hardExtrasOffDays: Int)?
+    @ObservationIgnored private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
+    @ObservationIgnored private var recoveryCache: (key: ReadinessInput.Key, series: [RecoverySeries])?
+    @ObservationIgnored var adjustmentCache: (key: AdjustmentKey, adjustment: TrainingAdjustment)?
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
     private(set) var dismissedSplits: Set<String> = []
 
@@ -449,12 +452,25 @@ final class AppModel {
         readinessInput.context(calendar: .current)
     }
 
+    /// Worked out once per change of its key (the data, played matches, day, hour, language); Today reads it about ten
+    /// times per redraw.
     var readiness: Readiness {
-        ReadinessCalculator.evaluate(readinessInput, calendar: .current)
+        let input = readinessInput
+        let key = input.key(calendar: .current)
+        if let readinessCache, readinessCache.key == key { return readinessCache.readiness }
+        let light = ReadinessCalculator.evaluate(input, calendar: .current)
+        readinessCache = (key, light)
+        return light
     }
 
+    /// Cached like `readiness`: Trends reads it on every redraw only to count the days off.
     var recoveryTrends: [RecoverySeries] {
-        RecoveryTrends.all(readinessInput, calendar: .current)
+        let input = readinessInput
+        let key = input.key(calendar: .current)
+        if let recoveryCache, recoveryCache.key == key { return recoveryCache.series }
+        let series = RecoveryTrends.all(input, calendar: .current)
+        recoveryCache = (key, series)
+        return series
     }
 
     /// The Recovery signs over about three months for the day-by-day view. Health is read further back

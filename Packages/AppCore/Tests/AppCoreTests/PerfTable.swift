@@ -34,6 +34,11 @@ extension PhoneMirror {
         _ = bedtimePlan
     }
 
+    /// The subtitle of the Recovery row on Trends (TrendsViews.swift): the days off in four weeks.
+    func renderTrendsSubtitle() {
+        _ = recoveryTrends.reduce(0) { $0 + $1.deviations }
+    }
+
     /// `AppModel.reload()` after `library.summaries()`: widget snapshot, achievements, watch settings.
     func reload(library: SessionLibrary) {
         _ = try? readinessSnapshot.encoded()
@@ -178,8 +183,10 @@ enum PerfTable {
         PerfTable.row("  advice", "", adviceMs, "per Today render (several times)")
         let weekMs = PerfTable.time(3) { _ = mirror.weekPlan }
         PerfTable.row("  weekPlan", "", weekMs, "per Today render, Schedule")
-        let readinessMs = PerfTable.time(5) { _ = mirror.readiness }
-        PerfTable.row("  readiness", "", readinessMs, "many times per render")
+        let readinessMs = PerfTable.time(5) { mirror.forgetReadiness(); _ = mirror.readiness }
+        PerfTable.row("  readiness, computed", "", readinessMs, "once per change of its key (cached)")
+        let readinessHitMs = PerfTable.time(5) { _ = mirror.readiness }
+        PerfTable.row("  readiness, cached read (input + key)", "", readinessHitMs, "about 10 times per Today render")
         let input = mirror.readinessInput
         let light = mirror.readiness
         let context = input.context(calendar: PerfData.calendar)
@@ -191,8 +198,10 @@ enum PerfTable {
         }
         let scoreMs = PerfTable.time(5) { _ = ReadinessScoring.score(light, input: input, calendar: PerfData.calendar) }
         PerfTable.row("  readiness score", "", scoreMs, "per render, per reload")
-        let adjustmentMs = PerfTable.time(3) { _ = mirror.trainingAdjustment }
-        PerfTable.row("  trainingAdjustment", "", adjustmentMs, "several times per render")
+        let adjustmentMs = PerfTable.time(3) { mirror.forgetReadiness(); _ = mirror.trainingAdjustment }
+        PerfTable.row("  trainingAdjustment, computed (with readiness)", "", adjustmentMs, "once per change of its key (cached)")
+        let adjustmentHitMs = PerfTable.time(5) { _ = mirror.trainingAdjustment }
+        PerfTable.row("  trainingAdjustment, cached read (key)", "", adjustmentHitMs, "3 times per Today render, 6 with a plan")
         let loadMs = PerfTable.time(3) { mirror.invalidate(); _ = mirror.loadState }
         PerfTable.row("  LoadCalibration.learn + TrainingMemory.build", "", loadMs, "once per reload and per hour (cached)")
         let keyMs = PerfTable.time(5) { _ = mirror.loadStateKey }
@@ -217,7 +226,11 @@ enum PerfTable {
         let weeklyMs = PerfTable.time(5) { _ = Trends.weekly(summaries, weeks: 52, now: PerfData.now) { $0.load } }
         PerfTable.row("Trends.weekly, 52 weeks", "", weeklyMs, "per Trends render")
         let recoveryMs = PerfTable.time(3) { _ = RecoveryTrends.all(input, calendar: PerfData.calendar) }
-        PerfTable.row("RecoveryTrends.all, 4 weeks", "", recoveryMs, "per Recovery / Trends render")
+        PerfTable.row("RecoveryTrends.all, 4 weeks", "", recoveryMs, "once per change of its key (cached)")
+        let subtitleMs = PerfTable.time(3) { mirror.forgetReadiness(); mirror.renderTrendsSubtitle() }
+        PerfTable.row("Trends, Recovery subtitle, first after a change", "", subtitleMs, "per change of the readiness key")
+        let subtitleHitMs = PerfTable.time(5) { mirror.renderTrendsSubtitle() }
+        PerfTable.row("Trends, Recovery subtitle, again", "", subtitleHitMs, "per Trends render")
         let scoreTrendMs = PerfTable.time(3) { _ = ReadinessScoring.trend(input, calendar: PerfData.calendar) }
         PerfTable.row("ReadinessScoring.trend, 4 weeks", "", scoreTrendMs, "per Recovery render")
         let calibration = mirror.loadState.calibration
@@ -258,7 +271,8 @@ enum PerfTable {
     }
 
     /// Everything the measured paths produce for the synthetic data, as text, for 60 days back from `PerfData.now`:
-    /// written before and after a change, the two files must be identical.
+    /// written before and after a change, the two files must be identical. The mirror keeps its caches from day to day,
+    /// so a key that missed the new day would show here.
     static func fingerprint(to path: String, onlyCharts: Bool = false) throws {
         let mirror = PhoneMirror.perf()
         let calendar = PerfData.calendar
@@ -267,7 +281,6 @@ enum PerfTable {
         add("hash seed", "abc".hashValue)
         for back in 0..<60 {
             mirror.now = PerfData.now.addingTimeInterval(-Double(back) * 86_400)
-            mirror.invalidate()
             let input = mirror.readinessInput
             if onlyCharts {
                 if back % 7 == 0 { add("recovery \(back)", RecoveryTrends.all(input, calendar: calendar)) }
@@ -292,7 +305,7 @@ enum PerfTable {
                 mirror.phoneFixes = false
             }
             if back % 7 == 0 {
-                add("recovery \(back)", RecoveryTrends.all(input, calendar: calendar))
+                add("recovery \(back)", mirror.recoveryTrends)
                 add("scoreTrend \(back)", ReadinessScoring.trend(input, calendar: calendar))
                 add("insights \(back)", PersonalInsights.all(mirror.insightInput, calendar: calendar))
                 add("achievements \(back)", mirror.achievements)
