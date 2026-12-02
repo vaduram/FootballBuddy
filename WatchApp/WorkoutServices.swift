@@ -83,6 +83,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         }
         guard let session else { return false }
         let builder = session.associatedWorkoutBuilder()
+        // "If you are using a data source … you do need to set it up again" (WWDC18, STORAGE_TRANSFER_BATTERY.md 3.1):
+        // without it the recovered builder collects no heart rate for the rest of the match.
+        builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
         session.delegate = self
         builder.delegate = self
         self.session = session
