@@ -940,7 +940,10 @@ During a guided strength set of a counted exercise the watch shows a live rep co
   - (2) whether to add a region-specific pain log (the app has only the soreness item today);
   - (3) whether HMET extras should be allowed on team days for T ≤ 1 players;
   - (4) Běh s nastaveným tempem bez GPS (pás, hala, dlouhý výpadek signálu) nedostane žádné ťuknutí: tempové bez rychlosti nejdou a tepové jsou v takovém bloku vypnuté (§5.4). Tempo se pamatuje u tréninku, takže to potká i hráče, který si ho kdysi nastavil venku. Doporučení: když blok 60 s po začátku pořád nemá rychlost z GPS, ťukat v něm podle tepu jako při „Jen na displeji“;
-  - (5) Při cíli 5 km/h hodinky nikdy neťuknou „rychleji“, protože pod 4 km/h se bere jako zastavení; při 5,5 km/h jen mezi 4 a 4,5 km/h. Doporučení: nejnižší tempo v nabídce zvednout na 6 km/h.
+  - (5) Při cíli 5 km/h hodinky nikdy neťuknou „rychleji“, protože pod 4 km/h se bere jako zastavení; při 5,5 km/h jen mezi 4 a 4,5 km/h. Doporučení: nejnižší tempo v nabídce zvednout na 6 km/h;
+  - (6) Vedený trénink bez hodnocení námahy (Přeskočit, spuštěné zápěstí na otázce, vybitá baterie, pád aplikace) se v iPhonu zapíše, ale do zátěže a únavy se nepočítá a dodatečně ho ohodnotit nejde; u zápasu to jde a iPhone připomene. Hodinky to na konci řeknou (`GuidedResult.countsInLoad`). Doporučení: na iPhonu nabídnout dodatečné ohodnocení jako po zápase;
+  - (7) Čekací obrazovka po „Spustit na hodinkách“ zůstane otevřená, i když plán nepřijde a připravená session po 10 min skončí (§5.3). Dokud ji hráč nezavře, Siri, ovládání ani upozornění na trénink nic nespustí, stejně jako u hotové obrazovky (ROZHODNUTI.md H4). Doporučení: po 10 min čekací obrazovku zavřít; plán, který dorazí později, počká v seznamu;
+  - (8) Pauza tlačítky na Apple Watch Ultra (Action a boční současně) pozastaví jen zápas nebo trénink, vedený trénink běží dál (AUTOMATION.md §5). Doporučení: stejným gestem pozastavit i vedený trénink.
 
 ---
 

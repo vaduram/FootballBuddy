@@ -284,6 +284,11 @@ public struct GuidedResult: Codable, Sendable, Hashable {
         return entry.isAlreadyLogged(in: log, calendar: calendar) ? log : log + [entry]
     }
 
+    /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question, the
+    /// wrist going down on it, a dead battery or a crash leave a library workout unrated; a mobility set always
+    /// carries its fixed effort.
+    public var countsInLoad: Bool { !WorkoutLoad.sessionLoads([logEntry]).isEmpty }
+
     public func userInfo() throws -> [String: Any] { [Self.userInfoKey: try JSONEncoder().encode(self)] }
 
     public init?(userInfo: [String: Any]) {
@@ -325,9 +330,22 @@ extension ActivityLogEntry {
     /// The same library workout, or the same mobility set in any length, is already done that day: the rules allow
     /// each once a day, so "Done" on the phone and the watch's result never log it twice.
     public func isAlreadyLogged(in log: [ActivityLogEntry], calendar: Calendar = .current) -> Bool {
-        log.contains { logged in
-            logged.done && calendar.isDate(logged.day, inSameDayAs: day)
-                && (mobility.map { logged.mobility?.set == $0.set } ?? (logged.workout == workout))
-        }
+        log.contains { isSameDone(as: $0, calendar: calendar) }
+    }
+
+    /// "Done" on a library workout's page. The watch's result for it may have come in while the Done sheet was open:
+    /// the day keeps that one entry, so the workout counts once, and takes the effort given here when the watch sent
+    /// none (a skipped question), so it counts at all.
+    public func addingDone(to log: [ActivityLogEntry], calendar: Calendar = .current) -> [ActivityLogEntry] {
+        guard let index = log.firstIndex(where: { isSameDone(as: $0, calendar: calendar) }) else { return log + [self] }
+        guard log[index].effort == nil, let effort else { return log }
+        var updated = log
+        updated[index].effort = effort
+        return updated
+    }
+
+    private func isSameDone(as logged: ActivityLogEntry, calendar: Calendar) -> Bool {
+        logged.done && calendar.isDate(logged.day, inSameDayAs: day)
+            && (mobility.map { logged.mobility?.set == $0.set } ?? (logged.workout == workout))
     }
 }

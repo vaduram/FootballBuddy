@@ -110,5 +110,7 @@ public struct GuidedStrings: Sendable {
     /// Work blocks done, all of them.
     public let blocksDone: @Sendable (Int, Int) -> String
     public let countsInLoad: String
+    /// Instead of `countsInLoad` for a result without an effort (`GuidedResult.countsInLoad`).
+    public let notInLoad: String
     public let waitsForPhone: String
 }

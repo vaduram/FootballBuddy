@@ -529,6 +529,62 @@ struct GuidedWorkoutTests {
         #expect(result.adding(to: [other, yesterday, skipped], calendar: calendar).count == 4)
     }
 
+    /// The watch's result came in while the phone's Done sheet was open: Save keeps one entry for the day, and gives an
+    /// unrated result the effort from the sheet, so the workout counts in the load once.
+    @Test func doneOnThePhoneAfterTheWatchsResultIsNotLoggedTwice() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let end = Date(timeIntervalSince1970: 1_796_040_000)
+        let done = ActivityLogEntry(day: end.addingTimeInterval(600), kind: .intervals, done: true, workout: .fourByFour,
+                                    minutes: 35, effort: 6)
+        let rated = GuidedResult(planID: UUID(), workout: .fourByFour, end: end, minutes: 38, effort: 8, completedWork: 4,
+                                 totalWork: 4).adding(to: [], calendar: calendar)
+        #expect(done.addingDone(to: rated, calendar: calendar) == rated)
+
+        let unrated = GuidedResult(planID: UUID(), workout: .fourByFour, end: end, minutes: 38, effort: nil, completedWork: 3,
+                                   totalWork: 4).adding(to: [], calendar: calendar)
+        let filled = done.addingDone(to: unrated, calendar: calendar)
+        #expect(filled.count == 1)
+        let entry = try #require(filled.first)
+        #expect(entry.effort == 6)
+        #expect(entry.minutes == 38)
+        #expect(entry.partial == true)
+        #expect(WorkoutLoad.sessionLoads(filled).count == 1)
+
+        // Another workout, another day or a dismissed suggestion: Done is logged as before.
+        let other = ActivityLogEntry(day: end, kind: .gymStrength, done: true, workout: .nordic, minutes: 8, effort: 5)
+        let yesterday = ActivityLogEntry(day: end.addingTimeInterval(-86_400), kind: .intervals, done: true, workout: .fourByFour,
+                                         minutes: 35, effort: 7)
+        let skipped = ActivityLogEntry(day: end, kind: .intervals, done: false, workout: .fourByFour)
+        #expect(done.addingDone(to: [other, yesterday, skipped], calendar: calendar) == [other, yesterday, skipped, done])
+    }
+
+    /// The watch's summary says whether the phone counts the workout in the load: not without an effort (Skip, the
+    /// wrist going down on the question, a dead battery, a crash), always for a mobility set with its fixed effort.
+    @Test func theSummarySaysCountsInLoadOnlyWhenThePhoneCountsIt() {
+        let end = Date(timeIntervalSince1970: 1_796_010_000)
+        func result(_ workout: WorkoutID, effort: Int?, mobility: MobilitySetKey? = nil) -> GuidedResult {
+            GuidedResult(planID: UUID(), workout: workout, end: end, minutes: 30, effort: effort, completedWork: 3, totalWork: 4,
+                         mobility: mobility)
+        }
+        let rated = result(.fourByFour, effort: 7)
+        let skipped = result(.fourByFour, effort: nil)
+        let lowBattery = GuidedCheckpoint(planID: UUID(), workout: .heavyLegs, activeSeconds: 900, completedWork: 2, totalWork: 6,
+                                          savedAt: end).result
+        let mobility = result(.mobility, effort: nil, mobility: MobilitySetKey(.hips, .short))
+        for result in [rated, skipped, lowBattery, mobility] {
+            #expect(result.countsInLoad == !WorkoutLoad.sessionLoads(result.adding(to: [])).isEmpty)
+        }
+        #expect(rated.countsInLoad)
+        #expect(!skipped.countsInLoad)
+        #expect(!lowBattery.countsInLoad)
+        #expect(mobility.countsInLoad)
+        for language in AppLanguage.allCases {
+            let s = L10n.guided(language)
+            #expect(s.notInLoad != s.countsInLoad)
+        }
+    }
+
     @Test func aCheckpointLogsWhatWasDoneWithoutEffort() {
         let checkpoint = GuidedCheckpoint(planID: UUID(), workout: .heavyLegs, activeSeconds: 1500, completedWork: 7,
                                           totalWork: 12, savedAt: created)

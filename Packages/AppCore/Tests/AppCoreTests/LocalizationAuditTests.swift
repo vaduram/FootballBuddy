@@ -1384,6 +1384,7 @@ extension LocalizationAuditTests {
             "effortValue": probe(s.effortValue),
             "blocksDone": probe(s.blocksDone),
             "countsInLoad": probe(s.countsInLoad),
+            "notInLoad": probe(s.notInLoad),
             "waitsForPhone": probe(s.waitsForPhone),
         ]
     }

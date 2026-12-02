@@ -699,7 +699,10 @@ struct GuidedSummaryView: View {
                     .foregroundStyle(Theme.secondary)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Label { Text(verbatim: s.countsInLoad) } icon: { Image(systemName: "iphone") }
+                    // Skipped effort or a dead battery: the phone logs it but leaves it out of the load.
+                    Label { Text(verbatim: guided.result?.countsInLoad == false ? s.notInLoad : s.countsInLoad) } icon: {
+                        Image(systemName: "iphone")
+                    }
                         .font(.caption2)
                     Text(verbatim: s.waitsForPhone).font(.caption2).foregroundStyle(Theme.secondary)
                 }
