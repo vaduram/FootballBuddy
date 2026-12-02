@@ -119,9 +119,10 @@ public enum SeasonCalculator {
     /// Below this many appearances the per-90 numbers are shown as a range.
     public static let settledMatches = 5
 
-    /// Matches of at least `minimumAppearanceMinutes`: the only sessions per-90 numbers use.
+    /// Matches of at least `minimumAppearanceMinutes` with a GPS track: the only sessions per-90 numbers use.
+    /// A match recorded without distance (location off, no fix) has minutes but nothing to divide.
     public static func qualifyingMatches(_ summaries: [SessionSummary]) -> [SessionSummary] {
-        summaries.filter { $0.kind == .match && playedMinutes(of: $0) >= minimumAppearanceMinutes }
+        summaries.filter { $0.kind == .match && $0.meters > 0 && playedMinutes(of: $0) >= minimumAppearanceMinutes }
     }
 
     /// Minutes played as the player counts them: the diary's minutes for a match where entered.
@@ -186,7 +187,7 @@ public enum SeasonCalculator {
             topSpeed: inSeason.map(\.robustTopSpeed).max() ?? 0,
             load: inSeason.compactMap(\.load).reduce(0, +),
             per90: per90(basisSessions),
-            shortAppearances: matches.count - basisSessions.count,
+            shortAppearances: matches.filter { $0.meters > 0 }.count - basisSessions.count,
             wins: wins, draws: draws, losses: losses,
             bestMatches: Array(best.prefix(3)),
             trend: trend

@@ -55,7 +55,7 @@ public enum RunningTrendCalculator {
 
     public static func trend(_ metric: RunningTrend.Metric, summaries: [SessionSummary]) -> RunningTrend? {
         let matches = summaries
-            .filter { $0.kind == .match && SeasonCalculator.playedMinutes(of: $0) >= minimumMinutes }
+            .filter { $0.kind == .match && $0.meters > 0 && SeasonCalculator.playedMinutes(of: $0) >= minimumMinutes }
             .sorted { $0.startDate > $1.startDate }
         guard !matches.isEmpty else { return nil }
 

@@ -12,6 +12,8 @@ struct RunningTrendTests {
         var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
                                                                          context: AnalysisContext(currentYear: 2026)))
         s.activeSeconds = minutes * 60
+        // A recorded match: 100 m a minute of GPS distance (a match without GPS is left out).
+        s.meters = minutes * 100
         s.highSpeedMeters = hsr
         s.standardHighSpeedMeters = personal == nil ? hsr : hsr / 2
         s.sprints = sprints

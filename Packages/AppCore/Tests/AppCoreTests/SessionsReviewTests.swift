@@ -110,4 +110,30 @@ struct SessionsReviewTests {
         #expect(standard.report.movement.sprints.count != onPhone.sprints)
     }
 
+    /// A match recorded without GPS (location off, GPS lost) has minutes but no distance: it must not
+    /// dilute the season's per-90 numbers, nor count as a short appearance.
+    @Test func aMatchWithoutGPSLeavesThePerNinetyNumbersAlone() throws {
+        let (full, _, _) = Scenario.match(seed: 4)
+        let context = AnalysisContext(currentYear: 2026)
+        let tracked = SessionSummary(record: full, analysis: SessionAnalysis(record: full, settings: AppSettings(), context: context))
+        var blindRecord = full
+        blindRecord.id = UUID()
+        blindRecord.startDate = full.startDate.addingTimeInterval(7 * 86_400)
+        blindRecord.locations = []
+        let blind = SessionSummary(record: blindRecord, analysis: SessionAnalysis(record: blindRecord, settings: AppSettings(),
+                                                                                   context: context))
+        #expect(blind.meters == 0)
+        #expect(blind.activeSeconds == 5400)
+
+        let season = SeasonCalculator.summary([tracked, blind], season: Season.containing(full.startDate))
+        #expect(season.matches == 2)
+        #expect(season.shortAppearances == 0)
+        let per90 = try #require(season.per90)
+        #expect(per90.appearances == 1)
+        #expect(isClose(per90.kilometres, tracked.meters / 1000, tolerance: 1e-9))
+        #expect(SeasonCalculator.qualifyingMatches([tracked, blind]).map(\.id) == [tracked.id])
+        let trend = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: [tracked, blind]))
+        #expect(trend.matches == 1)
+    }
+
 }

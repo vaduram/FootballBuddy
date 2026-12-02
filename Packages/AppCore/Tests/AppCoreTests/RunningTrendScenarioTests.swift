@@ -49,6 +49,8 @@ struct RunningTrendScenarioTests {
                kind: SessionKind = .match) -> SessionSummary {
         var s = blank(daysAgo, kind: kind)
         s.activeSeconds = minutes * 60
+        // A recorded match: 100 m a minute of GPS distance (a match without GPS is left out).
+        s.meters = minutes * 100
         s.highSpeedMeters = hsrPer90 * minutes / 90
         s.standardHighSpeedMeters = s.highSpeedMeters
         s.sprints = Int((sprintsPer90 * minutes / 90).rounded())
