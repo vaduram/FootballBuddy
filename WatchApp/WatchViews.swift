@@ -576,7 +576,7 @@ struct HalftimeView: View {
                     Stat(value: ((half??.movement.sustainedTopSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h",
                          spoken: (Text("Top speed"), Spoken.kmh(half??.movement.sustainedTopSpeed ?? 0)))
                 }
-                Button("Start 2nd half") { controller.startNextHalf() }
+                Button(controller.startNextTitle) { controller.startNextHalf() }
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(Theme.onAccent)
                 Button("End session", role: .destructive) { controller.end() }
