@@ -13,7 +13,7 @@ extension ExerciseAnimationStrings {
         otherSide: "Andere Seite",
         scrub: "Moment der Bewegung",
         stillNote: "„Bewegung reduzieren“ ist an, deshalb zeigen Standbilder die Bewegung: Die blasse Figur zeigt, wo jeder Schritt endet, der Pfeil die Richtung.",
-        howTo: "So geht's",
+        howTo: "So geht’s",
         sourcesTitle: "Schlüsselpositionen nach",
         drawingNote: "Eine Zeichnung, kein Video. Körperproportionen nach Winter (2009).",
         done: "Fertig",

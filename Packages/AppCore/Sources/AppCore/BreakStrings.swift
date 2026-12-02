@@ -397,9 +397,9 @@ extension BreakStrings {
         start: "Plan starten",
         datesQuestion: "Wann beginnt und endet deine Pause?",
         lastMatch: "Letztes Spiel der Saison",
-        teamStart: "Erstes Teamtraining",
+        teamStart: "Erstes Mannschaftstraining",
         firstMatch: "Erstes Ligaspiel",
-        datesFooter: "Der Plan endet mit deinem ersten Teamtraining. Ohne dieses Datum endet er fünf Wochen vor dem ersten Spiel.",
+        datesFooter: "Der Plan endet mit deinem ersten Mannschaftstraining. Ohne dieses Datum endet er fünf Wochen vor dem ersten Spiel.",
         goalQuestion: "Was willst du in der Pause?",
         goalTitle: { goal in
             switch goal {
@@ -426,7 +426,7 @@ extension BreakStrings {
             switch focus {
             case .endurance: "Zwei Intervalleinheiten pro Woche steigerten bei jungen Elitespielern die aerobe Fitness in 8 Wochen um etwa 10 % (Helgerud 2001)."
             case .speed: "Sprints, Hügel und Sprünge mit Beinkraft; für den Antritt helfen Sprints allein weniger als zusätzliche Kraft und Sprünge."
-            case .strength: "Schwere Beine zweimal pro Woche, die harte Ausdauer auf dem Rad, das der Kraft weniger im Weg steht als Laufen."
+            case .strength: "Schweres Beintraining zweimal pro Woche, die harte Ausdauer auf dem Rad, das der Kraft weniger im Weg steht als Laufen."
             case .body: "Kraft und Ausdauer, während der Gewichtstrend beobachtet wird, höchstens 0,7 % des Körpergewichts pro Woche; keine Ernährungstipps."
             }
         },
@@ -464,7 +464,7 @@ extension BreakStrings {
             }
         },
         sportPerWeek: { "\($0)× pro Woche" },
-        sportFooter: "Futsal, Eishockey und Squash zählen als harter Tag, daher streicht der Plan für jeden eine eigene kurze harte Einheit; andere Sportarten ersetzen eine leichte.",
+        sportFooter: "Futsal, Eishockey und Squash zählen als harter Tag, daher streicht der Plan dafür jeweils eine seiner kurzen harten Einheiten; andere Sportarten ersetzen eine leichte.",
         awayQuestion: "Bist du in manchen Wochen weg?",
         awayFooter: "Der Plan überspringt diese Wochen und verschiebt den Rest; nichts wird nachgeholt.",
         testQuestion: "Ein kurzer Test nach der Erholung?",
@@ -485,7 +485,7 @@ extension BreakStrings {
             case .deload: "Leichtere Woche"
             case .maintain: "Fit bleiben"
             case .bridge: "Brücke zur Vorbereitung"
-            case .away: "Weg"
+            case .away: "Unterwegs"
             }
         },
         phaseNote: { phase, week in
@@ -499,8 +499,8 @@ extension BreakStrings {
             }
         },
         weeksCount: { "\($0) \(simplePlural($0, "Woche", "Wochen"))" },
-        endsAt: { "Endet mit deinem ersten Teamtraining am \($0)." },
-        openEnded: "Ohne Ende: läuft, bis du ihn beendest.",
+        endsAt: { "Endet mit deinem ersten Mannschaftstraining am \($0)." },
+        openEnded: "Ohne Enddatum: läuft, bis du ihn beendest.",
         slotTitle: { slot in
             switch slot {
             case .intense: "Kurz und hart"
@@ -512,12 +512,12 @@ extension BreakStrings {
             case .mobility: "Mobilität"
             }
         },
-        timelineHeader: "Woche für Woche bis zum ersten Teamtraining",
+        timelineHeader: "Woche für Woche bis zum ersten Mannschaftstraining",
         thisWeekHeader: "Die Tage dieser Woche",
         testThisWeek: { "Test diese Woche: \($0)." },
         editAnswers: "Antworten ändern",
         planIt: "Pause planen",
-        offerLighter: "Zwei Wochen nacheinander unter der Hälfte: Weniger Tage, kürzere Einheiten oder nur Fitbleiben passen vielleicht besser zu deiner Pause. Du kannst die Antworten jederzeit ändern.",
+        offerLighter: "Zwei Wochen nacheinander weniger als die Hälfte geschafft: Weniger Tage, kürzere Einheiten oder nur Fitbleiben passen vielleicht besser zu deiner Pause. Du kannst die Antworten jederzeit ändern.",
         weekGoesOn: { "Letzte Woche hast du \($0) % des Plans geschafft. Nichts wird nachgeholt: Diese Woche läuft wie geplant." },
         reason: { slot in
             switch slot {

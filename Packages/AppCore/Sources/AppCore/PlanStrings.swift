@@ -179,7 +179,7 @@ extension PlanStrings {
         ],
         focusTitles: [.base: "Grundlage", .build: "Aufbau", .sharpen: "Feinschliff", .maintain: "Erhalten", .recharge: "Erholen",
                       .keepFit: "Fit bleiben", .easeIn: "Sanfter Einstieg", .rebuild: "Steigern", .backToNormal: "Zurück zur Normalität",
-                      .block: "Block", .deload: "Leichtere Woche", .bridge: "Brücke zur Vorbereitung", .away: "Weg"],
+                      .block: "Block", .deload: "Leichtere Woche", .bridge: "Brücke zur Vorbereitung", .away: "Unterwegs"],
         focusDetails: [
             .base: "Lockere Läufe und Krafttechnik: erst der Motor, dann das Tempo.",
             .build: "Härter: eine Intervalleinheit und zwei Krafteinheiten.",

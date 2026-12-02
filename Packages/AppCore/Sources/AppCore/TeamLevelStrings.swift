@@ -197,7 +197,7 @@ extension TeamLevelStrings {
             case .recreational: "Alte Herren, Betriebs- und Hallenligen"
             }
         },
-        trainingsQuestion: "Teamtrainings pro Woche",
+        trainingsQuestion: "Mannschaftstrainings pro Woche",
         timesAWeek: { $0 == 0 ? "Nur Spiele" : "\($0)× pro Woche" },
         fromSchedule: { "Laut Trainingsplan deines Teams: \($0) \(simplePlural($0, "Training", "Trainings")) pro Woche." },
         fromAnswer: "Du hast angegeben, wie oft dein Team trainiert.",
@@ -218,11 +218,11 @@ extension TeamLevelStrings {
             switch ambition {
             case .keepUp: "Das Minimum, das dich für deine Spiele fit hält: eine Krafteinheit pro Woche, zusätzliches Laufen nur, wenn dein Team höchstens einmal trainiert."
             case .improve: "Die üblichen Zusatzeinheiten rund um die Teamwoche."
-            case .stepUp: "Die üblichen Zusatzeinheiten, und der Bildschirm Niveaus zeigt, was die nächsthöhere Liga läuft."
+            case .stepUp: "Die üblichen Zusatzeinheiten, und der Bildschirm „Spielklassen“ zeigt, was die nächsthöhere Liga läuft."
             }
         },
         baselineTypicalTeam: { load, n in
-            "Ausgangswoche: etwa \(load), eine typische Woche mit \(n) \(simplePlural(n, "Teamtraining", "Teamtrainings")) und einem Spiel. Nach drei normalen Wochen mit der App wird sie deine eigene."
+            "Ausgangswoche: etwa \(load), eine typische Woche mit \(n) \(simplePlural(n, "Mannschaftstraining", "Mannschaftstrainings")) und einem Spiel. Nach drei normalen Wochen mit der App wird sie deine eigene."
         },
         nextLevelFolded: "Eine Stufe höher",
         ownMedian: { "Mittlerer Spieler deiner Liga: \($0)" },

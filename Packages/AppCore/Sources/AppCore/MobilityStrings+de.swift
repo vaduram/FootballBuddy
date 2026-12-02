@@ -8,7 +8,7 @@ extension MobilityStrings {
         byAreaDetail: "Ein kurzes und ein langes Set für jeden der 9 Bereiche",
         wholeSets: "Ganze Sets",
         wholeSetsDetail: "Vor dem Training, nach dem Spiel, abends, morgens, Yoga, Atmung",
-        areasFooter: "Kurz: eine Runde, um in Bewegung zu kommen. Lang: zwei Runden oder Anspannen–Entspannen. Die Beweglichkeit wächst, wenn du die lange Version an mindestens 5 Tagen pro Woche 2–4 Wochen lang machst; danach hält sie 2–3-mal pro Woche.",
+        areasFooter: "Kurz: eine Runde, um in Bewegung zu kommen. Lang: zwei Runden oder Anspannen–Entspannen. Die Beweglichkeit wächst, wenn du die lange Version an mindestens 5 Tagen pro Woche 2–4 Wochen lang machst; danach reicht 2–3-mal pro Woche, um sie zu halten.",
         wholeSetsFooter: "Die Dauer zählt jedes Halten, jeden Seitenwechsel (5 s) und jeden Wechsel zur nächsten Übung (15 s), genau wie die Uhr es abspielt.",
         shortFitsToday: "Heute: die kurze Version",
         length: { length in
@@ -75,7 +75,7 @@ extension MobilityStrings {
             case .recovery:
                 "Für Körpergefühl und Bewegung. In Studien brachte Dehnen nach der Belastung die Kraft nicht schneller zurück und verringerte den Muskelkater in den 3 Tagen danach nicht."
             case .morning:
-                "Bewegung durch den ganzen Bewegungsumfang erhält ihn. Empfehlungen nennen tägliches Dehnen am besten, und auch Halten von 10–30 s zählt. Kurze tägliche Sets summieren sich über die Woche."
+                "Bewegung durch den ganzen Bewegungsumfang erhält ihn. Laut Empfehlungen ist tägliches Dehnen am besten, und auch Halten von 10–30 s zählt. Kurze tägliche Sets summieren sich über die Woche."
             case .evening:
                 "Ruhige Positionen am Boden und langes Ausatmen helfen, zur Ruhe zu kommen. In einer kleinen Studie verbesserten 15 min langsames Atmen vor dem Schlafen über 30 Tage, wie die Leute ihren Schlaf bewerteten. Es hilft beim Runterkommen, manchen auch beim Einschlafen, garantiert aber keinen Schlaf."
             case .yoga:
@@ -185,14 +185,14 @@ private func germanMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
                  "Kopf und Schultern anheben, mit der Hand aufs Knie drücken.")
     case .pigeon:
         return T("Taube",
-                 "Aus dem Vierfüßlerstand ein Knie zur Hand bringen, Schienbein schräg. Hinteres Bein lang. Stütz dich auf Hände oder Unterarme. Leichtere Variante: Vierer im Liegen.",
+                 "Aus dem Vierfüßlerstand ein Knie zur Hand derselben Seite bringen, Schienbein schräg. Hinteres Bein lang. Stütz dich auf Hände oder Unterarme. Leichtere Variante: Vierer im Liegen.",
                  "Becken kippt zur Seite des vorderen Beins, Druck ins Knie.")
     case .worldsGreatestStretch:
         return T("Ausfallschritt mit Drehung",
                  "Großer Ausfallschritt. Die Hand auf der Seite des vorderen Beins auf den Boden, den Ellbogen zum Fuß. Dann den Arm zur Decke drehen und ihm nachschauen. Zurück und wieder.",
                  "Hinteres Knie sackt ab, runder Rücken.")
     case .gluteBridge:
-        return T("Beckenheben",
+        return T("Hüftbrücke",
                  "Leg dich auf den Rücken, Knie gebeugt. Heb das Becken, spann den Po an, halte kurz, senk langsam ab.",
                  "Hohlkreuz statt Heben mit dem Po.")
     case .sideLungeShift:
@@ -292,8 +292,8 @@ private func germanMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
                  "Vierfüßlerstand. Beim Ausatmen den Rücken rund machen und den Kopf senken. Beim Einatmen den Rücken langsam durchhängen lassen und den Kopf heben. Die Bewegung beginnt im Becken.",
                  "Nur den Kopf bewegen, zu schnell.")
     case .pelvicTilt:
-        return T("Becken kippen im Liegen",
-                 "Leg dich auf den Rücken, Knie gebeugt. Drück den unteren Rücken leicht in den Boden und lass ihn dann leicht ins Hohlkreuz.",
+        return T("Beckenkippen",
+                 "Leg dich auf den Rücken, Knie gebeugt. Drück den unteren Rücken leicht in den Boden und lass ihn dann leicht ins Hohlkreuz gehen.",
                  "Becken vom Boden heben.")
     case .kneesToChest:
         return T("Knie zur Brust",
@@ -361,10 +361,10 @@ private func germanMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
                  "Schnell drehen, den Kopf nach hinten kreisen.")
     case .neckSideBend:
         return T("Kopf zur Seite neigen",
-                 "Ohr zur Schulter, die andere Schulter nach unten ziehen. Die Hand nur auf den Kopf legen, nicht ziehen. Kribbeln in den Arm: hör auf.",
+                 "Ohr zur Schulter, die andere Schulter nach unten ziehen. Die Hand nur auf den Kopf legen, nicht ziehen. Kribbeln im Arm: hör auf.",
                  "Mit der Hand ziehen, Schulter hochgezogen.")
     case .shoulderRolls:
-        return T("Schulterkreisen nach hinten",
+        return T("Schulterkreisen",
                  "Schultern hoch, nach hinten und nach unten in einem fließenden Kreis.",
                  "Kleine, schnelle Kreise.")
     case .sunSalutation:

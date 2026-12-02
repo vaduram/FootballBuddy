@@ -61,7 +61,7 @@ extension RepStrings {
         ofTarget: { "von \($0)" },
         bothSides: "beide Seiten",
         confirmTitle: "Wiederholungen",
-        confirmHint: "Zum Korrigieren die Krone drehen",
+        confirmHint: "Mit der Krone korrigieren",
         counted: { "Gezählt: \($0)" },
         save: "Sichern",
         countingOff: "Zählen ist bei dieser Übung aus: Es lag zu oft um 2 oder mehr daneben."
