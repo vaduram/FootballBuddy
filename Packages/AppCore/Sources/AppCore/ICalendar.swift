@@ -21,6 +21,32 @@ public struct CalendarEvent: Sendable, Hashable {
 /// The part of RFC 5545 that fixture feeds use: VEVENTs with UID, SUMMARY, LOCATION, DTSTART
 /// (UTC, TZID or floating date-time, or an all-day date) and STATUS. Recurrence rules are ignored.
 public enum ICalendar {
+    /// A downloaded feed. Lines are unfolded on the bytes, before decoding: RFC 5545 3.1 warns that simple
+    /// writers fold in the middle of a multi-byte UTF-8 character.
+    public static func events(_ data: Data, defaultTimeZone: TimeZone = .current) -> [CalendarEvent] {
+        events(String(decoding: unfold(data), as: UTF8.self), defaultTimeZone: defaultTimeZone)
+    }
+
+    /// CRLF (or a bare LF) followed by one space or tab is a fold.
+    static func unfold(_ data: Data) -> [UInt8] {
+        let bytes = [UInt8](data)
+        var out: [UInt8] = []
+        out.reserveCapacity(bytes.count)
+        func isBlank(_ k: Int) -> Bool { k < bytes.count && (bytes[k] == 0x20 || bytes[k] == 0x09) }
+        var i = 0
+        while i < bytes.count {
+            if bytes[i] == 0x0D, i + 1 < bytes.count, bytes[i + 1] == 0x0A, isBlank(i + 2) {
+                i += 3
+            } else if bytes[i] == 0x0A, isBlank(i + 1) {
+                i += 2
+            } else {
+                out.append(bytes[i])
+                i += 1
+            }
+        }
+        return out
+    }
+
     public static func events(_ text: String, defaultTimeZone: TimeZone = .current) -> [CalendarEvent] {
         var events: [CalendarEvent] = []
         var current: [String: Property]?

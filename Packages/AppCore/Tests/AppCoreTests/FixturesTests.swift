@@ -75,6 +75,19 @@ struct ICalendarTests {
         #expect(!events[0].allDay)
     }
 
+    /// RFC 5545 3.1: a simple writer may fold in the middle of a multi-byte UTF-8 character, so lines
+    /// are unfolded before the bytes are decoded.
+    @Test func foldInsideAMultiByteCharacterKeepsTheCharacter() throws {
+        let a = Array("BEGIN:VEVENT\r\nDTSTART:20261212T130000Z\r\nSUMMARY:TJ Sokol Lipov".utf8)
+        let split = Array("á".utf8)
+        let b = Array(" - FK Dubina\r\nEND:VEVENT\r\n".utf8)
+        let bytes = a + [split[0]] + Array("\r\n ".utf8) + [split[1]] + b
+
+        let event = try #require(ICalendar.events(Data(bytes), defaultTimeZone: prague).first)
+
+        #expect(event.summary == "TJ Sokol Lipová - FK Dubina")
+    }
+
     @Test func unknownTimeZoneNameFallsBackToTheDefault() throws {
         let text = "BEGIN:VEVENT\nDTSTART;TZID=Central Europe Standard Time:20261205T143000\nSUMMARY:A - B\nEND:VEVENT"
         let event = try #require(ICalendar.events(text, defaultTimeZone: prague).first)
@@ -112,6 +125,22 @@ struct FixtureTitleTests {
         #expect(official.isHome == homeSide)
     }
 
+    /// The Austrian federation's team calendars (fussballoesterreich.at, downloaded 2. 12. 2026) write "Home : Away".
+    @Test func colonBetweenTheTeams() throws {
+        let home = try #require(FixtureTitle.parse("Hochwolkersdorf : Bad Fischau-Brunn", club: "SC Hochwolkersdorf/Bromberg"))
+        #expect(home.opponent == "Bad Fischau-Brunn")
+        #expect(home.isHome == homeSide)
+
+        let away = try #require(FixtureTitle.parse("SPG L-O-K : Hochwolkersdorf", club: "Hochwolkersdorf"))
+        #expect(away.opponent == "SPG L-O-K")
+        #expect(away.isHome == awaySide)
+
+        let prefixed = try #require(FixtureTitle.parse("1. Klasse Süd: Pfaffstätten : Hochwolkersdorf", club: "Hochwolkersdorf"))
+        #expect(prefixed.opponent == "Pfaffstätten")
+        let kickoffIsATeam = FixtureTitle.teams("Training : 18:00") != nil
+        #expect(!kickoffIsATeam)
+    }
+
     @Test func unknownSideAndNonMatches() throws {
         let unknown = try #require(FixtureTitle.parse("SK Olšany - FK Dubina", club: "TJ Sokol Lipová"))
         #expect(unknown.isHome == unknownSide)
@@ -142,6 +171,60 @@ struct FixturesTests {
         #expect(fixtures.map(\.isHome) == sides)
         #expect(fixtures.map(\.hasKickoffTime) == [true, true, false])
         #expect(fixtures.allSatisfy { $0.competition == "I. A třída" && $0.source == .calendarLink })
+    }
+
+    /// Shaped like an ÖFB team calendar (fussballoesterreich.at, downloaded 2. 12. 2026): UTC times, DURATION,
+    /// "Home : Away", a folded URL, a cancelled match with STATUS and the club's trainings in the same feed.
+    @Test func austrianFederationFeed() {
+        let feed = [
+            "BEGIN:VCALENDAR",
+            "PRODID:-//Silbergrau//iCal4j 1.0//DE",
+            "VERSION:2.0",
+            "X-WR-CALNAME:Hochwolkersdorf",
+            "X-WR-TIMEZONE:Europe/Vienna",
+            "BEGIN:VEVENT",
+            "DTSTART:20260815T153000Z",
+            "DURATION:PT1H45M",
+            "SUMMARY:Hochwolkersdorf : Oberwaltersdorf",
+            "DESCRIPTION:1. Klasse Süd (1. Runde)",
+            "UID:9000001",
+            "URL:https://www.oefb.at/bewerbe/Spiel/Spielbericht/9000001/?Hochwolkersdorf",
+            " -1-SUED-vs-Oberwaltersdorf-",
+            "LOCATION:SC Hochwolkersdorf/Bromberg (Dreibuchen 34\\, 2802 Hochwolkersdorf)",
+            "END:VEVENT",
+            "BEGIN:VEVENT",
+            "DTSTART:20260822T150000Z",
+            "DURATION:PT1H45M",
+            "SUMMARY:Pfaffstätten : Hochwolkersdorf",
+            "UID:9000002",
+            "END:VEVENT",
+            "BEGIN:VEVENT",
+            "DTSTART:20260829T150000Z",
+            "SUMMARY:Abgesagt - Marz : Hochwolkersdorf",
+            "STATUS:CANCELLED",
+            "UID:9000003",
+            "END:VEVENT",
+            "BEGIN:VEVENT",
+            "DTSTART:20260829T150000Z",
+            "SUMMARY:Hochwolkersdorf : Weikersdorf",
+            "UID:9000004",
+            "END:VEVENT",
+            "BEGIN:VEVENT",
+            "DTSTART:20260902T160000Z",
+            "SUMMARY:U15 Training",
+            "UID:9000005",
+            "END:VEVENT",
+            "END:VCALENDAR",
+        ].joined(separator: "\r\n")
+        let events = ICalendar.events(feed, defaultTimeZone: prague)
+
+        let club = FixtureCalendarDetector.club(in: events.map(\.summary)) ?? ""
+        let fixtures = Fixtures.fixtures(from: events, club: club, competition: nil, source: .calendarLink)
+
+        #expect(club == "Hochwolkersdorf")
+        #expect(fixtures.map(\.opponent) == ["Oberwaltersdorf", "Pfaffstätten", "Weikersdorf"])
+        let sides: [Bool?] = [true, false, true]
+        #expect(fixtures.map(\.isHome) == sides)
     }
 
     @Test func refreshKeepsMatchesAddedByHand() {
