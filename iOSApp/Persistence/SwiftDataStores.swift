@@ -322,6 +322,8 @@ final class UserDefaultsStateStore: AppStateStore {
     static let videoTestsKey = "videoTests"
     static let gymLogKey = "gymLog"
     static let gymSessionKey = "gymSession"
+    static let keys = [settingsKey, wellnessKey, hrvKey, heartRateKey, fixturesKey, warmUpsKey, activityLogKey,
+                       dismissedSplitsKey, videoTestsKey, gymLogKey, gymSessionKey]
 
     private let defaults: UserDefaults
 

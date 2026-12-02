@@ -298,4 +298,49 @@ struct PersistenceTests {
         let rows = try context.fetch(FetchDescriptor<SessionEntity>()).count
         #expect(rows == 2)
     }
+
+    /// Delete all data on SwiftData: the migrated copy of the old storage and a fallback storage the launch could not
+    /// merge go too, or the deleted sessions and check-ins would stay on the phone or come back at the next launch.
+    @Test func deleteAllRemovesTheCopiesTheStoreDoesNotRead() throws {
+        let context = try context()
+        let defaults = freshDefaults()
+        let legacyDirectory = tempDirectory()
+        _ = try legacyData(defaults: defaults, directory: legacyDirectory)
+        try LegacyMigration.runIfNeeded(context: context, defaults: defaults, sessionsDirectory: legacyDirectory)
+        let suite = "PersistenceTests-fallback-\(UUID().uuidString)"
+        let fallbackDirectory = tempDirectory()
+        let fallback = try #require(FallbackStorage.open(defaults: defaults, directory: fallbackDirectory, suite: suite))
+        try SessionLibrary(store: fallback.sessions).save(DemoData.session(kind: .training, startDate: now, effort: 5, seed: 6),
+                                                          settings: AppSettings(), now: now)
+
+        Persistence.removeInactiveCopies(running: .swiftData, defaults: defaults, legacyDirectory: legacyDirectory,
+                                         fallbackDirectory: fallbackDirectory, fallbackSuite: suite)
+
+        let keysLeft = UserDefaultsStateStore.keys.filter { defaults.object(forKey: $0) != nil }
+        #expect(keysLeft.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: legacyDirectory.path))
+        #expect(!FileManager.default.fileExists(atPath: fallbackDirectory.path))
+        #expect(!defaults.bool(forKey: FallbackStorage.pendingKey))
+        #expect(defaults.bool(forKey: LegacyMigration.doneKey))
+    }
+
+    /// Before the migration, or when the app had to run on it, the old storage is the live one: Delete all clears it
+    /// through the store and settings and fixtures stay.
+    @Test func deleteAllKeepsTheOldStorageTheAppRunsOn() throws {
+        let defaults = freshDefaults()
+        let directory = tempDirectory()
+        _ = try legacyData(defaults: defaults, directory: directory)
+
+        Persistence.removeInactiveCopies(running: .swiftData, defaults: defaults, legacyDirectory: directory,
+                                         fallbackDirectory: tempDirectory(), fallbackSuite: "PersistenceTests-\(UUID().uuidString)")
+        let notMigrated = try FileSessionStore(directory: directory).summaries().count
+        #expect(notMigrated == 2)
+
+        defaults.set(true, forKey: LegacyMigration.doneKey)
+        Persistence.removeInactiveCopies(running: .legacy, defaults: defaults, legacyDirectory: directory,
+                                         fallbackDirectory: tempDirectory(), fallbackSuite: "PersistenceTests-\(UUID().uuidString)")
+        let running = try FileSessionStore(directory: directory).summaries().count
+        #expect(running == 2)
+        #expect(defaults.data(forKey: UserDefaultsStateStore.settingsKey) != nil)
+    }
 }

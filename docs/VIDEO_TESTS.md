@@ -15,8 +15,9 @@ Camera tests, and the workout library's *Top speed* and *Acceleration* goals. De
 ## Privacy
 
 Everything runs on the phone (Vision body pose, `VNDetectHumanBodyPoseRequest`). The movie is a temporary file,
-deleted after the analysis, on retake and on cancel; it is copied to Photos only when the player taps
-"Save video to Photos" (add-only access). No audio is recorded, so no microphone permission. Only numbers are
+deleted after the analysis, on retake and on cancel; a movie a killed test left behind goes at the next launch
+(`TemporaryExports`). It is copied to Photos only when the player taps "Save video to Photos" (add-only access); with
+iCloud Photos on, Photos then uploads it like any other video (a system setting the app does not control). No audio is recorded, so no microphone permission. Only numbers are
 stored: frames, crossing times, start, clap time, body mass and height.
 
 ## Jump test (CMJ)

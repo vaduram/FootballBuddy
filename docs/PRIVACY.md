@@ -1,0 +1,99 @@
+# Soukromí: co opouští zařízení, co kde leží a co smaže „Smazat všechna data“
+
+Stav 2. 12. 2026 (kontrola soukromí, vlna 8). Pravidlo: data zůstávají v zařízení, pokud Martin nerozhodl jinak;
+video zůstává v telefonu; nic nového nesmí zařízení opustit bez jeho rozhodnutí. Otevřené otázky jsou
+v ROZHODNUTI.md, kap. 9 (S1–S14). Nejde o právní posouzení.
+
+## 1. Co odchází ze zařízení
+
+| Kam | Co přesně | Kdy | Přepínač, souhlas | Kde je to popsané |
+|---|---|---|---|---|
+| **Open-Meteo** (`api.open-meteo.com`, `archive-api.open-meteo.com`) | medián polohy tréninku zaokrouhlený na 0,01° (asi 1 km), den (`past_days` nebo datum v UTC), User-Agent aplikace, IP adresa | po každém tréninku s aspoň 10 body GPS; opakování při otevření aplikace (nejvýš 5×, 30 dní) | „Fill in weather automatically“, výchozí zapnuto, bez dotazu (S1) | text u přepínače, manifest (Coarse Location), S1; `WeatherFill.swift`, `OpenMeteo.url` |
+| **Overpass API** (`overpass-api.de`, OpenStreetMap) | výřez ±300 m kolem středu trasy (6 desetinných míst, střed jde dopočítat), User-Agent, IP; POST | po tréninku, jehož hřiště aplikace nezná; fronta opakování; tlačítko „Find automatically“ v editoru i s vypnutým přepínačem (akce hráče) | „Find pitches automatically“, výchozí zapnuto (S1) | patička Pitches v Nastavení, manifest (Precise Location), S1, AUTOMATION.md bod 8; `PitchLookup.swift`, `OverpassPitchQuery` |
+| **Geokodér Applu** (`CLGeocoder`) | střed nového hřiště | nové hřiště bez jména z OSM | „Find pitches automatically“ | patička Pitches, S1; `PitchPlaces`, `AppModel.nameFromAddress` |
+| **Apple Maps** (MapKit, satelitní mapa) | oblast zobrazená v editoru hřiště (dlaždice mapy) | jen když hráč otevře editor | akce hráče | AUTOMATION.md („editor nad Apple Maps“); `PitchMapEditor.swift` |
+| **Server s kalendářem klubu** (odkaz https/webcal, který hráč vložil) | GET na ten odkaz, IP, systémový User-Agent; nic o hráči | při otevření aplikace (nejvýš 1× za 30 min), stažením dolů, po změně odkazu | zdroj rozpisu „odkaz na kalendář“ | zde; `FixtureSync.download`, `AppModel.refreshFixtures` |
+| **Hodinky ↔ iPhone** (WatchConnectivity, přenos přes Apple) | tréninky (GPS, tep, pohyb), nahrávky opakování; hodinkám nastavení (max. tep, zápasy na 14 dní, uložená hřiště) a snímek připravenosti | průběžně | — | CLAUDE.md (tok dat) |
+| **Apple Zdraví** | hodinky ukládají tréninky a vedené tréninky s trasou GPS, iPhone k nim hodnocení úsilí | po tréninku, po hodnocení | systémové povolení; „Save workouts to Health“ řídí jen hodnocení z iPhonu (S11) | texty povolení (opravené 2. 12.); synchronizace Zdraví do iCloudu je systémové nastavení hráče |
+| **Sdílení** (share sheet) | záloha `.footballbuddy` (bez hesla, s deníkem bolesti), CSV tréninků, CSV deníku bolesti, nahrávky JSON (GPS a tep), GPX, obrázek karty | jen na pokyn hráče | u nahrávek souhlas | ICLOUD.md, PAIN_LOG.md, S2 |
+| **Fotky** | video testu | jen po „Save video to Photos“; se zapnutými Fotkami na iCloudu ho systém nahraje | povolení jen pro přidání | VIDEO_TESTS.md |
+| *Spící:* **komunita** (veřejná databáze CloudKit) | profil (přezdívka, země, soutěž, klub, pozice), týdenní součty (minuty, vzdálenost, rychlý běh, sprinty, top rychlost, zrychlení, počty), žádosti o sledování; žádný tep, poloha ani bolest | vypnuto (`CloudKitCommunityService.isEnabled = false`) | souhlas v záložce Komunita | COMMUNITY.md (i úprava manifestu, bod 9) |
+| *Spící:* **automatická kopie v iCloud Drive** a SwiftData + CloudKit | celá záloha bez deníku bolesti | vypnuto bez entitlementu | P3 | ICLOUD.md |
+| *Spící:* **WeatherKit** | jako Open-Meteo | nepřeloženo (`FOOTBALLBUDDY_WEATHERKIT`) | — | `WeatherFill.swift` |
+
+- Žádné SDK pro analytiku ani hlášení pádů: jediný balíček je AppCore (`project.yml`). Hlášení pádů „Sdílet
+  s vývojáři“ je systémové nastavení.
+- Kalendář iPhonu (EventKit) nic neposílá. Po povolení přístupu čte názvy a časy událostí všech kalendářů
+  (4 měsíce zpět, 6 dopředu), aby našel ten se zápasy; u vybraného kalendáře čte i místo (hřiště zápasu).
+- Privacy manifest iPhonu uvádí přesnou i přibližnou polohu (bez vazby na hráče, funkce aplikace). Ostatní
+  manifesty nic nesbírají; důvody API (UserDefaults, čas od spuštění na hodinkách) sedí s kódem.
+
+## 2. Data v klidu
+
+Apple (Platform Security, „Data Protection classes“, 12/2024,
+https://support.apple.com/guide/security/data-protection-classes-secb010e978a/web): třída C (Protected Until First
+User Authentication) „is the default class for all third-party app data not otherwise assigned“; klíč zůstane
+v paměti i po zamčení. Třída A (Complete) je po zamčení nečitelná. Třída B (Complete Unless Open) dovolí dopsat
+soubor otevřený při zamčení; po zavření se klíč smaže.
+
+| Úložiště | Obsah | Třída |
+|---|---|---|
+| SwiftData `Application Support/FootballBuddy.store` (+ `-wal`, `-shm`, externí soubory záznamů) | tréninky (GPS, tep), dotazníky, HRV, nastavení, rozpis, posilovna, testy | C (výchozí); píše se i na pozadí při přenosu z hodinek |
+| `FootballBuddyPainLog.store` | deník bolesti | C (S13) |
+| `Body/restored.json`, `PlayerCard/photo.bin` | měření z obnovené zálohy, fotka na kartě | A (spuštění na pozadí v zamčeném telefonu je do dalšího spuštění neuvidí; odvozeno, neověřeno) |
+| `RepRecordings/` | pohyb zápěstí u počítaných setů | C |
+| `pitch-lookup-cache.json` | odpovědi Overpass: hřiště v okolí tréninků, 180 dní, nejvýš 60 oblastí | C; patří k hřištím, „Smazat vše“ ji nechá |
+| `Sessions/` + klíče v UserDefaults | kopie z doby před SwiftData | C; smaže ji „Smazat vše“ |
+| `SessionsFallback/` + suite `com.martin.footballbuddy.fallback` | zápisy ze spuštění, kdy SwiftData nešla otevřít | C; sloučí se při dalším spuštění, smaže ji „Smazat vše“ |
+| UserDefaults aplikace | nastavení (rok narození, max. tep, hřiště, volitelně přibližná hmotnost), fronty s ID tréninků | C |
+| App Group `group.com.martin.footballbuddy` | snímek pro widgety: úroveň a skóre připravenosti, stav 4 signálů, typ doporučení, nemoc, zátěž 7 dní, další dva zápasy | C; widgety nic jiného nečtou, z deníku bolesti jen typ dne |
+| `tmp` | kopie pro sdílení (souhrn tréninku je zapisuje při každém otevření), záloha, CSV deníku bolesti, video testu | C; mažou se při spuštění aplikace a se „Smazat vše“ (`TemporaryExports`) |
+| Hodinky: `Journal/`, `Outbox/`, fronta nahrávek opakování | běžící a neodeslané tréninky | C výslovně: žurnál se musí otevřít i na zamčených hodinkách po pádu (research/STORAGE_TRANSFER_BATTERY.md); žurnál se smaže po předání do fronty, fronta po potvrzení z iPhonu |
+| Hodinky: UserDefaults, App Group | nastavení z iPhonu, snímek pro komplikace | C |
+
+Běžná záloha iPhonu (iCloud, Finder) obsahuje Application Support, UserDefaults i App Group, `tmp` ne (S10).
+
+## 3. Co smaže „Smazat všechna data“
+
+**Smaže v iPhonu:** tréninky, dotazníky, ranní HRV a tep, rozcvičky, záznam doplňků, odmítnuté návrhy poločasu,
+testy z kamery, posilovnu, deník bolesti (s CSV, zálohami v `tmp` a kopiemi v Inboxu), nahrávky opakování, měření
+z obnovené zálohy a nastavení měření těla, přibližnou hmotnost, odznaky, fotku na kartě, kopie v `tmp`, staré
+úložiště a nesloučené záložní úložiště (`Persistence.removeInactiveCopies`, od 2. 12. 2026), čekající připomínky
+hodnocení. Widgety a hodinky dostanou nový snímek a nastavení.
+
+**Nesmaže:**
+- nastavení, hřiště (i mezipaměť Overpass) a rozpis; text potvrzení to říká;
+- zálohy uložené mimo aplikaci;
+- Apple Zdraví: tréninky z hodinek s trasou a hodnocení úsilí. Aplikace smí mazat jen objekty, které sama uložila
+  („Your app can delete only those objects that it has previously saved“, dokumentace `HKHealthStore.delete`,
+  citováno z druhé ruky); tréninky ukládají hodinky. Text potvrzení teď říká, že zůstanou ve Zdraví;
+- hodinky: trénink, který ještě nepřenesly, po smazání dorazí;
+- spící komunitu (mazání je v záložce Komunita) a spící kopii v iCloud Drive (ICLOUD.md, K rozhodnutí 1);
+- SQLite může smazané řádky fyzicky přepsat až později (odhad, neověřeno).
+
+## 4. Logy
+
+`os.Logger` jen v iPhonu (kategorie sync, backup, persistence, pitch, weather); hodinky ani widgety nelogují,
+`print` v aplikacích není. Veřejné (`privacy: .public`) jsou chybové kódy, ID přenosu a počty. Počasí dřív logovalo
+celý popis chyby; `URLError` v něm nese URL dotazu, tedy zaokrouhlenou polohu tréninku a den. Teď loguje jen druh
+a kód chyby (`ErrorLogText`). Overpass posílá polohu v těle POST, URL v chybě ji nenese.
+
+## 5. Zamčená obrazovka
+
+- Upozornění neobsahují zdravotní hodnoty ani nic z deníku bolesti: ranní dotazník, FIFA 11+, „Jak náročné to
+  bylo?“, týdenní přehled, večerka (čas a potřeba spánku v hodinách), na hodinkách výzva k tréninku (čas, soupeř).
+- Widgety na zamčené obrazovce, ciferníku a ve Smart Stacku ukazují skóre a úroveň připravenosti, ikonu nemoci,
+  typ doporučení a počet signálů mimo normál, bez redakce (S12).
+- Siri a Zkratky s daty (plán dne, poslední trénink) vyžadují odemčení.
+
+## 6. Texty, které po zapnutí iCloudu (P3, K2) přestanou platit
+
+Automatická kopie v iCloud Drive i synchronizace CloudKit by poslaly do iCloudu data, o kterých texty dnes říkají,
+že iPhone neopustí:
+- otázky na návyky: „The answers stay on your iPhone and in your own backups and are never sent anywhere.“ (Nastavení)
+  a `habitNote` v `DayPlanStrings` („never sent anywhere“);
+- fotka na kartě: `photoPrivacy` („It is never uploaded“);
+- úroveň týmu: `whyWeAsk` („Neither leaves your iPhone.“);
+- měření z váhy a hmotnost se zapnutou volbou „Zahrnout do záloh“ (ICLOUD.md, K rozhodnutí 2).
+
+Deník bolesti automatická kopie vynechává a má vlastní úložiště bez synchronizace.

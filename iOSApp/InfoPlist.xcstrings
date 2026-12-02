@@ -48,37 +48,37 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Football Buddy saves your football workouts to Health."
+            "value": "Football Buddy adds your effort rating for each session to its workout in Health."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy ukládá tvoje fotbalové tréninky do aplikace Zdraví."
+            "value": "Football Buddy přidá tvoje hodnocení úsilí k danému tréninku v aplikaci Zdraví."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy speichert deine Fußballtrainings in Health."
+            "value": "Football Buddy ergänzt deine Bewertung der Anstrengung beim passenden Training in Health."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy enregistre tes séances de football dans Santé."
+            "value": "Football Buddy ajoute ton évaluation de l'effort à la séance correspondante dans Santé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy guarda tus entrenamientos de fútbol en Salud."
+            "value": "Football Buddy añade tu valoración del esfuerzo al entrenamiento correspondiente en Salud."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy zapisuje Twoje treningi piłkarskie w aplikacji Zdrowie."
+            "value": "Football Buddy dodaje Twoją ocenę wysiłku do odpowiedniego treningu w aplikacji Zdrowie."
           }
         }
       }
@@ -130,37 +130,37 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Football Buddy reads the calendar with your team's matches to plan training around them."
+            "value": "Football Buddy looks through your calendars for the one with your team's matches and plans training around them. Nothing leaves your iPhone."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy čte kalendář se zápasy tvého týmu, aby podle nich naplánoval trénink."
+            "value": "Football Buddy projde tvoje kalendáře, najde ten se zápasy tvého týmu a podle nich naplánuje trénink. Nic neodchází z tvého iPhonu."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy liest den Kalender mit den Spielen deiner Mannschaft, um das Training danach zu planen."
+            "value": "Football Buddy durchsucht deine Kalender nach dem mit den Spielen deiner Mannschaft und plant das Training danach. Nichts verlässt dein iPhone."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lit le calendrier des matchs de ton équipe pour planifier l'entraînement en fonction."
+            "value": "Football Buddy parcourt tes calendriers pour trouver celui des matchs de ton équipe et planifier l'entraînement en fonction. Rien ne quitte ton iPhone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy lee el calendario con los partidos de tu equipo para planificar el entrenamiento en torno a ellos."
+            "value": "Football Buddy revisa tus calendarios para encontrar el de los partidos de tu equipo y planificar el entrenamiento en torno a ellos. Nada sale de tu iPhone."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy odczytuje kalendarz z meczami Twojej drużyny, aby zaplanować pod nie trening."
+            "value": "Football Buddy przegląda Twoje kalendarze, aby znaleźć ten z meczami Twojej drużyny i zaplanować pod nie trening. Nic nie opuszcza Twojego iPhone'a."
           }
         }
       }

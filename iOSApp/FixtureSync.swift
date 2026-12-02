@@ -57,21 +57,23 @@ enum FixtureSync {
     }
 
     /// Every calendar with the titles and times of four months back and six ahead, for finding the one
-    /// with the matches. Only after the player granted access; nothing leaves the phone.
+    /// with the matches. Only after the player granted access; nothing leaves the phone. Without the
+    /// places, as the suggestion card says: only the chosen calendar's matches keep their venue.
     static func scanCalendars(around now: Date) -> [CalendarScan] {
         guard hasCalendarAccess else { return [] }
         let from = now.addingTimeInterval(-120 * 86_400), to = now.addingTimeInterval(180 * 86_400)
         return store.calendars(for: .event).map { calendar in
-            CalendarScan(id: calendar.calendarIdentifier, title: calendar.title, events: events(in: [calendar], from: from, to: to))
+            CalendarScan(id: calendar.calendarIdentifier, title: calendar.title,
+                         events: events(in: [calendar], from: from, to: to, withPlace: false))
         }
     }
 
-    private static func events(in calendars: [EKCalendar], from: Date, to: Date) -> [CalendarEvent] {
+    private static func events(in calendars: [EKCalendar], from: Date, to: Date, withPlace: Bool = true) -> [CalendarEvent] {
         let predicate = store.predicateForEvents(withStart: from, end: to, calendars: calendars)
         return store.events(matching: predicate).map { event in
             let base = event.calendarItemExternalIdentifier ?? event.eventIdentifier ?? UUID().uuidString
             return CalendarEvent(uid: "\(base)|\(Int(event.startDate.timeIntervalSince1970))", summary: event.title ?? "",
-                                 location: event.location, start: event.startDate, allDay: event.isAllDay)
+                                 location: withPlace ? event.location : nil, start: event.startDate, allDay: event.isAllDay)
         }
     }
 }

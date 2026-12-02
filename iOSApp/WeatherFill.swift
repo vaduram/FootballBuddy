@@ -131,7 +131,7 @@ extension AppModel {
         } catch WeatherFetchError.offline {
             return .offline
         } catch {
-            Self.weatherLog.notice("Weather lookup failed: \(String(describing: error), privacy: .public)")
+            Self.weatherLog.notice("Weather lookup failed: \(ErrorLogText.text(error), privacy: .public)")
             return .retry
         }
     }

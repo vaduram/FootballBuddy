@@ -84,7 +84,8 @@ why, on this iPhone only, never shared with the community or analytics, included
 delete any time), its own SwiftData store that never syncs (`PainLogStore`, outside `PersistenceSchema`), export to
 CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all data" removes it too, with the CSV, the
 backup files made for the share sheet and the copies iOS leaves in the app's inbox when a backup is opened from
-Files, Mail or AirDrop (each copy is also removed as soon as it is read). A restore leaves out entries past the
+Files, Mail or AirDrop (each copy is also removed as soon as it is read; the CSV and the backup files left in the
+temporary folder also go at the next launch, `TemporaryExports`). A restore leaves out entries past the
 one-year retention.
 
 Sources (verified in PAIN.md, section 7): Regulation (EU) 2017/745, OJ L 117, 5.5.2017
