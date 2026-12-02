@@ -99,8 +99,8 @@ struct PersonalZonesTests {
                                               testDate: "2 Aug", language: .en)
         #expect(early[0].hasPrefix("Your last 30-15 test (2 Aug) is older than 12 weeks"))
         #expect(early[1] == "Sprinting stays at the standard 25.2 km/h until 5 sessions show your top speed (2 so far).")
-        #expect(strings.maxHeartRateNote(.ageEstimate)?.contains("±11 bpm") == true)
-        #expect(strings.maxHeartRateNote(.measured) == nil)
+        #expect(strings.maxHeartRateNote(.ageEstimate, source: .automatic)?.contains("±11 bpm") == true)
+        #expect(strings.maxHeartRateNote(.measured, source: .automatic) == nil)
     }
 
     @Test func standardModeIgnoresThePersonalAnchors() {

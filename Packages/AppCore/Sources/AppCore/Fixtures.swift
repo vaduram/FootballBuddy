@@ -47,10 +47,15 @@ public struct Fixture: Codable, Sendable, Hashable, Identifiable {
 
     /// "vs X" at home, "at X" away, the bare title when the side is unknown.
     public var label: String {
+        Self.label(opponent: opponent, isHome: isHome, language: .current)
+    }
+
+    public static func label(opponent: String, isHome: Bool?, language: AppLanguage) -> String {
+        let s = L10n.strings(language)
         switch isHome {
-        case true?: L10n.s.fixtureHome(opponent)
-        case false?: L10n.s.fixtureAway(opponent)
-        case nil: opponent
+        case true?: return s.fixtureHome(opponent)
+        case false?: return s.fixtureAway(opponent)
+        case nil: return opponent
         }
     }
 

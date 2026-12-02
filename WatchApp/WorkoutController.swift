@@ -94,39 +94,39 @@ final class WorkoutController {
             }
         }
         sync.onConfirmed = { [weak self] ids in
-            Task { @MainActor in
-                guard let self else { return }
-                if let kept = self.journalKeptFor, ids.contains(kept.uuidString) {
-                    self.journal.remove()
-                    self.journalKeptFor = nil
-                }
-                guard let id = self.finishedRecord?.id.uuidString, ids.contains(id) else { return }
-                self.transferDone = true
+            guard let self else { return }
+            if let kept = self.journalKeptFor, ids.contains(kept.uuidString) {
+                self.journal.remove()
+                self.journalKeptFor = nil
             }
+            guard let id = self.finishedRecord?.id.uuidString, ids.contains(id) else { return }
+            self.transferDone = true
         }
         // Before the journal is replayed: WatchConnectivity delivers the settings only after activation.
+        // The fixtures too: an Action button press that launches the app at kick-off decides match or training
+        // before activation has finished.
         if let stored = PhoneSync.storedSettings {
             latestSettings = stored
+            upcomingMatches = stored.upcomingMatches ?? []
+            pitches = stored.pitches ?? []
             useSettings(stored)
         }
         sync.onSettings = { [weak self] settings in
-            Task { @MainActor in
-                guard let self else { return }
-                self.latestSettings = settings
-                self.upcomingMatches = settings.upcomingMatches ?? []
-                self.pitches = settings.pitches ?? []
-                // Settings arriving mid-session (the phone saved an earlier session, the player changed a zone setting)
-                // must not change the zones and sprint rule the open session counts with.
-                if self.recorder == nil {
-                    self.useSettings(settings)
-                }
-                let running = self.recorder.map { $0.state != .finished } ?? false
-                let sessionStart = self.startDate
-                await TrainingPromptScheduler.update(with: settings)
-                // New settings mid-session must not bring back the prompts the session withdrew.
-                if running {
-                    await TrainingPromptScheduler.withdrawPrompts(sessionStart: sessionStart)
-                }
+            guard let self else { return }
+            self.latestSettings = settings
+            self.upcomingMatches = settings.upcomingMatches ?? []
+            self.pitches = settings.pitches ?? []
+            // Settings arriving mid-session (the phone saved an earlier session, the player changed a zone setting)
+            // must not change the zones and sprint rule the open session counts with.
+            if self.recorder == nil {
+                self.useSettings(settings)
+            }
+            let running = self.recorder.map { $0.state != .finished } ?? false
+            let sessionStart = self.startDate
+            await TrainingPromptScheduler.update(with: settings)
+            // New settings mid-session must not bring back the prompts the session withdrew.
+            if running {
+                await TrainingPromptScheduler.withdrawPrompts(sessionStart: sessionStart)
             }
         }
         sync.activate()
@@ -160,6 +160,13 @@ final class WorkoutController {
         sendSetAsideJournals()
         // After the recovery: a session it restored wins over a prompt tap.
         startFromPrompt()
+    }
+
+    /// The phone sent settings, matches or a plan while the app was in the background: watchOS keeps the app
+    /// awake until this returns (`backgroundTask(.watchConnectivity)` in FootballBuddyWatchApp).
+    func receivePhoneData() async {
+        guard !demo else { return }
+        await sync.receivePending()
     }
 
     private func startMotionIfWanted() {
@@ -337,11 +344,25 @@ final class WorkoutController {
 
     var periodTitle: String {
         guard kind == .match else { return String(localized: "Training") }
-        switch recorder?.currentPeriod ?? 0 {
-        case 0: return String(localized: "1st half")
-        case 1: return String(localized: "2nd half")
-        case let p: return String(localized: "Period \(p + 1)")
+        return Self.periodTitle(recorder?.currentPeriod ?? 0, of: halves)
+    }
+
+    /// Halves only for a match planned in two parts, as on the phone (`PeriodName`); a match without a break is
+    /// just the match.
+    static func periodTitle(_ index: Int, of count: Int) -> String {
+        switch (count, index) {
+        case (2, 0): return String(localized: "1st half")
+        case (2, 1): return String(localized: "2nd half")
+        case (1, 0): return String(localized: "Match")
+        case let (_, p): return String(localized: "Period \(p + 1)")
         }
+    }
+
+    /// Between periods the recorder already points at the next one.
+    var startNextTitle: String {
+        let next = recorder?.currentPeriod ?? 1
+        if halves == 2 && next == 1 { return String(localized: "Start 2nd half") }
+        return String(localized: "Start period \(next + 1)")
     }
 
     var hasNextHalf: Bool {
@@ -796,7 +817,9 @@ final class WorkoutController {
             self.marking = marking
             screen = .pitchMarking
         case "startmatch":
-            upcomingMatches = [WatchMatch(kickoff: Date().addingTimeInterval(40 * 60), label: L10n.s.fixtureHome("FK Dubina"))]
+            // As from a phone in English: the tile words it in the watch's language.
+            upcomingMatches = [WatchMatch(kickoff: Date().addingTimeInterval(40 * 60), label: "vs FK Dubina",
+                                          opponent: "FK Dubina", isHome: true)]
             screen = .start
         default:
             screen = .start

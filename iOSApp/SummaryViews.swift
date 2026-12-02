@@ -203,10 +203,10 @@ struct SessionSummaryView: View {
                 } trailing: {
                     heartRate(record: record, analysis: analysis)
                         .id(Self.heartRateCard)
-                    if analysis.periods.count == 2 {
+                    if analysis.periods.count == 2 && record.kind == .match {
                         halves(analysis.periods)
-                    } else if analysis.periods.count > 2 {
-                        periodBars(analysis.periods)
+                    } else if analysis.periods.count > 1 {
+                        periodBars(analysis.periods, isMatch: record.kind == .match)
                     }
                     if !record.marks.isEmpty {
                         marks(record)
@@ -338,7 +338,7 @@ struct SessionSummaryView: View {
                 highHeartRateTile(strings.aboveShare(90), seconds: above90, dimmed: estimated)
             }
         }
-        if let note = strings.maxHeartRateNote(analysis.maxHeartRateBasis) {
+        if let note = strings.maxHeartRateNote(analysis.maxHeartRateBasis, source: model.settings.maxHeartRateSource) {
             Text(note).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }
@@ -381,8 +381,8 @@ struct SessionSummaryView: View {
     }
 
     /// Thirds, quarters or extra time (the watch allows up to 4 periods): one named bar per period.
-    private func periodBars(_ periods: [PeriodReport]) -> some View {
-        let names = periods.map { String(localized: "Period \($0.index + 1)") }
+    private func periodBars(_ periods: [PeriodReport], isMatch: Bool) -> some View {
+        let names = periods.map { PeriodName.title($0.index, of: periods.count, isMatch: isMatch) }
         let averages = periods.compactMap { $0.heartRate?.average }
         return Card {
             Text("By period").font(.headline)

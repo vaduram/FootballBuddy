@@ -33,8 +33,9 @@ public struct AttributeScore: Hashable, Sendable {
     /// Half-width of the 68 % band of the T-score, in T points.
     public var band: Double?
 
-    /// 50 + 10 z: 50 is the reference mean, 10 points one standard deviation [Turner 2019].
-    public var tScore: Double? { z.map { 50 + 10 * $0 } }
+    /// 50 + 10 z, clamped to 1–99 like the card (FITNESS.md §2.11 B): 50 is the reference mean, 10 points one
+    /// standard deviation [Turner 2019].
+    public var tScore: Double? { z.map(PlayerRatingCalculator.tScore) }
     /// The card's 1–99 number: `PlayerRatingCalculator.cardNumber`.
     public var card: Int? { z.map(PlayerRatingCalculator.cardNumber) }
 }
@@ -61,10 +62,27 @@ public struct PlayerRating: Hashable, Sendable {
 
 extension PlayerRating {
     /// Why the card is still provisional: too few matches, or matches that still differ too much (`settledBand`);
-    /// `nil` when it is settled.
+    /// `nil` when it is settled. A band that rests on the default spread says nothing about the player's matches,
+    /// so it names the matches that settle it instead of calling them uneven.
     public func provisionalNote(_ s: PlayerCardStrings) -> String? {
         guard isProvisional else { return nil }
-        return matches < PlayerRatingCalculator.settledMatches ? s.provisional(PlayerRatingCalculator.settledMatches) : s.provisionalUneven
+        guard let needed = matchesToSettle else { return s.provisionalUneven }
+        return s.provisional(needed)
+    }
+
+    /// The matches the card needs while only the default spread keeps it provisional: at least `settledMatches`,
+    /// and enough for every such band to reach `settledBand` (a band falls with √n). `nil` when an unsettled band
+    /// already uses the player's own spread: then their matches do differ too much. Read it only while provisional.
+    var matchesToSettle: Int? {
+        let settled = PlayerRatingCalculator.settledBand
+        var needed = PlayerRatingCalculator.settledMatches
+        for score in scores.values where score.z != nil {
+            guard let band = score.band, band > settled else { continue }
+            guard score.samples < PlayerRatingCalculator.ownVariationMatches else { return nil }
+            let settles = Int((Double(score.samples) * (band / settled) * (band / settled)).rounded(.up))
+            needed = max(needed, matches + min(settles, PlayerRatingCalculator.ownVariationMatches) - score.samples)
+        }
+        return needed
     }
 }
 
@@ -94,6 +112,12 @@ public enum PlayerRatingCalculator {
     public static func cardNumber(_ z: Double) -> Int {
         guard z.isFinite else { return 1 }
         return Int(min(99, max(1, (cardCentre + cardPointsPerSD * z).rounded())))
+    }
+
+    /// 50 + 10 z, clamped to 1–99.
+    public static func tScore(_ z: Double) -> Double {
+        guard z.isFinite else { return 1 }
+        return min(99, max(1, 50 + 10 * z))
     }
 
     /// Scores one attribute: `value` is the season value (pooled per 90, or the mean match peak),
@@ -164,7 +188,7 @@ public enum PlayerRatingCalculator {
         if position != .goalkeeper, counted.count >= minimumAttributes, counted[.speed] != nil {
             let meanZ = counted.values.reduce(0) { $0 + ($1.z ?? 0) } / Double(counted.count)
             overall = cardNumber(meanZ)
-            overallT = 50 + 10 * meanZ
+            overallT = tScore(meanZ)
         }
         let uncertain = counted.values.contains { ($0.band ?? 0) > settledBand }
         return PlayerRating(overall: overall, overallT: overallT, scores: scores,

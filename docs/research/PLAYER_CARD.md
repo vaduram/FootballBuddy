@@ -1,8 +1,9 @@
 # Karta hráče: celkové hodnocení a šest čísel
 
-Stav 29. 11. 2026 (T-skóre místo pevných kotev). Kód: `Packages/AppCore/Sources/AppCore/PlayerRating.swift`
+Stav 29. 11. 2026 (T-skóre místo pevných kotev), revize 2. 12. 2026 (texty, důvod předběžné karty, otevřená
+rozhodnutí na konci). Kód: `Packages/AppCore/Sources/AppCore/PlayerRating.swift`
 (výpočet), `CardReferences.swift` (reference ze studií), `PlayerCardStrings.swift` (texty v 6 jazycích),
-`iOSApp/PlayerCardViews.swift` (karta, editor, fotka). Testy: `PlayerRatingTests`. Rešerše:
+`iOSApp/PlayerCardViews.swift` (karta, editor, fotka). Testy: `PlayerRatingTests`, `PlayerCardScenarioTests`, `CardReviewTests`. Rešerše:
 `docs/research/algorithms/FITNESS.md` §2.11.
 
 Martin chtěl kartu „jak mají fotbalisti“, s vlastní fotkou. Karta je vlastní návrh (pruhy posekaného
@@ -11,7 +12,12 @@ z EA Sports FC / FIFA Ultimate Team nepřebírá: to je jejich obchodní vzhled.
 
 ## Co karta ukazuje
 
-Vše ze zápasů sezóny, které trvaly aspoň 30 odehraných minut (kratší starty nafukují čísla na minutu).
+Vše ze zápasů sezóny, které trvaly aspoň 30 odehraných minut (kratší starty nafukují čísla na minutu)
+a mají stopu GPS (zápas bez vzdálenosti se vynechá). Texty u karty tohle pravidlo říkají: „Předběžné do 3 zápasů
+od 30 minut s GPS“ a bez čísel „Tvoje čísla se objeví po zápase od 30 minut nahraném s GPS v hodinkách; čísla na
+90 minut potřebují 90 minut takových zápasů“ (dřív „Odehraj s hodinkami 90 minut zápasů“, což neplatilo pro
+střídání pod 30 minut ani zápas bez GPS). Patička karty („Zápasy 5 · 400 min“) dál ukazuje všechny zápasy sezóny
+a minuty z deníku, stejně jako dlaždice na obrazovce Sezóna.
 Na 90 minut = Σ hodnota / Σ odehrané minuty × 90, stejně jako na obrazovce Sezóna. Rychlý běh a sprinty
 ve standardních pásmech (19,8 a 25,2 km/h), aby šly porovnat se studiemi.
 
@@ -41,7 +47,8 @@ Pro každé hodnocené číslo (Turner 2019, „Total Score of Athleticism“; E
    mezi zápasy. Výchozí σw jako podíl průměru reference: výdrž 4 % [odvozeno, FITNESS.md], rychlý běh
    20 % a sprinty 30 % (uvnitř a na horním okraji 16–30 %, Gregson 2010), rychlost 6 % (z rozptylu
    5,8 % zápasových špiček kolem maxima, Gordon; odvozeno). Od 6 zápasů se použije hráčův vlastní rozptyl.
-3. T = 50 + 10 · z_shrunk (50 = průměr reference, 10 bodů = 1 SD).
+3. T = 50 + 10 · z_shrunk (50 = průměr reference, 10 bodů = 1 SD), oříznuté na 1–99 jako v FITNESS.md §2.11 B
+   (útočník s 5 km na 90 minut by jinak v editoru četl záporné T-skóre, z ≈ −6).
 4. **Číslo na kartě = 72 + 12 · z_shrunk**, oříznuté na 1–99. Je to čisté přeškálování T-skóre
    (72 + 1,2 · (T − 50)), které nenese žádnou informaci navíc: drží zvyk „kolem 72 = běžný amatér“,
    84 = +1 SD (jasně nad průměrem), 96 = +2 SD (zhruba horní 2 %), 60 = −1 SD. Editor karty ukazuje
@@ -78,10 +85,20 @@ rozptyl uvnitř pozic + rozptyl průměrů. Na 90 minut: hodnota × 90 / (vzdál
 - Potřebuje aspoň 3 hodnocená čísla a mezi nimi rychlost (nejblíž „kapacitě“, viz FITNESS.md §2.11).
 - Pravidelnost se do celkového hodnocení nepočítá nikdy (zůstává na kartě jako hodnota za týden).
 - Brankáři: čísla ano (proti všem hráčům v poli), celkové hodnocení ne (hodinky měří běh, ne zákroky).
+  Editor jim píše „Brankáři se porovnávají se všemi amatérskými hráči v poli … protože karta měří běh“
+  (`PlayerCardStrings.reference(for:)`); dřív dostali text pro hráče bez pozice „dokud si v Nastavení nevybereš
+  pozici“, i když pozici vybranou mají.
 
 **Malý vzorek:** bez 90 minut zápasů (od 30 minut) nejsou čísla na 90 minut vůbec. Karta je
 „Předběžná“, dokud nemá aspoň 3 zápasy nebo dokud je pásmo 68 % kteréhokoli T-skóre (10 · σw/√n / σb)
 širší než ±5 bodů. Smrštění navíc táhne čísla z málo zápasů k 72.
+
+Poznámka pod kartou říká důvod (`PlayerRating.provisionalNote`). Do 6 zápasů stojí pásmo na výchozím σw, takže
+neříká nic o hráčových zápasech: poznámka je „Předběžné do N zápasů“, kde N je nejmenší počet zápasů, po kterém
+všechna pásma klesnou na ±5 (pásmo klesá s √n; aspoň 3, nejvýš 6). „Tvoje zápasy se zatím hodně liší“ zazní jen
+tehdy, když je široké pásmo z hráčova vlastního rozptylu (od 6 zápasů). Příklad: útočník má u sprintů výchozí
+σw = 30 % z 274 m proti σb = 88 m, pásmo po 3 zápasech 5,4, po 4 zápasech 4,6; karta je tedy „Předběžné do
+4 zápasů“. Dřív mu po 3 stejných zápasech tvrdila, že se jeho zápasy hodně liší.
 
 ## Soutěž na kartě
 
@@ -147,7 +164,8 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
 ## Co není ověřené
 
 - Žádné validované celkové hodnocení z dat ze zápasů neexistuje: karta je transparentní shrnutí, ne
-  skautská známka.
+  skautská známka. Od 2. 12. 2026 to hráč čte i v editoru na konci popisu stupnice (`scaleNote`, FITNESS.md
+  §2.11 „Keep the 'not a scouting grade' text“); dřív to stálo jen v kódu.
 - Tým reference trénoval třikrát týdně se zápasem v neděli (Miguel 2022, metody: „a match (Sunday) and three training
   sessions“, ověřeno 1. 12. 2026). Karta to od 1. 12. 2026 píše v popisku (LEVEL_AND_OFFSEASON.md 1.4): hráč týmu,
   který trénuje jednou týdně, bude pod ním častěji, i když na svou soutěž stačí.
@@ -156,3 +174,32 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
   aspoň 50 hráčů na pozici, nahradit reference rozložením hráčů s hodinkami (a verzovat je).
 - Výchozí rozptyl jednoho hráče (σw) pro výdrž a rychlost je odvozený, ne změřený.
 - Vyříznutí pozadí na reálném zařízení (v simulátoru model nemusí běžet).
+
+## Otevřená rozhodnutí (revize karty 2. 12. 2026)
+
+Specifikace k těmto případům nic neříká, kód je zatím nechává, jak jsou.
+
+- **Pravidelnost na kartě minulé sezóny.** Karta sezóny 2025/26 (výběr sezóny na obrazovce Sezóna, obrázek ke
+  sdílení) počítá pravidelnost z posledních 6 týdnů před dneškem, ne z té sezóny (`AppModel.playerCard(for:)`
+  předává `now: Date()`). Možnosti: (a) posledních 6 týdnů před koncem té sezóny, (b) průměr tréninků a zápasů za
+  týden celé sezóny, (c) u minulé sezóny pravidelnost neukazovat. **Doporučuji (a):** stejná definice, jen
+  v sezóně, kterou karta ukazuje; cena je, že konec sezóny bývá pauza, takže číslo vyjde nízko. Zdroj: návrhové
+  rozhodnutí, studie k tomu nejsou.
+- **Zápas s GPS jen část času.** Zápas bez vzdálenosti se vynechá, ale zápas, kde hodinky chytily GPS pozdě nebo
+  ho ztratily, se počítá celý: vzdálenost je jen z části zápasu, dělí se ale všemi odehranými minutami. Záložník
+  s průměrnými čísly, který má jediný zápas a v něm GPS jen 45 z 90 minut, uvidí výdrž kolem 4,9 km na 90 minut
+  a na kartě kolem 17 místo 72 (odvozeno: z = (4,9 − 9,77) / 0,90 = −5,4, smrštění po 1 zápase 0,16); mezi více
+  zápasy se chyba rozředí, ale nezmizí. Totéž platí pro čísla na 90 minut a trendy. Možnosti: (a) ukládat ke každému záznamu podíl času s GPS (nová
+  verze analýzy) a zápasy pod 75 % vynechat z karty, čísel na 90 minut a trendů; (b) dělit jen minutami s GPS;
+  (c) nechat a jen upozornit. **Doporučuji (a):** 75 % je výchozí hodnota aplikace převzatá z FITNESS.md §2.7
+  („hide the value if > 25 % excluded“ [Inferred]); (b) by nadhodnotil hráče, kterému GPS vypadlo v klidné části.
+- **Importované zápasy.** Zápas z GPX, TCX nebo FIT z jiných hodinek se do karty, čísel na 90 minut a trendů počítá
+  stejně jako záznam z našich hodinek. Jiné zařízení může zaznamenávat řidčeji než 1 Hz a stopa bez pauz zahrnuje
+  i poločasovou přestávku, takže čísla nejsou srovnatelná (vzorkování mění rychlé úseky, FITNESS.md §0, Jennings
+  2010, Rampinini 2015). Možnosti: (a) nechat, (b) importované zápasy z karty, čísel na 90 minut a trendů vynechat
+  (v součtech sezóny zůstanou), (c) počítat je jen při hustotě bodů kolem 1 s. **Doporučuji (b)**, dokud
+  neexistuje kontrola hustoty bodů; (c) je lepší, ale potřebuje nové pravidlo a data z cizích hodinek k ověření.
+- **Začátek sezóny.** Od 1. 7. ukazuje karta novou sezónu, jakmile je v ní jakýkoli záznam. Do prvního zápasu od
+  30 minut s GPS má jen pomlčky a pravidelnost (i na kartě v Trendech). Možnosti: (a) nechat (karta = jen tahle
+  sezóna), (b) do 90 minut zápasů nové sezóny ukazovat kartu minulé sezóny s označením sezóny. **Doporučuji (b):**
+  přípravné období trvá 4–8 týdnů a prázdná karta v něm nic neříká; sezóna je na kartě vidět, takže to neklame.

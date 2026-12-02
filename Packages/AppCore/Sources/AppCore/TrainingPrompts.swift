@@ -3,12 +3,28 @@ import Foundation
 /// A match the watch should know about, sent with the watch settings.
 public struct WatchMatch: Codable, Sendable, Hashable {
     public var kickoff: Date
-    /// "vs FK Dubina", when known.
+    /// "vs FK Dubina" in the phone's language, when known. Still sent for watch apps older than `opponent`.
     public var label: String?
+    /// With these the watch words the match itself (`title`), in its own language. Optional: older phones do not
+    /// send them.
+    public var opponent: String?
+    public var isHome: Bool?
 
-    public init(kickoff: Date, label: String?) {
+    public init(kickoff: Date, label: String?, opponent: String? = nil, isHome: Bool? = nil) {
         self.kickoff = kickoff
         self.label = label
+        self.opponent = opponent
+        self.isHome = isHome
+    }
+
+    public init(_ fixture: Fixture) {
+        self.init(kickoff: fixture.kickoff, label: fixture.label, opponent: fixture.opponent, isHome: fixture.isHome)
+    }
+
+    /// "vs FK Dubina" in `language`; from an older phone, its own `label`.
+    public func title(_ language: AppLanguage = .current) -> String? {
+        guard let opponent, !opponent.isEmpty else { return label }
+        return Fixture.label(opponent: opponent, isHome: isHome, language: language)
     }
 }
 
@@ -57,7 +73,7 @@ public enum TrainingPrompts {
             let fire = match.kickoff.addingTimeInterval(-matchLead)
             guard fire > now else { continue }
             prompts.append(TrainingPrompt(id: idPrefix + "match-\(Int(match.kickoff.timeIntervalSince1970))", fireDate: fire,
-                                          kind: .match, title: s.promptMatchTitle(match.label), body: s.promptMatchBody))
+                                          kind: .match, title: s.promptMatchTitle(match.title(language)), body: s.promptMatchBody))
         }
         for offset in 0..<horizonDays {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today), !matchDays.contains(day) else { continue }

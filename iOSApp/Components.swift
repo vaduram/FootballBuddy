@@ -236,7 +236,7 @@ struct PairedBars: View {
     }
 }
 
-/// A value per period when there are more than two, each bar named, so no colour legend is needed.
+/// A value per period when they are not a match's two halves, each bar named, so no colour legend is needed.
 struct PeriodBars: View {
     let title: LocalizedStringKey
     let names: [String]
@@ -276,6 +276,18 @@ struct PeriodBars: View {
             }
             .frame(height: 10)
             Text(label).font(.subheadline).fixedSize().frame(minWidth: 76, alignment: .trailing)
+        }
+    }
+}
+
+/// One rule for every session screen: halves only in a match of exactly two periods, else numbered periods (thirds,
+/// quarters, extra time), so the Sprints screen, the summary cards and the zones agree.
+enum PeriodName {
+    static func title(_ index: Int, of count: Int, isMatch: Bool) -> String {
+        switch (isMatch && count == 2, index) {
+        case (true, 0): String(localized: "1st half")
+        case (true, 1): String(localized: "2nd half")
+        default: String(localized: "Period \(index + 1)")
         }
     }
 }

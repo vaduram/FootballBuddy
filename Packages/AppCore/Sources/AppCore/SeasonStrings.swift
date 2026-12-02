@@ -3,7 +3,7 @@ import Foundation
 /// Sentences the season screen composes, in the six app languages. Kept apart from `Strings`
 /// so this work does not touch the shared tables.
 public struct SeasonStrings: Sendable {
-    /// No per-90 numbers yet: they come from matches of at least 30 minutes only.
+    /// No per-90 numbers yet: they need 90 minutes of matches of at least 30 minutes with GPS.
     public let noMatchYet: String
     /// "Only 2 matches so far: …" (shown as a range until 5).
     public let fewMatches: @Sendable (Int) -> String
@@ -55,7 +55,7 @@ public struct SeasonStrings: Sendable {
     }
 
     static let en = SeasonStrings(
-        noMatchYet: "No match data yet: per-90 numbers come from matches of at least 30 minutes, not from training.",
+        noMatchYet: "No per-90 numbers yet: they need 90 minutes of matches of at least 30 minutes each, recorded with GPS. Training does not count.",
         fewMatches: { n in "Only \(n) \(n == 1 ? "match" : "matches") so far: each per-90 number shows its likely range (±) until 5 matches." },
         shortAppearances: { n in "\(n) \(n == 1 ? "match" : "matches") under 30 minutes left out: short spells inflate per-minute numbers." },
         per90Note: "Matches of at least 30 minutes: their totals divided by the minutes played, times 90. High-speed running counts from 19.8 km/h, sprints from 25.2 km/h held for 2 s, so the numbers compare with other players and with studies.",
@@ -65,7 +65,7 @@ public struct SeasonStrings: Sendable {
     )
 
     static let cs = SeasonStrings(
-        noMatchYet: "Zatím žádná data ze zápasů: čísla na 90 minut se počítají jen ze zápasů od 30 minut, ne z tréninků.",
+        noMatchYet: "Zatím žádná čísla na 90 minut: potřebují 90 minut zápasů, každý aspoň 30 minut a nahraný s GPS. Tréninky se nepočítají.",
         fewMatches: { n in
             let word = slavic(n, one: "zápas", few: "zápasy", many: "zápasů")
             return "Zatím jen \(n) \(word): do 5 zápasů ukazuje každé číslo na 90 minut i pravděpodobné rozpětí (±)."
@@ -81,7 +81,7 @@ public struct SeasonStrings: Sendable {
     )
 
     static let de = SeasonStrings(
-        noMatchYet: "Noch keine Spieldaten: Die Werte pro 90 Minuten stammen nur aus Spielen ab 30 Minuten, nicht aus dem Training.",
+        noMatchYet: "Noch keine Werte pro 90 Minuten: Sie brauchen 90 Minuten aus Spielen von jeweils mindestens 30 Minuten, mit GPS aufgezeichnet. Training zählt nicht.",
         fewMatches: { n in "Erst \(n) \(n == 1 ? "Spiel" : "Spiele"): Bis 5 Spiele zeigt jeder Wert pro 90 Minuten seine wahrscheinliche Spanne (±)." },
         shortAppearances: { n in "\(n) \(n == 1 ? "Spiel" : "Spiele") unter 30 Minuten nicht gezählt: Kurze Einsätze treiben die Werte pro Minute hoch." },
         per90Note: "Spiele ab 30 Minuten: ihre Summen geteilt durch die gespielten Minuten, mal 90. Schnelles Laufen zählt ab 19,8 km/h, Sprints ab 25,2 km/h für 2 s, so lassen sich die Werte mit anderen Spielern und mit Studien vergleichen.",
@@ -91,7 +91,7 @@ public struct SeasonStrings: Sendable {
     )
 
     static let fr = SeasonStrings(
-        noMatchYet: "Pas encore de données de match : les valeurs sur 90 minutes viennent uniquement des matchs d’au moins 30 minutes, pas des entraînements.",
+        noMatchYet: "Pas encore de valeurs sur 90 minutes : il faut 90 minutes de matchs d’au moins 30 minutes chacun, enregistrés avec le GPS. Les entraînements ne comptent pas.",
         fewMatches: { n in "Seulement \(n) match\(n == 1 ? "" : "s") pour l’instant : jusqu’à 5 matchs, chaque valeur sur 90 minutes affiche sa fourchette probable (±)." },
         shortAppearances: { n in "\(n) match\(n == 1 ? "" : "s") de moins de 30 minutes non compté\(n == 1 ? "" : "s") : les entrées courtes gonflent les valeurs par minute." },
         per90Note: "Matchs d’au moins 30 minutes : leurs totaux divisés par les minutes jouées, fois 90. La course rapide compte dès 19,8 km/h, les sprints dès 25,2 km/h tenus 2 s, pour comparer avec les autres joueurs et avec les études.",
@@ -101,7 +101,7 @@ public struct SeasonStrings: Sendable {
     )
 
     static let es = SeasonStrings(
-        noMatchYet: "Aún no hay datos de partidos: los valores por 90 minutos salen solo de partidos de al menos 30 minutos, no de los entrenamientos.",
+        noMatchYet: "Aún no hay valores por 90 minutos: hacen falta 90 minutos de partidos de al menos 30 minutos cada uno, grabados con GPS. Los entrenamientos no cuentan.",
         fewMatches: { n in "Solo \(n) \(n == 1 ? "partido" : "partidos") por ahora: hasta 5 partidos, cada valor por 90 minutos muestra su rango probable (±)." },
         shortAppearances: { n in "\(n) \(n == 1 ? "partido" : "partidos") de menos de 30 minutos sin contar: las participaciones cortas inflan los valores por minuto." },
         per90Note: "Partidos de al menos 30 minutos: sus totales divididos por los minutos jugados, por 90. La carrera rápida cuenta desde 19,8 km/h y los sprints desde 25,2 km/h mantenidos 2 s, así los números se comparan con otros jugadores y con los estudios.",
@@ -111,7 +111,7 @@ public struct SeasonStrings: Sendable {
     )
 
     static let pl = SeasonStrings(
-        noMatchYet: "Brak jeszcze danych z meczów: wartości na 90 minut liczą się tylko z meczów od 30 minut, nie z treningów.",
+        noMatchYet: "Brak jeszcze wartości na 90 minut: potrzeba 90 minut meczów, każdy co najmniej 30-minutowy i nagrany z GPS. Treningi się nie liczą.",
         fewMatches: { n in
             let word = n == 1 ? "mecz" : slavic(n, one: "mecz", few: "mecze", many: "meczów")
             return "Na razie tylko \(n) \(word): do 5 meczów każda wartość na 90 minut pokazuje prawdopodobny zakres (±)."
