@@ -1540,6 +1540,11 @@ final class AppModel {
         var next = settings
         change(&next)
         guard next != settings else { return }
+        // A control tapped during the onboarding left its screen in the App Group; like a reminder or Siri, it must not
+        // pop up once the onboarding (or a restore during it) ends.
+        if !settings.onboardingDone && next.onboardingDone {
+            _ = ControlRequestStore.take()
+        }
         settings = next
         state.saveSettings(next)
         community.settingsChanged(next)
