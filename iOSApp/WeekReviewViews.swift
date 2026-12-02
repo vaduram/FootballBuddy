@@ -317,9 +317,9 @@ struct WeekReviewView: View {
             }
             if let next = review.plan?.next, !next.isFinished {
                 Divider().overlay(Theme.divider)
-                HStack(alignment: .firstTextBaseline) {
+                TrailingRow(alignment: .firstTextBaseline) {
                     Text(verbatim: next.week.focus.title()).font(.subheadline.weight(.semibold))
-                    Spacer()
+                } trailing: {
                     Text(verbatim: next.weekText()).font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
                 PlanTargetRows(target: next.week.target)

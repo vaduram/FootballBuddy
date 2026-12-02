@@ -407,12 +407,12 @@ struct FriendsView: View {
             if !results.isEmpty {
                 Section("Search results") {
                     ForEach(results) { player in
-                        HStack {
+                        TrailingRow {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(player.handle).font(.headline)
                                 Text(player.club ?? player.shortID).font(.footnote).foregroundStyle(Theme.secondary)
                             }
-                            Spacer()
+                        } trailing: {
                             if graph.following(me).contains(player.id) {
                                 Text("Following").font(.footnote).foregroundStyle(Theme.secondary)
                             } else if graph.outgoing(me).contains(where: { $0.to == player.id }) {
@@ -432,7 +432,7 @@ struct FriendsView: View {
                         AdaptiveStack {
                             Text(community.handle(request.from)).font(.headline)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            HStack(spacing: 16) {
+                            FittingStack(spacing: 16, stackedSpacing: 10) {
                                 Button("Decline") { Task { await community.respond(request, accept: false) } }
                                     .buttonStyle(.borderless)
                                     .foregroundStyle(Theme.secondary)
@@ -447,9 +447,9 @@ struct FriendsView: View {
             if !outgoing.isEmpty {
                 Section("Waiting for an answer") {
                     ForEach(outgoing) { request in
-                        HStack {
+                        TrailingRow {
                             Text(community.handle(request.to))
-                            Spacer()
+                        } trailing: {
                             Button("Withdraw") { Task { await community.unfollow(request.to) } }
                                 .buttonStyle(.borderless)
                                 .foregroundStyle(Theme.secondary)
@@ -484,9 +484,9 @@ struct FriendsView: View {
             }
             Section("Followers") {
                 ForEach(graph.followers(me), id: \.self) { follower in
-                    HStack {
+                    TrailingRow {
                         Text(community.handle(follower))
-                        Spacer()
+                    } trailing: {
                         if graph.isMutual(me, follower) {
                             Text("Mutual").font(.caption).foregroundStyle(Theme.secondary)
                         }

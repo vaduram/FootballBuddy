@@ -12,6 +12,7 @@ struct MatchDiarySheet: View {
     let id: UUID
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: SessionDetails?
 
     var body: some View {
@@ -65,9 +66,9 @@ struct MatchDiarySheet: View {
                         Text("Away").tag(Bool?.some(false))
                     }
                     .pickerStyle(.segmented)
-                    HStack {
+                    TrailingRow {
                         Text("Result").font(.subheadline.weight(.semibold))
-                        Spacer()
+                    } trailing: {
                         Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
                             get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
                         ), in: 0...30).fixedSize()
@@ -82,9 +83,9 @@ struct MatchDiarySheet: View {
                 }
 
                 Card {
-                    HStack {
+                    TrailingRow {
                         Text("Minutes played").font(.subheadline.weight(.semibold))
-                        Spacer()
+                    } trailing: {
                         Stepper("\(diary.wrappedValue.minutesPlayed ?? recordedMinutes) min", value: Binding(
                             get: { diary.wrappedValue.minutesPlayed ?? recordedMinutes },
                             set: { diary.wrappedValue.minutesPlayed = $0 }
@@ -100,27 +101,28 @@ struct MatchDiarySheet: View {
                     }
                     .pickerStyle(.segmented)
                     Divider().overlay(Theme.divider)
-                    HStack {
+                    TrailingRow {
                         Text("Goals").font(.subheadline.weight(.semibold))
-                        Spacer()
+                    } trailing: {
                         Stepper("\(diary.wrappedValue.goals)", value: diary.goals, in: 0...20).fixedSize()
                     }
-                    HStack {
+                    TrailingRow {
                         Text("Assists").font(.subheadline.weight(.semibold))
-                        Spacer()
+                    } trailing: {
                         Stepper("\(diary.wrappedValue.assists)", value: diary.assists, in: 0...20).fixedSize()
                     }
                 }
 
                 Card {
-                    HStack {
+                    TrailingRow {
                         Text("Your rating").font(.headline)
-                        Spacer()
+                    } trailing: {
                         Text(rating.map { "\($0) / 10" } ?? String(localized: "Not set"))
                             .font(.subheadline).foregroundStyle(Theme.secondary)
                     }
                     Text("How you played, not how the team did.").font(.footnote).foregroundStyle(Theme.secondary)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 10), spacing: 4) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 5 : 10),
+                              spacing: 4) {
                         ForEach(1...10, id: \.self) { value in
                             Button {
                                 diary.wrappedValue.rating = value
@@ -169,7 +171,7 @@ struct MatchDiaryCard: View {
                     filled(diary)
                 } else {
                     CardHeader(title: "Match diary")
-                    HStack(spacing: 12) {
+                    AdaptiveStack(spacing: 12) {
                         Text("Add minutes, goals, assists and your own rating. Opponent and result come from the fixture list when it has them.")
                             .font(.subheadline)
                             .foregroundStyle(Theme.secondary)

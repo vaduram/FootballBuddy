@@ -149,11 +149,11 @@ struct TodayView: View {
     private var readinessCard: some View {
         let readiness = model.readiness
         return Card {
-            HStack {
+            TrailingRow {
                 Text(L10n.score.name).font(.headline)
                 MetricInfoButton(explanation: MetricGuide.readiness)
                     .padding(.vertical, -12)
-                Spacer()
+            } trailing: {
                 ReadinessBadge(level: readiness.level, ill: readiness.ill)
             }
             ReadinessScoreSection(report: model.readinessScoreReport(for: readiness), readiness: readiness)
@@ -200,7 +200,7 @@ struct TodayView: View {
 
     private var checkInCard: some View {
         Card {
-            HStack {
+            TrailingRow {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 0) {
                         Text("Morning check-in").font(.headline)
@@ -210,7 +210,7 @@ struct TodayView: View {
                     Text(model.todayCheckIn.map { String(localized: "Today \($0.total)/25") } ?? String(localized: "Five quick questions, ten seconds."))
                         .font(.footnote).foregroundStyle(Theme.secondary)
                 }
-                Spacer()
+            } trailing: {
                 Button {
                     model.showCheckIn = true
                 } label: {
@@ -269,9 +269,9 @@ struct TodayView: View {
         Card {
             NavigationLink(value: Route.fixtures) {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack {
+                    TrailingRow {
                         Text("Next match").font(.headline)
-                        Spacer()
+                    } trailing: {
                         Text(fixture.kickoff.formatted(.relative(presentation: .named)))
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
@@ -293,9 +293,9 @@ struct TodayView: View {
 
     private var manualMatchCard: some View {
         Card {
-            HStack {
+            TrailingRow {
                 Text("Next match").font(.headline)
-                Spacer()
+            } trailing: {
                 if let date = model.settings.nextMatchDate {
                     DatePicker("Next match", selection: Binding(get: { date }, set: { model.setNextMatch($0) }),
                                in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)

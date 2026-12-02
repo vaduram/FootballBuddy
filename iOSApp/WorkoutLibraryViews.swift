@@ -222,9 +222,9 @@ struct WorkoutRow: View {
     var body: some View {
         let s = L10n.workouts
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
+            TrailingRow(alignment: .firstTextBaseline) {
                 Text(verbatim: workout.title).font(.headline)
-                Spacer()
+            } trailing: {
                 Text(verbatim: s.duration(WorkoutFormat.range(minutes)))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
@@ -465,18 +465,18 @@ struct WorkoutStepsCard: View {
 
     var body: some View {
         Card {
-            HStack(alignment: .firstTextBaseline) {
+            TrailingRow(alignment: .firstTextBaseline) {
                 Text(verbatim: title).font(.headline)
-                Spacer()
+            } trailing: {
                 if let trailing {
                     Text(verbatim: trailing).font(.footnote).foregroundStyle(Theme.secondary)
                 }
             }
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    TrailingRow(alignment: .firstTextBaseline, spacing: 8, minSpacer: 8, stackedSpacing: 3) {
                         Text(verbatim: line.exercise).font(.subheadline.weight(.semibold))
-                        Spacer(minLength: 8)
+                    } trailing: {
                         Text(verbatim: line.dose)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Theme.accent)

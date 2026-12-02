@@ -106,9 +106,9 @@ struct MobilitySetRow: View {
         let m = L10n.mobility
         let allowed = options.filter(\.availability.isAllowed)
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
+            TrailingRow(alignment: .firstTextBaseline) {
                 Label(id.title(), systemImage: id.symbol).font(.headline)
-                Spacer()
+            } trailing: {
                 Text(verbatim: MobilityFormat.minutes(options.map(\.set)))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
@@ -269,9 +269,9 @@ private struct MobilityExercisesCard: View {
     var body: some View {
         let m = L10n.mobility
         Card {
-            HStack(alignment: .firstTextBaseline) {
+            TrailingRow(alignment: .firstTextBaseline) {
                 Text(verbatim: m.exercisesTitle).font(.headline)
-                Spacer()
+            } trailing: {
                 Text(verbatim: L10n.workouts.duration("\(set.plannedMinutes)"))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
