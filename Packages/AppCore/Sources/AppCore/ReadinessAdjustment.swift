@@ -222,7 +222,7 @@ extension ReadinessCalculator {
         var result: [Date: ReadinessLevel] = [:]
         for day in Set(days.map { calendar.startOfDay(for: $0) }) where day <= today {
             let date = day == today ? input.now : calendar.clockTime(24 * 60 - 1, on: day) ?? day
-            let ill = input.wellness.contains { calendar.isDate($0.day, inSameDayAs: day) && $0.ill == true }
+            let ill = input.wellness.contains { $0.ill == true && calendar.isSameDay($0.day, day) }
             result[day] = ill ? .red : readiness(components(input, at: date, context: context, calendar: calendar)).level
         }
         return result

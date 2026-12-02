@@ -195,7 +195,7 @@ public enum ReadinessScoring {
         let day = calendar.startOfDay(for: date)
         switch id {
         case "wellness":
-            guard let entry = input.wellness.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return nil }
+            guard let entry = input.wellness.first(where: { calendar.isSameDay($0.day, day) }) else { return nil }
             let baseline = r.wellnessBaselineEntries(day: day, entries: input.wellness, context: context, calendar: calendar)
             guard baseline.count >= r.wellnessMinEntries, r.spanDays(baseline.map(\.day), calendar: calendar) >= r.wellnessMinSpanDays,
                   let usual = Stats(baseline.map { Double($0.total) }) else { return nil }
@@ -210,7 +210,7 @@ public enum ReadinessScoring {
             return (Double(entry.total) - centre) / unit
         case "sleep":
             let nights = input.sleep.filter(\.countsAsNight)
-            guard let night = nights.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return nil }
+            guard let night = nights.first(where: { calendar.isSameDay($0.day, day) }) else { return nil }
             let verdict = r.sleepVerdict(day: day, nights: nights, wellness: input.wellness, context: context, calendar: calendar)
             if !afterMatchAgainstUsualDay, verdict.status == .expected, let range = verdict.eveningRange {
                 let half = (range.upperBound - range.lowerBound) / 2
@@ -245,7 +245,7 @@ public enum ReadinessScoring {
         let start = calendar.startOfDay(for: day)
         let moment = calendar.isDate(start, inSameDayAs: input.now) ? input.now : calendar.clockTime(24 * 60 - 1, on: start) ?? start
         var result = ReadinessCalculator.readiness(ReadinessCalculator.components(input, at: moment, context: context, calendar: calendar))
-        let entry = input.wellness.first { calendar.isDate($0.day, inSameDayAs: start) }
+        let entry = input.wellness.first { calendar.isSameDay($0.day, start) }
         result.provisional = entry == nil
         result.ill = entry?.ill == true
         if result.ill { result.level = .red }

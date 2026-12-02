@@ -243,7 +243,7 @@ public enum SleepStages {
                              usualNights: baseline.count)
         }
 
-        guard let night = input.sleep.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else {
+        guard let night = input.sleep.first(where: { calendar.isSameDay($0.day, day) }) else {
             return empty(.noNight)
         }
         guard let stages = night.stages else {

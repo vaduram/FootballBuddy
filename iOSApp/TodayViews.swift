@@ -119,7 +119,7 @@ struct TodayView: View {
                         .font(.subheadline)
                 }
             }
-            if let target = model.loadTarget {
+            if let target = model.loadTarget(for: advice) {
                 Divider().overlay(Theme.divider)
                 TargetLoadRow(target: target, outcome: model.loadOutcome(target))
             }

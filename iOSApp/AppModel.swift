@@ -812,8 +812,13 @@ final class AppModel {
         PersonalInsights.insight(id, insightInput, calendar: .current)
     }
 
+    /// The rows under the readiness signs read neither the day advice nor the training memory, so their input leaves
+    /// both out: `insightInput` worked out a whole advice for every row of every Today redraw (PERFORMANCE.md).
     func personalHint(component id: String) -> String? {
-        PersonalInsights.rowHint(component: id, insightInput, calendar: .current)
+        let input = PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
+                                         morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
+                                         warmUpReminder: settings.warmUpReminder, morningHeartRate: morningHeartRate)
+        return PersonalInsights.rowHint(component: id, input, calendar: .current)
     }
 
     /// Last night's sleep stages against the player's usual range, for the Sleep sheet.

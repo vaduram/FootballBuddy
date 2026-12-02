@@ -113,8 +113,11 @@ public final class SessionLibrary {
     /// `settings` give the age estimate a measured maximum heart rate is checked against. The
     /// personal speed zones use the robust MSS and MAS of `PersonalSpeeds`.
     public func context(now: Date, settings: AppSettings? = nil, excluding id: UUID? = nil) throws -> AnalysisContext {
+        context(now: now, settings: settings, others: try store.summaries().filter { $0.id != id })
+    }
+
+    private func context(now: Date, settings: AppSettings?, others: [SessionSummary]) -> AnalysisContext {
         let year = calendar.component(.year, from: now)
-        let others = try store.summaries().filter { $0.id != id }
         let profile = PlayerProfile(others, now: now, ageEstimate: settings?.estimatedMaxHeartRate(currentYear: year))
         let speeds = PersonalSpeeds(summaries: others, now: now, guidedSprints: guidedSprintSpeeds)
         return AnalysisContext(
@@ -153,10 +156,11 @@ public final class SessionLibrary {
     /// The resting heart rate is always today's: it only places the reserve zones on the session screen, no
     /// stored number uses it, and Health often delivers it after a session was analysed.
     public func analyze(_ record: SessionRecord, settings: AppSettings, now: Date) throws -> SessionAnalysis {
-        var stored = try store.summaries().first { $0.id == record.id }?.context
+        let summaries = try store.summaries()
+        var stored = summaries.first { $0.id == record.id }?.context
         stored?.restingHeartRate = restingHeartRate
-        return try SessionAnalysis(record: record, settings: settings,
-                                   context: stored ?? context(now: now, settings: settings, excluding: record.id))
+        return SessionAnalysis(record: record, settings: settings,
+                               context: stored ?? context(now: now, settings: settings, others: summaries.filter { $0.id != record.id }))
     }
 
     public func open(_ id: UUID, settings: AppSettings, now: Date) throws -> (SessionRecord, SessionAnalysis) {
@@ -177,11 +181,21 @@ public final class SessionLibrary {
 
     /// Recomputes every summary with today's anchors, after the settings that analysis depends on change.
     public func reindex(settings: AppSettings, now: Date) throws {
-        for summary in try store.summaries() {
+        try reindex(try store.summaries(), settings: settings, now: now)
+    }
+
+    /// The store is read once: each session's anchors come from the other summaries as they stand when its turn
+    /// comes, those already recomputed included, as a fresh read before every session gave. Reading again cost a
+    /// decode of every summary per session, quadratic in the library (PERFORMANCE.md).
+    private func reindex(_ summaries: [SessionSummary], settings: AppSettings, now: Date) throws {
+        var current = summaries
+        for (index, summary) in summaries.enumerated() {
             let record = try store.record(summary.id)
-            let analysis = try SessionAnalysis(record: record, settings: settings,
-                                               context: context(now: now, settings: settings, excluding: record.id))
-            try store.save(record, summary: SessionSummary(record: record, analysis: analysis))
+            let analysis = SessionAnalysis(record: record, settings: settings,
+                                           context: context(now: now, settings: settings, others: current.filter { $0.id != record.id }))
+            let updated = SessionSummary(record: record, analysis: analysis)
+            try store.save(record, summary: updated)
+            current[index] = updated
         }
     }
 
@@ -189,12 +203,13 @@ public final class SessionLibrary {
     /// and new sessions are counted the same way. Returns whether it did.
     @discardableResult
     public func reindexIfOutdated(settings: AppSettings, now: Date) throws -> Bool {
-        guard try store.summaries().contains(where: {
+        let summaries = try store.summaries()
+        guard summaries.contains(where: {
             ($0.analysisVersion ?? 0) < SessionSummary.currentAnalysisVersion || $0.needsHeartRateProfile || $0.pitchLink == nil
         }) else {
             return false
         }
-        try reindex(settings: settings, now: now)
+        try reindex(summaries, settings: settings, now: now)
         return true
     }
 }

@@ -350,7 +350,7 @@ struct Engine {
     // MARK: Check-in
 
     var todayEntry: WellnessEntry? {
-        input.wellness.first { calendar.isDate($0.day, inSameDayAs: day) }
+        input.wellness.first { calendar.isSameDay($0.day, day) }
     }
 
     private func wellnessItems(_ e: WellnessEntry) -> [(name: String, value: Int)] {
@@ -380,7 +380,7 @@ struct Engine {
     }
 
     private func entry(on date: Date) -> WellnessEntry? {
-        input.wellness.first { calendar.isDate($0.day, inSameDayAs: date) }
+        input.wellness.first { calendar.isSameDay($0.day, date) }
     }
 
     /// The readiness check-in sign's own rule, so the insight and the sign never disagree.
@@ -715,7 +715,7 @@ struct Engine {
 
         var patterns: [InsightPattern] = []
         let curve = recoveryCurve { date, matchDay in
-            guard let value = series.values.first(where: { calendar.isDate($0.day, inSameDayAs: date) })?.value,
+            guard let value = series.values.first(where: { calendar.isSameDay($0.day, date) })?.value,
                   let median = Stats.median(ReadinessCalculator.restingWindows(day: matchDay, days: series.values, context: context,
                                                                                calendar: calendar).baseline) else { return nil }
             return value - median
@@ -750,7 +750,7 @@ struct Engine {
         let findings = verdict?.findings ?? []
         let high = !low && findings.contains(.aboveUsual)
         // Off for two very low mornings while the week is in range: the headline quotes this morning.
-        let today = input.morningHRV.first { calendar.isDate($0.day, inSameDayAs: day) }?.value
+        let today = input.morningHRV.first { calendar.isSameDay($0.day, day) }?.value
         let sharpOnly = findings.contains(.sharpDrop) && !findings.contains(.belowUsual)
         let quoted = ReadinessCalculator.quote([exp(sharpOnly ? today ?? now.mean : now.mean)],
                                                against: exp(usual.band.lowerBound)...exp(usual.band.upperBound), language: language)
@@ -770,7 +770,7 @@ struct Engine {
         var patterns: [InsightPattern] = []
         let swc = PatternTest.hrvSWC(baselineSD: usual.sd) * 100
         let curve = recoveryCurve { date, matchDay in
-            guard let value = input.morningHRV.first(where: { calendar.isDate($0.day, inSameDayAs: date) })?.value,
+            guard let value = input.morningHRV.first(where: { calendar.isSameDay($0.day, date) })?.value,
                   let before = ReadinessCalculator.hrvBaseline(
                     ReadinessCalculator.hrvWindows(day: matchDay, values: input.morningHRV, context: context, calendar: calendar).baseline,
                     calendar: calendar) else { return nil }

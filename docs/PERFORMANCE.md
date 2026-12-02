@@ -1,0 +1,105 @@
+# Výkon s realistickým množstvím dat (kontrola 8)
+
+Stav 2. 12. 2026. Co stojí čas se dvěma sezónami dat, co je opravené a co čeká na rozhodnutí.
+
+## Data a měření
+
+- **Data:** `PerfData` (testy AppCore), deterministická. Hráč trénuje v úterý a ve čtvrtek (60–100 min), v sobotu hraje
+  zápas na poločasy, na začátku měsíce pohárový zápas. Dvě sezóny = 294 záznamů s GPS a tepem 1 Hz (1,46 mil. bodů GPS),
+  rok ranních dotazníků a ranního HRV, 60 nocí a 70 dní klidového tepu ze Zdraví (tolik aplikace čte), 60 dní deníku
+  doplňků, posilovna, rozpis sezóny, 12 záznamů bolesti. Seznamy jsou od nejstaršího, jak je načítá úložiště.
+- **Co se měří:** `PhoneMirror` dělá totéž co `AppModel.reload()` a karty obrazovky Dnes, se stejnými voláními AppCore,
+  a počítá, kolikrát se která hodnota spočítá. `PerfTable` vypíše tabulku.
+- **Jak spustit:** `FB_PERF=1 swift test --filter PerfBenchmark` (debug; `FB_PERF_OUT=<soubor>` tabulku i uloží).
+  Release testy na Windows nejdou (test target se s optimalizací překládal 39 minut a `swift test` pak žádné testy
+  nenašel), proto čísla níže jsou z malého spustitelného balíčku mimo repo, který bere `PerfData.swift`,
+  `PhoneMirror.swift` a `PerfTable.swift` beze změny a AppCore překládá `-c release -Xswiftc -enable-testing`.
+- **Pozor na čísla:** Windows, release, jeden běh, počítač byl při druhém běhu vytíženější (kalibrace kalendáře +30 %),
+  úspory jsou spíš podhodnocené. `Calendar.startOfDay` tu trvá 70–90 µs; na iPhonu je kalendář řádově rychlejší
+  (odhad, neměřeno), a protože většina času připravenosti je kalendář, absolutní časy na iPhonu budou mnohem menší.
+  Počty výpočtů za vykreslení na platformě nezávisí.
+
+## Tabulka
+
+„Před“ je main `e513179`, „po“ tato větev. U obrazovky Dnes jsou v „po“ i obě změny v kódu iPhonu (mirror).
+
+| Operace | Data | Před | Po | Jak často (kde) |
+|---|---|---|---|---|
+| Analýza zápasu (`SessionAnalysis`) | 5 400 bodů | 11 ms | 11 ms | příchod z hodinek, otevření, úprava |
+| Záznam do JSON a zpět (`SessionCodec`) | 1 zápas | 172 ms | beze změny | každé uložení a otevření |
+| Přeindexování (`SessionLibrary.reindex`) | 294 záznamů | 69–81 s, 295× čtení všech souhrnů | 40–54 s, 1× | jednou po nové verzi analýzy (spuštění, `AppModel.swift:280`), změna nastavení analýzy nebo hřiště (`AppModel.swift:1546`) |
+| Čtení všech souhrnů (`store.summaries()`) | 294 souhrnů | 61 ms | beze změny | 2× na reload (`AppModel.swift:1050`, `:798`) |
+| `reload()` bez čtení souhrnů | | 2,5 s | 1,1 s | příchod záznamu, úprava, smazání, změna nastavení, import |
+| z toho snímek pro widget | | 2,3 s | 1,0 s | reload, dotazník, HRV, Zdraví, každé otevření a zavření aplikace (`FootballBuddyApp.swift:94`, `:107`) |
+| z toho odznaky a výzvy | | 44 ms | 37 ms | reload, každá změna deníku |
+| z toho nastavení hodinek | | 110 ms | 74 ms | reload, každé otevření aplikace |
+| Dnes, první vykreslení po reloadu | | 11,4 s | 3,4 s | po reloadu, pak při každé změně, kterou Dnes čte |
+| Dnes, další vykreslení | | 11,2 s | 2,5 s | |
+| Dnes s běžícím plánem přípravy | | 21,5 s | 7,1 s | totéž, když běží plán |
+| rada dne (`advice`) | | 1,0 s | 0,43 s | na Dnes 6× → 1× |
+| semafor (`ReadinessCalculator.evaluate`) | rok dat | 150 ms | 114 ms | na Dnes 21× → 10× |
+| krok úpravy (`trainingAdjustment`, 7 rán) | | 850 ms | 503 ms | na Dnes 8× → 3× |
+| číslo připravenosti | | 92 ms | 58 ms | Dnes, widget |
+| zátěž a únava (`LoadCalibration` + `TrainingMemory`) | | 337 ms | 409 ms (šum) | jednou za reload a hodinu (cache v `AppModel`) |
+| rekordy (`Trends.records`) | 294 | 65 ms | 79 ms (šum) | 3× na vykreslení Trendů |
+| sezóna, karta hráče | | < 1 ms | < 1 ms | Sezóna, karta |
+| grafy Zotavení (`RecoveryTrends.all`, 4 týdny) | | 5,2 s | 2,2 s | každé vykreslení Trendů (`TrendsViews.swift:69`) a Zotavení |
+| číslo připravenosti za 4 týdny | | 5,4 s | 2,5 s | Zotavení |
+| Týden v kostce | | 0,95 s | 0,43 s | obrazovka Týden |
+| záloha: zápis / čtení | 13 MB | 0,49 / 0,24 s | beze změny | ruční záloha, iCloud 30 s po reloadu (zatím vypnuto), obnovení |
+
+Dnes zvlášť: jen změny AppCore 11,4 → 4,6 s, jen změny iPhonu 11,4 → 5,4 s, obojí 3,4 s. Přeindexování je ze dvou
+kol střídavě main a větev (`Bench reindex`): 81 a 69 s proti 54 a 40 s.
+
+## Co je opravené (výsledky beze změny)
+
+1. **Přeindexování četlo před každým záznamem všechny souhrny znovu** (`SessionLibrary.reindex` → `context(excluding:)`).
+   Na telefonu to je dekódování všech souhrnů ze SwiftData pro každý záznam, tedy N² dekódování. Teď jedno čtení;
+   kotvy každého záznamu se berou z ostatních souhrnů tak, jak v tu chvíli stojí, i těch už přepočítaných, jako dřív.
+   Nový záznam z hodinek čte souhrny jednou místo dvakrát.
+2. **Hledání dne v ročním seznamu** (`first { calendar.isDate($0.day, inSameDayAs: day) }`) volalo kalendář pro každý
+   záznam. `Calendar.isSameDay` nejdřív levně porovná, jestli jsou data méně než dva dny od sebe (den má nejvýš
+   25 hodin), a kalendář volá jen u nich. Použito ve výpočtech semaforu, čísla, grafů Zotavení, osobních postřehů
+   a spánku; úrovně minulých rán se nejdřív ptají na „nemocný“ a pak teprve na den. Potřeba spánku
+   (`SleepPlanner.need`) hledá dobré noci jen u dotazníků poblíž svého 28denního okna.
+3. **iPhone, obrazovka Dnes.** Nápovědy pod ukazateli (`AppModel.personalHint`) počítaly pro každý řádek celou radu
+   dne a paměť zátěže, které vůbec nečtou. Cíl zátěže (`loadTarget(for:)`, `DayPlanViews.swift`) bere radu, kterou
+   karta už má (`TodayViews.swift:106`), místo počítání znovu. Rada dne se tak na Dnes počítá 1× místo 6×.
+
+**Shoda výsledků.** Testy: přeindexování dává stejné souhrny jako starý postup (i když se kotvy během něj mění),
+`isSameDay` odpovídá kalendáři i ve dnech změny času a ve dni, který Samoa vynechala. Navíc výpis všech měřených
+výstupů za 60 dní (semafor, číslo, úrovně rán, rada, týden, krok, snímek, cíl zátěže, spánek, nápovědy, grafy, postřehy,
+odznaky, rekordy) z main a z větve: shodný; nápovědy a cíl zátěže po změně iPhonu (300 dvojic) také. Liší se jen to, co se liší i mezi dvěma běhy nezměněného main: pořadí ve
+vypsaných slovnících, náhodná `id` rozpisu týmu a poslední číslice desetinných čísel v grafech Zotavení (V7). Na 13
+platných číslic jsou výpisy totožné.
+
+## Hlídání
+
+- `PerfGuardTests`: přeindexování čte souhrny jednou, nový záznam jednou. Jsou to počty, ne časy, takže na rychlosti
+  CI nezávisí. K tomu shoda se starým přeindexováním, shoda `isSameDay` s kalendářem a test, že nápovědy pod
+  ukazateli nezávisí na radě dne ani na paměti zátěže (kdyby začaly, iPhone by jim je musel zase předávat).
+- Časový limit jsem nepřidal: na tomhle počítači kolísá čas mezi běhy o desítky procent a limit bezpečný pro CI by
+  nechytil ani dvojnásobné zpomalení.
+
+## Co zůstává (rozhodnutí)
+
+- **V1. Přeindexování blokuje spuštění.** Po nové verzi analýzy (#351) běží v `AppModel.init` na hlavním vlákně: každý
+  záznam se načte, analyzuje a uloží (JSON + komprese). Na Windows i po opravě 40–54 s za 294 záznamů, většinu bere JSON
+  záznamů (172 ms na zápas tam a zpět), analýza 11 ms. Na iPhonu odhadem jednotky sekund. Možnosti: přepočítat na
+  pozadí a mezitím ukazovat staré souhrny, nebo ukládat záznamy binárním `CompactSessionCodec` místo JSON (změna
+  formátu úložiště).
+- **V2. Každé nové hřiště přeindexuje všechno.** `remember` → `update` → `reindex` (`AppModel.swift:2128`, `:1546`),
+  i po automatickém přiřazení hřiště z OpenStreetMap po příchodu záznamu. Přepočítat jen záznamy na tom hřišti by bylo
+  levnější, ale ostatní by si nechaly staré kotvy (MSS, max. tep) — změna chování.
+- **V3. Dnes počítá semafor pořád 10× a krok úpravy 3× za vykreslení** (s plánem 17× a 6×). Pomohla by cache jako
+  u `loadState` (klíč: vstupy + den + hodina; semafor se mění ve 14:00 kvůli klidovému tepu z Apple Watch). Nový klíč
+  cache je rozhodnutí, proto není udělané. Odhad z tabulky: Dnes ještě asi o polovinu levnější.
+- **V4. Grafy Zotavení na každém vykreslení Trendů** (`TrendsViews.swift:69` čte `recoveryTrends` jen kvůli počtu
+  odchylek). Řešení jako V3.
+- **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně** 30 s po každém reloadu (`AppModel.swift:1597`,
+  `:1709`). Dnes neběží (chybí oprávnění iCloud, P1); po zapnutí to bude 294 dekódování JSON záznamu na hlavním vlákně.
+- **V6. `reload()` dekóduje souhrny dvakrát** (`library.summaries()` a `library.context` v nastavení hodinek). Druhé
+  čtení by šlo nahradit už načtenými souhrny; malá změna API, na Windows 60–90 ms za reload.
+- **V7. Poslední číslice pásem v grafech Zotavení se mění mezi spuštěními.** `ReadinessCalculator.postMatchTotals`
+  sčítá přes `Set` zápasových dnů, jehož pořadí závisí na náhodném seedu hashování procesu. Rozdíl je až za 13. platnou
+  číslicí a pásma mají toleranci 1e-9, takže stav ukazatele to prakticky nezmění. Oprava: seřadit dny před součtem.
