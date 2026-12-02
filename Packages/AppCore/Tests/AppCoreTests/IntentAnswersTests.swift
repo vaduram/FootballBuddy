@@ -172,6 +172,30 @@ struct LastSessionAnswerTests {
         #expect(text(1, 2, .en).contains("1 minute, 5.00 km, 2 sprints"))
     }
 
+    /// Indoors or with location off: no "0 km, top speed 0 km/h", only the time.
+    @Test func withoutGPSOnlyTheMinutes() {
+        let indoors = [summary(daysAgo: 1, name: "Training", minutes: 62, meters: 0, sprints: 0)]
+        #expect(IntentAnswers.lastSession(indoors, now: morning, calendar: utc, language: .en)
+            == "Last session: Training, yesterday. 62 minutes, no GPS data.")
+        #expect(IntentAnswers.lastSession(indoors, now: morning, calendar: utc, language: .cs)
+            == "Naposledy: Training, včera. 62 minut, bez dat z GPS.")
+        for language in AppLanguage.allCases {
+            let text = IntentAnswers.lastSession(indoors, now: morning, calendar: utc, language: language)
+            #expect(!text.contains("km") && !text.contains("0,0") && !text.contains("0.0"), "\(language): \(text)")
+        }
+    }
+
+    /// A name cleared in the details would leave "Last session: , yesterday."
+    @Test func aClearedNameSaysTheKind() {
+        let match = [summary(daysAgo: 1, kind: .match, name: "  ", minutes: 90)]
+        #expect(IntentAnswers.lastSession(match, now: morning, calendar: utc, language: .en)
+            == "Last session: Match, yesterday. 90 minutes, 5.00 km, 5 sprints, top speed 29.2 km/h.")
+        #expect(IntentAnswers.lastSession(match, now: morning, calendar: utc, language: .pl).hasPrefix("Ostatnio: Mecz, wczoraj."))
+        let indoors = [summary(daysAgo: 0, name: "", minutes: 45, meters: 0)]
+        #expect(IntentAnswers.lastSession(indoors, now: morning, calendar: utc, language: .de)
+            == "Zuletzt: Training, heute. 45 Minuten, ohne GPS-Daten.")
+    }
+
     @Test func noMatchOrTrainingYet() {
         let onlyTest = [summary(daysAgo: 0, name: "Fitness test", fitnessTest: true)]
         for language in AppLanguage.allCases {
@@ -193,6 +217,7 @@ extension LocalizationAuditTests {
             "plan": [s.plan(s1, s2)], "nextMatch": [s.nextMatch(s1)], "checkInOpen": [s.checkInOpen],
             "noSessions": [s.noSessions],
             "lastSession": [s.lastSession(s1, s2, i1, s3, i2, s4)] + Probe.counts.map { s.lastSession(s1, s2, $0, s3, $0, s4) },
+            "lastSessionWithoutGPS": [s.lastSessionWithoutGPS(s1, s2, i1)] + Probe.counts.map { s.lastSessionWithoutGPS(s1, s2, $0) },
         ]
     }
 }

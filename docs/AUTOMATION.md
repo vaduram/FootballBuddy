@@ -135,7 +135,7 @@ Status: built on `feature/app-intents`, 2026-11-29; watch controls on `feature/w
 | Start match / Start training | watch | "Start a match in Football Buddy", "Record a training with Football Buddy"; Shortcuts app | Same start, kind fixed. |
 | Start match / Start training (controls) | watch, watchOS 26 | Control Center, the Smart Stack, and the Action button on Apple Watch Ultra (no Workout setting needed) | Opens the app and starts recording, kind fixed. During a session it only opens the app. |
 | Get today's plan | iPhone | "What's my plan today in Football Buddy"; Shortcuts; the Action button of iPhones that have one (Settings > Action Button > Shortcut) | Says the Today suggestion (type and its one-line detail), the next match and whether the check-in is still open. |
-| Get last session | iPhone | "How was my last session in Football Buddy" | Says when the last match or training was, minutes, distance, sprints and top speed. |
+| Get last session | iPhone | "How was my last session in Football Buddy" | Says when the last match or training was, minutes, distance, sprints and top speed; for a session without GPS only the minutes. A name cleared in the details becomes *Match* or *Training*. |
 | Open morning check-in | iPhone | "Log my morning check-in with Football Buddy" | Opens the check-in sheet on Today. |
 | Add a training | iPhone | "Add a training in Football Buddy" | Opens Add a training on Today. |
 | Morning check-in / Add a training (controls) | iPhone, iOS 18 | Control Center, the Lock Screen, the Action button (Settings > Action Button > Controls > Choose a Control) | Opens the check-in sheet or Add a training on Today, also when the app was not running. |

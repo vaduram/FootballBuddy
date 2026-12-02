@@ -21,8 +21,8 @@ public enum IntentAnswers {
         return sentences.joined(separator: " ")
     }
 
-    /// The latest match or training (fitness tests are left out): when, time played, distance,
-    /// sprints and top speed.
+    /// The latest match or training (fitness tests are left out): when, time played and, when it has
+    /// GPS, the distance, sprints and top speed.
     public static func lastSession(_ sessions: [SessionSummary], now: Date, calendar: Calendar,
                                    language: AppLanguage = .current) -> String {
         let t = IntentStrings.strings(language)
@@ -31,8 +31,13 @@ public enum IntentAnswers {
         }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: last.startDate),
                                            to: calendar.startOfDay(for: now)).day ?? 0
-        return t.lastSession(last.name, L10n.insights(language).ago(max(0, days)), Int((last.activeSeconds / 60).rounded()),
-                             Format.kilometers(last.meters, language: language), last.sprints,
+        let typed = last.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = typed.isEmpty ? last.kind.title(in: language) : last.name
+        let when = L10n.insights(language).ago(max(0, days))
+        let minutes = Int((last.activeSeconds / 60).rounded())
+        // Indoors or with location off there is no distance, sprint or speed to tell, not "0 km, top speed 0 km/h".
+        guard last.meters > 0 else { return t.lastSessionWithoutGPS(name, when, minutes) }
+        return t.lastSession(name, when, minutes, Format.kilometers(last.meters, language: language), last.sprints,
                              Format.speedKmh(last.robustTopSpeed, language: language))
     }
 }
