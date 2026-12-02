@@ -68,8 +68,8 @@ struct ImportAuditTests {
         #expect(abs((back.locations.first?.coordinate.longitude ?? 0) + 0.00001) < 1e-7)
     }
 
-    private func summary(start: Date, activeMinutes: Double) -> SessionSummary {
-        let record = SessionRecord(kind: .match, startDate: start)
+    private func summary(start: Date, activeMinutes: Double, id: UUID = UUID()) -> SessionSummary {
+        let record = SessionRecord(id: id, kind: .match, startDate: start)
         var s = SessionSummary(record: record, analysis: analyse(record))
         s.activeSeconds = activeMinutes * 60
         return s
@@ -93,6 +93,78 @@ struct ImportAuditTests {
         #expect(sameFileAgain == inApp.id)
         #expect(secondWatch == inApp.id)
         #expect(cooldownAfter == nil)
+    }
+
+    private func watchSession(start: Date, minutes: Double, kind: SessionKind = .match) -> SessionRecord {
+        SessionRecord(kind: kind, startDate: start, intervals: [ActiveInterval(period: 0, start: 0, end: minutes * 60)],
+                      capabilities: DeviceCapabilities(heartRate: true, gps: true, highRateMotion: false))
+    }
+
+    @Test func onlyFilesCountAsImported() throws {
+        var fitnessTest = SessionRecord(kind: .training, startDate: Date(timeIntervalSince1970: 1_795_860_000))
+        fitnessTest.fitnessTest = FitnessTestRecord(kind: .submax, start: 0, completedStages: 3)
+
+        #expect(ActivityFile.isImported(try ActivityFile.importSession(Data(gpx.utf8), kind: .match)))
+        #expect(ActivityFile.isImported(try ActivityFile.importSession(Data(tcx.utf8), kind: .training)))
+        #expect(!ActivityFile.isImported(watchSession(start: Date(timeIntervalSince1970: 1_795_860_000), minutes: 90)))
+        #expect(!ActivityFile.isImported(fitnessTest))
+    }
+
+    /// The match was imported from a second watch first; the Apple Watch's transfer came later and would count
+    /// the match twice. It takes the import's place; a session from the watch itself is never replaced.
+    @Test func aWatchSessionRepeatingAnImportReplacesIt() {
+        let kickoff = Date(timeIntervalSince1970: 1_795_860_000)
+        let imported = summary(start: kickoff, activeMinutes: 95)
+        let warmUp = summary(start: kickoff.addingTimeInterval(-45 * 60), activeMinutes: 25)
+        let watch = watchSession(start: kickoff.addingTimeInterval(-180), minutes: 113)
+        let importedIDs: Set<UUID> = [imported.id, warmUp.id]
+
+        let replaced = ActivityFile.importRepeated(by: watch, among: [warmUp, imported], isImported: { importedIDs.contains($0) })
+        let fromWatch = ActivityFile.importRepeated(by: watch, among: [warmUp, imported], isImported: { _ in false })
+        let resent = ActivityFile.importRepeated(by: watch, among: [summary(start: kickoff, activeMinutes: 95, id: watch.id)],
+                                                 isImported: { _ in true })
+
+        #expect(replaced?.id == imported.id)
+        #expect(fromWatch == nil)
+        #expect(resent == nil)
+    }
+
+    /// The watch recorded only the warm-up, inside a long match imported from another watch: the match stays.
+    @Test func aShortWatchSessionNeverReplacesALongerImport() {
+        let start = Date(timeIntervalSince1970: 1_795_860_000)
+        let importedMatch = summary(start: start, activeMinutes: 120)
+        let warmUp = watchSession(start: start.addingTimeInterval(5 * 60), minutes: 20, kind: .training)
+
+        #expect(ActivityFile.existing(warmUp, among: [importedMatch]) != nil)
+        #expect(ActivityFile.importRepeated(by: warmUp, among: [importedMatch], isImported: { _ in true }) == nil)
+    }
+
+    @Test func thePlayersEntriesOnTheImportMoveToTheWatchSession() {
+        var imported = SessionDetails(name: "Afternoon Run", opponent: "FK Dubina", goalsFor: 2, goalsAgainst: 1, effort: 7,
+                                      notes: "Windy", diary: MatchDiary(minutesPlayed: 80, goals: 1))
+        imported.drankLitres = 0.75
+        imported.pitchID = UUID()
+        imported.pitchChoice = .player
+        var watch = SessionDetails(name: "Match", effort: 8)
+        watch.pitchID = UUID()
+        watch.pitchChoice = .automatic
+
+        let match = ActivityFile.carryingEntries(of: imported, onto: watch, kind: .match)
+        let training = ActivityFile.carryingEntries(of: imported, onto: watch, kind: .training)
+
+        let watchName = "Match", notes = "Windy", opponent = "FK Dubina"
+        #expect(match.effort == 8)
+        #expect(match.name == watchName)
+        #expect(match.notes == notes)
+        #expect(match.drankLitres == 0.75)
+        #expect(match.pitchID == imported.pitchID)
+        #expect(match.pitchChoice == .player)
+        #expect(match.opponent == opponent)
+        #expect(match.goalsFor == 2 && match.goalsAgainst == 1)
+        #expect(match.diary?.goals == 1)
+        #expect(training.opponent == nil)
+        #expect(training.diary == nil)
+        #expect(training.notes == notes)
     }
 
     @Test func emptyOrForeignFilesAreRejected() {

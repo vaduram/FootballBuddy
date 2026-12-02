@@ -1046,10 +1046,13 @@ final class AppModel {
     func ingest(_ data: Data, transferID: String?) {
         let key = transferID ?? "bytes-\(data.count)-\(data.prefix(48).base64EncodedString())"
         do {
-            let summary = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
-            receiver.acknowledge(summary.id)
+            let ingested = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
+            receiver.acknowledge(ingested.id)
             // Until reload() below, `summaries` lists the sessions from before this transfer.
-            if !demo, !summaries.contains(where: { $0.id == summary.id }) {
+            let isNew = !summaries.contains(where: { $0.id == ingested.id })
+            let replaced = !demo && isNew ? replaceImportedCopy(with: ingested) : nil
+            let summary = replaced?.summary ?? ingested
+            if !demo, isNew, replaced?.effortFromImport != true {
                 if summary.effort == nil {
                     let id = summary.id
                     Task { await EffortReminder.schedule(for: id) }
@@ -1063,7 +1066,6 @@ final class AppModel {
                 failedTransfers.removeAll { $0 == key }
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
             }
-            let isNew = !summaries.contains(where: { $0.id == summary.id })
             _ = fillFromFixtures([summary.id])
             reload()
             refineSprintStarts(with: summary.id)
@@ -1080,6 +1082,31 @@ final class AppModel {
             UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
             errorMessage = String(localized: "A session from the watch could not be read. The watch keeps it and sends it again; updating Football Buddy on the iPhone may help.")
         }
+    }
+
+    /// A new session from the watch that an imported file already holds (`ActivityFile.importRepeated`) takes the
+    /// import's place, so its load counts once; what the player entered on the import moves over. An effort that
+    /// came from the import already went to Health with it, unless it was still waiting there.
+    private func replaceImportedCopy(with summary: SessionSummary) -> (summary: SessionSummary, effortFromImport: Bool)? {
+        guard let watch = try? library.store.record(summary.id),
+              let copy = ActivityFile.importRepeated(by: watch, among: summaries, isImported: { id in
+                  (try? library.store.record(id)).map(ActivityFile.isImported) ?? false
+              }),
+              let imported = try? library.store.record(copy.id) else { return nil }
+        let details = ActivityFile.carryingEntries(of: imported.details, onto: watch.details, kind: watch.kind)
+        let effortFromImport = watch.details.effort == nil && details.effort != nil
+        let healthWaiting = pendingEfforts.contains { $0.sessionID == copy.id }
+        var updated = summary
+        if details != watch.details {
+            guard let saved = try? library.updateDetails(summary.id, details: details, settings: settings, now: Date()) else { return nil }
+            updated = saved
+        }
+        delete(copy.id)
+        if effortFromImport, healthWaiting, let effort = updated.effort {
+            queueEffortForHealth(updated, effort: effort)
+        }
+        errorMessage = String(localized: "The watch's recording replaced the imported session from the same time. What you entered on it stays.")
+        return (updated, effortFromImport)
     }
 
     private static let log = os.Logger(subsystem: "com.martin.footballbuddy", category: "sync")
