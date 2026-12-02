@@ -862,8 +862,10 @@ final class AppModel {
             Task { await findFixtureCalendar(force: true) }
         }
         if planChanged {
-            // A break plan pauses the team: the Sunday reminder and the watch's training-time prompts follow it.
+            // A break plan pauses the team: the Sunday reminder, the warm-up reminders and the watch's training-time
+            // prompts follow it.
             rescheduleWeeklyReview()
+            rescheduleWarmUpReminders()
             receiver.watchSettings = currentWatchSettings(next)
         }
     }
