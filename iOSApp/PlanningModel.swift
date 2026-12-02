@@ -15,7 +15,33 @@ extension AppModel {
 
     /// One graded step for today: the day advice, the week plan and the training plan all use it. The training
     /// plan leaves out the work a comeback or break would add back itself (`TrainingPlanner.snapshot`).
+    /// Worked out once per change of its key; Today reads it three times per redraw, six with a running plan.
     var trainingAdjustment: TrainingAdjustment {
+        let key = AdjustmentKey(readiness: readinessInput.key(calendar: .current), loads: trainingMemory.loads,
+                                summaries: summaries, activityLog: activityLog, fixtures: fixtures, settings: settings,
+                                nextMatchDay: nextMatchDay)
+        if let adjustmentCache, adjustmentCache.key == key { return adjustmentCache.adjustment }
+        let adjustment = freshTrainingAdjustment
+        adjustmentCache = (key, adjustment)
+        return adjustment
+    }
+
+    /// Everything `freshTrainingAdjustment` reads (PERFORMANCE.md V3). The readiness key holds the check-ins, Health and
+    /// strap values, the matches over by now, the day, the hour and the calendar; `loads` is the memory as its own cache
+    /// gives it; the summaries and the extras feed the load trend, whose windows start at midnight. The next match day
+    /// changes with the clock inside an hour (a fixture is over at its assumed end). The step's other comparisons with
+    /// the clock are "not after now" against a load's start or a check-in's day, which are stored once they happened.
+    struct AdjustmentKey: Equatable {
+        var readiness: ReadinessInput.Key
+        var loads: [SessionLoad]
+        var summaries: [SessionSummary]
+        var activityLog: [ActivityLogEntry]
+        var fixtures: [Fixture]
+        var settings: AppSettings
+        var nextMatchDay: Date?
+    }
+
+    private var freshTrainingAdjustment: TrainingAdjustment {
         let calendar = Calendar.current
         let now = Date()
         let start = calendar.date(byAdding: .day, value: -(ReadinessTrend.offMorningsWindow - 1), to: now) ?? now

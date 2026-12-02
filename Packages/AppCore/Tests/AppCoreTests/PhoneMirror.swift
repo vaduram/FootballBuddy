@@ -3,10 +3,10 @@ import Foundation
 
 /// The iPhone `AppModel`'s derived values with the same AppCore calls, for measuring what `reload()` and a Today
 /// redraw cost (iOSApp/AppModel.swift, PlanningModel.swift, PlanViews.swift, DayPlanViews.swift, WidgetBridge.swift).
-/// `Date()` and `Calendar.current` there are `now` and `calendar` here; nothing is cached, which is what the app
-/// does on the first read after a reload (its `loadState` and `plannerHistory` caches key on the summaries).
-/// `loadState` keeps the app's cache: learned once, the key hashed on every read. `counts` says how often each
-/// value was worked out.
+/// `Date()` and `Calendar.current` there are `now` and `calendar` here. The app's caches are kept with their keys:
+/// `loadState` (learned once, the key hashed on every read), `readiness`, `recoveryTrends` and `trainingAdjustment`
+/// (PERFORMANCE.md V3, V4: the key built and compared on every read). `plannerHistory` is not mirrored. `counts` says
+/// how often each value was worked out, and for the cached ones how often their key was built.
 final class PhoneMirror {
     var settings: AppSettings
     var summaries: [SessionSummary]
@@ -28,6 +28,9 @@ final class PhoneMirror {
     /// (`loadTarget(for:)`). Off, the mirror does what the app did before.
     var phoneFixes = false
     private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
+    private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
+    private var recoveryCache: (key: ReadinessInput.Key, series: [RecoverySeries])?
+    private var adjustmentCache: (key: AdjustmentKey, adjustment: TrainingAdjustment)?
 
     init(settings: AppSettings, summaries: [SessionSummary], wellness: [WellnessEntry], sleepNights: [SleepNight],
          restingHeartRate: [DailyValue], morningHRV: [DailyValue], morningHeartRate: [DailyValue], fixtures: [AppCore.Fixture],
@@ -49,10 +52,18 @@ final class PhoneMirror {
         self.calendar = calendar
     }
 
-    /// Forgets the learned load, as a reload with changed summaries does.
+    /// Forgets every cached value, as a reload with changed summaries does.
     func invalidate() {
         loadCache = nil
+        forgetReadiness()
         counts = [:]
+    }
+
+    /// Forgets the readiness, Recovery charts and adjustment step only; the learned load stays.
+    func forgetReadiness() {
+        readinessCache = nil
+        recoveryCache = nil
+        adjustmentCache = nil
     }
 
     private func count(_ name: String) {
@@ -92,8 +103,25 @@ final class PhoneMirror {
     var readinessContext: ReadinessContext { readinessInput.context(calendar: calendar) }
 
     var readiness: Readiness {
+        count("readinessKey")
+        let input = readinessInput
+        let key = input.key(calendar: calendar)
+        if let readinessCache, readinessCache.key == key { return readinessCache.readiness }
         count("readiness")
-        return ReadinessCalculator.evaluate(readinessInput, calendar: calendar)
+        let light = ReadinessCalculator.evaluate(input, calendar: calendar)
+        readinessCache = (key, light)
+        return light
+    }
+
+    var recoveryTrends: [RecoverySeries] {
+        count("recoveryTrendsKey")
+        let input = readinessInput
+        let key = input.key(calendar: calendar)
+        if let recoveryCache, recoveryCache.key == key { return recoveryCache.series }
+        count("recoveryTrends")
+        let series = RecoveryTrends.all(input, calendar: calendar)
+        recoveryCache = (key, series)
+        return series
     }
 
     var loadTrend: LoadTrend {
@@ -177,13 +205,13 @@ final class PhoneMirror {
         return painLog.gate(week, now: now, calendar: calendar)
     }
 
-    /// `currentWatchSettings`, with `library.context` as the phone calls it.
+    /// `currentWatchSettings` from `reload()`: the anchors from the summaries it just read (`summaries`).
     func watchSettings(library: SessionLibrary) -> WatchSettings {
         let horizon = now.addingTimeInterval(14 * 86_400)
         let matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
             .map { WatchMatch($0) }
         var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
-                                  analysis: try? library.context(now: now, settings: settings))
+                                  analysis: library.context(now: now, settings: settings, summaries: summaries))
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         return watch
     }
@@ -241,7 +269,29 @@ final class PhoneMirror {
         ReadinessCalculator.levels(readinessInput, from: start, calendar: calendar)
     }
 
+    /// `AppModel.AdjustmentKey` (PlanningModel.swift).
+    struct AdjustmentKey: Equatable {
+        var readiness: ReadinessInput.Key
+        var loads: [SessionLoad]
+        var summaries: [SessionSummary]
+        var activityLog: [ActivityLogEntry]
+        var fixtures: [AppCore.Fixture]
+        var settings: AppSettings
+        var nextMatchDay: Date?
+    }
+
     var trainingAdjustment: TrainingAdjustment {
+        count("trainingAdjustmentKey")
+        let key = AdjustmentKey(readiness: readinessInput.key(calendar: calendar), loads: loadState.memory.loads,
+                                summaries: summaries, activityLog: activityLog, fixtures: fixtures, settings: settings,
+                                nextMatchDay: nextMatchDay)
+        if let adjustmentCache, adjustmentCache.key == key { return adjustmentCache.adjustment }
+        let adjustment = freshTrainingAdjustment
+        adjustmentCache = (key, adjustment)
+        return adjustment
+    }
+
+    private var freshTrainingAdjustment: TrainingAdjustment {
         count("trainingAdjustment")
         let start = calendar.date(byAdding: .day, value: -(ReadinessTrend.offMorningsWindow - 1), to: now) ?? now
         let trend = ReadinessTrend.from(readinessLevels(from: start), today: now, calendar: calendar)

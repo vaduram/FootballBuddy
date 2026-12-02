@@ -395,11 +395,12 @@ public enum ReadinessCalculator {
         max(-wellnessDeviationZ * sd, wellnessMinimumDrop)
     }
 
-    /// Totals on the same day after earlier matches, ill mornings left out.
+    /// Totals on the same day after earlier matches, ill mornings left out. Oldest match first: the set's own order
+    /// changes with each launch's hash seed and would move the last digits of the mean and SD (PERFORMANCE.md V7).
     static func postMatchTotals(offset: Int, before day: Date, entries: [WellnessEntry], context: ReadinessContext,
                                 calendar: Calendar) -> [Double] {
         let byDay = Dictionary(entries.map { (calendar.startOfDay(for: $0.day), $0) }, uniquingKeysWith: { a, _ in a })
-        return context.matchDays.compactMap { match -> Double? in
+        return context.matchDays.sorted().compactMap { match -> Double? in
             guard let morning = calendar.date(byAdding: .day, value: offset, to: match), morning < day,
                   let entry = byDay[morning], entry.ill != true else { return nil }
             return Double(entry.total)
