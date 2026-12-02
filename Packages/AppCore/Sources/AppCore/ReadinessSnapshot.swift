@@ -4,12 +4,22 @@ import Foundation
 /// extensions (App Group on the phone, application context to the watch). Only raw values
 /// travel; the widget turns them into text in its own language.
 public struct ReadinessSnapshot: Codable, Sendable, Equatable {
+    /// The watch app can be older than the phone's: a level it does not know reads as unknown, so the snapshot still arrives.
     public enum Level: String, Codable, Sendable {
         case green, orange, red, unknown
+
+        public init(from decoder: Decoder) throws {
+            self = Level(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+        }
     }
 
+    /// A status the watch app does not know reads as not enough data: the sign is not counted.
     public enum SignStatus: String, Codable, Sendable {
         case normal, deviation, insufficientData
+
+        public init(from decoder: Decoder) throws {
+            self = SignStatus(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .insufficientData
+        }
     }
 
     public struct Sign: Codable, Sendable, Equatable {

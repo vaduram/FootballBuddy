@@ -99,6 +99,13 @@ Dnes si hřiště pamatuje jen telefon (nastavení, zálohy). Další krok: hři
 - **Čtení:** stejně jako dnes u Overpass jen box kolem tréninku, nic o hráči. Slučovat stejným pravidlem IoU ≥ 0,6; hřiště ukázat dalším až po potvrzení aspoň dvěma nezávislými hráči (proti nesmyslům), bez ukládání, kdo potvrdil.
 - **Rozhodnutí na Martinovi:** placený účet (CloudKit), nebo vlastní server; do té doby zůstává paměť hřišť jen v telefonu.
 
+## 3b. Co iPhone posílá hodinkám a kdy (kontrola 2. 12. 2026)
+
+iPhone posílá hodinkám `WatchSettings` v application contextu WatchConnectivity spolu s potvrzenými záznamy a snapshotem připravenosti; kontext se pokaždé nahradí celý. Obsah: max. tep, délka poločasu, sběr pohybu (kopy, opakování), týmové tréninky, pauza týmu z plánu přestávky, zápasy na 14 dní, nejbližší uložená hřiště, režim rychlostních zón, délka sprintu a kotvy (MSS, MAS). Vedený trénink jde zvlášť přes `transferUserInfo`.
+
+- **Starší a novější verze:** pole přidaná později jsou volitelná, hodinky bez nich jedou jako dřív. Neznámou hodnotu z novějšího iPhonu (třeba nový režim zón) nebo pole jiného tvaru hodinky vynechají a zbytek nastavení přijmou; u snapshotu připravenosti se neznámá úroveň čte jako „neznámá“ a neznámý stav ukazatele jako „málo dat“. Dřív hodinky zahodily celé nastavení (nebo celý snapshot). Platí to až pro hodinky s touto opravou; starší verze na hodinkách neznámou hodnotu dál nepřečte.
+- **Velikost:** Apple limit kontextu neuvádí, jen chybu `payloadTooLarge` ([Apple](https://developer.apple.com/documentation/watchconnectivity/wcerror/code/payloadtoolarge)); neoficiální čísla viz §2 bod 2. Náš kontext má jednotky KB: 8 hřišť ≈ 2,5 KB (test hlídá nastavení < 4 KB), 30 potvrzení ≈ 1 KB, snapshot pod 1 KB (můj odhad).
+
 ## 4. Zdroje a jistota
 
 - `workoutEffortScore` / `estimatedWorkoutEffortScore` (iOS 18 / watchOS 11), čtení přes `predicateForWorkoutEffortSamplesRelated`, zápis přes `relateWorkoutEffortSample`: [Apple Developer Forums 763539](https://developer.apple.com/forums/thread/763539), [Sasquatch Studio](https://sasq.ca/blog/2025/4/28/reading-writing-workout-effort-scores). Jistota vysoká u názvů a dostupnosti; **neověřeno**, zda Apple odhaduje náročnost u fotbalových workoutů z aplikací třetích stran – Apple uvádí odhad „pro většinu kardio tréninků“ ([bílá kniha Apple, 11/2024](https://www.apple.com/health/pdf/Heart_Rate_Calorimetry_Activity_on_Apple_Watch_November_2024.pdf)), fotbal výslovně nejmenuje ([typy tréninků](https://support.apple.com/en-us/105089)). Ověřit na zařízení.
