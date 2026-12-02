@@ -69,6 +69,7 @@ struct GymEntrySection: View {
 
 struct GymBuilderView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let g = L10n.gym
@@ -104,7 +105,7 @@ struct GymBuilderView: View {
 
     private func partSection(_ request: GymSetRequest) -> some View {
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 220 : 100), spacing: 8)], spacing: 8) {
                 ForEach(GymPart.allCases) { part in
                     GymPartChip(part: part, selected: part == request.part) {
                         choose { $0.part = part }
@@ -199,12 +200,17 @@ struct GymPartChip: View {
     let part: GymPart
     let selected: Bool
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// One chip per row at accessibility text sizes, the symbol beside the name so the name keeps its full width.
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: part.symbol).font(.title3)
-                Text(verbatim: part.title()).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            Group {
+                if typeSize.isAccessibilitySize {
+                    HStack(spacing: 10) { label }
+                } else {
+                    VStack(spacing: 4) { label }
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 58)
             .foregroundStyle(selected ? Theme.onAccent : Theme.text)
@@ -212,6 +218,12 @@ struct GymPartChip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        Image(systemName: part.symbol).font(.title3)
+        Text(verbatim: part.title()).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
     }
 }
 
@@ -413,6 +425,7 @@ private struct GymSetDraft: Equatable {
 struct GymSessionView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: GymSetDraft?
     @State private var restEnds: Date?
     @State private var finishing = false
@@ -517,7 +530,7 @@ struct GymSessionView: View {
             }
             amount(item.prescription, current: current)
             Text(verbatim: g.howWasIt).font(.headline)
-            HStack(spacing: 8) {
+            AdaptiveStack(spacing: 8) {
                 ForEach(SetRating.allCases) { rating in
                     ratingButton(rating, item: item, index: index, suggestion: suggestion, current: current)
                 }
@@ -536,6 +549,8 @@ struct GymSessionView: View {
                 Text(verbatim: L10n.gym.kg(GymStrings.weight(load)))
                     .font(.system(size: 44, weight: .bold, design: .rounded))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 Spacer()
                 stepButton("plus", enabled: true) {
@@ -549,13 +564,25 @@ struct GymSessionView: View {
     private func amount(_ prescription: GymPrescription, current: GymSetDraft) -> some View {
         let g = L10n.gym
         if let seconds = current.seconds, prescription.reps == nil {
-            Stepper(value: Binding(get: { seconds }, set: { value in update(current) { $0.seconds = value } }),
-                    in: 1...180, step: prescription.role == .maxPush ? 1 : 5) {
-                LabeledContent(g.seconds, value: "\(seconds)")
-            }
+            counter(g.seconds, value: Binding(get: { seconds }, set: { value in update(current) { $0.seconds = value } }),
+                    in: 1...180, step: prescription.role == .maxPush ? 1 : 5)
         } else if let reps = current.reps {
-            Stepper(value: Binding(get: { reps }, set: { value in update(current) { $0.reps = value } }), in: 0...50) {
-                LabeledContent(g.reps, value: "\(reps)")
+            counter(g.reps, value: Binding(get: { reps }, set: { value in update(current) { $0.reps = value } }), in: 0...50)
+        }
+    }
+
+    /// At accessibility text sizes the name and number go above the stepper, which would squeeze them apart.
+    @ViewBuilder
+    private func counter(_ title: String, value: Binding<Int>, in range: ClosedRange<Int>, step: Int = 1) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 6) {
+                LabeledContent(title, value: "\(value.wrappedValue)")
+                Stepper(value: value, in: range, step: step) { Text(verbatim: title) }
+                    .labelsHidden()
+            }
+        } else {
+            Stepper(value: value, in: range, step: step) {
+                LabeledContent(title, value: "\(value.wrappedValue)")
             }
         }
     }
@@ -859,6 +886,7 @@ struct GymHistoryView: View {
 /// One exercise over time: working weight and the estimated maximum as a band, last sets, next time.
 struct GymExerciseHistoryView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     let exercise: Exercise
 
     var body: some View {
@@ -873,7 +901,7 @@ struct GymExerciseHistoryView: View {
                         Text(verbatim: exercise.title()).font(.title3.bold())
                     }
                     if withLoad.count >= 1 {
-                        Chart {
+                        let chart = Chart {
                             ForEach(withLoad) { point in
                                 if let range = point.estimateRange {
                                     AreaMark(x: .value(g.historyTitle, point.date), yStart: .value(g.estimateTrend, range.lowerBound),
@@ -888,7 +916,18 @@ struct GymExerciseHistoryView: View {
                         }
                         .chartYScale(domain: .automatic(includesZero: false))
                         .frame(height: 180)
-                        HStack(spacing: 16) {
+                        // Fewer, shorter dates at accessibility sizes, where the automatic ones are cut off.
+                        if typeSize.isAccessibilitySize {
+                            chart.chartXAxis {
+                                AxisMarks(values: .automatic(desiredCount: 2)) { _ in
+                                    AxisGridLine()
+                                    AxisValueLabel(format: .dateTime.day().month(.defaultDigits))
+                                }
+                            }
+                        } else {
+                            chart
+                        }
+                        FittingStack(spacing: 16, stackedSpacing: 6) {
                             Label(g.workingWeight, systemImage: "circle.fill").foregroundStyle(Theme.accent)
                             Label(g.estimateTrend, systemImage: "square.fill").foregroundStyle(Theme.accent.opacity(0.4))
                         }

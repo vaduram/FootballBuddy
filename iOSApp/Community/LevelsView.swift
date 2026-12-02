@@ -5,6 +5,7 @@ import SwiftUI
 /// other competitions in the app (medians only) and, marked approximate, published levels.
 struct LevelsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var metric: ComparisonMetric = .highSpeed
 
     private var strings: LevelStrings { .current }
@@ -15,12 +16,15 @@ struct LevelsView: View {
         let row = report.levels(metric)
         List {
             Section {
-                Picker(strings.title, selection: $metric) {
-                    ForEach(LeagueLevels.metrics, id: \.self) { Text(strings.shortTitle($0)).tag($0) }
+                // Four segments cut their titles off at accessibility text sizes; a menu keeps them whole.
+                if typeSize.isAccessibilitySize {
+                    metricPicker.pickerStyle(.menu)
+                } else {
+                    metricPicker
+                        .pickerStyle(.segmented)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
             }
             Section(strings.demandHeader) {
                 demand(report, sharing: community.sharesInCompetition)
@@ -91,6 +95,12 @@ struct LevelsView: View {
         .navigationTitle(strings.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await community.refresh() }
+    }
+
+    private var metricPicker: some View {
+        Picker(strings.title, selection: $metric) {
+            ForEach(LeagueLevels.metrics, id: \.self) { Text(strings.shortTitle($0)).tag($0) }
+        }
     }
 
     @ViewBuilder

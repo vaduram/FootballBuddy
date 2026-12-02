@@ -245,6 +245,7 @@ struct PainConsentView: View {
 struct PainEntryForm: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     let start: BodyRegion?
     let onSaved: (PainEntry) -> Void
 
@@ -277,7 +278,7 @@ struct PainEntryForm: View {
         let s = L10n.pain
         Form {
             Section {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 220 : 140), spacing: 8)], spacing: 8) {
                     ForEach(BodyRegion.allCases, id: \.self) { item in
                         Button {
                             select(item)

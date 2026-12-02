@@ -251,6 +251,7 @@ struct TrendsLink: View {
 
 struct RecordsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -267,7 +268,7 @@ struct RecordsView: View {
                             .accessibilityLabel(Text(verbatim: Spoken.value(record.value, unit: record.unit, digits: record.digits)))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .trailing, spacing: 3) {
+                        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
                             Text(Fmt.day(record.date))
                             Text(record.detail)
                         }
