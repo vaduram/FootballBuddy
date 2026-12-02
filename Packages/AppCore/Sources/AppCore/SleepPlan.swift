@@ -73,7 +73,7 @@ public struct BedtimePlan: Sendable, Equatable {
         } else if weekShortfallHours >= SleepPlanner.weekShortfallToMentionHours {
             lines.append(r.planWeekDebt(ReadinessCalculator.hoursText(weekShortfallHours, language: language)))
         }
-        return lines
+        return lines.map(\.singleFullStops)
     }
 
     public func basisLines(language: AppLanguage = .current) -> [String] {
@@ -91,15 +91,15 @@ public struct BedtimePlan: Sendable, Equatable {
         case .usual(let n): s.wakeUsual(n)
         case .typical: s.wakeTypical
         }
-        return need.raisedToFloor ? [needText, s.needFloor, wakeText] : [needText, wakeText]
+        return (need.raisedToFloor ? [needText, s.needFloor, wakeText] : [needText, wakeText]).map(\.singleFullStops)
     }
 
     public func reminderBody(calendar: Calendar, language: AppLanguage = .current) -> String {
         let s = L10n.plan(language)
         let time = SleepPlanner.clock(bedtime, calendar: calendar, language: language)
-        return match == nil
+        return (match == nil
             ? s.reminderBody(time, ReadinessCalculator.hoursText(need.hours, language: language))
-            : s.reminderMatchBody(time)
+            : s.reminderMatchBody(time)).singleFullStops
     }
 }
 

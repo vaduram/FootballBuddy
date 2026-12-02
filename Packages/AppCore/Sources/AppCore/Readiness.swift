@@ -453,7 +453,7 @@ public enum ReadinessCalculator {
             detail = s.sleepDetail(last, usual)
         }
         return ReadinessComponent(id: "sleep", title: s.signSleep, status: verdict.status,
-                                  detail: withSource(detail, night.source, language: language), findings: verdict.findings)
+                                  detail: withSource(detail.singleFullStops, night.source, language: language), findings: verdict.findings)
     }
 
     struct SleepVerdict {
