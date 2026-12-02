@@ -169,6 +169,7 @@ final class AppModel {
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
     @ObservationIgnored let state: AppStateStore
     @ObservationIgnored private let container: ModelContainer?
+    @ObservationIgnored private let storeKind: Persistence.Stores.Kind
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
@@ -187,6 +188,7 @@ final class AppModel {
         library = SessionLibrary(store: stores.sessions)
         state = stores.state
         container = stores.container
+        storeKind = stores.kind
         painStore = PainLogStore(inMemory: demo)
 
         if demo {
@@ -1275,11 +1277,13 @@ final class AppModel {
     }
 
     /// "Delete all data": sessions, check-ins, the pain log, morning HRV, warm-ups, the activity log,
-    /// badges and the card photo. Settings, pitches and fixtures stay; saved backups are not touched.
+    /// badges and the card photo, also the copies the running store does not read. Settings, pitches and
+    /// fixtures stay; saved backups, Apple Health and the watch are not touched (docs/PRIVACY.md).
     func deleteAll() {
         deletePainLog()
         RepRecordingFolder.deleteAll()
         Self.removeTemporaryExports()
+        if !demo { Persistence.removeInactiveCopies(running: storeKind) }
         saveVideoTests(VideoTestLog())
         saveGymLog(GymLog())
         saveGymSession(nil)

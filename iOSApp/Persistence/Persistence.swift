@@ -11,10 +11,13 @@ enum Persistence {
     static let storeName = "FootballBuddy"
 
     struct Stores {
+        enum Kind { case swiftData, fallback, legacy }
+
         let sessions: SessionStore
         let state: AppStateStore
         /// Kept alive for as long as the stores are used.
         let container: ModelContainer?
+        var kind: Kind = .swiftData
     }
 
     static var legacySessionsDirectory: URL {
@@ -72,16 +75,31 @@ enum Persistence {
             }
             log.error("SwiftData unavailable, using the old storage: \(String(describing: error), privacy: .public)")
             let sessions: SessionStore = (try? FileSessionStore(directory: legacySessionsDirectory)) ?? InMemorySessionStore()
-            return Stores(sessions: sessions, state: UserDefaultsStateStore(defaults: defaults), container: nil)
+            return Stores(sessions: sessions, state: UserDefaultsStateStore(defaults: defaults), container: nil, kind: .legacy)
         }
     }
 
     static let log = os.Logger(subsystem: "com.martin.footballbuddy", category: "persistence")
+
+    /// Delete all data clears the store the app runs on; the copies it does not read would keep the deleted sessions
+    /// and check-ins on the phone (the pre-SwiftData storage) or bring them back at the next launch (a fallback
+    /// storage that could not be merged yet).
+    static func removeInactiveCopies(running: Stores.Kind, defaults: UserDefaults = .standard,
+                                     legacyDirectory: URL = Persistence.legacySessionsDirectory,
+                                     fallbackDirectory: URL = FallbackStorage.sessionsDirectory,
+                                     fallbackSuite: String = FallbackStorage.suiteName) {
+        if running != .legacy {
+            LegacyMigration.removeOldStorage(defaults: defaults, sessionsDirectory: legacyDirectory)
+        }
+        if running == .swiftData {
+            FallbackStorage.remove(defaults: defaults, directory: fallbackDirectory, suite: fallbackSuite)
+        }
+    }
 }
 
 /// One-time copy of the pre-SwiftData storage. Old files and UserDefaults are left in place
-/// (removal is planned for a later release). Upserts by id/day, so a run that was interrupted
-/// before it saved can simply run again.
+/// (removal is planned for a later release) until Delete all data removes them. Upserts by id/day,
+/// so a run that was interrupted before it saved can simply run again.
 enum LegacyMigration {
     static let doneKey = "persistence.swiftData.migrated.v1"
 
@@ -145,6 +163,15 @@ enum LegacyMigration {
         if !splits.isEmpty { state.saveDismissedHalfTimeSplits(splits.sorted()) }
         defaults.set(true, forKey: listsDoneKey)
     }
+
+    /// The old files and keys, once their copy is in SwiftData; before the migration they are the only copy.
+    static func removeOldStorage(defaults: UserDefaults, sessionsDirectory: URL) {
+        guard defaults.bool(forKey: doneKey) else { return }
+        try? FileManager.default.removeItem(at: sessionsDirectory)
+        for key in UserDefaultsStateStore.keys {
+            defaults.removeObject(forKey: key)
+        }
+    }
 }
 
 /// Where a launch writes when SwiftData cannot be opened after the migration (a failed schema migration, a full
@@ -167,7 +194,8 @@ enum FallbackStorage {
             return nil
         }
         defaults.set(true, forKey: pendingKey)
-        return Persistence.Stores(sessions: sessions, state: UserDefaultsStateStore(defaults: fallback), container: nil)
+        return Persistence.Stores(sessions: sessions, state: UserDefaultsStateStore(defaults: fallback), container: nil,
+                                  kind: .fallback)
     }
 
     static func mergeIfNeeded(context: ModelContext, defaults: UserDefaults, directory: URL = FallbackStorage.sessionsDirectory,
@@ -227,9 +255,14 @@ enum FallbackStorage {
             context.rollback()
             throw error
         }
+        remove(defaults: defaults, directory: directory, suite: suite)
+        Persistence.log.info("Merged \(result.newSessions.count) sessions written while SwiftData was unavailable")
+    }
+
+    static func remove(defaults: UserDefaults, directory: URL = FallbackStorage.sessionsDirectory,
+                       suite: String = FallbackStorage.suiteName) {
         try? FileManager.default.removeItem(at: directory)
         UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
         defaults.set(false, forKey: pendingKey)
-        Persistence.log.info("Merged \(result.newSessions.count) sessions written while SwiftData was unavailable")
     }
 }

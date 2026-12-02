@@ -142,7 +142,10 @@ Při prvním spuštění nové verze `LegacyMigration` zkopíruje tréninky z `A
 a nastavení, dotazníky, HRV, rozpis a rozcvičky z UserDefaults. Ukládá jednou na konci; při chybě vrátí
 vše zpět a aplikace pro to spuštění použije staré úložiště. Hotovo si zapíše do UserDefaults
 (`persistence.swiftData.migrated.v1`) až po úspěšném uložení. Opakovaný běh nic nezduplikuje. Stará data
-nemaže; odstranit je má až některá další verze.
+nemaže; odstranit je má až některá další verze. „Smazat všechna data“ je ale smaže (soubory i klíče
+v UserDefaults), stejně jako záložní úložiště níže, které se ještě nesloučilo (`Persistence.removeInactiveCopies`,
+kontrola soukromí 2. 12. 2026). Jinak by smazané tréninky a dotazníky v telefonu zůstaly, nebo se při dalším
+spuštění vrátily.
 
 Když se SwiftData nepodaří otevřít **po** migraci (nepovedená migrace schématu, plný disk), staré úložiště
 už je jen kopie z okamžiku migrace a co by do něj spuštění zapsalo, do SwiftData by se nikdy nedostalo –
