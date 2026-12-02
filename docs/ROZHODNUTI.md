@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 ráno, main `151fb01`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 dopoledne, main `1c1e589`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 142 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H15, O5, O6, Z10–Z14, S5–S11, P6–P8, L20, L21.
+**Počet:** 146 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H15, O5, O6, Z10–Z17, S5–S11, P6–P8, L20–L22.
 
 ---
 
@@ -274,6 +274,29 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 | R12 | Ověření na datech (kap. 4.2): jen v zařízení · dobrovolný export | Jen v zařízení. | nepostavené |
 | R13 | Spánek ze Zdraví číst za 88 dní místo 60? Nejstarší dny čtyřtýdenního grafu se jinak hodnotí z kratší historie a vzácně jinak než ve tříměsíčním pohledu (IMPLEMENTED_READINESS.md §7, kontrola #333). | 88 dní; jeden řádek kódu, návyky pak uvidí všech 90 dní. | 60 dní |
 
+### Z15. Poločas uvnitř jednoho úseku GPX: dělit na pauze?
+- **Problém:** když jiné hodinky uloží celý zápas jako jeden úsek a poločas je jen mezera v časech bodů, pauza se
+  počítá jako hraný čas: 90 + 15 min, minuty i zátěž asi o 17 % výš. Že to tak Garmin Connect a Strava exportují,
+  je odvozené, na skutečném souboru neověřené.
+- **Možnosti:** mezera bez bodů delší než 2 min rozdělí úsek · nechat a v importu doporučit FIT (ten pauzy zná).
+- **Doporučení:** dělit na mezeře delší než 2 min (volba aplikace). Jistota nízká, ověřit na skutečných exportech.
+- **Dnes:** pauza se počítá.
+- **Kde:** docs/research/DEVICE_INTEGRATIONS.md I1 (kontrola #352).
+
+### Z16. Změnit druh záznamu (zápas / trénink) v aplikaci?
+- **Problém:** zápas spuštěný na hodinkách jako trénink (a naopak) už nejde přepnout. Počítá se pak špatně do sezóny,
+  výkonu na 90 minut, odznaků i srovnání v soutěži.
+- **Doporučení:** v Detailech volba Zápas / Trénink; po změně se záznam znovu uloží a čísla se přepočítají.
+- **Dnes:** nejde.
+- **Kde:** docs/research/algorithms/FITNESS.md §8 (kontrola #351).
+
+### Z17. Přepínač 4 / 12 týdnů / Sezóna na Trendech: kam patří?
+- **Problém:** mění jen graf týdenní zátěže; karty pod ním (nejvyšší rychlost, vzdálenost zápasů, tep při rychlosti)
+  ho nesledují, i když přepínač stojí nad nimi.
+- **Doporučení:** přesunout ho do karty „Týdenní zátěž“, ostatní karty nechat.
+- **Dnes:** nad všemi kartami.
+- **Kde:** docs/research/algorithms/FITNESS.md §8 (kontrola #351).
+
 ---
 
 ## 4. Plánování a úroveň soutěže
@@ -333,6 +356,15 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** den s odškrtnutým doplňkem (kromě krátké mobility) ani den s odmítnutým už nic dalšího nedostane.
 - **Dnes:** navrhne další.
 - **Kde:** docs/research/algorithms/PLANNING.md §6 (kontrola #345).
+
+### L22. Kalendář zápasů za celý klub: vybrat tým?
+- **Problém:** ověřený kalendář ÖFB obsahuje kromě A-týmu i rezervu, mládež U10–U15 a tréninky. Aplikace bere za
+  zápas hráčova týmu každý, kde jedna strana odpovídá klubu, takže hráč A-týmu dostane i zápasy rezervy a mládeže:
+  o víkendu 3–5 „zápasů“ a plán týdne podle nich. Projevilo se po opravě čtení „Domácí : Hosté“ (#352).
+- **Možnosti:** po načtení ukázat týmy nalezené v kalendáři a hráč jeden vybere · hráč označení týmu dopíše do názvu klubu.
+- **Doporučení:** výběr týmu po načtení.
+- **Dnes:** počítají se všechny týmy klubu.
+- **Kde:** docs/research/FIXTURES.md F1 (kontrola #352).
 
 ---
 
@@ -580,7 +612,8 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 
 ### S1. Poloha pro počasí a hledání hřiště odchází třetím stranám bez dotazu. Ptát se?
 - **Dnes:** po každém tréninku s GPS jde poloha do Open-Meteo (zaokrouhleně asi na 1 km, logy až 90 dní)
-  a do Overpass (přesný výřez ±300 m, délku logů rozbor nenašel). Ve výchozím stavu zapnuto, bez dotazu.
+  a do Overpass (přesný výřez ±300 m, délku logů rozbor nenašel). Střed hřiště dostane i geokodér Applu (docs/AUTOMATION.md
+  a text v Nastavení to uvádějí, kontrola #352). Ve výchozím stavu zapnuto, bez dotazu.
   Privacy manifest polohu uvádí (#281).
 - **Možnosti:** (1) při prvním tréninku s GPS se jednou zeptat, volba jde změnit v Nastavení · (2) obojí vypnout
   a zapínat jen v Nastavení · (3) nechat a jen uvést v zásadách (hrozí odmítnutí).
