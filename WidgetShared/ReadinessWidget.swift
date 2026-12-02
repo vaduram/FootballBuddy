@@ -252,7 +252,11 @@ struct ReadinessWidgetView: View {
                         Text(headline(s)).font(.headline).lineLimit(1)
                             .accessibilityLabel(Text(verbatim: spokenScore(s) ?? "\(strings.readiness): \(strings.title(s))"))
                     }
-                    Text(s.adviceTitle).font(.body).lineLimit(1)
+                    ViewThatFits(in: .horizontal) {
+                        Text(s.adviceTitle)
+                        Text(strings.shortAdviceTitle(s))
+                    }
+                    .font(.body).lineLimit(1)
                     Text(matchOrCheckInLine(s)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -266,7 +270,12 @@ struct ReadinessWidgetView: View {
     @ViewBuilder
     private var inline: some View {
         if let s = current {
-            Label("\(headline(s)) · \(s.adviceTitle)", systemImage: symbol(s))
+            let short = strings.shortAdviceTitle(s)
+            ViewThatFits {
+                Label("\(headline(s)) · \(s.adviceTitle)", systemImage: symbol(s))
+                Label("\(headline(s)) · \(short)", systemImage: symbol(s))
+                Label(short, systemImage: symbol(s))
+            }
         } else {
             Label(strings.openToUpdate, systemImage: "soccerball")
         }
@@ -281,14 +290,14 @@ struct ReadinessWidgetView: View {
                 .monospacedDigit()
                 .foregroundStyle(levelColor(s.level))
                 .widgetAccentable()
-                .widgetLabel("\(strings.title(s)) · \(s.adviceTitle)")
+                .widgetLabel(strings.shortAdviceTitle(s))
                 .accessibilityLabel(spokenScore(s) ?? spokenState(s))
         } else {
             Image(systemName: current.map { symbol($0) } ?? "soccerball")
                 .font(.title3.weight(.bold))
                 .foregroundStyle(current.map { levelColor($0.level) } ?? Theme.accent)
                 .widgetAccentable()
-                .widgetLabel(current.map { "\(strings.title($0)) · \($0.adviceTitle)" } ?? strings.readiness)
+                .widgetLabel(current.map { strings.shortAdviceTitle($0) } ?? strings.readiness)
                 .accessibilityLabel(current.map { spokenState($0) } ?? "\(strings.readiness): \(strings.openToUpdate)")
         }
     }

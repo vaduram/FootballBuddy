@@ -194,6 +194,23 @@ struct ReadinessSnapshotTests {
         }
     }
 
+    @Test func shortAdviceTitlesFitTheWatchCorner() {
+        for language in AppLanguage.allCases {
+            let w = WidgetStrings.strings(language)
+            let shorts = TrainingType.allCases.map(w.shortAdvice)
+            #expect(Set(shorts).count == TrainingType.allCases.count, "\(language): two suggestions share a short title")
+            for type in TrainingType.allCases {
+                let short = w.shortAdvice(type)
+                let full = type.title(in: language)
+                #expect(!short.isEmpty && short.count <= WidgetStrings.shortAdviceLimit,
+                        "\(language) \(type): \"\(short)\" has \(short.count) characters")
+                #expect(short.count <= full.count, "\(language) \(type): \"\(short)\" is longer than \"\(full)\"")
+            }
+        }
+        let english = WidgetStrings.strings(.en).shortAdviceTitle(snapshot())
+        #expect(english == "Light day")
+    }
+
     @Test func czechDaysAndMatchLine() {
         let cs = WidgetStrings.strings(.cs)
         #expect(cs.inDays(0) == "dnes")

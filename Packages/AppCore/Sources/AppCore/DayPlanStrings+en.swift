@@ -34,7 +34,7 @@ extension DayPlanStrings {
         needTypical: "8 hours of sleep until the watch has recorded a week of your nights.",
         needFloor: "Never planned under 7 hours: the athletes' sleep consensus calls less too little.",
         wakeUsual: { "Wake-up from your last \($0) mornings of the same kind." },
-        wakeTypical: "Wake-up at 7:00 until the watch knows your mornings.",
+        wakeTypical: "Wake-up at 7:00 am until the watch knows your mornings.",
         shortfall: { "The last 3 nights were \($0) short of your need: an earlier night helps you catch up." },
         reminderTitle: "Bedtime soon",
         reminderBody: { "In bed by \($0) for \($1) of sleep." },

@@ -67,6 +67,9 @@ struct WeeklyScheduleTests {
         #expect(cs == "18:00")
         #expect(de == "18:30")
         #expect(ScheduleFormat.time(minutes: 18 * 60, language: .en).contains("6:00"))
+        // The check-in reminder hour in Settings: 12-hour in English.
+        let reminder = ScheduleFormat.time(minutes: 7 * 60, language: .en)
+        #expect(reminder.hasPrefix("7:00") && reminder.hasSuffix("AM"), "\(reminder)")
     }
 
     // MARK: FIFA 11+ reminders

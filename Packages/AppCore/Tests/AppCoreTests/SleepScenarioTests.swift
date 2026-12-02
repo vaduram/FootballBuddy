@@ -269,6 +269,16 @@ struct SleepPlanSweepTests {
             #expect(cutoffMinute <= latestMinute && latestMinute - cutoffMinute < 30, "run \(run): \(cutoff) for \(latest)")
         }
     }
+
+    /// The typical wake-up is written as the plan writes every clock time: "7:00 am" in English, not "7:00".
+    @Test func theTypicalWakeUpUsesTheLanguagesClock() {
+        let wake = SleepPlanner.typicalWakeMinutes
+        for language in AppLanguage.allCases {
+            let s = L10n.plan(language)
+            let clock = s.clock(wake / 60, wake % 60)
+            #expect(s.wakeTypical.contains(clock), "\(language): \(s.wakeTypical) does not show \(clock)")
+        }
+    }
 }
 
 // MARK: - Sleep stages
