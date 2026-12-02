@@ -46,6 +46,8 @@ struct TrendsView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
+                // The cards read the clock themselves; a new day gives them new identities, as on Today.
+                .id(model.shownDay)
             }
             .background(Theme.background)
             .navigationTitle("Trends")
