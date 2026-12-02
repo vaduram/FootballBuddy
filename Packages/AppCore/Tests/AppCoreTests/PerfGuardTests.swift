@@ -67,4 +67,33 @@ struct PerfGuardTests {
         #expect(others.count == 9)
         #expect(saved.context == expected)
     }
+
+    /// The cheap check in front of `isDate(_:inSameDayAs:)` never changes its answer, also on the days the clocks
+    /// change and on the day Samoa skipped.
+    @Test func sameDayAgreesWithTheCalendar() throws {
+        let cases: [(zone: String, days: [String])] = [
+            ("Europe/Prague", ["2026-03-29", "2026-10-25", "2026-11-30"]),
+            ("America/New_York", ["2026-03-08", "2026-11-01"]),
+            ("Australia/Lord_Howe", ["2026-04-05", "2026-10-04"]),
+            ("Pacific/Apia", ["2011-12-29", "2011-12-31"]),
+            ("Asia/Kolkata", ["2026-06-15"]),
+        ]
+        var checked = 0, same = 0
+        for (zone, days) in cases {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = try #require(TimeZone(identifier: zone))
+            for text in days {
+                let parts = text.split(separator: "-").compactMap { Int($0) }
+                let day = try #require(calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)))
+                for hours in stride(from: -50.0, through: 50.0, by: 0.5) {
+                    let other = day.addingTimeInterval(hours * 3600)
+                    let expected = calendar.isDate(other, inSameDayAs: day)
+                    #expect(calendar.isSameDay(other, day) == expected, "\(zone) \(text) \(hours) h")
+                    checked += 1
+                    if expected { same += 1 }
+                }
+            }
+        }
+        #expect(checked > 1_000 && same > 0)
+    }
 }

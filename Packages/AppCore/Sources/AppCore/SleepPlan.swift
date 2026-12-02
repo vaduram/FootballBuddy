@@ -135,7 +135,9 @@ public enum SleepPlanner {
         let recent = nights.filter {
             $0.day > start && $0.day <= day && $0.hours >= shortestCountedHours && !atypical.contains(calendar.startOfDay(for: $0.day))
         }
-        let goodDays = Set(wellness.filter { $0.sleepQuality >= 4 }.map { calendar.startOfDay(for: $0.day) })
+        // Only check-ins next to the window can share a day with its nights: the rest of the year needs no calendar work.
+        let near = start.addingTimeInterval(-2 * 86_400)...day.addingTimeInterval(2 * 86_400)
+        let goodDays = Set(wellness.filter { $0.sleepQuality >= 4 && near.contains($0.day) }.map { calendar.startOfDay(for: $0.day) })
         let good = recent.filter { goodDays.contains(calendar.startOfDay(for: $0.day)) }
 
         let median: Double
@@ -213,7 +215,7 @@ public enum SleepPlanner {
         func shortfall(nightsBack: Int) -> Double {
             (0..<nightsBack).compactMap { calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: today)) }
                 .reduce(0.0) { sum, day in
-                    guard let night = nights.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return sum }
+                    guard let night = nights.first(where: { calendar.isSameDay($0.day, day) }) else { return sum }
                     return sum + max(0, need.hours - night.hours)
                 }
         }

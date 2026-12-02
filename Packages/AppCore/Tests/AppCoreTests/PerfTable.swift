@@ -244,17 +244,35 @@ enum PerfTable {
         PerfTable.row("BackupArchive.read", "", restoreMs, "per restore")
     }
 
+    /// The reindex alone, to compare two builds back to back.
+    static func reindexOnly() throws {
+        let store = EncodedSessionStore()
+        let library = SessionLibrary(store: store, calendar: PerfData.calendar)
+        for record in PerfData.records {
+            _ = try? library.save(record, settings: PerfData.settings, now: record.startDate.addingTimeInterval(3600))
+        }
+        let before = store.summaryReads
+        let duration = try ContinuousClock().measure { try library.reindex(settings: PerfData.settings, now: PerfData.now) }
+        row("SessionLibrary.reindex alone", "\(PerfData.records.count) sessions", ms(duration),
+            "full summary reads \(store.summaryReads - before)")
+    }
+
     /// Everything the measured paths produce for the synthetic data, as text, for 60 days back from `PerfData.now`:
     /// written before and after a change, the two files must be identical.
-    static func fingerprint(to path: String) throws {
+    static func fingerprint(to path: String, onlyCharts: Bool = false) throws {
         let mirror = PhoneMirror.perf()
         let calendar = PerfData.calendar
         var lines: [String] = []
         func add(_ label: String, _ value: Any) { lines.append("\(label): \(String(describing: value))") }
+        add("hash seed", "abc".hashValue)
         for back in 0..<60 {
             mirror.now = PerfData.now.addingTimeInterval(-Double(back) * 86_400)
             mirror.invalidate()
             let input = mirror.readinessInput
+            if onlyCharts {
+                if back % 7 == 0 { add("recovery \(back)", RecoveryTrends.all(input, calendar: calendar)) }
+                continue
+            }
             let light = mirror.readiness
             add("readiness \(back)", light)
             add("score \(back)", ReadinessScoring.report(light, input: input, calendar: calendar))

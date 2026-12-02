@@ -111,7 +111,7 @@ public enum RecoveryTrends {
         let r = ReadinessCalculator.self
         let context = input.context(calendar: calendar)
         let points = days(today: input.now, count: count, calendar: calendar).compactMap { day -> RecoveryPoint? in
-            guard let entry = input.wellness.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else { return nil }
+            guard let entry = input.wellness.first(where: { calendar.isSameDay($0.day, day) }) else { return nil }
             let verdict = r.wellness(today: day, entries: input.wellness, context: context, calendar: calendar)
             let usual = checkInBand(day: day, input: input, context: context, calendar: calendar)
             let value = Double(entry.total)
@@ -176,7 +176,7 @@ public enum RecoveryTrends {
         let r = ReadinessCalculator.self
         let context = input.context(calendar: calendar)
         let points = days(today: input.now, count: count, calendar: calendar).compactMap { day -> RecoveryPoint? in
-            guard let night = input.sleep.first(where: { calendar.isDate($0.day, inSameDayAs: day) && $0.countsAsNight }) else { return nil }
+            guard let night = input.sleep.first(where: { calendar.isSameDay($0.day, day) && $0.countsAsNight }) else { return nil }
             let verdict = r.sleepVerdict(day: day, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar)
             // Below: the decision line, under which a night is off (6 h, or under 7 h and 1 h under the usual).
             let usual = verdict.median.map { median -> ClosedRange<Double> in
@@ -207,7 +207,7 @@ public enum RecoveryTrends {
                                         empty: L10n.s.recoverySleepEmpty,
                                         learning: L10n.s.recoverySleepLearning(r.sleepMinNights),
                                         state: latest),
-                                lastNight: points.last.flatMap { last in input.sleep.first { calendar.isDate($0.day, inSameDayAs: last.day) } })
+                                lastNight: points.last.flatMap { last in input.sleep.first { calendar.isSameDay($0.day, last.day) } })
         )
     }
 
@@ -255,7 +255,7 @@ public enum RecoveryTrends {
         let points = days(today: input.now, count: count, calendar: calendar).compactMap { day -> RecoveryPoint? in
             let usable = source.isStrap ? values : r.appleRestingUsable(values, now: moment(day, input: input, calendar: calendar),
                                                                         calendar: calendar)
-            guard let measured = usable.first(where: { calendar.isDate($0.day, inSameDayAs: day) })?.value else { return nil }
+            guard let measured = usable.first(where: { calendar.isSameDay($0.day, day) })?.value else { return nil }
             let windows = r.restingWindows(day: day, days: usable, context: context, calendar: calendar)
             guard let now = Stats(windows.recent.map(\.value)) else { return nil }
             let verdict = r.restingVerdict(day: day, values: usable, context: context, calendar: calendar)
@@ -306,7 +306,7 @@ public enum RecoveryTrends {
         let context = input.context(calendar: calendar)
         let values = input.morningHRV
         let points = days(today: input.now, count: count, calendar: calendar).compactMap { day -> RecoveryPoint? in
-            guard let measured = values.first(where: { calendar.isDate($0.day, inSameDayAs: day) })?.value else { return nil }
+            guard let measured = values.first(where: { calendar.isSameDay($0.day, day) })?.value else { return nil }
             let windows = r.hrvWindows(day: day, values: values, context: context, calendar: calendar)
             guard let now = Stats(windows.recent.map(\.value)) else { return nil }
             let usual = r.hrvBaseline(windows.baseline, calendar: calendar)

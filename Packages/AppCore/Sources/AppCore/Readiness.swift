@@ -274,7 +274,7 @@ public enum ReadinessCalculator {
 
     /// The hours of the night that ended on `day`; `nil` when there is none or only a nap or fragment under 3 hours.
     public static func lastNightHours(_ nights: [SleepNight], on day: Date, calendar: Calendar) -> Double? {
-        nights.first { calendar.isDate($0.day, inSameDayAs: day) && $0.countsAsNight }?.hours
+        nights.first { calendar.isSameDay($0.day, day) && $0.countsAsNight }?.hours
     }
     /// App default; studies give no personal threshold.
     public static let personalSleepMarginHours = 1.0
@@ -344,7 +344,7 @@ public enum ReadinessCalculator {
         func component(_ status: ComponentStatus, _ detail: String, _ findings: [SignFinding] = []) -> ReadinessComponent {
             ReadinessComponent(id: "wellness", title: s.signCheckIn, status: status, detail: detail, findings: findings)
         }
-        guard let entry = entries.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else {
+        guard let entry = entries.first(where: { calendar.isSameDay($0.day, day) }) else {
             return component(.insufficientData, s.checkInMissing)
         }
         let baseline = wellnessBaselineEntries(day: day, entries: entries, context: context, calendar: calendar)
@@ -430,7 +430,7 @@ public enum ReadinessCalculator {
         let s = L10n.strings(language), r = L10n.readiness(language)
         let day = calendar.startOfDay(for: today)
         let nights = nights.filter(\.countsAsNight)
-        guard let night = nights.first(where: { calendar.isDate($0.day, inSameDayAs: day) }) else {
+        guard let night = nights.first(where: { calendar.isSameDay($0.day, day) }) else {
             return ReadinessComponent(id: "sleep", title: s.signSleep, status: .insufficientData, detail: s.sleepMissing)
         }
         let verdict = sleepVerdict(day: day, nights: nights, wellness: wellness, context: context, calendar: calendar)
