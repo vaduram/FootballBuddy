@@ -15,15 +15,15 @@ extension LoadStrings {
         reasonMatchAfterStreak: { "\(hardDays($0)) in Folge vor dem heutigen Spiel: Morgen ist ein Ruhetag." },
 
         reasonTopUp: { "Du hast gestern \($0) \(simplePlural($0, "Minute", "Minuten")) gespielt: Heute passt eine freiwillige Zusatzeinheit mit mittlerer Anstrengung." },
-        reasonTeamAfterMatch: "Teamtraining zwei Tage nach dem Spiel: Geh hin, mit mittlerer eigener Anstrengung.",
-        reasonTeamHardDay: "Das heutige Teamtraining ist die härteste Einheit deiner Woche.",
-        reasonTeamNormalDay: "Das heutige Teamtraining ist eine normale Einheit, nicht die härteste der Woche.",
-        reasonFreeDay: "Heute kein Teamtraining: eine freiwillige Einheit mit mittlerer Anstrengung oder Pause.",
+        reasonTeamAfterMatch: "Mannschaftstraining zwei Tage nach dem Spiel: Geh hin, mit mittlerer eigener Anstrengung.",
+        reasonTeamHardDay: "Das heutige Mannschaftstraining ist die härteste Einheit deiner Woche.",
+        reasonTeamNormalDay: "Das heutige Mannschaftstraining ist eine normale Einheit, nicht die härteste der Woche.",
+        reasonFreeDay: "Heute kein Mannschaftstraining: eine freiwillige Einheit mit mittlerer Anstrengung oder Pause.",
         reasonNoPlanKnown: "Kein Spiel und kein Trainingsplan bekannt, daher ist heute ein mittlerer Tag. Trag sie ein, dann wird der Plan genauer.",
         reasonUsualHardWeekday: "An diesem Wochentag trainierst du meist am härtesten.",
         reasonMatchInDaysPlain: { "Spiel in \($0) \(simplePlural($0, "Tag", "Tagen"))\($1)." },
-        reasonTeamOwnEffort: { "Halte im Teamtraining deine eigene Anstrengung bei etwa \($0)–\($1) von 10: Setz bei der härtesten Übung oder dem Spiel aus, heute keine Zusatzeinheiten, und sag es deinem Trainer." },
-        reasonTeamRecovery: "Wenn du zum Teamtraining gehst, mach das Aufwärmen mit und den Rest sehr locker; heute keine Zusatzeinheiten.",
+        reasonTeamOwnEffort: { "Halte im Mannschaftstraining deine eigene Anstrengung bei etwa \($0)–\($1) von 10: Setz bei der härtesten Übung oder dem Spiel aus, heute keine Zusatzeinheiten, und sag es deinem Trainer." },
+        reasonTeamRecovery: "Wenn du zum Mannschaftstraining gehst, mach das Aufwärmen mit und den Rest sehr locker; heute keine Zusatzeinheiten.",
         weekdays: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
         dayWithMatch: { "\($0) Spiel" },
 
@@ -33,7 +33,7 @@ extension LoadStrings {
         hardMinutesNone: "keine harten Minuten",
         highSpeedRange: { "schnelle Läufe \($0)–\($1) eines typischen Spiels" },
         highSpeedMax: { "schnelle Läufe bis \($0) eines typischen Spiels" },
-        budgetLowered: { "Niedriger als dieser Tagestyp allein: Mit den Teamtrainings, die noch kommen, käme diese Woche auf etwa \($0) statt deiner üblichen \($1)." },
+        budgetLowered: { "Niedriger als dieser Tagestyp allein: Mit den Mannschaftstrainings, die noch kommen, käme diese Woche auf etwa \($0) statt deiner üblichen \($1)." },
         fatigueLowered: "Gesenkt wegen der harten Tage hinter dir.",
 
         hardDaysTitle: "Harte Tage",
@@ -61,7 +61,7 @@ extension LoadStrings {
         restingAssumed: "Als Ruhepuls gilt 60 Schläge/min, bis Health zwei Wochen davon hat.",
 
         metrics: { LoadStrings.germanMetrics($0) },
-        dayAdviceAddendum: { "Harte Tage in Folge: ab \($0), oder mit einer Restmüdigkeit nahe dem Morgen nach einem Spiel, ist der Tag höchstens locker; ab \($1), oder mit mehr Müdigkeit als nach einem Spiel, wird er zum Regenerationstag. Ohne nahes Spiel ist das härteste Teamtraining der Haupttag, andere Teamtrainings sind normale Einheiten und freie Tage freiwillig. An Teamtagen sagt der Vorschlag, wie hart du trainierst; er ersetzt nie das Training des Trainers." },
+        dayAdviceAddendum: { "Harte Tage in Folge: ab \($0), oder mit einer Restmüdigkeit nahe dem Morgen nach einem Spiel, ist der Tag höchstens locker; ab \($1), oder mit mehr Müdigkeit als nach einem Spiel, wird er zum Regenerationstag. Ohne nahes Spiel ist das härteste Mannschaftstraining der Haupttag, andere Mannschaftstrainings sind normale Einheiten und freie Tage freiwillig. An Teamtagen sagt der Vorschlag, wie hart du trainierst; er ersetzt nie das Training des Trainers." },
         extrasRestDay: "Nach deinen harten Tagen ist ein Ruhetag fällig: heute höchstens Mobilität.",
         extrasNoHard: "Heute und morgen kein Krafttraining und keine Intervalle: Lass die harten Tage erst abklingen."
     )
@@ -97,7 +97,7 @@ extension LoadStrings {
                 summary: "Wie hart deine Woche war, getrennt davon gezählt, wie viel du trainiert hast.",
                 what: "Ein Tag ist hart mit einem Spiel ab \(Int(HardDays.matchMinutes)) Minuten, einer Einheit mit Anstrengung ab \(HardDays.hardEffort) und mindestens \(Int(HardDays.hardEffortMinutes)) Minuten oder einer Tagesbelastung von mindestens \(n.matchSharePercent) % deines typischen Spiels. Ohne Bewertung zählen \(Int(HardDays.heartRateHardMinutes)) harte Minuten nach Herzfrequenz.",
                 why: "Vier lockere Einheiten können dieselbe Belastung ergeben wie zwei harte, ermüden dich aber nicht gleich und halten Tempo und Fitness nicht gleich. Deshalb führt die App zwei Konten: die Belastung für wie viel, die harten Tage für wie hart.",
-                howItWorks: "Harte Tage in Folge: ab \(limits.light) ist der heutige Vorschlag höchstens locker, ab \(limits.recovery) ist ein Ruhetag fällig. Diese Grenzen folgen aus dem Modell der Restmüdigkeit, daher widersprechen sich beide nie, und sie verschieben sich um einen Tag, sobald die App gelernt hat, wie schnell du dich erholst. An einem Teamtrainingstag sagt dir die App nie, dass du es auslassen sollst: Sie sagt, wie hart du dort trainierst und ob Zusatzeinheiten passen.",
+                howItWorks: "Harte Tage in Folge: ab \(limits.light) ist der heutige Vorschlag höchstens locker, ab \(limits.recovery) ist ein Ruhetag fällig. Diese Grenzen folgen aus dem Modell der Restmüdigkeit, daher widersprechen sich beide nie, und sie verschieben sich um einen Tag, sobald die App gelernt hat, wie schnell du dich erholst. An einem Mannschaftstrainingstag sagt dir die App nie, dass du es auslassen sollst: Sie sagt, wie hart du dort trainierst und ob Zusatzeinheiten passen.",
                 whatToDo: "Harte Tage hart, lockere Tage locker. Wenn der Trainer an einem Tag hart trainieren lässt, an dem die App locker vorschlägt, trainier mit, setz aber bei der härtesten Übung aus und lass Zusatzeinheiten weg.",
                 limits: "Keine Studie hat eine Regel wie „nach drei harten Tagen Pause“ im Amateurfußball geprüft; sie ist ein vorsichtiger Standardwert aus der Erholungsforschung. Spiele und Einheiten, die du nicht aufgezeichnet hast, zählen nicht.",
                 evidence: "Mittel dafür, dass für Müdigkeit und Fitness die Intensität mehr zählt als der Umfang; schwach für die genaue Definition und die Grenzen, die Standardwerte der App sind."
