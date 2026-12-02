@@ -46,6 +46,17 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
             self.opponent = opponent
             self.isHome = isHome
         }
+
+        public init(_ fixture: Fixture) {
+            self.init(date: fixture.kickoff, hasKickoffTime: fixture.hasKickoffTime, opponent: fixture.opponent,
+                      isHome: fixture.isHome)
+        }
+
+        /// When a match with a kick-off time counts as over, as `Fixture.assumedEnd` on Today; `nil` without a time:
+        /// such a match lasts the whole day.
+        public var assumedEnd: Date? {
+            hasKickoffTime ? date.addingTimeInterval(MatchSchedule.assumedMatchLength) : nil
+        }
     }
 
     /// Key in the WatchConnectivity application context and in the shared defaults.
@@ -59,6 +70,9 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     /// `TrainingType.rawValue` of today's suggestion.
     public var adviceType: String
     public var nextMatch: NextMatch?
+    /// The match after `nextMatch`, so the widgets move on once today's match is over even when the app has not run
+    /// since. Optional so older snapshots decode.
+    public var followingMatch: NextMatch?
     /// Load of the last 7 days (`LoadTrend.lastSevenDays`); the key keeps its older name.
     public var loadThisWeek: Double
     public var loadUsual: Double?
@@ -75,12 +89,13 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
 
     public init(generatedAt: Date, level: Level, signs: [Sign], adviceType: String, nextMatch: NextMatch?,
                 loadThisWeek: Double, loadUsual: Double?, checkInDone: Bool, ill: Bool? = nil, score: Int? = nil,
-                points: [Points]? = nil) {
+                points: [Points]? = nil, followingMatch: NextMatch? = nil) {
         self.generatedAt = generatedAt
         self.level = level
         self.signs = signs
         self.adviceType = adviceType
         self.nextMatch = nextMatch
+        self.followingMatch = followingMatch
         self.loadThisWeek = loadThisWeek
         self.loadUsual = loadUsual
         self.checkInDone = checkInDone
@@ -90,8 +105,8 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     }
 
     /// Built from the same calculators as the Today screen, so the widget never disagrees with it.
-    public init(readiness: Readiness, advice: TrainingAdvice, nextMatch: NextMatch?, load: LoadTrend,
-                checkInDone: Bool, now: Date, score: ReadinessScore? = nil) {
+    public init(readiness: Readiness, advice: TrainingAdvice, nextMatch: NextMatch?, followingMatch: NextMatch? = nil,
+                load: LoadTrend, checkInDone: Bool, now: Date, score: ReadinessScore? = nil) {
         let level: Level = switch readiness.level {
         case .green: .green
         case .orange: .orange
@@ -109,7 +124,19 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         self.init(generatedAt: now, level: level, signs: signs, adviceType: advice.type.rawValue, nextMatch: nextMatch,
                   loadThisWeek: load.lastSevenDays, loadUsual: load.comparableUsual, checkInDone: checkInDone,
                   ill: readiness.ill ? true : nil, score: score?.value,
-                  points: score.map { $0.contributions.map { Points(id: $0.id, points: $0.points) } })
+                  points: score.map { $0.contributions.map { Points(id: $0.id, points: $0.points) } },
+                  followingMatch: followingMatch)
+    }
+
+    /// The next match and the one after it, as Today finds them: the upcoming fixtures, else the date set by hand.
+    public static func matches(fixtures: [Fixture], manual: Date?, now: Date,
+                               calendar: Calendar) -> (next: NextMatch?, following: NextMatch?) {
+        let upcoming = MatchSchedule.upcoming(fixtures, now: now)
+        if let first = upcoming.first {
+            return (NextMatch(first), upcoming.dropFirst().first.map { NextMatch($0) })
+        }
+        let byHand = MatchSchedule.nextMatch(fixtures: [], manual: manual, now: now, calendar: calendar)
+        return (byHand.map { NextMatch(date: $0, hasKickoffTime: false, opponent: nil, isHome: nil) }, nil)
     }
 
     /// The points of one sign in the number; `nil` without a number or for a sign without a result.
@@ -145,11 +172,20 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         now.timeIntervalSince(generatedAt) > Self.maxAge || !calendar.isDate(generatedAt, inSameDayAs: now)
     }
 
+    /// The first match not yet over at `now`: `nextMatch`, or `followingMatch` once a match with a kick-off time has
+    /// ended (as `MatchSchedule.upcoming` decides on Today); `nil` when there is none left.
+    public func upcomingMatch(now: Date, calendar: Calendar = .current) -> NextMatch? {
+        [nextMatch, followingMatch].compactMap { $0 }.first { match in
+            if let end = match.assumedEnd { return now < end }
+            return calendar.startOfDay(for: match.date) >= calendar.startOfDay(for: now)
+        }
+    }
+
     /// Whole days until the next match (0 = today); `nil` without one or when it is over.
     public func daysToNextMatch(now: Date, calendar: Calendar = .current) -> Int? {
-        guard let nextMatch else { return nil }
+        guard let match = upcomingMatch(now: now, calendar: calendar) else { return nil }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
-                                           to: calendar.startOfDay(for: nextMatch.date)).day
+                                           to: calendar.startOfDay(for: match.date)).day
         guard let days, days >= 0 else { return nil }
         return days
     }

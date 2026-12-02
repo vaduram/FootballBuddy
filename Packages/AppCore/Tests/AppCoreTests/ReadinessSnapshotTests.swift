@@ -79,6 +79,80 @@ struct ReadinessSnapshotTests {
         #expect(noneIsNil)
     }
 
+    /// Today's match kicked off at 07:00: two hours later it is over, and the widgets move on to the next one
+    /// as Today does (`MatchSchedule.upcoming`), without the app running.
+    @Test func aMatchThatIsOverGivesWayToTheFollowingOne() {
+        var s = snapshot(matchInDays: 0)
+        s.followingMatch = ReadinessSnapshot.NextMatch(date: morning.addingTimeInterval(7 * 86_400), hasKickoffTime: true,
+                                                       opponent: "SK Lipová", isHome: false)
+        let during = morning.addingTimeInterval(3600)
+        let after = morning.addingTimeInterval(2 * 3600)
+        let duringOpponent = s.upcomingMatch(now: during, calendar: calendar)?.opponent
+        let afterOpponent = s.upcomingMatch(now: after, calendar: calendar)?.opponent
+        let dubina: String? = "FK Dubina", lipova: String? = "SK Lipová"
+        #expect(duringOpponent == dubina)
+        #expect(afterOpponent == lipova)
+        let duringDays = s.daysToNextMatch(now: during, calendar: calendar)
+        let afterDays = s.daysToNextMatch(now: after, calendar: calendar)
+        let today: Int? = 0, inSeven: Int? = 7
+        #expect(duringDays == today)
+        #expect(afterDays == inSeven)
+        #expect(s.relevance(now: during, calendar: calendar) == 90)
+        #expect(s.relevance(now: after, calendar: calendar) < 90)
+
+        s.followingMatch = nil
+        let none = s.upcomingMatch(now: after, calendar: calendar) == nil && s.daysToNextMatch(now: after, calendar: calendar) == nil
+        #expect(none)
+    }
+
+    /// An all-day fixture or a date set by hand has no kick-off: the match stays "today" until midnight.
+    @Test func aMatchWithoutKickOffTimeLastsTheDay() {
+        var s = snapshot(matchInDays: nil)
+        s.nextMatch = ReadinessSnapshot.NextMatch(date: morning, hasKickoffTime: false, opponent: nil, isHome: nil)
+        let evening = morning.addingTimeInterval(15 * 3600)
+        let nextDay = morning.addingTimeInterval(18 * 3600)
+        let eveningDays = s.daysToNextMatch(now: evening, calendar: calendar)
+        let today: Int? = 0
+        #expect(eveningDays == today)
+        let gone = s.daysToNextMatch(now: nextDay, calendar: calendar) == nil
+        #expect(gone)
+    }
+
+    @Test func matchesComeFromTheFixturesElseTheDateSetByHand() {
+        let past = AppCore.Fixture(kickoff: morning.addingTimeInterval(-3 * 86_400), opponent: "Old", isHome: true)
+        let next = AppCore.Fixture(kickoff: morning.addingTimeInterval(86_400), opponent: "FK Dubina", isHome: true)
+        let later = AppCore.Fixture(kickoff: morning.addingTimeInterval(8 * 86_400), hasKickoffTime: false, opponent: "SK Lipová",
+                                    isHome: nil)
+        let manual = morning.addingTimeInterval(2 * 86_400)
+        let fromFixtures = ReadinessSnapshot.matches(fixtures: [later, past, next], manual: manual, now: morning, calendar: calendar)
+        let expectedNext: ReadinessSnapshot.NextMatch? = ReadinessSnapshot.NextMatch(next)
+        let expectedFollowing: ReadinessSnapshot.NextMatch? = ReadinessSnapshot.NextMatch(later)
+        #expect(fromFixtures.next == expectedNext)
+        #expect(fromFixtures.following == expectedFollowing)
+
+        let byHand = ReadinessSnapshot.matches(fixtures: [past], manual: manual, now: morning, calendar: calendar)
+        let manualMatch: ReadinessSnapshot.NextMatch? = ReadinessSnapshot.NextMatch(date: manual, hasKickoffTime: false,
+                                                                                   opponent: nil, isHome: nil)
+        #expect(byHand.next == manualMatch)
+        let noFollowing = byHand.following == nil
+        #expect(noFollowing)
+
+        let nothing = ReadinessSnapshot.matches(fixtures: [past], manual: past.kickoff, now: morning, calendar: calendar)
+        let empty = nothing.next == nil && nothing.following == nil
+        #expect(empty)
+    }
+
+    /// Snapshots from before `followingMatch` existed still decode.
+    @Test func olderSnapshotsWithoutTheFollowingMatchDecode() throws {
+        var s = snapshot()
+        s.followingMatch = nil
+        let json = try #require(try JSONSerialization.jsonObject(with: s.encoded()) as? [String: Any])
+        let hasKey = json["followingMatch"] != nil
+        #expect(!hasKey)
+        let decoded = try #require(ReadinessSnapshot.decode(try s.encoded()))
+        #expect(decoded == s)
+    }
+
     @Test func smartStackRelevanceFollowsTheDay() {
         let matchDay = snapshot(matchInDays: 0).relevance(now: morning, calendar: calendar)
         let noCheckIn = snapshot(checkInDone: false).relevance(now: morning, calendar: calendar)
