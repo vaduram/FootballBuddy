@@ -352,7 +352,7 @@ final class AppModel {
     /// only when it came from Health.
     func fillBirthYearFromHealth() -> Int? {
         guard settings.birthYear == nil else { return nil }
-        let currentYear = Calendar.current.component(.year, from: Date())
+        let currentYear = Calendar.current.gregorian.component(.year, from: Date())
         guard let year = AppSettings.birthYear(fromHealthYear: HealthReader.birthYear(), currentYear: currentYear) else { return nil }
         update { $0.birthYear = year }
         return year
@@ -1457,16 +1457,16 @@ final class AppModel {
     }
 
     var maxHeartRateBasis: MaxHeartRateBasis {
-        settings.maxHeartRateBasis(currentYear: Calendar.current.component(.year, from: Date()), measured: measuredMaxHeartRate)
+        settings.maxHeartRateBasis(currentYear: Calendar.current.gregorian.component(.year, from: Date()), measured: measuredMaxHeartRate)
     }
 
     var measuredMaxHeartRate: Double? {
-        let estimate = settings.estimatedMaxHeartRate(currentYear: Calendar.current.component(.year, from: Date()))
+        let estimate = settings.estimatedMaxHeartRate(currentYear: Calendar.current.gregorian.component(.year, from: Date()))
         return PlayerProfile(summaries, now: Date(), ageEstimate: estimate).maxHeartRate
     }
 
     var currentMaxHeartRate: Double {
-        settings.maxHeartRate(currentYear: Calendar.current.component(.year, from: Date()), measured: measuredMaxHeartRate)
+        settings.maxHeartRate(currentYear: Calendar.current.gregorian.component(.year, from: Date()), measured: measuredMaxHeartRate)
     }
 
     /// The full recording as a file to share, e.g. for testers sending their sessions for analysis.

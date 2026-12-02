@@ -442,7 +442,7 @@ struct HeartRateSettingsView: View {
     }
 
     private func saveBirthYear() {
-        let currentYear = Calendar.current.component(.year, from: Date())
+        let currentYear = Calendar.current.gregorian.component(.year, from: Date())
         guard let year = AppSettings.birthYear(fromHealthYear: Int(birthYear), currentYear: currentYear) else { return }
         model.update { $0.birthYear = year }
     }
@@ -457,7 +457,7 @@ struct HeartRateSettingsView: View {
     }
 
     private var automaticDetail: String {
-        let estimate = Int(model.settings.estimatedMaxHeartRate(currentYear: Calendar.current.component(.year, from: Date())).rounded())
+        let estimate = Int(model.settings.estimatedMaxHeartRate(currentYear: Calendar.current.gregorian.component(.year, from: Date())).rounded())
         if let measured = model.measuredMaxHeartRate, Int(measured.rounded()) > estimate {
             return String(localized: "\(Int(measured.rounded())) bpm measured in two sessions, above the age estimate of \(estimate) bpm")
         }

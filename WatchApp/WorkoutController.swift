@@ -386,7 +386,7 @@ final class WorkoutController {
 
     /// With the phone's zones and sprint duration, so the numbers match the session screen on the iPhone.
     func analysis(of record: SessionRecord) -> SessionAnalysis {
-        let year = Calendar.current.component(.year, from: Date())
+        let year = Calendar.current.gregorian.component(.year, from: Date())
         return (phoneSettings ?? WatchSettings(maxHeartRate: maxHeartRate, halfMinutes: halfMinutes)).analysis(of: record, currentYear: year)
     }
 

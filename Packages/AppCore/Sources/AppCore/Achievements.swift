@@ -341,7 +341,9 @@ public enum Achievements {
     static let renamedKeys = ["sessions10": "sessions@10", "sessions50": "sessions@50", "sessions100": "sessions@100",
                               "distance100": "distance@100", "distance500": "distance@500"]
 
-    public static func evaluate(_ input: AchievementInput, calendar: Calendar) -> AchievementReport {
+    /// `calendar` gives the time zone; days, weeks and seasons are Gregorian whatever calendar the phone runs.
+    public static func evaluate(_ input: AchievementInput, calendar phone: Calendar) -> AchievementReport {
+        let calendar = phone.gregorian
         let data = AchievementData(input, calendar: calendar)
         let today = data.today
         let thisWeek = Days.week(today)
@@ -601,9 +603,9 @@ public enum Achievements {
 /// Calendar days as plain integers, so a streak is a run of consecutive numbers whatever the
 /// daylight saving changes in between.
 enum Days {
-    /// Days since 1970-01-01 of the calendar day `date` falls on in `calendar`.
+    /// Days since 1970-01-01 of the calendar day `date` falls on in `calendar`'s time zone.
     static func day(_ date: Date, _ calendar: Calendar) -> Int {
-        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        let c = calendar.gregorian.dateComponents([.year, .month, .day], from: date)
         return civil(year: c.year ?? 1970, month: c.month ?? 1, day: c.day ?? 1)
     }
 
@@ -625,7 +627,7 @@ enum Days {
     /// Local midnight of day number `day`.
     static func date(_ day: Int, _ calendar: Calendar) -> Date {
         let c = components(day)
-        return calendar.date(from: DateComponents(year: c.year, month: c.month, day: c.day))
+        return calendar.gregorian.date(from: DateComponents(year: c.year, month: c.month, day: c.day))
             ?? Date(timeIntervalSince1970: Double(day) * 86_400)
     }
 

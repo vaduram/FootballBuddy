@@ -67,10 +67,11 @@ extension ChallengeKind {
     }
 }
 
-/// "November 2026" in the app's language, the month name in the form that stands alone.
+/// "November 2026" in the app's language, the month name in the form that stands alone. `year` and `month` are Gregorian
+/// (the challenges' months); the phone shows them in its own calendar.
 enum MonthTitle {
     static func text(_ year: Int, _ month: Int) -> String {
-        let date = Calendar.current.date(from: DateComponents(year: year, month: month, day: 15)) ?? Date()
+        let date = Calendar.current.gregorian.date(from: DateComponents(year: year, month: month, day: 15)) ?? Date()
         let formatter = DateFormatter()
         formatter.setLocalizedDateFormatFromTemplate("LLLLy")
         let text = formatter.string(from: date)
