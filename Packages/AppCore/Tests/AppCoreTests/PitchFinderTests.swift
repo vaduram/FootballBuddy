@@ -213,6 +213,25 @@ struct PitchFinderTests {
         #expect(!otherGround)
     }
 
+    /// No signal in the changing room: the lookup used to be dropped. It waits and is asked again at the next
+    /// chance; a server error waits an hour; a session that found its pitch (or needs none) leaves the queue.
+    @Test func aFailedPitchLookupIsAskedAgain() {
+        let now = Date(timeIntervalSince1970: 1_795_860_000)
+        let offline = UUID(), refused = UUID()
+        var queue = PendingPitchQueue.adding(offline, to: [], now: now)
+        queue = PendingPitchQueue.after(.offline, for: offline, in: queue, now: now)
+        queue = PendingPitchQueue.adding(refused, to: queue, now: now)
+        queue = PendingPitchQueue.after(.retry, for: refused, in: queue, now: now)
+
+        let dueNow = PendingPitchQueue.due(queue, now: now.addingTimeInterval(60)).map(\.sessionID)
+        let dueLater = PendingPitchQueue.due(queue, now: now.addingTimeInterval(3601)).map(\.sessionID)
+        let afterFound = PendingPitchQueue.after(.done, for: offline, in: queue, now: now)
+
+        #expect(dueNow == [offline])
+        #expect(dueLater == [offline, refused])
+        #expect(afterFound.map(\.sessionID) == [refused])
+    }
+
     @Test func olderPitchesAndSessionsStillDecode() throws {
         let oldPitch = #"{"id":"6F1D8E2A-3C41-4B7E-9A55-0D2C7B1E9F01","name":"Home ground","corners":[{"latitude":49.2,"longitude":16.6},{"latitude":49.2,"longitude":16.601},{"latitude":49.201,"longitude":16.601},{"latitude":49.201,"longitude":16.6}]}"#
         let pitch = try JSONDecoder().decode(PitchCalibration.self, from: Data(oldPitch.utf8))

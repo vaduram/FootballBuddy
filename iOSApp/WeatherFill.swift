@@ -21,8 +21,8 @@ enum WeatherProviders {
 
     private static let userAgent = "FootballBuddy/1.0 (iOS app; session weather)"
 
-    /// Errors that mean "no connection now", retried at the next chance without counting.
-    private static let offlineCodes: Set<URLError.Code> = [
+    /// Errors that mean "no connection now", retried at the next chance without counting (also the pitch lookup).
+    static let offlineCodes: Set<URLError.Code> = [
         .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff,
         .cannotFindHost, .cannotConnectToHost, .timedOut,
     ]

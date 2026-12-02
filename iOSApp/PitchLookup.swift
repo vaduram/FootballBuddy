@@ -23,11 +23,24 @@ actor PitchLookup {
             ?? PitchLookupCache()
     }
 
+    enum Answer: Sendable {
+        case pitches([OSMPitch])
+        /// No connection, another lookup running, or the pause after an error: ask at the next chance.
+        case notNow
+        /// The server refused or failed.
+        case failed
+    }
+
     /// Mapped football pitches in `box`, from the cache when this area was looked up before;
-    /// `nil` when the server could not be asked (offline, busy, or still pausing after an error).
+    /// `nil` when the server could not be asked or failed.
     func pitches(in box: GeoBox, now: Date = Date()) async -> [OSMPitch]? {
-        if let cached = cache.pitches(covering: box, now: now) { return cached }
-        guard !busy, cache.mayQuery(now: now) else { return nil }
+        if case .pitches(let pitches) = await answer(in: box, now: now) { return pitches }
+        return nil
+    }
+
+    func answer(in box: GeoBox, now: Date = Date()) async -> Answer {
+        if let cached = cache.pitches(covering: box, now: now) { return .pitches(cached) }
+        guard !busy, cache.mayQuery(now: now) else { return .notNow }
         busy = true
         defer { busy = false }
 
@@ -44,17 +57,18 @@ actor PitchLookup {
                 Self.log.notice("Overpass answered \(status, privacy: .public)")
                 cache.recordFailure(now: now)
                 save()
-                return nil
+                return .failed
             }
             let pitches = try OverpassPitchQuery.parse(data)
             cache.store(pitches, for: box, now: now)
             save()
-            return pitches
+            return .pitches(pitches)
         } catch {
             Self.log.notice("Overpass lookup failed: \(String(describing: error), privacy: .public)")
             cache.recordFailure(now: now)
             save()
-            return nil
+            if let urlError = error as? URLError, WeatherProviders.offlineCodes.contains(urlError.code) { return .notNow }
+            return .failed
         }
     }
 
@@ -77,4 +91,21 @@ enum PitchPlaces {
             .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
             .first { !$0.isEmpty }
     }
+}
+
+/// Sessions whose pitch lookup failed and waits for another try. Device-local, like the weather queue: the
+/// pitch itself goes into the session and the saved pitches.
+@MainActor
+enum PendingPitchStore {
+    private static let key = "pendingPitchLookups"
+
+    static var list: [PendingPitchLookup] = UserDefaults.standard.data(forKey: key)
+        .flatMap { try? JSONDecoder().decode([PendingPitchLookup].self, from: $0) } ?? [] {
+        didSet {
+            guard let data = try? JSONEncoder().encode(list) else { return }
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+
+    static var retrying = false
 }

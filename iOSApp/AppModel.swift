@@ -1946,25 +1946,59 @@ extension AppModel {
     /// After a session arrives or is imported (`PitchMemory.check`): the player's own choice stays;
     /// a saved pitch holding most of the track is assigned, also over the watch's choice; with none,
     /// the mapped pitch on OpenStreetMap is remembered and assigned when automatic lookup is on.
-    /// Without either, the analysis keeps estimating the outline from the track.
+    /// Without either, the analysis keeps estimating the outline from the track. A lookup the server
+    /// could not answer (no signal in the changing room, an error) waits in `PendingPitchStore`.
     func autoAssignPitch(_ id: UUID) async {
-        guard !demo, let record = try? library.store.record(id) else { return }
+        let outcome = await assignPitchAutomatically(id)
+        guard !demo, outcome != .done else { return }
+        let queued = PendingPitchQueue.adding(id, to: PendingPitchStore.list, now: Date())
+        PendingPitchStore.list = PendingPitchQueue.after(outcome, for: id, in: queued, now: Date())
+    }
+
+    /// The waiting lookups, one request at a time, when the app opens: the same search box goes out as
+    /// on the first try. Without a connection the round stops; off, the switch empties the queue.
+    func retryPendingPitchLookups() async {
+        guard !demo, !PendingPitchStore.retrying else { return }
+        guard settings.automaticPitchLookup else {
+            PendingPitchStore.list = []
+            return
+        }
+        PendingPitchStore.retrying = true
+        defer { PendingPitchStore.retrying = false }
+        PendingPitchStore.list = PendingPitchQueue.pruned(PendingPitchStore.list, now: Date())
+        for item in PendingPitchQueue.due(PendingPitchStore.list, now: Date()) {
+            guard settings.automaticPitchLookup else { return }
+            let outcome = await assignPitchAutomatically(item.sessionID)
+            PendingPitchStore.list = PendingPitchQueue.after(outcome, for: item.sessionID, in: PendingPitchStore.list, now: Date())
+            if outcome == .offline { return }
+        }
+    }
+
+    private func assignPitchAutomatically(_ id: UUID) async -> PendingPitchQueue.Outcome {
+        guard !demo, let record = try? library.store.record(id) else { return .done }
         switch PitchMemory.check(record.details, track: record.locations, pitches: settings.pitches) {
         case .keep:
-            return
+            return .done
         case .assign(let pitchID):
             assignPitch(pitchID, to: id)
+            return .done
         case .lookUp:
             if record.details.pitchID != nil {
                 assignPitch(nil, to: id)
             }
-            guard settings.automaticPitchLookup,
-                  let box = PitchFinder.searchBox(for: record.locations),
-                  let mapped = await PitchLookup.shared.pitches(in: box),
-                  let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return }
-            let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
-                                                    confirmedByPlayer: false))
-            assignPitch(pitchID, to: id)
+            guard settings.automaticPitchLookup, let box = PitchFinder.searchBox(for: record.locations) else { return .done }
+            switch await PitchLookup.shared.answer(in: box) {
+            case .notNow:
+                return .offline
+            case .failed:
+                return .retry
+            case .pitches(let mapped):
+                guard let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return .done }
+                let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
+                                                        confirmedByPlayer: false))
+                assignPitch(pitchID, to: id)
+                return .done
+            }
         }
     }
 

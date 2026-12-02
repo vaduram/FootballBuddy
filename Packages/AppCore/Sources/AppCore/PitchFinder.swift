@@ -483,3 +483,10 @@ public struct PitchLookupCache: Codable, Sendable, Equatable {
         lastFailure.map { now.timeIntervalSince($0) >= Self.retryAfter } ?? true
     }
 }
+
+/// A session whose automatic pitch lookup the server could not answer (no signal in the changing room, an
+/// error) waits on the phone and is asked again by the weather queue's rules: without a connection at the
+/// next chance, uncounted; after a failure in an hour, then two, four …; given up after five failures or
+/// 30 days. A retry sends the same search box as the first try.
+public typealias PendingPitchLookup = PendingWeather
+public typealias PendingPitchQueue = PendingWeatherQueue
