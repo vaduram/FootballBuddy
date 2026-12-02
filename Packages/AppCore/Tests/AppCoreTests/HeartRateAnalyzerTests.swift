@@ -71,4 +71,22 @@ struct HeartRateAnalyzerTests {
     @Test func noSamplesNoSummary() {
         #expect(HeartRateAnalyzer.summarize([], zones: zones) == nil)
     }
+
+    /// The session chart's axis follows the readings: a walk at 72–100 bpm is no longer cut by a 90 bpm floor,
+    /// a match keeps its peaks above 200 bpm, a steady line gets at least 40 bpm, and the 30–230 bpm limits hold.
+    @Test(arguments: [
+        ([72.0, 85, 100], 60.0...110.0),
+        ([112.0, 150, 196], 100.0...210.0),
+        ([142.0, 145], 120.0...160.0),
+        ([35.0, 50], 30.0...70.0),
+        ([180.0, 240], 170.0...230.0),
+        ([Double.nan, 150], 130.0...170.0),
+    ])
+    func chartAxisFollowsTheReadings(bpm: [Double], expected: ClosedRange<Double>) {
+        #expect(HeartRateAnalyzer.chartDomain(bpm) == expected)
+    }
+
+    @Test func chartAxisWithoutReadingsSpansThePlausibleRange() {
+        #expect(HeartRateAnalyzer.chartDomain([]) == HeartRateAnalyzer.chartLimits)
+    }
 }

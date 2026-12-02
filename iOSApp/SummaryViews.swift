@@ -6,6 +6,7 @@ struct WeeklyDistanceCard: View {
     let weeks: [WeekTotal]
     /// Taller at large text sizes so the axis labels do not run into each other.
     @ScaledMetric(relativeTo: .caption) private var chartHeight: CGFloat = 150
+    @Environment(\.calendar) private var calendar
 
     var body: some View {
         // Weeks before the first recorded session are not part of the player's average or the chart.
@@ -13,18 +14,19 @@ struct WeeklyDistanceCard: View {
         let average = recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + $1.total } / Double(recorded.count)
         let shown = recorded.count >= 4 ? Array(recorded) : Array(weeks.suffix(4))
         let training = String(localized: "Training"), match = String(localized: "Match")
+        let weekCalendar = Trends.chartCalendar(device: calendar)
         Card {
             CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km",
                        spokenTrailing: String(localized: "average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
             Chart {
                 ForEach(shown, id: \.start) { week in
                     let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.training))
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.training))
                         .foregroundStyle(by: .value("Kind", training))
                         .cornerRadius(3)
                         .accessibilityLabel(Text(verbatim: weekName))
                         .accessibilityValue(Text(verbatim: "\(training) \(Spoken.measurement(week.training, UnitLength.kilometers, digits: 1))"))
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.match))
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.match))
                         .foregroundStyle(by: .value("Kind", match))
                         .cornerRadius(3)
                         .accessibilityLabel(Text(verbatim: weekName))
@@ -34,10 +36,11 @@ struct WeeklyDistanceCard: View {
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
             .chartXAxis {
-                AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
+                AxisMarks(values: .stride(by: .weekOfYear, count: 2, calendar: weekCalendar)) { _ in
                     AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                 }
             }
+            .environment(\.calendar, weekCalendar)
             .frame(height: chartHeight)
         }
     }
@@ -51,11 +54,20 @@ struct SessionSummaryView: View {
     @State private var exportURL: URL?
     @State private var gpxURL: URL?
     @State private var askConsent = false
+    private static let heartRateCard = "heartRate"
 
     var body: some View {
         Group {
             if let session = model.session(id), let summary = model.summary(id) {
-                content(record: session.record, analysis: session.analysis, summary: summary)
+                ScrollViewReader { proxy in
+                    content(record: session.record, analysis: session.analysis, summary: summary)
+                        .task {
+                            guard model.scrollToHeartRate else { return }
+                            model.scrollToHeartRate = false
+                            try? await Task.sleep(for: .milliseconds(400))
+                            withAnimation { proxy.scrollTo(Self.heartRateCard, anchor: .top) }
+                        }
+                }
             } else {
                 ContentUnavailableView("Session not found", systemImage: "exclamationmark.triangle")
             }
@@ -190,8 +202,11 @@ struct SessionSummaryView: View {
                     speedChanges(movement, summary: summary)
                 } trailing: {
                     heartRate(record: record, analysis: analysis)
-                    if analysis.periods.count >= 2 {
+                        .id(Self.heartRateCard)
+                    if analysis.periods.count == 2 {
                         halves(analysis.periods)
+                    } else if analysis.periods.count > 2 {
+                        periodBars(analysis.periods)
                     }
                     if !record.marks.isEmpty {
                         marks(record)
@@ -285,7 +300,7 @@ struct SessionSummaryView: View {
                         .foregroundStyle(Theme.heart)
                         .interpolationMethod(.monotone)
                 }
-                .chartYScale(domain: 90...200)
+                .chartYScale(domain: HeartRateAnalyzer.chartDomain(points.map(\.bpm)))
                 .chartXAxisLabel("minute")
                 .frame(height: 140)
                 // A point per few seconds is too many to swipe through; the summary says what the line shows.
@@ -361,6 +376,25 @@ struct SessionSummaryView: View {
             if let a = first.heartRate?.average, let b = second.heartRate?.average {
                 PairedBars(title: "Avg heart rate", a: a, b: b) { "\(Int($0.rounded())) bpm" }
                     .spoken(firstHalf, secondHalf) { Spoken.bpm($0) }
+            }
+        }
+    }
+
+    /// Thirds, quarters or extra time (the watch allows up to 4 periods): one named bar per period.
+    private func periodBars(_ periods: [PeriodReport]) -> some View {
+        let names = periods.map { String(localized: "Period \($0.index + 1)") }
+        let averages = periods.compactMap { $0.heartRate?.average }
+        return Card {
+            Text("By period").font(.headline)
+            PeriodBars(title: "Distance", names: names, values: periods.map(\.movement.meters),
+                       format: { "\(Fmt.km($0)) km" }, say: { Spoken.km($0) })
+            PeriodBars(title: "Sprints", names: names, values: periods.map { Double($0.movement.sprints.count) },
+                       format: { "\(Int($0))" }, say: { "\(Int($0))" })
+            PeriodBars(title: "Accelerations", names: names, values: periods.map { Double($0.movement.accelerations.count) },
+                       format: { "\(Int($0))" }, say: { "\(Int($0))" })
+            if averages.count == periods.count {
+                PeriodBars(title: "Avg heart rate", names: names, values: averages,
+                           format: { "\(Int($0.rounded())) bpm" }, say: { Spoken.bpm($0) })
             }
         }
     }

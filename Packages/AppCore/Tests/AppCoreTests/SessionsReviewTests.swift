@@ -162,4 +162,44 @@ struct SessionsReviewTests {
         // On the season's first day the range is that one week.
         #expect(Trends.seasonWeeks(now: day(2026, 7, 1), calendar: calendar) == 1)
     }
+
+    /// On a phone whose week starts on Sunday (US), the weekly charts still bin the app's Monday–Sunday weeks:
+    /// each bar starts on the Monday its total starts, and a Sunday-evening session sits inside its own bar.
+    @Test func weeklyChartsUseTheAppWeeksOnASundayFirstPhone() throws {
+        var phone = Calendar(identifier: .gregorian)
+        phone.locale = Locale(identifier: "en_US")
+        phone.timeZone = TimeZone(identifier: "America/New_York")!
+        phone.firstWeekday = 1
+        phone.minimumDaysInFirstWeek = 1
+        let appWeeks = Trends.weekCalendar(timeZone: phone.timeZone)
+        func day(_ m: Int, _ d: Int, _ hour: Int) -> Date {
+            appWeeks.date(from: DateComponents(year: 2026, month: m, day: d, hour: hour))!
+        }
+        func session(_ date: Date, _ kind: SessionKind, km: Double) -> SessionSummary {
+            let record = SessionRecord(kind: kind, startDate: date)
+            var summary = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                                   context: AnalysisContext(currentYear: 2026)))
+            summary.meters = km * 1000
+            return summary
+        }
+        let sunday = day(11, 29, 19)
+        let totals = Trends.weekly([session(sunday, .training, km: 6), session(day(11, 30, 10), .match, km: 9)],
+                                   weeks: 2, now: day(12, 2, 12), calendar: appWeeks) { $0.meters / 1000 }
+        #expect(totals.map(\.training) == [6, 0])
+        #expect(totals.map(\.match) == [0, 9])
+
+        let chart = Trends.chartCalendar(device: phone)
+        for week in totals {
+            let bar = try #require(chart.dateInterval(of: .weekOfYear, for: week.start))
+            #expect(bar.start == week.start)
+        }
+        let sundayBar = try #require(chart.dateInterval(of: .weekOfYear, for: totals[0].start))
+        #expect(sundayBar.contains(sunday))
+        // The phone's own week would have drawn that bar from Sunday 22 to Saturday 28 November.
+        let phoneBar = try #require(phone.dateInterval(of: .weekOfYear, for: totals[0].start))
+        #expect(!phoneBar.contains(sunday))
+        // Labels stay in the phone's language.
+        let chartLocale = chart.locale, phoneLocale = phone.locale
+        #expect(chartLocale == phoneLocale)
+    }
 }

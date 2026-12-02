@@ -15,6 +15,28 @@ public struct HeartRateSummary: Sendable, Hashable {
 public enum HeartRateAnalyzer {
     public static let sustainedWindow = 5
 
+    public static let chartPadding = 5.0
+    public static let chartMinimumSpan = 40.0
+    public static let chartLimits = 30.0...230.0
+
+    /// The session heart-rate chart's y axis (app design choices, not from a study): the readings with
+    /// 5 bpm either side, rounded out to tens, at least 40 bpm tall so a steady line is not blown up into
+    /// noise, inside 30–230 bpm so one corrupt reading cannot stretch it.
+    public static func chartDomain(_ bpm: [Double]) -> ClosedRange<Double> {
+        let values = bpm.filter(\.isFinite)
+        guard let low = values.min(), let high = values.max() else { return chartLimits }
+        var lower = ((low - chartPadding) / 10).rounded(.down) * 10
+        var upper = ((high + chartPadding) / 10).rounded(.up) * 10
+        let missing = chartMinimumSpan - (upper - lower)
+        if missing > 0 {
+            lower -= (missing / 20).rounded(.up) * 10
+            upper = max(upper, lower + chartMinimumSpan)
+        }
+        lower = min(max(lower, chartLimits.lowerBound), chartLimits.upperBound - chartMinimumSpan)
+        upper = max(min(upper, chartLimits.upperBound), chartLimits.lowerBound + chartMinimumSpan)
+        return lower...upper
+    }
+
     public static func sustainedMaximum(_ sorted: [HeartRateSample], window: Int = sustainedWindow) -> Double? {
         guard sorted.count >= window else { return nil }
         return (0...(sorted.count - window)).map { start in
