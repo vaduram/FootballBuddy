@@ -22,6 +22,13 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     /// The weeks a break plan pauses the team (`TrainingPlanner.teamPause`): no start prompt at team training time in them.
     /// Optional: older phones do not send it, and their watch keeps prompting.
     public var teamPause: DateInterval?
+    /// What the half-time and end screens need to count sprints the way the phone will: the zone mode, the
+    /// sprint duration and the anchors a new session gets (`SessionLibrary.context`). Optional: older phones
+    /// do not send them, and their watch keeps the standard zones and 2 s.
+    public var speedZoneMode: SpeedZoneMode?
+    public var sprintMinDuration: Double?
+    public var personalTopSpeedKmh: Double?
+    public var aerobicSpeedKmh: Double?
 
     public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate
@@ -29,13 +36,41 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         self.collectMotion = collectMotion
     }
 
+    /// `analysis` is the context the phone gives a session that arrives now (`SessionLibrary.context`).
     public init(settings: AppSettings, maxHeartRate: Double, upcomingMatches: [WatchMatch]? = nil, now: Date = Date(),
-                calendar: Calendar = Trends.weekCalendar()) {
+                calendar: Calendar = Trends.weekCalendar(), analysis: AnalysisContext? = nil) {
         self.init(maxHeartRate: maxHeartRate, halfMinutes: settings.defaultHalfMinutes, collectMotion: settings.collectKickData)
         collectRepMotion = settings.collectRepMotion
         teamSessions = settings.schedule.sessions
         teamPause = TrainingPlanner.teamPause(settings.trainingPlan, from: now, calendar: calendar)
         self.upcomingMatches = upcomingMatches
+        speedZoneMode = settings.speedZoneMode
+        sprintMinDuration = settings.sprintMinDuration
+        personalTopSpeedKmh = analysis?.personalTopSpeedKmh
+        aerobicSpeedKmh = analysis?.aerobicSpeedKmh
+    }
+
+    /// The analysis behind the watch's half-time and end screens: distance, sprints, heart rate and top speed
+    /// as the phone will show them for the same recording.
+    public func analysis(of record: SessionRecord, currentYear: Int) -> SessionAnalysis {
+        SessionAnalysis(record: record, settings: analysisSettings,
+                        context: AnalysisContext(currentYear: currentYear, personalTopSpeedKmh: personalTopSpeedKmh,
+                                                 aerobicSpeedKmh: aerobicSpeedKmh))
+    }
+
+    /// The sprint rule of `analysis(of:currentYear:)`, for the live count while recording.
+    public var sprintRule: SprintRule {
+        let settings = analysisSettings
+        let thresholds = settings.speedThresholds(personalTopSpeedKmh: personalTopSpeedKmh, aerobicSpeedKmh: aerobicSpeedKmh)
+        return SprintRule(thresholdKmh: thresholds.sprintKmh, minDuration: settings.sprintMinDuration)
+    }
+
+    private var analysisSettings: AppSettings {
+        var settings = AppSettings()
+        settings.maxHeartRateSource = .custom(maxHeartRate)
+        if let speedZoneMode { settings.speedZoneMode = speedZoneMode }
+        if let sprintMinDuration { settings.sprintMinDuration = max(SprintRule.minimumDuration, sprintMinDuration) }
+        return settings
     }
 
     /// Application context only carries property-list values, so the settings travel as JSON data.

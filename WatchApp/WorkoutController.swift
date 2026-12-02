@@ -40,6 +40,8 @@ final class WorkoutController {
     let capabilities: DeviceCapabilities
     /// Sent by the phone; until it arrives, zones use the app default.
     var maxHeartRate = AppSettings.fallbackMaxHeartRate
+    /// The phone's last settings: the half-time and end screens and the live sprint count use its zones.
+    @ObservationIgnored private var phoneSettings: WatchSettings?
 
     @ObservationIgnored private var startDate = Date()
     @ObservationIgnored private var frozenTime: Double?
@@ -103,6 +105,7 @@ final class WorkoutController {
             Task { @MainActor in
                 guard let self else { return }
                 self.maxHeartRate = settings.maxHeartRate
+                self.phoneSettings = settings
                 self.halfMinutes = settings.halfMinutes
                 self.collectMotion = settings.collectMotion ?? false
                 self.upcomingMatches = settings.upcomingMatches ?? []
@@ -267,7 +270,7 @@ final class WorkoutController {
     /// A journal left behind means the app stopped mid-session: rebuild the recorder and carry on.
     private func recoverFromJournal() {
         guard let data = journal.read() else { return }
-        guard let recovered = SessionJournal.replay(SessionJournal.decode(data)), recovered.state != .ready else {
+        guard let recovered = SessionJournal.replay(SessionJournal.decode(data), sprintRule: liveSprintRule), recovered.state != .ready else {
             journal.remove()
             return
         }
@@ -350,11 +353,14 @@ final class WorkoutController {
         return HeartRateAnalyzer.summarize(samples, zones: heartRateZones)
     }
 
+    /// With the phone's zones and sprint duration, so the numbers match the session screen on the iPhone.
     func analysis(of record: SessionRecord) -> SessionAnalysis {
-        var settings = AppSettings()
-        settings.maxHeartRateSource = .custom(maxHeartRate)
         let year = Calendar.current.component(.year, from: Date())
-        return SessionAnalysis(record: record, settings: settings, context: AnalysisContext(currentYear: year))
+        return (phoneSettings ?? WatchSettings(maxHeartRate: maxHeartRate, halfMinutes: halfMinutes)).analysis(of: record, currentYear: year)
+    }
+
+    private var liveSprintRule: SprintRule {
+        phoneSettings?.sprintRule ?? SprintRule()
     }
 
     // MARK: Actions
@@ -444,7 +450,8 @@ final class WorkoutController {
             startDate: start,
             plannedPeriods: kind == .match ? halves : 1,
             plannedPeriodMinutes: kind == .match ? halfMinutes : nil,
-            capabilities: capabilities
+            capabilities: capabilities,
+            sprintRule: liveSprintRule
         )
         recorder.start(at: 0)
         self.recorder = recorder

@@ -14,7 +14,7 @@ struct TrendsView: View {
                     Picker("Time range", selection: $weeks) {
                         Text("4 weeks").tag(4)
                         Text("12 weeks").tag(12)
-                        Text("Season").tag(40)
+                        Text("Season").tag(Self.season)
                     }
                     .pickerStyle(.segmented)
 
@@ -80,8 +80,11 @@ struct TrendsView: View {
             + " \(Int(score.heartRate.rounded())) \(L10n.insights.bpm)"
     }
 
+    /// The picker's tag for "Season": the weeks since the season began (`Trends.seasonWeeks`).
+    private static let season = 0
+
     private var loadCard: some View {
-        let data = model.weekly(weeks: weeks) { $0.load }
+        let data = model.weekly(weeks: weeks == Self.season ? Trends.seasonWeeks(now: Date()) : weeks) { $0.load }
         // The chart prints these values in its legend as they are.
         let training = String(localized: "Training"), match = String(localized: "Match")
         return Card {
@@ -151,9 +154,11 @@ struct TrendsView: View {
         }
     }
 
+    /// Sessions without GPS have no top speed and stay off the line; the record line is the personal
+    /// record, the number the Personal records link above shows.
     private var topSpeedCard: some View {
-        let recent = Array(model.summaries.prefix(12).reversed())
-        let best = model.personalSpeeds.mssKmh
+        let recent = Array(model.summaries.filter { $0.robustTopSpeed > 0 }.prefix(12).reversed())
+        let best = model.records.first { $0.id == "topSpeed" }?.value
         return Card {
             CardHeader(title: "Top speed per session", trailing: "km/h", spokenTrailing: Spoken.kmhUnit)
             if recent.isEmpty {

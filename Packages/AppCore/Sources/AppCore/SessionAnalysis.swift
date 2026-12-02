@@ -1,7 +1,7 @@
 import Foundation
 
 /// Facts about the player that analysis needs but a single session does not carry.
-public struct AnalysisContext: Sendable, Hashable {
+public struct AnalysisContext: Codable, Sendable, Hashable {
     public var currentYear: Int
     /// The player's calibrated maximal sprint speed (`PersonalSpeeds.calibratedMSSKmh`), km/h.
     public var personalTopSpeedKmh: Double?
@@ -65,6 +65,8 @@ public struct SessionAnalysis: Sendable {
     public var secondsAbove90: Double?
     /// Time at each heart rate, for the heart-rate load (LoadChannels.swift).
     public var heartRateProfile: HeartRateProfile?
+    /// The player's anchors this analysis used.
+    public var context: AnalysisContext
 
     /// A standard sprint must hold 25.2 km/h for at least this long (FITNESS.md §2.6).
     public static let standardSprintMinDuration = 2.0
@@ -78,6 +80,7 @@ public struct SessionAnalysis: Sendable {
         let speedChange = SpeedChangeRule(topSpeedKmh: context.personalTopSpeedKmh)
         let heartZones = settings.heartRateZones(maxHeartRate: maxHeartRate, restingHeartRate: context.restingHeartRate)
         let filter = TrackFilter()
+        self.context = context
 
         var report = SessionReport(
             locations: record.locations, heartRates: record.heartRates, intervals: record.intervals,
@@ -222,6 +225,10 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     public var pitchZonesVisited: Int?
     /// The analysis that produced this summary; older ones are recomputed when it changes.
     public var analysisVersion: Int?
+    /// The player's anchors (MSS, MAS, maximum heart rate) the numbers above used. Opening or
+    /// editing the session analyses it with them again, so its screen shows what its row shows until a
+    /// reindex moves every session to today's anchors (optional: older indexes lack it).
+    public var context: AnalysisContext?
 
     /// 2: steady runs replace the whole-session heart-rate regression; accelerations count speed gains.
     /// 3: every summary carries its heart-rate profile for the per-second load.
@@ -230,7 +237,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 6: a steady run ends at its last GPS speed, not in a trailing gap.
     /// 7: a fix that jumps out and back is dropped before distance, sprints, top speed and accelerations;
     ///    a heart-rate reading holds at most to the end of its active interval.
-    public static let currentAnalysisVersion = 7
+    /// 8: every summary keeps the anchors it was analysed with (`context`).
+    public static let currentAnalysisVersion = 8
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
@@ -275,6 +283,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         pitchLink = SessionPitchLink(record.details)
         pitchZonesVisited = analysis.pitchZones.flatMap { $0.estimatedPitch ? nil : $0.total.mask(minSeconds: Achievements.zoneSeconds) }
         analysisVersion = Self.currentAnalysisVersion
+        context = analysis.context
         heartRateProfile = analysis.heartRateProfile
     }
 }

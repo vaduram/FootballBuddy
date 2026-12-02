@@ -147,9 +147,16 @@ public final class SessionLibrary {
     }
 
     /// The session's own summary stays out of its context, so its own top speed and heart rate never
-    /// move its own zones: the numbers are the same when it arrives, is opened, edited or reindexed.
+    /// move its own zones. A stored session keeps the anchors it was analysed with (`SessionSummary.context`):
+    /// opening it, editing it or the watch sending it again give the numbers its row shows, even after newer
+    /// sessions moved the MSS or the maximum heart rate. Only `reindex` moves it to today's anchors.
+    /// The resting heart rate is always today's: it only places the reserve zones on the session screen, no
+    /// stored number uses it, and Health often delivers it after a session was analysed.
     public func analyze(_ record: SessionRecord, settings: AppSettings, now: Date) throws -> SessionAnalysis {
-        try SessionAnalysis(record: record, settings: settings, context: context(now: now, settings: settings, excluding: record.id))
+        var stored = try store.summaries().first { $0.id == record.id }?.context
+        stored?.restingHeartRate = restingHeartRate
+        return try SessionAnalysis(record: record, settings: settings,
+                                   context: stored ?? context(now: now, settings: settings, excluding: record.id))
     }
 
     public func open(_ id: UUID, settings: AppSettings, now: Date) throws -> (SessionRecord, SessionAnalysis) {
@@ -168,10 +175,13 @@ public final class SessionLibrary {
         try store.delete(id)
     }
 
-    /// Recomputes every summary, after the settings that analysis depends on change.
+    /// Recomputes every summary with today's anchors, after the settings that analysis depends on change.
     public func reindex(settings: AppSettings, now: Date) throws {
         for summary in try store.summaries() {
-            try save(store.record(summary.id), settings: settings, now: now)
+            let record = try store.record(summary.id)
+            let analysis = try SessionAnalysis(record: record, settings: settings,
+                                               context: context(now: now, settings: settings, excluding: record.id))
+            try store.save(record, summary: SessionSummary(record: record, analysis: analysis))
         }
     }
 
