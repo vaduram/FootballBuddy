@@ -110,6 +110,22 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
   nebo se s ním časově překrývá aspoň z poloviny kratšího z nich (stejný zápas z druhých hodinek; dřív se
   naimportoval a zápas i zátěž se započítaly dvakrát). Polovina je volba aplikace. Trénink v aplikaci zná jen
   aktivní čas, takže jeho konec je počítaný bez pauzy (o poločas dřív).
+- **Duplicita v opačném pořadí (kontrola 2. 12. 2026).** Když hráč zápas z druhých hodinek naimportuje dřív, než
+  dorazí přenos z Apple Watch, příjem z hodinek překryv nehlídal: zápas byl v aplikaci dvakrát a zátěž se počítala
+  dvakrát. Teď záznam z hodinek zaujme místo importu (`ActivityFile.importRepeated`), když pokryje aspoň polovinu
+  importovaného tréninku. Proč hodinky: mají poločasy, značky, hřiště poznané při startu a námahu z hodinek, import
+  jen trasu a tep. Co hráč u importu zadal (námaha, poznámky, pití, teplota, vybrané hřiště, směr útoku, u zápasu
+  soupeř, skóre a deník), přejde na záznam z hodinek tam, kde hodinky nic nemají; název ne (u souboru nejde poznat,
+  jestli ho psal hráč, nebo exportér). Aplikace to oznámí hláškou. Import pozná tak, že nemá údaje o zařízení
+  (`capabilities`) ani záznam fitness testu; hodinky jedno z toho posílají vždy (odvozeno z kódu, jistota vysoká).
+  Rozcvička z hodinek uvnitř dlouhého importovaného zápasu import nenahradí (pokryje méně než polovinu), zůstanou
+  oba. Dva záznamy z hodinek se nespojí nikdy: hodinky nahrávají jeden trénink naráz.
+- **Otevřené rozhodnutí I2: import, když potom dorazí stejný zápas z hodinek.** **Možnosti:** (1) záznam z hodinek
+  import nahradí a převezme hráčovy údaje · (2) zeptat se hráče („nechat záznam z hodinek / nechat oba“) ·
+  (3) nechat import a záznam z hodinek zahodit. **Doporučení:** (1); obrácené pořadí se už chová stejně (import se
+  odmítne, když záznam z hodinek existuje) a hodinky mají víc dat. Ztratí se jen trasa a tep z druhých hodinek
+  (např. tep z hrudního pásu Garminu, který může být přesnější). Jistota střední, že hráčům druhý záznam nechybí.
+  **Dnes:** (1).
 - **Bez GPS** (jen tep, hala) soubor dál odmítá s hláškou „no GPS track“; **bez tepu** se naimportuje.
 - **Otevřené rozhodnutí I1: pauza uvnitř jednoho segmentu GPX.** Aplikace bere každý `<trkseg>` (u TCX `<Track>`)
   jako jeden aktivní interval. Když exportér dá celý zápas do jednoho segmentu a poločas je jen mezera v časech

@@ -19,12 +19,30 @@ public struct CalendarEvent: Sendable, Hashable {
 }
 
 /// The part of RFC 5545 that fixture feeds use: VEVENTs with UID, SUMMARY, LOCATION, DTSTART
-/// (UTC, TZID or floating date-time, or an all-day date) and STATUS. Recurrence rules are ignored.
+/// (UTC, TZID or floating date-time, or an all-day date), STATUS and RECURRENCE-ID. Recurrence rules
+/// (RRULE, RDATE, EXDATE) are not expanded: a repeating series gives its first instance only. A club
+/// calendar repeats mostly its trainings, and a title like "Training - pitch B" reads as a match, so
+/// expanding would put a match into every week.
 public enum ICalendar {
-    /// A downloaded feed. Lines are unfolded on the bytes, before decoding: RFC 5545 3.1 warns that simple
-    /// writers fold in the middle of a multi-byte UTF-8 character.
-    public static func events(_ data: Data, defaultTimeZone: TimeZone = .current) -> [CalendarEvent] {
-        events(String(decoding: unfold(data), as: UTF8.self), defaultTimeZone: defaultTimeZone)
+    /// A downloaded feed in the charset its HTTP header names; without one, or with one the app does not know,
+    /// UTF-8, the iCalendar default (RFC 5545 3.1.4). Lines are unfolded on the bytes, before decoding:
+    /// RFC 5545 3.1 warns that simple writers fold in the middle of a multi-byte UTF-8 character.
+    public static func events(_ data: Data, charset: String? = nil, defaultTimeZone: TimeZone = .current) -> [CalendarEvent] {
+        let bytes = unfold(data)
+        let text = encoding(charset).flatMap { String(bytes: bytes, encoding: $0) } ?? String(decoding: bytes, as: UTF8.self)
+        return events(text, defaultTimeZone: defaultTimeZone)
+    }
+
+    /// The single-byte charsets of European club and league sites. They keep ASCII where it is, so a fold is
+    /// still found on the bytes.
+    static func encoding(_ charset: String?) -> String.Encoding? {
+        switch charset?.trimmingCharacters(in: CharacterSet(charactersIn: "\" ")).lowercased() {
+        case "iso-8859-1", "iso_8859-1", "latin1": .isoLatin1
+        case "iso-8859-2", "iso_8859-2", "latin2": .isoLatin2
+        case "windows-1250", "cp1250": .windowsCP1250
+        case "windows-1252", "cp1252": .windowsCP1252
+        default: nil
+        }
     }
 
     /// CRLF (or a bare LF) followed by one space or tab is a fold.
@@ -47,8 +65,11 @@ public enum ICalendar {
         return out
     }
 
+    /// An instance moved or cancelled on its own (same UID, a RECURRENCE-ID) is its own event, with the UID of
+    /// that instance, "UID|start"; it replaces the series' first instance only when it is that instance.
     public static func events(_ text: String, defaultTimeZone: TimeZone = .current) -> [CalendarEvent] {
         var events: [CalendarEvent] = []
+        var replacedInstances: Set<String> = []
         var current: [String: Property]?
         var nested = 0
         for line in unfold(text) {
@@ -64,14 +85,31 @@ public enum ICalendar {
                 if nested > 0 {
                     nested -= 1
                 } else if value == "VEVENT", let fields = current {
-                    if let event = event(fields, defaultTimeZone: defaultTimeZone) { events.append(event) }
+                    let instance = recurrenceInstance(fields, defaultTimeZone: defaultTimeZone)
+                    if let instance { replacedInstances.insert(instance) }
+                    if var event = event(fields, defaultTimeZone: defaultTimeZone) {
+                        if let instance { event.uid = instance }
+                        events.append(event)
+                    }
                     current = nil
                 }
             } else if nested == 0, current != nil, current?[property.name] == nil {
                 current?[property.name] = property
             }
         }
-        return events
+        return events.filter { event in
+            event.uid.map { !replacedInstances.contains(instanceKey($0, event.start)) } ?? true
+        }
+    }
+
+    private static func recurrenceInstance(_ fields: [String: Property], defaultTimeZone: TimeZone) -> String? {
+        guard let uid = fields["UID"]?.value.trimmingCharacters(in: .whitespaces), !uid.isEmpty,
+              let property = fields["RECURRENCE-ID"], let parsed = date(property, defaultTimeZone: defaultTimeZone) else { return nil }
+        return instanceKey(uid, parsed.0)
+    }
+
+    private static func instanceKey(_ uid: String, _ start: Date) -> String {
+        "\(uid)|\(Int(start.timeIntervalSince1970))"
     }
 
     private static func event(_ fields: [String: Property], defaultTimeZone: TimeZone) -> CalendarEvent? {

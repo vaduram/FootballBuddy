@@ -171,4 +171,33 @@ struct FixtureAutofillTests {
         let guess = FixtureAutofill.importKind(start: date(10, 17, 30), fixtures: [cup], schedule: schedule, calendar: calendar)
         #expect(guess?.kind == .match)
     }
+
+    /// 19 Dec has an all-day fixture: the day is a match day, but a run that morning is not the match.
+    @Test func anAllDayFixtureLeavesTheImportToThePlayer() {
+        let morningRun = FixtureAutofill.importKind(start: date(19, 7, 30), fixtures: fixtures, schedule: schedule, calendar: calendar)
+        let afternoon = FixtureAutofill.importKind(start: date(19, 15, 0), fixtures: fixtures, schedule: schedule, calendar: calendar)
+        #expect(morningRun == nil)
+        #expect(afternoon == nil)
+    }
+
+    @Test func anImportedMatchIsNamedAfterItsFixtureNotTheFile() {
+        var timed = SessionRecord(kind: .match, startDate: date(5, 14, 10))
+        timed.details.name = "Afternoon Run"
+        var allDay = SessionRecord(kind: .match, startDate: date(19, 15, 0))
+        allDay.details.name = "Afternoon Run"
+        var training = SessionRecord(kind: .training, startDate: date(5, 14, 10))
+        training.details.name = "Afternoon Run"
+
+        let match = FixtureAutofill.fillImported(timed, fixtures: fixtures, calendar: calendar)
+        let saidMatch = FixtureAutofill.fillImported(allDay, fixtures: fixtures, calendar: calendar)
+        let kept = FixtureAutofill.fillImported(training, fixtures: fixtures, calendar: calendar)
+
+        let dubina = "dubina", olsany = "olsany", fileName = "Afternoon Run"
+        #expect(match.name == fixtures[0].label)
+        #expect(match.fixture?.fixtureID == dubina)
+        #expect(saidMatch.name == fixtures[2].label)
+        #expect(saidMatch.fixture?.fixtureID == olsany)
+        #expect(kept.name == fileName)
+        #expect(kept.fixture == nil)
+    }
 }

@@ -94,6 +94,63 @@ struct ICalendarTests {
         let expected = Date(timeIntervalSince1970: 1_796_477_400)
         #expect(event.start == expected)
     }
+
+    /// A weekly series as Google Calendar exports it, one Saturday moved to Sunday (same UID, RECURRENCE-ID).
+    let series = [
+        "BEGIN:VEVENT",
+        "UID:series@club",
+        "DTSTART;TZID=Europe/Prague:20260905T150000",
+        "RRULE:FREQ=WEEKLY;BYDAY=SA",
+        "SUMMARY:Sokol Lipová - Soupeř",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:series@club",
+        "RECURRENCE-ID;TZID=Europe/Prague:20260912T150000",
+        "DTSTART;TZID=Europe/Prague:20260913T103000",
+        "SUMMARY:Sokol Lipová - Soupeř",
+        "END:VEVENT",
+    ]
+
+    /// The moved instance used to take the series' place, so its first match vanished from the fixtures.
+    @Test func aMovedInstanceDoesNotReplaceTheSeries() {
+        let events = ICalendar.events(series.joined(separator: "\r\n"), defaultTimeZone: prague)
+
+        let fixtures = Fixtures.fixtures(from: events, club: "Sokol Lipová", competition: nil, source: .calendarLink)
+
+        let firstSaturday = Date(timeIntervalSince1970: 1_788_613_200), movedSunday = Date(timeIntervalSince1970: 1_789_288_200)
+        #expect(fixtures.map(\.kickoff) == [firstSaturday, movedSunday])
+        #expect(Set(fixtures.map(\.id)).count == 2)
+    }
+
+    /// An instance moved or cancelled on its own that is the series' first takes its place.
+    @Test func aMovedOrCancelledFirstInstanceReplacesIt() {
+        var moved = series
+        moved[8] = "RECURRENCE-ID;TZID=Europe/Prague:20260905T150000"
+        var cancelled = moved
+        cancelled.insert("STATUS:CANCELLED", at: 10)
+
+        let afterMove = ICalendar.events(moved.joined(separator: "\r\n"), defaultTimeZone: prague)
+        let afterCancel = ICalendar.events(cancelled.joined(separator: "\r\n"), defaultTimeZone: prague)
+
+        let movedSunday = Date(timeIntervalSince1970: 1_789_288_200)
+        #expect(afterMove.map(\.start) == [movedSunday])
+        #expect(afterCancel.isEmpty)
+    }
+
+    /// RFC 5545 3.1.4: UTF-8 unless the HTTP header names another charset.
+    @Test func feedInTheCharsetItsHeaderNames() throws {
+        let latin1 = try #require("BEGIN:VEVENT\r\nDTSTART:20261212T130000Z\r\nSUMMARY:Wiener Neustädter SC : Ternitz\r\nEND:VEVENT\r\n"
+            .data(using: .isoLatin1))
+
+        let declared = try #require(ICalendar.events(latin1, charset: "ISO-8859-1", defaultTimeZone: prague).first)
+        let undeclared = try #require(ICalendar.events(latin1, defaultTimeZone: prague).first)
+
+        let title = "Wiener Neustädter SC : Ternitz"
+        #expect(declared.summary == title)
+        #expect(undeclared.summary != title)
+        #expect(ICalendar.encoding("\"windows-1250\"") == .windowsCP1250)
+        #expect(ICalendar.encoding("utf-8") == nil)
+    }
 }
 
 private let homeSide: Bool? = true
@@ -236,6 +293,21 @@ struct FixturesTests {
         let merged = Fixtures.replacing(.calendarLink, in: [manual, old], with: [new])
 
         #expect(merged.map(\.opponent) == ["Friendly", "Moved"])
+    }
+
+    /// Mid-March after a winter break from early November: the season's last match was 127 days ago. Read only
+    /// 90 days back, it dropped out of the fixtures at the next refresh.
+    @Test func theIPhoneCalendarIsReadAWholeSeasonBack() {
+        let march = Date(timeIntervalSince1970: 1_804_939_200)
+        let lastMatch = march.addingTimeInterval(-127 * 86_400), seasonStart = march.addingTimeInterval(-200 * 86_400)
+        let nextSeason = march.addingTimeInterval(300 * 86_400)
+
+        let window = Fixtures.deviceCalendarWindow(around: march)
+
+        #expect(window.contains(lastMatch))
+        #expect(window.contains(seasonStart))
+        #expect(window.contains(nextSeason))
+        #expect(window.duration < 4 * 365 * 86_400)
     }
 
     @Test func weeklyMatchesAreSeparateFixtures() {

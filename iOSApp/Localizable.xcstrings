@@ -9968,6 +9968,40 @@
         }
       }
     },
+    "The watch's recording replaced the imported session from the same time. What you entered on it stays.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záznam z hodinek nahradil importovaný trénink ze stejné doby. Tvoje údaje u něj zůstávají."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufzeichnung der Uhr hat die importierte Einheit zur selben Zeit ersetzt. Deine Eingaben dazu bleiben."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement de la montre a remplacé la séance importée à la même heure. Ce que tu y avais saisi est conservé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación del reloj ha sustituido a la sesión importada de la misma hora. Lo que anotaste en ella se mantiene."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapis z zegarka zastąpił zaimportowany trening z tej samej pory. Twoje wpisy do niego zostają."
+          }
+        }
+      }
+    },
     "This file has no GPS track Football Buddy can read.": {
       "localizations": {
         "cs": {

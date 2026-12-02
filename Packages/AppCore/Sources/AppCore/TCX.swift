@@ -57,15 +57,70 @@ public enum ActivityFile {
     /// same session recorded by a second watch (overlapping by `sameSessionOverlap`). A summary keeps only
     /// its active time, so its span ends that long after its start, early when it had a pause.
     public static func existing(_ record: SessionRecord, among summaries: [SessionSummary]) -> SessionSummary? {
-        let length = max(record.intervals.map(\.end).max() ?? 0, record.locations.map(\.time).max() ?? 0)
-        let start = record.startDate, end = start.addingTimeInterval(length)
+        let length = length(of: record)
         return summaries.first { summary in
-            if abs(summary.startDate.timeIntervalSince(start)) < 60 { return true }
-            let overlap = min(end, summary.startDate.addingTimeInterval(summary.activeSeconds))
-                .timeIntervalSince(max(start, summary.startDate))
+            if abs(summary.startDate.timeIntervalSince(record.startDate)) < 60 { return true }
             let shorter = min(length, summary.activeSeconds)
-            return shorter > 0 && overlap >= shorter * sameSessionOverlap
+            return shorter > 0 && overlap(record, length: length, with: summary) >= shorter * sameSessionOverlap
         }
+    }
+
+    /// A session from a file, not from the app's watch: the watch always sends its capabilities, and a
+    /// fitness test its test record.
+    public static func isImported(_ record: SessionRecord) -> Bool {
+        record.capabilities == nil && record.fitnessTest == nil
+    }
+
+    /// The imported session that a session arriving from the watch repeats: the same match from a second
+    /// watch, imported before the watch's transfer came. The watch's recording is the one to keep (halves,
+    /// marks, the pitch it recognised, the effort picked on the watch), so it takes the import's place only
+    /// when it covers at least `sameSessionOverlap` of the import: a warm-up the watch recorded inside a
+    /// long imported match never replaces the match. Two sessions from the watch are never one: it
+    /// records one at a time. `isImported` is asked only for sessions that overlap.
+    public static func importRepeated(by record: SessionRecord, among summaries: [SessionSummary],
+                                      isImported: (UUID) -> Bool) -> SessionSummary? {
+        let length = length(of: record)
+        return summaries.first { summary in
+            summary.id != record.id && summary.activeSeconds > 0
+                && overlap(record, length: length, with: summary) >= summary.activeSeconds * sameSessionOverlap
+                && isImported(summary.id)
+        }
+    }
+
+    /// What the player entered on the imported session goes onto the watch's recording where the watch has
+    /// nothing: effort, notes, drink, temperature, the pitch they chose, the attacking direction and, on a
+    /// match, opponent, score and match diary. The name stays: a file's name may be the exporter's.
+    public static func carryingEntries(of imported: SessionDetails, onto watch: SessionDetails,
+                                       kind: SessionKind) -> SessionDetails {
+        var out = watch
+        if out.effort == nil { out.effort = imported.effort }
+        if out.notes.isEmpty { out.notes = imported.notes }
+        if out.drankLitres == nil { out.drankLitres = imported.drankLitres }
+        if out.temperatureC == nil { out.temperatureC = imported.temperatureC }
+        if out.attackingDirectionFlipped == nil { out.attackingDirectionFlipped = imported.attackingDirectionFlipped }
+        let playerPitch = imported.pitchChoice == .player || imported.pitchOverride != nil
+        if playerPitch, out.pitchChoice != .player, out.pitchOverride == nil {
+            out.pitchID = imported.pitchID
+            out.pitchOverride = imported.pitchOverride
+            out.pitchChoice = imported.pitchChoice
+        }
+        guard kind == .match else { return out }
+        if out.opponent?.isEmpty ?? true { out.opponent = imported.opponent }
+        if out.goalsFor == nil, out.goalsAgainst == nil {
+            out.goalsFor = imported.goalsFor
+            out.goalsAgainst = imported.goalsAgainst
+        }
+        if out.diary == nil { out.diary = imported.diary }
+        return out
+    }
+
+    private static func length(of record: SessionRecord) -> TimeInterval {
+        max(record.intervals.map(\.end).max() ?? 0, record.locations.map(\.time).max() ?? 0)
+    }
+
+    private static func overlap(_ record: SessionRecord, length: TimeInterval, with summary: SessionSummary) -> TimeInterval {
+        min(record.startDate.addingTimeInterval(length), summary.startDate.addingTimeInterval(summary.activeSeconds))
+            .timeIntervalSince(max(record.startDate, summary.startDate))
     }
 }
 

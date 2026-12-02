@@ -1048,10 +1048,13 @@ final class AppModel {
     func ingest(_ data: Data, transferID: String?) {
         let key = transferID ?? "bytes-\(data.count)-\(data.prefix(48).base64EncodedString())"
         do {
-            let summary = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
-            receiver.acknowledge(summary.id)
+            let ingested = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
+            receiver.acknowledge(ingested.id)
             // Until reload() below, `summaries` lists the sessions from before this transfer.
-            if !demo, !summaries.contains(where: { $0.id == summary.id }) {
+            let isNew = !summaries.contains(where: { $0.id == ingested.id })
+            let replaced = !demo && isNew ? replaceImportedCopy(with: ingested) : nil
+            let summary = replaced?.summary ?? ingested
+            if !demo, isNew, replaced?.effortFromImport != true {
                 if summary.effort == nil {
                     let id = summary.id
                     Task { await EffortReminder.schedule(for: id) }
@@ -1065,7 +1068,6 @@ final class AppModel {
                 failedTransfers.removeAll { $0 == key }
                 UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
             }
-            let isNew = !summaries.contains(where: { $0.id == summary.id })
             _ = fillFromFixtures([summary.id])
             reload()
             refineSprintStarts(with: summary.id)
@@ -1082,6 +1084,31 @@ final class AppModel {
             UserDefaults.standard.set(failedTransfers, forKey: Self.failedTransfersKey)
             errorMessage = String(localized: "A session from the watch could not be read. The watch keeps it and sends it again; updating Football Buddy on the iPhone may help.")
         }
+    }
+
+    /// A new session from the watch that an imported file already holds (`ActivityFile.importRepeated`) takes the
+    /// import's place, so its load counts once; what the player entered on the import moves over. An effort that
+    /// came from the import already went to Health with it, unless it was still waiting there.
+    private func replaceImportedCopy(with summary: SessionSummary) -> (summary: SessionSummary, effortFromImport: Bool)? {
+        guard let watch = try? library.store.record(summary.id),
+              let copy = ActivityFile.importRepeated(by: watch, among: summaries, isImported: { id in
+                  (try? library.store.record(id)).map(ActivityFile.isImported) ?? false
+              }),
+              let imported = try? library.store.record(copy.id) else { return nil }
+        let details = ActivityFile.carryingEntries(of: imported.details, onto: watch.details, kind: watch.kind)
+        let effortFromImport = watch.details.effort == nil && details.effort != nil
+        let healthWaiting = pendingEfforts.contains { $0.sessionID == copy.id }
+        var updated = summary
+        if details != watch.details {
+            guard let saved = try? library.updateDetails(summary.id, details: details, settings: settings, now: Date()) else { return nil }
+            updated = saved
+        }
+        delete(copy.id)
+        if effortFromImport, healthWaiting, let effort = updated.effort {
+            queueEffortForHealth(updated, effort: effort)
+        }
+        errorMessage = String(localized: "The watch's recording replaced the imported session from the same time. What you entered on it stays.")
+        return (updated, effortFromImport)
     }
 
     private static let log = os.Logger(subsystem: "com.martin.footballbuddy", category: "sync")
@@ -1455,8 +1482,8 @@ final class AppModel {
                 record = try ActivityFile.importSession(data, kind: chosen)
             }
             record.details.pitchID = nil
-            if chosen == .match, let fixture = guess?.fixture {
-                record.details = FixtureAutofill.fill(record.details, from: fixture)
+            if chosen == .match {
+                record.details = FixtureAutofill.fillImported(record, fixtures: fixtures, calendar: .current)
             }
             try library.save(record, settings: settings, now: Date())
             reload()
@@ -1921,25 +1948,59 @@ extension AppModel {
     /// After a session arrives or is imported (`PitchMemory.check`): the player's own choice stays;
     /// a saved pitch holding most of the track is assigned, also over the watch's choice; with none,
     /// the mapped pitch on OpenStreetMap is remembered and assigned when automatic lookup is on.
-    /// Without either, the analysis keeps estimating the outline from the track.
+    /// Without either, the analysis keeps estimating the outline from the track. A lookup the server
+    /// could not answer (no signal in the changing room, an error) waits in `PendingPitchStore`.
     func autoAssignPitch(_ id: UUID) async {
-        guard !demo, let record = try? library.store.record(id) else { return }
+        let outcome = await assignPitchAutomatically(id)
+        guard !demo, outcome != .done else { return }
+        let queued = PendingPitchQueue.adding(id, to: PendingPitchStore.list, now: Date())
+        PendingPitchStore.list = PendingPitchQueue.after(outcome, for: id, in: queued, now: Date())
+    }
+
+    /// The waiting lookups, one request at a time, when the app opens: the same search box goes out as
+    /// on the first try. Without a connection the round stops; off, the switch empties the queue.
+    func retryPendingPitchLookups() async {
+        guard !demo, !PendingPitchStore.retrying else { return }
+        guard settings.automaticPitchLookup else {
+            PendingPitchStore.list = []
+            return
+        }
+        PendingPitchStore.retrying = true
+        defer { PendingPitchStore.retrying = false }
+        PendingPitchStore.list = PendingPitchQueue.pruned(PendingPitchStore.list, now: Date())
+        for item in PendingPitchQueue.due(PendingPitchStore.list, now: Date()) {
+            guard settings.automaticPitchLookup else { return }
+            let outcome = await assignPitchAutomatically(item.sessionID)
+            PendingPitchStore.list = PendingPitchQueue.after(outcome, for: item.sessionID, in: PendingPitchStore.list, now: Date())
+            if outcome == .offline { return }
+        }
+    }
+
+    private func assignPitchAutomatically(_ id: UUID) async -> PendingPitchQueue.Outcome {
+        guard !demo, let record = try? library.store.record(id) else { return .done }
         switch PitchMemory.check(record.details, track: record.locations, pitches: settings.pitches) {
         case .keep:
-            return
+            return .done
         case .assign(let pitchID):
             assignPitch(pitchID, to: id)
+            return .done
         case .lookUp:
             if record.details.pitchID != nil {
                 assignPitch(nil, to: id)
             }
-            guard settings.automaticPitchLookup,
-                  let box = PitchFinder.searchBox(for: record.locations),
-                  let mapped = await PitchLookup.shared.pitches(in: box),
-                  let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return }
-            let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
-                                                    confirmedByPlayer: false))
-            assignPitch(pitchID, to: id)
+            guard settings.automaticPitchLookup, let box = PitchFinder.searchBox(for: record.locations) else { return .done }
+            switch await PitchLookup.shared.answer(in: box) {
+            case .notNow:
+                return .offline
+            case .failed:
+                return .retry
+            case .pitches(let mapped):
+                guard let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return .done }
+                let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
+                                                        confirmedByPlayer: false))
+                assignPitch(pitchID, to: id)
+                return .done
+            }
         }
     }
 

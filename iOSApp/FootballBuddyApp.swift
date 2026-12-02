@@ -93,6 +93,7 @@ struct RootView: View {
                     model.flushPendingEfforts()
                     Task { await model.refreshFixtures() }
                     Task { await model.fillPendingWeather() }
+                    Task { await model.retryPendingPitchLookups() }
                     // Back from the background (the next morning): last night's sleep and resting
                     // heart rate. The first launch loads them from TodayView's task.
                     if oldPhase != phase {
