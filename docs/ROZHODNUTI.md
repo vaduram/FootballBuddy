@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 odpoledne, main `6381b97`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 odpoledne, main `6f851ff`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 166 otevřených otázek v 10 oblastech. U 73 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10.
+**Počet:** 180 otevřených otázek v 11 oblastech. U 73 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10, Z20–Z23, J1–J10.
 
 ---
 
@@ -324,6 +324,29 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 - **Doporučení:** přesunout ho do karty „Týdenní zátěž“, ostatní karty nechat.
 - **Dnes:** nad všemi kartami.
 - **Kde:** docs/research/algorithms/FITNESS.md §8 (kontrola #351).
+
+### Z20. Smazané hřiště se po dalším tréninku vrátí z mapy. Pamatovat si ho?
+- **Možnosti:** nechat a napsat to do dialogu smazání · zapamatovat si smazané hřiště a automaticky ho už nepřidávat
+  (ruční hledání ho najde dál).
+- **Doporučení:** zapamatovat. Hráč maže hlavně špatně vybrané hřiště. Úsudek agenta, ne zdroj.
+- **Kde:** docs/AUTOMATION.md §3a PW1 (kontrola #374).
+
+### Z21. Volba hřiště z hodinek se zahodí, když je hráč dlouho mimo hřiště (rozcvička vedle, lavička)?
+- **Dnes:** na hřišti musí ležet aspoň 60 % trasy, jinak aplikace volbu hodinek zahodí a hledá v OSM; když nenajde,
+  trénink zůstane bez hřiště.
+- **Doporučení:** volbu hodinek nechat, když na hřišti leží aspoň zhruba 30 % trasy a jiné uložené hřiště nemá víc.
+  Jistota střední, reálné trasy neměřené.
+- **Kde:** docs/AUTOMATION.md §3a PW2.
+
+### Z22. Počasí po 5 neúspěšných pokusech potichu zmizí. Ukázat to?
+- **Možnosti:** nechat · delší rozestupy mezi pokusy · po vzdání ukázat „Počasí se nepodařilo zjistit“ s tlačítkem
+  Zkusit znovu.
+- **Doporučení:** poslední. Další dotaz pak spustí hráč (souvisí s S1).
+- **Kde:** docs/AUTOMATION.md §3a PW3.
+
+### Z23. Tlačítko „Najít automaticky“ nenajde nově zmapované hřiště až 180 dní. Ptát se serveru znovu?
+- **Doporučení:** ano, když uložená odpověď nemá shodu. Je to akce hráče.
+- **Kde:** docs/AUTOMATION.md §3a PW4.
 
 ---
 
@@ -717,6 +740,8 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Kde:** #282 a komentář v něm.
 - **Blokuje:** vydání. App Review 5.1.2(i) chce souhlas před posláním osobních údajů třetí straně; zásady ochrany
   soukromí musí obě služby jmenovat (5.1.1(i)).
+- **Od #374:** čekající dotaz na počasí nebo hřiště odchází hned po předchozím, ne až při dalším otevření
+  aplikace. Posílá se totéž, jen dřív.
 
 ### S2. Sběr nahrávek od kamarádů: i automatický upload (varianta B)?
 - **Možnosti:** stačí varianta A (ruční export se souhlasem) · přidat B.
@@ -823,3 +848,20 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** zdroj nedoporučuje. Můj návrh: (2), ale na pozadí stejně jako T1. Chování se nezmění.
   Jistota střední.
 - **Kde:** docs/PERFORMANCE.md bod V2.
+
+## 11. Překlady
+
+Volba slov z kontroly překladů (#372). Kód zatím používá dnešní texty. Podrobnosti a stav v docs/LOCALIZATION.md.
+
+| ID | Otázka | Doporučení |
+|---|---|---|
+| J1 | Mobilita: celá sestava cviků se jmenuje „set“ a plete se se sérií v posilovně | cs „sestava“, de „Programm“, es „rutina“ |
+| J2 | Hodnocení série „Right“: fr „Juste“ a es „Justo“ zní jako „tak tak“ | fr „Bien“, es „En su punto“ |
+| J3 | de „Obere/Untere Regionalligen“ klame (Regionalliga = 4. liga v Německu) | „Ober- und Verbandsligen“ / „Landes- und Bezirksligen“ |
+| J4 | pl „Wyżsi/Niżsi amatorzy“ zní jako vyšší a menší postavou | „Amatorzy wyższych/niższych lig“ |
+| J5 | pl „Twój/Ty“ jednou velkým, jednou malým písmenem | jeden styl v samostatné změně |
+| J6 | de „min“ i „Min.“ na jedné obrazovce hodinek | jedna forma |
+| J7 | de „Schnelle Läufe“ se nevejde do přepínače | kratší název (zdroj žádný nenavrhuje) |
+| J8 | es fáze „Build“ = „Carga“, stejně jako zátěž | „Desarrollo“ |
+| J9 | fr „Courses d'élan“ znamená rozběh ke skoku | „Montées en vitesse“ |
+| J10 | Drobnosti: Nordic v cs, „jednotka/jednostka“, pl „Korpus“/„Core“, es „goma“/„banda“, es „Trabajar en mí“ | sjednotit; es „Mejorar“ |

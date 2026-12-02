@@ -99,6 +99,25 @@ Dnes si hřiště pamatuje jen telefon (nastavení, zálohy). Další krok: hři
 - **Čtení:** stejně jako dnes u Overpass jen box kolem tréninku, nic o hráči. Slučovat stejným pravidlem IoU ≥ 0,6; hřiště ukázat dalším až po potvrzení aspoň dvěma nezávislými hráči (proti nesmyslům), bez ukládání, kdo potvrdil.
 - **Rozhodnutí na Martinovi:** placený účet (CloudKit), nebo vlastní server; do té doby zůstává paměť hřišť jen v telefonu.
 
+### Otevřená rozhodnutí (kontrola počasí a hřišť 2. 12. 2026, #374)
+
+- **PW1. Smazané hřiště se vrátí.** Po smazání ho další trénink na tom místě znovu najde v OSM a uloží s novým ID;
+  staré tréninky zůstanou na odhadu z trasy (`PitchMemory.swift`, `assignPitchAutomatically`). **Možnosti:** nechat
+  a napsat to do dialogu smazání · zapamatovat si OSM ID smazaného hřiště a automaticky ho už nepřidávat (tlačítko
+  v editoru ho najde dál). **Doporučení:** druhé; hráč maže hlavně špatně vybrané hřiště. Úsudek, ne zdroj.
+- **PW2. Pravidlo 60 % zahodí správnou volbu hodinek.** Při dlouhé rozcvičce vedle hřiště nebo u střídajícího
+  hráče na lavičce leží na hřišti méně než 60 % trasy; aplikace volbu hodinek zahodí, OSM hledá s hranicí 50 %
+  a když ani to nevyjde, trénink zůstane bez hřiště. **Možnosti:** nechat · volbu hodinek nechat, když na hřišti
+  leží aspoň X % trasy (třeba 30 %) a žádné jiné uložené hřiště nemá víc. **Doporučení:** druhé, X je volba
+  aplikace. Jistota střední, reálné trasy neměřené.
+- **PW3. Počasí se vzdá potichu.** Po 5 chybách serveru (při častém otevírání aplikace zhruba za 15 h) řádek
+  Počasí zmizí, test ukáže „Nezadáno“; při čekání text říká „až bude iPhone online“, i když selhal server.
+  **Možnosti:** nechat · delší rozestupy mezi pokusy · po vzdání ukázat „Počasí se nepodařilo zjistit“
+  s tlačítkem Zkusit znovu. **Doporučení:** poslední; další dotaz pak spustí hráč (souvisí s S1).
+- **PW4. „Find automatically“ bere 180denní mezipaměť.** Hřiště, které někdo mezitím doplní do OSM, tlačítko
+  nenajde až 180 dní (`PitchLookup.swift`). **Možnosti:** nechat · když uložená odpověď nemá shodu, tlačítko se
+  zeptá serveru znovu (je to akce hráče). **Doporučení:** druhé.
+
 ## 3b. Co iPhone posílá hodinkám a kdy (kontrola 2. 12. 2026)
 
 iPhone posílá hodinkám `WatchSettings` v application contextu WatchConnectivity spolu s potvrzenými záznamy a snapshotem připravenosti; kontext se pokaždé nahradí celý. Obsah: max. tep, délka poločasu, sběr pohybu (kopy, opakování), týmové tréninky, pauza týmu z plánu přestávky, zápasy na 14 dní, nejbližší uložená hřiště, režim rychlostních zón, délka sprintu a kotvy (MSS, MAS). Vedený trénink jde zvlášť přes `transferUserInfo`.

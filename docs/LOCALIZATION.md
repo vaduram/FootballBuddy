@@ -1,0 +1,33 @@
+# Překlady
+
+Aplikace mluví anglicky (základ), česky, německy, francouzsky, španělsky a polsky. Francouzština hráči tyká.
+Texty AppCore hlídá `LocalizationAuditTests`, catalogy iPhonu, widgetů a hodinek kontroluje CI exportem z Xcode.
+
+## Zvolené termíny (kontrola překladů 2. 12. 2026, #372, #373)
+
+- Týmový trénink: de „Mannschaftstraining“ (dřív i „Teamtraining“).
+- Celý trénink v posilovně: cs „trénink“ (ne „set“); série zůstává „série“.
+- Úrovně soutěže bez názvů skutečných lig: es a pl obecně „třetí úroveň“.
+
+## Otevřená rozhodnutí (kontrola překladů 2. 12. 2026)
+
+Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Tyhle body jsou volba slov, kód je zatím nemění.
+
+1. **Mobilita: „set“ = celá sestava cviků** (cs set, de Set, es serie) se plete se sérií v posilovně.
+   **Doporučení:** cs „sestava“, de „Programm“, es „rutina“.
+2. **Hodnocení série „Right“:** fr „Juste“ a es „Justo“ jde číst jako „tak tak“. **Doporučení:** fr „Bien“,
+   es „En su punto“.
+3. **de „Obere/Untere Regionalligen“:** Regionalliga je v Německu 4. liga, takže název klame. **Doporučení:**
+   „Ober- und Verbandsligen“ / „Landes- und Bezirksligen“. Názvy se liší podle regionu.
+4. **pl „Wyżsi/Niżsi amatorzy“** zní jako vyšší a menší postavou. **Doporučení:** „Amatorzy wyższych/niższych lig“.
+5. **pl „Twój/Ty“ s velkým písmenem:** v AppCore 90× velké a 198× malé, v catalogu 47× a 18×. **Doporučení:** jeden
+   styl, v samostatné změně.
+6. **de „min“ a „Min.“** jsou obojí na jedné obrazovce hodinek. **Doporučení:** jedna forma.
+7. **de „Schnelle Läufe“** se nevejde do přepínače na obrazovce Úrovně („Schnelle Lä…“). **Doporučení:** kratší
+   název; zdroj žádný nenavrhuje.
+8. **es fáze „Build“ = „Carga“**, stejně jako zátěž. **Doporučení:** „Desarrollo“.
+9. **fr „Courses d'élan“** pro build-upy znamená rozběh ke skoku. **Doporučení:** „Montées en vitesse“.
+10. **Drobnosti:** dva názvy pro Nordic v češtině, „jednotka/jednostka“ pro trénink v cs/pl, pl „Korpus“ i „Core“,
+    es „goma“ i „banda“, es „Trabajar en mí“ (doporučení „Mejorar“). **Doporučení:** sjednotit.
+
+Podklady: `D:/OSOBNI/FootballBuddy-work/l10n/review/fixes-{cs,de,fr,es,pl}.json` (mimo repo).
