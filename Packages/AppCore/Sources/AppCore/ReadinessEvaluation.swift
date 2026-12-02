@@ -49,6 +49,14 @@ public struct ReadinessInput: Sendable {
             morningHRV: morningHRV, matches: matches, day: calendar.startOfDay(for: now),
             hour: calendar.component(.hour, from: now), calendar: calendar, language: language)
     }
+
+    /// The key without the day and the hour: what a past morning's level reads (PERFORMANCE.md V8).
+    func pastMorningsKey(calendar: Calendar, language: AppLanguage) -> Key {
+        var key = key(calendar: calendar, language: language)
+        key.day = .distantPast
+        key.hour = 0
+        return key
+    }
 }
 
 extension ReadinessCalculator {

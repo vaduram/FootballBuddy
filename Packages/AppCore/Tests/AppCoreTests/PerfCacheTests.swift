@@ -2,9 +2,10 @@ import Foundation
 import Testing
 @testable import AppCore
 
-/// The follow-ups of review wave 8 (PERFORMANCE.md V3, V4, V6, V7): the phone keeps the readiness light, the Recovery
-/// charts and the adjustment step until their key changes, `reload()` reads the summaries once, and the post-match
-/// band no longer depends on the order of a set. Each keeps the results of the code it replaced.
+/// The follow-ups of review wave 8 (PERFORMANCE.md V3, V4, V6, V7, V8): the phone keeps the readiness light, the
+/// Recovery charts, the adjustment step and the plan until their key changes and the past mornings' levels while their
+/// data stays, `reload()` reads the summaries once, and the post-match band no longer depends on the order of a set.
+/// Each keeps the results of the code it replaced.
 struct PerfCacheTests {
     static let calendar = PerfData.calendar
     /// Sunday 29 November 2026, 10:20: over at 12:20, inside an hour.
@@ -186,6 +187,164 @@ struct PerfCacheTests {
         }
         // The changes reached the light, not only its key.
         #expect(lights.count > 5)
+    }
+
+    // MARK: V8: the past mornings and the plan
+
+    /// A past morning's level keeps its key through the clock; the data, the calendar and the language move it.
+    @Test func pastMorningsKeyLeavesOutOnlyTheClock() throws {
+        let input = Self.readinessInput(at: PerfData.now)
+        let key = input.pastMorningsKey(calendar: Self.calendar, language: .en)
+        var later = input
+        later.now = PerfData.now.addingTimeInterval(3 * 86_400 + 5 * 3600 + 20 * 60)
+        #expect(later.pastMorningsKey(calendar: Self.calendar, language: .en) == key)
+        var changed: [ReadinessInput] = []
+        func change(_ edit: (inout ReadinessInput) -> Void) {
+            var copy = input
+            edit(&copy)
+            changed.append(copy)
+        }
+        change { $0.wellness[0].mood -= 1 }
+        change { $0.sleep[0].asleepSeconds += 60 }
+        change { $0.restingHeartRate[0].value += 1 }
+        change { $0.morningHeartRate = [DailyValue(day: PerfData.now, value: 50)] }
+        change { $0.morningHRV[0].value += 0.01 }
+        change { $0.matches.removeLast() }
+        for other in changed {
+            #expect(other.pastMorningsKey(calendar: Self.calendar, language: .en) != key)
+        }
+        #expect(input.pastMorningsKey(calendar: Self.calendar, language: .cs) != key)
+        var london = Self.calendar
+        london.timeZone = try #require(TimeZone(identifier: "Europe/London"))
+        #expect(input.pastMorningsKey(calendar: london, language: .en) != key)
+    }
+
+    /// One memory through 10-minute steps over midnight and 14:00, calls from a week back and from a plan's start in
+    /// turn, a check-in, a night and a match changed and a day back: always the levels worked out without it. The memory
+    /// answers for the past mornings (a level planted in it comes back) until the data change; today never comes from it.
+    @Test func pastMorningsFromMemoryEqualFreshLevels() throws {
+        let calendar = Self.calendar
+        let monday = calendar.startOfDay(for: PerfData.now)
+        let planStart = try #require(calendar.date(byAdding: .day, value: -12, to: monday))
+        let minutes: [Double] = [-20, -10, 0, 10, 830, 840, 850]
+        var inputs: [ReadinessInput] = minutes.map { Self.readinessInput(at: monday.addingTimeInterval($0 * 60)) }
+        var checkIn = Self.readinessInput(at: monday.addingTimeInterval(15 * 3600))
+        checkIn.wellness[checkIn.wellness.count - 3].soreness = 1
+        var night = checkIn
+        night.sleep[night.sleep.count - 5].asleepSeconds -= 3 * 3600
+        var match = night
+        match.matches.removeLast()
+        var dayBack = match
+        dayBack.now = monday.addingTimeInterval(-14 * 3600)
+        inputs += [checkIn, night, match, dayBack]
+        var memory = ReadinessLevelMemory()
+        for (index, input) in inputs.enumerated() {
+            let weekBack = try #require(calendar.date(byAdding: .day, value: -6, to: input.now))
+            let start = index % 2 == 0 ? planStart : weekBack
+            let remembered = ReadinessCalculator.levels(input, from: start, calendar: calendar, memory: &memory)
+            #expect(remembered == ReadinessCalculator.levels(input, from: start, calendar: calendar), "\(input.now)")
+        }
+
+        let input = Self.readinessInput(at: monday.addingTimeInterval(10 * 3600))
+        let yesterday = try #require(calendar.date(byAdding: .day, value: -1, to: monday))
+        memory = ReadinessLevelMemory()
+        let levels = ReadinessCalculator.levels(input, from: planStart, calendar: calendar, memory: &memory)
+        let planted: ReadinessLevel = levels[yesterday] == .red ? .green : .red
+        memory.levels[yesterday] = planted
+        memory.levels[monday] = planted
+        var later = input
+        later.now = monday.addingTimeInterval(12 * 3600)
+        let fresh = ReadinessCalculator.levels(later, from: planStart, calendar: calendar)
+        let again = ReadinessCalculator.levels(later, from: planStart, calendar: calendar, memory: &memory)
+        #expect(again[yesterday] == planted)
+        #expect(again[monday] == fresh[monday])
+        var edited = later
+        edited.wellness[edited.wellness.count - 2].mood -= 1
+        let afterEdit = ReadinessCalculator.levels(edited, from: planStart, calendar: calendar, memory: &memory)
+        #expect(afterEdit == ReadinessCalculator.levels(edited, from: planStart, calendar: calendar))
+    }
+
+    /// Steady runs on 10, 12 and 14 November at 150 bpm and one at 170 that leaves the 28-day window on Wednesday
+    /// 18 November at 10:30, all at 10 km/h: heart rate at speed now moves inside an hour.
+    static func steadySessions(_ calendar: Calendar) throws -> [SessionSummary] {
+        let monday = calendar.startOfDay(for: PerfData.now)
+        let base = try #require(PerfData.lightSummaries.first { $0.kind == .training })
+        let crossing = try #require(calendar.date(byAdding: .day, value: -12, to: monday)).addingTimeInterval(10.5 * 3600)
+        let runs: [(start: Date, bpm: Double)] = [(crossing.addingTimeInterval(-28 * 86_400), 170)]
+            + [20, 18, 16].map { (monday.addingTimeInterval(-Double($0) * 86_400 + 18 * 3600), 150) }
+        return runs.enumerated().map { index, run in
+            var session = base
+            session.id = UUID(uuidString: "00000000-0000-0000-0000-00000000F1\(index)0") ?? session.id
+            session.startDate = run.start
+            session.steadyRuns = [SteadyRun(start: 0, seconds: 200, speedKmh: 10, heartRate: run.bpm, source: .watch)]
+            return session
+        }
+    }
+
+    /// A two-week pre-season from Monday 16 November with a fitness marker. The phone keeps the snapshot through the
+    /// plan's start, midnight, the clock inside an hour, heart rate at speed moving inside an hour, changed inputs and
+    /// the plan's end: it is worked out once per change of its key, read again from the cache, and equal to what a
+    /// phone without caches works out. Times keep clear of midnight in UTC too, where CI's week calendar may sit.
+    @Test func planSnapshotFollowsEveryChange() throws {
+        let calendar = Self.calendar
+        let monday = calendar.startOfDay(for: PerfData.now)
+        func at(_ days: Int, _ minutes: Int) -> Date {
+            (calendar.date(byAdding: .day, value: days, to: monday) ?? monday).addingTimeInterval(Double(minutes) * 60)
+        }
+        let phone = Self.phone(now: at(-15, 20 * 60))
+        phone.summaries = try Self.steadySessions(calendar) + phone.summaries
+        var plan = phone.anchoredPlan(TrainingPlan(kind: .preseason, start: at(-14, 0), weeks: 2))
+        plan.anchor?.fitnessAtStart = 152
+        plan.anchor?.fitnessSpeedKmh = 10
+        phone.settings.trainingPlan = plan
+        let steps: [(name: String, moves: Bool, change: (PhoneMirror) -> Void)] = [
+            ("Sunday 15 November 20:00, the day before the start", true, { _ in }),
+            ("Monday 16 November 10:00, the first day", true, { $0.now = at(-14, 10 * 60) }),
+            ("Monday 10:40, the same hour", false, { $0.now = at(-14, 10 * 60 + 40) }),
+            ("Tuesday 23:50", true, { $0.now = at(-13, 23 * 60 + 50) }),
+            ("Wednesday 00:10, past midnight", true, { $0.now = at(-12, 10) }),
+            ("Wednesday 10:20", true, { $0.now = at(-12, 10 * 60 + 20) }),
+            ("Wednesday 10:40, a steady run left the window", true, { $0.now = at(-12, 10 * 60 + 40) }),
+            ("Monday's check-in marked ill", true, { phone in
+                if let i = phone.wellness.firstIndex(where: { calendar.isDate($0.day, inSameDayAs: at(-14, 0)) }) {
+                    phone.wellness[i].ill = true
+                }
+            }),
+            ("an extra logged", true, {
+                $0.activityLog.append(ActivityLogEntry(day: $0.now.addingTimeInterval(-3600), kind: .easyRun, done: true,
+                                                       minutes: 50, effort: 7))
+            }),
+            ("a training arrived", true, {
+                var session = $0.summaries[0]
+                session.id = UUID(uuidString: "00000000-0000-0000-0000-00000000C0DE") ?? session.id
+                session.steadyRuns = nil
+                session.startDate = $0.now.addingTimeInterval(-3 * 3600)
+                $0.summaries.insert(session, at: 0)
+            }),
+            ("the ambition changed", true, { $0.settings.ambition = $0.settings.ambition == .keepUp ? .improve : .keepUp }),
+            ("Sunday 29 November 20:00, the last week", true, { $0.now = at(-1, 20 * 60) }),
+            ("Monday 30 November 10:00, the plan is over", true, { $0.now = at(0, 10 * 60) }),
+            ("Monday 10:30, the same hour", false, { $0.now = at(0, 10 * 60 + 30) }),
+            ("the plan stopped", false, { $0.settings.trainingPlan = nil }),
+            ("a comeback started", true, { phone in
+                phone.settings.trainingPlan = phone.anchoredPlan(TrainingPlan(kind: .comeback, start: at(-7, 0), weeks: 3))
+            }),
+        ]
+        var snapshots: [PlanSnapshot?] = []
+        for step in steps {
+            let before = phone.counts
+            step.change(phone)
+            let snapshot = phone.planSnapshot, again = phone.planSnapshot
+            #expect(again == snapshot, "\(step.name)")
+            #expect((phone.counts["planSnapshot"] ?? 0) - (before["planSnapshot"] ?? 0) == (step.moves ? 1 : 0), "\(step.name)")
+            #expect(snapshot == Self.fresh(phone).planSnapshot, "\(step.name)")
+            snapshots.append(snapshot)
+        }
+        // The steps reached the snapshot: the fitness marker inside the hour, the start, the end and the stop.
+        #expect(snapshots[5]?.notes != snapshots[6]?.notes)
+        #expect(snapshots[0]?.isRunning == true && snapshots[11]?.isFinished == false)
+        #expect(snapshots[12]?.isFinished == true && snapshots[14] == nil && snapshots[15]?.plan.kind == .comeback)
+        #expect(Set(snapshots.map { String(describing: $0) }).count > 8)
     }
 
     // MARK: V6: the watch context from the summaries already read

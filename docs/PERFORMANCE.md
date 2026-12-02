@@ -1,7 +1,7 @@
 # Výkon s realistickým množstvím dat (kontrola 8)
 
 Stav 2. 12. 2026. Co stojí čas se dvěma sezónami dat, co je opravené a co čeká na rozhodnutí. Následné opravy V3, V4,
-V6 a V7 jsou v části „Následné opravy“.
+V6, V7 a V8 jsou v části „Následné opravy“.
 
 ## Data a měření
 
@@ -74,7 +74,7 @@ odznaky, rekordy) z main a z větve: shodný; nápovědy a cíl zátěže po zm�
 vypsaných slovnících, náhodná `id` rozpisu týmu a poslední číslice desetinných čísel v grafech Zotavení (V7). Na 13
 platných číslic jsou výpisy totožné.
 
-## Následné opravy (V3, V4, V6, V7)
+## Následné opravy (V3, V4, V6, V7, V8)
 
 Mění jen cenu, výsledky zůstávají.
 
@@ -125,16 +125,63 @@ rychlejší; odhad, neměřeno), počty výpočtů na platformě nezávisí.
 | krok úpravy | 309 / 207 ms každé čtení | 185–192 ms po změně klíče, jinak 6 ms | |
 | Trendy, podtitulek Zotavení (V4) | 1 000 / 859 ms každé vykreslení | 854–904 ms po změně klíče, jinak 5 ms | |
 
-Dnes s plánem stojí dál hlavně `planSnapshot` (4× za vykreslení, každé s úrovněmi rán od začátku plánu přes
-`planHistory`); to V3 neřešila.
+Dnes s plánem stál dál hlavně `planSnapshot` (4× za vykreslení, každé s úrovněmi rán od začátku plánu přes
+`planHistory`); to V3 neřešila, řeší to V8.
+
+### V8. Plán přípravy a minulá rána
+
+- **Snímek plánu se počítá jednou za změnu klíče.** `AppModel.planSnapshot` (`PlanViews.swift`) si pamatuje výsledek
+  jako krok úpravy. Klíč `PlanKey` je klíč kroku úpravy (data připravenosti, zápasy odehrané k teď, den, hodina,
+  kalendář, jazyk, zátěž, souhrny, deník doplňků, rozpis, nastavení včetně plánu, týmu a ambice, den příštího zápasu)
+  a k tomu kalibrace zátěže (zátěž zápasu, kotva plánu uloženého bez ní), tep při referenční rychlosti teď a týdenní
+  kalendář s časovým pásmem telefonu. Tep při rychlosti počítá běhy v oknech, která končí přesně v „teď“, takže se může
+  změnit uvnitř hodiny; v klíči je proto jeho hodnota. Ostatní porovnání snímku s hodinami jsou po dnech a týdnech
+  (týden plánu, rána od začátku plánu nebo 63 dní zpět, zátěž týdne, tvar týdne v sezóně).
+- **Minulá rána se nepočítají znovu.** `ReadinessCalculator.levels(_:from:calendar:memory:)` (AppCore) drží úrovně
+  minulých rán v `ReadinessLevelMemory`, dokud se nezmění dotazníky, spánek, klidový a ranní tep, HRV, odehrané zápasy,
+  kalendář nebo jazyk (`pastMorningsKey`: klíč semaforu bez dne a hodiny). Výsledek je stejný, ne přibližný: minulé
+  ráno se hodnotí ve 23:59 svého dne a `now` nečte (ukazatele dostanou jen ten den a data); dnešní ráno hodiny čte,
+  proto se počítá pokaždé. Paměť sdílí krok úpravy (7 rán) a plán (rána od jeho začátku), takže nová hodina nebo nový
+  den přidá jen dnešek a ráno, které ještě nebylo spočítané.
+
+**Shoda výsledků.** `PerfCacheTests`: klíč minulých rán se s hodinami nemění, s každým polem dat, kalendářem
+a jazykem ano. Jedna paměť přes kroky po 10 minutách přes půlnoc a 14:00, střídavě od týdne zpět a od začátku plánu,
+po změně dotazníku, noci a zápasu a o den zpět dává totéž co výpočet bez paměti; úroveň vložená do paměti se vrátí
+(minulé ráno se opravdu bere z ní), dnešek nikdy, po změně dat zmizí. `PhoneMirror` s plánem přípravy na dva týdny
+projde 16 kroky (den před začátkem, první den, stejná hodina, půlnoc, běh, který uvnitř hodiny vypadne z okna tepu při
+rychlosti, nemoc v prvním dni plánu, doplněk, nový záznam, ambice, poslední týden, konec plánu, stejná hodina,
+zastavení, nový plán návratu): snímek se spočítá jednou za změnu klíče, podruhé jde z cache a je stejný jako u mirroru
+bez cache. Kontrola testů: bez tepu při rychlosti v klíči, s dneškem z paměti nebo bez vymazání paměti po změně dat
+testy selžou. Výpis za 60 dní z main a z větve (`PerfTable.fingerprint` a nový `planFingerprint`; mirror si cache
+i paměť nechává ze dne na den): všechny měřené výstupy bez plánu (úrovně rán teď jdou přes paměť) shodné
+(1 125 řádků); s plánem přípravy (začátek před 50 dny, 6 týdnů) a pak s plánem návratu (před 26 dny, 3 týdny), které
+v těch 60 dnech začnou i skončí, snímek, úrovně od začátku plánu, rada, krok úpravy pro radu i pro plán, cíl týdne,
+týden a cíl zátěže také shodné (962 řádků), na plnou přesnost. Liší se jen to, co i mezi dvěma běhy main: pořadí ve
+slovnících a náhodná `id` rozpisu týmu.
+
+**Měření V8** (Windows, release, `PerfTable` z balíčku mimo repo, dvě kola střídavě main `d313186` a větev; kalibrace
+kalendáře 379 a 671 ms u main, 486 a 445 ms u větve, druhé kolo main bylo tedy na vytíženějším počítači). Aplikace,
+jak je (se změnami iPhonu z kontroly 8), běžící plán přípravy od 15 dní zpět. Na iPhonu budou absolutní časy menší
+(odhad, neměřeno), počty výpočtů na platformě nezávisí.
+
+| Operace | main | větev | Co se změnilo |
+|---|---|---|---|
+| Dnes s plánem, první vykreslení po reloadu | 2 254 / 3 406 ms | 1 027 / 1 489 ms | snímek plánu 4× → 1×, 6 rán z paměti kroku úpravy |
+| Dnes s plánem, další vykreslení | 2 090 / 2 870 ms | 373 / 383 ms | snímek z cache; jako Dnes bez plánu (425 / 370 ms) |
+| Dnes s plánem, o hodinu později | 2 251 / 3 178 ms | 677 / 766 ms | z rán jen dnešek |
+| Dnes s plánem, další den | 2 320 / 3 038 ms | 649 / 737 ms | z rán jen včerejšek (teď celý den) a dnešek |
+| snímek plánu | 389 / 513 ms každé čtení | 6 ms čtení z cache | od nuly i se semaforem a krokem úpravy 578 / 745 ms na main, 604 / 573 ms na větvi |
+
+Řádek `readiness levels, 7 mornings` tabulky teď na větvi měří čtení s pamětí (40–46 ms, jen dnešek), na main celý
+výpočet (141 / 206 ms).
 
 ## Hlídání
 
 - `PerfGuardTests`: přeindexování čte souhrny jednou, nový záznam jednou. Jsou to počty, ne časy, takže na rychlosti
   CI nezávisí. K tomu shoda se starým přeindexováním, shoda `isSameDay` s kalendářem a test, že nápovědy pod
   ukazateli nezávisí na radě dne ani na paměti zátěže (kdyby začaly, iPhone by jim je musel zase předávat).
-- `PerfCacheTests` (V3, V4, V6, V7, viz výše): klíč cache pokrývá vstupy, cache dávají totéž co výpočet bez nich,
-  nastavení hodinek z načtených souhrnů nic nečte, pásmo po zápase nezávisí na pořadí.
+- `PerfCacheTests` (V3, V4, V6, V7, V8, viz výše): klíč cache pokrývá vstupy, cache a paměť minulých rán dávají totéž
+  co výpočet bez nich, nastavení hodinek z načtených souhrnů nic nečte, pásmo po zápase nezávisí na pořadí.
 - Časový limit jsem nepřidal: na tomhle počítači kolísá čas mezi běhy o desítky procent a limit bezpečný pro CI by
   nechytil ani dvojnásobné zpomalení.
 
@@ -156,3 +203,5 @@ Dnes s plánem stojí dál hlavně `planSnapshot` (4× za vykreslení, každé s
   `:1729`). Dnes neběží (chybí oprávnění iCloud, P1); po zapnutí to bude 294 dekódování JSON záznamu na hlavním vlákně.
 - **V6. `reload()` dekóduje souhrny dvakrát.** Hotovo, viz Následné opravy.
 - **V7. Poslední číslice pásem v grafech Zotavení se mění mezi spuštěními.** Hotovo, viz Následné opravy.
+- **V8. Dnes s plánem přípravy počítá snímek plánu 4× za vykreslení, pokaždé s ranními úrovněmi od začátku plánu.**
+  Hotovo, viz Následné opravy.

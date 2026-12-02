@@ -2,13 +2,35 @@ import AppCore
 import SwiftUI
 
 extension AppModel {
-    /// The running training plan for today, or `nil` when the player has none.
+    /// The running training plan for today, or `nil` when the player has none. Worked out once per change of its key;
+    /// Today reads it four times per redraw.
     var planSnapshot: PlanSnapshot? {
         guard let stored = settings.trainingPlan else { return nil }
         let plan = anchoredPlan(stored)
-        return TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek, readiness: readiness.level,
-                                        loadWellAbove: loadTrend.isWellAbove, log: activityLog, history: planHistory(plan),
-                                        adjustment: trainingAdjustment, ambition: settings.ambition)
+        let fitnessNow = plan.anchor?.fitnessAtStart == nil ? nil
+            : HeartRateAtSpeedTrend.compute(summaries: summaries, now: Date())?.recentMean
+        let key = PlanKey(adjustment: adjustmentKey, calibration: loadCalibration, fitnessNow: fitnessNow,
+                          weekCalendar: Trends.weekCalendar())
+        if let planCache, planCache.key == key { return planCache.snapshot }
+        let snapshot = TrainingPlanner.snapshot(plan, today: Date(), teamPerWeek: settings.schedule.perWeek,
+                                                readiness: readiness.level, loadWellAbove: loadTrend.isWellAbove,
+                                                log: activityLog, history: planHistory(plan), adjustment: trainingAdjustment,
+                                                ambition: settings.ambition)
+        planCache = (key, snapshot)
+        return snapshot
+    }
+
+    /// Everything the snapshot reads (PERFORMANCE.md V8). The step's key holds the check-ins, Health and strap values, the
+    /// matches over by now, the day, the hour, the calendar and the language, the loads, summaries, extras, fixtures, the
+    /// settings (the plan itself, the team's week, the ambition) and the next match day. The calibration gives the match
+    /// load and the baseline of a plan saved without one. Heart rate at speed now counts runs in windows that end at the
+    /// clock itself, so its value goes in the key. The plan's weeks follow the Monday-week calendar of the device's time
+    /// zone; its other uses of the clock are by day: the week, and the mornings from the plan's start or 63 days back.
+    struct PlanKey: Equatable {
+        var adjustment: AdjustmentKey
+        var calibration: LoadCalibration
+        var fitnessNow: Double?
+        var weekCalendar: Calendar
     }
 
     /// This week's target for the week plan; `nil` without a plan, after it ended or before it begins.
