@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 odpoledne, main `ab11902`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 odpoledne, main `6381b97`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 159 otevřených otázek v 10 oblastech. U 72 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2.
+**Počet:** 166 otevřených otázek v 10 oblastech. U 73 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10.
 
 ---
 
@@ -567,6 +567,28 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Dnes:** nic se neukáže.
 - **Kde:** docs/AUTOMATION.md D3 (kontrola #358).
 
+### H18. Dnešní plán od Siri i na hodinkách?
+- **Problém:** zkratky z iPhonu na hodinkách nejdou spustit (Apple, WWDC23 10102: „App Shortcuts from a paired iOS
+  device cannot be run on the Watch.“). Hráč na hřišti bez telefonu se Siri na plán nezeptá.
+- **Možnosti:** nechat jen iPhone · přidat akci do hodinek, která odpoví ze snímku připravenosti, který hodinky už
+  mají pro widgety.
+- **Doporučení:** přidat. Data už na hodinkách jsou, nic nového neopouští zařízení.
+- **Dnes:** jen iPhone.
+- **Kde:** docs/AUTOMATION.md §5 SI1 (kontrola #368).
+
+### H19. „Spusť zápas“ řečené iPhonu?
+- **Problém:** záznam spouští jen hodinky (Siri, Action button, Ovládání). Šlo by to i z iPhonu přes
+  `HKHealthStore.startWatchApp`.
+- **Doporučení:** nechat. Spuštění na dálku bez pohledu na hodinky snadno nahraje špatný druh záznamu a stejnou
+  cestu dnes používá vedený trénink.
+- **Dnes:** nepostaveno.
+- **Kde:** docs/AUTOMATION.md §5 SI2.
+
+### H20. Má Siri u „Posledního tréninku“ zmínit i posilovnu, mobilitu nebo vedený trénink?
+- **Doporučení:** nechat. Akce mluví o zápase nebo tréninku, doplňky nemají vzdálenost ani sprinty.
+- **Dnes:** **výchozí:** jen zápas nebo trénink.
+- **Kde:** docs/AUTOMATION.md §5 SI3.
+
 ---
 
 ## 7. Motivace a karty
@@ -608,6 +630,38 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** nenabízet (tak je to teď).
 - **Dnes:** **výchozí:** nenabízí se (#335).
 - **Kde:** ACHIEVEMENTS.md, otevřená rozhodnutí.
+
+### O7. Pravidelnost na kartě minulé sezóny počítat z té sezóny?
+- **Dnes:** karta minulé sezóny (obrazovka Sezóna, obrázek ke sdílení) bere pravidelnost z posledních 6 týdnů
+  před dneškem, ne z té sezóny.
+- **Možnosti:** (a) 6 týdnů před koncem té sezóny · (b) průměr za týden celé sezóny · (c) u minulé sezóny
+  pravidelnost neukazovat.
+- **Doporučení:** (a). Konec sezóny bývá pauza, číslo proto vyjde nízko. Návrhové rozhodnutí, studie k tomu nejsou.
+- **Kde:** docs/research/PLAYER_CARD.md, otevřená rozhodnutí (kontrola #367).
+
+### O8. Zápas, kde hodinky měly GPS jen část času: vynechat z karty?
+- **Dnes:** vzdálenost je jen z části zápasu, ale dělí se všemi minutami. Záložník s jediným zápasem a GPS 45
+  z 90 minut by měl výdrž na kartě kolem 17 místo 72. Týká se i čísel na 90 minut a trendů.
+- **Možnosti:** (a) ukládat podíl času s GPS a zápasy pod 75 % vynechat · (b) dělit jen minutami s GPS ·
+  (c) nechat a upozornit.
+- **Doporučení:** (a). Hranice 75 % je výchozí hodnota z FITNESS.md §2.7. (b) by nadhodnotilo hráče, kterému GPS
+  vypadlo v klidné části. Potřebuje novou verzi analýzy (přepočet záznamů, viz T1).
+- **Kde:** docs/research/PLAYER_CARD.md.
+
+### O9. Zápasy importované z jiných hodinek do karty počítat?
+- **Dnes:** zápas z GPX, TCX nebo FIT se do karty, čísel na 90 minut a trendů počítá stejně jako záznam
+  z našich hodinek. Jiné zařízení může zaznamenávat řidčeji a stopa může zahrnovat i přestávku.
+- **Možnosti:** (a) nechat · (b) vynechat je z karty, čísel na 90 minut a trendů (v součtech sezóny zůstanou) ·
+  (c) počítat je jen při hustotě bodů kolem 1 s.
+- **Doporučení:** (b), dokud aplikace neumí hustotu bodů zkontrolovat.
+- **Kde:** docs/research/PLAYER_CARD.md (FITNESS.md §0, Jennings 2010, Rampinini 2015).
+
+### O10. Začátek sezóny: ukazovat do prvních zápasů kartu minulé sezóny?
+- **Dnes:** od 1. 7. má karta nové sezóny jen pomlčky a pravidelnost, dokud hráč neodehraje zápas od 30 minut
+  s GPS.
+- **Doporučení:** do 90 minut zápasů nové sezóny ukazovat kartu minulé sezóny s jejím označením. Příprava trvá
+  4–8 týdnů a prázdná karta v ní nic neříká.
+- **Kde:** docs/research/PLAYER_CARD.md.
 
 ---
 
