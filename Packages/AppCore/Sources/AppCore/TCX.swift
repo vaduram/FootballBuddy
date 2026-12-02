@@ -49,6 +49,24 @@ public enum ActivityFile {
         }
         return try GPX.importSession(data, kind: kind)
     }
+
+    /// Two sessions overlapping by at least this share of the shorter one are the same session (design choice).
+    public static let sameSessionOverlap = 0.5
+
+    /// The session in the app that a file repeats: the same file again (starts within a minute), or the
+    /// same session recorded by a second watch (overlapping by `sameSessionOverlap`). A summary keeps only
+    /// its active time, so its span ends that long after its start, early when it had a pause.
+    public static func existing(_ record: SessionRecord, among summaries: [SessionSummary]) -> SessionSummary? {
+        let length = max(record.intervals.map(\.end).max() ?? 0, record.locations.map(\.time).max() ?? 0)
+        let start = record.startDate, end = start.addingTimeInterval(length)
+        return summaries.first { summary in
+            if abs(summary.startDate.timeIntervalSince(start)) < 60 { return true }
+            let overlap = min(end, summary.startDate.addingTimeInterval(summary.activeSeconds))
+                .timeIntervalSince(max(start, summary.startDate))
+            let shorter = min(length, summary.activeSeconds)
+            return shorter > 0 && overlap >= shorter * sameSessionOverlap
+        }
+    }
 }
 
 private final class TCXReader: NSObject, XMLParserDelegate {
@@ -63,12 +81,7 @@ private final class TCXReader: NSObject, XMLParserDelegate {
     private var current: Point?
     private var path: [String] = []
     private var text = ""
-    private let formatter = ISO8601DateFormatter()
-    private let fractionalFormatter: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f
-    }()
+    private let times = ActivityFileTimes()
 
     private func local(_ name: String) -> String {
         name.split(separator: ":").last.map(String.init) ?? name
@@ -96,7 +109,7 @@ private final class TCXReader: NSObject, XMLParserDelegate {
         let parent = path.count >= 2 ? path[path.count - 2] : ""
         switch name {
         case "Time" where parent == "Trackpoint":
-            current?.time = formatter.date(from: value) ?? fractionalFormatter.date(from: value)
+            current?.time = times.date(value)
         case "LatitudeDegrees":
             current?.lat = Double(value)
         case "LongitudeDegrees":

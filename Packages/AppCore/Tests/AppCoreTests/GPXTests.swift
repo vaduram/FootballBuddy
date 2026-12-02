@@ -43,6 +43,24 @@ struct GPXTests {
         #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 1)])
     }
 
+    /// GPX 1.1 types `time` as xsd:dateTime, where the zone is optional, and says it is UTC.
+    @Test func timesWithoutAZoneAreUTC() throws {
+        let gpx = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>
+          <trkpt lat="50.0" lon="15.0"><time>2026-11-28T10:00:00</time></trkpt>
+          <trkpt lat="50.00003" lon="15.0"><time>2026-11-28T10:00:01.500</time></trkpt>
+          <trkpt lat="50.00006" lon="15.0"><time>2026-11-28T12:00:03+02:00</time></trkpt>
+          <trkpt lat="50.00009" lon="15.0"><time>2026-11-28T10:00:04.250Z</time></trkpt>
+        </trkseg></trk></gpx>
+        """
+
+        let record = try GPX.importSession(Data(gpx.utf8), kind: .training)
+
+        #expect(record.startDate == Date(timeIntervalSince1970: 1_795_860_000))
+        #expect(record.locations.map(\.time) == [0, 1.5, 3, 4.25])
+    }
+
     @Test func fileWithoutPointsIsRejected() {
         let gpx = #"<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg></trkseg></trk></gpx>"#
 

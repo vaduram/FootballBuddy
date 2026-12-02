@@ -36,6 +36,14 @@ struct TCXTests {
         #expect(record.heartRates.map(\.bpm) == [118, 119, 121, 130])
     }
 
+    /// TCX times are xsd:dateTime like GPX; one without a zone is read as UTC.
+    @Test func timesWithoutAZoneAreUTC() throws {
+        let record = try TCX.importSession(Data(sample.replacingOccurrences(of: "Z</Time>", with: "</Time>").utf8), kind: .match)
+
+        #expect(record.startDate == Date(timeIntervalSince1970: 1_795_860_000))
+        #expect(record.locations.count == 3)
+    }
+
     @Test func activityFilePicksTheFormat() throws {
         let tcx = try ActivityFile.importSession(Data(sample.utf8), kind: .training)
         let match = DemoData.session(kind: .match, startDate: Date(timeIntervalSince1970: 1_795_870_800), effort: 7, seed: 18)

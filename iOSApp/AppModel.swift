@@ -1413,15 +1413,15 @@ final class AppModel {
         do {
             let data = try Data(contentsOf: url)
             var record = try ActivityFile.importSession(data, kind: kind ?? .training)
+            if ActivityFile.existing(record, among: summaries) != nil {
+                errorMessage = String(localized: "A session at the same time is already in the app.")
+                return true
+            }
             let guess = FixtureAutofill.importKind(start: record.startDate, fixtures: fixtures, schedule: settings.schedule,
                                                    calendar: .current)
             guard let chosen = kind ?? guess?.kind else { return false }
             if chosen != record.kind {
                 record = try ActivityFile.importSession(data, kind: chosen)
-            }
-            if summaries.contains(where: { abs($0.startDate.timeIntervalSince(record.startDate)) < 60 }) {
-                errorMessage = String(localized: "A session starting at the same time is already in the app.")
-                return true
             }
             record.details.pitchID = nil
             if chosen == .match, let fixture = guess?.fixture {

@@ -109,6 +109,20 @@ struct FITTests {
         #expect(record.heartRates.count == 2)
     }
 
+    /// Semicircles reach ±180°, so a broken latitude fits the field; like GPX and TCX, the point loses its
+    /// position but keeps its heart rate.
+    @Test func positionOutOfRangeIsSkipped() throws {
+        var w = recordWriter()
+        point(&w, second: 0, lat: 50, hr: 120)
+        point(&w, second: 1, lat: 100, hr: 121)
+        point(&w, second: 2, lat: 50.00006, hr: 122)
+
+        let record = try FIT.importSession(w.file, kind: .training)
+
+        #expect(record.locations.map(\.time) == [0, 2])
+        #expect(record.heartRates.count == 3)
+    }
+
     @Test func compressedTimestampHeaders() throws {
         var w = recordWriter()
         point(&w, second: 20, lat: 50, hr: 120)
