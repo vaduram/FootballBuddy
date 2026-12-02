@@ -295,6 +295,21 @@ struct FixturesTests {
         #expect(merged.map(\.opponent) == ["Friendly", "Moved"])
     }
 
+    /// Mid-March after a winter break from early November: the season's last match was 127 days ago. Read only
+    /// 90 days back, it dropped out of the fixtures at the next refresh.
+    @Test func theIPhoneCalendarIsReadAWholeSeasonBack() {
+        let march = Date(timeIntervalSince1970: 1_804_939_200)
+        let lastMatch = march.addingTimeInterval(-127 * 86_400), seasonStart = march.addingTimeInterval(-200 * 86_400)
+        let nextSeason = march.addingTimeInterval(300 * 86_400)
+
+        let window = Fixtures.deviceCalendarWindow(around: march)
+
+        #expect(window.contains(lastMatch))
+        #expect(window.contains(seasonStart))
+        #expect(window.contains(nextSeason))
+        #expect(window.duration < 4 * 365 * 86_400)
+    }
+
     @Test func weeklyMatchesAreSeparateFixtures() {
         let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
         let saturday = Date(timeIntervalSince1970: 1_796_477_400)

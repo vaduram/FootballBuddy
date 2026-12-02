@@ -135,6 +135,18 @@ public enum FixtureTitle {
 }
 
 public enum Fixtures {
+    /// How far back and ahead the iPhone calendar is read. Every refresh replaces that calendar's fixtures,
+    /// so what lies further back disappears. A year back keeps a whole season: the played matches in the
+    /// fixture list, also for a calendar chosen mid-season, and the season's last match the break plan
+    /// starts from, months into a winter break. EventKit searches at most four years in one query.
+    public static let deviceCalendarDaysBack = 365
+    public static let deviceCalendarDaysAhead = 365
+
+    public static func deviceCalendarWindow(around now: Date) -> DateInterval {
+        DateInterval(start: now.addingTimeInterval(-Double(deviceCalendarDaysBack) * 86_400),
+                     end: now.addingTimeInterval(Double(deviceCalendarDaysAhead) * 86_400))
+    }
+
     /// Calendar entries that are matches, as fixtures of `club`. Entries without a UID get a stable id
     /// from their title and start, so a refresh does not duplicate them.
     public static func fixtures(from events: [CalendarEvent], club: String, competition: String?, source: FixtureSource) -> [Fixture] {

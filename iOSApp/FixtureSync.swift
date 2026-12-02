@@ -48,10 +48,12 @@ enum FixtureSync {
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
-    /// Events from three months back to a year ahead. A repeating event gives one fixture per occurrence.
+    /// Events from a year back to a year ahead (`Fixtures.deviceCalendarWindow`). A repeating event gives one fixture
+    /// per occurrence.
     static func events(calendarID: String, around now: Date) -> [CalendarEvent] {
         guard hasCalendarAccess, let calendar = store.calendar(withIdentifier: calendarID) else { return [] }
-        return events(in: [calendar], from: now.addingTimeInterval(-90 * 86_400), to: now.addingTimeInterval(365 * 86_400))
+        let window = Fixtures.deviceCalendarWindow(around: now)
+        return events(in: [calendar], from: window.start, to: window.end)
     }
 
     /// Every calendar with the titles and times of four months back and six ahead, for finding the one
