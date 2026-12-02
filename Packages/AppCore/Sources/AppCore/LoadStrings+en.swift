@@ -24,7 +24,7 @@ extension LoadStrings {
         reasonSignOff: "With a readiness sign off as well, take a recovery day.",
         reasonMatchAfterStreak: { "\(hardDays($0)) in a row before today's match: tomorrow is a rest day." },
 
-        reasonTopUp: { "You played \($0) minutes yesterday: an optional top-up session at moderate effort is fine today." },
+        reasonTopUp: { "You played \($0) \(simplePlural($0, "minute", "minutes")) yesterday: an optional top-up session at moderate effort is fine today." },
         reasonTeamAfterMatch: "Team training two days after the match: go, at a moderate effort of your own.",
         reasonTeamHardDay: "Today's team training is the hardest session of your week.",
         reasonTeamNormalDay: "Today's team training is a normal session, not the week's hardest.",

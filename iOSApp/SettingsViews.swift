@@ -13,7 +13,7 @@ struct SettingsView: View {
             List {
                 Section("You") {
                     NavigationLink(value: Route.heartRate) {
-                        LabeledContent("Maximum heart rate", value: "\(Int(model.currentMaxHeartRate.rounded())) bpm")
+                        LabeledContent("Maximum heart rate", value: String(localized: "\(Int(model.currentMaxHeartRate.rounded())) bpm"))
                     }
                     Picker("Position", selection: Binding(
                         get: { model.settings.position },
@@ -442,7 +442,8 @@ struct HeartRateSettingsView: View {
     }
 
     private func saveBirthYear() {
-        guard let year = Int(birthYear), (1930...2020).contains(year) else { return }
+        let currentYear = Calendar.current.component(.year, from: Date())
+        guard let year = AppSettings.birthYear(fromHealthYear: Int(birthYear), currentYear: currentYear) else { return }
         model.update { $0.birthYear = year }
     }
 

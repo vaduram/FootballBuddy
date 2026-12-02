@@ -12,7 +12,7 @@ public enum IntentAnswers {
         guard let snapshot, !snapshot.isStale(now: now, calendar: calendar),
               let type = TrainingType(rawValue: snapshot.adviceType) else { return t.openApp }
         var sentences = [t.plan(type.title(in: language), type.detail(in: language))]
-        if let match = snapshot.nextMatch, let days = snapshot.daysToNextMatch(now: now, calendar: calendar) {
+        if let match = snapshot.upcomingMatch(now: now, calendar: calendar), let days = snapshot.daysToNextMatch(now: now, calendar: calendar) {
             sentences.append(t.nextMatch(WidgetStrings.strings(language).matchLine(match, days: days, separator: ", ")))
         }
         if !snapshot.checkInDone {

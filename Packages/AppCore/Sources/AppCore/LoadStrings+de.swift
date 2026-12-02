@@ -14,7 +14,7 @@ extension LoadStrings {
         reasonSignOff: "Dazu weicht ein Bereitschaftszeichen ab: Mach einen Regenerationstag.",
         reasonMatchAfterStreak: { "\(hardDays($0)) in Folge vor dem heutigen Spiel: Morgen ist ein Ruhetag." },
 
-        reasonTopUp: { "Du hast gestern \($0) Minuten gespielt: Heute passt eine freiwillige Zusatzeinheit mit mittlerer Anstrengung." },
+        reasonTopUp: { "Du hast gestern \($0) \(simplePlural($0, "Minute", "Minuten")) gespielt: Heute passt eine freiwillige Zusatzeinheit mit mittlerer Anstrengung." },
         reasonTeamAfterMatch: "Teamtraining zwei Tage nach dem Spiel: Geh hin, mit mittlerer eigener Anstrengung.",
         reasonTeamHardDay: "Das heutige Teamtraining ist die härteste Einheit deiner Woche.",
         reasonTeamNormalDay: "Das heutige Teamtraining ist eine normale Einheit, nicht die härteste der Woche.",

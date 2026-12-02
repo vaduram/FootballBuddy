@@ -97,6 +97,10 @@ struct RootView: View {
                     if oldPhase != phase {
                         Task { await model.refreshHealth() }
                     }
+                } else if phase == .background {
+                    // Some changes don't publish the snapshot themselves (an important match, the level
+                    // questions); the widgets get them when the player leaves the app.
+                    model.publishWidgetSnapshot()
                 }
             }
         } else {

@@ -119,6 +119,8 @@ extension LocalizationAuditTests {
         ("FitnessStrings", "trendBasisStrap"), ("FitnessStrings", "trendBasisWatch"),
         ("FitnessStrings", "viftFaster"), ("FitnessStrings", "viftSlower"), ("FitnessStrings", "steadyTrend"),
         ("LoadStrings", "hardDaysWeek"),
+        // Minutes of a short appearance: a substitute can come on for 1–4 minutes.
+        ("LoadStrings", "reasonTopUp"),
         ("SleepStageStrings", "learning"), ("SleepStageStrings", "patternHeavyDrinks"), ("SleepStageStrings", "patternDrinks"),
         ("SleepStageStrings", "patternEveningMatch"), ("SleepStageStrings", "patternMatch"), ("SleepStageStrings", "patternCaffeine"),
         ("PlanningStrings", "gateRedDays"),
@@ -148,6 +150,8 @@ extension LocalizationAuditTests {
         "nextInDays pl",
         // Czech "opakování" is the same for 1, 2 and 5 reps.
         "nextTimeReps cs",
+        // Polish "2 min", "5 min".
+        "reasonTopUp pl",
     ]
 
     /// The text for `n` with the number itself blanked, so only the words are compared.

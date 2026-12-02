@@ -41,8 +41,8 @@ struct ReadinessProvider: TimelineProvider {
         completion(ReadinessEntry(date: Date(), snapshot: stored ?? (context.isPreview ? ReadinessSnapshot.sample() : nil), relevance: nil))
     }
 
-    /// Entries now, at midnight, 5:00 and 11:00 so the stale state and the Smart Stack relevance change
-    /// without the app; the app reloads the timeline whenever the data changes.
+    /// Entries now, at midnight, 5:00, 11:00 and when today's match is over, so the stale state, the next match
+    /// and the Smart Stack relevance change without the app; the app reloads the timeline whenever the data changes.
     func getTimeline(in context: Context, completion: @escaping (Timeline<ReadinessEntry>) -> Void) {
         let now = Date()
         let calendar = Calendar.current
@@ -52,6 +52,9 @@ struct ReadinessProvider: TimelineProvider {
             if let date = calendar.nextDate(after: now, matching: DateComponents(hour: hour, minute: 0), matchingPolicy: .nextTime) {
                 dates.append(date)
             }
+        }
+        if let end = snapshot?.nextMatch?.assumedEnd, end > now, let last = dates.max(), end < last {
+            dates.append(end)
         }
         let entries = dates.sorted().map { date in
             ReadinessEntry(date: date, snapshot: snapshot, relevance: snapshot.map {
@@ -183,7 +186,7 @@ struct ReadinessWidgetView: View {
         if !snapshot.checkInDone {
             return "\(strings.checkInPrompt) · \(strings.checkInAction)"
         }
-        if let match = snapshot.nextMatch, let days = snapshot.daysToNextMatch(now: entry.date) {
+        if let match = snapshot.upcomingMatch(now: entry.date), let days = snapshot.daysToNextMatch(now: entry.date) {
             return strings.matchLine(match, days: days)
         }
         return strings.noMatchPlanned

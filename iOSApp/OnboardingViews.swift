@@ -11,7 +11,17 @@ struct OnboardingView: View {
 
     private static let steps = 3
 
+    /// The club step's Country and Competition pickers push their lists: outside a navigation stack
+    /// such a picker is greyed out and can't be opened.
     var body: some View {
+        NavigationStack {
+            content
+                .toolbar(.hidden, for: .navigationBar)
+        }
+        .onAppear(perform: prepare)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
             if step > 0 {
                 VStack(alignment: .leading, spacing: 8) {
@@ -35,7 +45,6 @@ struct OnboardingView: View {
         .readableWidth(640)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.background)
-        .onAppear(perform: prepare)
     }
 
     /// The country defaults to the one the phone is set to. The demo `access` screen shows the

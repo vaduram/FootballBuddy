@@ -19,10 +19,10 @@ Rozšíření widgetů na iPhonu (`iOSWidgets`) nese od iOS 18 ovládací prvky 
 
 ## Jak se data dostanou do widgetu
 
-1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes (včetně příznaku „nemocný“: widget pak píše „Dnes odpočinek“ místo počtu ukazatelů mimo normál; číslo `score` a body ukazatelů `points` jsou volitelné, takže starší snapshot se dál přečte): po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu a při každém otevření aplikace.
+1. Aplikace na iPhonu spočítá `ReadinessSnapshot` (AppCore) ze stejných výpočtů jako obrazovka Dnes (včetně příznaku „nemocný“: widget pak píše „Dnes odpočinek“ místo počtu ukazatelů mimo normál; číslo `score` a body ukazatelů `points` jsou volitelné, takže starší snapshot se dál přečte): po dotazníku, ranním HRV, načtení Zdraví, synchronizaci tréninku, změně nastavení nebo rozpisu, při každém otevření aplikace a při odchodu z ní (tím se do widgetu dostanou i změny, které snapshot samy neposílají, třeba důležitý zápas nebo otázky na úroveň). Snapshot nese další zápas a zápas po něm (`followingMatch`, volitelný).
 2. iPhone: snapshot uloží do sdíleného úložiště App Group `group.com.martin.footballbuddy` a zavolá `WidgetCenter.shared.reloadAllTimelines()` jen když se obsah změnil nebo se změnil den (šetří rozpočet obnov widgetů).
 3. Hodinky: snapshot jde v application contextu WatchConnectivity spolu s nastavením; aplikace na hodinkách ho uloží do App Group na hodinkách a obnoví widgety.
-4. Widget má záznamy na teď, 5:00 a 11:00, takže sám přejde do stavu „Otevři Football Buddy pro aktualizaci“, když je snapshot ze včerejška, a mění relevanci ve Smart Stacku (vysoká v den zápasu a ráno, dokud chybí dotazník).
+4. Widget má záznamy na teď, o půlnoci, v 5:00 a 11:00 a na konci dnešního zápasu (výkop + 2 h, jako `Fixture.assumedEnd`), takže sám přejde do stavu „Otevři Football Buddy pro aktualizaci“, když je snapshot ze včerejška, po zápase ukáže zápas po něm místo „dnes“ a mění relevanci ve Smart Stacku (vysoká v den zápasu do jeho konce a ráno, dokud chybí dotazník).
 
 ## Co potřebuje účet vývojáře
 
@@ -40,3 +40,7 @@ Rozšíření widgetů na iPhonu (`iOSWidgets`) nese od iOS 18 ovládací prvky 
 - Podpis s bezplatným účtem: projde App Group? (viz výše)
 - iOS 18+: Ranní dotazník a Přidat trénink jsou v galerii ovládacích prvků (Ovládací centrum, zamčená obrazovka, Nastavení > Akční tlačítko > Ovládací prvky) v jazyce telefonu. Klepnutí otevře dotazník (nebo Přidat trénink), i když aplikace předtím neběžela (vynutit ukončení a zkusit znovu).
 - iOS 17: widget připravenosti funguje dál a ovládací prvky se nenabízejí.
+
+## Otevřené rozhodnutí
+
+- **W1. Ráno bez otevřené aplikace dát widget ve Smart Stacku nahoru?** Snapshot ze včerejška má relevanci 5, takže pravidlo „ráno, dokud chybí dotazník, 80“ platí jen tehdy, když hráč aplikaci ráno už otevřel. Snapshot ze včerejška přitom znamená, že dnes dotazník ještě není. **Doporučení:** na iPhonu ráno (5–11 h) se snapshotem ze včerejška relevance 80 a klepnutí rovnou na dotazník; na hodinkách nechat 5, protože otevření aplikace na hodinkách snapshot neobnoví. **Dnes:** 5 (`ReadinessSnapshot.relevance`).
