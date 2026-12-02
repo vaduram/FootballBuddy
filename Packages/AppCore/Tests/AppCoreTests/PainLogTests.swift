@@ -477,21 +477,42 @@ struct PainLogTests {
         var noConsent = AppSettings()
         noConsent.painLogConsent = nil
 
-        let withBackupConsent = BackupMerge.mergePainLog(backup(pain: other, consent: day(-30)), phone: phone, settings: noConsent)
+        let withBackupConsent = BackupMerge.mergePainLog(backup(pain: other, consent: day(-30)), phone: phone, settings: noConsent,
+                                                         now: now, calendar: calendar)
         #expect(withBackupConsent.consent == day(-30))
         #expect(withBackupConsent.log.entries.count == 2)
 
-        let none = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: noConsent)
+        let none = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: noConsent,
+                                            now: now, calendar: calendar)
         #expect(none.consent == nil)
         #expect(none.log == phone)
 
         var agreed = AppSettings()
         agreed.painLogConsent = day(-2)
-        let merged = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: agreed)
+        let merged = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: agreed,
+                                              now: now, calendar: calendar)
         #expect(merged.consent == day(-2))
         #expect(Set(merged.log.entries.map(\.id)) == Set((phone.entries + other.entries).map(\.id)))
         let again = merged.log.merged(with: other)
         #expect(again == merged.log)
+    }
+
+    /// The log keeps a year; an old backup must not bring older entries back until the next new entry trims them.
+    @Test func restoreLeavesOutPainEntriesPastTheRetention() {
+        let phone = makeLog(entry(.knee, level: 2))
+        let recent = entry(.ankle, level: 3, daysAgo: 200)
+        let expired = entry(.hip, level: 4, daysAgo: PainLog.retentionDays + 20)
+        let old = PainLog(entries: [expired, recent], morningChecks: [
+            PainMorningCheck(region: .hip, answeredAt: day(-(PainLog.retentionDays + 19)), settled: true),
+        ])
+        var agreed = AppSettings()
+        agreed.painLogConsent = day(-400)
+
+        let merged = BackupMerge.mergePainLog(backup(pain: old, consent: day(-400)), phone: phone, settings: agreed,
+                                              now: now, calendar: calendar)
+
+        #expect(Set(merged.log.entries.map(\.id)) == Set(phone.entries.map(\.id) + [recent.id]))
+        #expect(merged.log.morningChecks.isEmpty)
     }
 
     @Test func backupSettingsKeepThisPhonesPainAgreement() {
@@ -504,7 +525,7 @@ struct PainLogTests {
         let replaced = BackupMerge.merge(older, existingSessionIDs: [], settings: phoneSettings, wellness: [], morningHRV: [],
                                          fixtures: [], warmUps: [], settingsChoice: .replace)
         #expect(replaced.settings.painLogConsent == day(-5))
-        let pain = BackupMerge.mergePainLog(older, phone: phone, settings: replaced.settings)
+        let pain = BackupMerge.mergePainLog(older, phone: phone, settings: replaced.settings, now: now, calendar: calendar)
         #expect(pain.consent == day(-5))
         #expect(pain.log == phone)
 

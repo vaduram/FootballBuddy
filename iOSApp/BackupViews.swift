@@ -22,9 +22,8 @@ enum BackupFile {
         try BackupArchive.summary(TransferCompression.decompress(data))
     }
 
-    static func contents(_ data: Data) throws -> (BackupContents, Int) {
-        let decoded = try BackupArchive.decode(TransferCompression.decompress(data))
-        return (decoded.contents, decoded.skippedSessions)
+    static func contents(_ data: Data) throws -> BackupArchive.Reading {
+        try BackupArchive.read(TransferCompression.decompress(data))
     }
 
     /// A dated file in the temporary folder, ready for the share sheet.

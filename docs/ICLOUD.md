@@ -14,7 +14,9 @@
 - **Obnova:** Nastavení → Backup → „Restore from backup“, na úvodní obrazovce „Restore from a backup file“,
   nebo klepnutím na soubor v aplikaci Soubory. Obnova jen doplní, co v iPhonu chybí; co už v iPhonu je,
   vyhrává (může mít novější údaje). Nastavení: ponechat stávající, nebo převzít ze zálohy (na nenastaveném
-  iPhonu je výchozí převzít).
+  iPhonu je výchozí převzít). I při převzetí zůstane přibližná hmotnost z iPhonu, když ji záloha nenese
+  (do zálohy jde jen se zapnutou volbou), a dny rozcvičky FIFA 11+ vedené týmem a po tréninku se sloučí
+  z obou stran jako rozcvičky samy.
 - **Přechod na jiné Apple ID:** soubor je jediná cesta, jak data přenést mezi účty. Data v iCloudu
   (CloudKit, iCloud Drive aplikace) patří vždy jednomu Apple ID.
 - **Stejné Apple ID, nový iPhone:** běžná záloha iPhonu (iCloud / Finder) už teď obsahuje data aplikace
@@ -22,7 +24,12 @@
 
 Formát: `Packages/AppCore/Sources/AppCore/Backup.swift` – „FBBK“, verze formátu, pak sekce (tag, délka,
 obsah); neznámé sekce se přeskočí, vyšší verze formátu se odmítne s hláškou „aktualizuj aplikaci“,
-poškozený trénink se přeskočí a započítá. Na iPhonu je soubor navíc zabalený v LZFSE (`FBZ1`).
+poškozený trénink se přeskočí a započítá. Položku seznamu nebo celou sekci, kterou tato verze nepřečte
+(typicky ji zapsala novější aplikace, třeba nový druh aktivity), čtení přeskočí a započítá
+(`BackupArchive.read`, `skippedEntries`) a hráč dostane zprávu, ať aplikaci aktualizuje a zálohu obnoví
+znovu; obnova jen doplňuje, takže druhá obnova přidá zbytek. Dřív jedna taková položka shodila celou obnovu
+a deník posilovny, kamerové testy nebo měření z váhy se při chybě tiše vynechaly.
+Na iPhonu je soubor navíc zabalený v LZFSE (`FBZ1`).
 Sekce 8 (záznam aktivit), 9 (odmítnuté návrhy poločasu) a 10 (fotka na kartě hráče: bajt příznaku
 „vyříznutá“ + PNG/JPEG) přibyly ve verzi formátu 1: starší aplikace je přeskočí, starší záloha bez nich se
 obnoví jako dřív. Při obnově vyhrává fotka, která už je v telefonu.

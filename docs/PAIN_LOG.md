@@ -79,7 +79,8 @@ explicit consent for a stated purpose (Art. 9(2)(a)). Whether GDPR binds the dev
 device is not settled, so the app behaves as if it does: a separate opt-in before the first entry (what is stored,
 why, on this iPhone only, never shared with the community or analytics, included in backup files the player makes,
 delete any time), its own SwiftData store that never syncs (`PainLogStore`, outside `PersistenceSchema`), export to
-CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all data" removes it too.
+CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all data" removes it too. A restore
+leaves out entries past the one-year retention.
 
 Sources (verified in PAIN.md, section 7): Regulation (EU) 2017/745, OJ L 117, 5.5.2017
 (https://eur-lex.europa.eu/eli/reg/2017/745/oj/eng); MDCG 2019-11 rev.1

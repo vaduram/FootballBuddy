@@ -1509,13 +1509,15 @@ final class AppModel {
     func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice) {
         pendingRestore = nil
         do {
-            let (contents, skipped) = try BackupFile.contents(pending.data)
+            let reading = try BackupFile.contents(pending.data)
+            let contents = reading.contents
             var result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
                                            warmUps: warmUps, activityLog: activityLog,
                                            dismissedHalfTimeSplits: dismissedSplits.sorted(), playerPhoto: playerPhoto,
                                            morningHeartRate: morningHeartRate, settingsChoice: settingsChoice)
-            let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings)
+            let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings, now: Date(),
+                                                calendar: .current)
             result.settings.painLogConsent = pain.consent
             apply(result)
             restoreBody(contents.bodyReadings)
@@ -1533,8 +1535,11 @@ final class AppModel {
             if result.sessionsAlreadyOnPhone > 0 {
                 message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
             }
-            if skipped > 0 {
-                message += " " + String(localized: "\(skipped) damaged sessions could not be read.")
+            if reading.skippedSessions > 0 {
+                message += " " + String(localized: "\(reading.skippedSessions) damaged sessions could not be read.")
+            }
+            if reading.skippedEntries > 0 {
+                message += " " + String(localized: "Some entries come from a newer version of Football Buddy and were left out. Update the app, then restore the backup again.")
             }
             backupMessage = message
         } catch {

@@ -169,13 +169,47 @@ public enum BackupArchive {
         throw BackupError.missingHeader
     }
 
-    /// A session that no longer decodes is skipped and counted, so one damaged recording
-    /// does not cost the player the rest of the backup.
+    /// What reading a backup found.
+    public struct Reading: Sendable, Equatable {
+        public var contents: BackupContents
+        /// Sessions that no longer decode.
+        public var skippedSessions: Int
+        /// List entries, and sections that are not lists (settings, pain log, gym diary, camera tests, photo), this
+        /// version cannot read: usually written by a newer app. Restoring again after an update adds them, because
+        /// a restore only adds what the phone lacks.
+        public var skippedEntries: Int
+    }
+
     public static func decode(_ data: Data) throws -> (contents: BackupContents, skippedSessions: Int) {
+        let reading = try read(data)
+        return (reading.contents, reading.skippedSessions)
+    }
+
+    /// A session that no longer decodes is skipped and counted, so one damaged recording does not cost the player
+    /// the rest of the backup; the same for an entry or a section a newer version wrote in a shape this one does
+    /// not know. Only a damaged file or a missing header fails the whole backup.
+    public static func read(_ data: Data) throws -> Reading {
         var r = try reader(data)
         var header: BackupSummary?
         var contents = BackupContents(createdAt: Date(timeIntervalSince1970: 0), appVersion: "")
         var skipped = 0
+        var skippedEntries = 0
+        func list<T: Decodable>(_ type: T.Type, _ payload: Data) -> [T] {
+            guard let items = try? decodeJSON([Lenient<T>].self, payload) else {
+                skippedEntries += 1
+                return []
+            }
+            let values = items.compactMap(\.value)
+            skippedEntries += items.count - values.count
+            return values
+        }
+        func section<T: Decodable>(_ type: T.Type, _ payload: Data) -> T? {
+            guard let value = try? decodeJSON(type, payload) else {
+                skippedEntries += 1
+                return nil
+            }
+            return value
+        }
         while !r.isAtEnd {
             let tag = try r.varint()
             let payload = try r.bytes()
@@ -187,26 +221,38 @@ public enum BackupArchive {
                 } else {
                     skipped += 1
                 }
-            case .settings: contents.settings = try decodeJSON(AppSettings.self, payload)
-            case .wellness: contents.wellness = try decodeJSON([WellnessEntry].self, payload)
-            case .morningHRV: contents.morningHRV = try decodeJSON([DailyValue].self, payload)
-            case .morningHeartRate: contents.morningHeartRate = try decodeJSON([DailyValue].self, payload)
-            case .fixtures: contents.fixtures = try decodeJSON([Fixture].self, payload)
-            case .warmUps: contents.warmUps = try decodeJSON([Date].self, payload)
-            case .activityLog: contents.activityLog = try decodeJSON([ActivityLogEntry].self, payload)
-            case .dismissedHalfTimeSplits: contents.dismissedHalfTimeSplits = try decodeJSON([String].self, payload)
-            case .playerPhoto: contents.playerPhoto = PlayerPhoto.decode(payload)
-            case .bodyReadings: contents.bodyReadings = (try? decodeJSON([BodyReading].self, payload)) ?? []
-            case .painLog: contents.painLog = try decodeJSON(PainLog.self, payload)
-            case .videoTests: contents.videoTests = (try? decodeJSON(VideoTestLog.self, payload)) ?? VideoTestLog()
-            case .gymLog: contents.gymLog = (try? decodeJSON(GymLog.self, payload)) ?? GymLog()
+            case .settings: contents.settings = section(AppSettings.self, payload)
+            case .wellness: contents.wellness = list(WellnessEntry.self, payload)
+            case .morningHRV: contents.morningHRV = list(DailyValue.self, payload)
+            case .morningHeartRate: contents.morningHeartRate = list(DailyValue.self, payload)
+            case .fixtures: contents.fixtures = list(Fixture.self, payload)
+            case .warmUps: contents.warmUps = list(Date.self, payload)
+            case .activityLog: contents.activityLog = list(ActivityLogEntry.self, payload)
+            case .dismissedHalfTimeSplits: contents.dismissedHalfTimeSplits = list(String.self, payload)
+            case .playerPhoto:
+                contents.playerPhoto = PlayerPhoto.decode(payload)
+                if contents.playerPhoto == nil { skippedEntries += 1 }
+            case .bodyReadings: contents.bodyReadings = list(BodyReading.self, payload)
+            case .painLog: contents.painLog = section(PainLog.self, payload) ?? PainLog()
+            case .videoTests: contents.videoTests = section(VideoTestLog.self, payload) ?? VideoTestLog()
+            case .gymLog: contents.gymLog = section(GymLog.self, payload) ?? GymLog()
             case nil: continue
             }
         }
         guard let header else { throw BackupError.missingHeader }
         contents.createdAt = header.createdAt
         contents.appVersion = header.appVersion
-        return (contents, skipped)
+        return Reading(contents: contents, skippedSessions: skipped, skippedEntries: skippedEntries)
+    }
+
+    /// One list element; `nil` when it does not decode, so the rest of the list still does. Decoded through the
+    /// container, so a bare `Date` still gets the decoder's date strategy.
+    private struct Lenient<Value: Decodable>: Decodable {
+        let value: Value?
+
+        init(from decoder: Decoder) throws {
+            value = try? decoder.singleValueContainer().decode(Value.self)
+        }
     }
 
     static func summary(of contents: BackupContents) -> BackupSummary {
@@ -309,7 +355,17 @@ public enum BackupMerge {
             mergedSettings.onboardingDone = true
             // The agreement covers the pain log already on this phone; the backup's settings must not drop it.
             mergedSettings.painLogConsent = settings.painLogConsent ?? restored.painLogConsent
+            // A backup leaves the approximate body mass out unless the player included it, so a backup without one
+            // says nothing about the phone's.
+            if restored.nutrition.approximateMassKg == nil {
+                mergedSettings.nutrition.approximateMassKg = settings.nutrition.approximateMassKg
+                mergedSettings.nutrition.approximateMassSetAt = settings.nutrition.approximateMassSetAt
+                mergedSettings.nutrition.massInBackups = settings.nutrition.massInBackups
+            }
         }
+        // FIFA 11+ history kept in the settings, like the warm-ups it annotates: both sides, whichever settings are kept.
+        mergedSettings.teamWarmUpDays = mergeDates(settings.teamWarmUpDays, backup.settings?.teamWarmUpDays)
+        mergedSettings.postTrainingWarmUps = mergeDates(settings.postTrainingWarmUps, backup.settings?.postTrainingWarmUps)
         mergedSettings.achievementDates = mergeAchievementDates(settings.achievementDates, backup.settings?.achievementDates)
         mergedSettings.achievementLedger = AchievementLedger.merge(settings.achievementLedger, backup.settings?.achievementLedger)
         // The phone's community ID wins, because its profile publishes under it; a phone without one
@@ -361,6 +417,14 @@ public enum BackupMerge {
             merged.append(entry)
         }
         return merged.sorted { $0.day < $1.day }
+    }
+
+    /// Both sides' dates, each second once, the latest 100 (the cap the app keeps).
+    static func mergeDates(_ phone: [Date], _ backup: [Date]?) -> [Date] {
+        guard let backup else { return phone }
+        var seconds = Set(phone.map { Int($0.timeIntervalSince1970) })
+        let merged = phone + backup.filter { seconds.insert(Int($0.timeIntervalSince1970)).inserted }
+        return Array(merged.sorted().suffix(100))
     }
 
     /// Unlocks survive whichever settings are kept: the earliest date of a badge, the latest record.

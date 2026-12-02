@@ -80,7 +80,7 @@ Access: the primary nutrient of each food is from NUTRITION.md 3.5 (USDA API, 30
 
 - No calories, no rating of food, no weight advice, no "must"/"ideal": `NutritionWordingTests` checks every string and rendered cards in six languages. French addresses the player with "tu" (the test bans "vous").
 - Under 18: no g/kg, no body mass, no examples with grams (the "Why" screen leaves out what the grams look like), no alcohol or caffeine, weigh-ins as percentages only (`underEighteenGetsNoPerKilogramAmountsAlcoholOrCaffeine`, `underEighteenTheWhyScreenShowsNoGramAmounts`).
-- The approximate body mass goes into backups only with "Include body mass in backups"; Delete all data removes it. The card never goes to the community, widgets, the player card or exports; nothing leaves the device.
+- The approximate body mass goes into backups only with "Include body mass in backups"; Delete all data removes it. Restoring with "Use the backup's settings" keeps the phone's mass when the backup has none (`BackupMerge.merge`). The card never goes to the community, widgets, the player card or exports; nothing leaves the device.
 
 ## 7. Not done
 
