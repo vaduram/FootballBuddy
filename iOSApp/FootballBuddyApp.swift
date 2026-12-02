@@ -55,6 +55,7 @@ struct RootView: View {
             .onOpenURL { url in
                 if model.openDeepLink(url) { return }
                 if url.pathExtension == BackupArchive.fileExtension, let data = BackupFile.read(url) {
+                    BackupFile.removeReceivedCopy(url)
                     model.prepareRestore(data)
                 }
             }

@@ -1179,6 +1179,7 @@ final class AppModel {
     func deleteAll() {
         deletePainLog()
         RepRecordingFolder.deleteAll()
+        Self.removeTemporaryExports()
         saveVideoTests(VideoTestLog())
         saveGymLog(GymLog())
         saveGymSession(nil)
@@ -1205,6 +1206,9 @@ final class AppModel {
         updateWithoutReindex {
             $0.achievementDates = nil
             $0.achievementLedger = nil
+            // FIFA 11+ history kept in the settings, which goes with the warm-ups.
+            $0.teamWarmUpDays = []
+            $0.postTrainingWarmUps = []
         }
         clearBodyData()
         clearNutritionMass()
@@ -1363,6 +1367,16 @@ final class AppModel {
         }
     }
 
+    /// The recordings and GPX files written for the share sheet (GPS track and heart rate) and a camera clip a
+    /// killed test left behind stay in the temporary folder until iOS clears it; Delete all data removes them.
+    static func removeTemporaryExports() {
+        let fileManager = FileManager.default
+        let files = (try? fileManager.contentsOfDirectory(at: fileManager.temporaryDirectory, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.lastPathComponent.hasPrefix("FootballBuddy-") || file.lastPathComponent.hasPrefix("camera-test-") {
+            try? fileManager.removeItem(at: file)
+        }
+    }
+
     /// A session recorded by another watch, exported as GPX or TCX.
     /// Without a `kind` the fixtures and the training week decide match or training; returns `false`
     /// when they cannot tell and the player has to say.
@@ -1509,13 +1523,15 @@ final class AppModel {
     func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice) {
         pendingRestore = nil
         do {
-            let (contents, skipped) = try BackupFile.contents(pending.data)
+            let reading = try BackupFile.contents(pending.data)
+            let contents = reading.contents
             var result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
                                            warmUps: warmUps, activityLog: activityLog,
                                            dismissedHalfTimeSplits: dismissedSplits.sorted(), playerPhoto: playerPhoto,
                                            morningHeartRate: morningHeartRate, settingsChoice: settingsChoice)
-            let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings)
+            let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings, now: Date(),
+                                                calendar: .current)
             result.settings.painLogConsent = pain.consent
             apply(result)
             restoreBody(contents.bodyReadings)
@@ -1533,8 +1549,11 @@ final class AppModel {
             if result.sessionsAlreadyOnPhone > 0 {
                 message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
             }
-            if skipped > 0 {
-                message += " " + String(localized: "\(skipped) damaged sessions could not be read.")
+            if reading.skippedSessions > 0 {
+                message += " " + String(localized: "\(reading.skippedSessions) damaged sessions could not be read.")
+            }
+            if reading.skippedEntries > 0 {
+                message += " " + String(localized: "Some entries come from a newer version of Football Buddy and were left out. Update the app, then restore the backup again.")
             }
             backupMessage = message
         } catch {
@@ -1581,6 +1600,8 @@ final class AppModel {
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
+            // Without the entitlement there is no folder: skip reading every session on the main actor for nothing.
+            guard await CloudBackup.fileURL() != nil, !Task.isCancelled else { return }
             if await CloudBackup.save(self.backupContents().withoutPainLog()) {
                 self.noteBackup()
             }

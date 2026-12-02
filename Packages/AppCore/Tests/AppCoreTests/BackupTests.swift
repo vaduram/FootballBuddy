@@ -113,6 +113,42 @@ struct BackupTests {
         #expect(restored.painLog.morningChecks.map(\.region) == [.knee])
     }
 
+    private func appending(_ sections: [(UInt64, String)], to data: Data) -> Data {
+        var data = data
+        for (tag, json) in sections {
+            var w = ByteWriter()
+            w.varint(tag)
+            w.bytes(Data(json.utf8))
+            data.append(w.data)
+        }
+        return data
+    }
+
+    /// A backup from a newer app on an older one: what this version can read comes back, the rest is counted
+    /// (the phone then asks for an update and a second restore) instead of failing the whole backup or
+    /// dropping a section without a word.
+    @Test func aNewerAppsEntriesAreSkippedAndCounted() throws {
+        let newer = appending([
+            (BackupArchive.Tag.activityLog.rawValue,
+             #"[{"day":1795800000,"kind":"gymStrength","done":true},{"day":1795810000,"kind":"padel","done":true}]"#),
+            (BackupArchive.Tag.settings.rawValue, #"{"onboardingDone":true,"position":"libero"}"#),
+            (BackupArchive.Tag.gymLog.rawValue, #"{"sessions":[{"exercise":"somethingNew"}]}"#),
+            (BackupArchive.Tag.painLog.rawValue, #"{"entries":[{"region":"knee"}]}"#),
+        ], to: try BackupArchive.encode(contents()))
+
+        let reading = try BackupArchive.read(newer)
+
+        #expect(reading.contents.activityLog.map(\.kind) == [.gymStrength])
+        #expect(reading.contents.settings == nil)
+        #expect(reading.contents.gymLog.isEmpty)
+        #expect(reading.contents.painLog.isEmpty)
+        #expect(reading.contents.wellness == contents().wellness)
+        #expect(reading.contents.sessions.count == contents().sessions.count)
+        #expect(reading.skippedEntries == 4)
+        #expect(reading.skippedSessions == 0)
+        #expect(try BackupArchive.read(BackupArchive.encode(contents())).skippedEntries == 0)
+    }
+
     @Test func newerFormatAndForeignFilesAreRejected() throws {
         var newer = try BackupArchive.encode(contents())
         newer[newer.startIndex + 4] = 2
@@ -202,6 +238,56 @@ struct BackupTests {
 
         #expect(Set(kept.settings.pitches.map(\.id)) == [away.id, merged.id, home.id])
         #expect(Set(replaced.settings.pitches.map(\.id)) == [home.id, duplicate.id, away.id, merged.id])
+    }
+
+    /// Backups leave the approximate body mass out by default: "Use the backup's settings" must not delete the phone's.
+    @Test func replacingTheSettingsKeepsThePhonesBodyMassWhenTheBackupHasNone() throws {
+        var phone = AppSettings()
+        phone.onboardingDone = true
+        phone.nutrition.approximateMassKg = 75
+        phone.nutrition.approximateMassSetAt = now
+        var withoutMass = contents()
+        withoutMass.settings = phone.withoutNutritionMassUnlessIncluded()
+        withoutMass.settings?.club = "From the backup"
+        let (decoded, _) = try BackupArchive.decode(BackupArchive.encode(withoutMass))
+
+        let replaced = BackupMerge.merge(decoded, existingSessionIDs: [], settings: phone, wellness: [], morningHRV: [],
+                                         fixtures: [], warmUps: [], settingsChoice: .replace)
+
+        #expect(replaced.settings.club == "From the backup")
+        #expect(replaced.settings.nutrition.approximateMassKg == 75)
+        #expect(replaced.settings.nutrition.approximateMassSetAt == now)
+
+        var included = phone
+        included.nutrition.approximateMassKg = 80
+        included.nutrition.massInBackups = true
+        var withMass = contents()
+        withMass.settings = included.withoutNutritionMassUnlessIncluded()
+        let fromBackup = BackupMerge.merge(withMass, existingSessionIDs: [], settings: phone, wellness: [], morningHRV: [],
+                                           fixtures: [], warmUps: [], settingsChoice: .replace)
+        #expect(fromBackup.settings.nutrition.approximateMassKg == 80)
+    }
+
+    /// Team-led and after-training FIFA 11+ days are history like the warm-ups: both sides, whichever settings win.
+    @Test func warmUpHistoryInTheSettingsComesFromBothSides() {
+        let day = { (offset: Int) in self.now.addingTimeInterval(Double(offset) * 86_400) }
+        var phone = AppSettings()
+        phone.onboardingDone = true
+        phone.teamWarmUpDays = [day(-1)]
+        phone.postTrainingWarmUps = [day(-1), day(-2)]
+        var backupSettings = AppSettings()
+        backupSettings.teamWarmUpDays = [day(-8), day(-1)]
+        backupSettings.postTrainingWarmUps = [day(-9)]
+        let backup = BackupContents(createdAt: now, appVersion: "0.1.0", settings: backupSettings)
+
+        for choice in [BackupMerge.SettingsChoice.keepCurrent, .replace] {
+            let merged = BackupMerge.merge(backup, existingSessionIDs: [], settings: phone, wellness: [], morningHRV: [],
+                                           fixtures: [], warmUps: [], settingsChoice: choice).settings
+            #expect(merged.teamWarmUpDays == [day(-8), day(-1)], "\(choice)")
+            #expect(merged.postTrainingWarmUps == [day(-9), day(-2), day(-1)], "\(choice)")
+        }
+        let many = (0..<150).map { day(-$0) }
+        #expect(BackupMerge.mergeDates(many, [day(-200)]).count == 100)
     }
 
     @Test func aSeasonOfSessionsStaysSmall() throws {

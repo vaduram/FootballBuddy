@@ -79,7 +79,10 @@ explicit consent for a stated purpose (Art. 9(2)(a)). Whether GDPR binds the dev
 device is not settled, so the app behaves as if it does: a separate opt-in before the first entry (what is stored,
 why, on this iPhone only, never shared with the community or analytics, included in backup files the player makes,
 delete any time), its own SwiftData store that never syncs (`PainLogStore`, outside `PersistenceSchema`), export to
-CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all data" removes it too.
+CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all data" removes it too, with the CSV, the
+backup files made for the share sheet and the copies iOS leaves in the app's inbox when a backup is opened from
+Files, Mail or AirDrop (each copy is also removed as soon as it is read). A restore leaves out entries past the
+one-year retention.
 
 Sources (verified in PAIN.md, section 7): Regulation (EU) 2017/745, OJ L 117, 5.5.2017
 (https://eur-lex.europa.eu/eli/reg/2017/745/oj/eng); MDCG 2019-11 rev.1
@@ -120,6 +123,10 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
     a při bolavých tříslech vynechat prsový kop. Je to úprava cviku podle bolesti, tedy blízko „cvičení pro bolest“.
     Doporučení: takový cvik raději celý vynechat jako u ostatních zatížených oblastí, nebo to výslovně dát do
     regulatorní revize (bod 1).
+11. **Deník v záloze celého iPhonu (k rozhodnutí):** Úložiště deníku leží v Application Support, a tak je i v běžné
+    záloze iPhonu do iCloudu nebo do počítače (Apple zálohuje celý Library kromě Caches); souhlas přitom říká
+    „jen v tomto iPhonu“. Doporučení: v záloze iPhonu ho nechat (jinak se při přechodu na nový iPhon ztratí) a do
+    souhlasu doplnit „a v záloze tvého iPhonu“; druhá možnost je vyloučit ho ze zálohy (`isExcludedFromBackup`).
 
 ## Code map
 

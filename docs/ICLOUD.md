@@ -14,7 +14,13 @@
 - **Obnova:** Nastavení → Backup → „Restore from backup“, na úvodní obrazovce „Restore from a backup file“,
   nebo klepnutím na soubor v aplikaci Soubory. Obnova jen doplní, co v iPhonu chybí; co už v iPhonu je,
   vyhrává (může mít novější údaje). Nastavení: ponechat stávající, nebo převzít ze zálohy (na nenastaveném
-  iPhonu je výchozí převzít).
+  iPhonu je výchozí převzít). I při převzetí zůstane přibližná hmotnost z iPhonu, když ji záloha nenese
+  (do zálohy jde jen se zapnutou volbou), a dny rozcvičky FIFA 11+ vedené týmem a po tréninku se sloučí
+  z obou stran jako rozcvičky samy.
+- **Soubor otevřený z aplikace Soubory, Mailu nebo AirDropu** dostane aplikace jako vlastní kopii
+  (`LSSupportsOpeningDocumentsInPlace` je vypnuté; kopie leží v `Documents/Inbox`, na novějších iOS v
+  `tmp/<bundle id>-Inbox`) a iOS ji sám nesmaže. Aplikace ji po přečtení smaže; smazání deníku bolesti
+  i „Smazat všechna data“ uklidí i starší kopie, protože nesou celý deník.
 - **Přechod na jiné Apple ID:** soubor je jediná cesta, jak data přenést mezi účty. Data v iCloudu
   (CloudKit, iCloud Drive aplikace) patří vždy jednomu Apple ID.
 - **Stejné Apple ID, nový iPhone:** běžná záloha iPhonu (iCloud / Finder) už teď obsahuje data aplikace
@@ -22,7 +28,12 @@
 
 Formát: `Packages/AppCore/Sources/AppCore/Backup.swift` – „FBBK“, verze formátu, pak sekce (tag, délka,
 obsah); neznámé sekce se přeskočí, vyšší verze formátu se odmítne s hláškou „aktualizuj aplikaci“,
-poškozený trénink se přeskočí a započítá. Na iPhonu je soubor navíc zabalený v LZFSE (`FBZ1`).
+poškozený trénink se přeskočí a započítá. Položku seznamu nebo celou sekci, kterou tato verze nepřečte
+(typicky ji zapsala novější aplikace, třeba nový druh aktivity), čtení přeskočí a započítá
+(`BackupArchive.read`, `skippedEntries`) a hráč dostane zprávu, ať aplikaci aktualizuje a zálohu obnoví
+znovu; obnova jen doplňuje, takže druhá obnova přidá zbytek. Dřív jedna taková položka shodila celou obnovu
+a deník posilovny, kamerové testy nebo měření z váhy se při chybě tiše vynechaly.
+Na iPhonu je soubor navíc zabalený v LZFSE (`FBZ1`).
 Sekce 8 (záznam aktivit), 9 (odmítnuté návrhy poločasu) a 10 (fotka na kartě hráče: bajt příznaku
 „vyříznutá“ + PNG/JPEG) přibyly ve verzi formátu 1: starší aplikace je přeskočí, starší záloha bez nich se
 obnoví jako dřív. Při obnově vyhrává fotka, která už je v telefonu.
@@ -31,7 +42,8 @@ obnoví jako dřív. Při obnově vyhrává fotka, která už je v telefonu.
 
 `iOSApp/BackupViews.swift` → `CloudBackup`: 30 s po každé změně tréninků zapíše `Latest.footballbuddy`
 do iCloud Drive složky aplikace a na úvodní obrazovce i v Nastavení nabídne „Restore from iCloud backup“.
-Bez iCloud entitlementu vrací `FileManager.url(forUbiquityContainerIdentifier:)` `nil`, takže dnes nedělá nic.
+Bez iCloud entitlementu vrací `FileManager.url(forUbiquityContainerIdentifier:)` `nil`, takže dnes nedělá nic;
+zálohu ani nesestaví (dřív při tom 30 s po každém spuštění a každé změně přečetla všechny tréninky).
 
 Až přejdou data iPhonu na SwiftData + CloudKit (samostatná větev `feature/swiftdata`), budou se zařízení
 na stejném Apple ID synchronizovat sama. Záloha do iCloud Drive pak zůstane jen jako pojistka pro čistou
@@ -132,7 +144,29 @@ vše zpět a aplikace pro to spuštění použije staré úložiště. Hotovo si
 (`persistence.swiftData.migrated.v1`) až po úspěšném uložení. Opakovaný běh nic nezduplikuje. Stará data
 nemaže; odstranit je má až některá další verze.
 
+Když se SwiftData nepodaří otevřít **po** migraci (nepovedená migrace schématu, plný disk), staré úložiště
+už je jen kopie z okamžiku migrace a co by do něj spuštění zapsalo, do SwiftData by se nikdy nedostalo –
+včetně tréninku z hodinek, který telefon potvrdil a hodinky smazaly. Takové spuštění proto píše do
+`FallbackStorage` (`Application Support/SessionsFallback` + UserDefaults `com.martin.footballbuddy.fallback`,
+příznak `persistence.fallback.pending`). Další spuštění, které SwiftData otevře, je přidá jako obnovu zálohy
+(co už ve SwiftData je, vyhrává; nastavení zůstanou ze SwiftData), sloučeným tréninkům smaže verzi analýzy,
+aby je aplikace přepočítala se vší historií, a záložní úložiště vyprázdní. Hráč v takovém spuštění uvidí
+prázdnou aplikaci, nic ale neztratí. Deník bolesti má vlastní úložiště a tohle se ho netýká.
+
 Záznam doplňkových aktivit a odmítnuté návrhy poločasu byly do 11/2026 jen v UserDefaults. Druhý krok
 (`LegacyMigration.moveListsIfNeeded`, příznak `persistence.swiftData.migrated.lists.v2`) je jednou přesune
 do SwiftData jako řádky `SettingsEntity` s klíči `activityLog` a `dismissedHalfTimeSplits` (bez změny schématu);
 co už ve SwiftData je, vyhrává.
+
+## K rozhodnutí
+
+1. **Automatická kopie v iCloud Drive se přepíše dřív, než ji hráč obnoví (k rozhodnutí):** Na novém iPhonu
+   stačí jeden trénink (třeba ten, který hodinky ještě neposlaly) a za 30 s nahradí `Latest.footballbuddy`
+   malá záloha nového telefonu; úplná záloha ze starého iPhonu tím zmizí. Naopak „Smazat všechna data“
+   kopii nezmění (bez tréninků se nezapisuje), takže smazaná data v iCloudu zůstanou. Doporučení: soubor pro
+   každé zařízení zvlášť (`Latest-<zařízení>.footballbuddy`), obnovu nabízet z nejnovějšího souboru jiného
+   zařízení a po „Smazat všechna data“ kopii tohoto zařízení smazat. Dnes je kopie vypnutá (P3), nic se neděje.
+2. **Měření z váhy a přibližná hmotnost v automatické kopii (k rozhodnutí):** Deník bolesti automatická
+   kopie vynechává, měření z váhy a hmotnost ne: se zapnutou volbou „Zahrnout do záloh“ půjdou samy do
+   iCloud Drive, i když text volby mluví o záložních souborech. Doporučení: vynechat je z automatické kopie
+   stejně jako deník bolesti a v ručním souboru je nechat.

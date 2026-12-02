@@ -621,9 +621,13 @@ public struct PainLog: Codable, Sendable, Equatable {
 extension BackupMerge {
     /// A backup's pain entries come in only with an agreement: the phone's (in `settings`, after the
     /// settings choice), or the one the backup was made under. Without either the phone's log stays as it is.
-    public static func mergePainLog(_ backup: BackupContents, phone: PainLog, settings: AppSettings) -> (log: PainLog, consent: Date?) {
+    /// Entries past the one-year retention do not come back from an old backup.
+    public static func mergePainLog(_ backup: BackupContents, phone: PainLog, settings: AppSettings, now: Date,
+                                    calendar: Calendar) -> (log: PainLog, consent: Date?) {
         let consent = settings.painLogConsent ?? (backup.painLog.isEmpty ? nil : backup.settings?.painLogConsent)
         guard consent != nil else { return (phone, nil) }
-        return (phone.merged(with: backup.painLog), consent)
+        var merged = phone.merged(with: backup.painLog)
+        merged.trim(now: now, calendar: calendar)
+        return (merged, consent)
     }
 }

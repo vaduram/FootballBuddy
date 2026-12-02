@@ -12759,6 +12759,40 @@
         }
       }
     },
+    "Some entries come from a newer version of Football Buddy and were left out. Update the app, then restore the backup again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Některé položky pocházejí z novější verze Football Buddy, a tak se vynechaly. Aktualizuj aplikaci a obnov zálohu znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Einträge stammen aus einer neueren Version von Football Buddy und wurden ausgelassen. Aktualisiere die App und stelle das Backup dann noch einmal wieder her."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certaines entrées proviennent d’une version plus récente de Football Buddy et ont été laissées de côté. Mets l’app à jour, puis restaure à nouveau la sauvegarde."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunas entradas proceden de una versión más reciente de Football Buddy y se han omitido. Actualiza la app y vuelve a restaurar la copia."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niektóre wpisy pochodzą z nowszej wersji Football Buddy i zostały pominięte. Zaktualizuj aplikację, a potem przywróć kopię jeszcze raz."
+          }
+        }
+      }
+    },
     "The backup could not be created.": {
       "localizations": {
         "cs": {

@@ -134,7 +134,11 @@ struct SettingsView: View {
                     RecordingConsentRow()
                     Button("Delete all data", role: .destructive) { confirmDeleteAll = true }
                         .confirmationDialog("Delete all your data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
-                            Button("Delete all", role: .destructive) { model.deleteAll() }
+                            Button("Delete all", role: .destructive) {
+                                model.deleteAll()
+                                exportURLs = []
+                                consentFiles = []
+                            }
                         } message: {
                             Text("Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.")
                         }
@@ -249,6 +253,11 @@ struct SettingsView: View {
                 if model.settings.recordingSharingConsent != nil { exportURLs = consentFiles }
             }) {
                 RecordingConsentSheet(files: consentFiles.isEmpty ? model.summaries.compactMap { model.exportFile($0.id) } : consentFiles)
+            }
+            // Prepared files are out of date after a new or deleted session, and gone after Delete all data.
+            .onChange(of: model.summaries) {
+                exportURLs = []
+                consentFiles = []
             }
         }
     }
