@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 odpoledne, main `6f851ff`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 odpoledne, main `07b7fff`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 180 otevřených otázek v 11 oblastech. U 73 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10, Z20–Z23, J1–J10.
+**Počet:** 183 otevřených otázek v 11 oblastech. U 73 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10, Z20–Z23, J1–J10, G16–G18.
 
 ---
 
@@ -461,6 +461,28 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** počítat do limitu den, ne set (dvě partie v jeden den = jeden trénink), dokud nepůjde spojit partie do jednoho setu. Návrh aplikace (D).
 - **Dnes:** počítá se každý set.
 - **Kde:** GYM.md §6.6 bod 13.
+
+### G16. Knihovna tréninků nečte týden běžícího plánu. Blokovat, co plán ten týden nemá?
+- **Dnes:** v 1. týdnu návratu po pauze, v odpočinkovém týdnu pauzy i s ambicí „držet krok“ knihovna nabídne
+  4×4, sprinty nebo těžkou sílu, které týdenní plán ten týden nemá.
+- **Možnosti:** (A) zablokovat s důvodem „Tvůj plán tento týden …“ · (B) jen věta na stránce tréninku · (C) nechat.
+- **Doporučení:** A pro návrat po pauze a odpočinkový týden (návrat je největší riziko), B pro „držet krok“
+  (ambice je přání hráče, ne bezpečnost).
+- **Kde:** docs/research/algorithms/WORKOUTS.md §7 bod 9 (kontrola #377); PLANNING.md R8, R10.
+
+### G17. Intervaly podle testu 30-15 staršího než 12 týdnů?
+- **Dnes:** vzdálenosti 15/15 a 30/30 (i na hodinkách) se počítají z posledního testu, i když je starý. Rychlostní
+  zóny ho po 84 dnech přestanou brát. Po pauze nebo zranění jsou pak úseky příliš dlouhé.
+- **Možnosti:** (A) použít, ale ukázat datum testu a „starší než 12 týdnů: zopakuj test“ · (B) starý test
+  nepoužít a běžet podle námahy · (C) nechat.
+- **Doporučení:** A. Zdroj: WORKOUTS.md §3.6 (opakovat test po 6–8 týdnech), FITNESS.md (12 týdnů).
+- **Kde:** WORKOUTS.md §7 bod 10.
+
+### G18. Dva dny po zápase s týmovým tréninkem: „žádné doplňky“, ale mobilita se nabízí. Sjednotit?
+- **Možnosti:** (A) ten den pustit M1 a zotavovací rutiny B1 a B4 · (B) zablokovat i sety mobility kromě dechu ·
+  (C) nechat.
+- **Doporučení:** A. Zotavení nohy nezatíží a hráč nedostane dvě protichůdné odpovědi.
+- **Kde:** WORKOUTS.md §7 bod 11, §3.2 A, §4.1; docs/MOBILITY.md.
 
 ### M1–M12: mobilita a jóga
 **Kde:** MOBILITY_YOGA.md §6. Výchozí volby jsou v docs/MOBILITY.md (main, #320). **Blokuje:** M5 fázi 3 (připomínky), M6 a M8 fázi 2, M7 fázi 5.
