@@ -83,6 +83,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         }
         guard let session else { return false }
         let builder = session.associatedWorkoutBuilder()
+        // "If you are using a data source … you do need to set it up again" (WWDC18, STORAGE_TRANSFER_BATTERY.md 3.1):
+        // without it the recovered builder collects no heart rate for the rest of the match.
+        builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
         session.delegate = self
         builder.delegate = self
         self.session = session
@@ -207,8 +210,14 @@ final class JournalFile {
     func append(_ data: Data) throws {
         let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }
-        try handle.seekToEnd()
-        try handle.write(contentsOf: data)
+        let end = try handle.seekToEnd()
+        do {
+            try handle.write(contentsOf: data)
+        } catch {
+            // A chunk cut short (storage full) would hide every chunk appended after it from the replay.
+            try? handle.truncate(atOffset: end)
+            throw error
+        }
         // A write barrier once a minute orders the log on flash; full fsync costs more energy.
         if Date().timeIntervalSince(lastBarrier) >= 60 {
             _ = fcntl(handle.fileDescriptor, F_BARRIERFSYNC)
@@ -230,6 +239,20 @@ final class JournalFile {
 
     func remove() {
         try? FileManager.default.removeItem(at: url)
+    }
+
+    /// A finished session the outbox could not take has only its journal: it moves aside under the
+    /// session's id, so the next session's journal does not replace it.
+    func setAside(_ id: UUID) {
+        let target = url.deletingLastPathComponent().appendingPathComponent("\(id.uuidString).fbj")
+        try? FileManager.default.removeItem(at: target)
+        try? FileManager.default.moveItem(at: url, to: target)
+    }
+
+    var setAsideFiles: [URL] {
+        let directory = url.deletingLastPathComponent()
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "fbj" && $0.lastPathComponent != url.lastPathComponent }
     }
 }
 

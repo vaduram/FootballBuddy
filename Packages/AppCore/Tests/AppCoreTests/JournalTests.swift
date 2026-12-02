@@ -52,6 +52,19 @@ struct CompactCodecTests {
 
         #expect(decoded.locations[0].horizontalAccuracy == nil)
     }
+
+    /// Counts are varints, not 16-bit: a long session at 1 Hz GPS and strap heart rate passes 65,536 samples.
+    @Test func moreThan65536SamplesSurvive() throws {
+        var record = SessionRecord(kind: .training, startDate: Date(timeIntervalSince1970: 0))
+        let count = 70_000
+        record.locations = (0..<count).map { LocationSample(time: Double($0), coordinate: Fixture.north(Double($0 % 100)), horizontalAccuracy: 5) }
+        record.heartRates = (0..<count).map { HeartRateSample(time: Double($0), bpm: 100 + Double($0 % 80)) }
+
+        let decoded = try SessionCodec.decode(SessionCodec.encodeForTransfer(record))
+
+        #expect(decoded.locations.count == count && decoded.heartRates.count == count)
+        #expect(decoded.locations.last?.time == Double(count - 1) && decoded.heartRates.last?.bpm == record.heartRates.last?.bpm)
+    }
 }
 
 struct JournalTests {
@@ -134,6 +147,58 @@ struct JournalTests {
 
         #expect(replayed.record.motionWindows == [window])
         #expect(transferred.motionWindows == [window])
+    }
+
+    /// A power cut can leave half a chunk at the end of the file. Chunks appended behind it are never
+    /// read again, so the watch cuts the file back to its whole chunks before recording on.
+    @Test func recoveryCutsATornTailBeforeAppending() throws {
+        let (_, journal) = try recordWithJournal()
+        let torn = journal + (try SessionJournal.encode(.heartRates([HeartRateSample(time: 121, bpm: 150)]))).dropLast(2)
+        let secondHalf = try SessionJournal.encode(.transition(.startNextPeriod, 900))
+
+        let behindTornChunk = SessionJournal.replay(SessionJournal.decode(torn + secondHalf))
+        let afterCut = SessionJournal.replay(SessionJournal.decode(torn.prefix(SessionJournal.validLength(torn)) + secondHalf))
+
+        #expect(SessionJournal.validLength(journal) == journal.count)
+        #expect(SessionJournal.validLength(torn) == journal.count)
+        #expect(behindTornChunk?.state == .betweenPeriods(next: 1))
+        #expect(afterCut?.state == .running(period: 1))
+    }
+
+    /// A session the outbox could not take is sent later from its set-aside journal alone.
+    @Test func setAsideJournalKeepsItsFinish() throws {
+        var journal = try SessionJournal.encode(.header(SessionRecorder(kind: .training, startDate: start).record))
+        journal.append(try SessionJournal.encode(.transition(.start, 0)))
+        journal.append(try SessionJournal.encode(.locations(track(seconds: 60))))
+        journal.append(try SessionJournal.encode(.transition(.finish, 75)))
+
+        let record = try #require(SessionJournal.finishedRecord(journal))
+
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 75)])
+        #expect(record.locations.count == 60)
+    }
+
+    /// The finish did not reach the file (storage full): the session ends where its record stops.
+    @Test func setAsideJournalWithoutFinishEndsWhereTheRecordStops() throws {
+        var journal = try SessionJournal.encode(.header(SessionRecorder(kind: .training, startDate: start).record))
+        journal.append(try SessionJournal.encode(.transition(.start, 0)))
+        journal.append(try SessionJournal.encode(.locations(track(seconds: 60))))
+
+        let record = try #require(SessionJournal.finishedRecord(journal))
+
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 59)])
+        #expect(record.locations.count == 60)
+    }
+
+    @Test func journalThatNeverStartedHoldsNoSession() throws {
+        let header = try SessionJournal.encode(.header(SessionRecorder(kind: .training, startDate: start).record))
+
+        #expect(SessionJournal.finishedRecord(header) == nil)
+        #expect(SessionJournal.finishedRecord(Data()) == nil)
+    }
+
+    private func track(seconds: Int) -> [LocationSample] {
+        (0..<seconds).map { LocationSample(time: Double($0), coordinate: Fixture.north(Double($0) * 3), horizontalAccuracy: 5) }
     }
 
     @Test func journalWithoutHeaderCannotBeReplayed() throws {
