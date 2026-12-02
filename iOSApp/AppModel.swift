@@ -1985,16 +1985,23 @@ extension AppModel {
     /// a saved pitch holding most of the track is assigned, also over the watch's choice; with none,
     /// the mapped pitch on OpenStreetMap is remembered and assigned when automatic lookup is on.
     /// Without either, the analysis keeps estimating the outline from the track. A lookup the server
-    /// could not answer (no signal in the changing room, an error) waits in `PendingPitchStore`.
+    /// could not answer (no signal in the changing room, an error) waits in `PendingPitchStore`. So does a
+    /// session that arrived while this one's lookup ran (one request at a time): it is asked right after.
     func autoAssignPitch(_ id: UUID) async {
         let outcome = await assignPitchAutomatically(id)
-        guard !demo, outcome != .done else { return }
-        let queued = PendingPitchQueue.adding(id, to: PendingPitchStore.list, now: Date())
-        PendingPitchStore.list = PendingPitchQueue.after(outcome, for: id, in: queued, now: Date())
+        guard !demo else { return }
+        if outcome != .done {
+            let queued = PendingPitchQueue.adding(id, to: PendingPitchStore.list, now: Date())
+            PendingPitchStore.list = PendingPitchQueue.after(outcome, for: id, in: queued, now: Date())
+        }
+        if outcome != .offline {
+            await retryPendingPitchLookups()
+        }
     }
 
-    /// The waiting lookups, one request at a time, when the app opens: the same search box goes out as
-    /// on the first try. Without a connection the round stops; off, the switch empties the queue.
+    /// The waiting lookups, one request at a time, when the app opens or a session arrives: the same search
+    /// box goes out as on the first try, and a session queued while the round runs is asked in it too.
+    /// Without a connection the round stops; off, the switch empties the queue.
     func retryPendingPitchLookups() async {
         guard !demo, !PendingPitchStore.retrying else { return }
         guard settings.automaticPitchLookup else {
@@ -2004,8 +2011,10 @@ extension AppModel {
         PendingPitchStore.retrying = true
         defer { PendingPitchStore.retrying = false }
         PendingPitchStore.list = PendingPitchQueue.pruned(PendingPitchStore.list, now: Date())
-        for item in PendingPitchQueue.due(PendingPitchStore.list, now: Date()) {
+        var tried: Set<UUID> = []
+        while let item = PendingPitchQueue.next(in: PendingPitchStore.list, now: Date(), tried: tried) {
             guard settings.automaticPitchLookup else { return }
+            tried.insert(item.sessionID)
             let outcome = await assignPitchAutomatically(item.sessionID)
             PendingPitchStore.list = PendingPitchQueue.after(outcome, for: item.sessionID, in: PendingPitchStore.list, now: Date())
             if outcome == .offline { return }

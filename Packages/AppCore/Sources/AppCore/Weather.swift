@@ -296,6 +296,13 @@ public enum PendingWeatherQueue {
         list.filter { $0.notBefore <= now && !isExpired($0, now: now) }
     }
 
+    /// The next session a round tries: due and not tried in this round yet. A round asks again after every
+    /// lookup, so a session queued while it runs (the watch sends two sessions at once) is tried in the same
+    /// round, not only at the next app start.
+    public static func next(in list: [PendingWeather], now: Date, tried: Set<UUID>) -> PendingWeather? {
+        due(list, now: now).first { !tried.contains($0.sessionID) }
+    }
+
     public static func after(_ outcome: Outcome, for id: UUID, in list: [PendingWeather], now: Date) -> [PendingWeather] {
         switch outcome {
         case .done:

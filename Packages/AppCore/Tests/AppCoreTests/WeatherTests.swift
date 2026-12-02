@@ -333,6 +333,19 @@ struct PendingWeatherTests {
         #expect(PendingWeatherQueue.due(twice, now: now.addingTimeInterval(3 * 3600)).count == 1)
     }
 
+    /// The watch sends two sessions at once: the second is queued while the first one's lookup runs. A round asks for
+    /// the next session after every lookup, so it gets the second one too, and each session once.
+    @Test func aRoundAlsoAsksForASessionQueuedWhileItRuns() {
+        let second = UUID()
+        let first = PendingWeatherQueue.adding(id, to: [], now: now)
+        #expect(PendingWeatherQueue.next(in: first, now: now, tried: [])?.sessionID == id)
+        let grown = PendingWeatherQueue.adding(second, to: first, now: now.addingTimeInterval(5))
+        #expect(PendingWeatherQueue.next(in: grown, now: now.addingTimeInterval(10), tried: [id])?.sessionID == second)
+        #expect(PendingWeatherQueue.next(in: grown, now: now.addingTimeInterval(10), tried: [id, second]) == nil)
+        let failed = PendingWeatherQueue.after(.retry, for: second, in: grown, now: now.addingTimeInterval(10))
+        #expect(PendingWeatherQueue.next(in: failed, now: now.addingTimeInterval(10), tried: [id]) == nil)
+    }
+
     @Test func doneLeavesAndTooManyFailuresGiveUp() {
         var list = PendingWeatherQueue.adding(id, to: [], now: now)
         #expect(PendingWeatherQueue.after(.done, for: id, in: list, now: now).isEmpty)
