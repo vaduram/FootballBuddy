@@ -437,7 +437,136 @@ struct WorkoutLibraryTests {
         #expect(p.availability(.topUp) == .blocked(.notShortAppearance))
     }
 
+    /// MD+1 after a short appearance: the headline doesn't say "recovery only" while the top-up fits (§3.2 A, X5).
+    @Test func dayAfterAShortAppearanceTheHeadlineNamesTheTopUp() {
+        let s = L10n.workouts(.en)
+        var p = planner(matches: [-1, 6])
+        p.lastMatch = MatchExposure(day: day(-1), minutes: 30, load: nil, typicalLoad: 720)
+        #expect(WorkoutFormat.headline(p, calendar: calendar, language: .en) == s.dayAfterShortMatchHeadline)
+        p.lastMatch = MatchExposure(day: day(-1), minutes: 80, load: nil, typicalLoad: 720)
+        #expect(WorkoutFormat.headline(p, calendar: calendar, language: .en) == s.dayAfterMatchHeadline)
+        // The next match in 3 days keeps the top-up out (MD-4 at the earliest).
+        var near = planner(matches: [-1, 3])
+        near.lastMatch = MatchExposure(day: day(-1), minutes: 30, load: nil, typicalLoad: 720)
+        #expect(!near.availability(.topUp).isAllowed)
+        #expect(WorkoutFormat.headline(near, calendar: calendar, language: .en) == s.dayAfterMatchHeadline)
+        #expect(WorkoutFormat.headline(planner(matches: [5]), calendar: calendar, language: .en) == "Match on Sunday, in 5 days.")
+    }
+
+    /// §3.2 A: MD-2 allows no hard class. The short speed primer fits, but the running row and the line under the
+    /// headline both say "easy only", not "Easy and hard" next to "Only easy sessions today".
+    @Test func speedPrimerTwoDaysBeforeTheMatchIsNotAHardSession() {
+        let p = planner(matches: [2])
+        #expect(p.availability(.acceleration).permit?.variant == .speedLite)
+        #expect(!p.fitsHardToday(.acceleration))
+        #expect(p.status(.running) == .easyOnly)
+        #expect(p.status(.gym) == .easyOnly)
+        #expect(p.hardBlockToday == .beforeMatch(needed: 3))
+        #expect(WorkoutFormat.summary(p, language: .en) == "Only easy sessions today. Needs 3 days before the match.")
+    }
+
+    /// NHE maintenance is low leg cost (§4.1): on its own it does not make the gym row "Easy and hard".
+    @Test func nordicMaintenanceAloneDoesNotOpenHardSessions() {
+        let habituated = stride(from: -35, through: -3, by: 4).map { done(.nordic, $0, effort: 5) }
+        let p = planner(matches: [2], readiness: .unknown, log: habituated)
+        #expect(p.availability(.nordic).isAllowed)
+        #expect(!p.fitsHardToday(.nordic))
+        #expect(p.status(.gym) == .easyOnly)
+    }
+
+    /// MD+2 with team training (§3.2 A): nothing from the library fits, so the line doesn't promise easy sessions.
+    @Test func dayWithNothingToDoDoesNotOfferEasySessions() {
+        let tuesday = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 1080)])
+        let p = planner(matches: [-2, 9], schedule: tuesday)
+        #expect(!p.anythingFitsToday)
+        #expect(p.status(.mobility) == .closed)
+        for language in AppLanguage.allCases {
+            #expect(WorkoutFormat.summary(p, language: language) == L10n.workouts(language).blockTeamAfterMatch)
+        }
+        // Readiness red still leaves recovery: easy only, with the reason.
+        let red = planner(matches: [9], readiness: .red)
+        #expect(red.anythingFitsToday)
+        #expect(WorkoutFormat.summary(red, language: .en) == "Only easy sessions today. Several readiness signs are off: recovery only today.")
+    }
+
+    /// §3.2 D, T ≥ 3: jumps only in a week without leg strength; the reason says that, not "done 0 times".
+    @Test func jumpsWaitForAWeekWithoutLegStrengthAtThreeTeamSessions() {
+        let three = context(to: 5, since: nil, perWeek: 3)
+        #expect(block(.plyometrics, three) == nil)
+        let strength = WorkoutHistory(week: [done(.heavyLegs, -1)])
+        #expect(block(.plyometrics, three, history: strength) == .jumpsAfterStrength(teamSessions: 3))
+        #expect(WorkoutFormat.block(.jumpsAfterStrength(teamSessions: 3), language: .en)
+            == "Leg strength is already done this week: with 3 team sessions a week, no jumps on top.")
+    }
+
+    /// The page's "Up to N× a week" is the cap the rules apply, not the catalogue's number.
+    @Test func workoutPageNamesTheWeeklyCapTheRulesApply() {
+        let two = WeeklySchedule(sessions: [TeamSession(weekday: 2, startMinutes: 1080), TeamSession(weekday: 4, startMinutes: 1080)])
+        let p = planner(matches: [12], schedule: two)
+        #expect(p.weeklyCap(.heavyLegs) == 1)
+        #expect(p.weeklyCap(.heavyLegs, goal: .legStrength) == 2)
+        #expect(p.weeklyCap(.copenhagen) == 2)
+        #expect(p.weeklyCap(.recoveryJog) == 2)
+        #expect(planner(matches: [12]).weeklyCap(.fourByFour) == 2)
+        func frequency(_ cap: Int?) -> String? {
+            WorkoutFormat.detail(w(.heavyLegs), permit: nil, progress: .fresh, anchors: WorkoutAnchors(maxHeartRate: nil),
+                                 weeklyCap: cap, language: .en).frequency
+        }
+        #expect(frequency(p.weeklyCap(.heavyLegs)) == "Up to 1× a week")
+        #expect(frequency(nil) == "Up to 2× a week")
+        #expect(frequency(0) == nil)
+
+        let three = WeeklySchedule(sessions: [2, 4, 6].map { TeamSession(weekday: $0, startMinutes: 1080) })
+        let strengthDone = planner(matches: [12], schedule: three, log: [done(.heavyLegs, -1)])
+        #expect(strengthDone.weeklyCap(.plyometrics) == 0)
+        #expect(strengthDone.availability(.plyometrics) == .blocked(.jumpsAfterStrength(teamSessions: 3)))
+    }
+
+    /// From the leg-strength goal with two team sessions a week, the second strength session fits (§3.2 D);
+    /// the page opened from that goal must evaluate it with the goal too.
+    @Test func goalCarriesFromTheListToTheWorkoutPage() {
+        let two = WeeklySchedule(sessions: [TeamSession(weekday: 2, startMinutes: 1080), TeamSession(weekday: 4, startMinutes: 1080)])
+        let p = planner(matches: [12], schedule: two, log: [done(.heavyLegs, -1)])
+        let listed = p.options(.legStrength).first { $0.id == .heavyLegs }
+        #expect(listed?.availability.isAllowed == true)
+        #expect(p.availability(.heavyLegs, goal: .legStrength) == listed?.availability)
+        #expect(p.availability(.heavyLegs) == .blocked(.weeklyLimit(1)))
+    }
+
     // MARK: Anchors
+
+    /// The note under the heart-rate numbers names where the max comes from (`AppSettings.maxHeartRateBasis`).
+    @Test func maxHeartRateNoteNamesItsBasis() {
+        func note(_ basis: MaxHeartRateBasis, _ language: AppLanguage) -> String? {
+            let anchors = WorkoutAnchors(maxHeartRate: basis == .fallback ? 190 : 200, maxHeartRateBasis: basis)
+            return WorkoutFormat.detail(w(.fourByFour), permit: nil, progress: .fresh, anchors: anchors, language: language)
+                .anchorNotes.last
+        }
+        for language in AppLanguage.allCases {
+            let s = L10n.workouts(language)
+            #expect(note(.measured, language) == s.maxHRMeasured(200))
+            // The player's own value is theirs, not an age estimate.
+            #expect(note(.custom, language) == s.maxHRMeasured(200))
+            #expect(note(.ageEstimate, language) == s.maxHREstimated(200))
+            // No year of birth: an assumed 190, not "estimated from your age".
+            #expect(note(.fallback, language) == s.maxHRFallback(190))
+        }
+    }
+
+    /// A failed 30-15 IFT (VIFT under 12 km/h, as the speed zones treat it) doesn't set the run distances.
+    @Test func failedThirtyFifteenDoesNotSetTheDistances() {
+        func test(_ offset: Int, vift: Double?, kind: FitnessTestKind = .ift3015) -> SessionSummary {
+            let record = SessionRecord(kind: .training, startDate: day(offset, hour: 18))
+            var s = SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                             context: AnalysisContext(currentYear: 2026)))
+            s.fitnessTest = FitnessTestOutcome(kind: kind, viftKmh: vift, complete: true)
+            return s
+        }
+        #expect(WorkoutAnchors.latestVIFT([test(-30, vift: 19), test(-2, vift: 10.5)]) == 19)
+        #expect(WorkoutAnchors.latestVIFT([test(-30, vift: 18), test(-2, vift: 19.5)]) == 19.5)
+        #expect(WorkoutAnchors.latestVIFT([test(-2, vift: 11)]) == nil)
+        #expect(WorkoutAnchors.latestVIFT([test(-2, vift: nil), test(-1, vift: 19, kind: .submax)]) == nil)
+    }
 
     @Test func viftDistancesUseVIFTNotMAS() {
         #expect(WorkoutFormat.meters(percent: 95, viftKmh: 19, seconds: 15, shuttle: false) == 75)

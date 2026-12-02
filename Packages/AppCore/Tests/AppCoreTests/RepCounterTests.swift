@@ -143,7 +143,7 @@ struct RepCounterTests {
     }
 
     @Test func theWatchCountsStrengthSetsOfTheLibraryOnly() throws {
-        let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateMeasured: true, viftKmh: 19)
+        let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateBasis: .measured, viftKmh: 19)
         func plan(_ id: WorkoutID) -> GuidedPlan {
             let progress = WorkoutProgress(level: 0, levels: id.workout.levels.count, exposures: 3, lastDone: nil, step: .repeatLevel,
                                            phase: .standard, deloadWeek: false)

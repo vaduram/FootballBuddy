@@ -31,7 +31,7 @@ struct AddTrainingCard: View {
                     Spacer()
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
                 }
-                Text(verbatim: WorkoutFormat.headline(planner.context(0), calendar: .current))
+                Text(verbatim: WorkoutFormat.headline(planner, calendar: .current))
                     .font(.subheadline.weight(.semibold))
                 if let summary = WorkoutFormat.summary(planner) {
                     Text(verbatim: summary).font(.footnote).foregroundStyle(Theme.secondary)
@@ -53,7 +53,7 @@ struct AddTrainingView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: WorkoutFormat.headline(today, calendar: .current)).font(.headline)
+                    Text(verbatim: WorkoutFormat.headline(planner, calendar: .current)).font(.headline)
                     if let summary = WorkoutFormat.summary(planner) {
                         Text(verbatim: summary)
                             .font(.subheadline)
@@ -171,7 +171,7 @@ struct TrainingOptionsView: View {
             if !allowed.isEmpty {
                 Section {
                     ForEach(allowed) { option in
-                        NavigationLink(value: Route.workout(option.id)) {
+                        NavigationLink(value: Route.workout(option.id, goal: goal)) {
                             WorkoutRow(workout: option.workout, availability: option.availability,
                                        minutes: planner.plannedMinutes(option.id, anchors: anchors), nextDay: nil)
                         }
@@ -183,7 +183,7 @@ struct TrainingOptionsView: View {
             if !blocked.isEmpty {
                 Section {
                     ForEach(blocked) { option in
-                        NavigationLink(value: Route.workout(option.id)) {
+                        NavigationLink(value: Route.workout(option.id, goal: goal)) {
                             WorkoutRow(workout: option.workout, availability: option.availability,
                                        minutes: planner.plannedMinutes(option.id, anchors: anchors), nextDay: option.nextDay)
                         }
@@ -278,6 +278,8 @@ struct ActivityStatusText: View {
 struct WorkoutDetailView: View {
     @Environment(AppModel.self) private var model
     let id: WorkoutID
+    /// The goal it was picked under, so the page says what the goal's list said.
+    var goal: WorkoutGoal?
     @State private var logging = false
     @State private var logged = false
     /// "Start on watch" is waiting for the watch app to open.
@@ -289,15 +291,15 @@ struct WorkoutDetailView: View {
         let s = L10n.workouts
         let planner = model.workoutPlanner
         let workout = id.workout
-        let availability = planner.availability(id)
+        let availability = planner.availability(id, goal: goal)
         let detail = WorkoutFormat.detail(workout, permit: availability.permit, progress: planner.progress(workout),
-                                          anchors: model.workoutAnchors)
+                                          anchors: model.workoutAnchors, weeklyCap: planner.weeklyCap(id, goal: goal))
         let onWatch = model.sentToWatchToday(id)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card {
                     Text(verbatim: detail.purpose).font(.title3.bold())
-                    Text(verbatim: [detail.minutes, detail.classLabel, detail.frequency].joined(separator: " · "))
+                    Text(verbatim: [detail.minutes, detail.classLabel, detail.frequency].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
                     if !detail.equipment.isEmpty {
@@ -309,7 +311,7 @@ struct WorkoutDetailView: View {
                 Card {
                     Text(verbatim: s.todaySection).font(.headline)
                     if let block = availability.block {
-                        BlockLines(block: block, nextDay: planner.nextDay(id))
+                        BlockLines(block: block, nextDay: planner.nextDay(id, goal: goal))
                     } else {
                         Label(s.fitsToday, systemImage: "checkmark.circle.fill")
                             .font(.subheadline.weight(.semibold))
@@ -360,7 +362,7 @@ struct WorkoutDetailView: View {
                     StartOnWatchButton(sentToday: onWatch, opening: openingOnWatch, outcome: launch) {
                         openingOnWatch = true
                         Task {
-                            launch = await model.sendToWatch(id)
+                            launch = await model.sendToWatch(id, goal: goal)
                             openingOnWatch = false
                         }
                     }

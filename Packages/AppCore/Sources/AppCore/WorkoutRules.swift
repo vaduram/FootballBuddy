@@ -30,6 +30,8 @@ public enum WorkoutBlock: Sendable, Hashable {
     case teamDay
     /// Three or more team sessions a week carry the hard running.
     case teamCarriesIntervals(teamSessions: Int)
+    /// Three or more team sessions a week: plyometrics only in a week without lower-body strength (§3.2 D).
+    case jumpsAfterStrength(teamSessions: Int)
     case readinessRed
     case readinessOrange
     /// Readiness off on several of the last mornings (PLANNING.md R13): no hard extras for three days, as Today says.
@@ -58,7 +60,7 @@ public enum WorkoutBlock: Sendable, Hashable {
     public var isCalendar: Bool {
         switch self {
         case .matchDay, .matchTomorrow, .congested, .teamAfterMatch, .dayAfterMatch, .beforeMatch, .afterMatch,
-             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .dayLimit, .newExercise, .alreadyDone:
+             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .jumpsAfterStrength, .dayLimit, .newExercise, .alreadyDone:
             true
         default:
             false
@@ -423,6 +425,7 @@ public enum WorkoutRules {
         let cap = weeklyCap(workout, teamSessions: c.teamSessionsPerWeek, goal: goal, phase: progress.phase,
                             lowLoadTwoWeeks: c.lowLoadTwoWeeks, history: history)
         if cap == 0 && workout.category == .hardMetabolic { return .blocked(.teamCarriesIntervals(teamSessions: c.teamSessionsPerWeek)) }
+        if cap == 0 && workout.category == .plyometrics { return .blocked(.jumpsAfterStrength(teamSessions: c.teamSessionsPerWeek)) }
         let usedCount = used(workout, history: history)
         if usedCount >= cap { return .blocked(.weeklyLimit(usedCount)) }
         if workout.category == .recovery, history.count(workout.id) >= workout.weeklyMax {
@@ -602,19 +605,40 @@ public struct WorkoutPlanner: Sendable {
     }
 
     public func status(_ activity: WorkoutActivity) -> ActivityStatus {
-        let allowed = activity.goals.flatMap(\.workouts).filter { availability($0).isAllowed }.map(WorkoutCatalog.workout)
-        if allowed.isEmpty { return .closed }
-        return allowed.contains { $0.workoutClass.isHard } ? .open : .easyOnly
+        let ids = activity.goals.flatMap(\.workouts)
+        if ids.contains(where: { fitsHardToday($0) }) { return .open }
+        return ids.contains { availability($0).isAllowed } ? .easyOnly : .closed
+    }
+
+    /// Allowed today as a hard session: hard in its current phase (NHE maintenance is not), and not the short MD-2
+    /// speed primer. The activity rows and the line under the headline both use it, so they never disagree.
+    public func fitsHardToday(_ id: WorkoutID) -> Bool {
+        let workout = WorkoutCatalog.workout(id)
+        guard let permit = availability(id).permit, permit.variant != .speedLite else { return false }
+        return WorkoutRules.effective(workout, phase: progress(workout).phase).0.isHard
+    }
+
+    /// Some library workout fits today, easy or hard.
+    public var anythingFitsToday: Bool {
+        WorkoutCatalog.all.contains { availability($0.id).isAllowed }
     }
 
     /// The most informative reason hard extras are out today, when they are.
     public var hardBlockToday: WorkoutBlock? {
+        guard !WorkoutCatalog.all.contains(where: { fitsHardToday($0.id) }) else { return nil }
         let probes: [WorkoutID] = [.fourByFour, .heavyLegs, .plyometrics, .maxSpeed, .bikeFourByFour]
-        let results = probes.map { availability($0) }
-        guard !results.contains(where: \.isAllowed) else { return nil }
-        let blocks = results.compactMap(\.block)
+        let blocks = probes.compactMap { availability($0).block }
         return blocks.first { !$0.isCalendar || [.matchDay, .matchTomorrow, .congested, .teamAfterMatch, .dayAfterMatch].contains($0) }
             ?? blocks.first
+    }
+
+    /// The weekly cap the rules apply to the workout today, for "Up to 2× a week" on its page: it follows the team
+    /// sessions, the goal, the build-up phase and the weeks under the usual load (§3.2 D).
+    public func weeklyCap(_ id: WorkoutID, goal: WorkoutGoal? = nil) -> Int {
+        let workout = WorkoutCatalog.workout(id)
+        let cap = WorkoutRules.weeklyCap(workout, teamSessions: schedule.perWeek, goal: goal, phase: progress(workout).phase,
+                                         lowLoadTwoWeeks: context(0).lowLoadTwoWeeks, history: history(0))
+        return workout.category == .recovery ? min(cap, workout.weeklyMax) : cap
     }
 }
 

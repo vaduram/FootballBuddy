@@ -40,7 +40,8 @@ enum Route: Hashable {
     case addTraining
     case trainingGoals(WorkoutActivity)
     case trainingOptions(WorkoutGoal)
-    case workout(WorkoutID)
+    /// The goal it was picked under: the weekly cap can depend on it (WORKOUTS.md §3.2 D).
+    case workout(WorkoutID, goal: WorkoutGoal? = nil)
     case gym
     case gymSession
     case gymSummary(UUID)
@@ -703,12 +704,10 @@ final class AppModel {
     /// Current pain per body region (0–10) from the pain log; it only keeps workouts off a sore area.
     var currentPainLevels: [BodyRegion: Int] { painLog.extrasGate(now: Date(), calendar: .current) }
 
-    /// Max HR and the latest 30-15 IFT result, for the personal numbers in a workout.
+    /// Max HR with where it came from and the latest plausible 30-15 IFT result, for the personal numbers in a workout.
     var workoutAnchors: WorkoutAnchors {
-        let latestIFT = summaries.filter { $0.fitnessTest?.kind == .ift3015 && $0.fitnessTest?.viftKmh != nil }
-            .max { $0.startDate < $1.startDate }
-        return WorkoutAnchors(maxHeartRate: currentMaxHeartRate, maxHeartRateMeasured: measuredMaxHeartRate != nil,
-                              viftKmh: latestIFT?.fitnessTest?.viftKmh)
+        WorkoutAnchors(maxHeartRate: currentMaxHeartRate, maxHeartRateBasis: maxHeartRateBasis,
+                       viftKmh: WorkoutAnchors.latestVIFT(summaries))
     }
 
     /// A finished gym set: an extra in the activity log like a library workout (GymRules.logEntry).
@@ -729,7 +728,7 @@ final class AppModel {
 
     /// "Start on watch": the workout at today's level with the personal numbers, queued for the watch, then the
     /// watch app woken to show it (`GuidedLaunch`).
-    func sendToWatch(_ id: WorkoutID) async -> GuidedLaunchOutcome {
+    func sendToWatch(_ id: WorkoutID, goal: WorkoutGoal? = nil) async -> GuidedLaunchOutcome {
         if demo {
             sentToWatch[id] = Date()
             return .opened
@@ -737,8 +736,8 @@ final class AppModel {
         guard receiver.isPaired else { return .notPaired }
         let planner = workoutPlanner
         let workout = id.workout
-        let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout), permit: planner.availability(id).permit,
-                                      anchors: workoutAnchors)
+        let plan = GuidedPlanner.plan(workout, progress: planner.progress(workout),
+                                      permit: planner.availability(id, goal: goal).permit, anchors: workoutAnchors)
         guard receiver.send(plan) else { return .appMissing }
         sentToWatch[id] = Date()
         return await WatchAppLauncher.open(plan.activity)

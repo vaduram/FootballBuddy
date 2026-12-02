@@ -31,6 +31,7 @@ extension WorkoutStrings {
         matchTodayHeadline: "Den zápasu: dnes nic navíc.",
         matchTomorrowHeadline: "Zítra zápas: nejvýš 15 minut mobility.",
         dayAfterMatchHeadline: "Den po zápase: jen zotavení, a to nepovinné.",
+        dayAfterShortMatchHeadline: "Den po zápase: zotavení, nebo doplnění, protože jsi hrál málo.",
         noMatchHeadline: "V nejbližších dnech žádný zápas.",
         hardFitsToday: "Dnes se hodí lehké i těžké tréninky.",
         easyOnlyToday: { "Dnes jen lehké tréninky. \($0)" },
@@ -180,6 +181,7 @@ extension WorkoutStrings {
         viftBasis: { "Vzdálenosti podle tvého VIFT \($0) (30-15 IFT)." },
         maxHREstimated: { "Tepová pásma z maximálního tepu \($0) tepů/min odhadnutého podle věku; může se lišit asi o 10 tepů." },
         maxHRMeasured: { "Tepová pásma z tvého maximálního tepu \($0) tepů/min." },
+        maxHRFallback: { "Tepová pásma z předpokládaného maximálního tepu \($0) tepů/min: bez roku narození jsou jen hrubé vodítko." },
         bikeHeartRate: "Na kole bývá maximální tep nižší než při běhu: když se do pásma nedostaneš, řiď se námahou 8.",
         fitnessTestLink: "Test kondice 30-15 IFT",
 
@@ -217,6 +219,7 @@ extension WorkoutStrings {
         blockNotShortAppearance: "Jen po zápase, ve kterém jsi hrál méně než 45 minut.",
         blockTeamDay: "Ne v den týmového tréninku: ten to pokryje.",
         blockTeamCarries: { "Máš \($0) \(czechPlural($0, one: "týmový trénink", few: "týmové tréninky", many: "týmových tréninků")) týdně: těžké běhání nese tým." },
+        blockJumpsAfterStrength: { "Silový trénink nohou už tento týden máš: při \($0) \(czechPlural($0, one: "týmovém tréninku", few: "týmových trénincích", many: "týmových trénincích")) týdně už skoky navíc ne." },
         blockReadinessRed: "Víc ukazatelů připravenosti je mimo: dnes jen zotavení.",
         blockReadinessOrange: "Jeden ukazatel připravenosti je mimo: dnes nic těžkého.",
         blockShortNight: "Krátká noc: dnes nic těžkého.",

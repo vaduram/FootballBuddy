@@ -31,6 +31,7 @@ extension WorkoutStrings {
         matchTodayHeadline: "Día de partido: hoy nada extra.",
         matchTomorrowHeadline: "Partido mañana: como mucho 15 minutos de movilidad.",
         dayAfterMatchHeadline: "Día después del partido: solo recuperación, y es opcional.",
+        dayAfterShortMatchHeadline: "Día después del partido: recuperación, o un complemento porque jugaste poco.",
         noMatchHeadline: "Sin partido en los próximos días.",
         hardFitsToday: "Hoy encajan sesiones suaves y duras.",
         easyOnlyToday: { "Hoy solo sesiones suaves. \($0)" },
@@ -180,6 +181,7 @@ extension WorkoutStrings {
         viftBasis: { "Distancias según tu VIFT de \($0) (30-15 IFT)." },
         maxHREstimated: { "Zonas de pulso según una FC máx. de \($0) ppm estimada por tu edad; puede desviarse unos 10 ppm." },
         maxHRMeasured: { "Zonas de pulso según tu FC máx. de \($0) ppm." },
+        maxHRFallback: { "Zonas de pulso según una FC máx. supuesta de \($0) ppm: sin tu año de nacimiento son solo una guía aproximada." },
         bikeHeartRate: "En bici la FC máx. suele ser más baja que corriendo: si no llegas a la zona, guíate por un esfuerzo de 8.",
         fitnessTestLink: "Test de forma 30-15 IFT",
 
@@ -217,6 +219,7 @@ extension WorkoutStrings {
         blockNotShortAppearance: "Solo después de un partido en el que jugaste menos de 45 minutos.",
         blockTeamDay: "No en un día con entrenamiento del equipo: ya lo cubre la sesión del equipo.",
         blockTeamCarries: { "Con \($0) \($0 == 1 ? "entrenamiento" : "entrenamientos") de equipo por semana, el equipo ya pone la carrera dura." },
+        blockJumpsAfterStrength: { "Ya hiciste fuerza de piernas esta semana: con \($0) \($0 == 1 ? "entrenamiento" : "entrenamientos") de equipo por semana, no toca añadir saltos." },
         blockReadinessRed: "Varias señales de disposición están alteradas: hoy solo recuperación.",
         blockReadinessOrange: "Una señal de disposición está alterada: hoy nada duro.",
         blockShortNight: "Noche corta: hoy nada duro.",

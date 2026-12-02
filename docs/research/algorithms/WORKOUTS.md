@@ -204,6 +204,8 @@ Evaluate every row. The **most restrictive** result wins.
 | MD+3 | all classes **if** readiness green and soreness item ≥ 3/5; otherwise REC/EASY/LOWLEG | Silva 2018: 72 h not always enough (A); gating D |
 | Two matches ≤ 4 days apart | between them: REC + LOWLEG only | app congestion rule (D) |
 
+*Implemented on the screens:* the activity rows ("Easy and hard") and the line under the headline count a workout as hard only in its current phase and never as the MD-2 primer (`WorkoutPlanner.fitsHardToday`), so on MD-2 both say "easy only". When nothing in the library fits (MD+2 with a team session), the line gives only the reason, not "Only easy sessions today". On MD+1 the headline names the top-up when X5 fits.
+
 **B. State overlays** (from READINESS/LOAD; thresholds are app defaults, D)
 
 | State | Effect |
@@ -235,6 +237,8 @@ Evaluate every row. The **most restrictive** result wins.
 | Copenhagen maintenance | 1 | 1 | 1 | Harøy 2019 (1×/week in-season) |
 | Upper body / core | 1–2 | 1 | 1 | existing caps; WHO |
 | REC | ≤ 3 | ≤ 3 | ≤ 3 | existing mobility cap |
+
+*Implemented:* a workout's page says today's cap from this table ("Up to N× a week", `WorkoutPlanner.weeklyCap`), not the catalogue's `weeklyMax`; a cap of 0 shows no frequency. The goal a workout was picked under goes with it to its page, so "2 if strength goal" holds there and on the watch too. At T ≥ 3 with leg strength done, plyometrics name that reason (`WorkoutBlock.jumpsAfterStrength`).
 
 **Pre-season** (PLANNING R8): Copenhagen 3×/week [Harøy 2019]; NHE following the 10-week ramp or a low-volume version; strength 2×/week [Helgerud 2011; Rønnestad 2011, pro]; HMET 2×/week [Helgerud 2001; Dupont 2004].
 
@@ -797,8 +801,8 @@ Besides the cards above, the player can build a gym set by body part and variant
 
 | Anchor | Use | Formula / rule | Source / level |
 |---|---|---|---|
-| %HRmax | R1, R2, R3, X2, X3, X5 | Easy 60–75 %; recovery < 65–70 %; 4×4 work 90–95 %, active rest ~70 % | Helgerud 2001, 2007 (A). Inherits HRmax error (FITNESS.md: show uncertainty while age-based) |
-| %VIFT | R4, R5 | distance = p × VIFT / 3.6 × t. 15/15: p = 0.95–1.00 (straight), ~0.95 (shuttle). 30/30: ~0.90–0.93. Range 0.85–1.05 | Buchheit tool (C); Buchheit 2008 (B). **Do not use MAS_est here** |
+| %HRmax | R1, R2, R3, X2, X3, X5 | Easy 60–75 %; recovery < 65–70 %; 4×4 work 90–95 %, active rest ~70 % | Helgerud 2001, 2007 (A). Inherits HRmax error (FITNESS.md: show uncertainty while age-based). The page names the max HR's basis (`MaxHeartRateBasis`): measured or set by the player; estimated from age; or the assumed 190 bpm without a year of birth |
+| %VIFT | R4, R5 | distance = p × VIFT / 3.6 × t. 15/15: p = 0.95–1.00 (straight), ~0.95 (shuttle). 30/30: ~0.90–0.93. Range 0.85–1.05. VIFT from the latest 30-15 IFT of at least 12 km/h: a lower result is a failed test, as for the speed zones (`WorkoutAnchors.latestVIFT`, D) | Buchheit tool (C); Buchheit 2008 (B). **Do not use MAS_est here** |
 | %MAS (only with a real MAS test) | R4 alternative | 15/15 at 120 % MAS / 15 s passive | Dupont 2004; Wong 2010 [pro] (B) |
 | RPE CR-10 | all; required when HR/VIFT are missing | REC ≤ 3; EASY 3–4; HMET 7–9; sprints/SIT "max intent" | sRPE validity in SPORTS_SCIENCE.md (A) |
 | RIR | S1, S2, S6, S8 | main lifts RIR 1–2; first 2 weeks RIR 3 | D (practical proxy; no football RIR study checked) |
@@ -947,6 +951,9 @@ During a guided strength set of a counted exercise the watch shows a live rep co
   - (6) Vedený trénink bez hodnocení námahy (Přeskočit, spuštěné zápěstí na otázce, vybitá baterie, pád aplikace) se v iPhonu zapíše, ale do zátěže a únavy se nepočítá a dodatečně ho ohodnotit nejde; u zápasu to jde a iPhone připomene. Hodinky to na konci řeknou (`GuidedResult.countsInLoad`). Doporučení: na iPhonu nabídnout dodatečné ohodnocení jako po zápase;
   - (7) Čekací obrazovka po „Spustit na hodinkách“ zůstane otevřená, i když plán nepřijde a připravená session po 10 min skončí (§5.3). Dokud ji hráč nezavře, Siri, ovládání ani upozornění na trénink nic nespustí, stejně jako u hotové obrazovky (ROZHODNUTI.md H4). Doporučení: po 10 min čekací obrazovku zavřít; plán, který dorazí později, počká v seznamu;
   - (8) Pauza tlačítky na Apple Watch Ultra (Action a boční současně) pozastaví jen zápas nebo trénink, vedený trénink běží dál (AUTOMATION.md §5). Doporučení: stejným gestem pozastavit i vedený trénink.
+  - (9) Knihovna nečte týden běžícího plánu ani ambici. V 1. týdnu comebacku (plán: bez intervalů, kratší tréninky), v odpočinkovém týdnu pauzy (plán: žádná síla ani kondice) i s ambicí „držet krok“ nabídne „Lehké i těžké“, tedy 4×4, sprinty nebo těžkou sílu, které týdenní plán ten týden nemá. Možnosti: A) knihovna zablokuje, co týden plánu nemá (intervaly při `intervals = false`, těžké třídy v odpočinkovém týdnu), s důvodem „Tvůj plán tento týden …“; B) jen věta na stránce tréninku, volba zůstane hráči; C) nechat. Doporučení: A pro comeback a odpočinkový týden pauzy (návrat po pauze je největší riziko), B pro „držet krok“ (ambice je přání hráče, ne bezpečnost). Zdroj: `TrainingPlanner.week` (PLANNING.md R8, R10; LEVEL_AND_OFFSEASON.md L3); §3.2 B řeší během pauzy jen T = 0.
+  - (10) Starý 30-15 IFT: vzdálenosti 15/15 a 30/30 (i na hodinkách) se počítají z posledního testu, i když je starší než 12 týdnů. Rychlostní zóny ho po 84 dnech přestanou brát a aplikace žádá nový test (`PersonalSpeeds.masMaximumAgeDays`). Po pauze nebo zranění jsou pak úseky podle dřívější formy příliš dlouhé. Možnosti: A) použít, ale v poznámce uvést datum testu a „starší než 12 týdnů: zopakuj test“; B) starý test nepoužít a běžet podle námahy jako bez testu; C) nechat. Doporučení: A. Zdroj: §3.6 (opakovat test po 6–8 týdnech, D), FITNESS.md (12 týdnů).
+  - (11) Den týmového tréninku dva dny po zápase: knihovna píše „dnes žádné doplňky“ a zablokuje i M1 a rutiny B1–B4, ale sekce mobility a jógy na stejné obrazovce sety nabízí (`MobilityRules` pravidlo MD+2 s týmem nemá). Možnosti: A) ten den pustit M1 a REC rutiny B1 a B4 jako sety (§4.1 dává M1 „Team day? yes“); B) zablokovat i sety kromě dechu; C) nechat. Doporučení: A: zotavení nohy nezatíží a hráč nedostane dvě protichůdné odpovědi. Zdroj: §3.2 A (MD+2 s týmem: no extras), §4.1, docs/MOBILITY.md.
 
 ---
 

@@ -157,7 +157,7 @@ struct RouteView: View {
         case .addTraining: AddTrainingView()
         case .trainingGoals(let activity): TrainingGoalsView(activity: activity)
         case .trainingOptions(let goal): TrainingOptionsView(goal: goal)
-        case .workout(let id): WorkoutDetailView(id: id)
+        case .workout(let id, let goal): WorkoutDetailView(id: id, goal: goal)
         case .gym: GymBuilderView()
         case .gymSession: GymSessionView()
         case .gymSummary(let id): GymSummaryView(id: id)

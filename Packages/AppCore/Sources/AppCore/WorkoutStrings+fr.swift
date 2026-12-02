@@ -32,6 +32,7 @@ extension WorkoutStrings {
         matchTodayHeadline: "Jour de match : rien de plus aujourd’hui.",
         matchTomorrowHeadline: "Match demain : 15 minutes de mobilité au maximum.",
         dayAfterMatchHeadline: "Lendemain de match : récupération seulement, et facultative.",
+        dayAfterShortMatchHeadline: "Lendemain de match : récupération, ou un complément puisque tu as peu joué.",
         noMatchHeadline: "Pas de match dans les prochains jours.",
         hardFitsToday: "Séances faciles et dures possibles aujourd’hui.",
         easyOnlyToday: { "Seulement des séances faciles aujourd’hui. \($0)" },
@@ -181,6 +182,7 @@ extension WorkoutStrings {
         viftBasis: { "Distances d’après ta VIFT de \($0) (30-15 IFT)." },
         maxHREstimated: { "Zones cardiaques d’après une FC max de \($0) bpm estimée selon ton âge ; l’écart peut atteindre environ 10 bpm." },
         maxHRMeasured: { "Zones cardiaques d’après ta FC max de \($0) bpm." },
+        maxHRFallback: { "Zones cardiaques d’après une FC max supposée de \($0) bpm : sans ton année de naissance, ce n’est qu’un repère approximatif." },
         bikeHeartRate: "À vélo, la FC max est souvent plus basse qu’en course : si tu n’atteins pas la zone, règle-toi sur un effort de 8.",
         fitnessTestLink: "Test de forme 30-15 IFT",
 
@@ -218,6 +220,7 @@ extension WorkoutStrings {
         blockNotShortAppearance: "Seulement après un match où tu as joué moins de 45 minutes.",
         blockTeamDay: "Pas un jour d’entraînement d’équipe : la séance d’équipe s’en charge.",
         blockTeamCarries: { "Avec \($0) \($0 <= 1 ? "entraînement" : "entraînements") d’équipe par semaine, l’équipe assure la course intense." },
+        blockJumpsAfterStrength: { "Tu as déjà fait de la force des jambes cette semaine : avec \($0) \($0 <= 1 ? "entraînement" : "entraînements") d’équipe par semaine, pas de sauts en plus." },
         blockReadinessRed: "Plusieurs signes de disponibilité sont décalés : récupération seulement aujourd’hui.",
         blockReadinessOrange: "Un signe de disponibilité est décalé : rien de dur aujourd’hui.",
         blockShortNight: "Nuit courte : rien de dur aujourd’hui.",

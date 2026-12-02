@@ -4,7 +4,7 @@ import Testing
 
 /// Guided extras on the watch: the plan the phone sends, its timeline, the guidance and the result.
 struct GuidedWorkoutTests {
-    let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateMeasured: true, viftKmh: 19)
+    let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateBasis: .measured, viftKmh: 19)
     let created = Date(timeIntervalSince1970: 1_796_000_000)
 
     func progress(_ id: WorkoutID, level: Int, deload: Bool = false) -> WorkoutProgress {
