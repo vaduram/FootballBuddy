@@ -71,7 +71,12 @@ struct ActivityChips: View {
             Button {
                 if on { selection.remove(kind) } else { selection.insert(kind) }
             } label: {
+                // In a regular-width Form (iPad, open iPhone Duo) the chips came out one icon wide with the title
+                // squeezed to nothing; a chip keeps its whole title on one line.
                 Label(kind.title(), systemImage: kind.symbol)
+                    .labelStyle(.titleAndIcon)
+                    .lineLimit(1)
+                    .fixedSize()
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 10)
                     .frame(minHeight: 34)
@@ -105,14 +110,17 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (index, origin) in rows(proposal: ProposedViewSize(width: bounds.width, height: nil), subviews: subviews).origins.enumerated() {
-            subviews[index].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: .unspecified)
+        let layout = rows(proposal: ProposedViewSize(width: bounds.width, height: nil), subviews: subviews)
+        for (index, origin) in layout.origins.enumerated() {
+            // Placed at the size it was measured with, so a subview never gets a narrower proposal than its row.
+            subviews[index].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y),
+                                  proposal: ProposedViewSize(layout.sizes[index]))
         }
     }
 
-    private func rows(proposal: ProposedViewSize, subviews: Subviews) -> (size: CGSize, origins: [CGPoint]) {
+    private func rows(proposal: ProposedViewSize, subviews: Subviews) -> (size: CGSize, origins: [CGPoint], sizes: [CGSize]) {
         let width = proposal.width ?? .infinity
-        var origins: [CGPoint] = []
+        var origins: [CGPoint] = [], sizes: [CGSize] = []
         var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxX: CGFloat = 0
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
@@ -122,11 +130,12 @@ struct FlowLayout: Layout {
                 rowHeight = 0
             }
             origins.append(CGPoint(x: x, y: y))
+            sizes.append(size)
             x += size.width + spacing
             maxX = max(maxX, x - spacing)
             rowHeight = max(rowHeight, size.height)
         }
-        return (CGSize(width: maxX, height: y + rowHeight), origins)
+        return (CGSize(width: maxX, height: y + rowHeight), origins, sizes)
     }
 }
 
