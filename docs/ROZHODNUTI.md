@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 1. 12. 2026 večer, main `bc2fb77`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 v noci, main `7913053`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 119 otevřených otázek v 9 oblastech. U 68 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1. 12.: R13, G15, M13, H8, H9, O5, O6.
+**Počet:** 132 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H12, O5, O6, Z10–Z14, S5–S9.
 
 ---
 
@@ -207,6 +207,28 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 - **Potřeba:** registrace aplikace u Oury, token na 30 dní bez obnovy, do schválení nejvýš 10 uživatelů.
 - **Dnes:** spánek a tep z Oury jdou přes Apple Zdraví. Noční HRV ne.
 - **Kde:** ROADMAP.md bod 7, docs/research/DEVICE_INTEGRATIONS.md.
+
+### Z10. Spánkové fáze z hodinek i prstenu: brát fáze ze zařízení, které je měří?
+- **Problém:** noc se bere ze zařízení s delším spánkem, ne z toho, které měří fáze. Noci se střídají, normál se plní pomalu
+  a některá rána píšou „včera bez fází“.
+- **Doporučení:** fáze brát ze zařízení, které je měří.
+- **Dnes:** zařízení s delším spánkem.
+- **Kde:** docs/research/SLEEP_STAGES.md §6.7 (kontrola #337).
+
+### Z11. Dvě chytré váhy: trendy jen z jedné?
+- **Problém:** v automatickém režimu se trendy a sedmidenní průměry míchají ze dvou vah mezi dny, proti protokolu „stejná váha“.
+- **Doporučení:** trendy jen z váhy s nejvíc dny.
+- **Dnes:** míchají se mezi dny (v jednom dni ani v páru vážení ne).
+- **Kde:** docs/research/BODY_COMPOSITION.md, otevřená rozhodnutí (kontrola #337).
+
+### Z12–Z14: kondiční testy na hodinkách
+**Kde:** docs/research/FITNESS_TESTS.md §4 (kontrola #339).
+
+| ID | Otázka | Doporučení | Dnes |
+|---|---|---|---|
+| Z12 | 30-15 IFT: po úseku jít k nejbližší čáře, nebo vždy dopředu ke koncové? Zdroje se rozcházejí. | Ověřit oficiální protokol nebo nahrávku; do té doby „nejbližší“ a na hodinkách ukázat, ke které čáře jít. | **výchozí:** nejbližší čára, pípání podle toho (#339) |
+| Z13 | Zdroj tepu u testu se určuje podle počtu vzorků; když hrudní pás uprostřed vypadne, test je pořád „z pásu“. | Podle senzoru, který naměřil hodnocené minuty. | podle počtu vzorků |
+| Z14 | Po falešném automatickém konci IFT není cesta zpět (jen Uložit nebo Změnit). | Přidat tlačítko „Ještě běžím“. | chybí |
 
 ### R2–R12: připravenost jako číslo, detaily
 **Kde:** READINESS_SCORE.md kap. 5, v kódu IMPLEMENTED_READINESS.md 3a (main, #315). Bod 1 (zavést číslo) je rozhodnutý.
@@ -413,6 +435,15 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Dnes:** výběr začíná na 5 km/h.
 - **Kde:** WORKOUTS.md §7 bod 5 (kontrola #332).
 
+### H10–H12: vedené tréninky z kontroly kódu
+**Kde:** WORKOUTS.md §7 body 6–8 (kontrola #338).
+
+| ID | Otázka | Doporučení | Dnes |
+|---|---|---|---|
+| H10 | Nehodnocený vedený trénink se nepočítá do zátěže a na iPhonu ho nejde ohodnotit dodatečně (zápas jde). | Nechat iPhone zeptat se na náročnost dodatečně, jako po zápase. | nejde |
+| H11 | Obrazovka čekání po „Spustit na hodinkách“ zůstává otevřená i po 10 min a blokuje Siri, Ovládání a výzvy (souvisí s H4). | Zavřít po 10 min; pozdní plán počká v seznamu. | zůstává otevřená |
+| H12 | Gesto pauzy na Ultra (Akční a boční tlačítko) pozastaví zápas i trénink, ale ne vedený trénink. | Pozastavit i vedený trénink. | nepozastaví |
+
 ---
 
 ## 7. Motivace a karty
@@ -537,3 +568,14 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
   (deník bolesti podle partie).
 - **Kde:** #192, ROADMAP.md bod 6 („doporučuji ne kvůli MDR“).
 - **Zbývá:** potvrdit, že tím #192 končí.
+
+### S5–S9: deník bolesti z kontroly kódu
+**Kde:** docs/PAIN_LOG.md „Needs review before release“ body 6–10 (kontrola #337). Patří k odborné kontrole S3.
+
+| ID | Otázka | Doporučení | Dnes |
+|---|---|---|---|
+| S5 | Při 4/10 a víc nebo po doporučení k odborníkovi chrání aplikace jen dnešek a knihovnu; plán týdne na další dny bolavou partii dál zatěžuje, i když text slibuje opak. | Přiřadit každému doplňku partie, které zatěžuje, a plán týdne podle toho filtrovat. | další dny se nefiltrují |
+| S6 | Bezpečnostní otázky po 48 h od náhlé bolesti znovu (PAIN.md řádek 4). | Zeptat se znovu při první aktualizaci po 2 dnech. | jen při nové epizodě nebo vyšší bolesti |
+| S7 | Obnova zálohy po odvolání souhlasu vrátí deník i staré datum souhlasu bez dotazu. | Znovu ukázat souhlas. | vrátí bez dotazu |
+| S8 | Mírná bolest 1–3/10 v den zápasu, den před ním nebo v den regenerace: den se nemění, ale důvod píše „o stupeň lehčí“. | Ukázat existující větu „domluv se s trenérem“. | „o stupeň lehčí“ |
+| S9 | Knihovna radí hráči s bolestí kolena kratší páku u Copenhagen a s bolestí třísel vynechat kop prsa. To je úprava cviku podle bolavé partie. | Cvik úplně vynechat, nebo dát ke kontrole na shodu s předpisy (MDR). | radí úpravu |
