@@ -241,6 +241,13 @@ Závěry (*odvozeno*, jistota střední až vysoká):
 4. Konec: zastavit senzory, zapsat poslední rámce + bariéru, uložit workout, vložit trasu z žurnálu do `HKWorkoutRouteBuilder`, postavit export, `manifest.state = finished`, zařadit do odchozí fronty (kap. 2.7).
 5. Každý start aplikace: najít žurnály ve stavu `recording` bez aktivní session → uzavřít jako „nedokončené“ a také odeslat.
 
+**V kódu (kontrola nahrávání 2. 12. 2026):** po obnově se znovu nastaví datový zdroj builderu (bod 3), žurnál se před dalším zápisem uřízne na celé rámce a nepovedený zápis se vrátí zpět. Header a start jdou jedním zápisem. Když odchozí složka trénink nepřijme (plné úložiště), jeho žurnál se před dalším tréninkem odloží jako `Journal/<id>.fbj` a odešle se při startu aplikace nebo po dalším úspěšném odeslání. Bariéra při pauze a poločasu (kap. 3.2) v kódu není, jen každých 60 s a plný `F_FULLFSYNC` při uložení kvůli baterii.
+
+### 3.5 Otevřená rozhodnutí
+
+1. **Obnova po pádu, když HealthKit workout nepřežil a od posledních dat uběhlo méně než 5 minut.** Dnes záznam pokračuje bez workout session: bez tepu z hodinek a aplikace se se spuštěnou rukou uspí, takže GPS stojí. Možnosti: (a) spustit nový workout od chvíle obnovy (ve Zdraví budou dva workouty, do telefonu jde jeden trénink), (b) trénink ukončit tam, kde data končí, (c) nechat. **Doporučuji (a).** Kdy přesně HealthKit session nepřežije (vynucené ukončení, restart), jsem neověřil.
+2. **Strop pro okna pohybu (sběr pro detekci kopů, jen Series 8+ a jen se zapnutým sběrem).** Okno má 2 s při 800 Hz, podle mého odhadu 5–10 KB; práh 3 g s odstupem 1 s dovolí až asi jedno okno za sekundu, tedy desítky MB za zápas v paměti hodinek i v přenosu. Jak často práh při běhu spouští, nevím (neověřeno). **Doporučuji strop 500 oken na trénink (asi 5 MB, volba návrhu) a změřit počet oken na zařízení.**
+
 ---
 
 ## 4. Baterie

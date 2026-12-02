@@ -46,7 +46,7 @@ Hodinky musí mít watchOS 10 nebo novější (Series 3 nestačí). Ovládání 
 **Hodinky**
 - [ ] GPS chodí se spuštěnou rukou a zhasnutým displejem celý zápas; baterie za 90 minut (rešerše: 8–21 %).
 - [ ] Tep z HealthKitu asi každých 5 s, s pásem každou sekundu; po odpojení pásu převezmou hodinky.
-- [ ] Vynucené ukončení uprostřed zápasu: záznam pokračuje ze žurnálu, workout se obnoví.
+- [ ] Vynucené ukončení uprostřed zápasu: záznam pokračuje ze žurnálu, workout se obnoví a tep z hodinek chodí dál.
 - [ ] Konec bez telefonu v dosahu: trénink počká v odchozí složce a po návratu se přenese.
 - [ ] Always On překresluje jen po 15 s; označení hřiště sedí na několik metrů.
 - [ ] Vedený trénink: „Spustit na hodinkách“ hodinky opravdu otevře (`startWatchApp`), připravená session se nespustí dvakrát, haptika při tepu mimo pásmo neotravuje.
