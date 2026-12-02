@@ -103,6 +103,30 @@ s cache projde 13 změnami (čas přes konec zápasu, půlnoc a 14:00, dotazník
 zápas, smazané budoucí zápasy rozpisu, ručně zadaný zápas, nemoc) a po každé dá totéž co mirror bez cache; krok
 úpravy se po každé změně počítá znovu, semafor jen po změně svých dat, zápasů nebo hodin. Kontrola testů: bez hodiny
 v klíči, bez doplňků, nastavení a dne příštího zápasu v klíči kroku úpravy nebo bez řazení ve V7 testy selžou.
+Výpis všech měřených výstupů za 60 dní z main a z větve (mirror si teď cache nechává ze dne na den, takže klíč, který
+by přehlédl nový den, by se tu ukázal): shodný kromě pásem grafů Zotavení v 8 řádcích, která se liší o 1 ulp
+(relativně ≤ 2,1·10⁻¹⁶, text stejný); na 13 platných číslic totožný. Grafy Zotavení ze dvou spuštění s různým seedem
+hashování: main se liší v 9 řádcích, větev v žádném, ani bez srovnání pořadí slovníků.
+
+**Měření** (Windows, release, `PerfTable` z balíčku mimo repo, dvě kola střídavě main `ab11902` a větev; kalibrace
+kalendáře 649 a 424 ms u main, 401 a 456 ms u větve, první běh main byl tedy na vytíženějším počítači). „Dnes“ je
+aplikace, jak je, tedy se změnami iPhonu z kontroly 8. Na iPhonu budou absolutní časy menší (kalendář je tam
+rychlejší; odhad, neměřeno), počty výpočtů na platformě nezávisí.
+
+| Operace | main | větev | Co se změnilo |
+|---|---|---|---|
+| `reload()` bez čtení souhrnů | 862 / 753 ms | 453 / 427 ms | semafor 3× → 1×, nastavení hodinek bez čtení |
+| z toho nastavení hodinek | 63 / 50 ms | 1 / 1 ms | V6: o jedno dekódování všech souhrnů méně (39–53 ms) |
+| z toho snímek pro widget | 533 / 798 ms | 442 / 425 ms | V3 |
+| Dnes, první vykreslení po reloadu | 1 775 / 1 653 ms | 713 / 647 ms | semafor 10× → 1×, krok úpravy 3× → 1× |
+| Dnes, další vykreslení | 1 350 / 1 753 ms | 361 / 353 ms | semafor i krok z cache |
+| Dnes s plánem přípravy, první vykreslení | 5 100 / 4 140 ms | 2 457 / 2 393 ms | semafor 17× → 1×, krok 6× → 1× |
+| semafor | 67 / 57 ms každé čtení | 40–45 ms po změně klíče, jinak 5–7 ms | čtení = vstup (odehrané zápasy) + porovnání klíče |
+| krok úpravy | 309 / 207 ms každé čtení | 185–192 ms po změně klíče, jinak 6 ms | |
+| Trendy, podtitulek Zotavení (V4) | 1 000 / 859 ms každé vykreslení | 854–904 ms po změně klíče, jinak 5 ms | |
+
+Dnes s plánem stojí dál hlavně `planSnapshot` (4× za vykreslení, každé s úrovněmi rán od začátku plánu přes
+`planHistory`); to V3 neřešila.
 
 ## Hlídání
 
