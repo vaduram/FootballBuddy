@@ -88,8 +88,14 @@ public enum OverpassPitchQuery {
 
     static let groundKinds: Set<String> = ["sports_centre", "stadium"]
 
+    /// The server stopped the query (out of time or memory). Such an answer still comes with HTTP 200 and
+    /// none or only some of the elements, so it says nothing about the area and must not be cached.
+    public struct IncompleteAnswer: Error, Equatable {}
+
     private struct Response: Decodable {
         let elements: [Element]
+        /// "runtime error: Query timed out …" when the server gave up.
+        let remark: String?
     }
 
     private struct Element: Decodable {
@@ -113,6 +119,7 @@ public enum OverpassPitchQuery {
 
     public static func parse(_ data: Data) throws -> [OSMPitch] {
         let response = try JSONDecoder().decode(Response.self, from: data)
+        if let remark = response.remark, remark.lowercased().contains("error") { throw IncompleteAnswer() }
         var pitches: [OSMPitch] = []
         var grounds: [(name: String, outline: [GeoCoordinate])] = []
         for element in response.elements {

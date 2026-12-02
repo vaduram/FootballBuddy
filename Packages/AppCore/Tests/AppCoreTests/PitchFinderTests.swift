@@ -78,6 +78,22 @@ struct PitchFinderTests {
         #expect(relation.outline.count == 4)
     }
 
+    /// Overpass reports a timeout with HTTP 200, a `remark` and none or only some elements. Cached, it would
+    /// stand for "no pitch here" for 180 days, also for the editor's "Find automatically".
+    @Test func anAnswerTheServerGaveUpOnIsAFailureNotAnEmptyArea() {
+        let timedOut = """
+        {"version":0.6,"generator":"Overpass API","elements":[
+          {"type":"way","id":111,"geometry":[{"lat":49.2000,"lon":16.6000},{"lat":49.2000,"lon":16.6014},{"lat":49.2006,"lon":16.6014},{"lat":49.2006,"lon":16.6000}],
+           "tags":{"leisure":"pitch","sport":"soccer"}}],
+        "remark":"runtime error: Query timed out in \\"query\\" at line 1 after 26 seconds."}
+        """
+        let empty = #"{"version":0.6,"elements":[],"remark":"runtime error: Query ran out of memory in \"query\" at line 1."}"#
+        #expect(throws: OverpassPitchQuery.IncompleteAnswer()) { try OverpassPitchQuery.parse(Data(timedOut.utf8)) }
+        #expect(throws: OverpassPitchQuery.IncompleteAnswer()) { try OverpassPitchQuery.parse(Data(empty.utf8)) }
+        let complete = try? OverpassPitchQuery.parse(Data(#"{"version":0.6,"elements":[]}"#.utf8))
+        #expect(complete == [])
+    }
+
     @Test func rotatedOutlineGivesTheRightSize() throws {
         let pitch = osm(1, rectangle(cx: 0, cy: 0, length: 100, width: 64, degrees: 30))
         let match = try #require(PitchFinder.bestMatch([pitch], track: track(cx: 0, cy: 0, length: 100, width: 64, degrees: 30)))
