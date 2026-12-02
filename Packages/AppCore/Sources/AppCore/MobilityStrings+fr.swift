@@ -24,7 +24,7 @@ extension MobilityStrings {
         breakdownWork: { "\($0) s d’exercice" },
         breakdownSwitches: { "\($0) × \($1) s pour changer de côté" },
         breakdownMoves: { "\($0) × \($1) s vers l’exercice suivant" },
-        breakdownCountdown: { "\($0) s de compte à rebours" },
+        breakdownCountdown: { "\($0) s de décompte" },
         omitted: { "Sans les exercices des zones du journal des douleurs : \($0)." },
 
         howTitle: "Comment faire",
@@ -33,7 +33,7 @@ extension MobilityStrings {
 
         alternating: "en alternant",
         pnfDose: { "\($0) \(simplePlural($0, "tour", "tours")) : presser \($1) s, relâcher \($2) s, étirer \($3) s" },
-        breaths: { "\($0) \(simplePlural($0, "respiration", "respirations"))" },
+        breaths: { "\($0) \($0 <= 1 ? "respiration" : "respirations")" },
         breathPattern: { "inspire \($0) s, expire \($1) s" },
         boxPattern: { "inspire \($0) s, retiens, expire, retiens" },
 
@@ -56,7 +56,7 @@ extension MobilityStrings {
             case .hamstrings: "L’arrière des cuisses, du mouvement au maintien."
             case .calvesAnkles: "Flexion de la cheville et les deux muscles du mollet."
             case .quads: "L’avant des cuisses et les fléchisseurs de hanche."
-            case .lowerBack: "Bouger le bas du dos et des positions calmes."
+            case .lowerBack: "Bouger le bas du dos et se reposer dans des positions calmes."
             case .thoracic: "Tourner et ouvrir le haut du dos."
             case .shoulders: "Cercles des épaules, bras au-dessus de la tête, poitrine."
             case .neck: "Mouvements doux du cou et cercles des épaules."
@@ -164,7 +164,7 @@ private func frenchMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
     typealias T = MobilityExerciseText
     switch id {
     case .legSwings:
-        return T("Balancements de jambe avant-arrière",
+        return T("Balancés de jambes avant-arrière",
                  "Mets-toi de profil contre un mur, une main dessus. Balance la jambe tendue vers l’avant et l’arrière, un peu plus loin à chaque fois.",
                  "Le buste bascule, le bas du dos se creuse au balancement arrière.")
     case .hipOpener:
@@ -185,7 +185,7 @@ private func frenchMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
                  "Lever la tête et les épaules, appuyer sur le genou avec la main.")
     case .pigeon:
         return T("Pigeon",
-                 "À quatre pattes, amène un genou vers la main, le tibia en biais. Jambe arrière allongée. Appuie-toi sur les mains ou les avant-bras. Version plus facile : le 4, allongé.",
+                 "À quatre pattes, amène un genou vers la main du même côté, le tibia en biais. Jambe arrière allongée. Appuie-toi sur les mains ou les avant-bras. Version plus facile : le 4, allongé.",
                  "Le bassin tombe du côté de la jambe avant, pression dans le genou.")
     case .worldsGreatestStretch:
         return T("Fente avec rotation",
@@ -364,7 +364,7 @@ private func frenchMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
                  "Oreille vers l’épaule, l’autre épaule tirée vers le bas. Pose juste la main sur la tête, ne tire pas. Fourmillements dans le bras : arrête.",
                  "Tirer avec la main, épaule levée.")
     case .shoulderRolls:
-        return T("Cercles d’épaules vers l’arrière",
+        return T("Cercles d’épaules",
                  "Épaules vers le haut, l’arrière et le bas en un cercle fluide.",
                  "Petits cercles rapides.")
     case .sunSalutation:

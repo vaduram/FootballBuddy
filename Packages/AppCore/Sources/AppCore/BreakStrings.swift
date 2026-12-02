@@ -577,7 +577,7 @@ extension BreakStrings {
             switch focus {
             case .endurance: "Deux séances d’intervalles par semaine ont amélioré la condition aérobie d’environ 10 % en 8 semaines chez de jeunes joueurs d’élite (Helgerud 2001)."
             case .speed: "Sprints, côtes et sauts avec de la force dans les jambes ; pour les démarrages, les sprints seuls aident moins que l’ajout de force et de sauts."
-            case .strength: "Jambes lourdes deux fois par semaine, le cardio intense à vélo, qui freine moins la force que la course."
+            case .strength: "Musculation lourde des jambes deux fois par semaine, le cardio intense à vélo, qui freine moins la force que la course."
             case .body: "Force et cardio pendant que la tendance du poids est suivie, au plus 0,7 % du poids par semaine ; aucun conseil alimentaire."
             }
         },
@@ -585,7 +585,7 @@ extension BreakStrings {
         weakerFoot: "Ajouter le pied faible et la technique",
         weakerFootDetail: "15 minutes avec un ballon deux ou trois fois par semaine. Léger : ne compte jamais comme une journée dure.",
         daysQuestion: "Combien de jours par semaine peux-tu t’entraîner ?",
-        daysValue: { "\($0) \(simplePlural($0, "jour", "jours")) par semaine" },
+        daysValue: { "\($0) \($0 <= 1 ? "jour" : "jours") par semaine" },
         weekdaysHint: "Choisis tes jours ou laisse l’app décider.",
         minutesQuestion: "Combien de temps peut durer une séance ?",
         minutesValue: { $0 >= 60 ? "\($0)+ min" : "\($0) min" },
@@ -645,11 +645,11 @@ extension BreakStrings {
             case .block: "Semaine \(week) sur 3 du bloc : un peu plus que la semaine dernière, si elle s’est bien passée."
             case .deload: "La semaine plus légère du bloc : environ un tiers plus courte à la même intensité."
             case .maintain: "Garde ce que tu as construit : la même semaine, rien de plus."
-            case .bridge: "Pont vers la préparation : changements de direction, sprints et petits jeux, pour que la première semaine avec l’équipe ne soit pas un saut."
+            case .bridge: "Pont vers la préparation : changements de direction, sprints et petits jeux, pour que la première semaine avec l’équipe ne soit pas un choc."
             case .away: "Tu es absent cette semaine : rien de prévu, rien à rattraper."
             }
         },
-        weeksCount: { "\($0) \(simplePlural($0, "semaine", "semaines"))" },
+        weeksCount: { "\($0) \($0 <= 1 ? "semaine" : "semaines")" },
         endsAt: { "Se termine à ton premier entraînement d’équipe, le \($0)." },
         openEnded: "Sans fin : continue jusqu’à ce que tu l’arrêtes.",
         slotTitle: { slot in
@@ -683,7 +683,7 @@ extension BreakStrings {
         },
         noteFreeDay: "Jour libre dans ton plan de trêve.",
         noteWeekDone: "Les séances de ce type sont faites pour cette semaine.",
-        reasonTeamPreseason: { "Ton équipe reprend l’entraînement : \($0) \(simplePlural($0, "semaine", "semaines")) de préparation jusqu’au premier match. Vérifie les horaires d’entraînement d’hiver de ton équipe dans les Réglages." },
+        reasonTeamPreseason: { "Ton équipe reprend l’entraînement : \($0) \($0 <= 1 ? "semaine" : "semaines") de préparation jusqu’au premier match. Vérifie les horaires d’entraînement d’hiver de ton équipe dans les Réglages." },
         basis: "Fondé sur des études du désentraînement et de la dose minimale : deux séances courtes et intenses et une séance de force par semaine ont maintenu la condition pendant des semaines (Spiering 2021 ; Joo 2018) ; un objectif principal par bloc (Silva 2016). Valeurs par défaut de l’app, pas un programme testé.",
         startsOn: { "Commence le \($0)" },
         endsBeforeMatch: { "Se termine le \($0), cinq semaines avant le premier match." },

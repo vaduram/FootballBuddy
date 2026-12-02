@@ -259,12 +259,12 @@ extension TeamLevelStrings {
         },
         trainingsQuestion: "Entraînements d’équipe par semaine",
         timesAWeek: { $0 == 0 ? "Matchs seulement" : "\($0) fois par semaine" },
-        fromSchedule: { "D’après le planning de ton équipe : \($0) \(simplePlural($0, "entraînement", "entraînements")) par semaine." },
+        fromSchedule: { "D’après le planning de ton équipe : \($0) \($0 <= 1 ? "entraînement" : "entraînements") par semaine." },
         fromAnswer: "Tu as indiqué la fréquence des entraînements de ton équipe.",
         levelEstimate: { level, n in
-            "Estimation pour \(level) : \(n) \(simplePlural(n, "entraînement", "entraînements")) par semaine. Modifie-la si ton équipe s’entraîne autrement."
+            "Estimation pour \(level) : \(n) \(n <= 1 ? "entraînement" : "entraînements") par semaine. Modifie-la si ton équipe s’entraîne autrement."
         },
-        unknownLevel: "Nous ne connaissons pas encore ton championnat : nous comptons sur un amateur type, deux entraînements et un match par semaine. Modifie-le.",
+        unknownLevel: "Nous ne connaissons pas encore ton championnat : nous partons d’un amateur type, deux entraînements et un match par semaine. Modifie-le.",
         whyWeAsk: "Pourquoi nous demandons : la fréquence des entraînements de ton équipe règle tes séances en plus et la semaine de départ d’un plan ; le championnat n’est qu’une première estimation. Rien de cela ne quitte ton iPhone.",
         ambition: "Ton objectif",
         ambitionTitle: { ambition in
@@ -282,7 +282,7 @@ extension TeamLevelStrings {
             }
         },
         baselineTypicalTeam: { load, n in
-            "Semaine de référence : environ \(load), une semaine type avec \(n) \(simplePlural(n, "entraînement d’équipe", "entraînements d’équipe")) et un match. Après trois semaines normales avec l’app, elle devient la tienne."
+            "Semaine de référence : environ \(load), une semaine type avec \(n) \(n <= 1 ? "entraînement d’équipe" : "entraînements d’équipe") et un match. Après trois semaines normales avec l’app, elle devient la tienne."
         },
         nextLevelFolded: "Un niveau au-dessus",
         ownMedian: { "Joueur médian de ton championnat : \($0)" },

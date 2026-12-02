@@ -171,7 +171,7 @@ private let frenchShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .splitSquatHold: "Maintien en fente"
     case .splitSquatJump: "Fentes sautées"
     case .lyingLegCurl: "Leg curl"
-    case .copenhagenHold: "Maintien Copenhague"
+    case .copenhagenHold: "Maintien Copenhagen"
     case .calfRaiseHold: "Maintien pointes"
     case .hollowHold: "Hollow hold"
     case .pallofHold: "Maintien Pallof"

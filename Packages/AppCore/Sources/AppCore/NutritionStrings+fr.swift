@@ -54,9 +54,9 @@ extension NutritionStrings {
             case .todayAndTomorrow: "Aujourd'hui et demain : des féculents (riz, pâtes, pommes de terre ou pain) sur \(plate) à chaque repas."
             }
         },
-        proteinGrams: { "\($0)–\($1) g dans chacun de 3–4 repas par jour, environ \($2)–\($3) g au total. L'un des repas peu avant le coucher." },
-        proteinPlain: { "\($0)–\($1) g dans chacun de 3–4 repas par jour, l'un d'eux peu avant le coucher. Environ \($2) g, c'est \($3)." },
-        proteinEveryMeal: "Un peu de protéines à chaque repas, dont un peu avant le coucher : viande, poisson, œufs, yaourt ou lait.",
+        proteinGrams: { "\($0)–\($1) g par repas, 3–4 repas par jour, environ \($2)–\($3) g au total. L'un des repas peu avant le coucher." },
+        proteinPlain: { "\($0)–\($1) g par repas, 3–4 repas par jour, l'un d'eux peu avant le coucher. Environ \($2) g, c'est \($3)." },
+        proteinEveryMeal: "Un peu de protéines à chaque repas, dont un repas peu avant le coucher : viande, poisson, œufs, yaourt ou lait.",
         breakfast: { "1 à 2 heures avant l'entraînement, un petit-déjeuner léger avec environ \($0) g de glucides." },
         breakfastPlain: "1 à 2 heures avant l'entraînement, un petit-déjeuner léger, par exemple des flocons d'avoine avec du lait et une banane.",
         typicalSweat: { "En \($0) \(pluralFR($0, "minute", "minutes")), les joueurs transpirent en général \($1)." },

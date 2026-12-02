@@ -39,7 +39,7 @@ extension ExerciseAnimationStrings {
         nordicCurl: "Nordic hamstring",
         nordicCurlShows: "Vue de côté. À genoux, chevilles tenues et bras croisés sur la poitrine, la silhouette se penche lentement vers l'avant en une ligne droite de la tête aux genoux, se rattrape sur les mains près du sol et repousse pour revenir à genoux.",
         copenhagenPlank: "Planche latérale Copenhagen (levier court)",
-        copenhagenPlankShows: "Vue de face, couché sur le côté. L'avant-bras au sol sous l'épaule et le genou du dessus sur un banc, la silhouette lève les hanches jusqu'à aligner tête, hanches et genou du dessus, ramène le genou du dessous vers celui du dessus, puis redescend lentement.",
+        copenhagenPlankShows: "Vue de face, couchée sur le côté. L'avant-bras au sol sous l'épaule et le genou du dessus sur un banc, la silhouette lève les hanches jusqu'à aligner tête, hanches et genou du dessus, ramène le genou du dessous vers celui du dessus, puis redescend lentement.",
         gluteBridge: "Pont fessier",
         gluteBridgeShows: "Vue de côté. Allongée sur le dos, genoux fléchis et pieds à plat, la silhouette pousse dans les talons et lève les hanches jusqu'à aligner épaules, hanches et genoux, tient, puis redescend en contrôle.",
         hipFlexorStretch: "Étirement des fléchisseurs de hanche à genou",
