@@ -100,6 +100,5 @@ platných číslic jsou výpisy totožné.
   `:1709`). Dnes neběží (chybí oprávnění iCloud, P1); po zapnutí to bude 294 dekódování JSON záznamu na hlavním vlákně.
 - **V6. `reload()` dekóduje souhrny dvakrát** (`library.summaries()` a `library.context` v nastavení hodinek). Druhé
   čtení by šlo nahradit už načtenými souhrny; malá změna API, na Windows 60–90 ms za reload.
-- **V7. Poslední číslice pásem v grafech Zotavení se mění mezi spuštěními.** `ReadinessCalculator.postMatchTotals`
-  sčítá přes `Set` zápasových dnů, jehož pořadí závisí na náhodném seedu hashování procesu. Rozdíl je až za 13. platnou
-  číslicí a pásma mají toleranci 1e-9, takže stav ukazatele to prakticky nezmění. Oprava: seřadit dny před součtem.
+- **V7. Poslední číslice pásem v grafech Zotavení se mění mezi spuštěními.** Hotovo: `ReadinessCalculator.postMatchTotals`
+  bere dny zápasů od nejstaršího, takže pásma vycházejí při každém spuštění stejně (`PerfCacheTests`).
