@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 v poledne, main `5bc1aac`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 odpoledne, main `6330950`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -724,7 +724,7 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Kde:** docs/PRIVACY.md kap. 5 (kontrola soukromí 2. 12.).
 
 ### S13. Deník bolesti má výchozí ochranu souborů (třída C). Zpřísnit?
-- **Dnes:** SwiftData i deník bolesti mají třídu C: po prvním odemčení od zapnutí jsou čitelné i v zamčeném
+- **Dnes:** **výchozí:** třída C, jak doporučení radí na teď. SwiftData i deník bolesti mají třídu C: po prvním odemčení od zapnutí jsou čitelné i v zamčeném
   telefonu. Fotka na kartě a měření z obnovené zálohy mají třídu A.
 - **Proč ne hned:** aplikace se spouští i na pozadí v zamčeném telefonu (přenos z hodinek). S třídou A by se deník
   neotevřel a do dalšího spuštění by vypadal prázdný, takže doporučení dne by bolest nehlídalo (odvozeno z kódu,
