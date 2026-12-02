@@ -796,7 +796,9 @@ final class WorkoutController {
             self.marking = marking
             screen = .pitchMarking
         case "startmatch":
-            upcomingMatches = [WatchMatch(kickoff: Date().addingTimeInterval(40 * 60), label: L10n.s.fixtureHome("FK Dubina"))]
+            // As from a phone in English: the tile words it in the watch's language.
+            upcomingMatches = [WatchMatch(kickoff: Date().addingTimeInterval(40 * 60), label: "vs FK Dubina",
+                                          opponent: "FK Dubina", isHome: true)]
             screen = .start
         default:
             screen = .start

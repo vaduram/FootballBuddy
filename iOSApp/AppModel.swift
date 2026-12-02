@@ -789,7 +789,7 @@ final class AppModel {
         let now = Date()
         let horizon = now.addingTimeInterval(14 * 86_400)
         var matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
-            .map { WatchMatch(kickoff: $0.kickoff, label: $0.label) }
+            .map { WatchMatch($0) }
         if matches.isEmpty, let manual = settings.nextMatchDate, manual > now, manual < horizon,
            Calendar.current.component(.hour, from: manual) != 0 {
             matches = [WatchMatch(kickoff: manual, label: nil)]

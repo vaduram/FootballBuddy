@@ -223,8 +223,8 @@ private struct MatchNowTile: View {
                 Label("Kick-off \(match.kickoff.formatted(date: .omitted, time: .shortened))", systemImage: "soccerball")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Theme.accent)
-                if let label = match.label {
-                    Text(label).font(.headline).lineLimit(2)
+                if let title = match.title() {
+                    Text(verbatim: title).font(.headline).lineLimit(2)
                 } else {
                     Text("Match").font(.headline)
                 }
@@ -273,8 +273,8 @@ struct SetupView: View {
                         .foregroundStyle(Theme.accent)
                 }
                 .buttonStyle(.plain)
-                if let label = FixtureAutofill.currentMatch(controller.upcomingMatches, now: Date())?.label {
-                    Text(label).font(.caption).foregroundStyle(Theme.secondary)
+                if let title = FixtureAutofill.currentMatch(controller.upcomingMatches, now: Date())?.title() {
+                    Text(verbatim: title).font(.caption).foregroundStyle(Theme.secondary)
                 }
 
                 Text("Half length").font(.caption2).foregroundStyle(Theme.secondary)
