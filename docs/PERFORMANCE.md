@@ -27,8 +27,8 @@ Stav 2. 12. 2026. Co stojí čas se dvěma sezónami dat, co je opravené a co �
 |---|---|---|---|---|
 | Analýza zápasu (`SessionAnalysis`) | 5 400 bodů | 11 ms | 11 ms | příchod z hodinek, otevření, úprava |
 | Záznam do JSON a zpět (`SessionCodec`) | 1 zápas | 172 ms | beze změny | každé uložení a otevření |
-| Přeindexování (`SessionLibrary.reindex`) | 294 záznamů | 69–81 s, 295× čtení všech souhrnů | 40–54 s, 1× | jednou po nové verzi analýzy (spuštění, `AppModel.swift:276`), změna nastavení analýzy nebo hřiště (`AppModel.swift:1539`) |
-| Čtení všech souhrnů (`store.summaries()`) | 294 souhrnů | 61 ms | beze změny | 2× na reload (`AppModel.swift:1041`, `:794`) |
+| Přeindexování (`SessionLibrary.reindex`) | 294 záznamů | 69–81 s, 295× čtení všech souhrnů | 40–54 s, 1× | jednou po nové verzi analýzy (spuštění, `AppModel.swift:280`), změna nastavení analýzy nebo hřiště (`AppModel.swift:1546`) |
+| Čtení všech souhrnů (`store.summaries()`) | 294 souhrnů | 61 ms | beze změny | 2× na reload (`AppModel.swift:1050`, `:798`) |
 | `reload()` bez čtení souhrnů | | 2,5 s | 1,1 s | příchod záznamu, úprava, smazání, změna nastavení, import |
 | z toho snímek pro widget | | 2,3 s | 1,0 s | reload, dotazník, HRV, Zdraví, každé otevření a zavření aplikace (`FootballBuddyApp.swift:94`, `:107`) |
 | z toho odznaky a výzvy | | 44 ms | 37 ms | reload, každá změna deníku |
@@ -88,7 +88,7 @@ platných číslic jsou výpisy totožné.
   záznamů (172 ms na zápas tam a zpět), analýza 11 ms. Na iPhonu odhadem jednotky sekund. Možnosti: přepočítat na
   pozadí a mezitím ukazovat staré souhrny, nebo ukládat záznamy binárním `CompactSessionCodec` místo JSON (změna
   formátu úložiště).
-- **V2. Každé nové hřiště přeindexuje všechno.** `remember` → `update` → `reindex` (`AppModel.swift:2121`, `:1539`),
+- **V2. Každé nové hřiště přeindexuje všechno.** `remember` → `update` → `reindex` (`AppModel.swift:2128`, `:1546`),
   i po automatickém přiřazení hřiště z OpenStreetMap po příchodu záznamu. Přepočítat jen záznamy na tom hřišti by bylo
   levnější, ale ostatní by si nechaly staré kotvy (MSS, max. tep) — změna chování.
 - **V3. Dnes počítá semafor pořád 10× a krok úpravy 3× za vykreslení** (s plánem 17× a 6×). Pomohla by cache jako
@@ -96,8 +96,8 @@ platných číslic jsou výpisy totožné.
   cache je rozhodnutí, proto není udělané. Odhad z tabulky: Dnes ještě asi o polovinu levnější.
 - **V4. Grafy Zotavení na každém vykreslení Trendů** (`TrendsViews.swift:69` čte `recoveryTrends` jen kvůli počtu
   odchylek). Řešení jako V3.
-- **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně** 30 s po každém reloadu (`AppModel.swift:1591`,
-  `:1702`). Dnes neběží (chybí oprávnění iCloud, P1); po zapnutí to bude 294 dekódování JSON záznamu na hlavním vlákně.
+- **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně** 30 s po každém reloadu (`AppModel.swift:1597`,
+  `:1709`). Dnes neběží (chybí oprávnění iCloud, P1); po zapnutí to bude 294 dekódování JSON záznamu na hlavním vlákně.
 - **V6. `reload()` dekóduje souhrny dvakrát** (`library.summaries()` a `library.context` v nastavení hodinek). Druhé
   čtení by šlo nahradit už načtenými souhrny; malá změna API, na Windows 60–90 ms za reload.
 - **V7. Poslední číslice pásem v grafech Zotavení se mění mezi spuštěními.** `ReadinessCalculator.postMatchTotals`
