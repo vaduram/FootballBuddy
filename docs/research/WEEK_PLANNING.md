@@ -93,6 +93,10 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
   nikde na Dnes: doporučení dne neříká „dnes týmový trénink“, knihovna doplňků nebere týmové dny ani stropy podle T
   (dřív při T = 3 zablokovala obě intenzivní jednotky pauzy), týdenní rozpočet cílové zátěže nepočítá týmové tréninky
   a karta po tréninku nečeká na týmový trénink. Rozvrh v Nastavení zůstává a po pauze zase platí.
+- **Skončený plán na Dnes (oprava 2. 12. 2026):** karta „… · Hotovo“ zůstane jen týden po posledním týdnu plánu a ustoupí
+  návrhu dalšího plánu z rozpisu, který ji dřív zakrýval (`PlanSnapshot.showsOnToday`).
+- **Zápas přes půlnoc (oprava 2. 12. 2026):** výkop ve 22:30 se počítá do 0:30, ale plány počítají po dnech: po půlnoci
+  je to včerejší zápas (den po zápase), ne „další zápas za −1 den“ (`MatchSchedule.isOver`).
 - **Přestávka a zápas v kalendáři (oprava 2. 12. 2026):** přátelák nebo halový turnaj během pauzy drží pravidla
   z tabulky v části 4: den před ním nanejvýš 15 min mobility, den po něm jen lehké kolo, plavání nebo mobilita
   (≤ 25 min), dva dny po něm volno, síla a náročné jednotky ≥ 3 dny od obou zápasů, ostatní ≥ 2 dny před zápasem.

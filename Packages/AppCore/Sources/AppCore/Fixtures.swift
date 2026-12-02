@@ -186,21 +186,27 @@ public enum MatchSchedule {
     /// 2 × 45 min plus half-time and stoppages.
     public static let assumedMatchLength: TimeInterval = 2 * 3600
 
-    public static func upcoming(_ fixtures: [Fixture], now: Date) -> [Fixture] {
-        fixtures.filter { $0.assumedEnd > now }.sorted { $0.kickoff < $1.kickoff }
+    /// Over: past its assumed end, or on a day that has ended. A late kickoff runs past midnight, but the plans count by
+    /// days: after midnight it is yesterday's match ("day after the match"), never the next one, "in −1 days".
+    static func isOver(_ fixture: Fixture, now: Date, calendar: Calendar) -> Bool {
+        fixture.assumedEnd <= now || fixture.kickoff < calendar.startOfDay(for: now)
     }
 
-    public static func past(_ fixtures: [Fixture], now: Date) -> [Fixture] {
-        fixtures.filter { $0.assumedEnd <= now }.sorted { $0.kickoff > $1.kickoff }
+    public static func upcoming(_ fixtures: [Fixture], now: Date, calendar: Calendar = .current) -> [Fixture] {
+        fixtures.filter { !isOver($0, now: now, calendar: calendar) }.sorted { $0.kickoff < $1.kickoff }
     }
 
-    public static func nextFixture(_ fixtures: [Fixture], now: Date) -> Fixture? {
-        upcoming(fixtures, now: now).first
+    public static func past(_ fixtures: [Fixture], now: Date, calendar: Calendar = .current) -> [Fixture] {
+        fixtures.filter { isOver($0, now: now, calendar: calendar) }.sorted { $0.kickoff > $1.kickoff }
+    }
+
+    public static func nextFixture(_ fixtures: [Fixture], now: Date, calendar: Calendar = .current) -> Fixture? {
+        upcoming(fixtures, now: now, calendar: calendar).first
     }
 
     /// The next fixture, or the date the player set by hand when there are no upcoming fixtures.
     public static func nextMatch(fixtures: [Fixture], manual: Date?, now: Date, calendar: Calendar) -> Date? {
-        if let next = nextFixture(fixtures, now: now) { return next.kickoff }
+        if let next = nextFixture(fixtures, now: now, calendar: calendar) { return next.kickoff }
         guard let manual, calendar.startOfDay(for: manual) >= calendar.startOfDay(for: now) else { return nil }
         return manual
     }
@@ -208,13 +214,13 @@ public enum MatchSchedule {
     /// The date the player set by hand, while it still counts: only without an upcoming fixture, as the day advice and the
     /// week plan read it. A date set before the club's fixtures were loaded stays in the settings, hidden behind the
     /// fixture card; it must not make a second match day.
-    public static func manualMatch(_ manual: Date?, fixtures: [Fixture], now: Date) -> Date? {
-        nextFixture(fixtures, now: now) == nil ? manual : nil
+    public static func manualMatch(_ manual: Date?, fixtures: [Fixture], now: Date, calendar: Calendar = .current) -> Date? {
+        nextFixture(fixtures, now: now, calendar: calendar) == nil ? manual : nil
     }
 
     /// The latest match played: a recorded match session or a fixture that is over.
-    public static func lastMatch(fixtures: [Fixture], recordedMatches: [Date], now: Date) -> Date? {
-        let fromFixtures = past(fixtures, now: now).first?.kickoff
+    public static func lastMatch(fixtures: [Fixture], recordedMatches: [Date], now: Date, calendar: Calendar = .current) -> Date? {
+        let fromFixtures = past(fixtures, now: now, calendar: calendar).first?.kickoff
         let recorded = recordedMatches.filter { $0 <= now }.max()
         return [fromFixtures, recorded].compactMap { $0 }.max()
     }
@@ -224,10 +230,10 @@ extension DayContext {
     /// The context for today from the club's fixtures, recorded match sessions and the manual next-match date.
     public init(today: Date, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
                 readiness: Readiness, lastNightHours: Double?, load: LoadTrend, calendar: Calendar) {
-        let next = MatchSchedule.nextFixture(fixtures, now: today)
+        let next = MatchSchedule.nextFixture(fixtures, now: today, calendar: calendar)
         self.init(
             today: today,
-            lastMatch: MatchSchedule.lastMatch(fixtures: fixtures, recordedMatches: recordedMatches, now: today),
+            lastMatch: MatchSchedule.lastMatch(fixtures: fixtures, recordedMatches: recordedMatches, now: today, calendar: calendar),
             nextMatch: MatchSchedule.nextMatch(fixtures: fixtures, manual: manualNextMatch, now: today, calendar: calendar),
             readiness: readiness,
             lastNightHours: lastNightHours,

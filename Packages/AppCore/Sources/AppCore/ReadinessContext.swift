@@ -18,7 +18,7 @@ public struct PlayedMatch: Sendable, Hashable {
     /// Recorded match sessions and fixtures that are over, one per day; a recording knows the real start.
     public static func from(sessions: [SessionSummary], fixtures: [Fixture], now: Date, calendar: Calendar) -> [PlayedMatch] {
         var byDay: [Date: PlayedMatch] = [:]
-        for fixture in MatchSchedule.past(fixtures, now: now) {
+        for fixture in MatchSchedule.past(fixtures, now: now, calendar: calendar) {
             byDay[calendar.startOfDay(for: fixture.kickoff)] = PlayedMatch(kickoff: fixture.kickoff, hasKickoffTime: fixture.hasKickoffTime)
         }
         for session in sessions where session.kind == .match && session.startDate <= now {

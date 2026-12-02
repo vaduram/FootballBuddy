@@ -253,6 +253,10 @@ public struct PlanSnapshot: Sendable {
     /// The plan shapes this week.
     public var isRunning: Bool { !isFinished && !startsLater }
 
+    /// Today shows the plan while it runs or waits to start, and a finished plan only in the week after its last one; a
+    /// stored finished plan would otherwise keep a "Finished" card on Today for good.
+    public var showsOnToday: Bool { !isFinished || totalWeeks.map { weekIndex <= $0 } ?? false }
+
     /// "Week 2 of 5", "Week 3" for an open-ended plan, or "Starts 7 December" before it begins.
     public func weekText(in language: AppLanguage = .current) -> String {
         if startsLater, let first = weeks.first {

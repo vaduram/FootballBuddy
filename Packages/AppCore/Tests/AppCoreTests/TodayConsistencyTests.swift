@@ -302,4 +302,53 @@ struct TodayConsistencyTests {
         let fixed = card(MatchSchedule.manualMatch(staleSaturday, fixtures: [sunday], now: day(2, hour: 20)))
         #expect(!fixed.matchTomorrow && fixed.matchInTwoDays)
     }
+
+    // MARK: Day boundaries
+
+    /// A 22:30 kickoff "ends" at 00:30. Opening the app at 00:15 to see the synced session, the day advice planned around
+    /// yesterday's fixture as the next match: "Main training day. Match in -1 days: room for your hardest session."
+    @Test func aLateKickoffIsYesterdaysMatchAfterMidnight() {
+        let late = AppCore.Fixture(kickoff: day(-1, hour: 22).addingTimeInterval(30 * 60), opponent: "FK Noc", isHome: true)
+        let nextWeek = AppCore.Fixture(kickoff: day(6, hour: 15), opponent: "FK Dubina", isHome: false)
+        let quarterPast = day(0).addingTimeInterval(15 * 60)
+        #expect(MatchSchedule.nextFixture([late, nextWeek], now: quarterPast, calendar: calendar)?.id == nextWeek.id)
+        #expect(MatchSchedule.past([late, nextWeek], now: quarterPast, calendar: calendar).first?.id == late.id)
+        // Before midnight it is still today's match.
+        let elevenPM = day(-1, hour: 23)
+        #expect(MatchSchedule.nextFixture([late, nextWeek], now: elevenPM, calendar: calendar)?.id == late.id)
+
+        let context = DayContext(today: quarterPast, fixtures: [late, nextWeek], recordedMatches: [], manualNextMatch: nil,
+                                 readiness: AdviceWorld.readiness(.green), lastNightHours: nil,
+                                 load: LoadTrend(lastSevenDays: 900, usual: 1000), calendar: calendar)
+        let advice = DayPlanner.advise(context, calendar: calendar, language: .en)
+        #expect(advice.type == .recovery)
+        #expect(advice.reasons.contains(L10n.strings(.en).reasonDayAfterMatch))
+        #expect(!advice.reasons.contains { $0.contains("-1") })
+        // An all-day fixture keeps its whole day.
+        let allDay = AppCore.Fixture(kickoff: day(0), hasKickoffTime: false, opponent: "Turnaj", isHome: nil)
+        #expect(MatchSchedule.nextFixture([allDay], now: day(0, hour: 20), calendar: calendar)?.id == allDay.id)
+    }
+
+    // MARK: Cards that leave
+
+    /// A finished plan kept "Comeback · Finished" on Today for good and hid the plan the fixtures suggest next.
+    @Test func aFinishedPlanLeavesTodayAWeekAfterItsEnd() {
+        let comeback = TrainingPlan(kind: .comeback, start: day(-21), weeks: 3)
+        func snapshot(_ today: Date) -> PlanSnapshot {
+            TrainingPlanner.snapshot(comeback, today: today, teamPerWeek: 2, readiness: .green, loadWellAbove: false, log: [],
+                                     calendar: calendar, language: .en)
+        }
+        let lastWeek = snapshot(day(-7))
+        #expect(lastWeek.isRunning && lastWeek.showsOnToday)
+        let weekAfter = snapshot(now)
+        #expect(weekAfter.isFinished && weekAfter.showsOnToday)
+        let later = snapshot(day(7))
+        #expect(later.isFinished && !later.showsOnToday)
+        // The fixtures can point to the next plan as soon as this one is over.
+        let suggestion = TrainingPlanner.suggest(today: now, fixtures: [AppCore.Fixture(kickoff: day(4, hour: 15), opponent: "FK Dubina",
+                                                                                       isHome: true)],
+                                                 recordedMatches: [], lastFootball: day(-2), current: comeback, dismissed: nil,
+                                                 calendar: calendar, language: .en)
+        #expect(suggestion?.plan.kind == .inSeason)
+    }
 }

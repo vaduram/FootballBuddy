@@ -320,7 +320,7 @@ public enum ActivitySuggester {
     static func matchDays(_ c: ActivityPlanContext, calendar: Calendar) -> Set<Date> {
         var days = Set(c.fixtures.map { calendar.startOfDay(for: $0.kickoff) })
         days.formUnion(c.recordedMatches.map { calendar.startOfDay(for: $0) })
-        if let manual = c.manualNextMatch, MatchSchedule.nextFixture(c.fixtures, now: c.today) == nil {
+        if let manual = c.manualNextMatch, MatchSchedule.nextFixture(c.fixtures, now: c.today, calendar: calendar) == nil {
             days.insert(calendar.startOfDay(for: manual))
         }
         return days
