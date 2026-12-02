@@ -59,9 +59,10 @@ public struct Fixture: Codable, Sendable, Hashable, Identifiable {
         }
     }
 
-    /// Until then the match counts as upcoming (or in progress).
-    public var assumedEnd: Date {
-        kickoff.addingTimeInterval(hasKickoffTime ? MatchSchedule.assumedMatchLength : 24 * 3600)
+    /// Until then a match with a kick-off time counts as upcoming (or in progress). `nil` for an all-day entry: it counts
+    /// until its day ends (`MatchSchedule.isOver`), which is not 24 hours after its midnight on the days the clocks change.
+    public var assumedEnd: Date? {
+        hasKickoffTime ? kickoff.addingTimeInterval(MatchSchedule.assumedMatchLength) : nil
     }
 }
 
@@ -207,7 +208,7 @@ public enum MatchSchedule {
     /// Over: past its assumed end, or on a day that has ended. A late kickoff runs past midnight, but the plans count by
     /// days: after midnight it is yesterday's match ("day after the match"), never the next one, "in −1 days".
     static func isOver(_ fixture: Fixture, now: Date, calendar: Calendar) -> Bool {
-        fixture.assumedEnd <= now || fixture.kickoff < calendar.startOfDay(for: now)
+        fixture.assumedEnd.map { $0 <= now } == true || fixture.kickoff < calendar.startOfDay(for: now)
     }
 
     public static func upcoming(_ fixtures: [Fixture], now: Date, calendar: Calendar = .current) -> [Fixture] {

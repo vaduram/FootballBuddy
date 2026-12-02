@@ -680,7 +680,7 @@ public enum TrainingPlanner {
                              language: AppLanguage = .current) -> String {
         let s = L10n.plans(language)
         guard kind == .seasonBreak else { return s.titles[kind] ?? kind.rawValue }
-        let month = calendar.component(.month, from: start)
+        let month = calendar.gregorian.component(.month, from: start)
         return [11, 12, 1, 2, 3].contains(month) ? s.titleWinterBreak : s.titleOffSeason
     }
 

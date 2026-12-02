@@ -342,7 +342,7 @@ public enum BodyComposition {
     /// reasons. With only a birth year, a player who turns 18 this year may still be 17.
     public static func isMinor(birthYear: Int?, now: Date, calendar: Calendar) -> Bool {
         guard let birthYear else { return false }
-        return calendar.component(.year, from: now) - birthYear <= 18
+        return calendar.gregorian.component(.year, from: now) - birthYear <= 18
     }
 
     /// What is read from Health: nothing while off, body mass once on, body fat and lean mass only
