@@ -827,3 +827,12 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
 - Card editor: "Stamina 86 · T-score 61"; "Bursts 32/90", "Regularity 1.3/wk".
 - Compare: "2=" in the table, "Place 2 of 5 · level", "Clearly above the group (+0.9 SD)".
 - Trends: the "Top speed per session" line leaves out sessions without GPS, and its "Record" line is the personal record of the Records list (before, the MSS of §2.9, which is the second best). The range "Season" starts at the week of 1 July (`Trends.seasonWeeks`), not 40 weeks back.
+
+**Otevřená rozhodnutí (revize záznamů 2. 12. 2026)**
+
+- **Změna druhu záznamu.** Zápas spuštěný na hodinkách jako trénink (a naopak) už v aplikaci nejde přepnout. Počítá se pak
+  špatně do sezóny (zápasy, výkon na 90 minut, karta), do odznaků (první zápas, úroveň Zápasy) i do srovnání v soutěži.
+  **Doporučuji:** v Detailech přidat volbu Zápas / Trénink; po změně záznam znovu uložit (ostatní čísla se přepočítají samy).
+- **Přepínač 4 týdny / 12 týdnů / Sezóna na Trendech** mění jen graf týdenní zátěže. Karty pod ním (nejvyšší rychlost za
+  posledních 12 záznamů, vzdálenost posledních 8 zápasů, tep při rychlosti) ho nesledují, i když přepínač stojí nad nimi.
+  **Doporučuji:** přesunout přepínač do karty „Týdenní zátěž“, ostatní karty nechat, jak jsou.
