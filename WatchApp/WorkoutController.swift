@@ -268,6 +268,11 @@ final class WorkoutController {
             journal.remove()
             return
         }
+        // A power cut can leave a torn chunk at the end; what is appended from now on must not land behind it.
+        let valid = SessionJournal.validLength(data)
+        if valid < data.count {
+            try? journal.create(data.prefix(valid))
+        }
         recorder = recovered
         startDate = recovered.record.startDate
         kind = recovered.record.kind
@@ -454,10 +459,11 @@ final class WorkoutController {
             strap.connectKnownStrap()
         }
         buffer = JournalBuffer()
-        if let header = try? SessionJournal.encode(.header(recorder.record)) {
-            try? journal.create(header)
+        // One write: a journal with a header but no start replays as a session that never began.
+        if let header = try? SessionJournal.encode(.header(recorder.record)),
+           let started = try? SessionJournal.encode(.transition(.start, 0)) {
+            try? journal.create(header + started)
         }
-        log(buffer.drain(then: .start, at: 0))
         startFlushing()
         locations.requestAuthorization()
         locations.start()

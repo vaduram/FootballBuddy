@@ -207,8 +207,14 @@ final class JournalFile {
     func append(_ data: Data) throws {
         let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }
-        try handle.seekToEnd()
-        try handle.write(contentsOf: data)
+        let end = try handle.seekToEnd()
+        do {
+            try handle.write(contentsOf: data)
+        } catch {
+            // A chunk cut short (storage full) would hide every chunk appended after it from the replay.
+            try? handle.truncate(atOffset: end)
+            throw error
+        }
         // A write barrier once a minute orders the log on flash; full fsync costs more energy.
         if Date().timeIntervalSince(lastBarrier) >= 60 {
             _ = fcntl(handle.fileDescriptor, F_BARRIERFSYNC)

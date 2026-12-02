@@ -136,6 +136,22 @@ struct JournalTests {
         #expect(transferred.motionWindows == [window])
     }
 
+    /// A power cut can leave half a chunk at the end of the file. Chunks appended behind it are never
+    /// read again, so the watch cuts the file back to its whole chunks before recording on.
+    @Test func recoveryCutsATornTailBeforeAppending() throws {
+        let (_, journal) = try recordWithJournal()
+        let torn = journal + (try SessionJournal.encode(.heartRates([HeartRateSample(time: 121, bpm: 150)]))).dropLast(2)
+        let secondHalf = try SessionJournal.encode(.transition(.startNextPeriod, 900))
+
+        let behindTornChunk = SessionJournal.replay(SessionJournal.decode(torn + secondHalf))
+        let afterCut = SessionJournal.replay(SessionJournal.decode(torn.prefix(SessionJournal.validLength(torn)) + secondHalf))
+
+        #expect(SessionJournal.validLength(journal) == journal.count)
+        #expect(SessionJournal.validLength(torn) == journal.count)
+        #expect(behindTornChunk?.state == .betweenPeriods(next: 1))
+        #expect(afterCut?.state == .running(period: 1))
+    }
+
     @Test func journalWithoutHeaderCannotBeReplayed() throws {
         let data = try SessionJournal.encode(.transition(.start, 0))
 

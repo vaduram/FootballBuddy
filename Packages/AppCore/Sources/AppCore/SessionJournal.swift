@@ -93,15 +93,27 @@ public enum SessionJournal {
 
     /// Events in order. A chunk cut short by a crash mid-write, and anything after it, is ignored.
     public static func decode(_ data: Data) -> [JournalEvent] {
+        read(data).events
+    }
+
+    /// Bytes at the start of `data` that hold whole chunks. `decode` ignores everything after a
+    /// torn chunk, so the file is cut back to this length before anything is appended again.
+    public static func validLength(_ data: Data) -> Int {
+        read(data).length
+    }
+
+    private static func read(_ data: Data) -> (events: [JournalEvent], length: Int) {
         var reader = ByteReader(data)
         var events: [JournalEvent] = []
+        var length = 0
         while !reader.isAtEnd {
             guard let rawTag = try? reader.byte(), let tag = Tag(rawValue: rawTag),
                   let payload = try? reader.bytes(),
                   let event = try? decodePayload(tag, payload) else { break }
             events.append(event)
+            length = reader.offset
         }
-        return events
+        return (events, length)
     }
 
     private static func decodePayload(_ tag: Tag, _ payload: Data) throws -> JournalEvent {
