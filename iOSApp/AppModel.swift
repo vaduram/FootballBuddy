@@ -1453,8 +1453,8 @@ final class AppModel {
                 record = try ActivityFile.importSession(data, kind: chosen)
             }
             record.details.pitchID = nil
-            if chosen == .match, let fixture = guess?.fixture {
-                record.details = FixtureAutofill.fill(record.details, from: fixture)
+            if chosen == .match {
+                record.details = FixtureAutofill.fillImported(record, fixtures: fixtures, calendar: .current)
             }
             try library.save(record, settings: settings, now: Date())
             reload()

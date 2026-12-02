@@ -85,10 +85,12 @@ public enum FixtureAutofill {
     }
 
     /// Match or training for a file from another watch, from the fixtures and the team's training
-    /// week; `nil` when neither tells, and only then the player is asked.
+    /// week; `nil` when neither tells, and only then the player is asked. An all-day fixture tells the
+    /// day, not whether this file is the match (a morning run on match day), so it leaves the question
+    /// to the player; a file they call a match gets it from `fillImported`.
     public static func importKind(start: Date, fixtures: [Fixture], schedule: WeeklySchedule,
                                   calendar: Calendar) -> ImportKindGuess? {
-        if let fixture = MatchDiaryPrefill.fixture(for: start, in: fixtures, calendar: calendar) {
+        if let fixture = MatchDiaryPrefill.fixture(for: start, in: fixtures, calendar: calendar), fixture.hasKickoffTime {
             return ImportKindGuess(kind: .match, fixture: fixture)
         }
         for session in schedule.sessions(on: start, calendar: calendar) {
@@ -99,6 +101,19 @@ public enum FixtureAutofill {
             }
         }
         return nil
+    }
+
+    /// A file imported as a match gets what a match from the watch gets: the fixture at its time, an
+    /// all-day one too. The file's own name ("Afternoon Run" from Strava) is the exporter's, not the
+    /// player's, so the match is named after the fixture, "vs FK Dubina".
+    public static func fillImported(_ record: SessionRecord, fixtures: [Fixture], calendar: Calendar) -> SessionDetails {
+        guard record.kind == .match, record.details.fixture == nil,
+              let fixture = MatchDiaryPrefill.fixture(for: record.startDate, in: fixtures, calendar: calendar) else {
+            return record.details
+        }
+        var out = fill(record.details, from: fixture)
+        out.name = fixture.label
+        return out
     }
 
     /// The name the watch or an importer gives a session ("Match", "Zápas" ...): the player has
