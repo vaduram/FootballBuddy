@@ -140,7 +140,7 @@ struct SettingsView: View {
                                 consentFiles = []
                             }
                         } message: {
-                            Text("Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.")
+                            Text("Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched. Workouts saved in Apple Health stay there; you can delete them in the Health app.")
                         }
                 }
 

@@ -24360,36 +24360,36 @@
         }
       }
     },
-    "Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.": {
+    "Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched. Workouts saved in Apple Health stay there; you can delete them in the Health app.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, deník bolesti, ranní HRV, rozcvičky, odznaky a fotka na kartě. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne."
+            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, deník bolesti, ranní HRV, rozcvičky, odznaky a fotka na kartě. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne. Tréninky uložené v aplikaci Zdraví v ní zůstanou; smazat je můžeš přímo tam."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einheiten, Morgen-Check-ins, das Schmerztagebuch, morgendliche HRV, Aufwärmprogramme, Erfolge und dein Kartenfoto werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen."
+            "value": "Einheiten, Morgen-Check-ins, das Schmerztagebuch, morgendliche HRV, Aufwärmprogramme, Erfolge und dein Kartenfoto werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen. In Health gesicherte Trainings bleiben dort; du kannst sie in der Health-App löschen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements, les succès et la photo de ta carte sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées."
+            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements, les succès et la photo de ta carte sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées. Les séances enregistrées dans Santé y restent ; tu peux les supprimer dans l'app Santé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, el registro de dolor, la VFC matutina, los calentamientos, los logros y la foto de tu tarjeta. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan."
+            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, el registro de dolor, la VFC matutina, los calentamientos, los logros y la foto de tu tarjeta. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan. Los entrenamientos guardados en Salud se quedan allí; puedes borrarlos en la app Salud."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, dziennik bólu, poranne HRV, rozgrzewki, odznaki i zdjęcie z karty. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte."
+            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, dziennik bólu, poranne HRV, rozgrzewki, odznaki i zdjęcie z karty. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte. Treningi zapisane w aplikacji Zdrowie tam zostaną; możesz je usunąć w aplikacji Zdrowie."
           }
         }
       }
