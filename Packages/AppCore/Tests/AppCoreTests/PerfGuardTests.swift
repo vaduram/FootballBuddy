@@ -68,6 +68,30 @@ struct PerfGuardTests {
         #expect(saved.context == expected)
     }
 
+    /// Today's rows under the readiness signs read neither the day advice nor the training memory, so the phone
+    /// builds their input without both (`AppModel.personalHint`): each would cost a whole advice per row.
+    @Test func rowHintsIgnoreAdviceAndMemory() {
+        let calendar = PerfData.calendar
+        let memory = TrainingMemory.build(sessions: PerfData.lightSummaries, calibration: LoadCalibration(), now: PerfData.now,
+                                          calendar: calendar)
+        var said = 0
+        for back in 0..<28 {
+            var input = PersonalInsightInput(
+                today: PerfData.now.addingTimeInterval(-Double(back) * 86_400), wellness: PerfData.wellness,
+                sleep: PerfData.sleepNights, restingHeartRate: PerfData.restingHeartRate, morningHRV: PerfData.morningHRV,
+                sessions: PerfData.lightSummaries, fixtures: PerfData.fixtures, warmUps: PerfData.warmUps, warmUpReminder: true,
+                morningHeartRate: PerfData.morningHeartRate)
+            let ids = ["wellness", "sleep", "restingHR", "hrv"]
+            let plain = ids.map { PersonalInsights.rowHint(component: $0, input, calendar: calendar) }
+            input.advice = TrainingAdvice(type: .recovery, reasons: ["A reason"], tip: "A tip")
+            input.memory = memory
+            #expect(ids.map { PersonalInsights.rowHint(component: $0, input, calendar: calendar) } == plain)
+            said += plain.compactMap { $0 }.count
+        }
+        // The data gives the rows something to say, so the comparison covers real hints.
+        #expect(said > 0)
+    }
+
     /// The cheap check in front of `isDate(_:inSameDayAs:)` never changes its answer, also on the days the clocks
     /// change and on the day Samoa skipped.
     @Test func sameDayAgreesWithTheCalendar() throws {

@@ -9,8 +9,11 @@ extension AppModel {
         summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map(\.kickoff)
     }
 
-    var loadTarget: LoadTarget? {
+    /// `advice` is the day advice the card already shows; working it out again here doubled its cost on every Today
+    /// redraw (PERFORMANCE.md).
+    func loadTarget(for advice: TrainingAdvice) -> LoadTarget? {
         let snapshot = planSnapshot.flatMap { $0.isRunning ? $0 : nil }
+        let readiness = self.readiness
         var context = TargetContext(memory: trainingMemory, readiness: readiness, schedule: teamSchedule,
                                     usualWeek: loadTrend.comparableUsual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
         context.weekLimit = snapshot?.load?.high

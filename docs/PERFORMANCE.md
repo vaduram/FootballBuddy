@@ -62,18 +62,22 @@ kol střídavě main a větev (`Bench reindex`): 81 a 69 s proti 54 a 40 s.
    25 hodin), a kalendář volá jen u nich. Použito ve výpočtech semaforu, čísla, grafů Zotavení, osobních postřehů
    a spánku; úrovně minulých rán se nejdřív ptají na „nemocný“ a pak teprve na den. Potřeba spánku
    (`SleepPlanner.need`) hledá dobré noci jen u dotazníků poblíž svého 28denního okna.
+3. **iPhone, obrazovka Dnes.** Nápovědy pod ukazateli (`AppModel.personalHint`) počítaly pro každý řádek celou radu
+   dne a paměť zátěže, které vůbec nečtou. Cíl zátěže (`loadTarget(for:)`, `DayPlanViews.swift`) bere radu, kterou
+   karta už má (`TodayViews.swift:106`), místo počítání znovu. Rada dne se tak na Dnes počítá 1× místo 6×.
 
 **Shoda výsledků.** Testy: přeindexování dává stejné souhrny jako starý postup (i když se kotvy během něj mění),
 `isSameDay` odpovídá kalendáři i ve dnech změny času a ve dni, který Samoa vynechala. Navíc výpis všech měřených
 výstupů za 60 dní (semafor, číslo, úrovně rán, rada, týden, krok, snímek, cíl zátěže, spánek, nápovědy, grafy, postřehy,
-odznaky, rekordy) z main a z větve: shodný. Liší se jen to, co se liší i mezi dvěma běhy nezměněného main: pořadí ve
+odznaky, rekordy) z main a z větve: shodný; nápovědy a cíl zátěže po změně iPhonu (300 dvojic) také. Liší se jen to, co se liší i mezi dvěma běhy nezměněného main: pořadí ve
 vypsaných slovnících, náhodná `id` rozpisu týmu a poslední číslice desetinných čísel v grafech Zotavení (V7). Na 13
 platných číslic jsou výpisy totožné.
 
 ## Hlídání
 
 - `PerfGuardTests`: přeindexování čte souhrny jednou, nový záznam jednou. Jsou to počty, ne časy, takže na rychlosti
-  CI nezávisí. K tomu shoda se starým přeindexováním a shoda `isSameDay` s kalendářem.
+  CI nezávisí. K tomu shoda se starým přeindexováním, shoda `isSameDay` s kalendářem a test, že nápovědy pod
+  ukazateli nezávisí na radě dne ani na paměti zátěže (kdyby začaly, iPhone by jim je musel zase předávat).
 - Časový limit jsem nepřidal: na tomhle počítači kolísá čas mezi běhy o desítky procent a limit bezpečný pro CI by
   nechytil ani dvojnásobné zpomalení.
 
