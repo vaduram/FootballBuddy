@@ -31,6 +31,7 @@ extension WorkoutStrings {
         matchTodayHeadline: "Dzień meczu: dziś nic dodatkowego.",
         matchTomorrowHeadline: "Jutro mecz: najwyżej 15 minut mobilności.",
         dayAfterMatchHeadline: "Dzień po meczu: tylko regeneracja, i to opcjonalna.",
+        dayAfterShortMatchHeadline: "Dzień po meczu: regeneracja albo uzupełnienie, bo grałeś mało.",
         noMatchHeadline: "W najbliższych dniach brak meczu.",
         hardFitsToday: "Dziś pasują lekkie i ciężkie treningi.",
         easyOnlyToday: { "Dziś tylko lekkie treningi. \($0)" },
@@ -180,6 +181,7 @@ extension WorkoutStrings {
         viftBasis: { "Odcinki według twojej VIFT \($0) (30-15 IFT)." },
         maxHREstimated: { "Strefy tętna z maks. tętna \($0) ud./min oszacowanego z wieku; może się różnić o ok. 10 ud./min." },
         maxHRMeasured: { "Strefy tętna z twojego maks. tętna \($0) ud./min." },
+        maxHRFallback: { "Strefy tętna z przyjętego maks. tętna \($0) ud./min: bez twojego roku urodzenia to tylko zgrubna wskazówka." },
         bikeHeartRate: "Na rowerze maks. tętno bywa niższe niż w biegu: jeśli nie wchodzisz w strefę, kieruj się wysiłkiem 8.",
         fitnessTestLink: "Test kondycji 30-15 IFT",
 
@@ -217,6 +219,7 @@ extension WorkoutStrings {
         blockNotShortAppearance: "Tylko po meczu, w którym grałeś mniej niż 45 minut.",
         blockTeamDay: "Nie w dzień treningu drużyny: trening drużyny to pokrywa.",
         blockTeamCarries: { "Przy \($0) \(slavicPlural($0, one: "treningu", few: "treningach", many: "treningach")) drużyny w tygodniu ciężkie bieganie zapewnia drużyna." },
+        blockJumpsAfterStrength: { "Trening siły nóg już w tym tygodniu był: przy \($0) \(slavicPlural($0, one: "treningu", few: "treningach", many: "treningach")) drużyny w tygodniu bez dodatkowych skoków." },
         blockReadinessRed: "Kilka wskaźników gotowości odbiega od normy: dziś tylko regeneracja.",
         blockReadinessOrange: "Jeden wskaźnik gotowości odbiega od normy: dziś nic ciężkiego.",
         blockShortNight: "Krótka noc: dziś nic ciężkiego.",

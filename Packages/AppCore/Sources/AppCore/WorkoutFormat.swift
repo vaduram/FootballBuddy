@@ -7,15 +7,23 @@ import Foundation
 /// What the app knows to personalise the numbers.
 public struct WorkoutAnchors: Sendable, Hashable {
     public var maxHeartRate: Double?
-    /// From the player's own sessions; otherwise estimated from age.
-    public var maxHeartRateMeasured: Bool
-    /// The latest 30-15 IFT result.
+    /// Where `maxHeartRate` came from (`AppSettings.maxHeartRateBasis`); the note under the numbers names it.
+    public var maxHeartRateBasis: MaxHeartRateBasis
+    /// The latest plausible 30-15 IFT result (`latestVIFT`).
     public var viftKmh: Double?
 
-    public init(maxHeartRate: Double?, maxHeartRateMeasured: Bool = false, viftKmh: Double? = nil) {
+    public init(maxHeartRate: Double?, maxHeartRateBasis: MaxHeartRateBasis = .ageEstimate, viftKmh: Double? = nil) {
         self.maxHeartRate = maxHeartRate
-        self.maxHeartRateMeasured = maxHeartRateMeasured
+        self.maxHeartRateBasis = maxHeartRateBasis
         self.viftKmh = viftKmh
+    }
+
+    /// The VIFT of the latest 30-15 IFT that is not a failed test: under `PersonalSpeeds.minimumPlausibleViftKmh`
+    /// the speed zones ignore a result too, and its distances would be a jog.
+    public static func latestVIFT(_ summaries: [SessionSummary]) -> Double? {
+        summaries
+            .filter { $0.fitnessTest?.kind == .ift3015 && ($0.fitnessTest?.viftKmh ?? 0) >= PersonalSpeeds.minimumPlausibleViftKmh }
+            .max { $0.startDate < $1.startDate }?.fitnessTest?.viftKmh
     }
 }
 
@@ -37,7 +45,8 @@ public struct WorkoutDetail: Sendable {
     public var code: String
     public var purpose: String
     public var minutes: String
-    public var frequency: String
+    /// "Up to 2× a week" from the cap the rules apply; `nil` when the cap is 0 this week.
+    public var frequency: String?
     public var classLabel: String
     public var equipment: [String]
     public var warmUp: [WorkoutStepLine]
@@ -176,6 +185,7 @@ public enum WorkoutFormat {
         case .notShortAppearance: return s.blockNotShortAppearance
         case .teamDay: return s.blockTeamDay
         case .teamCarriesIntervals(let teamSessions): return s.blockTeamCarries(teamSessions)
+        case .jumpsAfterStrength(let teamSessions): return s.blockJumpsAfterStrength(teamSessions)
         case .readinessRed: return s.blockReadinessRed
         case .readinessOrange: return s.blockReadinessOrange
         case .readinessTrend: return L10n.planning(language).extrasTrend
@@ -202,6 +212,15 @@ public enum WorkoutFormat {
         return s.nextPossible(when)
     }
 
+    /// Today's headline; the day after a short appearance it names the top-up when that fits (§3.2 A, X5).
+    public static func headline(_ planner: WorkoutPlanner, calendar: Calendar, language: AppLanguage = .current) -> String {
+        let today = planner.context(0)
+        if today.daysSinceMatch == 1 && planner.availability(.topUp).isAllowed {
+            return L10n.workouts(language).dayAfterShortMatchHeadline
+        }
+        return headline(today, calendar: calendar, language: language)
+    }
+
     /// "Match on Sunday, in 5 days." and similar, for the top of "Add a training".
     public static func headline(_ context: WorkoutDayContext, calendar: Calendar, language: AppLanguage = .current) -> String {
         let s = L10n.workouts(language)
@@ -214,7 +233,7 @@ public enum WorkoutFormat {
         return s.noMatchHeadline
     }
 
-    /// The line under the headline: hard sessions fit, only easy ones (and why), or the pain stop.
+    /// The line under the headline: hard sessions fit, only easy ones (and why), nothing (and why), or the pain stop.
     /// `nil` on match day and the day before, where the headline says it all.
     public static func summary(_ planner: WorkoutPlanner, language: AppLanguage = .current) -> String? {
         let s = L10n.workouts(language)
@@ -224,11 +243,13 @@ public enum WorkoutFormat {
         if today.painStop { return s.painStopMessage }
         if today.daysToMatch == 0 || today.daysSinceMatch == 0 || today.daysToMatch == 1 { return nil }
         guard let block = planner.hardBlockToday else { return s.hardFitsToday }
-        return s.easyOnlyToday(WorkoutFormat.block(block, language: language))
+        let reason = WorkoutFormat.block(block, language: language)
+        return planner.anythingFitsToday ? s.easyOnlyToday(reason) : reason
     }
 
+    /// `weeklyCap` is `WorkoutPlanner.weeklyCap`; without it the page names the catalogue's `weeklyMax`.
     public static func detail(_ workout: Workout, permit: WorkoutPermit?, progress: WorkoutProgress,
-                              anchors: WorkoutAnchors, language: AppLanguage = .current) -> WorkoutDetail {
+                              anchors: WorkoutAnchors, weeklyCap: Int? = nil, language: AppLanguage = .current) -> WorkoutDetail {
         let s = L10n.workouts(language)
         let text = s.workout(workout.id)
         let variant = permit?.variant ?? (progress.phase == .maintenance && workout.id == .nordic ? .maintenance : .standard)
@@ -247,7 +268,12 @@ public enum WorkoutFormat {
             anchorNotes.append(anchors.viftKmh.map { s.viftBasis(FitnessStrings.kmh($0, language: language)) } ?? s.noVIFT)
         }
         if workout.usesHeartRate, let max = anchors.maxHeartRate {
-            anchorNotes.append(anchors.maxHeartRateMeasured ? s.maxHRMeasured(Int(max.rounded())) : s.maxHREstimated(Int(max.rounded())))
+            let bpm = Int(max.rounded())
+            switch anchors.maxHeartRateBasis {
+            case .measured, .custom: anchorNotes.append(s.maxHRMeasured(bpm))
+            case .ageEstimate: anchorNotes.append(s.maxHREstimated(bpm))
+            case .fallback: anchorNotes.append(s.maxHRFallback(bpm))
+            }
         }
 
         var whyNotes = workout.populations.map(s.population)
@@ -295,9 +321,10 @@ public enum WorkoutFormat {
         }
 
         let warmUp = variant == .speedLite ? WorkoutCatalog.warmUpRuns : workout.warmUp
+        let cap = weeklyCap ?? workout.weeklyMax
         return WorkoutDetail(
             title: text.title, code: workout.id.code, purpose: text.purpose, minutes: s.duration(range(planned)),
-            frequency: s.perWeek(workout.weeklyMax), classLabel: s.workoutClass(workout.workoutClass),
+            frequency: cap > 0 ? s.perWeek(cap) : nil, classLabel: s.workoutClass(workout.workoutClass),
             equipment: WorkoutEquipment.allCases.filter(workout.equipment.contains).map(s.equipment),
             warmUp: lines(warmUp, anchors: anchors, language: language),
             main: lines(main, anchors: anchors, language: language), mainNotes: mainNotes,

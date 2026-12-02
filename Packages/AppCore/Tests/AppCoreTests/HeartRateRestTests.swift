@@ -5,7 +5,7 @@ import Testing
 /// Rests that end on the heart rate, the watch's options for a guided plan and the pace target of a block
 /// (WORKOUTS.md §5.4–5.5).
 struct HeartRateRestTests {
-    let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateMeasured: true, viftKmh: 19)
+    let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateBasis: .measured, viftKmh: 19)
 
     func plan(_ id: WorkoutID, level: Int = 0, anchors: WorkoutAnchors? = nil) -> GuidedPlan {
         let progress = WorkoutProgress(level: level, levels: id.workout.levels.count, exposures: 3, lastDone: nil,

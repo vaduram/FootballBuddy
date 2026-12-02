@@ -674,7 +674,7 @@ final class GuidedWorkoutController {
     private func setUpDemo(screen name: String?) {
         guard let name, name.hasPrefix("guided") else { return }
         options = GuidedOptions()
-        let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateMeasured: true, viftKmh: 19)
+        let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateBasis: .measured, viftKmh: 19)
         func make(_ id: WorkoutID, level: Int, minutesAgo: Double) -> GuidedPlan {
             let progress = WorkoutProgress(level: level, levels: id.workout.levels.count, exposures: 3, lastDone: nil,
                                            step: .repeatLevel, phase: .standard, deloadWeek: false)

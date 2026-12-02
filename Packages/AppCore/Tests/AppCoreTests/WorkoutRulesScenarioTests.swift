@@ -138,6 +138,7 @@ struct WorkoutRulesScenarioTests {
             case .notShortAppearance: w.workoutClass == .topUp
             case .teamDay: c.teamSession
             case .teamCarriesIntervals(let n): n == c.teamSessionsPerWeek && n >= 3
+            case .jumpsAfterStrength(let n): w.category == .plyometrics && n == c.teamSessionsPerWeek && n >= 3
             case .readinessRed: c.readiness == .red
             case .readinessOrange: c.readiness == .orange
             case .readinessTrend: c.readinessTrend
@@ -147,7 +148,7 @@ struct WorkoutRulesScenarioTests {
             case .hardStreak(let n): n == c.hardDayStreak && n >= c.hardStreakLimit
             case .loadHigh: (c.loadRatio ?? 0) > ReadinessCalculator.wellAboveUsualLoad
             case .oneHardPerDay: to == 3
-            case .weeklyLimit: true
+            case .weeklyLimit(let done): done >= 1
             case .dayLimit: to == 1 && w.id == .mobility
             case .newExercise: w.isNovelEccentric
             case .alreadyDone: true
@@ -161,7 +162,8 @@ struct WorkoutRulesScenarioTests {
     @Test func blockSentencesQuoteTheRuleNumbers() {
         let blocks: [(WorkoutBlock, [Int])] = [(.beforeMatch(needed: 3), [3]), (.beforeMatch(needed: 4), [4]), (.afterMatch(needed: 3), [3]),
                                               (.hardStreak(2), [2]), (.hardStreak(5), [5]), (.teamCarriesIntervals(teamSessions: 3), [3]),
-                                              (.teamCarriesIntervals(teamSessions: 4), [4]), (.weeklyLimit(1), [1]), (.weeklyLimit(3), [3])]
+                                              (.teamCarriesIntervals(teamSessions: 4), [4]), (.weeklyLimit(1), [1]), (.weeklyLimit(3), [3]),
+                                              (.jumpsAfterStrength(teamSessions: 3), [3])]
         for language in AppLanguage.allCases {
             for (block, numbers) in blocks {
                 let text = WorkoutFormat.block(block, language: language)
@@ -350,13 +352,11 @@ struct WorkoutRulesScenarioTests {
                     }
                 }
             }
-            if let block = planner.hardBlockToday {
-                let hardOpen = WorkoutCatalog.all.contains { $0.workoutClass.isHard && planner.availability($0.id).isAllowed }
-                if hardOpen && ![WorkoutBlock.oneHardPerDay].contains(block) {
-                    // The probes cover the main hard workouts; another hard one may still fit (e.g. a bike sprint).
-                    let probesOpen = [WorkoutID.fourByFour, .heavyLegs, .plyometrics, .maxSpeed, .bikeFourByFour].contains { planner.availability($0).isAllowed }
-                    if probesOpen { failures.append("hard block \(block) while a probe is open") }
-                }
+            // The line under the headline and the activity rows agree on whether something hard fits today.
+            let hardOpen = WorkoutCatalog.all.contains { planner.fitsHardToday($0.id) }
+            if (planner.hardBlockToday == nil) != hardOpen { failures.append("hard block \(String(describing: planner.hardBlockToday)), hard open \(hardOpen)") }
+            for activity in WorkoutActivity.allCases where planner.status(activity) == .open && !hardOpen {
+                failures.append("\(activity) open without a hard workout")
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")

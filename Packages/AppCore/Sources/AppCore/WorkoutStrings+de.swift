@@ -32,6 +32,7 @@ extension WorkoutStrings {
         matchTodayHeadline: "Spieltag: heute nichts zusätzlich.",
         matchTomorrowHeadline: "Morgen Spiel: höchstens 15 Minuten Mobilität.",
         dayAfterMatchHeadline: "Tag nach dem Spiel: nur Erholung, und die ist freiwillig.",
+        dayAfterShortMatchHeadline: "Tag nach dem Spiel: Erholung oder ein Ausgleich, weil du wenig gespielt hast.",
         noMatchHeadline: "In den nächsten Tagen kein Spiel.",
         hardFitsToday: "Heute passen leichte und harte Einheiten.",
         easyOnlyToday: { "Heute nur leichte Einheiten. \($0)" },
@@ -181,6 +182,7 @@ extension WorkoutStrings {
         viftBasis: { "Strecken nach deiner VIFT von \($0) (30-15 IFT)." },
         maxHREstimated: { "Herzfrequenzbereiche aus einer altersbasiert geschätzten max. HF von \($0) bpm; sie kann um etwa 10 bpm abweichen." },
         maxHRMeasured: { "Herzfrequenzbereiche aus deiner max. HF von \($0) bpm." },
+        maxHRFallback: { "Herzfrequenzbereiche aus einer angenommenen max. HF von \($0) bpm: Ohne dein Geburtsjahr sind sie nur eine grobe Orientierung." },
         bikeHeartRate: "Auf dem Rad liegt die max. HF oft niedriger als beim Laufen: Erreichst du den Bereich nicht, richte dich nach Anstrengung 8.",
         fitnessTestLink: "Fitnesstest 30-15 IFT",
 
@@ -218,6 +220,7 @@ extension WorkoutStrings {
         blockNotShortAppearance: "Nur nach einem Spiel, in dem du unter 45 Minuten gespielt hast.",
         blockTeamDay: "Nicht an einem Tag mit Mannschaftstraining: das deckt es ab.",
         blockTeamCarries: { "Bei \($0) \($0 == 1 ? "Mannschaftstraining" : "Mannschaftstrainings") pro Woche trägt die Mannschaft das harte Laufen." },
+        blockJumpsAfterStrength: { "Beinkraft hast du diese Woche schon gemacht: Bei \($0) \($0 == 1 ? "Mannschaftstraining" : "Mannschaftstrainings") pro Woche keine Sprünge zusätzlich." },
         blockReadinessRed: "Mehrere Bereitschaftszeichen sind auffällig: heute nur Erholung.",
         blockReadinessOrange: "Ein Bereitschaftszeichen ist auffällig: heute nichts Hartes.",
         blockShortNight: "Kurze Nacht: heute nichts Hartes.",

@@ -31,6 +31,7 @@ extension WorkoutStrings {
         matchTodayHeadline: "Match day: nothing extra today.",
         matchTomorrowHeadline: "Match tomorrow: at most 15 minutes of mobility.",
         dayAfterMatchHeadline: "Day after the match: recovery only, and it's optional.",
+        dayAfterShortMatchHeadline: "Day after the match: recovery, or a top-up because you played little.",
         noMatchHeadline: "No match in the next days.",
         hardFitsToday: "Easy and hard sessions fit today.",
         easyOnlyToday: { "Only easy sessions today. \($0)" },
@@ -180,6 +181,7 @@ extension WorkoutStrings {
         viftBasis: { "Distances from your VIFT of \($0) (30-15 IFT)." },
         maxHREstimated: { "Heart-rate ranges from a max HR of \($0) bpm estimated from your age; it can be off by about 10 bpm." },
         maxHRMeasured: { "Heart-rate ranges from your max HR of \($0) bpm." },
+        maxHRFallback: { "Heart-rate ranges from an assumed max HR of \($0) bpm: without your year of birth they are only a rough guide." },
         bikeHeartRate: "Max HR on a bike is often lower than when running: if you can't reach the range, go by effort 8.",
         fitnessTestLink: "30-15 IFT fitness test",
 
@@ -217,6 +219,7 @@ extension WorkoutStrings {
         blockNotShortAppearance: "Only after a match where you played under 45 minutes.",
         blockTeamDay: "Not on a team training day: the team session covers it.",
         blockTeamCarries: { "With \($0) team \(simplePlural($0, "session", "sessions")) a week, the team carries the hard running." },
+        blockJumpsAfterStrength: { "Leg strength is already done this week: with \($0) team \(simplePlural($0, "session", "sessions")) a week, no jumps on top." },
         blockReadinessRed: "Several readiness signs are off: recovery only today.",
         blockReadinessOrange: "A readiness sign is off: nothing hard today.",
         blockShortNight: "Short night: nothing hard today.",

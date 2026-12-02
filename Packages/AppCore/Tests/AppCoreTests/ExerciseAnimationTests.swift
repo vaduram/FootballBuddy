@@ -224,7 +224,7 @@ struct ExerciseAnimationTests {
 
     /// The workout page offers the drawing on the lines that have one.
     @Test func workoutLinesCarryTheirDrawing() {
-        let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateMeasured: true, viftKmh: 19)
+        let anchors = WorkoutAnchors(maxHeartRate: 190, maxHeartRateBasis: .measured, viftKmh: 19)
         func lines(_ id: WorkoutID) -> [WorkoutStepLine] {
             let progress = WorkoutProgress(level: 0, levels: id.workout.levels.count, exposures: 3, lastDone: nil, step: .repeatLevel,
                                            phase: .standard, deloadWeek: false)

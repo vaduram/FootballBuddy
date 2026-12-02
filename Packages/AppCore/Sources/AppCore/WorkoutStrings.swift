@@ -70,6 +70,8 @@ public struct WorkoutStrings: Sendable {
     public let matchTodayHeadline: String
     public let matchTomorrowHeadline: String
     public let dayAfterMatchHeadline: String
+    /// The day after a short appearance, when the top-up fits.
+    public let dayAfterShortMatchHeadline: String
     public let noMatchHeadline: String
     public let hardFitsToday: String
     /// The reason hard sessions are out today.
@@ -133,7 +135,10 @@ public struct WorkoutStrings: Sendable {
     /// A formatted speed such as "19 km/h".
     public let viftBasis: @Sendable (String) -> String
     public let maxHREstimated: @Sendable (Int) -> String
+    /// Measured, or the value the player set.
     public let maxHRMeasured: @Sendable (Int) -> String
+    /// No year of birth: the app's assumed max HR.
+    public let maxHRFallback: @Sendable (Int) -> String
     public let bikeHeartRate: String
     public let fitnessTestLink: String
 
@@ -180,6 +185,8 @@ public struct WorkoutStrings: Sendable {
     public let blockTeamDay: String
     /// Team sessions a week.
     public let blockTeamCarries: @Sendable (Int) -> String
+    /// Team sessions a week.
+    public let blockJumpsAfterStrength: @Sendable (Int) -> String
     public let blockReadinessRed: String
     public let blockReadinessOrange: String
     public let blockShortNight: String
