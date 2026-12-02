@@ -751,7 +751,7 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
   bere převod záznamu do JSON a zpět. Na iPhonu odhadem jednotky sekund, neměřeno.
 - **Riziko:** iOS ukončí aplikaci, která příliš dlouho nevykreslí první obrazovku (watchdog, kód 0x8badf00d). Pevný
   limit Apple neuvádí, ve výpisech pádů bývá kolem 20 s. Když se přepočet nestihne, spadne aplikace při každém
-  spuštění znovu, protože přepočet začíná vždy od prvního záznamu (odvozeno z kódu ). S dalšími
+  spuštění znovu, protože přepočet začíná vždy od prvního záznamu (odvozeno z kódu `reindexIfOutdated`). S dalšími
   sezónami čas roste lineárně.
 - **Možnosti:** (1) přepočítat na pozadí a mezitím ukazovat staré souhrny · (2) ukládat záznamy binárně
   (`CompactSessionCodec`) místo JSON; mění formát úložiště · (3) nechat.
