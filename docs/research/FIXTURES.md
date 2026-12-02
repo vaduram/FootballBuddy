@@ -36,6 +36,18 @@ Značky jistoty: **ověřeno** = sám jsem otevřel stránku nebo stáhl data; *
 - Návod klubu SC Hochwolkersdorf na vereine.oefb.at obsahuje odkaz `webcal://www.fussballoesterreich.at/netzwerk/icalendar/670725461856634215_485215725~665233785138604646-T-x.ics`. Stažení 28. 11. 2026 vrátilo `text/calendar` s `X-WR-CALDESC:Spielplan SC Hochwolkersdorf/Bromberg 2026/2027`, `X-PUBLISHED-TTL:PT6H` a událostmi s `DTSTART` v UTC, `SUMMARY:Domácí : Hosté`, `DESCRIPTION` = soutěž (např. „Freundschaftsspiel“), `UID` = číslo utkání, `LOCATION` = hřiště s adresou, `URL` = zápis o utkání. **Ověřeno.**
 - Podle nápovědy TeamPlus se odkaz u každého týmu najde na stránce klubu v záložce „Termine“ pod červenou ikonou kalendáře (zdroj třetí strany, článek se nepodařilo otevřít, citováno z výsledku hledání).
 - Bundesliga a 2. Liga mají vlastní kalendáře na oefbl.at.
+- **Kontrola kódu 2. 12. 2026 (stejný odkaz stažený znovu, 1041 událostí):** názvy zápasů jsou „Domácí : Hosté“
+  („Hochwolkersdorf : Wiesmath“). `FixtureTitle` dvojtečku s mezerami jako oddělovač týmů neznal, takže z tohoto
+  kalendáře nenačetl žádný zápas („No matches found“) a nenašel ani klub. Opraveno, test `austrianFederationFeed`.
+  Zrušené zápasy mají „Abgesagt - “ v názvu a zároveň `STATUS:CANCELLED`, aplikace je proto vynechá. **Ověřeno.**
+- **Otevřené rozhodnutí F1 (kontrola 2. 12. 2026): kalendář za celý klub.** Ověřený odkaz obsahuje kromě A-týmu
+  i rezervu („Hochwolkersdorf Res : Weikersdorf Res“), mládež U10–U15 a tréninky. Za zápas hráčova týmu aplikace
+  bere každý název, kde jedna strana odpovídá klubu (shoda ≥ 0,5), takže hráč A-týmu dostane i zápasy rezervy
+  a mládeže: o víkendu 3–5 „zápasů“ a plán týdne podle nich. Totéž obráceně pro hráče rezervy.
+  **Možnosti:** (1) po načtení ukázat týmy nalezené v kalendáři („Hochwolkersdorf“, „… Res“, „… U13“) a hráč
+  jeden vybere; strana s jiným označením týmu se pak nepočítá · (2) hráč označení týmu dopíše do názvu klubu
+  a platí stejné pravidlo · (3) nechat. **Doporučení:** (1), jedno klepnutí bez psaní. Jistota střední, že jiné
+  svazy a týmové aplikace dávají podobné klubové kalendáře (ověřený je jen tento). Bod 2 architektury níže s potvrzením týmu počítal, postavené není. **Dnes:** počítá se všechno.
 
 ### Slovensko
 - `GET https://sutaze.api.sportnet.online/api/v2/public/issf_club_12264/teams?limit=3` vrátil týmy FK Senica pro sezónu 2026/2027 a `GET …/futbalnet/matches?teamIds=<id>` zápasy s `startDate`, `homeTeam`, `awayTeam`, `competition`, `round`. Bez klíče. **Ověřeno.** Endpoint jsem převzal z neoficiálního projektu klubového webu na GitHubu.
@@ -60,7 +72,7 @@ Značky jistoty: **ověřeno** = sám jsem otevřel stránku nebo stáhl data; *
 ## Doporučená architektura (bez serveru)
 
 1. **Model:** místo jednoho `nextMatchDate` seznam `Fixture` (začátek, soupeř, doma/venku, hřiště, soutěž, zdroj, UID). `DayPlanner` už pracuje s posledním a dalším zápasem; ze seznamu je vezme sám a navíc pozná nahuštěné týdny (dva zápasy ≤ 4 dny).
-2. **Zdroj A – kalendářový odkaz (první na řadě):** hráč vloží odkaz (nebo naskenuje QR, nebo sdílí .ics do aplikace). Aplikace stáhne ICS přes `URLSession`, parser v AppCore (podmnožina RFC 5545: `VEVENT`, `DTSTART`/`DTEND`/`DURATION`, `TZID`, `SUMMARY`, `LOCATION`, `UID`, zalamování řádků a escapování) s testy na reálném rakouském souboru. Obnova při otevření aplikace a přes `BGAppRefreshTask`; deduplikace podle `UID`; zápasy rozezná podle tvaru `A : B` / `A - B` a jména klubu, hráč potvrdí, který tým je jeho.
+2. **Zdroj A – kalendářový odkaz (první na řadě):** hráč vloží odkaz (nebo naskenuje QR, nebo sdílí .ics do aplikace). Aplikace stáhne ICS přes `URLSession`, parser v AppCore (podmnožina RFC 5545: `VEVENT`, `DTSTART`/`DTEND`/`DURATION`, `TZID`, `SUMMARY`, `LOCATION`, `UID`, zalamování řádků, rozbalené na bajtech, aby se nerozbil znak rozdělený uprostřed podle RFC 5545 3.1, a escapování) s testy na reálném rakouském souboru. Obnova při otevření aplikace a přes `BGAppRefreshTask`; deduplikace podle `UID`; zápasy rozezná podle tvaru `A : B` / `A - B` a jména klubu, hráč potvrdí, který tým je jeho.
 3. **Zdroj B – kalendář v iPhonu (EventKit):** hráč vybere kalendář, kde má zápasy (odběr webcal, Spond, klubový Google kalendář). Vyžaduje `requestFullAccessToEvents` a `NSCalendarsFullAccessUsageDescription`; aplikace čte jen vybraný kalendář. Pokryje i aplikace bez odkazu (Spond) a zdroje, které aplikace sama nestáhne.
 4. **Zdroj C – vyhledání klubu v aplikaci:** jen kde je veřejné JSON bez klíče a souhlas provozovatele: Slovensko (po souhlasu), profesionální ligy přes OpenLigaDB (s uvedením zdroje podle ODbL).
 5. **Zdroj D – ručně:** datum dalšího zápasu (už je), přidat opakování a výjimky.

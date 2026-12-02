@@ -25,7 +25,7 @@ public enum FIT {
         record.details.name = kind.title
         for point in points {
             let t = TimeInterval(point.time - first)
-            if let lat = point.latitude, let lon = point.longitude {
+            if let lat = point.latitude, let lon = point.longitude, GeoCoordinate(latitude: lat, longitude: lon).isValid {
                 record.locations.append(LocationSample(time: t, coordinate: GeoCoordinate(latitude: lat, longitude: lon)))
             }
             if let bpm = point.heartRate {

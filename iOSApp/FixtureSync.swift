@@ -22,9 +22,8 @@ enum FixtureSync {
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw URLError(.badServerResponse)
         }
-        let text = String(decoding: data, as: UTF8.self)
-        guard text.contains("BEGIN:VCALENDAR") else { throw URLError(.cannotParseResponse) }
-        return ICalendar.events(text, defaultTimeZone: .current)
+        guard String(decoding: data, as: UTF8.self).contains("BEGIN:VCALENDAR") else { throw URLError(.cannotParseResponse) }
+        return ICalendar.events(data, defaultTimeZone: .current)
     }
 
     struct CalendarChoice: Identifiable, Hashable {

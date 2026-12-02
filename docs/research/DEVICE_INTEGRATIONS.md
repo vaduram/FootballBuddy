@@ -99,6 +99,27 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
 - **TCX** má `Trackpoint` s `Time`, `Position`, `HeartRateBpm` a kola (`Lap`) [F11]. Jednoduché XML, stejný přístup jako GPX. *Vysoká.*
 - **FIT** je binární, nejbohatší: zprávy `record` (poloha, tep, rychlost), `lap`, `session`, `event` (start/stop časovače), a `hrv` s RR intervaly v sekundách (pole `time`, škála 1000) [F6, ověřeno ve zdrojovém kódu SDK]. Na Garminu se RR do aktivity zapisují jen při zapnutém „Log HRV“ [F12].
 
+**Import v aplikaci (kontrola kódu 2. 12. 2026):**
+
+- **Čas bez pásma.** GPX i TCX mají čas jako `xsd:dateTime`, kde pásmo může chybět [F11, F13]; schéma GPX 1.1 říká,
+  že je to UTC [F13]. Takový soubor aplikace dřív odmítla („no GPS track“), teď ho čte jako UTC (u TCX to schéma
+  neříká, UTC je volba aplikace). *Ověřeno ve schématech.*
+- **Neplatná poloha.** Bod mimo zeměkouli (NaN, šířka nad 90°) přijde o polohu a nechá si tep, teď i ve FIT
+  (semikruhy pojmou ±180°, rozbitá šířka se do pole vejde).
+- **Duplicita.** Soubor se odmítne, když v aplikaci už je trénink, který začal do minuty (stejný soubor znovu),
+  nebo se s ním časově překrývá aspoň z poloviny kratšího z nich (stejný zápas z druhých hodinek; dřív se
+  naimportoval a zápas i zátěž se započítaly dvakrát). Polovina je volba aplikace. Trénink v aplikaci zná jen
+  aktivní čas, takže jeho konec je počítaný bez pauzy (o poločas dřív).
+- **Bez GPS** (jen tep, hala) soubor dál odmítá s hláškou „no GPS track“; **bez tepu** se naimportuje.
+- **Otevřené rozhodnutí I1: pauza uvnitř jednoho segmentu GPX.** Aplikace bere každý `<trkseg>` (u TCX `<Track>`)
+  jako jeden aktivní interval. Když exportér dá celý zápas do jednoho segmentu a poločas je jen mezera v časech
+  bodů, poločasová pauza se počítá jako hraný čas: 90 min + 15 min pauza = 105 min, minuty i zátěž (sRPE × min)
+  asi o 17 % výš. Že to tak Garmin Connect a Strava exportují, je odvozené, na skutečném souboru neověřené. FIT
+  pauzy zná (události časovače). **Možnosti:** (1) mezera bez bodů delší než 2 min (volba aplikace) rozdělí
+  segment na dva intervaly · (2) nechat a v dialogu importu doporučit FIT. **Doporučení:** (1); Garmin
+  „Smart recording“ zapisuje body nepravidelně, ale minutové mezery při hře čekám jen výjimečně (jistota nízká,
+  ověřit na 2–3 skutečných exportech). **Dnes:** pauza uvnitř segmentu se počítá.
+
 **Parsery pro Swift:**
 
 | Knihovna | Licence | Stav | Poznámka |
@@ -351,6 +372,7 @@ Všechny odkazy jsem otevřel (WebFetch nebo stažení stránky). Kde šlo o sek
 - [F10] Garmin – TrackPointExtension v2 XSD: https://www8.garmin.com/xmlschemas/TrackPointExtensionv2.xsd
 - [F11] Garmin – Training Center Database v2 XSD: https://www8.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd
 - [F12] Garmin – Forerunner 570 Owner's Manual, Data Recording Settings: https://www8.garmin.com/manuals/webhelp/GUID-25E3235D-44D2-4384-A591-DD1D71BEBCB1/EN-US/GUID-62E32BA1-D258-421A-A192-D7DB5453F7EB.html
+- [F13] TopoGrafix – GPX 1.1 Schema (`wptType/time`: „Date and time in are in Univeral Coordinated Time (UTC), not local time!“), staženo 2. 12. 2026: https://www.topografix.com/GPX/1/1/gpx.xsd
 
 **Cloudová API a podmínky**
 

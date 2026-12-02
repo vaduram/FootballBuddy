@@ -1334,36 +1334,36 @@
         }
       }
     },
-    "A session starting at the same time is already in the app.": {
+    "A session at the same time is already in the app.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trénink se stejným začátkem už v aplikaci je."
+            "value": "Trénink ze stejné doby už v aplikaci je."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Einheit mit derselben Startzeit ist schon in der App."
+            "value": "Eine Einheit zur selben Zeit ist schon in der App."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une séance commençant à la même heure est déjà dans l'app."
+            "value": "Une séance à la même heure est déjà dans l'app."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya hay en la app una sesión que empieza a la misma hora."
+            "value": "Ya hay en la app una sesión a la misma hora."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trening rozpoczęty o tej samej porze jest już w aplikacji."
+            "value": "Trening z tej samej pory jest już w aplikacji."
           }
         }
       }

@@ -68,6 +68,33 @@ struct ImportAuditTests {
         #expect(abs((back.locations.first?.coordinate.longitude ?? 0) + 0.00001) < 1e-7)
     }
 
+    private func summary(start: Date, activeMinutes: Double) -> SessionSummary {
+        let record = SessionRecord(kind: .match, startDate: start)
+        var s = SessionSummary(record: record, analysis: analyse(record))
+        s.activeSeconds = activeMinutes * 60
+        return s
+    }
+
+    private func file(start: Date, minutes: Double) -> SessionRecord {
+        SessionRecord(kind: .match, startDate: start, intervals: [ActiveInterval(period: 0, start: 0, end: minutes * 60)])
+    }
+
+    /// The same match from a second watch started three minutes earlier and ran through half-time:
+    /// importing it would count the match twice.
+    @Test func fileOverlappingASessionInTheAppIsRefused() {
+        let kickoff = Date(timeIntervalSince1970: 1_795_860_000)
+        let inApp = summary(start: kickoff, activeMinutes: 95)
+        let warmUp = summary(start: kickoff.addingTimeInterval(-45 * 60), activeMinutes: 25)
+
+        let sameFileAgain = ActivityFile.existing(file(start: kickoff, minutes: 95), among: [warmUp, inApp])?.id
+        let secondWatch = ActivityFile.existing(file(start: kickoff.addingTimeInterval(-180), minutes: 113), among: [warmUp, inApp])?.id
+        let cooldownAfter = ActivityFile.existing(file(start: kickoff.addingTimeInterval(94 * 60), minutes: 20), among: [warmUp, inApp])?.id
+
+        #expect(sameFileAgain == inApp.id)
+        #expect(secondWatch == inApp.id)
+        #expect(cooldownAfter == nil)
+    }
+
     @Test func emptyOrForeignFilesAreRejected() {
         #expect(throws: (any Error).self) { try ActivityFile.importSession(Data(), kind: .training) }
         #expect(throws: (any Error).self) { try ActivityFile.importSession(Data("hello".utf8), kind: .training) }

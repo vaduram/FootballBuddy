@@ -94,6 +94,28 @@ public enum GPX {
     }
 }
 
+/// Times in GPX and TCX files: `xsd:dateTime`, where the zone is optional. Without one the time is UTC,
+/// as the GPX 1.1 schema says. The formatters with a zone go first: the ones without would read
+/// "12:00:00+02:00" as 12:00 UTC on some platforms.
+final class ActivityFileTimes {
+    private let zoned = ISO8601DateFormatter()
+    private let zonedFraction = ActivityFileTimes.formatter([.withInternetDateTime, .withFractionalSeconds])
+    private let utcFraction = ActivityFileTimes.formatter([.withFullDate, .withDashSeparatorInDate, .withTime,
+                                                           .withColonSeparatorInTime, .withFractionalSeconds])
+    private let utc = ActivityFileTimes.formatter([.withFullDate, .withDashSeparatorInDate, .withTime, .withColonSeparatorInTime])
+
+    private static func formatter(_ options: ISO8601DateFormatter.Options) -> ISO8601DateFormatter {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = options
+        f.timeZone = TimeZone(identifier: "UTC")
+        return f
+    }
+
+    func date(_ text: String) -> Date? {
+        zoned.date(from: text) ?? zonedFraction.date(from: text) ?? utcFraction.date(from: text) ?? utc.date(from: text)
+    }
+}
+
 private final class GPXReader: NSObject, XMLParserDelegate {
     struct Point {
         var lat: Double
@@ -107,12 +129,7 @@ private final class GPXReader: NSObject, XMLParserDelegate {
     private var current: Point?
     private var text = ""
     private var inTrack = false
-    private let formatter = ISO8601DateFormatter()
-    private let fractionalFormatter: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f
-    }()
+    private let times = ActivityFileTimes()
 
     private func local(_ name: String) -> String {
         name.split(separator: ":").last.map(String.init) ?? name
@@ -141,7 +158,7 @@ private final class GPXReader: NSObject, XMLParserDelegate {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         switch local(elementName) {
         case "time":
-            current?.time = formatter.date(from: value) ?? fractionalFormatter.date(from: value)
+            current?.time = times.date(value)
         case "hr":
             // Some devices write 0 while the sensor has no contact.
             current?.heartRate = Double(value).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }

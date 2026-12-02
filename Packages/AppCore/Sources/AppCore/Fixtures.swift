@@ -62,7 +62,8 @@ public struct Fixture: Codable, Sendable, Hashable, Identifiable {
 
 /// Reads a calendar entry title such as "TJ Sokol Lipová - FK Dubina 2:1".
 public enum FixtureTitle {
-    static let separators = [" - ", " – ", " — ", " vs. ", " vs ", " v. ", " v ", " x "]
+    /// " : " is how the Austrian federation's calendars write it ("Hochwolkersdorf : Wiesmath").
+    static let separators = [" - ", " – ", " — ", " vs. ", " vs ", " v. ", " v ", " x ", " : "]
     /// A result at the end of a title: "2:1", "(2:1)", "2-1", and the half-time score Czech and
     /// Slovak results add in brackets, "2:1 (1:0)".
     static let resultPattern = #"\(?\d{1,2}\s*[:\-–]\s*\d{1,2}\)?(\s*\(\d{1,2}\s*[:\-–]\s*\d{1,2}\))?\s*$"#
