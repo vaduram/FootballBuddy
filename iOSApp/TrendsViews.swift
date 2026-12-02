@@ -88,17 +88,18 @@ struct TrendsView: View {
         let data = model.weekly(weeks: weeks == Self.season ? Trends.seasonWeeks(now: Date()) : weeks) { $0.load }
         // The chart prints these values in its legend as they are.
         let training = String(localized: "Training"), match = String(localized: "Match")
+        let weekCalendar = Trends.chartCalendar(device: calendar)
         return Card {
             CardHeader(title: "Weekly load")
             Text("Effort × minutes, summed per week").font(.footnote).foregroundStyle(Theme.secondary)
             Chart {
                 ForEach(data, id: \.start) { week in
                     let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Load", week.training))
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("Load", week.training))
                         .foregroundStyle(by: .value("Kind", training))
                         .accessibilityLabel(Text(verbatim: weekName))
                         .accessibilityValue(Text("Training \(Int(week.training.rounded()))"))
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Load", week.match))
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("Load", week.match))
                         .foregroundStyle(by: .value("Kind", match))
                         .accessibilityLabel(Text(verbatim: weekName))
                         .accessibilityValue(Text("Match \(Int(week.match.rounded()))"))
@@ -106,7 +107,7 @@ struct TrendsView: View {
             }
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
-            .environment(\.calendar, Trends.chartCalendar(device: calendar))
+            .environment(\.calendar, weekCalendar)
             .frame(height: 160)
             HStack(spacing: 0) {
                 Text(model.trainingMemory.ledgerLines().first ?? "").font(.subheadline.weight(.semibold))

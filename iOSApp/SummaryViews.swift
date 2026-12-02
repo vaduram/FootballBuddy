@@ -14,18 +14,19 @@ struct WeeklyDistanceCard: View {
         let average = recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + $1.total } / Double(recorded.count)
         let shown = recorded.count >= 4 ? Array(recorded) : Array(weeks.suffix(4))
         let training = String(localized: "Training"), match = String(localized: "Match")
+        let weekCalendar = Trends.chartCalendar(device: calendar)
         Card {
             CardHeader(title: "Distance per week", trailing: "avg \(Fmt.number(average, digits: 1)) km",
                        spokenTrailing: String(localized: "average \(Spoken.measurement(average, UnitLength.kilometers, digits: 1))"))
             Chart {
                 ForEach(shown, id: \.start) { week in
                     let weekName = String(localized: "Week of \(week.start.formatted(.dateTime.day().month(.wide)))")
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.training))
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.training))
                         .foregroundStyle(by: .value("Kind", training))
                         .cornerRadius(3)
                         .accessibilityLabel(Text(verbatim: weekName))
                         .accessibilityValue(Text(verbatim: "\(training) \(Spoken.measurement(week.training, UnitLength.kilometers, digits: 1))"))
-                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("km", week.match))
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear, calendar: weekCalendar), y: .value("km", week.match))
                         .foregroundStyle(by: .value("Kind", match))
                         .cornerRadius(3)
                         .accessibilityLabel(Text(verbatim: weekName))
@@ -35,11 +36,11 @@ struct WeeklyDistanceCard: View {
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
             .chartXAxis {
-                AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
+                AxisMarks(values: .stride(by: .weekOfYear, count: 2, calendar: weekCalendar)) { _ in
                     AxisValueLabel(format: .dateTime.day().month(.abbreviated))
                 }
             }
-            .environment(\.calendar, Trends.chartCalendar(device: calendar))
+            .environment(\.calendar, weekCalendar)
             .frame(height: chartHeight)
         }
     }
