@@ -28,7 +28,7 @@ Stav 2. 12. 2026. Co stojí čas se dvěma sezónami dat, co je opravené a co �
 | Analýza zápasu (`SessionAnalysis`) | 5 400 bodů | 11 ms | 11 ms | příchod z hodinek, otevření, úprava |
 | Záznam do JSON a zpět (`SessionCodec`) | 1 zápas | 172 ms | beze změny | každé uložení a otevření |
 | Přeindexování (`SessionLibrary.reindex`) | 294 záznamů | 69–81 s, 295× čtení všech souhrnů | 40–54 s, 1× | jednou po nové verzi analýzy (spuštění, `AppModel.swift:280`), změna nastavení analýzy nebo hřiště (`AppModel.swift:1546`) |
-| Čtení všech souhrnů (`store.summaries()`) | 294 souhrnů | 61 ms | beze změny | 2× na reload (`AppModel.swift:1050`, `:798`) |
+| Čtení všech souhrnů (`store.summaries()`) | 294 souhrnů | 61 ms | beze změny | 1× na reload (`AppModel.swift:1053`; do V6 2×) |
 | `reload()` bez čtení souhrnů | | 2,5 s | 1,1 s | příchod záznamu, úprava, smazání, změna nastavení, import |
 | z toho snímek pro widget | | 2,3 s | 1,0 s | reload, dotazník, HRV, Zdraví, každé otevření a zavření aplikace (`FootballBuddyApp.swift:94`, `:107`) |
 | z toho odznaky a výzvy | | 44 ms | 37 ms | reload, každá změna deníku |
@@ -98,7 +98,8 @@ platných číslic jsou výpisy totožné.
   odchylek). Řešení jako V3.
 - **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně** 30 s po každém reloadu (`AppModel.swift:1597`,
   `:1709`). Dnes neběží (chybí oprávnění iCloud, P1); po zapnutí to bude 294 dekódování JSON záznamu na hlavním vlákně.
-- **V6. `reload()` dekóduje souhrny dvakrát** (`library.summaries()` a `library.context` v nastavení hodinek). Druhé
-  čtení by šlo nahradit už načtenými souhrny; malá změna API, na Windows 60–90 ms za reload.
+- **V6. `reload()` dekóduje souhrny dvakrát.** Hotovo: `reload()` předá právě načtené souhrny nastavení hodinek
+  (`SessionLibrary.context(now:settings:summaries:)`); když čtení selže, a v ostatních voláních (návrat do aplikace,
+  `update()`) se čte úložiště jako dřív (`PerfCacheTests`).
 - **V7. Poslední číslice pásem v grafech Zotavení se mění mezi spuštěními.** Hotovo: `ReadinessCalculator.postMatchTotals`
   bere dny zápasů od nejstaršího, takže pásma vycházejí při každém spuštění stejně (`PerfCacheTests`).

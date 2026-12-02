@@ -111,7 +111,7 @@ enum PerfTable {
                                "once per analysis version (launch), per analysis setting or pitch change; full summary reads \(store.summaryReads - readsBefore)")
         let readMs = try PerfTable.time(5) { _ = try library.summaries() }
         PerfTable.row("store.summaries(), every summary decoded", "\(n) summaries", readMs,
-                               "per reload (twice: summaries + watch context); per session in reindex")
+                               "per reload (once: the watch context reuses them); once per reindex")
         let memory = SessionLibrary(store: InMemorySessionStore(), calendar: PerfData.calendar)
         for summary in summaries { try memory.store.save(try store.record(summary.id), summary: summary) }
         let contextMs = try PerfTable.time(5) { _ = try memory.context(now: PerfData.now, settings: settings) }

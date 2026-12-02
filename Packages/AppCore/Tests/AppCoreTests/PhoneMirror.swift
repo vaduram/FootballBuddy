@@ -177,13 +177,13 @@ final class PhoneMirror {
         return painLog.gate(week, now: now, calendar: calendar)
     }
 
-    /// `currentWatchSettings`, with `library.context` as the phone calls it.
+    /// `currentWatchSettings` from `reload()`: the anchors from the summaries it just read (`summaries`).
     func watchSettings(library: SessionLibrary) -> WatchSettings {
         let horizon = now.addingTimeInterval(14 * 86_400)
         let matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
             .map { WatchMatch(kickoff: $0.kickoff, label: $0.label) }
         var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
-                                  analysis: try? library.context(now: now, settings: settings))
+                                  analysis: library.context(now: now, settings: settings, summaries: summaries))
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         return watch
     }

@@ -2,9 +2,23 @@ import Foundation
 import Testing
 @testable import AppCore
 
-/// The follow-ups of review wave 8 (PERFORMANCE.md V7): the post-match band no longer depends on the order of a set.
+/// The follow-ups of review wave 8 (PERFORMANCE.md V6, V7): `reload()` reads the summaries once, and the post-match
+/// band no longer depends on the order of a set. Each keeps the results of the code it replaced.
 struct PerfCacheTests {
     static let calendar = PerfData.calendar
+
+    // MARK: V6: the watch context from the summaries already read
+
+    @Test func watchContextFromLoadedSummariesReadsNothing() throws {
+        let (library, store) = try PerfGuardTests.outdatedLibrary()
+        let settings = PerfData.settings
+        let expected = try library.context(now: PerfData.now, settings: settings)
+        let summaries = try library.summaries()
+        let before = store.summaryReads
+        let context = library.context(now: PerfData.now, settings: settings, summaries: summaries)
+        #expect(store.summaryReads == before)
+        #expect(context == expected)
+    }
 
     // MARK: V7: the post-match band in a fixed order
 

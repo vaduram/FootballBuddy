@@ -785,7 +785,8 @@ final class AppModel {
 
     /// Settings for the watch, with the team's trainings, the weeks a break plan pauses them and the next two weeks of matches
     /// for the start prompt.
-    private func currentWatchSettings(_ settings: AppSettings) -> WatchSettings {
+    /// `loaded`: the summaries `reload()` just read, so the anchors need no second decode of every summary.
+    private func currentWatchSettings(_ settings: AppSettings, loaded: [SessionSummary]? = nil) -> WatchSettings {
         let now = Date()
         let horizon = now.addingTimeInterval(14 * 86_400)
         var matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
@@ -794,8 +795,10 @@ final class AppModel {
            Calendar.current.component(.hour, from: manual) != 0 {
             matches = [WatchMatch(kickoff: manual, label: nil)]
         }
+        let analysis = loaded.map { library.context(now: now, settings: settings, summaries: $0) }
+            ?? (try? library.context(now: now, settings: settings))
         var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
-                                  analysis: try? library.context(now: now, settings: settings))
+                                  analysis: analysis)
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         return watch
     }
@@ -1047,20 +1050,21 @@ final class AppModel {
     // MARK: Sessions
 
     func reload() {
-        summaries = (try? library.summaries()) ?? []
+        let loaded = try? library.summaries()
+        summaries = loaded ?? []
         scheduleCloudBackup()
         publishWidgetSnapshot()
         refreshAchievements()
         // A new or deleted session moves the top speed the watch's sprint count uses.
-        syncWatchSettings()
+        syncWatchSettings(loaded: loaded)
     }
 
     /// Sends the watch its settings again when they changed without a settings edit: the sessions or a camera sprint
     /// moved the anchors, or time did (the next two weeks of matches, the break plan's pause, an aerobic speed that
     /// got too old). Called on every return to the app, so a phone app kept in memory for days does not leave the
     /// watch with what was true when it last launched.
-    func syncWatchSettings() {
-        let watch = currentWatchSettings(settings)
+    func syncWatchSettings(loaded: [SessionSummary]? = nil) {
+        let watch = currentWatchSettings(settings, loaded: loaded)
         if receiver.watchSettings != watch { receiver.watchSettings = watch }
     }
 
