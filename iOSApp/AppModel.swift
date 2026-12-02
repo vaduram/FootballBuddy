@@ -1600,6 +1600,8 @@ final class AppModel {
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
+            // Without the entitlement there is no folder: skip reading every session on the main actor for nothing.
+            guard await CloudBackup.fileURL() != nil, !Task.isCancelled else { return }
             if await CloudBackup.save(self.backupContents().withoutPainLog()) {
                 self.noteBackup()
             }
