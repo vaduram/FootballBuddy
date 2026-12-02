@@ -828,6 +828,7 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
 - Compare: "2=" in the table, "Place 2 of 5 · level", "Clearly above the group (+0.9 SD)".
 - Trends: the "Top speed per session" line leaves out sessions without GPS, and its "Record" line is the personal record of the Records list (before, the MSS of §2.9, which is the second best). The range "Season" starts at the week of 1 July (`Trends.seasonWeeks`), not 40 weeks back.
 - Trends and Sessions: the weekly bars (Weekly load, Distance per week) cover the app's Monday–Sunday weeks on every phone (`Trends.chartCalendar`: the phone's own calendar with Monday weeks). Before, a phone whose week starts on Sunday (US) drew each bar and its date label a day early, so a Sunday session sat outside the bar it was counted in.
+- Session: the heart-rate chart's axis follows the session's readings (`HeartRateAnalyzer.chartDomain`: 5 bpm either side, rounded out to tens, at least 40 bpm tall, inside 30–230 bpm; app choices), not a fixed 90–200 bpm that cut off a walk at 70 bpm and peaks above 200. Demo screen `summarycharts` opens the session at that chart.
 
 **Otevřená rozhodnutí (revize záznamů 2. 12. 2026)**
 

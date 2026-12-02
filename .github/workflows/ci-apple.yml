@@ -161,6 +161,7 @@ jobs:
           ALL_WATCH="start startmatch setup live zones controls halftime breakprompt finished effort batterysaved pitch strap fitnesstest fitnessintro fitnesscourse fitnessgps fitnessrun fitnessift fitnessend fitnessdone guidedplan guidedwaiting guidedwork guidedrest guidedstrength guideddone guidedrunplan guidedsprintplan guidedpace guidedhrrest guidedreps guidedrepconfirm guidedmobility guidedhold"
           ALL_IOS="$ALL_IOS score"
           ALL_IOS="$ALL_IOS breakquiz breakplan"
+          ALL_IOS="$ALL_IOS summarycharts"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

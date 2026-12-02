@@ -53,11 +53,20 @@ struct SessionSummaryView: View {
     @State private var exportURL: URL?
     @State private var gpxURL: URL?
     @State private var askConsent = false
+    private static let heartRateCard = "heartRate"
 
     var body: some View {
         Group {
             if let session = model.session(id), let summary = model.summary(id) {
-                content(record: session.record, analysis: session.analysis, summary: summary)
+                ScrollViewReader { proxy in
+                    content(record: session.record, analysis: session.analysis, summary: summary)
+                        .task {
+                            guard model.scrollToHeartRate else { return }
+                            model.scrollToHeartRate = false
+                            try? await Task.sleep(for: .milliseconds(400))
+                            withAnimation { proxy.scrollTo(Self.heartRateCard, anchor: .top) }
+                        }
+                }
             } else {
                 ContentUnavailableView("Session not found", systemImage: "exclamationmark.triangle")
             }
@@ -192,6 +201,7 @@ struct SessionSummaryView: View {
                     speedChanges(movement, summary: summary)
                 } trailing: {
                     heartRate(record: record, analysis: analysis)
+                        .id(Self.heartRateCard)
                     if analysis.periods.count >= 2 {
                         halves(analysis.periods)
                     }
@@ -287,7 +297,7 @@ struct SessionSummaryView: View {
                         .foregroundStyle(Theme.heart)
                         .interpolationMethod(.monotone)
                 }
-                .chartYScale(domain: 90...200)
+                .chartYScale(domain: HeartRateAnalyzer.chartDomain(points.map(\.bpm)))
                 .chartXAxisLabel("minute")
                 .frame(height: 140)
                 // A point per few seconds is too many to swipe through; the summary says what the line shows.

@@ -115,6 +115,8 @@ final class AppModel {
     var scrollToZones = false
     /// Set by the `sleepstages` demo screen: the Sleep sheet scrolls down to the stages once.
     var scrollToSleepStages = false
+    /// Set by the `summarycharts` demo screen: the session screen scrolls down to its heart-rate chart once.
+    var scrollToHeartRate = false
     /// Set by the `score` demo screen: Today scrolls down to the readiness card once.
     var scrollToReadiness = false
     /// Extra activities the player marked done or dismissed.
@@ -1747,6 +1749,11 @@ final class AppModel {
             shownExplanation = MetricGuide.sleep
             scrollToSleepStages = true
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
+        case "summarycharts":
+            if let latest {
+                sessionsPath = [.summary(latest)]
+                scrollToHeartRate = true
+            }
         case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
         case "pitchzones":
             if let latest {
