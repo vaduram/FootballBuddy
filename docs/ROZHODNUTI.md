@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 ráno, main `0854548`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 ráno, main `151fb01`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 141 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H15, O5, O6, Z10–Z14, S5–S11, P6, P7, L20, L21.
+**Počet:** 142 otevřených otázek v 9 oblastech. U 69 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H15, O5, O6, Z10–Z14, S5–S11, P6–P8, L20, L21.
 
 ---
 
@@ -104,6 +104,17 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
 - **Doporučení:** vynechat je stejně jako deník bolesti.
 - **Dnes:** jdou do ní (funkce spí).
 - **Kde:** docs/ICLOUD.md „K rozhodnutí“ bod 2.
+
+### P8. Čas podle jazyka aplikace, nebo podle nastavení iPhonu?
+- **Problém:** časy (připomínka, probuzení, trénink) se formátují podle jazyka aplikace s pevným regionem: angličtina
+  vždy 12hodinově („7:00 AM“, i v Británii), ostatní jazyky vždy 24hodinově (i španělština v Latinské Americe).
+  Přepínač „24hodinový čas“ v iPhonu aplikace nerespektuje (`ScheduleFormat.time`, kontrola #349).
+- **Možnosti:** nechat podle jazyka · brát formát z nastavení iPhonu (region a přepínač 24 h), slova dál podle jazyka.
+- **Doporučení:** podle nastavení iPhonu; tak to dělají systémové aplikace. Můj úsudek, ne zdroj. Testy můžou dál
+  dostávat pevný region.
+- **Dnes:** podle jazyka.
+- **Kde:** `AppLanguage.clockLocaleIdentifier` ve WeeklySchedule.swift, kontrola #349. Navíc: krátké názvy rad pro roh hodinek (cs, de, fr, es, pl) přeložil
+  agent; rodilý mluvčí by je měl zkontrolovat (`WidgetStrings.shortAdvice`).
 
 ---
 
