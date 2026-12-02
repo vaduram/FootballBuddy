@@ -95,6 +95,8 @@ strojově načíst, před zapnutím je ověř v Xcode (Signing & Capabilities �
 
 3. Na zařízení ověřit: po novém tréninku vznikne v iCloud Drive `Football Buddy/Latest.footballbuddy`;
    na druhém iPhonu se stejným Apple ID nabídne úvodní obrazovka „Restore from iCloud backup“.
+4. Upravit texty, které dnes slibují, že data iPhone neopustí (seznam v docs/PRIVACY.md, kap. 6), a doplnit
+   privacy manifest a štítky soukromí v App Store Connect.
 
 ## SwiftData a CloudKit (synchronizace mezi zařízeními)
 
