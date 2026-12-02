@@ -131,7 +131,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     /// The next match and the one after it, as Today finds them: the upcoming fixtures, else the date set by hand.
     public static func matches(fixtures: [Fixture], manual: Date?, now: Date,
                                calendar: Calendar) -> (next: NextMatch?, following: NextMatch?) {
-        let upcoming = MatchSchedule.upcoming(fixtures, now: now)
+        let upcoming = MatchSchedule.upcoming(fixtures, now: now, calendar: calendar)
         if let first = upcoming.first {
             return (NextMatch(first), upcoming.dropFirst().first.map { NextMatch($0) })
         }
@@ -173,10 +173,10 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     }
 
     /// The first match not yet over at `now`: `nextMatch`, or `followingMatch` once a match with a kick-off time has
-    /// ended (as `MatchSchedule.upcoming` decides on Today); `nil` when there is none left.
+    /// ended or its day is over (as `MatchSchedule.upcoming` decides on Today); `nil` when there is none left.
     public func upcomingMatch(now: Date, calendar: Calendar = .current) -> NextMatch? {
         [nextMatch, followingMatch].compactMap { $0 }.first { match in
-            if let end = match.assumedEnd { return now < end }
+            if let end = match.assumedEnd, end <= now { return false }
             return calendar.startOfDay(for: match.date) >= calendar.startOfDay(for: now)
         }
     }
