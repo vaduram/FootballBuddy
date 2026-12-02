@@ -927,6 +927,7 @@ extension LocalizationAuditTests {
             "overallNote": probe(s.overallNote),
             "referenceNote": probe(s.referenceNote),
             "referenceNoPosition": probe(s.referenceNoPosition),
+            "referenceGoalkeeper": probe(s.referenceGoalkeeper),
             "tScore": probe(s.tScore),
             "per90Unit": probe(s.per90Unit),
             "perWeekUnit": probe(s.perWeekUnit),
