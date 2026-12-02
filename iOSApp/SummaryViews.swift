@@ -338,7 +338,7 @@ struct SessionSummaryView: View {
                 highHeartRateTile(strings.aboveShare(90), seconds: above90, dimmed: estimated)
             }
         }
-        if let note = strings.maxHeartRateNote(analysis.maxHeartRateBasis) {
+        if let note = strings.maxHeartRateNote(analysis.maxHeartRateBasis, source: model.settings.maxHeartRateSource) {
             Text(note).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }

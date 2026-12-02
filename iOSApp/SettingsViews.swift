@@ -376,7 +376,7 @@ struct HeartRateSettingsView: View {
             } header: {
                 Text("Maximum heart rate")
             } footer: {
-                if let note = strings.maxHeartRateNote(model.maxHeartRateBasis) { Text(note) }
+                if let note = strings.maxHeartRateNote(model.maxHeartRateBasis, source: model.settings.maxHeartRateSource) { Text(note) }
             }
 
             Section {
