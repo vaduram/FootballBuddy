@@ -14,7 +14,7 @@ extension LoadStrings {
         reasonSignOff: "K tomu je jeden ukazatel připravenosti mimo normál, dej si regenerační den.",
         reasonMatchAfterStreak: { "Před dnešním zápasem máš \(hardDays($0)) za sebou: zítra si dej volno." },
 
-        reasonTopUp: { "Včera jsi hrál \($0) minut: dnes můžeš přidat doplňkový trénink se střední námahou." },
+        reasonTopUp: { "Včera jsi hrál \($0) \(czechPlural($0, one: "minutu", few: "minuty", many: "minut")): dnes můžeš přidat doplňkový trénink se střední námahou." },
         reasonTeamAfterMatch: "Týmový trénink dva dny po zápase: jdi, ale se střední vlastní námahou.",
         reasonTeamHardDay: "Dnešní týmový trénink je nejtěžší jednotka tvého týdne.",
         reasonTeamNormalDay: "Dnešní týmový trénink je běžná jednotka, ne nejtěžší v týdnu.",

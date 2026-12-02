@@ -14,7 +14,7 @@ extension LoadStrings {
         reasonSignOff: "Con una señal de disposición fuera de lo normal además, tómate un día de recuperación.",
         reasonMatchAfterStreak: { "\(hardDays($0)) seguidos antes del partido de hoy: mañana, descanso." },
 
-        reasonTopUp: { "Ayer jugaste \($0) minutos: hoy puedes hacer una sesión extra opcional con esfuerzo moderado." },
+        reasonTopUp: { "Ayer jugaste \($0) \(simplePlural($0, "minuto", "minutos")): hoy puedes hacer una sesión extra opcional con esfuerzo moderado." },
         reasonTeamAfterMatch: "Entrenamiento de equipo dos días después del partido: ve, con un esfuerzo propio moderado.",
         reasonTeamHardDay: "El entrenamiento de equipo de hoy es la sesión más dura de tu semana.",
         reasonTeamNormalDay: "El entrenamiento de equipo de hoy es una sesión normal, no la más dura de la semana.",
