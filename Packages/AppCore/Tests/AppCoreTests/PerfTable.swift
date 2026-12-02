@@ -176,6 +176,26 @@ enum PerfTable {
         let planFixed = PerfTable.time(1) { mirror.renderToday() }
         PerfTable.row("Today, first render with the plan, iPhone fixes", "", planFixed,
                       "per reload while a plan runs; counts \(PerfTable.counts(mirror))")
+        mirror.counts = [:]
+        let planAgain = PerfTable.time(1) { mirror.renderToday() }
+        PerfTable.row("Today with the plan, render again, iPhone fixes", "", planAgain,
+                      "per state change on Today while a plan runs; counts \(PerfTable.counts(mirror))")
+        mirror.now = PerfData.now.addingTimeInterval(3600)
+        mirror.counts = [:]
+        let planHour = PerfTable.time(1) { mirror.renderToday() }
+        PerfTable.row("Today with the plan, an hour later, iPhone fixes", "", planHour,
+                      "per hour while a plan runs; counts \(PerfTable.counts(mirror))")
+        mirror.now = PerfData.now.addingTimeInterval(86_400)
+        mirror.counts = [:]
+        let planDay = PerfTable.time(1) { mirror.renderToday() }
+        PerfTable.row("Today with the plan, a day later, iPhone fixes", "", planDay,
+                      "per day while a plan runs; counts \(PerfTable.counts(mirror))")
+        mirror.now = PerfData.now
+        let planMs = PerfTable.time(3) { mirror.forgetReadiness(); _ = mirror.planSnapshot }
+        PerfTable.row("  planSnapshot, computed (with readiness and step)", "", planMs,
+                      "per read before V8, once per change of its key after")
+        let planAgainMs = PerfTable.time(5) { _ = mirror.planSnapshot }
+        PerfTable.row("  planSnapshot, read again", "", planAgainMs, "4 times per Today render while a plan runs")
         mirror.phoneFixes = false
         mirror.settings.trainingPlan = nil
         mirror.invalidate()
@@ -310,6 +330,53 @@ enum PerfTable {
                 add("insights \(back)", PersonalInsights.all(mirror.insightInput, calendar: calendar))
                 add("achievements \(back)", mirror.achievements)
                 add("records \(back)", Trends.records(mirror.summaries))
+            }
+        }
+        try lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
+    }
+
+    /// The plan's outputs for 60 days back from `PerfData.now`, with a pre-season and then a comeback stored, each
+    /// starting and ending inside the 60 days; the mirror keeps its caches from day to day, as in `fingerprint`. The
+    /// anchor's weekday efforts are written sorted, since a dictionary prints in the order of the hash seed.
+    static func planFingerprint(to path: String) throws {
+        var lines: [String] = []
+        func add(_ label: String, _ value: Any) { lines.append("\(label): \(String(describing: value))") }
+        add("hash seed", "abc".hashValue)
+        let plans = [TrainingPlan(kind: .preseason, start: PerfData.now.addingTimeInterval(-50 * 86_400), weeks: 6),
+                     TrainingPlan(kind: .comeback, start: PerfData.now.addingTimeInterval(-26 * 86_400), weeks: 3)]
+        for plan in plans {
+            let mirror = PhoneMirror.perf()
+            mirror.phoneFixes = true
+            let anchored = mirror.anchoredPlan(plan)
+            mirror.settings.trainingPlan = anchored
+            mirror.invalidate()
+            func plain(_ anchor: PlanAnchor?) -> String {
+                guard var anchor else { return "nil" }
+                let efforts = anchor.effortByWeekday.sorted { $0.key < $1.key }
+                anchor.effortByWeekday = [:]
+                return "\(anchor), efforts \(efforts)"
+            }
+            add("\(plan.kind) anchor", plain(anchored.anchor))
+            for back in 0..<60 {
+                mirror.now = PerfData.now.addingTimeInterval(-Double(back) * 86_400)
+                let label = "\(plan.kind) \(back)"
+                if var snapshot = mirror.planSnapshot {
+                    let anchor = snapshot.anchor == anchored.anchor ? "stored" : plain(snapshot.anchor)
+                    let stored = snapshot.plan == anchored ? "stored" : plain(snapshot.plan.anchor)
+                    snapshot.anchor = nil
+                    snapshot.plan.anchor = nil
+                    add("plan \(label)", "\(snapshot), anchor \(anchor), plan anchor \(stored)")
+                } else {
+                    add("plan \(label)", "nil")
+                }
+                add("levels \(label)", mirror.readinessLevels(from: plan.start).sorted { $0.key < $1.key })
+                let advice = mirror.advice
+                add("advice \(label)", advice)
+                add("day adjustment \(label)", mirror.dayAdjustment)
+                add("adjustment \(label)", mirror.trainingAdjustment)
+                add("week target \(label)", mirror.weekPlanTarget as Any)
+                add("week \(label)", mirror.weekPlan)
+                add("target \(label)", mirror.loadTarget(for: advice) as Any)
             }
         }
         try lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)

@@ -204,15 +204,7 @@ extension ReadinessCalculator {
     /// light counts them (past days with the whole day's data), red on a day marked ill. For the plan gate and
     /// the readiness trend, so the notes `evaluate` adds are not computed.
     public static func levels(_ input: ReadinessInput, from start: Date, calendar: Calendar) -> [Date: ReadinessLevel] {
-        let today = calendar.startOfDay(for: input.now)
-        var day = calendar.startOfDay(for: start)
-        var days: [Date] = []
-        while day <= today {
-            days.append(day)
-            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            day = next
-        }
-        return levels(input, on: days, calendar: calendar)
+        levels(input, on: mornings(from: start, to: input.now, calendar: calendar), calendar: calendar)
     }
 
     /// The same for chosen mornings only; days after `input.now` are left out.
@@ -221,11 +213,66 @@ extension ReadinessCalculator {
         let today = calendar.startOfDay(for: input.now)
         var result: [Date: ReadinessLevel] = [:]
         for day in Set(days.map { calendar.startOfDay(for: $0) }) where day <= today {
-            let date = day == today ? input.now : calendar.clockTime(24 * 60 - 1, on: day) ?? day
-            let ill = input.wellness.contains { $0.ill == true && calendar.isSameDay($0.day, day) }
-            result[day] = ill ? .red : readiness(components(input, at: date, context: context, calendar: calendar)).level
+            result[day] = level(input, on: day, today: today, context: context, calendar: calendar)
         }
         return result
+    }
+
+    /// `levels(_:from:calendar:)` with the past mornings kept in `memory` (PERFORMANCE.md V8). A past morning is judged
+    /// at 23:59 of its day and never reads `input.now`, so its level holds while the data, the matches over by now, the
+    /// calendar and the language stay the same; today's level reads the clock and is worked out on every call.
+    public static func levels(_ input: ReadinessInput, from start: Date, calendar: Calendar,
+                              memory: inout ReadinessLevelMemory) -> [Date: ReadinessLevel] {
+        let key = input.pastMorningsKey(calendar: calendar, language: .current)
+        if memory.key != key { memory = ReadinessLevelMemory(key: key) }
+        let today = calendar.startOfDay(for: input.now)
+        var context: ReadinessContext?
+        var result: [Date: ReadinessLevel] = [:]
+        for day in Set(mornings(from: start, to: input.now, calendar: calendar).map { calendar.startOfDay(for: $0) })
+        where day <= today {
+            if day < today, let known = memory.levels[day] {
+                result[day] = known
+                continue
+            }
+            let shared = context ?? input.context(calendar: calendar)
+            context = shared
+            let level = level(input, on: day, today: today, context: shared, calendar: calendar)
+            result[day] = level
+            if day < today { memory.levels[day] = level }
+        }
+        return result
+    }
+
+    static func mornings(from start: Date, to now: Date, calendar: Calendar) -> [Date] {
+        let today = calendar.startOfDay(for: now)
+        var day = calendar.startOfDay(for: start)
+        var days: [Date] = []
+        while day <= today {
+            days.append(day)
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return days
+    }
+
+    static func level(_ input: ReadinessInput, on day: Date, today: Date, context: ReadinessContext,
+                      calendar: Calendar) -> ReadinessLevel {
+        let date = day == today ? input.now : calendar.clockTime(24 * 60 - 1, on: day) ?? day
+        let ill = input.wellness.contains { $0.ill == true && calendar.isSameDay($0.day, day) }
+        return ill ? .red : readiness(components(input, at: date, context: context, calendar: calendar)).level
+    }
+}
+
+/// The past mornings' levels that `ReadinessCalculator.levels(_:from:calendar:memory:)` keeps between calls, with the
+/// key they were worked out under.
+public struct ReadinessLevelMemory: Sendable {
+    var key: ReadinessInput.Key?
+    var levels: [Date: ReadinessLevel] = [:]
+
+    public init() {}
+
+    init(key: ReadinessInput.Key) {
+        self.key = key
     }
 }
 

@@ -177,6 +177,8 @@ final class AppModel {
     @ObservationIgnored private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
     @ObservationIgnored private var recoveryCache: (key: ReadinessInput.Key, series: [RecoverySeries])?
     @ObservationIgnored var adjustmentCache: (key: AdjustmentKey, adjustment: TrainingAdjustment)?
+    @ObservationIgnored var planCache: (key: PlanKey, snapshot: PlanSnapshot)?
+    @ObservationIgnored var levelMemory = ReadinessLevelMemory()
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
     private(set) var dismissedSplits: Set<String> = []
 

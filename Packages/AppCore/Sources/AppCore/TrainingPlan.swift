@@ -229,7 +229,7 @@ public struct PlanWeekProgress: Sendable, Hashable, Identifiable {
 }
 
 /// What the plan screens show for today.
-public struct PlanSnapshot: Sendable {
+public struct PlanSnapshot: Sendable, Equatable {
     public var plan: TrainingPlan
     public var title: String
     /// 0-based; can exceed the last week when the plan is finished.

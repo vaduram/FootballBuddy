@@ -8,18 +8,18 @@ import SwiftUI
 extension AppModel {
     // MARK: Readiness history and the shared adjustment (R13)
 
-    /// Each morning's readiness level from `start` to today, keyed by the start of the day.
+    /// Each morning's readiness level from `start` to today, keyed by the start of the day. The past mornings stay in
+    /// `levelMemory` while their data does (PERFORMANCE.md V8): the step and the plan share them, and a new hour or day
+    /// only adds the mornings not worked out yet and today's.
     func readinessLevels(from start: Date) -> [Date: ReadinessLevel] {
-        ReadinessCalculator.levels(readinessInput, from: start, calendar: .current)
+        ReadinessCalculator.levels(readinessInput, from: start, calendar: .current, memory: &levelMemory)
     }
 
     /// One graded step for today: the day advice, the week plan and the training plan all use it. The training
     /// plan leaves out the work a comeback or break would add back itself (`TrainingPlanner.snapshot`).
     /// Worked out once per change of its key; Today reads it three times per redraw, six with a running plan.
     var trainingAdjustment: TrainingAdjustment {
-        let key = AdjustmentKey(readiness: readinessInput.key(calendar: .current), loads: trainingMemory.loads,
-                                summaries: summaries, activityLog: activityLog, fixtures: fixtures, settings: settings,
-                                nextMatchDay: nextMatchDay)
+        let key = adjustmentKey
         if let adjustmentCache, adjustmentCache.key == key { return adjustmentCache.adjustment }
         let adjustment = freshTrainingAdjustment
         adjustmentCache = (key, adjustment)
@@ -39,6 +39,11 @@ extension AppModel {
         var fixtures: [Fixture]
         var settings: AppSettings
         var nextMatchDay: Date?
+    }
+
+    var adjustmentKey: AdjustmentKey {
+        AdjustmentKey(readiness: readinessInput.key(calendar: .current), loads: trainingMemory.loads, summaries: summaries,
+                      activityLog: activityLog, fixtures: fixtures, settings: settings, nextMatchDay: nextMatchDay)
     }
 
     private var freshTrainingAdjustment: TrainingAdjustment {

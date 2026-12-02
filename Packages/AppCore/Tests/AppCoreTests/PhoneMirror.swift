@@ -4,9 +4,10 @@ import Foundation
 /// The iPhone `AppModel`'s derived values with the same AppCore calls, for measuring what `reload()` and a Today
 /// redraw cost (iOSApp/AppModel.swift, PlanningModel.swift, PlanViews.swift, DayPlanViews.swift, WidgetBridge.swift).
 /// `Date()` and `Calendar.current` there are `now` and `calendar` here. The app's caches are kept with their keys:
-/// `loadState` (learned once, the key hashed on every read), `readiness`, `recoveryTrends` and `trainingAdjustment`
-/// (PERFORMANCE.md V3, V4: the key built and compared on every read). `plannerHistory` is not mirrored. `counts` says
-/// how often each value was worked out, and for the cached ones how often their key was built.
+/// `loadState` (learned once, the key hashed on every read), `readiness`, `recoveryTrends`, `trainingAdjustment` and
+/// `planSnapshot` (PERFORMANCE.md V3, V4, V8: the key built and compared on every read), and the past mornings' levels
+/// (V8). `plannerHistory` is not mirrored. `counts` says how often each value was worked out, and for the cached ones
+/// how often their key was built.
 final class PhoneMirror {
     var settings: AppSettings
     var summaries: [SessionSummary]
@@ -31,6 +32,8 @@ final class PhoneMirror {
     private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
     private var recoveryCache: (key: ReadinessInput.Key, series: [RecoverySeries])?
     private var adjustmentCache: (key: AdjustmentKey, adjustment: TrainingAdjustment)?
+    private var planCache: (key: PlanKey, snapshot: PlanSnapshot)?
+    private var levelMemory = ReadinessLevelMemory()
 
     init(settings: AppSettings, summaries: [SessionSummary], wellness: [WellnessEntry], sleepNights: [SleepNight],
          restingHeartRate: [DailyValue], morningHRV: [DailyValue], morningHeartRate: [DailyValue], fixtures: [AppCore.Fixture],
@@ -59,11 +62,13 @@ final class PhoneMirror {
         counts = [:]
     }
 
-    /// Forgets the readiness, Recovery charts and adjustment step only; the learned load stays.
+    /// Forgets the readiness, Recovery charts, adjustment step, plan and mornings only; the learned load stays.
     func forgetReadiness() {
         readinessCache = nil
         recoveryCache = nil
         adjustmentCache = nil
+        planCache = nil
+        levelMemory = ReadinessLevelMemory()
     }
 
     private func count(_ name: String) {
@@ -266,7 +271,7 @@ final class PhoneMirror {
     // MARK: PlanningModel.swift
 
     func readinessLevels(from start: Date) -> [Date: ReadinessLevel] {
-        ReadinessCalculator.levels(readinessInput, from: start, calendar: calendar)
+        ReadinessCalculator.levels(readinessInput, from: start, calendar: calendar, memory: &levelMemory)
     }
 
     /// `AppModel.AdjustmentKey` (PlanningModel.swift).
@@ -280,11 +285,14 @@ final class PhoneMirror {
         var nextMatchDay: Date?
     }
 
+    var adjustmentKey: AdjustmentKey {
+        AdjustmentKey(readiness: readinessInput.key(calendar: calendar), loads: loadState.memory.loads, summaries: summaries,
+                      activityLog: activityLog, fixtures: fixtures, settings: settings, nextMatchDay: nextMatchDay)
+    }
+
     var trainingAdjustment: TrainingAdjustment {
         count("trainingAdjustmentKey")
-        let key = AdjustmentKey(readiness: readinessInput.key(calendar: calendar), loads: loadState.memory.loads,
-                                summaries: summaries, activityLog: activityLog, fixtures: fixtures, settings: settings,
-                                nextMatchDay: nextMatchDay)
+        let key = adjustmentKey
         if let adjustmentCache, adjustmentCache.key == key { return adjustmentCache.adjustment }
         let adjustment = freshTrainingAdjustment
         adjustmentCache = (key, adjustment)
@@ -373,13 +381,30 @@ final class PhoneMirror {
 
     // MARK: PlanViews.swift
 
+    /// `AppModel.PlanKey` (PlanViews.swift).
+    struct PlanKey: Equatable {
+        var adjustment: AdjustmentKey
+        var calibration: LoadCalibration
+        var fitnessNow: Double?
+        var weekCalendar: Calendar
+    }
+
     var planSnapshot: PlanSnapshot? {
-        count("planSnapshot")
+        count("planSnapshotKey")
         guard let stored = settings.trainingPlan else { return nil }
         let plan = anchoredPlan(stored)
-        return TrainingPlanner.snapshot(plan, today: now, teamPerWeek: settings.schedule.perWeek, readiness: readiness.level,
-                                        loadWellAbove: loadTrend.isWellAbove, log: activityLog, history: planHistory(plan),
-                                        adjustment: trainingAdjustment, ambition: settings.ambition)
+        let fitnessNow = plan.anchor?.fitnessAtStart == nil ? nil
+            : HeartRateAtSpeedTrend.compute(summaries: summaries, now: now)?.recentMean
+        let key = PlanKey(adjustment: adjustmentKey, calibration: loadState.calibration, fitnessNow: fitnessNow,
+                          weekCalendar: Trends.weekCalendar())
+        if let planCache, planCache.key == key { return planCache.snapshot }
+        count("planSnapshot")
+        let snapshot = TrainingPlanner.snapshot(plan, today: now, teamPerWeek: settings.schedule.perWeek,
+                                                readiness: readiness.level, loadWellAbove: loadTrend.isWellAbove,
+                                                log: activityLog, history: planHistory(plan), adjustment: trainingAdjustment,
+                                                ambition: settings.ambition)
+        planCache = (key, snapshot)
+        return snapshot
     }
 
     var activePlanTarget: PlanWeekTarget? { planSnapshot.flatMap { $0.isRunning ? $0.target : nil } }
