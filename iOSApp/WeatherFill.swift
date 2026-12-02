@@ -101,16 +101,18 @@ extension AppModel {
         }
     }
 
-    /// One request at a time; without a connection the round stops and the rest waits for the next
-    /// time the app opens or a session arrives.
+    /// One request at a time; a session queued while the round runs is asked in the same round. Without a
+    /// connection the round stops and the rest waits for the next time the app opens or a session arrives.
     func fillPendingWeather() async {
         guard !demo, settings.automaticWeather, !PendingWeatherStore.filling else { return }
         PendingWeatherStore.filling = true
         defer { PendingWeatherStore.filling = false }
         PendingWeatherStore.list = PendingWeatherQueue.pruned(PendingWeatherStore.list, now: Date())
         let provider = WeatherProviders.current
-        for item in PendingWeatherQueue.due(PendingWeatherStore.list, now: Date()) {
+        var tried: Set<UUID> = []
+        while let item = PendingWeatherQueue.next(in: PendingWeatherStore.list, now: Date(), tried: tried) {
             guard settings.automaticWeather else { return }
+            tried.insert(item.sessionID)
             let outcome = await fillWeather(item.sessionID, provider: provider)
             PendingWeatherStore.list = PendingWeatherQueue.after(outcome, for: item.sessionID, in: PendingWeatherStore.list, now: Date())
             if outcome == .offline { return }

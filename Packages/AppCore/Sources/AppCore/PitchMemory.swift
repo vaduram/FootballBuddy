@@ -135,8 +135,8 @@ public enum PitchMemory {
         public var needsPlaceName: Bool
     }
 
-    /// Keeps an outline: the saved pitch on the same ground is updated (outline when the player
-    /// confirmed it, `savedAt`, a typed name), otherwise a new pitch is added and named.
+    /// Keeps an outline: the saved pitch on the same ground is updated (outline and `savedAt` when the
+    /// player confirmed it, a typed name), otherwise a new pitch is added and named.
     public static func remember(_ outline: ConfirmedOutline, into pitches: [PitchCalibration], now: Date,
                                 newID: UUID = UUID(), strings: PitchStrings = .current) -> Remembered {
         var pitches = pitches
@@ -144,12 +144,13 @@ public enum PitchMemory {
         if let existing = sameGround(as: outline.corners, osmID: outline.osmID, among: pitches),
            let index = pitches.firstIndex(where: { $0.id == existing.id }) {
             var pitch = existing
+            // A pitch the app finds again stays as it is: any change to the list re-analyses every session.
             if outline.confirmedByPlayer {
                 pitch.corners = outline.corners
                 pitch.source = outline.source
                 pitch.osmID = outline.osmID
+                pitch.savedAt = now
             }
-            pitch.savedAt = now
             if let typed, typed != pitch.name {
                 pitch.name = unique(typed, among: pitches, except: pitch.id)
                 pitch.namedAutomatically = nil

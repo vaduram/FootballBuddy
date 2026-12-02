@@ -147,7 +147,9 @@ Dnes s plánem stojí dál hlavně `planSnapshot` (4× za vykreslení, každé s
   formátu úložiště).
 - **V2. Každé nové hřiště přeindexuje všechno.** `remember` → `update` → `reindex` (`AppModel.swift:2148`, `:1566`),
   i po automatickém přiřazení hřiště z OpenStreetMap po příchodu záznamu. Přepočítat jen záznamy na tom hřišti by bylo
-  levnější, ale ostatní by si nechaly staré kotvy (MSS, max. tep) — změna chování.
+  levnější, ale ostatní by si nechaly staré kotvy (MSS, max. tep) — změna chování. Opraveno 2. 12.: už uložené
+  hřiště, které aplikace po tréninku najde na mapě znovu, seznam nemění (dřív posunulo `savedAt` a přepočítalo vše
+  po každém tréninku na takovém hřišti), a přepínač „Find pitches automatically“ nepřepočítává.
 - **V3. Dnes počítá semafor 10× a krok úpravy 3× za vykreslení.** Hotovo, viz Následné opravy.
 - **V4. Grafy Zotavení na každém vykreslení Trendů.** Hotovo, viz Následné opravy.
 - **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně** 30 s po každém reloadu (`AppModel.swift:1617`,
