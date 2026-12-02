@@ -47,7 +47,7 @@ Rounding (3.1 rule 9): grams per meal or hour to 5 g, per day to 25 g, litres to
 | Input | Live rule |
 |---|---|
 | Body mass | Body module on: 7-day mean (≥ 3 readings) → reading within 30 days → manual band → none. Rounded to 5 kg. Never under 18. Never printed on the card ("for your approximate body mass"); `theCardNeverPrintsTheBodyMass` checks it. |
-| Next session | Recorded sessions after this one, the team week (timed slots; a slot without a time counts from the day after the session started), fixtures, the manual next-match date. Earliest calendar day first, timed before untimed. Days count from the day the session started, so after a session that ended past midnight the day it ended is "tomorrow". |
+| Next session | Recorded sessions after this one, the team week (timed slots; a slot without a time counts from the day after the session started; none while a break plan pauses the team), fixtures, the manual next-match date (only without an upcoming fixture, as for the day advice: `MatchSchedule.manualMatch`). Earliest calendar day first, timed before untimed. Days count from the day the session started, so after a session that ended past midnight the day it ended is "tomorrow". |
 | Today and tomorrow | "Today" is the day the session started. Match today = this session is a match or a fixture/manual match that day; MD-1 = match tomorrow; MD+1 = a recorded match yesterday with ≥ 60 minutes played; tomorrow MD-1 = match in two days; double day = 2+ sessions (recorded + planned later that day). |
 | Effort | Rated effort, else the load channels' estimate per minute (heart rate × the player's effort-per-TRIMP ratio, else the usual load per minute), else effort 5 (duration decides). |
 | Minutes played | Match diary, else active time. |

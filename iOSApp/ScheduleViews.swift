@@ -392,7 +392,8 @@ struct TeamWeekCard: View {
                             .font(.subheadline.weight(.semibold))
                     }
                     if let suggestion {
-                        Label("\(suggestion.kind.title()) · \(L10n.schedule().minutes(suggestion.minutes))", systemImage: suggestion.kind.symbol)
+                        Label("\(suggestion.workout?.title() ?? suggestion.kind.title()) · \(L10n.schedule().minutes(suggestion.minutes))",
+                              systemImage: suggestion.kind.symbol)
                             .font(.subheadline.weight(.semibold))
                         Text(suggestion.reason).font(.footnote).foregroundStyle(Theme.secondary)
                     }

@@ -89,6 +89,22 @@ Počty jsou doplňkové jednotky týdně (S = síla, K = běh/kardio, H = horní
   ([LEVEL_AND_OFFSEASON.md](LEVEL_AND_OFFSEASON.md), část 5).
 - **Přestávka z dotazníku:** odpočinek → bloky 3 + 1 lehčí → most do přípravy, týden podle cíle a dnů z tabulky 3.2
   téhož dokumentu, konec prvním týmovým tréninkem; pak návrh přípravy až na 10 týdnů.
+- **Přestávka a tým (oprava 2. 12. 2026):** dokud pauza běží (`TrainingPlanner.pausesTeam`), týmový rozvrh neplatí
+  nikde na Dnes: doporučení dne neříká „dnes týmový trénink“, knihovna doplňků nebere týmové dny ani stropy podle T
+  (dřív při T = 3 zablokovala obě intenzivní jednotky pauzy), týdenní rozpočet cílové zátěže nepočítá týmové tréninky
+  a karta po tréninku nečeká na týmový trénink. Rozvrh v Nastavení zůstává a po pauze zase platí.
+- **Sedm dní přes konec týdne (oprava 2. 12. 2026):** dny plánu týdne, které padnou do příštího kalendářního týdne, se
+  řídí příštím týdnem plánu (třeba lehčím posledním týdnem přípravy), po konci plánu běžnými stropy: jeho počty, délky
+  a jestli smí intervaly. Za sedm dní zůstávají nejvýš jedny intervaly a tolik kondice, kolik má tento týden. Dnešní zmírnění podle připravenosti platí jen pro tento týden, zúžení před důležitým zápasem
+  pro oba (`PlanWeekTarget.nextWeek`).
+- **Skončený plán na Dnes (oprava 2. 12. 2026):** karta „… · Hotovo“ zůstane jen týden po posledním týdnu plánu a ustoupí
+  návrhu dalšího plánu z rozpisu, který ji dřív zakrýval (`PlanSnapshot.showsOnToday`).
+- **Zápas přes půlnoc (oprava 2. 12. 2026):** výkop ve 22:30 se počítá do 0:30, ale plány počítají po dnech: po půlnoci
+  je to včerejší zápas (den po zápase), ne „další zápas za −1 den“ (`MatchSchedule.isOver`).
+- **Přestávka a zápas v kalendáři (oprava 2. 12. 2026):** přátelák nebo halový turnaj během pauzy drží pravidla
+  z tabulky v části 4: den před ním nanejvýš 15 min mobility, den po něm jen lehké kolo, plavání nebo mobilita
+  (≤ 25 min), dva dny po něm volno, síla a náročné jednotky ≥ 3 dny od obou zápasů, ostatní ≥ 2 dny před zápasem.
+  Odložená jednotka se nedohání a den řekne proč (`ActivitySuggester.nearMatch`).
 
 ## Co jsem neověřil
 

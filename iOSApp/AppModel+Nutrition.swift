@@ -20,7 +20,8 @@ extension AppModel {
         let context = RecoveryNutrition.context(
             window: window, kind: summary.kind, activeSeconds: summary.activeSeconds, effort: effort,
             minutesPlayed: (record?.details.diary ?? summary.diary)?.minutesPlayed, temperatureC: record?.details.feltTemperatureC,
-            sessions: summaries, schedule: settings.schedule, fixtures: fixtures, manualNextMatch: settings.nextMatchDate,
+            sessions: summaries, schedule: teamSchedule, fixtures: fixtures,
+            manualNextMatch: MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: now),
             readings: bodyReadings, settings: settings, bedtime: bedtime, now: now, calendar: calendar
         )
         return RecoveryNutrition.advice(context, calendar: calendar)

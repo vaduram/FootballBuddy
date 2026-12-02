@@ -229,7 +229,7 @@ struct Engine {
         input.fixtures.first { calendar.isDate($0.kickoff, inSameDayAs: matchDay) }?.opponent
     }
 
-    var nextFixture: Fixture? { MatchSchedule.nextFixture(input.fixtures, now: input.today) }
+    var nextFixture: Fixture? { MatchSchedule.nextFixture(input.fixtures, now: input.today, calendar: calendar) }
 
     var daysToNextMatch: Int? { nextFixture.map { daysBetween(day, $0.kickoff) } }
 

@@ -502,12 +502,14 @@ public struct PainLog: Codable, Sendable, Equatable {
     }
 
     /// The week plan with the pain log applied: after an emergency or a knock to the head no day of it suggests
-    /// anything, as the result screen promises, until the entry is cleared or the questions are answered again.
-    public func gate(_ week: [PlannedDay], now: Date, calendar: Calendar) -> [PlannedDay] {
+    /// anything, as the result screen promises, until the entry is cleared or the questions are answered again. Today's
+    /// line says so instead of a reason that offered an extra ("only easy recovery", "mobility at most").
+    public func gate(_ week: [PlannedDay], now: Date, calendar: Calendar, language: AppLanguage = .current) -> [PlannedDay] {
         guard assessments(now: now, calendar: calendar).contains(where: \.blocksAllSuggestions) else { return week }
-        return week.map { day in
+        return week.enumerated().map { i, day in
             var gated = day
             gated.suggestions = []
+            if i == 0 && !day.isMatchDay { gated.note = L10n.mobility(language).blockNothingToday }
             return gated
         }
     }

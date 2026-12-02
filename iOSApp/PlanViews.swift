@@ -456,12 +456,14 @@ struct PlanStartSheet: View {
     }
 }
 
-/// On Today: the plan's week and progress, or a suggested plan for players who use extra activities.
+/// On Today: the plan's week and progress, or a suggested plan for players who use extra activities. A finished plan
+/// gives way to the next suggestion and leaves Today a week after its end.
 struct PlanTodayCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let snapshot = model.planSnapshot {
+        let suggestion = model.settings.suggestExtraActivities ? model.planSuggestion : nil
+        if let snapshot = model.planSnapshot, !snapshot.isFinished || (suggestion == nil && snapshot.showsOnToday) {
             NavigationLink(value: Route.plans) {
                 Card {
                     HStack {
@@ -486,7 +488,7 @@ struct PlanTodayCard: View {
                 }
             }
             .buttonStyle(.plain)
-        } else if model.settings.suggestExtraActivities, let suggestion = model.planSuggestion {
+        } else if let suggestion {
             NavigationLink(value: Route.plans) {
                 Card {
                     HStack {

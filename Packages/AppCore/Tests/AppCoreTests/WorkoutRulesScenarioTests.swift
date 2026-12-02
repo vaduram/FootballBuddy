@@ -123,7 +123,8 @@ struct WorkoutRulesScenarioTests {
             let to = c.daysToMatch, since = c.daysSinceMatch
             let ok: Bool = switch block {
             case .ill: c.ill && c.offset == 0
-            case .painStop: c.painStop
+            case .painStop: c.painStop && !c.painBlocksAll
+            case .painLogStop: c.painBlocksAll
             case .sore(let region): (1..<WorkoutRules.painStopLevel).contains(c.pain[region] ?? 0) && w.regions.contains(region)
             case .matchDay: to == 0 || since == 0
             case .matchTomorrow: to == 1
@@ -139,6 +140,7 @@ struct WorkoutRulesScenarioTests {
             case .teamCarriesIntervals(let n): n == c.teamSessionsPerWeek && n >= 3
             case .readinessRed: c.readiness == .red
             case .readinessOrange: c.readiness == .orange
+            case .readinessTrend: c.readinessTrend
             case .shortNight: ReadinessCalculator.isShortNight(c.lastNightHours ?? 8)
             case .soreLegs: (c.soreness ?? 5) <= WorkoutRules.soreLegsItem
             case .restDay(let ceiling): ceiling == .recovery ? (c.restCeiling == .recovery || c.fatigueRecoveryThisWeek) : c.restCeiling != nil

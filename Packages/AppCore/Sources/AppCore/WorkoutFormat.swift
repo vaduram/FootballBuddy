@@ -161,6 +161,7 @@ public enum WorkoutFormat {
         let s = L10n.workouts(language)
         switch block {
         case .painStop: return s.blockPainStop
+        case .painLogStop: return L10n.mobility(language).blockNothingToday
         case .ill: return L10n.readiness(language).reasonIll
         case .sore(let region): return s.blockSore(region.title(in: language))
         case .matchDay: return s.blockMatchDay
@@ -177,6 +178,7 @@ public enum WorkoutFormat {
         case .teamCarriesIntervals(let teamSessions): return s.blockTeamCarries(teamSessions)
         case .readinessRed: return s.blockReadinessRed
         case .readinessOrange: return s.blockReadinessOrange
+        case .readinessTrend: return L10n.planning(language).extrasTrend
         case .shortNight: return s.blockShortNight
         case .soreLegs: return s.blockSoreLegs
         case .restDay(let ceiling): return ceiling == .recovery ? s.blockRestRecovery : s.blockRestLight
@@ -218,6 +220,7 @@ public enum WorkoutFormat {
         let s = L10n.workouts(language)
         let today = planner.context(0)
         if today.ill { return L10n.readiness(language).reasonIll }
+        if today.painBlocksAll { return L10n.mobility(language).blockNothingToday }
         if today.painStop { return s.painStopMessage }
         if today.daysToMatch == 0 || today.daysSinceMatch == 0 || today.daysToMatch == 1 { return nil }
         guard let block = planner.hardBlockToday else { return s.hardFitsToday }

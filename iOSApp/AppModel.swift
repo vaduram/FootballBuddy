@@ -158,7 +158,7 @@ final class AppModel {
     @ObservationIgnored let receiver = WatchReceiver()
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
-    @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool)?
+    @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool, hardExtrasOffDays: Int)?
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
     private(set) var dismissedSplits: Set<String> = []
 
@@ -467,7 +467,7 @@ final class AppModel {
     func rescheduleWarmUpReminders() {
         guard !demo else { return }
         let dates = settings.warmUpReminder
-            ? FIFA11Plus.reminderDates(now: Date(), schedule: settings.schedule,
+            ? FIFA11Plus.reminderDates(now: Date(), schedule: teamSchedule,
                                        defaultHour: Self.warmUpReminderHour, completions: warmUps,
                                        matchDays: fixtures.map(\.kickoff), teamDays: settings.teamWarmUpDays)
             : []
@@ -502,7 +502,7 @@ final class AppModel {
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
             manualNextMatch: settings.nextMatchDate,
             readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
-            schedule: settings.schedule
+            schedule: settings.schedule, teamPaused: teamPaused
         ).with(memory: trainingMemory)
         context.nextMatchImportant = nextMatchImportant
         context.adjustment = dayAdjustment
@@ -567,7 +567,10 @@ final class AppModel {
         context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
         context.ill = readiness.ill
         let pain = painLog.dayEffect(now: Date(), calendar: calendar)
-        if let ceiling = pain.ceiling { context.restDay = ceiling }
+        if let ceiling = pain.ceiling {
+            context.restDay = ceiling
+            context.painRecovery = true
+        }
         // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
         let adjustment = trainingAdjustment
         let week = ReadinessTrend.withoutHardExtras(
@@ -598,14 +601,15 @@ final class AppModel {
         let state = readiness
         let memory = trainingMemory
         let history = plannerHistory
+        let schedule = teamSchedule
         let context = ActivityPlanContext(
-            today: now, schedule: settings.schedule, fixtures: fixtures,
+            today: now, schedule: schedule, fixtures: fixtures,
             recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate), manualNextMatch: settings.nextMatchDate,
             available: [], readiness: state.level, lastNightHours: nil, loadWellAbove: false, log: []
         )
         var planner = WorkoutPlanner(
             today: now, calendar: calendar, matchDays: WorkoutPlanner.matchDays(context, calendar: calendar),
-            schedule: settings.schedule, readiness: state.level,
+            schedule: schedule, readiness: state.level,
             lastNightHours: ReadinessCalculator.lastNightHours(sleepNights, on: now, calendar: calendar),
             soreness: wellness.first { calendar.isDateInToday($0.day) }?.soreness,
             restCeiling: RestDayCall.decide(memory, readiness: state)?.ceiling, fatigueLevel: memory.fatigue.level,
@@ -614,12 +618,14 @@ final class AppModel {
             redMornings: history.redMornings
         )
         planner.ill = state.ill
+        planner.hardExtrasOffDays = history.hardExtrasOffDays
         return planner
     }
 
-    /// The planner's look-back (WORKOUTS.md 3.6 and 3.2 B): red mornings after logged workouts and two weeks under
-    /// the usual load. Worked out once per hour and per change of the history; Today redraws read it many times.
-    private var plannerHistory: (redMornings: Set<Date>, lowLoadTwoWeeks: Bool) {
+    /// The planner's look-back (WORKOUTS.md 3.6 and 3.2 B, PLANNING.md R13): red mornings after logged workouts, two weeks
+    /// under the usual load and the days without hard extras after a run of off mornings. Worked out once per hour and per
+    /// change of the history; Today redraws read it many times.
+    private var plannerHistory: (redMornings: Set<Date>, lowLoadTwoWeeks: Bool, hardExtrasOffDays: Int) {
         let now = Date()
         let calendar = Calendar.current
         var hasher = Hasher()
@@ -635,11 +641,13 @@ final class AppModel {
         hasher.combine(activityLog)
         hasher.combine(settings)
         let key = hasher.finalize()
-        if let plannerCache, plannerCache.key == key { return (plannerCache.redMornings, plannerCache.lowLoadTwoWeeks) }
+        if let plannerCache, plannerCache.key == key {
+            return (plannerCache.redMornings, plannerCache.lowLoadTwoWeeks, plannerCache.hardExtrasOffDays)
+        }
         let red = WorkoutProgression.redMornings(after: activityLog, readiness: readinessInput, calendar: calendar)
-        let lowLoad = dayAdjustment.addBack
-        plannerCache = (key, red, lowLoad)
-        return (red, lowLoad)
+        let adjustment = dayAdjustment
+        plannerCache = (key, red, adjustment.addBack, adjustment.hardExtrasOffDays)
+        return (red, adjustment.addBack, adjustment.hardExtrasOffDays)
     }
 
     /// Current pain per body region (0–10) from the pain log; it only keeps workouts off a sore area.
@@ -983,8 +991,10 @@ final class AppModel {
         return changed
     }
 
+    /// The card's picker shows only the day, so the clock time the date came with ("Set date" takes now + 3 days) is not a
+    /// kickoff: kept at midnight, it never reads as one (watch start prompt, after-training card).
     func setNextMatch(_ date: Date?) {
-        update { $0.nextMatchDate = date }
+        update { $0.nextMatchDate = date.map { Calendar.current.startOfDay(for: $0) } }
     }
 
     // MARK: Sessions

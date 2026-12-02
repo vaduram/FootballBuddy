@@ -82,6 +82,16 @@ public struct PlanWeekTarget: Sendable, Hashable {
     /// The start of the week `layout` belongs to, and the plan's next week for the days after it.
     public var layoutWeek: Date?
     public var nextLayout: BreakWeekLayout?
+    /// The plan's next calendar week (an array of at most one, so the type can hold itself); the week plan's days after
+    /// Sunday follow it. `nil` keeps this week's counts for them.
+    var following: [PlanWeekTarget] = []
+    /// The plan ends with this week: `nextWeek` holds the usual caps, and its interval session is not "your plan's".
+    public var endsThisWeek = false
+
+    public var nextWeek: PlanWeekTarget? {
+        get { following.first }
+        set { following = newValue.map { [$0] } ?? [] }
+    }
 
     public init(strength: Int, conditioning: Int, upperCore: Int, mobility: Int, intervals: Bool,
                 minutesScale: Double = 1, teamPaused: Bool = false, hardSessions: Int? = nil) {
@@ -252,6 +262,10 @@ public struct PlanSnapshot: Sendable {
 
     /// The plan shapes this week.
     public var isRunning: Bool { !isFinished && !startsLater }
+
+    /// Today shows the plan while it runs or waits to start, and a finished plan only in the week after its last one; a
+    /// stored finished plan would otherwise keep a "Finished" card on Today for good.
+    public var showsOnToday: Bool { !isFinished || totalWeeks.map { weekIndex <= $0 } ?? false }
 
     /// "Week 2 of 5", "Week 3" for an open-ended plan, or "Starts 7 December" before it begins.
     public func weekText(in language: AppLanguage = .current) -> String {
@@ -497,14 +511,40 @@ public enum TrainingPlanner {
             return PlanWeekProgress(index: i, start: weekDate(i), focus: weekTemplate.focus, planned: goal.total, done: done,
                                     skipped: skipped, state: state, repeated: repeated)
         }
+        var shaped = target
+        if !finished {
+            // The week plan's seven days reach into next week: those days follow the plan's next week, or the usual caps
+            // when the plan ends with this one. Today's easing stays with this week (WEEK_PLANNING.md §6).
+            if total.map({ index + 1 < $0 }) ?? true {
+                var next = template(index + 1, level: level(index + 1)).target
+                if plan.kind == .inSeason, let history, let nextStart = calendar.date(byAdding: .day, value: 7, to: weekDate(index)) {
+                    next = inSeasonShape(next, history: history, teamPerWeek: teamPerWeek, today: nextStart, calendar: calendar).target
+                }
+                shaped.nextWeek = next
+            } else {
+                shaped.nextWeek = .unplanned(teamPerWeek: teamPerWeek, ambition: ambition)
+                shaped.endsThisWeek = true
+            }
+        }
         var snapshot = PlanSnapshot(plan: plan, title: title(plan, calendar: calendar, language: language), weekIndex: index,
-                                    week: week, target: target, ease: ease, isFinished: finished, weeks: weeks, totalWeeks: total)
+                                    week: week, target: shaped, ease: ease, isFinished: finished, weeks: weeks, totalWeeks: total)
         snapshot.load = load
         snapshot.lastWeekLoad = lastWeekLoad
         snapshot.gate = finished ? nil : gate
         snapshot.anchor = progresses ? anchor : nil
         snapshot.notes = finished ? [] : notes
         return snapshot
+    }
+
+    /// The team does not train while a break plan runs (WEEK_PLANNING.md §6: the team's schedule is ignored during a break):
+    /// from the break's first week to its last, as `snapshot` counts them (`isRunning` with a team-paused target). A cheap
+    /// check for the day advice, the extras library, the load target and the after-training card, which read it often.
+    public static func pausesTeam(_ plan: TrainingPlan?, today: Date, calendar: Calendar = Trends.weekCalendar()) -> Bool {
+        guard let plan, plan.kind == .seasonBreak else { return false }
+        let index = weeksBetween(weekStart(plan.start, calendar), weekStart(today, calendar), calendar)
+        // A plain break template counts its first week as running even before it starts; a planned break waits for it.
+        if index < 0 && plan.breakSetup != nil { return false }
+        return plan.weeks.map { max(0, index) < $0 } ?? true
     }
 
     /// The plan with its anchor; a plan saved before anchors existed gets one from the history before its start.

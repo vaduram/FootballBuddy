@@ -210,6 +210,7 @@ Evaluate every row. The **most restrictive** result wins.
 |---|---|
 | Marked **ill** in today's check-in | Nothing today, not even REC: rest, with the same sentence as the day advice (`WorkoutBlock.ill`; the week plan leaves today empty with that note) |
 | Readiness **red** today | REC only today (existing). Red on 2 consecutive mornings → this week's extras = strength 1 + mobility (PLANNING R13) |
+| Readiness off on ≥ 3 of the last 5 mornings, or red two in a row (PLANNING R13) | No HMET or HNM today and the next 2 days, the same 3 days the day advice and the week plan name (`WorkoutBlock.readinessTrend`, text "No gym or intervals for 3 days: your readiness has been below usual") |
 | Readiness **orange**, or last night 6 h or less (on the minutes shown, as readiness) | No HMET or HNM today (existing) |
 | Soreness item ≤ 2/5 (legs) | Treat as orange for leg classes (no HNM, no running HMET); bike/swim EASY allowed (D) |
 | FI ≥ light threshold (LOAD §3.6) | No HMET/HNM in the next 48 h; minutes × 0.8 (LOAD §3.7) |
@@ -218,6 +219,7 @@ Evaluate every row. The **most restrictive** result wins.
 | A7/U7 < 0.7 for ≥ 14 days, no break/illness flag | Offer +1 conditioning slot (LOAD §3.7) |
 | Projected week would have ≥ 3 hard days in a row | Move or drop the hard extra (PLANNING R5.2). *Implemented:* today's hard extras are blocked from the player's own light streak limit (`TrainingMemory.limits.light`, 1–3, 2 by default), the same limit the day advice uses |
 | Same day as a team session | Strength allowed "after team training, or ≥ 6 h apart" (existing). HMET extras not on team days (D: the team session usually carries the intensity). If strength and conditioning fall on the same day, do strength first [Robineau 2016] |
+| A break plan runs (`TrainingPlanner.pausesTeam`) | The team does not train: no team days, and the weekly caps use T = 0, so the break's two hard sessions a week fit (`WeeklySchedule.paused`) |
 
 **C. Pain gate:** see §3.3.
 
@@ -245,6 +247,7 @@ The app is not a medical device. It must never encourage training through pain. 
 | Sharp or sudden pain, swelling, pain that changes how you walk or run, pain at rest or at night, any pain ≥ 4/10, or chest pain, dizziness or unusual breathlessness | No workout suggestions for that day except "rest". Text: "See a physio or doctor before training." Chest symptoms: "stop and seek medical help". Keep this until the player clears the flag. |
 | Pain 1–3/10 in a body region, dull, known soreness/DOMS | Exclude every workout that loads that region hard (table below). REC/LOWLEG for other regions stay allowed. If the same region is flagged on ≥ 3 of 7 days, show "persistent: get it checked". |
 | No region given (soreness item low) | Treat as legs (overlay B). |
+| An emergency answer or a knock to the head (PAIN_LOG.md rules 1 and 3) | Nothing at all, not even REC; the screens say "Pain log: no training suggestions today" (`WorkoutBlock.painLogStop`), not "only easy recovery". |
 
 | Region flagged | Exclude |
 |---|---|

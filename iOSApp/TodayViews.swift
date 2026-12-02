@@ -121,8 +121,9 @@ struct TodayView: View {
                 Divider().overlay(Theme.divider)
                 TargetLoadRow(target: target, outcome: model.loadOutcome(target))
             }
-            // An emergency or a knock to the head in the pain log: no training suggestion of any kind.
-            if !model.painBlocksSuggestions {
+            // An emergency or a knock to the head in the pain log, or a day marked ill ("rest today"): no training
+            // suggestion of any kind, the warm-up included.
+            if !model.painBlocksSuggestions && !model.readiness.ill {
                 Divider().overlay(Theme.divider)
                 Button {
                     model.showWarmUp = true
