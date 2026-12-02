@@ -33,6 +33,8 @@ public struct MetricStrings: Sendable {
     public let hrReserveMissing: @Sendable (Int, Int) -> String
     /// Typical error in bpm.
     public let maxEstimated: @Sendable (Int) -> String
+    /// How the automatic maximum leaves the age estimate (`PlayerProfile`).
+    public let maxEstimateRises: String
     public let maxFallback: String
     /// Share of maximum in percent: "Above 85 % of max".
     public let aboveShare: @Sendable (Int) -> String
@@ -102,12 +104,15 @@ extension MetricStrings {
             : thresholdsPersonal(Self.kmh(thresholds.highSpeedKmh, language), Self.kmh(thresholds.sprintKmh, language))
     }
 
-    /// The uncertainty label while the maximum heart rate is not measured; `nil` otherwise.
-    public func maxHeartRateNote(_ basis: MaxHeartRateBasis) -> String? {
+    /// The uncertainty label while the maximum heart rate is not measured; `nil` otherwise. Only the automatic
+    /// source replaces the estimate by itself, so only it says how.
+    public func maxHeartRateNote(_ basis: MaxHeartRateBasis, source: MaxHeartRateSource) -> String? {
         switch basis {
-        case .ageEstimate: maxEstimated(MaxHeartRateBasis.ageEstimateErrorBpm)
-        case .fallback: maxFallback
-        case .measured, .custom: nil
+        case .ageEstimate:
+            let estimate = maxEstimated(MaxHeartRateBasis.ageEstimateErrorBpm)
+            return source == .automatic ? estimate + " " + maxEstimateRises : estimate
+        case .fallback: return maxFallback
+        case .measured, .custom: return nil
         }
     }
 
@@ -154,7 +159,8 @@ extension MetricStrings {
         hrMaximumNote: "Zones as a share of your maximum heart rate, the way football studies report them.",
         hrReserveNote: { r in "Zones as a share of your heart-rate reserve (Karvonen), with a resting heart rate of \(r) bpm from the last 30 days. It does not clearly beat % of maximum for football; it is here if you prefer it." },
         hrReserveMissing: { have, need in "Heart-rate reserve needs a resting heart rate on \(need) mornings in the last 30 days (\(have) so far). Until then the zones use % of maximum." },
-        maxEstimated: { e in "Estimated from your age: zone edges may be off by about ±\(e) bpm. A hard match or a test that reaches your real maximum makes them exact." },
+        maxEstimated: { e in "Estimated from your age: zone edges may be off by about ±\(e) bpm." },
+        maxEstimateRises: "The estimate rises to your measured maximum once two sessions of the last 12 months measure more, within 3 bpm of each other.",
         maxFallback: "No year of birth, so 190 bpm is assumed: treat the zones as a rough guide.",
         aboveShare: { p in "Above \(p) % of max" },
         above90Rough: "Your maximum heart rate is still an estimate, so the time above 90 % is rough.",
@@ -191,7 +197,8 @@ extension MetricStrings {
         hrMaximumNote: "Zóny jako podíl maximální tepové frekvence, tak jak je uvádějí fotbalové studie.",
         hrReserveNote: { r in "Zóny jako podíl tepové rezervy (Karvonen) s klidovým tepem \(r) tepů/min za posledních 30 dní. Pro fotbal není jasně lepší než % maxima, je tu pro ty, kdo ji chtějí." },
         hrReserveMissing: { have, need in "Tepová rezerva potřebuje klidový tep z \(need) rán za posledních 30 dní (zatím \(have)). Do té doby zóny počítají s % maxima." },
-        maxEstimated: { e in "Odhad podle věku: hranice zón se můžou lišit zhruba o ±\(e) tepů/min. Přesné budou po těžkém zápase nebo testu, ve kterém dosáhneš svého skutečného maxima." },
+        maxEstimated: { e in "Odhad podle věku: hranice zón se můžou lišit zhruba o ±\(e) tepů/min." },
+        maxEstimateRises: "Odhad se zvedne na tvoje naměřené maximum, jakmile dva záznamy za posledních 12 měsíců naměří víc, nejvýš 3 tepy/min od sebe.",
         maxFallback: "Bez roku narození se počítá se 190 tepy/min: zóny ber jen jako hrubé vodítko.",
         aboveShare: { p in "Nad \(p) % maxima" },
         above90Rough: "Maximální tep je zatím odhad, čas nad 90 % je proto jen přibližný.",
@@ -227,7 +234,8 @@ extension MetricStrings {
         hrMaximumNote: "Zonen als Anteil deiner maximalen Herzfrequenz, so wie Fußballstudien sie angeben.",
         hrReserveNote: { r in "Zonen als Anteil deiner Herzfrequenzreserve (Karvonen) mit einem Ruhepuls von \(r) bpm aus den letzten 30 Tagen. Für Fußball ist sie nicht klar besser als % des Maximums; sie ist da, falls du sie bevorzugst." },
         hrReserveMissing: { have, need in "Die Herzfrequenzreserve braucht einen Ruhepuls an \(need) Morgen der letzten 30 Tage (bisher \(have)). Bis dahin nutzen die Zonen % des Maximums." },
-        maxEstimated: { e in "Aus deinem Alter geschätzt: Die Zonengrenzen können um etwa ±\(e) bpm abweichen. Ein hartes Spiel oder ein Test, der dein echtes Maximum erreicht, macht sie genau." },
+        maxEstimated: { e in "Aus deinem Alter geschätzt: Die Zonengrenzen können um etwa ±\(e) bpm abweichen." },
+        maxEstimateRises: "Die Schätzung steigt auf dein gemessenes Maximum, sobald zwei Einheiten der letzten 12 Monate mehr messen, höchstens 3 bpm auseinander.",
         maxFallback: "Kein Geburtsjahr, daher werden 190 bpm angenommen: Nimm die Zonen nur als grobe Orientierung.",
         aboveShare: { p in "Über \(p) % des Maximums" },
         above90Rough: "Deine maximale Herzfrequenz ist noch geschätzt, die Zeit über 90 % ist daher ungefähr.",
@@ -261,7 +269,8 @@ extension MetricStrings {
         hrMaximumNote: "Zones en part de ta fréquence cardiaque maximale, comme les études de football les rapportent.",
         hrReserveNote: { r in "Zones en part de ta réserve cardiaque (Karvonen), avec une fréquence de repos de \(r) bpm sur les 30 derniers jours. Elle ne fait pas clairement mieux que le % du maximum pour le football ; elle est là si tu la préfères." },
         hrReserveMissing: { have, need in "La réserve cardiaque demande une fréquence de repos sur \(need) matins des 30 derniers jours (\(have) pour l’instant). D’ici là, les zones utilisent le % du maximum." },
-        maxEstimated: { e in "Estimée d’après ton âge : les limites des zones peuvent être décalées d’environ ±\(e) bpm. Un match intense ou un test qui atteint ton vrai maximum les rendra exactes." },
+        maxEstimated: { e in "Estimée d’après ton âge : les limites des zones peuvent être décalées d’environ ±\(e) bpm." },
+        maxEstimateRises: "L’estimation passe à ton maximum mesuré dès que deux séances des 12 derniers mois mesurent plus, à 3 bpm au plus l’une de l’autre.",
         maxFallback: "Pas d’année de naissance : 190 bpm sont supposés, prends les zones comme un repère approximatif.",
         aboveShare: { p in "Au-dessus de \(p) % du max" },
         above90Rough: "Ta fréquence cardiaque maximale est encore estimée : le temps au-dessus de 90 % est approximatif.",
@@ -295,7 +304,8 @@ extension MetricStrings {
         hrMaximumNote: "Zonas como parte de tu frecuencia cardiaca máxima, como las indican los estudios de fútbol.",
         hrReserveNote: { r in "Zonas como parte de tu reserva cardiaca (Karvonen), con una frecuencia en reposo de \(r) ppm de los últimos 30 días. Para el fútbol no es claramente mejor que el % del máximo; está aquí por si la prefieres." },
         hrReserveMissing: { have, need in "La reserva cardiaca necesita la frecuencia en reposo de \(need) mañanas de los últimos 30 días (\(have) por ahora). Hasta entonces las zonas usan el % del máximo." },
-        maxEstimated: { e in "Estimada por tu edad: los límites de las zonas pueden variar unos ±\(e) ppm. Un partido duro o un test que alcance tu máximo real los hará exactos." },
+        maxEstimated: { e in "Estimada por tu edad: los límites de las zonas pueden variar unos ±\(e) ppm." },
+        maxEstimateRises: "La estimación sube a tu máximo medido en cuanto dos sesiones de los últimos 12 meses midan más, con no más de 3 ppm de diferencia entre ellas.",
         maxFallback: "Sin año de nacimiento se suponen 190 ppm: toma las zonas solo como guía aproximada.",
         aboveShare: { p in "Por encima del \(p) % del máx." },
         above90Rough: "Tu frecuencia cardiaca máxima aún es una estimación, así que el tiempo por encima del 90 % es aproximado.",
@@ -332,7 +342,8 @@ extension MetricStrings {
         hrMaximumNote: "Strefy jako część Twojego tętna maksymalnego, tak jak podają je badania piłkarskie.",
         hrReserveNote: { r in "Strefy jako część Twojej rezerwy tętna (Karvonen), z tętnem spoczynkowym \(r) uderzeń/min z ostatnich 30 dni. W piłce nie jest wyraźnie lepsza od % maksimum; jest tu, jeśli wolisz." },
         hrReserveMissing: { have, need in "Rezerwa tętna wymaga tętna spoczynkowego z \(need) poranków w ostatnich 30 dniach (na razie \(have)). Do tego czasu strefy używają % maksimum." },
-        maxEstimated: { e in "Szacunek z wieku: granice stref mogą się różnić o około ±\(e) uderzeń/min. Ciężki mecz lub test, w którym osiągniesz prawdziwe maksimum, uczyni je dokładnymi." },
+        maxEstimated: { e in "Szacunek z wieku: granice stref mogą się różnić o około ±\(e) uderzeń/min." },
+        maxEstimateRises: "Szacunek wzrośnie do zmierzonego maksimum, gdy dwie sesje z ostatnich 12 miesięcy zmierzą więcej, różniąc się najwyżej o 3 uderzenia/min.",
         maxFallback: "Brak roku urodzenia, więc przyjęto 190 uderzeń/min: traktuj strefy jako zgrubną wskazówkę.",
         aboveShare: { p in "Powyżej \(p) % maks." },
         above90Rough: "Tętno maksymalne to wciąż szacunek, więc czas powyżej 90 % jest przybliżony.",

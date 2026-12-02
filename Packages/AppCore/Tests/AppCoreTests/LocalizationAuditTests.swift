@@ -956,6 +956,7 @@ extension LocalizationAuditTests {
             "hrReserveNote": probe(s.hrReserveNote),
             "hrReserveMissing": probe(s.hrReserveMissing),
             "maxEstimated": probe(s.maxEstimated),
+            "maxEstimateRises": probe(s.maxEstimateRises),
             "maxFallback": probe(s.maxFallback),
             "aboveShare": probe(s.aboveShare),
             "above90Rough": probe(s.above90Rough),
