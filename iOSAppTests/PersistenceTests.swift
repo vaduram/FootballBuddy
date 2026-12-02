@@ -250,4 +250,52 @@ struct PersistenceTests {
         LegacyMigration.moveListsIfNeeded(context: context, defaults: defaults)
         #expect(state.loadActivityLog().isEmpty)
     }
+
+    /// A launch that could not open SwiftData after the migration: what it saved (a watch session it acknowledged,
+    /// a check-in) comes into SwiftData on the next launch, and SwiftData's own entries win.
+    @Test func writesWhileSwiftDataWasUnavailableAreMergedOnTheNextLaunch() throws {
+        let context = try context()
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: LegacyMigration.doneKey)
+        let suite = "PersistenceTests-fallback-\(UUID().uuidString)"
+        let directory = tempDirectory()
+        let calendar = Calendar(identifier: .gregorian)
+        let state = SwiftDataStateStore(context: context)
+        let old = DemoData.session(kind: .match, startDate: now.addingTimeInterval(-7 * 86_400), effort: 7, seed: 1)
+        try SessionLibrary(store: SwiftDataSessionStore(context: context)).save(old, settings: AppSettings(), now: now)
+        var settings = AppSettings()
+        settings.onboardingDone = true
+        settings.club = "TJ Sokol Lipová"
+        state.saveSettings(settings)
+        let yesterday = calendar.startOfDay(for: now.addingTimeInterval(-86_400))
+        let today = calendar.startOfDay(for: now)
+        state.saveWellness([WellnessEntry(day: yesterday, fatigue: 3, sleepQuality: 3, soreness: 3, stress: 3, mood: 3)])
+
+        let fallback = try #require(FallbackStorage.open(defaults: defaults, directory: directory, suite: suite))
+        let new = DemoData.session(kind: .training, startDate: now, effort: 5, seed: 2)
+        try SessionLibrary(store: fallback.sessions).save(new, settings: AppSettings(), now: now)
+        fallback.state.saveSettings(AppSettings())
+        fallback.state.saveWellness([
+            WellnessEntry(day: yesterday, fatigue: 1, sleepQuality: 1, soreness: 1, stress: 1, mood: 1),
+            WellnessEntry(day: today, fatigue: 4, sleepQuality: 4, soreness: 4, stress: 4, mood: 4),
+        ])
+        fallback.state.saveActivityLog([ActivityLogEntry(day: today, kind: .swimming, done: true)])
+        #expect(defaults.bool(forKey: FallbackStorage.pendingKey))
+
+        try FallbackStorage.mergeIfNeeded(context: context, defaults: defaults, directory: directory, suite: suite)
+
+        let summaries = try SwiftDataSessionStore(context: context).summaries()
+        #expect(Set(summaries.map(\.id)) == [old.id, new.id])
+        let merged = summaries.first { $0.id == new.id }
+        #expect(merged?.analysisVersion == nil)
+        #expect(state.loadSettings()?.club == "TJ Sokol Lipová")
+        #expect(state.loadWellness().map(\.fatigue) == [3, 4])
+        #expect(state.loadActivityLog().map(\.kind) == [.swimming])
+        #expect(!defaults.bool(forKey: FallbackStorage.pendingKey))
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+
+        try FallbackStorage.mergeIfNeeded(context: context, defaults: defaults, directory: directory, suite: suite)
+        let rows = try context.fetch(FetchDescriptor<SessionEntity>()).count
+        #expect(rows == 2)
+    }
 }

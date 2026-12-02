@@ -47,7 +47,9 @@ enum Persistence {
     }
 
     /// Falls back to the old files and UserDefaults when SwiftData cannot open or migrate, so
-    /// the player never sees an empty app because of a storage problem.
+    /// the player never sees an empty app because of a storage problem. After the migration the old
+    /// storage is a copy frozen at that moment, and what a launch wrote there would never reach SwiftData:
+    /// such a launch writes to `FallbackStorage`, which the next launch that opens SwiftData merges in.
     static func make(defaults: UserDefaults = .standard) -> Stores {
         do {
             let container = try makeContainer(inMemory: false)
@@ -55,9 +57,19 @@ enum Persistence {
             context.autosaveEnabled = false
             try LegacyMigration.runIfNeeded(context: context, defaults: defaults, sessionsDirectory: legacySessionsDirectory)
             LegacyMigration.moveListsIfNeeded(context: context, defaults: defaults)
+            do {
+                try FallbackStorage.mergeIfNeeded(context: context, defaults: defaults)
+            } catch {
+                // The fallback storage stays and the next launch tries again; SwiftData works meanwhile.
+                log.error("Fallback storage not merged: \(String(describing: error), privacy: .public)")
+            }
             return Stores(sessions: SwiftDataSessionStore(context: context), state: SwiftDataStateStore(context: context),
                           container: container)
         } catch {
+            if defaults.bool(forKey: LegacyMigration.doneKey), let stores = FallbackStorage.open(defaults: defaults) {
+                log.error("SwiftData unavailable, using the fallback storage: \(String(describing: error), privacy: .public)")
+                return stores
+            }
             log.error("SwiftData unavailable, using the old storage: \(String(describing: error), privacy: .public)")
             let sessions: SessionStore = (try? FileSessionStore(directory: legacySessionsDirectory)) ?? InMemorySessionStore()
             return Stores(sessions: sessions, state: UserDefaultsStateStore(defaults: defaults), container: nil)
@@ -132,5 +144,92 @@ enum LegacyMigration {
         let splits = Set(state.loadDismissedHalfTimeSplits()).union(legacy.loadDismissedHalfTimeSplits())
         if !splits.isEmpty { state.saveDismissedHalfTimeSplits(splits.sorted()) }
         defaults.set(true, forKey: listsDoneKey)
+    }
+}
+
+/// Where a launch writes when SwiftData cannot be opened after the migration (a failed schema migration, a full
+/// disk, a store that is still locked). A watch session is acknowledged once saved, and the watch then deletes it,
+/// so everything written here must reach SwiftData: the next launch that opens it adds what it lacks, the way a
+/// backup restore does (its entries win), then empties this storage.
+enum FallbackStorage {
+    static let pendingKey = "persistence.fallback.pending"
+    static let suiteName = "com.martin.footballbuddy.fallback"
+
+    static var sessionsDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("SessionsFallback", isDirectory: true)
+    }
+
+    /// `nil` when the storage cannot be made; the caller then uses the old storage as before.
+    static func open(defaults: UserDefaults, directory: URL = FallbackStorage.sessionsDirectory,
+                     suite: String = FallbackStorage.suiteName) -> Persistence.Stores? {
+        guard let fallback = UserDefaults(suiteName: suite), let sessions = try? FileSessionStore(directory: directory) else {
+            return nil
+        }
+        defaults.set(true, forKey: pendingKey)
+        return Persistence.Stores(sessions: sessions, state: UserDefaultsStateStore(defaults: fallback), container: nil)
+    }
+
+    static func mergeIfNeeded(context: ModelContext, defaults: UserDefaults, directory: URL = FallbackStorage.sessionsDirectory,
+                              suite: String = FallbackStorage.suiteName) throws {
+        guard defaults.bool(forKey: pendingKey) else { return }
+        let sessions = SwiftDataSessionStore(context: context, savesImmediately: false)
+        let state = SwiftDataStateStore(context: context, savesImmediately: false)
+        var records: [SessionRecord] = []
+        var summaries: [UUID: SessionSummary] = [:]
+        if FileManager.default.fileExists(atPath: directory.path) {
+            let files = try FileSessionStore(directory: directory)
+            for summary in try files.summaries() {
+                guard let record = try? files.record(summary.id) else { continue }
+                records.append(record)
+                summaries[record.id] = summary
+            }
+        }
+        let written = UserDefaults(suiteName: suite).map { UserDefaultsStateStore(defaults: $0) }
+        var contents = BackupContents(
+            createdAt: Date(), appVersion: "", sessions: records, settings: written?.loadSettings(),
+            wellness: written?.loadWellness() ?? [], morningHRV: written?.loadMorningHRV() ?? [],
+            fixtures: written?.loadFixtures() ?? [], warmUps: written?.loadWarmUps() ?? [],
+            activityLog: written?.loadActivityLog() ?? [], dismissedHalfTimeSplits: written?.loadDismissedHalfTimeSplits() ?? [],
+            morningHeartRate: written?.loadMorningHeartRate() ?? []
+        )
+        contents.videoTests = written?.loadVideoTests() ?? VideoTestLog()
+        contents.gymLog = written?.loadGymLog() ?? GymLog()
+        let current = state.loadSettings()
+        let existing = try Set(sessions.summaries().map(\.id))
+        let result = BackupMerge.merge(
+            contents, existingSessionIDs: existing, settings: current ?? AppSettings(),
+            wellness: state.loadWellness(), morningHRV: state.loadMorningHRV(), fixtures: state.loadFixtures(),
+            warmUps: state.loadWarmUps(), activityLog: state.loadActivityLog(),
+            dismissedHalfTimeSplits: state.loadDismissedHalfTimeSplits(), morningHeartRate: state.loadMorningHeartRate(),
+            settingsChoice: current == nil ? .replace : .keepCurrent
+        )
+        do {
+            for record in result.newSessions {
+                guard var summary = summaries[record.id] else { continue }
+                // Analysed in that launch without the history; the app recomputes it on start (`reindexIfOutdated`).
+                summary.analysisVersion = nil
+                try sessions.save(record, summary: summary)
+            }
+            if current != nil || contents.settings != nil { state.saveSettings(result.settings) }
+            state.saveWellness(result.wellness)
+            state.saveMorningHRV(result.morningHRV)
+            state.saveMorningHeartRate(result.morningHeartRate)
+            state.saveFixtures(result.fixtures)
+            state.saveWarmUps(result.warmUps)
+            state.saveActivityLog(result.activityLog)
+            state.saveDismissedHalfTimeSplits(result.dismissedHalfTimeSplits)
+            state.saveVideoTests(VideoTestLog.merged(phone: state.loadVideoTests(), other: contents.videoTests))
+            state.saveGymLog(GymLog.merged(phone: state.loadGymLog(), other: contents.gymLog))
+            if state.loadGymSession() == nil, let session = written?.loadGymSession() { state.saveGymSession(session) }
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        try? FileManager.default.removeItem(at: directory)
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        defaults.set(false, forKey: pendingKey)
+        Persistence.log.info("Merged \(result.newSessions.count) sessions written while SwiftData was unavailable")
     }
 }

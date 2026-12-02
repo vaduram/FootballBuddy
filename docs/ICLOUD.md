@@ -143,6 +143,15 @@ vše zpět a aplikace pro to spuštění použije staré úložiště. Hotovo si
 (`persistence.swiftData.migrated.v1`) až po úspěšném uložení. Opakovaný běh nic nezduplikuje. Stará data
 nemaže; odstranit je má až některá další verze.
 
+Když se SwiftData nepodaří otevřít **po** migraci (nepovedená migrace schématu, plný disk), staré úložiště
+už je jen kopie z okamžiku migrace a co by do něj spuštění zapsalo, do SwiftData by se nikdy nedostalo –
+včetně tréninku z hodinek, který telefon potvrdil a hodinky smazaly. Takové spuštění proto píše do
+`FallbackStorage` (`Application Support/SessionsFallback` + UserDefaults `com.martin.footballbuddy.fallback`,
+příznak `persistence.fallback.pending`). Další spuštění, které SwiftData otevře, je přidá jako obnovu zálohy
+(co už ve SwiftData je, vyhrává; nastavení zůstanou ze SwiftData), sloučeným tréninkům smaže verzi analýzy,
+aby je aplikace přepočítala se vší historií, a záložní úložiště vyprázdní. Hráč v takovém spuštění uvidí
+prázdnou aplikaci, nic ale neztratí. Deník bolesti má vlastní úložiště a tohle se ho netýká.
+
 Záznam doplňkových aktivit a odmítnuté návrhy poločasu byly do 11/2026 jen v UserDefaults. Druhý krok
 (`LegacyMigration.moveListsIfNeeded`, příznak `persistence.swiftData.migrated.lists.v2`) je jednou přesune
 do SwiftData jako řádky `SettingsEntity` s klíči `activityLog` a `dismissedHalfTimeSplits` (bez změny schématu);
