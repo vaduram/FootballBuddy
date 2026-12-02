@@ -94,15 +94,13 @@ final class WorkoutController {
             }
         }
         sync.onConfirmed = { [weak self] ids in
-            Task { @MainActor in
-                guard let self else { return }
-                if let kept = self.journalKeptFor, ids.contains(kept.uuidString) {
-                    self.journal.remove()
-                    self.journalKeptFor = nil
-                }
-                guard let id = self.finishedRecord?.id.uuidString, ids.contains(id) else { return }
-                self.transferDone = true
+            guard let self else { return }
+            if let kept = self.journalKeptFor, ids.contains(kept.uuidString) {
+                self.journal.remove()
+                self.journalKeptFor = nil
             }
+            guard let id = self.finishedRecord?.id.uuidString, ids.contains(id) else { return }
+            self.transferDone = true
         }
         // Before the journal is replayed: WatchConnectivity delivers the settings only after activation.
         if let stored = PhoneSync.storedSettings {
@@ -110,23 +108,21 @@ final class WorkoutController {
             useSettings(stored)
         }
         sync.onSettings = { [weak self] settings in
-            Task { @MainActor in
-                guard let self else { return }
-                self.latestSettings = settings
-                self.upcomingMatches = settings.upcomingMatches ?? []
-                self.pitches = settings.pitches ?? []
-                // Settings arriving mid-session (the phone saved an earlier session, the player changed a zone setting)
-                // must not change the zones and sprint rule the open session counts with.
-                if self.recorder == nil {
-                    self.useSettings(settings)
-                }
-                let running = self.recorder.map { $0.state != .finished } ?? false
-                let sessionStart = self.startDate
-                await TrainingPromptScheduler.update(with: settings)
-                // New settings mid-session must not bring back the prompts the session withdrew.
-                if running {
-                    await TrainingPromptScheduler.withdrawPrompts(sessionStart: sessionStart)
-                }
+            guard let self else { return }
+            self.latestSettings = settings
+            self.upcomingMatches = settings.upcomingMatches ?? []
+            self.pitches = settings.pitches ?? []
+            // Settings arriving mid-session (the phone saved an earlier session, the player changed a zone setting)
+            // must not change the zones and sprint rule the open session counts with.
+            if self.recorder == nil {
+                self.useSettings(settings)
+            }
+            let running = self.recorder.map { $0.state != .finished } ?? false
+            let sessionStart = self.startDate
+            await TrainingPromptScheduler.update(with: settings)
+            // New settings mid-session must not bring back the prompts the session withdrew.
+            if running {
+                await TrainingPromptScheduler.withdrawPrompts(sessionStart: sessionStart)
             }
         }
         sync.activate()
@@ -160,6 +156,13 @@ final class WorkoutController {
         sendSetAsideJournals()
         // After the recovery: a session it restored wins over a prompt tap.
         startFromPrompt()
+    }
+
+    /// The phone sent settings, matches or a plan while the app was in the background: watchOS keeps the app
+    /// awake until this returns (`backgroundTask(.watchConnectivity)` in FootballBuddyWatchApp).
+    func receivePhoneData() async {
+        guard !demo else { return }
+        await sync.receivePending()
     }
 
     private func startMotionIfWanted() {

@@ -275,8 +275,35 @@ final class BatteryMonitor {
 final class PhoneSync: NSObject, WCSessionDelegate {
     var onTransferFinished: ((Bool) -> Void)?
     /// IDs of sessions the phone has saved.
-    var onConfirmed: (([String]) -> Void)?
-    var onSettings: ((WatchSettings) -> Void)?
+    var onConfirmed: (@MainActor ([String]) -> Void)?
+    var onSettings: (@MainActor (WatchSettings) async -> Void)?
+    /// The main-actor work a delivery started; `receivePending` waits for it.
+    private let followUps = FollowUps()
+
+    /// For the background task watchOS wakes the app with when the phone sent something: returns once the session is
+    /// activated, has handed everything pending to this delegate and the work that started is done (the prompts are
+    /// rescheduled), else when the system cancels the task or after `limit`. Apple: complete the task "after you've
+    /// activated your session and received all the pending data", checking `hasContentPending`
+    /// (WKWatchConnectivityRefreshBackgroundTask). Data still pending then is delivered at the next launch.
+    func receivePending(limit: Duration = .seconds(10)) async {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        let deadline = ContinuousClock.now.advanced(by: limit)
+        while !Task.isCancelled, ContinuousClock.now < deadline {
+            if session.activationState == .activated, !session.hasContentPending, followUps.isIdle { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    /// Counted inside the delegate call that delivers the data, on the delegate queue.
+    private func followUp(_ work: @escaping @MainActor () async -> Void) {
+        let followUps = followUps
+        followUps.begin()
+        Task { @MainActor in
+            await work()
+            followUps.end()
+        }
+    }
 
     private var outbox: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -325,7 +352,9 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             try? FileManager.default.removeItem(at: outbox.appendingPathComponent("\(id).fbz"))
             try? FileManager.default.removeItem(at: outbox.appendingPathComponent("\(id).fbs"))
         }
-        onConfirmed?(ids)
+        if let onConfirmed {
+            followUp { onConfirmed(ids) }
+        }
     }
 
     /// The phone's readiness snapshot for the watch widgets (Smart Stack, watch face).
@@ -416,7 +445,9 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         guard let settings = WatchSettings(context: context) else { return }
         UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: Self.settingsKey)
         storeRepRecordingSwitch(settings)
-        onSettings?(settings)
+        if let onSettings {
+            followUp { await onSettings(settings) }
+        }
     }
 
     /// A plan from "Start on watch" on the phone.
@@ -452,5 +483,29 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         if error != nil {
             onTransferFinished?(false)
         }
+    }
+}
+
+/// Started on the WatchConnectivity queue, finished on the main actor.
+private final class FollowUps: @unchecked Sendable {
+    private let lock = NSLock()
+    private var running = 0
+
+    func begin() {
+        lock.lock()
+        running += 1
+        lock.unlock()
+    }
+
+    func end() {
+        lock.lock()
+        running -= 1
+        lock.unlock()
+    }
+
+    var isIdle: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return running == 0
     }
 }
