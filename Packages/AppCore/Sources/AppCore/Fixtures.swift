@@ -205,6 +205,13 @@ public enum MatchSchedule {
         return manual
     }
 
+    /// The date the player set by hand, while it still counts: only without an upcoming fixture, as the day advice and the
+    /// week plan read it. A date set before the club's fixtures were loaded stays in the settings, hidden behind the
+    /// fixture card; it must not make a second match day.
+    public static func manualMatch(_ manual: Date?, fixtures: [Fixture], now: Date) -> Date? {
+        nextFixture(fixtures, now: now) == nil ? manual : nil
+    }
+
     /// The latest match played: a recorded match session or a fixture that is over.
     public static func lastMatch(fixtures: [Fixture], recordedMatches: [Date], now: Date) -> Date? {
         let fromFixtures = past(fixtures, now: now).first?.kickoff

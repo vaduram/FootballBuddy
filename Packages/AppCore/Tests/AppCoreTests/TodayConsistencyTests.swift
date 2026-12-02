@@ -273,4 +273,33 @@ struct TodayConsistencyTests {
             #expect(!L10n.workouts(language).painStopMessage.isEmpty)
         }
     }
+
+    // MARK: The manual next-match date
+
+    /// A date the player set before the club's fixtures came stays in the settings behind the fixture card. The day advice
+    /// and the week plan ignore it; the after-training card took it as a match tomorrow.
+    @Test func aManualDateBehindAFixtureMakesNoSecondMatch() {
+        let sunday = AppCore.Fixture(kickoff: day(4, hour: 15), opponent: "FK Dubina", isHome: true)
+        let staleSaturday = day(3)
+        let friday = day(2)
+        #expect(MatchSchedule.manualMatch(staleSaturday, fixtures: [sunday], now: friday) == nil)
+        #expect(MatchSchedule.manualMatch(staleSaturday, fixtures: [], now: friday) == staleSaturday)
+
+        let context = ActivityPlanContext(today: friday, schedule: WeeklySchedule(sessions: []), fixtures: [sunday], recordedMatches: [],
+                                          manualNextMatch: staleSaturday, available: [], readiness: .green, lastNightHours: 8,
+                                          loadWellAbove: false, log: [])
+        #expect(!ActivitySuggester.matchDays(context, calendar: calendar).contains(staleSaturday))
+
+        var settings = AppSettings()
+        settings.birthYear = 1990
+        let window = BodySessionWindow(id: UUID(), start: day(2, hour: 18), end: day(2, hour: 19))
+        func card(_ manual: Date?) -> RecoveryContext {
+            RecoveryNutrition.context(window: window, kind: .training, activeSeconds: 3600, effort: 6, minutesPlayed: nil, temperatureC: nil,
+                                      sessions: [], schedule: WeeklySchedule(sessions: []), fixtures: [sunday], manualNextMatch: manual,
+                                      readings: [], settings: settings, bedtime: nil, now: day(2, hour: 20), calendar: calendar)
+        }
+        #expect(card(staleSaturday).matchTomorrow)
+        let fixed = card(MatchSchedule.manualMatch(staleSaturday, fixtures: [sunday], now: day(2, hour: 20)))
+        #expect(!fixed.matchTomorrow && fixed.matchInTwoDays)
+    }
 }

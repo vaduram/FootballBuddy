@@ -991,8 +991,10 @@ final class AppModel {
         return changed
     }
 
+    /// The card's picker shows only the day, so the clock time the date came with ("Set date" takes now + 3 days) is not a
+    /// kickoff: kept at midnight, it never reads as one (watch start prompt, after-training card).
     func setNextMatch(_ date: Date?) {
-        update { $0.nextMatchDate = date }
+        update { $0.nextMatchDate = date.map { Calendar.current.startOfDay(for: $0) } }
     }
 
     // MARK: Sessions

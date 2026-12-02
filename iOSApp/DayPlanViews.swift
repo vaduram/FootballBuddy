@@ -17,7 +17,7 @@ extension AppModel {
         context.importantMatches = settings.importantMatchDays
         context.noTraining = painBlocksSuggestions
         // The manual next-match date counts as a match day, as it does for the day advice.
-        let manual = nextFixture == nil ? [settings.nextMatchDate].compactMap { $0 } : []
+        let manual = [MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: Date())].compactMap { $0 }
         return TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays + manual,
                                now: Date(), calendar: .current, context: context)
     }
