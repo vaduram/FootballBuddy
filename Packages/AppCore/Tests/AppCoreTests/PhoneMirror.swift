@@ -23,6 +23,9 @@ final class PhoneMirror {
     var videoTests: VideoTestLog
     var now: Date
     var calendar: Calendar
+    /// The app's default `Trends.weekCalendar()`: Monday weeks in the phone's time zone, which is `calendar`'s here. The
+    /// defaults themselves would follow the machine running the tests.
+    var weekCalendar: Calendar { Trends.weekCalendar(timeZone: calendar.timeZone) }
     var counts: [String: Int] = [:]
     /// The two Today changes of review wave 8 in the iPhone code: the readiness row hints without the day advice and
     /// the training memory (AppModel.personalHint), and the load target from the advice the card already has
@@ -131,7 +134,8 @@ final class PhoneMirror {
 
     var loadTrend: LoadTrend {
         count("loadTrend")
-        return WorkoutLoad.trend(ReadinessCalculator.loadTrend(summaries, now: now), log: activityLog, now: now)
+        return WorkoutLoad.trend(ReadinessCalculator.loadTrend(summaries, now: now, calendar: weekCalendar), log: activityLog, now: now,
+                                 calendar: weekCalendar)
     }
 
     var measuredMaxHeartRate: Double? {
@@ -213,10 +217,10 @@ final class PhoneMirror {
     /// `currentWatchSettings` from `reload()`: the anchors from the summaries it just read (`summaries`).
     func watchSettings(library: SessionLibrary) -> WatchSettings {
         let horizon = now.addingTimeInterval(14 * 86_400)
-        let matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
+        let matches = MatchSchedule.upcoming(fixtures, now: now, calendar: calendar).filter { $0.hasKickoffTime && $0.kickoff < horizon }
             .map { WatchMatch($0) }
         var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
-                                  analysis: library.context(now: now, settings: settings, summaries: summaries))
+                                  calendar: weekCalendar, analysis: library.context(now: now, settings: settings, summaries: summaries))
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         return watch
     }
@@ -238,7 +242,7 @@ final class PhoneMirror {
         return Achievements.evaluate(achievementInput, calendar: calendar)
     }
 
-    var nextFixture: AppCore.Fixture? { MatchSchedule.nextFixture(fixtures, now: now) }
+    var nextFixture: AppCore.Fixture? { MatchSchedule.nextFixture(fixtures, now: now, calendar: calendar) }
 
     /// `AppModel.personalHint`: after review wave 8 without the advice and the memory, which the row hints never read.
     func personalHint(_ id: String) -> String? {
@@ -322,7 +326,7 @@ final class PhoneMirror {
         return adjustment.respectingBreaks(running: kind, wellness: wellness, now: now, calendar: calendar)
     }
 
-    var teamPaused: Bool { TrainingPlanner.pausesTeam(settings.trainingPlan, today: now) }
+    var teamPaused: Bool { TrainingPlanner.pausesTeam(settings.trainingPlan, today: now, calendar: weekCalendar) }
 
     var teamSchedule: WeeklySchedule { teamPaused ? .paused : settings.schedule }
 
@@ -330,9 +334,9 @@ final class PhoneMirror {
         guard plan.anchor == nil else { return plan }
         let calibration = loadState.calibration
         return TrainingPlanner.anchored(plan, loads: summaries.map(calibration.load), extras: activityLog,
-                                        usualWeek: ReadinessCalculator.loadTrend(summaries, now: plan.start).usual,
+                                        usualWeek: ReadinessCalculator.loadTrend(summaries, now: plan.start, calendar: weekCalendar).usual,
                                         fitness: HeartRateAtSpeedTrend.compute(summaries: summaries, now: plan.start),
-                                        teamPerWeek: settings.teamPerWeek)
+                                        teamPerWeek: settings.teamPerWeek, calendar: weekCalendar)
     }
 
     var matchDays: [Date] { summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map(\.kickoff) }
@@ -426,7 +430,7 @@ final class PhoneMirror {
         context.weekLimit = snapshot?.load?.high
         context.importantMatches = settings.importantMatchDays
         context.noTraining = painBlocksSuggestions
-        let manual = [MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: now)].compactMap { $0 }
+        let manual = [MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: now, calendar: calendar)].compactMap { $0 }
         return TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays + manual,
                                now: now, calendar: calendar, context: context)
     }
@@ -440,7 +444,7 @@ final class PhoneMirror {
         context.weekLimit = snapshot?.load?.high
         context.importantMatches = settings.importantMatchDays
         context.noTraining = painBlocksSuggestions
-        let manual = [MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: now)].compactMap { $0 }
+        let manual = [MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: now, calendar: calendar)].compactMap { $0 }
         return TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays + manual,
                                now: now, calendar: calendar, context: context)
     }
