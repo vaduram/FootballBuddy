@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 2. 12. 2026 odpoledne, main `6330950`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 2. 12. 2026 odpoledne, main `ab11902`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 157 otevřených otázek v 9 oblastech. U 72 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22.
+**Počet:** 159 otevřených otázek v 10 oblastech. U 72 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2.
 
 ---
 
@@ -77,6 +77,8 @@ Bez tvého rozhodnutí a jde to vrátit: země v textu souhlasu komunity (#277, 
   připravené a vypnuté (ICLOUD.md).
 - **Kde:** #56, docs/ICLOUD.md.
 - **Blokuje:** synchronizaci mezi zařízeními. Pozor na S3: před synchronizací je potřeba DPIA.
+- **Před zapnutím:** automatická záloha čte všechny záznamy na hlavním vlákně 30 s po každém načtení dat. Přesunout ji
+  na pozadí (docs/PERFORMANCE.md bod V5).
 
 ### P4. Nechat soukromá data natrvalo v iCloudu, i když se komunita jednou přesune jinam?
 - **Možnosti:** ano · přesunout je později na vlastní backend.
@@ -740,3 +742,30 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** (1), méně dat. Ověřit na hodinkách, že trénink ve Zdraví dál ukazuje kalorie (zapisuje je
   systémový záznam tréninku; že k tomu čtení není potřeba, je odhad). Jistota střední.
 - **Kde:** docs/PRIVACY.md kap. 1.
+
+## 10. Výkon
+
+### T1. Přepočet záznamů po nové verzi analýzy blokuje spuštění aplikace. Přesunout na pozadí?
+- **Dnes:** když nová verze aplikace změní analýzu záznamů, aplikace při spuštění na hlavním vlákně znovu přepočítá
+  a uloží každý záznam (`AppModel.init`, `reindexIfOutdated`). Na Windows s 294 záznamy trvá 40–54 s, většinu času
+  bere převod záznamu do JSON a zpět. Na iPhonu odhadem jednotky sekund, neměřeno.
+- **Riziko:** iOS ukončí aplikaci, která příliš dlouho nevykreslí první obrazovku (watchdog, kód 0x8badf00d). Pevný
+  limit Apple neuvádí, ve výpisech pádů bývá kolem 20 s. Když se přepočet nestihne, spadne aplikace při každém
+  spuštění znovu, protože přepočet začíná vždy od prvního záznamu (odvozeno z kódu ). S dalšími
+  sezónami čas roste lineárně.
+- **Možnosti:** (1) přepočítat na pozadí a mezitím ukazovat staré souhrny · (2) ukládat záznamy binárně
+  (`CompactSessionCodec`) místo JSON; mění formát úložiště · (3) nechat.
+- **Doporučení:** zdroj nedoporučuje. Můj návrh: (1). Nemění formát dat a odstraní riziko pádu při spuštění.
+  Jistota střední: čas na iPhonu je odhad.
+- **Kde:** docs/PERFORMANCE.md bod V1 (kontrola výkonu 2. 12.); Apple: [Addressing watchdog terminations](https://developer.apple.com/documentation/xcode/addressing-watchdog-terminations),
+  [Identifying the cause of common crashes](https://developer.apple.com/documentation/xcode/identifying-the-cause-of-common-crashes).
+
+### T2. Každé nové hřiště přepočítá všechny záznamy. Nechat?
+- **Dnes:** když aplikace zapamatuje nové hřiště, i automaticky z OpenStreetMap po příchodu záznamu, přepočítá
+  všechny záznamy (`AppModel.swift`, `remember` → `update` → `reindex`). Na Windows to trvá desítky sekund na
+  hlavním vlákně.
+- **Možnosti:** (1) přepočítat jen záznamy na tom hřišti. Je to levnější, ale ostatní záznamy by si nechaly staré
+  kotvy (maximální rychlost a tep), takže se změní chování · (2) přepočítávat dál všechno.
+- **Doporučení:** zdroj nedoporučuje. Můj návrh: (2), ale na pozadí stejně jako T1. Chování se nezmění.
+  Jistota střední.
+- **Kde:** docs/PERFORMANCE.md bod V2.
