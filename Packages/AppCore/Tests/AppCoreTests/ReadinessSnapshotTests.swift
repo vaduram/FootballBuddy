@@ -118,6 +118,26 @@ struct ReadinessSnapshotTests {
         #expect(gone)
     }
 
+    /// A 22:30 kick-off runs past midnight, but after midnight it is yesterday's match, as on Today
+    /// (`MatchSchedule.upcoming`): the widgets name the following one, never "match in -1 days" or none at all.
+    @Test func aLateKickOffIsOverAtMidnight() {
+        var s = snapshot(matchInDays: nil)
+        s.nextMatch = ReadinessSnapshot.NextMatch(date: morning.addingTimeInterval(15.5 * 3600), hasKickoffTime: true,
+                                                  opponent: "FK Dubina", isHome: true)
+        s.followingMatch = ReadinessSnapshot.NextMatch(date: morning.addingTimeInterval(7 * 86_400), hasKickoffTime: true,
+                                                       opponent: "SK Lipová", isHome: false)
+        let beforeMidnight = morning.addingTimeInterval(16.5 * 3600)
+        let afterMidnight = morning.addingTimeInterval(17 * 3600 + 600)
+        let beforeOpponent = s.upcomingMatch(now: beforeMidnight, calendar: calendar)?.opponent
+        let afterOpponent = s.upcomingMatch(now: afterMidnight, calendar: calendar)?.opponent
+        let dubina: String? = "FK Dubina", lipova: String? = "SK Lipová"
+        #expect(beforeOpponent == dubina)
+        #expect(afterOpponent == lipova)
+        let afterDays = s.daysToNextMatch(now: afterMidnight, calendar: calendar)
+        let inSix: Int? = 6
+        #expect(afterDays == inSix)
+    }
+
     @Test func matchesComeFromTheFixturesElseTheDateSetByHand() {
         let past = AppCore.Fixture(kickoff: morning.addingTimeInterval(-3 * 86_400), opponent: "Old", isHome: true)
         let next = AppCore.Fixture(kickoff: morning.addingTimeInterval(86_400), opponent: "FK Dubina", isHome: true)
