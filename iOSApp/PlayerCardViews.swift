@@ -356,11 +356,7 @@ struct PlayerCardEditor: View {
                         } else {
                             Text(strings.overallNote)
                         }
-                        if let position = card.position, position != .goalkeeper {
-                            Text(strings.referenceNote(position.title))
-                        } else {
-                            Text(strings.referenceNoPosition)
-                        }
+                        Text(strings.reference(for: card.position))
                         if card.rating.attributes.isEmpty {
                             Text(strings.notEnoughData)
                         } else if let note = card.rating.provisionalNote(strings) {

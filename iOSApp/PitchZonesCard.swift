@@ -53,11 +53,7 @@ struct PitchZonesCard: View {
     }
 
     private func periodTitle(_ index: Int) -> Text {
-        switch (isMatch && zones.periods.count == 2, index) {
-        case (true, 0): Text("1st half")
-        case (true, 1): Text("2nd half")
-        default: Text("Period \(index + 1)")
-        }
+        Text(verbatim: PeriodName.title(index, of: zones.periods.count, isMatch: isMatch))
     }
 
     private func grid(_ totals: PitchZoneTotals, strings: MotivationStrings) -> some View {

@@ -3,12 +3,15 @@ import Foundation
 public enum PlayingPosition: String, Codable, Sendable, CaseIterable {
     case goalkeeper, defender, midfielder, forward
 
-    public var title: String {
-        switch self {
-        case .goalkeeper: L10n.s.positionGoalkeeper
-        case .defender: L10n.s.positionDefender
-        case .midfielder: L10n.s.positionMidfielder
-        case .forward: L10n.s.positionForward
+    public var title: String { title(.current) }
+
+    public func title(_ language: AppLanguage) -> String {
+        let s = L10n.strings(language)
+        return switch self {
+        case .goalkeeper: s.positionGoalkeeper
+        case .defender: s.positionDefender
+        case .midfielder: s.positionMidfielder
+        case .forward: s.positionForward
         }
     }
 }

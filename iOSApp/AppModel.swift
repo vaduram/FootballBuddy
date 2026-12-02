@@ -174,6 +174,9 @@ final class AppModel {
     @ObservationIgnored private var cache: [UUID: (SessionRecord, SessionAnalysis)] = [:]
     @ObservationIgnored private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
     @ObservationIgnored private var plannerCache: (key: Int, redMornings: Set<Date>, lowLoadTwoWeeks: Bool, hardExtrasOffDays: Int)?
+    @ObservationIgnored private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
+    @ObservationIgnored private var recoveryCache: (key: ReadinessInput.Key, series: [RecoverySeries])?
+    @ObservationIgnored var adjustmentCache: (key: AdjustmentKey, adjustment: TrainingAdjustment)?
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
     private(set) var dismissedSplits: Set<String> = []
 
@@ -449,12 +452,25 @@ final class AppModel {
         readinessInput.context(calendar: .current)
     }
 
+    /// Worked out once per change of its key (the data, played matches, day, hour, language); Today reads it about ten
+    /// times per redraw.
     var readiness: Readiness {
-        ReadinessCalculator.evaluate(readinessInput, calendar: .current)
+        let input = readinessInput
+        let key = input.key(calendar: .current)
+        if let readinessCache, readinessCache.key == key { return readinessCache.readiness }
+        let light = ReadinessCalculator.evaluate(input, calendar: .current)
+        readinessCache = (key, light)
+        return light
     }
 
+    /// Cached like `readiness`: Trends reads it on every redraw only to count the days off.
     var recoveryTrends: [RecoverySeries] {
-        RecoveryTrends.all(readinessInput, calendar: .current)
+        let input = readinessInput
+        let key = input.key(calendar: .current)
+        if let recoveryCache, recoveryCache.key == key { return recoveryCache.series }
+        let series = RecoveryTrends.all(input, calendar: .current)
+        recoveryCache = (key, series)
+        return series
     }
 
     /// The Recovery signs over about three months for the day-by-day view. Health is read further back
@@ -785,17 +801,20 @@ final class AppModel {
 
     /// Settings for the watch, with the team's trainings, the weeks a break plan pauses them and the next two weeks of matches
     /// for the start prompt.
-    private func currentWatchSettings(_ settings: AppSettings) -> WatchSettings {
+    /// `loaded`: the summaries `reload()` just read, so the anchors need no second decode of every summary.
+    private func currentWatchSettings(_ settings: AppSettings, loaded: [SessionSummary]? = nil) -> WatchSettings {
         let now = Date()
         let horizon = now.addingTimeInterval(14 * 86_400)
         var matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
-            .map { WatchMatch(kickoff: $0.kickoff, label: $0.label) }
+            .map { WatchMatch($0) }
         if matches.isEmpty, let manual = settings.nextMatchDate, manual > now, manual < horizon,
            Calendar.current.component(.hour, from: manual) != 0 {
             matches = [WatchMatch(kickoff: manual, label: nil)]
         }
+        let analysis = loaded.map { library.context(now: now, settings: settings, summaries: $0) }
+            ?? (try? library.context(now: now, settings: settings))
         var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
-                                  analysis: try? library.context(now: now, settings: settings))
+                                  analysis: analysis)
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
         return watch
     }
@@ -1047,20 +1066,21 @@ final class AppModel {
     // MARK: Sessions
 
     func reload() {
-        summaries = (try? library.summaries()) ?? []
+        let loaded = try? library.summaries()
+        summaries = loaded ?? []
         scheduleCloudBackup()
         publishWidgetSnapshot()
         refreshAchievements()
         // A new or deleted session moves the top speed the watch's sprint count uses.
-        syncWatchSettings()
+        syncWatchSettings(loaded: loaded)
     }
 
     /// Sends the watch its settings again when they changed without a settings edit: the sessions or a camera sprint
     /// moved the anchors, or time did (the next two weeks of matches, the break plan's pause, an aerobic speed that
     /// got too old). Called on every return to the app, so a phone app kept in memory for days does not leave the
     /// watch with what was true when it last launched.
-    func syncWatchSettings() {
-        let watch = currentWatchSettings(settings)
+    func syncWatchSettings(loaded: [SessionSummary]? = nil) {
+        let watch = currentWatchSettings(settings, loaded: loaded)
         if receiver.watchSettings != watch { receiver.watchSettings = watch }
     }
 
@@ -1540,6 +1560,11 @@ final class AppModel {
         var next = settings
         change(&next)
         guard next != settings else { return }
+        // A control tapped during the onboarding left its screen in the App Group; like a reminder or Siri, it must not
+        // pop up once the onboarding (or a restore during it) ends.
+        if !settings.onboardingDone && next.onboardingDone {
+            _ = ControlRequestStore.take()
+        }
         settings = next
         state.saveSettings(next)
         community.settingsChanged(next)

@@ -4,10 +4,13 @@ public enum SessionKind: String, Codable, Sendable, CaseIterable {
     case match
     case training
 
-    public var title: String {
-        switch self {
-        case .match: L10n.s.kindMatch
-        case .training: L10n.s.kindTraining
+    public var title: String { title(in: .current) }
+
+    public func title(in language: AppLanguage) -> String {
+        let s = L10n.strings(language)
+        return switch self {
+        case .match: s.kindMatch
+        case .training: s.kindTraining
         }
     }
 }

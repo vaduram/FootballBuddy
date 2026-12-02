@@ -137,6 +137,7 @@ extension LocalizationAuditTests {
         ("MobilityStrings", "breaths"),
         ("BreakStrings", "daysValue"), ("BreakStrings", "weeksCount"), ("BreakStrings", "reasonTeamPreseason"),
         ("TeamLevelStrings", "fromSchedule"), ("TeamLevelStrings", "levelEstimate"),
+        ("IntentStrings", "lastSessionWithoutGPS"),
     ]
 
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
@@ -931,6 +932,7 @@ extension LocalizationAuditTests {
             "overallNote": probe(s.overallNote),
             "referenceNote": probe(s.referenceNote),
             "referenceNoPosition": probe(s.referenceNoPosition),
+            "referenceGoalkeeper": probe(s.referenceGoalkeeper),
             "tScore": probe(s.tScore),
             "per90Unit": probe(s.per90Unit),
             "perWeekUnit": probe(s.perWeekUnit),
@@ -960,6 +962,7 @@ extension LocalizationAuditTests {
             "hrReserveNote": probe(s.hrReserveNote),
             "hrReserveMissing": probe(s.hrReserveMissing),
             "maxEstimated": probe(s.maxEstimated),
+            "maxEstimateRises": probe(s.maxEstimateRises),
             "maxFallback": probe(s.maxFallback),
             "aboveShare": probe(s.aboveShare),
             "above90Rough": probe(s.above90Rough),

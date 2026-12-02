@@ -365,10 +365,40 @@ struct ZonesScenarioTests {
             #expect(settings.maxHeartRateBasis(currentYear: 2026, measured: estimate - 5) == .ageEstimate)
         }
         for language in AppLanguage.allCases {
-            let note = L10n.metrics(language).maxHeartRateNote(.ageEstimate) ?? ""
+            let note = L10n.metrics(language).maxHeartRateNote(.ageEstimate, source: .automatic) ?? ""
             #expect(note.contains("±\(MaxHeartRateBasis.ageEstimateErrorBpm)"), "\(language): \(note)")
-            let measured = L10n.metrics(language).maxHeartRateNote(.measured)
+            let measured = L10n.metrics(language).maxHeartRateNote(.measured, source: .automatic)
             #expect(measured == nil)
         }
+    }
+
+    // MARK: Maximum heart rate note
+
+    /// "A hard match or a test that reaches your real maximum makes them exact" was untrue: the estimate source
+    /// never uses a measured value, and the automatic one keeps the estimate when the measured maximum is lower.
+    /// Only the automatic source says how it leaves the estimate.
+    @Test func theMaxHeartRateNotePromisesOnlyWhatTheSourceDoes() {
+        var settings = AppSettings()
+        settings.birthYear = 1996
+        let estimate = settings.estimatedMaxHeartRate(currentYear: 2026)
+        settings.maxHeartRateSource = .estimate
+        #expect(settings.maxHeartRateBasis(currentYear: 2026, measured: estimate + 8) == .ageEstimate)
+        #expect(settings.maxHeartRate(currentYear: 2026, measured: estimate + 8) == estimate)
+        settings.maxHeartRateSource = .automatic
+        #expect(settings.maxHeartRateBasis(currentYear: 2026, measured: estimate - 6) == .ageEstimate)
+        #expect(settings.maxHeartRateBasis(currentYear: 2026, measured: estimate + 8) == .measured)
+
+        let error = MaxHeartRateBasis.ageEstimateErrorBpm
+        for language in AppLanguage.allCases {
+            let s = L10n.metrics(language)
+            #expect(s.maxHeartRateNote(.ageEstimate, source: .estimate) == s.maxEstimated(error), "\(language)")
+            #expect(s.maxHeartRateNote(.ageEstimate, source: .measured) == s.maxEstimated(error))
+            #expect(s.maxHeartRateNote(.ageEstimate, source: .automatic) == s.maxEstimated(error) + " " + s.maxEstimateRises)
+            #expect(s.maxEstimateRises.contains("12") && s.maxEstimateRises.contains("3"), "\(language)")
+            #expect(s.maxHeartRateNote(.fallback, source: .automatic) == s.maxFallback)
+            let custom = s.maxHeartRateNote(.custom, source: .custom(185))
+            #expect(custom == nil)
+        }
+        #expect(!L10n.metrics(.en).maxEstimated(error).contains("exact"))
     }
 }
