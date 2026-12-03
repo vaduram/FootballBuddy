@@ -613,7 +613,7 @@ private struct GuidedPaceRow: View {
                 .minimumScaleFactor(0.6)
                 .foregroundStyle(status == .onPace ? Theme.accent : status == .noSignal ? Theme.text : Theme.warningFill)
                 .accessibilityLabel(Text(verbatim: speedKmh.map { Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: 1) } ?? "--"))
-            Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary)
+            Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary).fixedSize()
                 .accessibilityHidden(true)
             Spacer(minLength: 2)
             Text(verbatim: label(status, s)).font(.caption2.bold()).lineLimit(1).minimumScaleFactor(0.7)

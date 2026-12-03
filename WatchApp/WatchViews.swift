@@ -642,9 +642,10 @@ struct EffortPicker: View {
                 }
             }
             .accessibilityHidden(true)
+            // The picker does not scroll: at large text sizes the labels shrink instead of ending in "…" ("Übers…").
             HStack {
-                Button("Skip") { onSkip() }
-                Button("Save") { onSave(effort) }
+                Button { onSkip() } label: { Text("Skip").lineLimit(1).minimumScaleFactor(0.5) }
+                Button { onSave(effort) } label: { Text("Save").lineLimit(1).minimumScaleFactor(0.5) }
                     .buttonStyle(.borderedProminent)
                     .foregroundStyle(Theme.onAccent)
                     .doubleTapPrimaryAction()
@@ -677,6 +678,7 @@ struct EffortPicker: View {
 
 struct FinishedView: View {
     @Environment(WorkoutController.self) private var controller
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let analysis = controller.finishedRecord.map { controller.analysis(of: $0) }
@@ -705,7 +707,10 @@ struct FinishedView: View {
                     .foregroundStyle(Theme.secondary)
                     .accessibilityLabel(Text("Pitch: \(pitchName)"))
                 }
-                HStack {
+                // One under the other at accessibility sizes: side by side "10.22" and "8" ran into one number.
+                let statsLayout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                                                                : AnyLayout(HStackLayout())
+                statsLayout {
                     Stat(value: ((analysis?.report.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km",
                          spoken: (Text("Distance"), Spoken.km(analysis?.report.movement.meters ?? 0)))
                     Stat(value: "\(analysis?.report.movement.sprints.count ?? 0)", label: "sprints")

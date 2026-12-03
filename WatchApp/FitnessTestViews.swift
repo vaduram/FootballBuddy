@@ -432,7 +432,7 @@ private struct PaceRow: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .accessibilityLabel(Text(verbatim: speedKmh.map { Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: 1) } ?? "--"))
-            Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary)
+            Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary).fixedSize()
                 .accessibilityHidden(true)
             Spacer()
             Label { Text(verbatim: label) } icon: { Image(systemName: symbol) }
