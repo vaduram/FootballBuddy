@@ -94,6 +94,7 @@ struct GuidedPlanTile: View {
                     .font(.title3)
                     .foregroundStyle(Theme.accent)
                     .frame(width: 28)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     if highlighted {
                         Text(verbatim: L10n.guided.newFromPhone).font(.caption2.weight(.semibold)).foregroundStyle(Theme.accent)
@@ -217,6 +218,10 @@ private struct GuidedPaceOptions: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
+            .accessibilityLabel(Text(verbatim: s.paceSection))
+            .accessibilityValue(Text(verbatim: pace.map {
+                Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: $0 == $0.rounded() ? 0 : 1)
+            } ?? s.paceNone))
             Text(verbatim: s.paceHint).font(.caption2).foregroundStyle(Theme.secondary)
             if pace != nil {
                 Button {
@@ -261,6 +266,7 @@ private struct GuidedRestOptions: View {
                 Stepper(value: target, in: GuidedOptions.restTargetRange, step: GuidedOptions.restTargetStep) {
                     Text(verbatim: bpm).font(.title3.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 }
+                .accessibilityLabel(Text(verbatim: Spoken.bpm(Double(guided.restTarget(for: plan)))))
                 Text(verbatim: s.restRule(bpm)).font(.caption2).foregroundStyle(Theme.secondary)
             }
         }
@@ -310,6 +316,33 @@ struct GuidedLiveView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
         }
+        .onChange(of: stepKey) { announceStep() }
+    }
+
+    /// The block on screen; -1 during the countdown.
+    private var stepKey: Int {
+        guided.run.isCountingDown(at: guided.now) ? -1 : guided.run.index
+    }
+
+    /// A new block comes with a haptic, away from VoiceOver's focus: say which one it is.
+    private func announceStep() {
+        let run = guided.run
+        guard stepKey >= 0, let plan = guided.plan, let block = run.current else { return }
+        let s = guided.strings
+        var parts: [String?] = []
+        if block.kind == .rest {
+            parts.append(s.rest)
+            if plan.mobility != nil {
+                parts.append(MobilityFormat.restTitle(after: run.index, in: run.blocks, plan: plan))
+            } else {
+                parts.append(GuidedFormat.restKind(block))
+                parts.append(GuidedFormat.next(after: run.index, in: run.blocks, plan: plan))
+            }
+        } else {
+            parts.append(plan.mobility != nil ? MobilityFormat.counter(block) : GuidedFormat.counter(block))
+            parts.append(GuidedFormat.name(block, in: plan))
+        }
+        AccessibilityNotification.Announcement(parts.compactMap { $0 }.joined(separator: ", ")).post()
     }
 }
 
@@ -674,6 +707,7 @@ struct GuidedSummaryView: View {
                     Image(systemName: lowBattery ? "battery.25" : "checkmark.circle.fill")
                         .font(.title2)
                         .foregroundStyle(lowBattery ? Theme.heart : Theme.accent)
+                        .accessibilityHidden(true)
                     Text(verbatim: lowBattery ? s.batterySaved : s.saved).font(.headline)
                 }
                 if let plan = guided.plan {

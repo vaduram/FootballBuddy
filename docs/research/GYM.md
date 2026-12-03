@@ -545,7 +545,7 @@ Laťka z §4.3 (±1 v ≥ 90 % sérií) je pro zapnuté profily test (`RepCounte
 **Co z toho plyne.** Syntetika ukazuje, že algoritmus zvládá jevy, které jsem namodeloval. Neukazuje, že zvládne skutečné zápěstí. Skutečná posilovna bude horší: Oberhofer 2021 naměřil s komerční aplikací chybu 1,4–2,6 opakování na sérii [G42]. *Jistota, že na hodinkách projde laťkou: nízká až střední, dokud nejsou nahrávky.*
 
 **Na hodinkách.**
-- Během silové série počítaného cviku je místo předepsaných opakování velké živé číslo, „z 12“ a štítek „Beta“. Jednostranná série se počítá za obě strany dohromady („obě strany“).
+- Během silové série počítaného cviku je místo předepsaných opakování velké živé číslo, „z 12“ a štítek „Beta“. Jednostranná série se počítá za obě strany dohromady („obě strany“). VoiceOver každé nové opakování ohlásí („5 z 12“).
 - Po „Hotovo“ hned naskočí obrazovka „Opakování“: číslo, korunkou opravit (i VoiceOver přejetím), „Uložit“ (i dvojím klepnutím prstů). Pauza mezi sériemi mezitím běží a obrazovka ukazuje, kolik zbývá. Po poslední sérii přijde před otázkou na úsilí.
 - Když hráč nepotvrdí a jde dál, platí napočítané číslo. Do pravidla důvěry se nezapočítá a nahrávka ho označí jako nepotvrzené.
 - **Pravidlo důvěry** (§4.5): oprava o 2 a víc ve 3 z posledních 5 sérií cviku počítání u cviku vypne. Hodinky pak u série napíšou proč. Klíč je cvik + verze profilu, takže přeladěný profil začne znovu. Znovuzapnutí ručně zatím nejde.

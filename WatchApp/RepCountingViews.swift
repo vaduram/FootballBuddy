@@ -26,6 +26,12 @@ struct RepLiveCount: View {
             .minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .combine)
+        // The count changes while the wrist moves, not under VoiceOver's focus: say each new rep.
+        .onChange(of: reps.count) { _, count in
+            guard count > 0 else { return }
+            let spoken = reps.target.map { "\(count) \(s.ofTarget($0))" } ?? "\(count)"
+            AccessibilityNotification.Announcement(spoken).post()
+        }
         if let dose {
             Text(verbatim: reps.bothSides ? "\(dose) · \(s.bothSides)" : dose)
                 .font(.caption2)
@@ -101,6 +107,7 @@ struct RepConfirmView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Theme.pause)
                     .monospacedDigit()
+                    .accessibilityLabel(Text(verbatim: "\(guided.strings.rest) \(Spoken.duration(left))"))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
