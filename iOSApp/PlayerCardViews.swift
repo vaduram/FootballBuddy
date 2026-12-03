@@ -198,11 +198,14 @@ struct PlayerCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(height: 29, alignment: .bottomLeading)
+            // One long word ("Przyspieszenia", "Beschleunigungen") was hyphenated mid-word over two lines; it
+            // shrinks on one line instead. Two words still take two lines.
+            let oneWord = !label.contains(" ")
             Text(label)
                 .font(.caption2.weight(.semibold))
                 .textCase(.uppercase)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+                .lineLimit(oneWord ? 1 : 2)
+                .minimumScaleFactor(oneWord ? 0.6 : 0.85)
                 .fixedSize(horizontal: false, vertical: true)
                 .opacity(0.7)
         }

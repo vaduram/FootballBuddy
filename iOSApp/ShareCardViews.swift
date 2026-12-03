@@ -309,6 +309,7 @@ struct SessionShareCard: View {
                 }
                 if let diary = data.diary {
                     Text(diaryLine(diary)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.onPitch.opacity(0.85))
+                        .accessibilityLabel(Text(verbatim: diaryLine(diary, spoken: true)))
                 }
             }
 
@@ -350,10 +351,11 @@ struct SessionShareCard: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private func diaryLine(_ diary: MatchDiary) -> String {
+    /// `spoken`: VoiceOver reads "7/10" as a fraction or a date, so it gets "Rating 7 out of 10".
+    private func diaryLine(_ diary: MatchDiary, spoken: Bool = false) -> String {
         var parts = [String(localized: "Goals \(diary.goals)"), String(localized: "Assists \(diary.assists)")]
         if let rating = diary.rating {
-            parts.append(String(localized: "Rating \(rating)/10"))
+            parts.append(spoken ? String(localized: "Rating \(rating) out of 10") : String(localized: "Rating \(rating)/10"))
         }
         return parts.joined(separator: " · ")
     }
