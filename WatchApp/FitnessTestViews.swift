@@ -429,8 +429,8 @@ private struct PaceRow: View {
             Text(verbatim: speedKmh.map { Format.number($0, digits: 1) } ?? "--")
                 .font(.system(size: 26, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                // The speed always shows in full; the guidance beside it shrinks instead ("…" at large text sizes).
+                .fixedSize()
                 .accessibilityLabel(Text(verbatim: speedKmh.map { Spoken.measurement($0, UnitSpeed.kilometersPerHour, digits: 1) } ?? "--"))
             Text(verbatim: "km/h").font(.caption2).foregroundStyle(Theme.secondary).fixedSize()
                 .accessibilityHidden(true)
@@ -439,7 +439,7 @@ private struct PaceRow: View {
                 .font(.caption.bold())
                 .foregroundStyle(color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
                 .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
