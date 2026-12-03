@@ -406,6 +406,8 @@ struct BreakTimelineRows: View {
                     .foregroundStyle(Theme.secondary)
             }
             .accessibilityElement(children: .combine)
+            // The running week shows only as the filled play symbol.
+            .accessibilityValue(week.index == current ? Text("This week") : Text(verbatim: ""))
         }
     }
 }
@@ -439,6 +441,7 @@ struct BreakDayRows: View {
             Spacer()
             Text(L10n.schedule().minutes(minutes(session))).font(.footnote).foregroundStyle(Theme.secondary).monospacedDigit()
         }
+        .accessibilityElement(children: .combine)
         if links, let workout = session.workout {
             NavigationLink(value: Route.workout(workout)) { label }
         } else {

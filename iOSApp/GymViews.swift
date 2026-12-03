@@ -222,7 +222,7 @@ struct GymPartChip: View {
 
     @ViewBuilder
     private var label: some View {
-        Image(systemName: part.symbol).font(.title3)
+        Image(systemName: part.symbol).font(.title3).accessibilityHidden(true)
         Text(verbatim: part.title()).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
     }
 }
@@ -296,6 +296,7 @@ struct GymPlannedRow: View {
                     .monospacedDigit()
                 Text(verbatim: GymFormat.how(item.prescription)).font(.caption).foregroundStyle(Theme.secondary)
             }
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 4)
             Button(action: onSwap) {
                 Image(systemName: "arrow.triangle.2.circlepath")
@@ -500,7 +501,7 @@ struct GymSessionView: View {
             HStack(alignment: .top, spacing: 12) {
                 GymExerciseFigure(exercise: item.exercise)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: item.exercise.title()).font(.title3.bold())
+                    Text(verbatim: item.exercise.title()).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text(verbatim: running.isDone(index) ? g.exerciseDone : g.setOf(item.sets.count + 1, item.prescription.sets))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
@@ -529,7 +530,7 @@ struct GymSessionView: View {
                 }
             }
             amount(item.prescription, current: current)
-            Text(verbatim: g.howWasIt).font(.headline)
+            Text(verbatim: g.howWasIt).font(.headline).accessibilityAddTraits(.isHeader)
             AdaptiveStack(spacing: 8) {
                 ForEach(SetRating.allCases) { rating in
                     ratingButton(rating, item: item, index: index, suggestion: suggestion, current: current)
@@ -557,6 +558,22 @@ struct GymSessionView: View {
                     update(current) { $0.load = load + steps.increment }
                 }
             }
+            // One adjustable element: swipe up or down instead of finding the minus and plus buttons.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: L10n.gym.workingWeight))
+            .accessibilityValue(Text(verbatim: Spoken.kg(load)))
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment:
+                    update(current) { $0.load = load + steps.increment }
+                case .decrement:
+                    if load - steps.increment >= steps.minimum {
+                        update(current) { $0.load = max(steps.minimum, load - steps.increment) }
+                    }
+                @unknown default:
+                    break
+                }
+            }
         }
     }
 
@@ -577,8 +594,10 @@ struct GymSessionView: View {
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 6) {
                 LabeledContent(title, value: "\(value.wrappedValue)")
+                    .accessibilityHidden(true)
                 Stepper(value: value, in: range, step: step) { Text(verbatim: title) }
                     .labelsHidden()
+                    .accessibilityValue(Text(verbatim: "\(value.wrappedValue)"))
             }
         } else {
             Stepper(value: value, in: range, step: step) {
@@ -615,13 +634,14 @@ struct GymSessionView: View {
 
     private func loggedSets(_ item: GymExerciseLog, index: Int) -> some View {
         Card {
-            Text(verbatim: L10n.gym.lastSets).font(.headline)
+            Text(verbatim: L10n.gym.lastSets).font(.headline).accessibilityAddTraits(.isHeader)
             ForEach(Array(item.sets.enumerated()), id: \.offset) { number, set in
                 HStack {
                     Text(verbatim: "\(number + 1).").foregroundStyle(Theme.secondary).monospacedDigit()
                     Text(verbatim: GymFormat.set(set)).monospacedDigit()
                 }
                 .font(.subheadline)
+                .accessibilityElement(children: .combine)
             }
             Button(L10n.gym.undoSet) { model.undoGymSet(at: index) }
                 .font(.footnote.weight(.semibold))
@@ -630,7 +650,7 @@ struct GymSessionView: View {
 
     private func exerciseList(_ running: GymSessionState) -> some View {
         Card {
-            Text(verbatim: L10n.gym.exercisesTitle).font(.headline)
+            Text(verbatim: L10n.gym.exercisesTitle).font(.headline).accessibilityAddTraits(.isHeader)
             ForEach(Array(running.logs.enumerated()), id: \.offset) { number, log in
                 GymSessionExerciseRow(log: log, done: running.isDone(number), current: number == running.current) {
                     model.selectGymExercise(number)
@@ -717,6 +737,10 @@ struct GymSessionExerciseRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // The ring and its colour show done and current; VoiceOver hears the sets and the selected one.
+        .accessibilityLabel(Text(verbatim: log.exercise.title()))
+        .accessibilityValue(Text(verbatim: L10n.plans().doneOf(log.sets.count, log.prescription.sets)))
+        .accessibilityAddTraits(current ? .isSelected : [])
     }
 }
 
@@ -802,7 +826,7 @@ struct GymSummaryContent: View {
                         Card {
                             HStack(spacing: 12) {
                                 GymExerciseFigure(exercise: item.exercise)
-                                Text(verbatim: item.exercise.title()).font(.headline)
+                                Text(verbatim: item.exercise.title()).font(.headline).accessibilityAddTraits(.isHeader)
                             }
                             ForEach(Array(item.sets.enumerated()), id: \.offset) { number, set in
                                 Text(verbatim: "\(number + 1). " + GymFormat.set(set)).font(.subheadline).monospacedDigit()
@@ -898,7 +922,7 @@ struct GymExerciseHistoryView: View {
                 Card {
                     HStack(spacing: 12) {
                         GymExerciseFigure(exercise: exercise)
-                        Text(verbatim: exercise.title()).font(.title3.bold())
+                        Text(verbatim: exercise.title()).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     }
                     if withLoad.count >= 1 {
                         let chart = Chart {
@@ -907,11 +931,15 @@ struct GymExerciseHistoryView: View {
                                     AreaMark(x: .value(g.historyTitle, point.date), yStart: .value(g.estimateTrend, range.lowerBound),
                                              yEnd: .value(g.estimateTrend, range.upperBound))
                                         .foregroundStyle(Theme.accent.opacity(0.18))
+                                        .accessibilityHidden(true)
                                 }
                                 LineMark(x: .value(g.historyTitle, point.date), y: .value(g.workingWeight, point.topLoad ?? 0))
                                     .foregroundStyle(Theme.accent)
+                                    .accessibilityHidden(true)
                                 PointMark(x: .value(g.historyTitle, point.date), y: .value(g.workingWeight, point.topLoad ?? 0))
                                     .foregroundStyle(Theme.accent)
+                                    .accessibilityLabel(Text(verbatim: Fmt.day(point.date)))
+                                    .accessibilityValue(Text(verbatim: spokenPoint(point)))
                             }
                         }
                         .chartYScale(domain: .automatic(includesZero: false))
@@ -935,6 +963,8 @@ struct GymExerciseHistoryView: View {
                             Label(g.estimateTrend, systemImage: "square.fill").foregroundStyle(Theme.accent.opacity(0.4))
                         }
                         .font(.caption)
+                        // Each point names its weight and estimate itself.
+                        .accessibilityHidden(true)
                     }
                     if let last = points.last, let estimate = GymFormat.estimate(last) {
                         Text(verbatim: estimate).font(.footnote).foregroundStyle(Theme.secondary)
@@ -958,5 +988,23 @@ struct GymExerciseHistoryView: View {
         .background(Theme.background)
         .navigationTitle(g.historyTitle)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// "72.5 kilograms, Estimated max (range) 80 kilograms to 88 kilograms" for VoiceOver.
+    private func spokenPoint(_ point: GymExercisePoint) -> String {
+        var parts = [point.topLoad.map(Spoken.kg) ?? ""]
+        if let range = point.estimateRange {
+            let low = Spoken.kg(range.lowerBound.rounded()), high = Spoken.kg(range.upperBound.rounded())
+            parts.append(L10n.gym.estimateTrend + " " + String(localized: "\(low) to \(high)"))
+        }
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+extension Spoken {
+    /// A weight as the gym screens round it (`GymStrings.weight`): "72.5 kilograms", "40 kilograms".
+    static func kg(_ kilograms: Double) -> String {
+        let rounded = (kilograms * 10).rounded() / 10
+        return measurement(rounded, UnitMass.kilograms, digits: rounded == rounded.rounded() ? 0 : 1)
     }
 }
