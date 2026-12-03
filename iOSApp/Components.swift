@@ -56,8 +56,9 @@ struct AdaptiveStack<Content: View>: View {
 }
 
 /// A label with a value, badge or control at its trailing edge: `HStack { leading; Spacer; trailing }`. At
-/// accessibility text sizes the trailing part goes under the label once the row no longer fits on one line, so
-/// neither side is squeezed into a narrow column and broken mid-word.
+/// accessibility text sizes the trailing part goes under the label, like `LabeledContent` does, so neither side is
+/// squeezed into a narrow column and broken mid-word. Always, not only when the row is too wide: in a List row
+/// behind a NavigationLink, `ViewThatFits` kept the squeezed row (mobility sets, AX3).
 struct TrailingRow<Leading: View, Trailing: View>: View {
     var alignment: VerticalAlignment = .center
     var spacing: CGFloat?
@@ -69,24 +70,17 @@ struct TrailingRow<Leading: View, Trailing: View>: View {
 
     var body: some View {
         if typeSize.isAccessibilitySize {
-            ViewThatFits(in: .horizontal) {
-                row
-                VStack(alignment: .leading, spacing: stackedSpacing) {
-                    HStack(alignment: alignment, spacing: spacing) { leading }
-                    HStack(alignment: alignment, spacing: spacing) { trailing }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: stackedSpacing) {
+                HStack(alignment: alignment, spacing: spacing) { leading }
+                HStack(alignment: alignment, spacing: spacing) { trailing }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            row
-        }
-    }
-
-    private var row: some View {
-        HStack(alignment: alignment, spacing: spacing) {
-            leading
-            Spacer(minLength: minSpacer)
-            trailing
+            HStack(alignment: alignment, spacing: spacing) {
+                leading
+                Spacer(minLength: minSpacer)
+                trailing
+            }
         }
     }
 }

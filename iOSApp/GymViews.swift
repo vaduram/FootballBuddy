@@ -916,12 +916,15 @@ struct GymExerciseHistoryView: View {
                         }
                         .chartYScale(domain: .automatic(includesZero: false))
                         .frame(height: 180)
-                        // Fewer, shorter dates at accessibility sizes, where the automatic ones are cut off.
+                        // At accessibility sizes only the first and last date, short and kept inside the chart: the
+                        // automatic dates were cut off.
                         if typeSize.isAccessibilitySize {
+                            let ends = [withLoad.first?.date, withLoad.last?.date].compactMap { $0 }
                             chart.chartXAxis {
-                                AxisMarks(values: .automatic(desiredCount: 2)) { _ in
+                                AxisMarks(values: ends) { value in
                                     AxisGridLine()
-                                    AxisValueLabel(format: .dateTime.day().month(.defaultDigits))
+                                    AxisValueLabel(format: .dateTime.day().month(.defaultDigits),
+                                                   anchor: value.index == 0 ? .topLeading : .topTrailing)
                                 }
                             }
                         } else {

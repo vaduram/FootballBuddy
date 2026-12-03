@@ -436,6 +436,7 @@ struct EmptySessionsView: View {
                 .accessibilityHidden(true)
             VStack(spacing: 8) {
                 Text("No sessions yet").font(.title2.bold())
+                    .multilineTextAlignment(.center)
                 Text("Your first training or match shows up here after the watch sends it.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Theme.secondary)
