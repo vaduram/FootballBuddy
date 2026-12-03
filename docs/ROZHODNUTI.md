@@ -1,6 +1,6 @@
 # Rozhodnutí pro Martina
 
-Stav 3. 12. 2026, main `86f1335`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
+Stav 3. 12. 2026, main `ecd1b06`. Všechna otevřená rozhodnutí na jednom místě. Nic tu není nové: otázky,
 možnosti i doporučení jsou převzaté z dokumentů a issues. U každého bodu je zdroj. Kde zdroj nic nedoporučuje,
 píšu „zdroj nedoporučuje“.
 
@@ -10,7 +10,7 @@ píšu „zdroj nedoporučuje“.
 nesloučené. **výchozí:** = kód už běží s doporučenou (nebo opatrnější) volbou a jde změnit jednou konstantou.
 Tam stačí potvrdit.
 
-**Počet:** 187 otevřených otázek v 11 oblastech. U 75 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10, Z20–Z23, J1–J10, G16–G18, P9–P12.
+**Počet:** 189 otevřených otázek v 11 oblastech. U 76 z nich kód už běží s výchozí volbou. Nové z kontrol kódu 1.–2. 12.: R13, G15, M13, H8–H17, U1–U4, O5, O6, Z10–Z19, S5–S14, P6–P8, L20–L22, T1, T2, H18–H20, O7–O10, Z20–Z23, J1–J10, G16–G18, P9–P12, G19, H21.
 
 ---
 
@@ -494,6 +494,14 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** A. Zotavení nohy nezatíží a hráč nedostane dvě protichůdné odpovědi.
 - **Kde:** WORKOUTS.md §7 bod 11, §3.2 A, §4.1; docs/MOBILITY.md.
 
+### G19. Váha v posilovně pro VoiceOver: jeden nastavitelný prvek, nebo dvě tlačítka?
+- **Problém:** od #384 je krokovač váhy pro VoiceOver jeden prvek (přejetí nahoru/dolů, čte se v kg). Ovládání hlasem
+  (Voice Control) ale už nevidí tlačítka − a + zvlášť.
+- **Možnosti:** (A) nechat jeden prvek · (B) dvě tlačítka s popisky „Lehčí“ / „Těžší“ (nové texty v 6 jazycích).
+- **Doporučení:** zdroj nedoporučuje. Můj návrh: B, jeden prvek bere Voice Control možnost, kterou dřív měl.
+- **Dnes:** jeden prvek.
+- **Kde:** GYM.md §6.6 bod 14.
+
 ### M1–M12: mobilita a jóga
 **Kde:** MOBILITY_YOGA.md §6. Výchozí volby jsou v docs/MOBILITY.md (main, #320). **Blokuje:** M5 fázi 3 (připomínky), M6 a M8 fázi 2, M7 fázi 5.
 
@@ -643,6 +651,13 @@ propracovat“). **Dnes:** F1 a F2 jsou v main (#327) s doporučenými volbami, 
 - **Doporučení:** nechat. Akce mluví o zápase nebo tréninku, doplňky nemají vzdálenost ani sprinty.
 - **Dnes:** **výchozí:** jen zápas nebo trénink.
 - **Kde:** docs/AUTOMATION.md §5 SI3.
+
+### H21. S VoiceOverem hlásit na hodinkách každé opakování?
+- **Problém:** od #384 hodinky s VoiceOverem ohlásí každé nové opakování („5 z 12“); u rychlých sérií to může být upovídané.
+- **Možnosti:** každé opakování · každé páté a poslední · jen konec série.
+- **Doporučení:** zdroj nedoporučuje. Můj návrh: nechat každé opakování, jinak hráč počet nezjistí; změnit podle zkušenosti.
+- **Dnes:** **výchozí:** každé opakování.
+- **Kde:** GYM.md §6.6 bod 15.
 
 ---
 
