@@ -20,7 +20,7 @@ struct SprintTechniqueCard: View {
         let t = L10n.technique
         Card {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: t.title).font(.headline)
+                Text(verbatim: t.title).font(.headline).accessibilityAddTraits(.isHeader)
                 TagChip(text: t.beta, color: Theme.accent)
                 Spacer(minLength: 8)
                 if showsRun {
@@ -111,7 +111,7 @@ struct TechniqueHintRow: View {
     var body: some View {
         let t = L10n.technique
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "figure.run").foregroundStyle(Theme.accent).frame(width: 22)
+            Image(systemName: "figure.run").foregroundStyle(Theme.accent).frame(width: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: t.title(hint.check)).font(.subheadline.weight(.semibold))
@@ -141,6 +141,7 @@ struct TechniqueMeasureRow: View {
         let t = L10n.technique
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: TechniqueMeasureRow.symbol(measure.kind)).foregroundStyle(Theme.secondary).frame(width: 22)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: t.title(measure.kind)).font(.subheadline.weight(.semibold))
                 Text(verbatim: t.value(measure)).font(.footnote.monospacedDigit())
@@ -154,6 +155,7 @@ struct TechniqueMeasureRow: View {
             }
             Spacer(minLength: 4)
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
         }
         .padding(10)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -332,7 +334,7 @@ struct TechniqueSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: title).font(.headline)
+            Text(verbatim: title).font(.headline).accessibilityAddTraits(.isHeader)
             content
         }
     }

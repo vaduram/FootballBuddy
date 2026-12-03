@@ -97,6 +97,7 @@ struct AchievementsView: View {
                     if let report = model.achievementReport {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(verbatim: strings.earnedTotal(report.earned)).font(.title2.bold())
+                                .accessibilityAddTraits(.isHeader)
                             Text(verbatim: strings.principle)
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.secondary)
@@ -130,7 +131,7 @@ struct AchievementsView: View {
         let strings = L10n.motivation
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: strings.levelsHeading).font(.title3.bold())
+                Text(verbatim: strings.levelsHeading).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                 Text(verbatim: strings.levelsNote)
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
@@ -194,7 +195,7 @@ struct ChallengesCard: View {
         VStack(alignment: .leading, spacing: 14) {
             AdaptiveStack(verticalAlignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: strings.challengesHeading).font(.headline)
+                    Text(verbatim: strings.challengesHeading).font(.headline).accessibilityAddTraits(.isHeader)
                     Text(verbatim: "\(MonthTitle.text(month.year, month.monthOfYear)) · \(strings.daysLeft(month.daysLeft))")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
@@ -294,6 +295,7 @@ struct ChallengeHistoryView: View {
                             Text(verbatim: MonthTitle.text(month.year, month.monthOfYear))
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityAddTraits(.isHeader)
                             Text(verbatim: strings.monthResult(month.completed, month.challenges.count))
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(month.completed == month.challenges.count ? Theme.accent : Theme.secondary)
@@ -471,5 +473,9 @@ struct AchievementToast: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        // It slides in and leaves after a few seconds, away from VoiceOver's focus: say it once.
+        .onAppear {
+            AccessibilityNotification.Announcement(celebration.heading(strings) + ", " + celebration.title(strings)).post()
+        }
     }
 }

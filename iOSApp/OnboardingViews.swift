@@ -90,7 +90,9 @@ struct OnboardingView: View {
                 .frame(maxHeight: 320)
                 .frame(height: typeSize.isAccessibilitySize ? 160 : nil)
                 .frame(maxWidth: .infinity)
-            Text("Football Buddy").scaledFont(size: 36, weight: .heavy)
+                // A picture of the idea, not the player's data: its sprint summary would mislead here.
+                .accessibilityHidden(true)
+            Text("Football Buddy").scaledFont(size: 36, weight: .heavy).accessibilityAddTraits(.isHeader)
             Text("Record training and matches on your Apple Watch. See how far and how fast you ran, your sprints, heart rate and where you played.")
                 .font(.body)
                 .foregroundStyle(Theme.secondary)
@@ -107,7 +109,7 @@ struct OnboardingView: View {
     private var permissions: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Allow access").font(.largeTitle.bold())
+                Text("Allow access").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 Text("Football Buddy keeps your data on your devices.").foregroundStyle(Theme.secondary)
                 PermissionRow(symbol: "heart.fill", color: Theme.heart, title: "Health",
                               detail: "Heart rate, resting heart rate, HRV, sleep and your date of birth for heart rate zones and recovery insights.",
@@ -178,7 +180,7 @@ struct OnboardingView: View {
     /// At accessibility text sizes the intro scrolls with the list, so the list keeps room and the intro is not cut off.
     private var club: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Where do you play?").font(.largeTitle.bold())
+            Text("Where do you play?").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             if !typeSize.isAccessibilitySize {
                 clubIntro
             }
@@ -213,7 +215,7 @@ struct OnboardingView: View {
     private var watch: some View {
         let status = model.watchStatus
         return VStack(alignment: .leading, spacing: 16) {
-            Text("Your watch").font(.largeTitle.bold())
+            Text("Your watch").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             HStack(spacing: 14) {
                 Image(systemName: "applewatch").font(.system(size: 36)).foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)

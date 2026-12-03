@@ -19,6 +19,7 @@ struct AfterTrainingCard: View {
                     Image(systemName: "fork.knife")
                 }
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
                 if let headline = text.headline {
                     Text(verbatim: headline)
                         .font(.subheadline)
@@ -90,6 +91,7 @@ struct TodayAfterTrainingCard: View {
                         Image(systemName: "fork.knife")
                     }
                     .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button {
                         model.dismissTodayRecovery(session.id)
@@ -135,7 +137,7 @@ struct AfterTrainingView: View {
                     AfterTrainingCard(text: s.card(advice))
                     ForEach(s.why(advice)) { section in
                         Card {
-                            Text(verbatim: section.title).font(.headline)
+                            Text(verbatim: section.title).font(.headline).accessibilityAddTraits(.isHeader)
                             ForEach(section.lines, id: \.self) { line in
                                 Text(verbatim: line)
                                     .font(section.title == s.sourcesTitle ? Font.footnote : Font.subheadline)

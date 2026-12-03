@@ -107,6 +107,7 @@ struct TodayView: View {
         return Card {
             HStack {
                 Text("SUGGESTED TODAY").font(.caption.weight(.bold)).kerning(0.8).foregroundStyle(Theme.secondary)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 MetricInfoButton(explanation: MetricGuide.dayAdvice(limits: model.trainingMemory.limits))
                     .padding(.vertical, -12)
@@ -150,7 +151,7 @@ struct TodayView: View {
         let readiness = model.readiness
         return Card {
             TrailingRow {
-                Text(L10n.score.name).font(.headline)
+                Text(L10n.score.name).font(.headline).accessibilityAddTraits(.isHeader)
                 MetricInfoButton(explanation: MetricGuide.readiness)
                     .padding(.vertical, -12)
             } trailing: {
@@ -203,7 +204,7 @@ struct TodayView: View {
             TrailingRow {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 0) {
-                        Text("Morning check-in").font(.headline)
+                        Text("Morning check-in").font(.headline).accessibilityAddTraits(.isHeader)
                         MetricInfoButton(explanation: MetricGuide.checkIn)
                             .padding(.vertical, -12)
                     }
@@ -294,7 +295,7 @@ struct TodayView: View {
     private var manualMatchCard: some View {
         Card {
             TrailingRow {
-                Text("Next match").font(.headline)
+                Text("Next match").font(.headline).accessibilityAddTraits(.isHeader)
             } trailing: {
                 if let date = model.settings.nextMatchDate {
                     DatePicker("Next match", selection: Binding(get: { date }, set: { model.setNextMatch($0) }),

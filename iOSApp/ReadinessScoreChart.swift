@@ -13,7 +13,7 @@ struct ReadinessScoreTrendCard: View {
         let lines = ReadinessScoring.colourLines
         Card {
             TrailingRow(alignment: .center, spacing: 8) {
-                Text(strings.name).font(.headline)
+                Text(strings.name).font(.headline).accessibilityAddTraits(.isHeader)
                 MetricInfoButton(explanation: MetricGuide.readinessScore)
                     .padding(.vertical, -12)
                     .padding(.leading, -8)
@@ -22,6 +22,7 @@ struct ReadinessScoreTrendCard: View {
                     Text(strings.outOf100(latest.value))
                         .font(.headline)
                         .monospacedDigit()
+                        .accessibilityLabel(Text("\(latest.value) out of 100"))
                 }
             }
             Text(strings.trendNote)
@@ -33,11 +34,9 @@ struct ReadinessScoreTrendCard: View {
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity, minHeight: 72)
             } else {
+                // Each day says its number and colour; the caption under the chart sums them up.
                 ReadinessScoreChart(trend: trend)
                     .frame(height: 150)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(strings.name)
-                    .accessibilityValue(trend.caption)
                 legend(trend)
                 Text(trend.caption)
                     .font(.footnote)
@@ -76,6 +75,7 @@ struct ReadinessScoreTrendCard: View {
         .foregroundStyle(Theme.secondary)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
+        .accessibilityHidden(true)
     }
 
     private func item<Swatch: View>(_ label: Text, @ViewBuilder swatch: () -> Swatch) -> some View {
@@ -116,17 +116,20 @@ struct ReadinessScoreChart: View {
                 RuleMark(x: .value("Day", marked.day, unit: .day))
                     .foregroundStyle(marked.marker == .ill ? Theme.heart.opacity(0.35) : Theme.secondary.opacity(0.25))
                     .lineStyle(StrokeStyle(lineWidth: 6))
+                    .accessibilityHidden(true)
             }
             ForEach(ReadinessScoring.colourLines, id: \.self) { line in
                 RuleMark(y: .value("Colour line", line))
                     .foregroundStyle(Theme.secondary)
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .accessibilityHidden(true)
             }
             ForEach(segments, id: \.point.day) { item in
                 LineMark(x: .value("Day", item.point.day, unit: .day), y: .value(label, item.point.value),
                          series: .value("Segment", item.segment))
                     .foregroundStyle(Theme.accent)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    .accessibilityHidden(true)
             }
             ForEach(trend.points, id: \.day) { point in
                 PointMark(x: .value("Day", point.day, unit: .day), y: .value(label, point.value))
@@ -136,6 +139,8 @@ struct ReadinessScoreChart: View {
                             .overlay(Circle().stroke(point.level.fill, lineWidth: 1.5))
                             .frame(width: 8, height: 8)
                     }
+                    .accessibilityLabel(Text(verbatim: Fmt.day(point.day)))
+                    .accessibilityValue(Text(verbatim: spoken(point)))
             }
         }
         .chartYScale(domain: 0...100)
@@ -151,5 +156,17 @@ struct ReadinessScoreChart: View {
                 AxisValueLabel()
             }
         }
+    }
+
+    /// "64 out of 100, Go easier, No check-in, Match": the colour of the dot in words.
+    private func spoken(_ point: ReadinessScorePoint) -> String {
+        var parts = [String(localized: "\(point.value) out of 100"), ReadinessBadge.title(point.level, ill: false)]
+        if point.provisional { parts.append(L10n.score.legendProvisional) }
+        if point.marker == .ill {
+            parts.append(String(localized: "Ill"))
+        } else if point.marker != nil {
+            parts.append(String(localized: "Match"))
+        }
+        return parts.joined(separator: ", ")
     }
 }

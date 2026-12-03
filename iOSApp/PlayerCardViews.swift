@@ -134,10 +134,14 @@ struct PlayerCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "23 per 90 minutes" for "23/90", the scored 1–99 number as it is.
     private func spokenStat(_ attribute: CardAttribute) -> String {
-        if let card = data.rating.value(attribute) { return "\(card)" }
-        guard let score = data.rating.score(attribute) else { return "—" }
+        Self.spokenStat(data.rating, attribute)
+    }
+
+    /// "23 per 90 minutes" for "23/90", the scored 1–99 number as it is.
+    static func spokenStat(_ rating: PlayerRating, _ attribute: CardAttribute) -> String {
+        if let card = rating.value(attribute) { return "\(card)" }
+        guard let score = rating.score(attribute) else { return "—" }
         return attribute == .regularity
             ? String(localized: "\(Fmt.number(score.value, digits: 1)) per week")
             : String(localized: "\(Fmt.number(score.value, digits: 0)) per 90 minutes")
@@ -344,7 +348,9 @@ struct PlayerCardEditor: View {
                             Text(strings.cardText(card.rating, attribute) ?? "—")
                                 .font(.title3.weight(.heavy))
                                 .monospacedDigit()
+                                .accessibilityLabel(Text(verbatim: PlayerCard.spokenStat(card.rating, attribute)))
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 } header: {
                     Text("How the numbers work")
