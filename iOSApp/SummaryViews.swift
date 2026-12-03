@@ -7,6 +7,7 @@ struct WeeklyDistanceCard: View {
     /// Taller at large text sizes so the axis labels do not run into each other.
     @ScaledMetric(relativeTo: .caption) private var chartHeight: CGFloat = 150
     @Environment(\.calendar) private var calendar
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         // Weeks before the first recorded session are not part of the player's average or the chart.
@@ -36,8 +37,15 @@ struct WeeklyDistanceCard: View {
             .chartForegroundStyleScale([training: Theme.seriesA, match: Theme.seriesB])
             .chartLegend(position: .top, alignment: .leading)
             .chartXAxis {
-                AxisMarks(values: .stride(by: .weekOfYear, count: 2, calendar: weekCalendar)) { _ in
-                    AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                // At accessibility sizes every fourth week as digits: the last abbreviated date was cut off at the edge.
+                if typeSize.isAccessibilitySize {
+                    AxisMarks(values: .stride(by: .weekOfYear, count: 4, calendar: weekCalendar)) { _ in
+                        AxisValueLabel(format: .dateTime.day().month(.defaultDigits))
+                    }
+                } else {
+                    AxisMarks(values: .stride(by: .weekOfYear, count: 2, calendar: weekCalendar)) { _ in
+                        AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                    }
                 }
             }
             .environment(\.calendar, weekCalendar)
