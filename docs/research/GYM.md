@@ -714,6 +714,8 @@ struct GymPlace: Codable { var name: String; var equipment: Set<GymEquipment>; v
 11. **Plný set nohou s Nordic a kodaňským cvikem:** má se počítat i do jejich vlastního týdenního limitu a progrese?
 12. **Open data:** souhlas, že obrázky z free-exercise-db nepoužijeme vůbec a CC BY-SA obrázky jen po právní kontrole?
 13. **Týdenní limit horní poloviny:** set je zatím jedna partie, takže prsa, záda a ramena jsou tři sety. Prsa a záda ve stejný den už aplikace pustí, ale týdenní limit horní poloviny (2 tréninky jako S8) platí pro všechny partie dohromady: po prsou a zádech v týdnu už ramena nejdou. Doporučuji (D, návrh aplikace) počítat do limitu den, ne set (dvě partie v jeden den = jeden trénink horní poloviny), dokud aplikace neumí spojit partie do jednoho setu (§2.6).
+14. **Váha během tréninku pro VoiceOver (#384):** krokovač váhy je teď jeden nastavitelný prvek (přejetí nahoru/dolů, čte se v kg). Pro VoiceOver je to rychlejší, ale Ovládání hlasem (Voice Control) už nevidí tlačítka − a + zvlášť. Alternativa: nechat dvě tlačítka s popisky „Lehčí“ / „Těžší“ (nové texty v 6 jazycích). Zdroj nedoporučuje. Můj návrh: nechat dvě tlačítka s popisky, protože jeden prvek bere Voice Control možnost, kterou dřív měl.
+15. **Hlášení opakování na hodinkách (#384):** s VoiceOverem hodinky ohlásí každé nové opakování („5 z 12“). U rychlých sérií to může být upovídané. Možnosti: každé opakování · jen každé páté a poslední · jen konec série. Zdroj nedoporučuje. Můj návrh: nechat každé opakování (hráč s VoiceOverem jinak počet nezjistí), změnit až podle zkušenosti.
 
 ---
 
