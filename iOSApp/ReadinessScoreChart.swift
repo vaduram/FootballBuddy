@@ -141,10 +141,11 @@ struct ReadinessScoreChart: View {
         }
         .chartYScale(domain: 0...100)
         .chartXAxis {
-            // Every second week at accessibility sizes: weekly dates ran into each other.
+            // Every second week in digits at accessibility sizes: weekly dates ran into each other.
             AxisMarks(values: .stride(by: .day, count: typeSize.isAccessibilitySize ? 14 : 7)) { _ in
                 AxisGridLine().foregroundStyle(Theme.divider)
-                AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                AxisValueLabel(format: typeSize.isAccessibilitySize ? .dateTime.day().month(.defaultDigits)
+                                                                    : .dateTime.day().month(.abbreviated))
             }
         }
         .chartYAxis {
