@@ -581,7 +581,7 @@ struct Engine {
         let nights = lastNights(ReadinessCalculator.habitualNights)
         guard nights.count >= ReadinessCalculator.habitualMinNights,
               let average = Stats(nights.map(\.hours))?.mean, average < ReadinessCalculator.shortNightHours else { return nil }
-        return r.habitualShortSleep(hoursText(average), nights.count)
+        return r.habitualShortSleep(hoursText(average), nights.count).singleFullStops
     }
 
     func sleep() -> PersonalInsight {
@@ -631,7 +631,7 @@ struct Engine {
         let offDays = streak("sleep")
         if offDays >= 2 { watchOut.append(t.slStreak(offDays)) }
         if let average, let median, week.count >= 4, average < median - 0.5 {
-            watchOut.append(t.slWeekBelow(hoursText(average), hoursText(median)))
+            watchOut.append(t.slWeekBelow(hoursText(average), hoursText(median)).singleFullStops)
         }
         if let habitual = habitualShortSleep { watchOut.append(habitual) }
         if shortCount >= 3 { improve.insert(t.slTipEarlier, at: 0) }

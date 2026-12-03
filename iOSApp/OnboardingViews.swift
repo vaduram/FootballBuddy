@@ -3,6 +3,7 @@ import SwiftUI
 
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var step = 0
     @State private var healthAsked = false
     @State private var birthYear = ""
@@ -73,10 +74,21 @@ struct OnboardingView: View {
         .buttonStyle(.plain)
     }
 
+    /// Scrolls at accessibility text sizes, where the text no longer fits one screen and would be cut off.
+    @ViewBuilder
     private var welcome: some View {
+        if typeSize.isAccessibilitySize {
+            ScrollView { welcomeContent }
+        } else {
+            welcomeContent
+        }
+    }
+
+    private var welcomeContent: some View {
         VStack(alignment: .leading, spacing: 24) {
             PitchCanvas(heatmap: nil, arrows: [PitchArrow(from: (0.2, 0.25), to: (0.78, 0.7))], orientation: .vertical)
                 .frame(maxHeight: 320)
+                .frame(height: typeSize.isAccessibilitySize ? 160 : nil)
                 .frame(maxWidth: .infinity)
             Text("Football Buddy").scaledFont(size: 36, weight: .heavy)
             Text("Record training and matches on your Apple Watch. See how far and how fast you ran, your sprints, heart rate and where you played.")
@@ -131,12 +143,12 @@ struct OnboardingView: View {
     @ViewBuilder
     private var birthYearRow: some View {
         if birthYearFromHealth && !editingBirthYear {
-            HStack {
+            TrailingRow {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Year of birth \(birthYear)").font(.headline)
                     Text("From Apple Health").font(.subheadline).foregroundStyle(Theme.secondary)
                 }
-                Spacer()
+            } trailing: {
                 Button("Change") { editingBirthYear = true }.font(.subheadline.weight(.semibold))
             }
             .padding(16)
@@ -163,12 +175,19 @@ struct OnboardingView: View {
         model.update { $0.birthYear = year }
     }
 
+    /// At accessibility text sizes the intro scrolls with the list, so the list keeps room and the intro is not cut off.
     private var club: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Where do you play?").font(.largeTitle.bold())
-            Text("Your club's matches plan the week: recovery after a match, the hardest session a few days before the next one.")
-                .foregroundStyle(Theme.secondary)
+            if !typeSize.isAccessibilitySize {
+                clubIntro
+            }
             List {
+                if typeSize.isAccessibilitySize {
+                    clubIntro
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
                 ClubForm()
                 OnboardingScheduleRow()
             }
@@ -184,6 +203,11 @@ struct OnboardingView: View {
                 .foregroundStyle(Theme.secondary)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
+    }
+
+    private var clubIntro: some View {
+        Text("Your club's matches plan the week: recovery after a match, the hardest session a few days before the next one.")
+            .foregroundStyle(Theme.secondary)
     }
 
     private var watch: some View {
@@ -219,7 +243,9 @@ private struct PermissionRow: View {
     let detail: LocalizedStringKey
     let done: Bool
     let action: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// At accessibility text sizes the status goes under the description, which would otherwise be squeezed.
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol).font(.title3).foregroundStyle(color).frame(width: 28)
@@ -227,21 +253,31 @@ private struct PermissionRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(Theme.secondary)
+                if typeSize.isAccessibilitySize {
+                    status.padding(.top, 6)
+                }
             }
             Spacer(minLength: 8)
-            if done {
-                Label("Done", systemImage: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
-            } else if let action {
-                Button("Allow", action: action)
-                    .font(.subheadline.weight(.bold))
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 36)
-                    .background(Theme.accentFill, in: Capsule())
-                    .foregroundStyle(Theme.onAccent)
-                    .buttonStyle(.plain)
+            if !typeSize.isAccessibilitySize {
+                status
             }
         }
         .padding(16)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if done {
+            Label("Done", systemImage: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+        } else if let action {
+            Button("Allow", action: action)
+                .font(.subheadline.weight(.bold))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(Theme.accentFill, in: Capsule())
+                .foregroundStyle(Theme.onAccent)
+                .buttonStyle(.plain)
+        }
     }
 }

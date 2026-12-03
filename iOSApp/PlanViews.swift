@@ -178,9 +178,9 @@ struct PlansView: View {
     private func currentSection(_ snapshot: PlanSnapshot) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
+                TrailingRow(alignment: .firstTextBaseline) {
                     Text(snapshot.title).font(.title3.weight(.bold))
-                    Spacer()
+                } trailing: {
                     Text(snapshot.isFinished ? L10n.plans().finished : snapshot.weekText())
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
@@ -228,10 +228,10 @@ struct PlansView: View {
                     .foregroundStyle(Theme.secondary)
             }
             ForEach(logged, id: \.self) { entry in
-                HStack {
+                TrailingRow {
                     Label(entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
                         .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
-                    Spacer()
+                } trailing: {
                     Text(entry.day.formatted(.dateTime.weekday(.abbreviated)))
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
@@ -259,7 +259,7 @@ struct PlansView: View {
     private func weeksSection(_ snapshot: PlanSnapshot) -> some View {
         Section {
             ForEach(snapshot.weeks) { week in
-                HStack(spacing: 12) {
+                TrailingRow(spacing: 12) {
                     Image(systemName: week.state.symbol)
                         .foregroundStyle(week.state.tint)
                         .frame(width: 22)
@@ -272,7 +272,7 @@ struct PlansView: View {
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                     }
-                    Spacer()
+                } trailing: {
                     Group {
                         if week.state == .upcoming {
                             Text("\(week.planned) planned")
@@ -301,7 +301,7 @@ struct PlanTargetRows: View {
     var body: some View {
         let s = L10n.plans()
         ForEach(ActivitySlot.allCases.filter { target.count($0) > 0 }, id: \.self) { slot in
-            HStack(alignment: .firstTextBaseline) {
+            TrailingRow(alignment: .firstTextBaseline) {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.slotTitle(slot))
@@ -312,7 +312,7 @@ struct PlanTargetRows: View {
                 } icon: {
                     Image(systemName: slot.symbol)
                 }
-                Spacer()
+            } trailing: {
                 Text(verbatim: "\(target.count(slot))×").font(.headline).monospacedDigit()
             }
         }

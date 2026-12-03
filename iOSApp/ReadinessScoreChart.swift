@@ -12,12 +12,12 @@ struct ReadinessScoreTrendCard: View {
         let trend = model.readinessScoreTrend
         let lines = ReadinessScoring.colourLines
         Card {
-            HStack(alignment: .center, spacing: 8) {
+            TrailingRow(alignment: .center, spacing: 8) {
                 Text(strings.name).font(.headline)
                 MetricInfoButton(explanation: MetricGuide.readinessScore)
                     .padding(.vertical, -12)
                     .padding(.leading, -8)
-                Spacer()
+            } trailing: {
                 if let latest = trend.points.last {
                     Text(strings.outOf100(latest.value))
                         .font(.headline)
@@ -52,7 +52,7 @@ struct ReadinessScoreTrendCard: View {
     }
 
     private func legend(_ trend: ReadinessScoreTrend) -> some View {
-        HStack(spacing: 14) {
+        FittingStack(spacing: 14, stackedSpacing: 4) {
             item(Text(strings.legendNumber)) {
                 Capsule().fill(Theme.accent).frame(width: 14, height: 3)
             }

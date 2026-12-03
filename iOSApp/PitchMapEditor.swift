@@ -8,6 +8,7 @@ struct PitchMapEditor: View {
     let target: PitchEditorTarget
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var pitchID = UUID()
     @State private var corners: [CLLocationCoordinate2D] = []
@@ -33,7 +34,13 @@ struct PitchMapEditor: View {
         NavigationStack {
             VStack(spacing: 0) {
                 map
-                controls
+                // At accessibility text sizes the controls scroll in their half, instead of being cut off.
+                if typeSize.isAccessibilitySize {
+                    ScrollView { controls }
+                        .scrollBounceBehavior(.basedOnSize)
+                } else {
+                    controls
+                }
             }
             .background(Theme.background)
             .navigationTitle(title)
@@ -214,7 +221,7 @@ struct PitchMapEditor: View {
             if let note {
                 Text(note).font(.footnote).foregroundStyle(Theme.secondary)
             }
-            HStack(spacing: 10) {
+            FittingStack(spacing: 10, stackedSpacing: 10) {
                 Button {
                     find()
                 } label: {

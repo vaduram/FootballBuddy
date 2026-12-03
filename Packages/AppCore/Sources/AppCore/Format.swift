@@ -38,3 +38,22 @@ public enum Format {
 extension AppLanguage {
     public var usesDecimalComma: Bool { self != .en }
 }
+
+extension String {
+    /// One full stop where a sentence ends on an abbreviation that has its own ("8 Std. 12 Min." + "."); an ellipsis
+    /// of three or more stops stays.
+    public var singleFullStops: String {
+        var result = ""
+        var stops = 0
+        for character in self {
+            if character == "." {
+                stops += 1
+                continue
+            }
+            result += String(repeating: ".", count: stops == 2 ? 1 : stops)
+            stops = 0
+            result.append(character)
+        }
+        return result + String(repeating: ".", count: stops == 2 ? 1 : stops)
+    }
+}

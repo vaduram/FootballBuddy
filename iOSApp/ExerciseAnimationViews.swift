@@ -216,19 +216,30 @@ struct ExerciseThumbnail: View {
     }
 }
 
-/// Phase name and cue under the drawing; two lines are reserved so the controls never jump.
+/// Phase name and cue under the drawing; two lines are reserved so the controls never jump. At accessibility text
+/// sizes it keeps room for the longest of `cues` instead, so no cue is cut off.
 struct ExercisePhaseCaption: View {
     let phase: AnimationPhase
+    var cues: [ExerciseCue] = []
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let s = L10n.exerciseAnimation
+        let cue = Text(verbatim: phase.cue.map(s.cue) ?? " ").font(.subheadline)
         VStack(alignment: .leading, spacing: 3) {
             Text(verbatim: s.phase(phase.kind))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.accent)
-            Text(verbatim: phase.cue.map(s.cue) ?? " ")
-                .font(.subheadline)
-                .lineLimit(2, reservesSpace: true)
+            if typeSize.isAccessibilitySize {
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(cues.enumerated()), id: \.offset) { _, other in
+                        Text(verbatim: s.cue(other)).font(.subheadline).hidden().accessibilityHidden(true)
+                    }
+                    cue
+                }
+            } else {
+                cue.lineLimit(2, reservesSpace: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -246,6 +257,7 @@ struct ExerciseAnimationPlayer: View {
     var height: CGFloat = 260
     var showsControls = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var mirrored = false
     @State private var playing = true
     @State private var speed = 1.0
@@ -274,7 +286,7 @@ struct ExerciseAnimationPlayer: View {
                             .accessibilityLabel(Text(verbatim: animation.id.title() + ", " + s.view(animation.view)))
                             .accessibilityValue(Text(verbatim: animation.id.movementDescription()))
                             .accessibilityAction(named: Text(verbatim: playing ? s.pause : s.play)) { togglePlaying() }
-                        ExercisePhaseCaption(phase: frame.phase)
+                        ExercisePhaseCaption(phase: frame.phase, cues: shown.phases.compactMap(\.cue))
                         if showsControls {
                             Slider(value: Binding(get: { frame.time }, set: { scrub(to: $0) }), in: 0...shown.duration) {
                                 Text(verbatim: s.scrub)
@@ -296,39 +308,55 @@ struct ExerciseAnimationPlayer: View {
         }
     }
 
+    /// At accessibility text sizes the other-side button gets its own line.
     @ViewBuilder private var controls: some View {
-        let s = L10n.exerciseAnimation
-        HStack(spacing: 10) {
-            if !(reduceMotion || forceStill) {
-                Button(action: togglePlaying) {
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .frame(width: 28, height: 28)
-                }
-                .buttonStyle(.bordered)
-                .tint(Theme.accent)
-                .accessibilityLabel(Text(verbatim: playing ? s.pause : s.play))
-                Picker(selection: Binding(get: { speed }, set: setSpeed)) {
-                    Text(verbatim: "1×").tag(1.0)
-                    Text(verbatim: "½×").tag(0.5)
-                    Text(verbatim: "¼×").tag(0.25)
-                } label: {
-                    Text(verbatim: s.speed)
-                }
-                .pickerStyle(.segmented)
-                .accessibilityLabel(Text(verbatim: s.speed))
+        if typeSize.isAccessibilitySize && animation.perSide && !(reduceMotion || forceStill) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) { playback }
+                otherSide
             }
-            if animation.perSide {
-                Button {
-                    mirrored.toggle()
-                } label: {
-                    Label { Text(verbatim: s.otherSide) } icon: { Image(systemName: "arrow.left.arrow.right") }
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+        } else {
+            HStack(spacing: 10) {
+                if !(reduceMotion || forceStill) {
+                    playback
                 }
-                .buttonStyle(.bordered)
-                .tint(Theme.accent)
+                if animation.perSide {
+                    otherSide
+                }
             }
         }
+    }
+
+    @ViewBuilder private var playback: some View {
+        let s = L10n.exerciseAnimation
+        Button(action: togglePlaying) {
+            Image(systemName: playing ? "pause.fill" : "play.fill")
+                .frame(width: 28, height: 28)
+        }
+        .buttonStyle(.bordered)
+        .tint(Theme.accent)
+        .accessibilityLabel(Text(verbatim: playing ? s.pause : s.play))
+        Picker(selection: Binding(get: { speed }, set: setSpeed)) {
+            Text(verbatim: "1×").tag(1.0)
+            Text(verbatim: "½×").tag(0.5)
+            Text(verbatim: "¼×").tag(0.25)
+        } label: {
+            Text(verbatim: s.speed)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityLabel(Text(verbatim: s.speed))
+    }
+
+    private var otherSide: some View {
+        Button {
+            mirrored.toggle()
+        } label: {
+            Label { Text(verbatim: L10n.exerciseAnimation.otherSide) } icon: { Image(systemName: "arrow.left.arrow.right") }
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+        }
+        .buttonStyle(.bordered)
+        .tint(Theme.accent)
     }
 
     private func time(at date: Date) -> Double {
@@ -359,11 +387,12 @@ struct ExerciseAnimationPlayer: View {
 /// Reduce Motion: each movement as a still picture, its end pose faint and an arrow along the way.
 struct ExerciseStillFrames: View {
     let animation: ExerciseAnimation
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let s = L10n.exerciseAnimation
         let stills = animation.stills()
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), spacing: 10, alignment: .top)],
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2),
                   alignment: .leading, spacing: 12) {
             ForEach(Array(stills.enumerated()), id: \.offset) { index, still in
                 VStack(alignment: .leading, spacing: 4) {
@@ -470,6 +499,7 @@ struct ExerciseAnimationSheet: View {
 /// Every drawn exercise; the back squat plays on top. In a demo run it stands still mid-movement.
 struct ExerciseTechniqueListView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let s = L10n.exerciseAnimation
@@ -488,7 +518,8 @@ struct ExerciseTechniqueListView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 2),
+                          spacing: 10) {
                     ForEach(ExerciseAnimationID.allCases) { id in
                         NavigationLink(value: Route.exerciseAnimation(id)) {
                             ExerciseTile(animation: id.animation)
@@ -511,6 +542,7 @@ struct ExerciseTechniqueListView: View {
 
 private struct ExerciseTile: View {
     let animation: ExerciseAnimation
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let s = L10n.exerciseAnimation
@@ -520,11 +552,11 @@ private struct ExerciseTile: View {
                 .frame(maxWidth: .infinity)
             Text(verbatim: animation.id.title())
                 .font(.footnote.weight(.semibold))
-                .lineLimit(2, reservesSpace: true)
+                .lineLimit(typeSize.isAccessibilitySize ? 4 : 2, reservesSpace: !typeSize.isAccessibilitySize)
             Text(verbatim: animation.perSide ? s.eachSide : s.view(animation.view))
                 .font(.caption2)
                 .foregroundStyle(Theme.secondary)
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)

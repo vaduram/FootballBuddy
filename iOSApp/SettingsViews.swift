@@ -545,9 +545,9 @@ struct PitchesView: View {
 
     private func row(_ pitch: PitchCalibration, usage: PitchUsage?, others: [PitchCalibration]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            TrailingRow(alignment: .firstTextBaseline) {
                 Text(pitch.name).font(.headline)
-                Spacer()
+            } trailing: {
                 Text("\(Int(pitch.size.length.rounded())) × \(Int(pitch.size.width.rounded())) m")
                     .foregroundStyle(Theme.secondary)
                 Menu {

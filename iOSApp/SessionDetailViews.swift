@@ -181,9 +181,9 @@ struct DetailsView: View {
                 }
 
                 Card {
-                    HStack {
+                    TrailingRow {
                         Text("How hard was it?").font(.headline)
-                        Spacer()
+                    } trailing: {
                         Text(effort.map { "\($0) · \(Self.effortLabel($0))" } ?? String(localized: "Not set"))
                             .font(.subheadline).foregroundStyle(Theme.secondary)
                     }
@@ -213,9 +213,9 @@ struct DetailsView: View {
                     .font(.caption)
                     .foregroundStyle(Theme.secondary)
                     Divider().overlay(Theme.divider)
-                    HStack {
+                    TrailingRow {
                         Text("Training load · effort × minutes").font(.subheadline).foregroundStyle(Theme.secondary)
-                        Spacer()
+                    } trailing: {
                         Text(effort.map { "\(Int((Double($0) * record.activeSeconds / 60).rounded()))" } ?? "--")
                             .font(.title3.bold()).monospacedDigit()
                     }

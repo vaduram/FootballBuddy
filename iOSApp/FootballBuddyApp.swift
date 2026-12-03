@@ -416,7 +416,18 @@ struct SessionRow: View {
 }
 
 struct EmptySessionsView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Scrolls at accessibility text sizes, where the steps no longer fit one screen and would be cut off.
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            ScrollView { content }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 24) {
             Spacer()
             Image(systemName: "applewatch")
@@ -425,6 +436,7 @@ struct EmptySessionsView: View {
                 .accessibilityHidden(true)
             VStack(spacing: 8) {
                 Text("No sessions yet").font(.title2.bold())
+                    .multilineTextAlignment(.center)
                 Text("Your first training or match shows up here after the watch sends it.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Theme.secondary)

@@ -157,14 +157,14 @@ struct TrainingScheduleView: View {
                         Button {
                             editing = session
                         } label: {
-                            HStack {
+                            TrailingRow {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(ScheduleText.weekday(session.weekday)).font(.headline)
                                     if let name = session.name, !name.isEmpty {
                                         Text(name).font(.footnote).foregroundStyle(Theme.secondary)
                                     }
                                 }
-                                Spacer()
+                            } trailing: {
                                 if let time = session.timeText() {
                                     Text("\(time) · \(session.durationMinutes) min").foregroundStyle(Theme.secondary)
                                 } else {
@@ -322,10 +322,10 @@ struct WeekPlanView: View {
                         SuggestionRow(suggestion: suggestion)
                     }
                     ForEach(day.logged, id: \.self) { entry in
-                        HStack {
+                        TrailingRow {
                             Label(entry.workout?.title() ?? entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
                                 .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
-                            Spacer()
+                        } trailing: {
                             Button("Undo") { model.undoActivity(entry) }
                                 .font(.footnote)
                         }
@@ -354,9 +354,9 @@ struct SuggestionRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            TrailingRow {
                 Label(suggestion.workout?.title() ?? suggestion.kind.title(), systemImage: suggestion.kind.symbol).font(.headline)
-                Spacer()
+            } trailing: {
                 Text(L10n.schedule().minutes(suggestion.minutes)).foregroundStyle(Theme.secondary)
             }
             Text(suggestion.reason).font(.subheadline)
@@ -366,7 +366,7 @@ struct SuggestionRow: View {
             if suggestion.workout == nil {
                 Text(suggestion.kind.howTo()).font(.footnote).foregroundStyle(Theme.secondary)
             }
-            HStack(spacing: 10) {
+            FittingStack(spacing: 10, stackedSpacing: 8) {
                 Button("Done") { model.markActivity(suggestion, done: true) }
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.accentFill)

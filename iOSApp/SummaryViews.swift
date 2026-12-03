@@ -54,6 +54,8 @@ struct SessionSummaryView: View {
     @State private var exportURL: URL?
     @State private var gpxURL: URL?
     @State private var askConsent = false
+    /// Taller at large text sizes so the axis labels do not run into each other.
+    @ScaledMetric(relativeTo: .caption) private var heartRateChartHeight: CGFloat = 140
     private static let heartRateCard = "heartRate"
 
     var body: some View {
@@ -107,7 +109,7 @@ struct SessionSummaryView: View {
             Text("We found \(breakMinutes) min without movement in the middle of the match. Split it into two halves there?")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondary)
-            HStack(spacing: 8) {
+            FittingStack(spacing: 8, stackedSpacing: 8) {
                 Button("Split into halves") { model.applyHalfTimeSplit(split, to: id) }
                     .buttonStyle(.borderedProminent)
                 Button("Not a break") { model.dismissHalfTimeSplit(id) }
@@ -181,9 +183,9 @@ struct SessionSummaryView: View {
 
                 AdaptiveColumns(spacing: 16) {
                     Card {
-                        HStack {
+                        TrailingRow {
                             Text("Heatmap").font(.headline)
-                            Spacer()
+                        } trailing: {
                             NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
                         }
                         PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal)
@@ -302,7 +304,7 @@ struct SessionSummaryView: View {
                 }
                 .chartYScale(domain: HeartRateAnalyzer.chartDomain(points.map(\.bpm)))
                 .chartXAxisLabel("minute")
-                .frame(height: 140)
+                .frame(height: heartRateChartHeight)
                 // A point per few seconds is too many to swipe through; the summary says what the line shows.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("Heart rate over the session"))
@@ -333,7 +335,7 @@ struct SessionSummaryView: View {
         let strings = L10n.metrics
         let estimated = analysis.maxHeartRateBasis.isEstimated
         if let above85 = analysis.secondsAbove85, let above90 = analysis.secondsAbove90 {
-            HStack(spacing: 10) {
+            AdaptiveStack(spacing: 10) {
                 highHeartRateTile(strings.aboveShare(85), seconds: above85, dimmed: false)
                 highHeartRateTile(strings.aboveShare(90), seconds: above90, dimmed: estimated)
             }
@@ -360,9 +362,9 @@ struct SessionSummaryView: View {
     private func halves(_ periods: [PeriodReport]) -> some View {
         let first = periods[0], second = periods[1]
         return Card {
-            HStack {
+            TrailingRow {
                 Text("1st vs 2nd half").font(.headline)
-                Spacer()
+            } trailing: {
                 SeriesLegend(a: "1st", b: "2nd")
             }
             let firstHalf = String(localized: "1st half"), secondHalf = String(localized: "2nd half")

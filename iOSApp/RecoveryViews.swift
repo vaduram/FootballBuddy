@@ -290,6 +290,7 @@ struct RecoveryLegend: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 14) { legendItems }
+                .lineLimit(1)
             VStack(alignment: .leading, spacing: 4) { legendItems }
         }
         .font(.caption2)
@@ -328,7 +329,6 @@ struct RecoveryLegend: View {
                 }
             }
         }
-        .lineLimit(1)
     }
 
     private func legendItem<Swatch: View>(_ label: Text, @ViewBuilder swatch: () -> Swatch) -> some View {

@@ -22,13 +22,13 @@ struct CardHeader: View {
     var spokenTrailing: String?
 
     var body: some View {
-        HStack(alignment: info == nil ? .firstTextBaseline : .center) {
+        TrailingRow(alignment: info == nil ? .firstTextBaseline : .center) {
             Text(title).font(.headline).accessibilityAddTraits(.isHeader)
             if let info {
                 MetricInfoButton(explanation: info)
                     .padding(.vertical, -10)
             }
-            Spacer()
+        } trailing: {
             if let trailing {
                 Text(trailing).font(.footnote).foregroundStyle(Theme.secondary)
                     .accessibilityLabel(spokenTrailing.map { Text(verbatim: $0) } ?? Text(trailing))
@@ -51,6 +51,58 @@ struct AdaptiveStack<Content: View>: View {
             VStack(alignment: horizontalAlignment, spacing: spacing) { content }
         } else {
             HStack(alignment: verticalAlignment, spacing: spacing) { content }
+        }
+    }
+}
+
+/// A label with a value, badge or control at its trailing edge: `HStack { leading; Spacer; trailing }`. At
+/// accessibility text sizes the trailing part goes under the label, like `LabeledContent` does, so neither side is
+/// squeezed into a narrow column and broken mid-word. Always, not only when the row is too wide: in a List row
+/// behind a NavigationLink, `ViewThatFits` kept the squeezed row (mobility sets, AX3).
+struct TrailingRow<Leading: View, Trailing: View>: View {
+    var alignment: VerticalAlignment = .center
+    var spacing: CGFloat?
+    var minSpacer: CGFloat?
+    var stackedSpacing: CGFloat = 6
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: stackedSpacing) {
+                HStack(alignment: alignment, spacing: spacing) { leading }
+                HStack(alignment: alignment, spacing: spacing) { trailing }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: alignment, spacing: spacing) {
+                leading
+                Spacer(minLength: minSpacer)
+                trailing
+            }
+        }
+    }
+}
+
+/// `HStack` at standard text sizes; at accessibility sizes it stays side by side only while everything fits on
+/// one line, else one under the other.
+struct FittingStack<Content: View>: View {
+    var alignment: VerticalAlignment = .center
+    var spacing: CGFloat?
+    var stackedAlignment: HorizontalAlignment = .leading
+    var stackedSpacing: CGFloat?
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: alignment, spacing: spacing) { content }
+                VStack(alignment: stackedAlignment, spacing: stackedSpacing) { content }
+            }
+        } else {
+            HStack(alignment: alignment, spacing: spacing) { content }
         }
     }
 }
