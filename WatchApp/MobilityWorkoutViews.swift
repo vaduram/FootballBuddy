@@ -21,17 +21,20 @@ struct MobilityLiveContent: View {
                     .minimumScaleFactor(0.8)
                 HStack(spacing: 10) {
                     MobilityRing(text: Format.duration(remaining), progress: progress,
-                                 color: guided.isPaused ? Theme.pause : Theme.accent)
+                                 color: guided.isPaused ? Theme.pause : Theme.accent, spoken: Spoken.duration(remaining))
                     VStack(alignment: .leading, spacing: 2) {
                         if let phase = MobilityFormat.phase(block, in: plan, elapsed: run.elapsed(at: guided.now)) {
-                            Text(verbatim: MobilityFormat.phaseName(phase.0))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Theme.accent)
-                                .lineLimit(2)
-                                .minimumScaleFactor(0.7)
-                            Text(verbatim: "\(phase.1)")
-                                .font(.title3.weight(.bold))
-                                .monospacedDigit()
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: MobilityFormat.phaseName(phase.0))
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.7)
+                                Text(verbatim: "\(phase.1)")
+                                    .font(.title3.weight(.bold))
+                                    .monospacedDigit()
+                            }
+                            .accessibilityElement(children: .combine)
                         }
                         if let dose = MobilityFormat.liveDose(block, in: plan) {
                             Text(verbatim: dose).font(.caption2).foregroundStyle(Theme.secondary).lineLimit(2)
@@ -40,6 +43,7 @@ struct MobilityLiveContent: View {
                             Label { Text(verbatim: "\(Int(bpm.rounded()))") } icon: { Image(systemName: "heart.fill").foregroundStyle(Theme.heart) }
                                 .font(.caption2)
                                 .monospacedDigit()
+                                .accessibilityLabel(Text(verbatim: Spoken.bpm(bpm)))
                         }
                     }
                 }
@@ -60,7 +64,8 @@ struct MobilityLiveContent: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                 HStack(spacing: 10) {
-                    MobilityRing(text: Format.duration(remaining), progress: progress, color: Theme.pause)
+                    MobilityRing(text: Format.duration(remaining), progress: progress, color: Theme.pause,
+                                 spoken: Spoken.duration(remaining))
                     if run.index + 1 < run.blocks.count {
                         let next = run.blocks[run.index + 1]
                         VStack(alignment: .leading, spacing: 2) {
@@ -103,6 +108,8 @@ private struct MobilityRing: View {
     let text: String
     let progress: Double
     let color: Color
+    /// The time as VoiceOver says it: "25 seconds", not "0:25".
+    let spoken: String
 
     var body: some View {
         ZStack {
@@ -120,5 +127,7 @@ private struct MobilityRing: View {
                 .padding(6)
         }
         .frame(width: 70, height: 70)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: spoken))
     }
 }

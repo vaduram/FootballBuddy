@@ -337,9 +337,9 @@ struct ExerciseAnimationPlayer: View {
         .tint(Theme.accent)
         .accessibilityLabel(Text(verbatim: playing ? s.pause : s.play))
         Picker(selection: Binding(get: { speed }, set: setSpeed)) {
-            Text(verbatim: "1×").tag(1.0)
-            Text(verbatim: "½×").tag(0.5)
-            Text(verbatim: "¼×").tag(0.25)
+            Text(verbatim: "1×").accessibilityLabel(Text("Normal speed")).tag(1.0)
+            Text(verbatim: "½×").accessibilityLabel(Text("Half speed")).tag(0.5)
+            Text(verbatim: "¼×").accessibilityLabel(Text("Quarter speed")).tag(0.25)
         } label: {
             Text(verbatim: s.speed)
         }
@@ -436,7 +436,7 @@ struct ExerciseAnimationContent: View {
                 ExerciseAnimationPlayer(animation: animation, startTime: startTime, startsPaused: startsPaused, forceStill: forceStill)
             }
             Card {
-                Text(verbatim: s.howTo).font(.headline)
+                Text(verbatim: s.howTo).font(.headline).accessibilityAddTraits(.isHeader)
                 ForEach(Array(animation.steps.enumerated()), id: \.offset) { _, step in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: s.phase(step.kind)).font(.subheadline.weight(.semibold))
@@ -446,7 +446,7 @@ struct ExerciseAnimationContent: View {
                 }
             }
             Card {
-                Text(verbatim: s.sourcesTitle).font(.headline)
+                Text(verbatim: s.sourcesTitle).font(.headline).accessibilityAddTraits(.isHeader)
                 Text(verbatim: animation.sources).font(.footnote)
                 Text(verbatim: s.drawingNote).font(.caption).foregroundStyle(Theme.secondary)
             }
@@ -512,6 +512,7 @@ struct ExerciseTechniqueListView: View {
                             Text(verbatim: featured.id.title()).font(.headline)
                             Spacer()
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                                .accessibilityHidden(true)
                         }
                         ExerciseAnimationPlayer(animation: featured, startTime: 1.0, startsPaused: model.demo, height: 150,
                                                 showsControls: false)

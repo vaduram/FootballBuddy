@@ -257,6 +257,8 @@ struct ShareWordmark: View {
         }
         .font(.caption.weight(.heavy))
         .foregroundStyle(Theme.accentFill)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "Football Buddy"))
     }
 }
 
@@ -287,6 +289,7 @@ struct SessionShareCard: View {
                     .padding(.vertical, 2)
                     .background(data.kind == .match ? Theme.accentFill : Color(hex: 0x232A25), in: RoundedRectangle(cornerRadius: 5))
                     .foregroundStyle(data.kind == .match ? Theme.onAccent : Theme.onPitch)
+                    .accessibilityLabel(Text(verbatim: data.kind.title))
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -356,16 +359,18 @@ struct SessionShareCard: View {
     }
 
     private func numbers(columns: Int) -> some View {
-        var items: [(value: String, label: LocalizedStringKey)] = [
-            (value: Fmt.km(data.meters), label: "km"),
-            (value: Fmt.kmh(data.topSpeed), label: "top km/h"),
-            (value: "\(data.sprints)", label: "Sprints"),
-            (value: "\(data.minutes)", label: "min"),
+        // `name` and `spoken` are what VoiceOver says in the preview: "Top speed, 29.1 kilometres per hour".
+        var items: [(value: String, label: LocalizedStringKey, name: LocalizedStringKey, spoken: String)] = [
+            (value: Fmt.km(data.meters), label: "km", name: "Distance", spoken: Spoken.km(data.meters)),
+            (value: Fmt.kmh(data.topSpeed), label: "top km/h", name: "Top speed", spoken: Spoken.kmh(data.topSpeed)),
+            (value: "\(data.sprints)", label: "Sprints", name: "Sprints", spoken: "\(data.sprints)"),
+            (value: "\(data.minutes)", label: "min", name: "Duration", spoken: Spoken.minutes(Double(data.minutes))),
         ]
         if includeHeartRate, let average = data.averageHeartRate {
-            items.append((value: "\(Int(average.rounded()))", label: "avg bpm"))
+            items.append((value: "\(Int(average.rounded()))", label: "avg bpm", name: "Avg heart rate", spoken: Spoken.bpm(average)))
             if let highest = data.maxHeartRate {
-                items.append((value: "\(Int(highest.rounded()))", label: "max bpm"))
+                items.append((value: "\(Int(highest.rounded()))", label: "max bpm", name: "Maximum heart rate",
+                              spoken: Spoken.bpm(highest)))
             }
         }
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .leading), count: columns),
@@ -376,6 +381,9 @@ struct SessionShareCard: View {
                     Text(item.label).font(.caption2.weight(.semibold)).textCase(.uppercase)
                         .foregroundStyle(Theme.onPitch.opacity(0.7)).lineLimit(1)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(item.name))
+                .accessibilityValue(Text(verbatim: item.spoken))
             }
         }
     }

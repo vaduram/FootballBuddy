@@ -231,6 +231,8 @@ struct PlansView: View {
                 TrailingRow {
                     Label(entry.kind.title(), systemImage: entry.done ? "checkmark.circle.fill" : "xmark.circle")
                         .foregroundStyle(entry.done ? Theme.accent : Theme.secondary)
+                        // VoiceOver skips a label's icon, which is the only thing that shows done or not.
+                        .accessibilityValue(entry.done ? Text("Done") : Text("Missed"))
                 } trailing: {
                     Text(entry.day.formatted(.dateTime.weekday(.abbreviated)))
                         .font(.footnote)

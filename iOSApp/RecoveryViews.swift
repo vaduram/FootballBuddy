@@ -83,7 +83,7 @@ struct RecoveryHeader: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             if showsTitle {
-                Text(series.title).font(.headline)
+                Text(series.title).font(.headline).accessibilityAddTraits(.isHeader)
             }
             if let info = MetricGuide.explanation(forComponent: series.id) {
                 MetricInfoButton(explanation: info)
@@ -92,9 +92,11 @@ struct RecoveryHeader: View {
             }
             Spacer()
             if let latest = series.points.last {
-                Text(series.valueText(series.quote(latest)))
+                let quoted = series.quote(latest)
+                Text(series.valueText(quoted))
                     .font(.headline)
                     .monospacedDigit()
+                    .accessibilityLabel(Text(verbatim: series.spokenValue(quoted.value, digits: quoted.digits)))
             }
         }
         if let banded = series.points.last(where: { $0.usual != nil }), let usual = series.usualText(series.quote(banded)) {
@@ -102,6 +104,7 @@ struct RecoveryHeader: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()
+                .accessibilityLabel(Text(verbatim: series.spokenUsual(series.quote(banded)) ?? usual))
         }
     }
 }
@@ -521,15 +524,19 @@ extension RecoverySeries {
         }
     }
 
+    /// `usualText` with the units written out, as VoiceOver says it.
+    func spokenUsual(_ quote: RecoveryQuote) -> String? {
+        guard let usual = quote.usual else { return nil }
+        let low = spokenValue(usual.lowerBound, digits: quote.digits), high = spokenValue(usual.upperBound, digits: quote.digits)
+        return String(localized: "Your usual: \(low)–\(high)")
+    }
+
     /// What VoiceOver says for a day: the value, that day's own measurement, the usual range and the verdict.
     func spokenDay(_ point: RecoveryPoint) -> String {
         let quoted = quote(point)
         var parts = [spokenValue(quoted.value, digits: quoted.digits)]
         if let measured = point.measured { parts.append(String(localized: "That day: \(spokenValue(measured))")) }
-        if let usual = quoted.usual {
-            let low = spokenValue(usual.lowerBound, digits: quoted.digits), high = spokenValue(usual.upperBound, digits: quoted.digits)
-            parts.append(String(localized: "Your usual: \(low)–\(high)"))
-        }
+        if let usual = spokenUsual(quoted) { parts.append(usual) }
         if point.status == .deviation { parts.append(String(localized: "Off")) }
         if let note = point.note { parts.append(note) }
         if point.marker == .ill {

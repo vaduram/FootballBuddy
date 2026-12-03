@@ -113,6 +113,10 @@ struct MobilitySetRow: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
                     .monospacedDigit()
+                    // "Short · 4 min, Long · 10 min" instead of "4 slash 10 min".
+                    .accessibilityLabel(Text(verbatim: options.map {
+                        MobilityFormat.picker($0.set.key, minutes: $0.set.plannedMinutes)
+                    }.joined(separator: ", ")))
             }
             Text(verbatim: m.setPurpose(id)).font(.subheadline)
             if !allowed.isEmpty {
@@ -175,7 +179,7 @@ struct MobilitySetView: View {
                 }
                 .pickerStyle(.segmented)
                 Card {
-                    Text(verbatim: m.setPurpose(id)).font(.title3.bold())
+                    Text(verbatim: m.setPurpose(id)).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text(verbatim: s.duration("\(set.plannedMinutes)"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
@@ -190,7 +194,7 @@ struct MobilitySetView: View {
                     }
                 }
                 Card {
-                    Text(verbatim: s.todaySection).font(.headline)
+                    Text(verbatim: s.todaySection).font(.headline).accessibilityAddTraits(.isHeader)
                     if let block = option.availability.block {
                         MobilityBlockLines(block: block, nextDay: option.nextDay)
                     } else {
@@ -207,12 +211,12 @@ struct MobilitySetView: View {
                 }
                 MobilityExercisesCard(set: set)
                 Card {
-                    Text(verbatim: s.whyItWorks).font(.headline)
+                    Text(verbatim: s.whyItWorks).font(.headline).accessibilityAddTraits(.isHeader)
                     Text(verbatim: m.setWhy(id)).font(.subheadline)
                     Text(verbatim: s.source(id.sources)).font(.caption).foregroundStyle(Theme.secondary)
                 }
                 Card {
-                    Label(s.safety, systemImage: "exclamationmark.shield").font(.headline)
+                    Label(s.safety, systemImage: "exclamationmark.shield").font(.headline).accessibilityAddTraits(.isHeader)
                     Text(verbatim: m.cautionStop).font(.footnote)
                     ForEach(set.cautions, id: \.self) { caution in
                         Text(verbatim: m.caution(caution)).font(.footnote)
@@ -270,7 +274,7 @@ private struct MobilityExercisesCard: View {
         let m = L10n.mobility
         Card {
             TrailingRow(alignment: .firstTextBaseline) {
-                Text(verbatim: m.exercisesTitle).font(.headline)
+                Text(verbatim: m.exercisesTitle).font(.headline).accessibilityAddTraits(.isHeader)
             } trailing: {
                 Text(verbatim: L10n.workouts.duration("\(set.plannedMinutes)"))
                     .font(.footnote)
@@ -292,6 +296,7 @@ private struct MobilityExercisesCard: View {
                         }
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(Theme.secondary)
+                            .accessibilityHidden(true)
                     }
                     .contentShape(Rectangle())
                 }
@@ -314,7 +319,7 @@ struct MobilityExerciseView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card {
-                    Text(verbatim: text.name).font(.title3.bold())
+                    Text(verbatim: text.name).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text(verbatim: MobilityFormat.areasAndKind(exercise)).font(.subheadline).foregroundStyle(Theme.secondary)
                     if !exercise.equipment.isEmpty {
                         Text(verbatim: L10n.workouts.youNeed + ": " + exercise.equipment.map { m.equipment($0) }.joined(separator: ", "))
@@ -323,15 +328,15 @@ struct MobilityExerciseView: View {
                     }
                 }
                 Card {
-                    Text(verbatim: m.howTitle).font(.headline)
+                    Text(verbatim: m.howTitle).font(.headline).accessibilityAddTraits(.isHeader)
                     Text(verbatim: text.how).font(.subheadline)
                 }
                 Card {
-                    Text(verbatim: m.mistakeTitle).font(.headline)
+                    Text(verbatim: m.mistakeTitle).font(.headline).accessibilityAddTraits(.isHeader)
                     Text(verbatim: text.mistake).font(.subheadline)
                 }
                 Card {
-                    Label(m.takeCareTitle, systemImage: "exclamationmark.shield").font(.headline)
+                    Label(m.takeCareTitle, systemImage: "exclamationmark.shield").font(.headline).accessibilityAddTraits(.isHeader)
                     ForEach(exercise.cautions, id: \.self) { caution in
                         Text(verbatim: m.caution(caution)).font(.footnote)
                     }
