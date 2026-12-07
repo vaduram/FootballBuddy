@@ -117,10 +117,10 @@ extension InsightStrings {
         ldMeaningUsual: "Blisko tego, do czego Twój organizm jest przyzwyczajony.",
         ldMeaningBelow: "Lżej niż zwykle: w porządku przed meczem lub po ciężkim tygodniu.",
         ldCongested: { "Dwa mecze w ciągu \($0) \($0 == 1 ? "dnia" : "dni"): między nimi tylko regeneracja i aktywacja." },
-        ldTipEffort: { "\($0) z ostatnich \($1) treningów nie ma oceny wysiłku: oceń je (1–10), żeby obciążenie się liczyło." },
-        ldTipLearning: { "Twój zwykły tydzień pojawi się po 4 tygodniach z ocenami: jeszcze \($0) \(slavicPlural($0, one: "tydzień", few: "tygodnie", many: "tygodni"))." },
+        ldTipEffort: { "\($0) z ostatnich \($1) treningów nie ma oceny wysiłku, więc ich obciążenie to szacunek: oceń je (1–10), żeby je zmierzyć." },
+        ldTipLearning: { "Twój zwykły tydzień pojawi się po 4 tygodniach treningów: jeszcze \($0) \(slavicPlural($0, one: "tydzień", few: "tygodnie", many: "tygodni"))." },
         ldPatternMatchShare: { "Mecze to \($0) % Twojego obciążenia z ostatnich 4 tygodni." },
-        ldUnrated: { "Pominięto \($0) \(slavicPlural($0, one: "trening", few: "treningi", many: "treningów")) bez oceny wysiłku." },
+        ldIncludesEstimate: "Łącznie z szacunkiem dla treningów bez oceny wysiłku.",
 
         daHeadline: { "Dziś: \($0)" },
         daTipWarmUp: { "FIFA 11+: \($0) z \($1) w tym tygodniu – zacznij od niej następny trening." },

@@ -11736,36 +11736,36 @@
         }
       }
     },
-    "Your usual week appears after four weeks of sessions with an effort rating.": {
+    "Your usual week appears after four weeks of sessions.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tvůj běžný týden se objeví po čtyřech týdnech tréninků s hodnocením úsilí."
+            "value": "Tvůj běžný týden se objeví po čtyřech týdnech tréninků."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine übliche Woche erscheint nach vier Wochen Einheiten mit Anstrengungsbewertung."
+            "value": "Deine übliche Woche erscheint nach vier Wochen mit Einheiten."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ta semaine habituelle apparaît après quatre semaines de séances notées en effort."
+            "value": "Ta semaine habituelle apparaît après quatre semaines de séances."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu semana habitual aparece tras cuatro semanas de sesiones con valoración del esfuerzo."
+            "value": "Tu semana habitual aparece tras cuatro semanas de sesiones."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Twój zwykły tydzień pojawi się po czterech tygodniach treningów z oceną wysiłku."
+            "value": "Twój zwykły tydzień pojawi się po czterech tygodniach treningów."
           }
         }
       }

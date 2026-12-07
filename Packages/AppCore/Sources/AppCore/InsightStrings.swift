@@ -151,8 +151,8 @@ public struct InsightStrings: Sendable {
     public let ldTipEffort: @Sendable (Int, Int) -> String
     public let ldTipLearning: @Sendable (Int) -> String
     public let ldPatternMatchShare: @Sendable (Int) -> String
-    /// Sessions of the last 7 days left out of the load because they have no effort rating.
-    public let ldUnrated: @Sendable (Int) -> String
+    /// The load card and the load insight count estimates for sessions without an effort rating (decision Z6).
+    public let ldIncludesEstimate: String
 
     // Day suggestion
     public let daHeadline: @Sendable (String) -> String

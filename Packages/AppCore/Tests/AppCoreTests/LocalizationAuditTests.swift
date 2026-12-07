@@ -110,7 +110,7 @@ extension LocalizationAuditTests {
     static let counted: [(table: String, field: String)] = [
         ("Strings", "sessionsCount"),
         ("InsightStrings", "ciLearning"), ("InsightStrings", "slLearning"), ("InsightStrings", "hvLearning"),
-        ("InsightStrings", "ldTipLearning"), ("InsightStrings", "hvTipRegular"), ("InsightStrings", "ldUnrated"),
+        ("InsightStrings", "ldTipLearning"), ("InsightStrings", "hvTipRegular"),
         ("CommunityStrings", "scopePosition"), ("SeasonStrings", "fewMatches"), ("SeasonStrings", "shortAppearances"),
         ("DayPlanStrings", "basisSameDay"), ("DayPlanStrings", "basisUsual"), ("DayPlanStrings", "needAllNights"),
         ("MotivationStrings", "streakNow"), ("MotivationStrings", "amount"), ("MotivationStrings", "daysLeft"),
@@ -514,7 +514,7 @@ extension LocalizationAuditTests {
             "ldTipEffort": probe(s.ldTipEffort),
             "ldTipLearning": probe(s.ldTipLearning),
             "ldPatternMatchShare": probe(s.ldPatternMatchShare),
-            "ldUnrated": probe(s.ldUnrated),
+            "ldIncludesEstimate": probe(s.ldIncludesEstimate),
             "daHeadline": probe(s.daHeadline),
             "daTipWarmUp": probe(s.daTipWarmUp),
             "wuHeadline": probe(s.wuHeadline),

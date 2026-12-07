@@ -115,10 +115,10 @@ extension InsightStrings {
         ldMeaningUsual: "Nah an dem, was dein Körper gewohnt ist.",
         ldMeaningBelow: "Leichter als sonst: in Ordnung vor einem Spiel oder nach einer harten Woche.",
         ldCongested: { "Zwei Spiele innerhalb von \($0) \(simplePlural($0, "Tag", "Tagen")): dazwischen nur Regeneration und Aktivierung." },
-        ldTipEffort: { "\($0) deiner letzten \($1) Einheiten haben keine Belastungsbewertung: bewerte sie (1–10), damit deine Belastung zählt." },
-        ldTipLearning: { "Deine übliche Woche erscheint nach 4 Wochen mit Bewertungen: noch \($0) \(simplePlural($0, "Woche", "Wochen"))." },
+        ldTipEffort: { "\($0) deiner letzten \($1) Einheiten haben keine Belastungsbewertung, ihre Belastung ist daher geschätzt: Bewerte sie (1–10), damit sie gemessen ist." },
+        ldTipLearning: { "Deine übliche Woche erscheint nach 4 Wochen mit Einheiten: noch \($0) \(simplePlural($0, "Woche", "Wochen"))." },
         ldPatternMatchShare: { "Spiele machen \($0) % deiner Belastung der letzten 4 Wochen aus." },
-        ldUnrated: { "\($0) \(simplePlural($0, "Einheit", "Einheiten")) ohne Belastungsbewertung nicht gezählt." },
+        ldIncludesEstimate: "Einschließlich Schätzung für Einheiten ohne Belastungsbewertung.",
 
         daHeadline: { "Heute: \($0)" },
         daTipWarmUp: { "FIFA 11+: \($0) von \($1) diese Woche – starte dein nächstes Training damit." },

@@ -76,12 +76,15 @@ public struct PersonalInsightInput: Sendable {
     public var advice: TrainingAdvice?
     /// Hard days and leftover fatigue (HardDays.swift), for the load card's second ledger.
     public var memory: TrainingMemory?
+    /// The load card's trend (`ReadinessCalculator.loadTrend(loads:…)`), so the insight quotes the card's numbers; built from
+    /// the sessions with the typical calibration when `nil`.
+    public var load: LoadTrend?
 
     public init(today: Date, wellness: [WellnessEntry] = [], sleep: [SleepNight] = [], restingHeartRate: [DailyValue] = [],
                 morningHRV: [DailyValue] = [], sessions: [SessionSummary] = [], fixtures: [Fixture] = [],
                 warmUps: [Date] = [], warmUpReminder: Bool = false, advice: TrainingAdvice? = nil,
                 morningHeartRate: [DailyValue] = [],
-                memory: TrainingMemory? = nil) {
+                memory: TrainingMemory? = nil, load: LoadTrend? = nil) {
         self.today = today
         self.wellness = wellness
         self.sleep = sleep.filter(\.isUsable)
@@ -94,6 +97,7 @@ public struct PersonalInsightInput: Sendable {
         self.warmUpReminder = warmUpReminder
         self.advice = advice
         self.memory = memory
+        self.load = load
     }
 }
 
@@ -791,7 +795,7 @@ struct Engine {
 
     // MARK: Load
 
-    var loadTrend: LoadTrend { ReadinessCalculator.loadTrend(input.sessions, now: input.today, calendar: calendar) }
+    var loadTrend: LoadTrend { input.load ?? ReadinessCalculator.loadTrend(input.sessions, now: input.today, calendar: calendar) }
 
     func load() -> PersonalInsight {
         let trend = loadTrend
@@ -835,7 +839,7 @@ struct Engine {
             headline = t.ldLearning; tone = .learning
             if let weeks = trend.learningWeeksLeft { improve.append(t.ldTipLearning(weeks)) }
         }
-        if trend.unrated > 0 { meaning.append(t.ldUnrated(trend.unrated)) }
+        if trend.includesEstimate { meaning.append(t.ldIncludesEstimate) }
         if let gap = congestedGap { watchOut.append(t.ldCongested(gap)) }
         if noEffort > 0 { improve.insert(t.ldTipEffort(noEffort, lastMonth.count), at: 0) }
 

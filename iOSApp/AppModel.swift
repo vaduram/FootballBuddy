@@ -542,7 +542,8 @@ final class AppModel {
     }
 
     var loadTrend: LoadTrend {
-        WorkoutLoad.trend(ReadinessCalculator.loadTrend(summaries, now: Date()), log: activityLog, now: Date())
+        ReadinessCalculator.loadTrend(loads: trainingMemory.loads,
+                                      activity: summaries.map(\.startDate) + activityLog.filter(\.done).map(\.day), now: Date())
     }
 
     var advice: TrainingAdvice {
@@ -825,7 +826,7 @@ final class AppModel {
     var insightInput: PersonalInsightInput {
         PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
                              morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
-                             warmUpReminder: settings.warmUpReminder, advice: advice, morningHeartRate: morningHeartRate, memory: trainingMemory)
+                             warmUpReminder: settings.warmUpReminder, advice: advice, morningHeartRate: morningHeartRate, memory: trainingMemory, load: loadTrend)
     }
 
     func personalInsight(_ id: String) -> PersonalInsight? {

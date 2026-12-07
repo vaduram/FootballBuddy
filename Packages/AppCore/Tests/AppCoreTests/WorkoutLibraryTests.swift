@@ -706,10 +706,9 @@ struct WorkoutLibraryTests {
         #expect(loads[0].end == entry.day)
         #expect(WorkoutLoad.sessionLoads([entry]) == loads)
 
-        let trend = WorkoutLoad.trend(LoadTrend(lastSevenDays: 1000, usual: 1000), log: [entry], now: day(0, hour: 9),
-                                      calendar: calendar)
-        #expect(trend.lastSevenDays == 1320)
-        #expect(trend.usual == 1000)
+        let trend = ReadinessCalculator.loadTrend(loads: loads, activity: [entry.day], now: day(0, hour: 9), calendar: calendar)
+        #expect(trend.lastSevenDays == 320)
+        #expect(trend.estimated == 0)
 
         let calibration = LoadCalibration(restingHeartRate: 60, restingIsDefault: false, maxHeartRate: 190)
         let memory = TrainingMemory.build(sessions: [], calibration: calibration, now: day(0, hour: 9), calendar: calendar,

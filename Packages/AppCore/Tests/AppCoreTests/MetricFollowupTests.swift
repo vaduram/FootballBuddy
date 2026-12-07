@@ -417,6 +417,24 @@ struct MetricFollowupTests {
         #expect(ReadinessCalculator.loadTrend(again, now: now, calendar: calendar).pause == .onBreak(days: 12))
     }
 
+    /// Decision Z7 (4 Dec 2026): any logged session ends a break, an extra without a rating included; a skipped one does not.
+    @Test func aLoggedExtraEndsTheBreak() {
+        let before = stride(from: -90, through: -13, by: 1).filter { [1, 3, 5].contains(($0 + 91) % 7) }
+        let sessions = trainingWeek(before)
+        func trend(_ extras: [ActivityLogEntry]) -> LoadTrend {
+            ReadinessCalculator.loadTrend(sessions, calibration: LoadCalibration(), extras: extras, now: now, calendar: calendar)
+        }
+        #expect(trend([]).pause == .onBreak(days: 13))
+        let gym = ActivityLogEntry(day: day(-2, hour: 18), kind: .gymStrength, done: true)
+        #expect(trend([gym]).pause == .afterBreak(days: 10, daysLeft: 12))
+        let skipped = ActivityLogEntry(day: day(-2, hour: 18), kind: .gymStrength, done: false)
+        #expect(trend([skipped]).pause == .onBreak(days: 13))
+        let ride = ActivityLogEntry(day: day(-2, hour: 18), kind: .cycling, done: true, minutes: 60, effort: 4)
+        let rated = trend([ride])
+        #expect(rated.pause == .afterBreak(days: 10, daysLeft: 12))
+        #expect(rated.lastSevenDays == 240)
+    }
+
     /// Days 8–35 without a rated session while older history exists: not "learning, 1 more week".
     @Test func anEmptyUsualWindowWithOldHistoryIsNotLearning() throws {
         let old = trainingWeek(stride(from: -80, through: -40, by: 2).map { $0 })

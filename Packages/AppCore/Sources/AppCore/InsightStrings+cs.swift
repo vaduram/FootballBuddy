@@ -117,10 +117,10 @@ extension InsightStrings {
         ldMeaningUsual: "Blízko tomu, na co je tvoje tělo zvyklé.",
         ldMeaningBelow: "Lehčí než obvykle: v pořádku před zápasem nebo po těžkém týdnu.",
         ldCongested: { "Dva zápasy během \($0) \($0 == 1 ? "dne" : "dnů"): mezi nimi jen regenerace a aktivace." },
-        ldTipEffort: { "\($0) z posledních \($1) jednotek nemá hodnocení námahy: ohodnoť je (1–10), aby se zátěž počítala." },
-        ldTipLearning: { "Tvůj obvyklý týden se objeví po 4 týdnech s hodnocením námahy: ještě \($0) \(czechPlural($0, one: "týden", few: "týdny", many: "týdnů"))." },
+        ldTipEffort: { "\($0) z posledních \($1) jednotek nemá hodnocení námahy, jejich zátěž je proto odhad: ohodnoť je (1–10), ať je změřená." },
+        ldTipLearning: { "Tvůj obvyklý týden se objeví po 4 týdnech tréninků: ještě \($0) \(czechPlural($0, one: "týden", few: "týdny", many: "týdnů"))." },
         ldPatternMatchShare: { "Zápasy tvoří \($0) % tvé zátěže za poslední 4 týdny." },
-        ldUnrated: { "\($0) \(czechPlural($0, one: "jednotka", few: "jednotky", many: "jednotek")) bez hodnocení námahy \(czechPlural($0, one: "se nepočítá", few: "se nepočítají", many: "se nepočítá"))." },
+        ldIncludesEstimate: "Včetně odhadu u tréninků bez hodnocení námahy.",
 
         daHeadline: { "Dnes: \($0)" },
         daTipWarmUp: { "FIFA 11+: tento týden \($0) z \($1) – začni s ní příští trénink." },

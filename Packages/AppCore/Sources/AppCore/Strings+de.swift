@@ -223,11 +223,11 @@ extension MetricGuide {
                 id: "load",
                 title: "Trainingsbelastung",
                 summary: "Anstrengung × Minuten: wie viel Training deine Woche hatte.",
-                what: "Nach jeder Einheit bewertest du die Anstrengung von 1 bis 10. Die Belastung der Einheit ist Anstrengung × Minuten; die Wochenbelastung zählt deine Einheiten der letzten 7 Tage zusammen, heute eingeschlossen. Einheiten ohne Bewertung zählen nicht mit, und die App sagt, wie viele es sind.",
+                what: "Nach jeder Einheit bewertest du die Anstrengung von 1 bis 10. Die Belastung der Einheit ist Anstrengung × Minuten; die Wochenbelastung zählt deine Einheiten der letzten 7 Tage zusammen, heute eingeschlossen. Einheiten ohne Bewertung zählen mit einer Schätzung aus Herzfrequenz oder Dauer, und die Karte sagt das dazu.",
                 why: "Anstrengung × Minuten ist der am besten geprüfte Weg, Trainingsbelastung zu messen. Er funktioniert für jede Einheit, auch ohne Uhr, und zeigt, wie eine Woche im Vergleich zu dem steht, was dein Körper gewohnt ist.",
                 howItWorks: "Die letzten 7 Tage werden mit deiner üblichen Woche verglichen, der durchschnittlichen Woche der vier Wochen davor. Über \(percent(r.wellAboveUsualLoad)) deiner üblichen Woche sagt die App es dir und der heutige Vorschlag vermeidet eine weitere harte Einheit.",
                 whatToDo: "Bewerte die ganze Einheit etwa 30 Minuten nach dem Ende, nicht nur die letzte Übung. Steigere deine Wochenbelastung Schritt für Schritt statt in großen Sprüngen.",
-                limits: "Belastungsverhältnisse sagen keine Verletzungen einzelner Spieler voraus, deshalb beschreibt die App deine Woche nur. Deine übliche Woche erscheint nach vier Wochen mit bewerteten Einheiten.",
+                limits: "Belastungsverhältnisse sagen keine Verletzungen einzelner Spieler voraus, deshalb beschreibt die App deine Woche nur. Deine übliche Woche erscheint nach vier Wochen mit Einheiten.",
                 evidence: "Stark für Anstrengung × Minuten als Maß der Belastung; schwach für jede Verletzungsschwelle."
             ),
             MetricExplanation(

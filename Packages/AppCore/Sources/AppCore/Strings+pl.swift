@@ -223,11 +223,11 @@ extension MetricGuide {
                 id: "load",
                 title: "Obciążenie treningowe",
                 summary: "Wysiłek × minuty: ile treningu zawierał twój tydzień.",
-                what: "Po każdym treningu oceniasz wysiłek w skali od 1 do 10. Obciążenie jednostki to wysiłek × minuty; obciążenie tygodniowe sumuje twoje jednostki z ostatnich 7 dni, łącznie z dzisiejszym. Treningi bez oceny nie są liczone, a aplikacja mówi, ile ich jest.",
+                what: "Po każdym treningu oceniasz wysiłek w skali od 1 do 10. Obciążenie jednostki to wysiłek × minuty; obciążenie tygodniowe sumuje twoje jednostki z ostatnich 7 dni, łącznie z dzisiejszym. Treningi bez oceny liczą się z szacunkiem według tętna lub czasu trwania, a karta to zaznacza.",
                 why: "Wysiłek × minuty to najlepiej zweryfikowany sposób mierzenia obciążenia treningowego. Działa dla każdego treningu, także bez zegarka, i pokazuje, jak tydzień wypada na tle tego, do czego twoje ciało jest przyzwyczajone.",
                 howItWorks: "Ostatnie 7 dni są porównywane z twoim zwykłym tygodniem, czyli średnim tygodniem z czterech poprzednich tygodni. Powyżej \(percent(r.wellAboveUsualLoad)) twojego zwykłego tygodnia aplikacja o tym powie, a dzisiejsza propozycja uniknie kolejnego ciężkiego treningu.",
                 whatToDo: "Oceniaj cały trening około 30 minut po jego zakończeniu, a nie tylko ostatnie ćwiczenie. Zwiększaj obciążenie tygodniowe stopniowo, a nie dużymi skokami.",
-                limits: "Wskaźniki proporcji obciążenia nie przewidują kontuzji pojedynczego zawodnika, dlatego aplikacja tylko opisuje twój tydzień. Twój zwykły tydzień pojawi się po czterech tygodniach treningów z oceną wysiłku.",
+                limits: "Wskaźniki proporcji obciążenia nie przewidują kontuzji pojedynczego zawodnika, dlatego aplikacja tylko opisuje twój tydzień. Twój zwykły tydzień pojawi się po czterech tygodniach treningów.",
                 evidence: "Mocne dla wysiłku × minut jako miary obciążenia; słabe dla jakiegokolwiek progu związanego z kontuzjami."
             ),
             MetricExplanation(

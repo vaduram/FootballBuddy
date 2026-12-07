@@ -30,8 +30,8 @@ struct LoadTrendScenarioTests {
 
     // MARK: The windows (LOAD.md 3.2, phase a)
 
-    /// The last 7 days hold the rated load from 6 days ago to today; the usual is a quarter of days 8–35 back,
-    /// once the history reaches into the first of those weeks; unrated sessions count on neither side.
+    /// The last 7 days hold the load from 6 days ago to today, rated or estimated; the usual is a quarter of days 8–35
+    /// back, once the history reaches into the first of those weeks.
     @Test func windowsHoldWhatTheySay() {
         var r = LoadScenarioRandom(3001)
         for _ in 0..<300 {
@@ -40,11 +40,13 @@ struct LoadTrendScenarioTests {
             let t = trend(sessions)
             let recent = sessions.filter { $0.startDate >= day(-6) && $0.startDate < day(1) }
             let usualWindow = sessions.filter { $0.startDate >= day(-34) && $0.startDate < day(-6) }
-            #expect(abs(t.lastSevenDays - recent.compactMap(\.load).reduce(0, +)) < 1e-9)
-            #expect(t.unrated == recent.filter { $0.load == nil }.count)
+            let typical = LoadCalibration()
+            #expect(abs(t.lastSevenDays - recent.map(typical.load).reduce(0) { $0 + $1.load }) < 1e-9)
+            #expect(t.estimated == recent.map(typical.load).filter(\.isEstimated).count)
             let reaches = sessions.contains { $0.startDate < day(-27) }
             if reaches {
-                #expect(abs((t.usual ?? -1) - usualWindow.compactMap(\.load).reduce(0, +) / 4) < 1e-9)
+                #expect(abs((t.usual ?? -1) - usualWindow.map(typical.load).reduce(0) { $0 + $1.load } / 4) < 1e-9)
+                #expect(t.estimatedInUsual == usualWindow.map(typical.load).filter(\.isEstimated).count)
             } else {
                 let none: Double? = nil
                 #expect(t.usual == none)
@@ -152,24 +154,23 @@ struct LoadTrendScenarioTests {
     @Test func ratedExtrasCountLikeRatedSessions() {
         var r = LoadScenarioRandom(3003)
         for _ in 0..<200 {
-            let base = trend(randomSessions(&r))
+            let sessions = randomSessions(&r)
+            let base = ReadinessCalculator.loadTrend(sessions, calibration: LoadCalibration(), extras: [], now: now, calendar: calendar)
             let log = (0..<r.int(0...12)).map { _ in
                 ActivityLogEntry(day: day(r.int(-40...0), hour: r.double(0...9.9)), kind: .gymStrength, done: r.chance(0.85),
                                  minutes: r.chance(0.1) ? nil : r.int(0...90), effort: r.chance(0.2) ? nil : r.int(0...10))
             }
-            let adjusted = WorkoutLoad.trend(base, log: log, now: now, calendar: calendar)
+            let adjusted = ReadinessCalculator.loadTrend(sessions, calibration: LoadCalibration(), extras: log, now: now, calendar: calendar)
             let counted = log.filter { $0.done && ($0.minutes ?? 0) > 0 && $0.effort != nil }
+            let extraLoads = WorkoutLoad.sessionLoads(log)
             func sum(_ from: Int, _ to: Int) -> Double {
-                counted.filter { $0.day >= day(from) && $0.day < day(to) }.reduce(0.0) { $0 + Double($1.effort! * $1.minutes!) }
+                extraLoads.filter { $0.start >= day(from) && $0.start < day(to) }.reduce(0.0) { $0 + $1.load }
             }
             #expect(abs(adjusted.lastSevenDays - base.lastSevenDays - sum(-6, 1)) < 1e-9)
             if let usual = base.usual {
                 #expect(abs((adjusted.usual ?? 0) - usual - sum(-34, -6) / 4) < 1e-9)
-            } else {
-                let none: Double? = nil
-                #expect(adjusted.usual == none)
             }
-            #expect(adjusted.unrated == base.unrated)
+            #expect(adjusted.estimated == base.estimated)
             #expect(adjusted.lastSevenDays >= base.lastSevenDays)
 
             let loads = WorkoutLoad.sessionLoads(log)
@@ -304,8 +305,8 @@ struct LoadTrendScenarioTests {
             #expect(review.week.start == day(-5))
             #expect(review.week.end == day(2))
 
-            let todayTrend = WorkoutLoad.trend(ReadinessCalculator.loadTrend(sessions, now: sunday, calendar: calendar), log: extras,
-                                               now: sunday, calendar: calendar)
+            let todayTrend = ReadinessCalculator.loadTrend(sessions, calibration: calibration, extras: extras, now: sunday,
+                                                           calendar: calendar)
             #expect(review.load == todayTrend)
             let todayMemory = TrainingMemory.build(sessions: sessions, calibration: calibration, now: sunday, calendar: calendar,
                                                    extras: WorkoutLoad.sessionLoads(extras))
@@ -320,7 +321,7 @@ struct LoadTrendScenarioTests {
             let inWeek = sessions.filter { $0.startDate >= day(-5) && $0.startDate < day(2) }
             #expect(review.totals.sessions == inWeek.count)
             #expect(abs(review.totals.minutes - inWeek.reduce(0) { $0 + $1.activeSeconds / 60 }) < 1e-6)
-            let ratedInWeek = inWeek.compactMap(\.load).reduce(0, +)
+            let ratedInWeek = inWeek.map(calibration.load).reduce(0) { $0 + $1.load }
             let extrasInWeek = extras.filter { $0.day >= day(-5) && $0.day < day(2) }.reduce(0.0) { $0 + Double($1.effort! * $1.minutes!) }
             #expect(abs(review.load.lastSevenDays - ratedInWeek - extrasInWeek) < 1e-6)
 
@@ -330,11 +331,11 @@ struct LoadTrendScenarioTests {
             LoadScenario.sameNumbers({ review.hardDaysLine(in: $0) }, "hard-days line")
             LoadScenario.sameNumbers({ review.fatigueLine(in: $0) }, "fatigue line")
 
-            let teaser = WeeklyReview.teaser(sessions: sessions, extras: extras, now: sunday, calendar: calendar, language: .en)
+            let teaser = WeeklyReview.teaser(sessions: sessions, extras: extras, calibration: calibration, now: sunday, calendar: calendar, language: .en)
             let quoted = ["\(inWeek.count)", "\(Int(review.load.lastSevenDays.rounded()))"]
                 + (review.load.usual.map { ["\(Int($0.rounded()))"] } ?? [])
             #expect(LoadScenario.numbers(teaser) == quoted, "\(teaser)")
-            LoadScenario.sameNumbers({ WeeklyReview.teaser(sessions: sessions, extras: extras, now: sunday, calendar: calendar, language: $0) },
+            LoadScenario.sameNumbers({ WeeklyReview.teaser(sessions: sessions, extras: extras, calibration: calibration, now: sunday, calendar: calendar, language: $0) },
                                      "teaser")
         }
     }

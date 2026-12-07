@@ -76,8 +76,8 @@ struct WeeklyReviewTests {
         let sessions = history + week(0)
         let extras = [ActivityLogEntry(day: day(2, hour: 19), kind: .gymStrength, done: true, minutes: 40, effort: 5)]
         let r = review(sessions, extras: extras)
-        let today = WorkoutLoad.trend(ReadinessCalculator.loadTrend(sessions, now: sunday, calendar: calendar), log: extras,
-                                      now: sunday, calendar: calendar)
+        let today = ReadinessCalculator.loadTrend(sessions, calibration: LoadCalibration(), extras: extras, now: sunday,
+                                                  calendar: calendar)
         #expect(r.load == today)
         // 450 + 450 + 720 + the rated extra 5 × 40.
         let expected = 1820.0
@@ -293,9 +293,9 @@ struct WeeklyReviewTests {
     // MARK: Today card
 
     @Test func teaserNamesSessionsLoadAndTheUsualWeek() {
-        let text = WeeklyReview.teaser(sessions: history + week(0), extras: [], now: sunday, calendar: calendar, language: .en)
+        let text = WeeklyReview.teaser(sessions: history + week(0), extras: [], calibration: LoadCalibration(), now: sunday, calendar: calendar, language: .en)
         #expect(text == "3 sessions · load 1620 · usually 1620")
-        let czech = WeeklyReview.teaser(sessions: week(0), extras: [], now: sunday, calendar: calendar, language: .cs)
+        let czech = WeeklyReview.teaser(sessions: week(0), extras: [], calibration: LoadCalibration(), now: sunday, calendar: calendar, language: .cs)
         #expect(czech == "3 jednotky · zátěž 1620")
     }
 

@@ -96,11 +96,11 @@ public enum MetricGuide {
             id: "load",
             title: "Training load",
             summary: "Effort × minutes: how much training your week contained.",
-            what: "After each session you rate your effort from 1 to 10. The load of the session is effort × minutes; your weekly load adds up the sessions of the last 7 days, today included. Sessions without a rating are left out, and the app says how many.",
+            what: "After each session you rate your effort from 1 to 10. The load of the session is effort × minutes; your weekly load adds up the sessions of the last 7 days, today included. Sessions without a rating count with an estimate from heart rate or duration, and the card says so.",
             why: "Effort × minutes is the best-tested way to measure training load. It works for any session, even one without the watch, and it shows how a week compares with what your body is used to.",
             howItWorks: "The last 7 days are compared with your usual week, the average week of the four weeks before them. Above \(percent(ReadinessCalculator.wellAboveUsualLoad)) of your usual week, the app says so and today's suggestion avoids an extra hard session.",
             whatToDo: "Rate the whole session about 30 minutes after it ends, not just the last drill. Raise your weekly load step by step rather than in big jumps.",
-            limits: "Load ratios do not predict injuries for an individual player, so the app only describes your week. Your usual week appears after four weeks of sessions with an effort rating.",
+            limits: "Load ratios do not predict injuries for an individual player, so the app only describes your week. Your usual week appears after four weeks of sessions.",
             evidence: "Strong for effort × minutes as a measure of load; weak for any injury threshold."
         )
 

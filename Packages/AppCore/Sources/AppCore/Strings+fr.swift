@@ -223,11 +223,11 @@ extension MetricGuide {
                 id: "load",
                 title: "Charge d’entraînement",
                 summary: "Effort × minutes : la quantité d’entraînement de ta semaine.",
-                what: "Après chaque séance, tu notes ton effort de 1 à 10. La charge de la séance est effort × minutes ; la charge hebdomadaire additionne tes séances des 7 derniers jours, aujourd’hui compris. Les séances sans note ne comptent pas, et l’app te dit combien il y en a.",
+                what: "Après chaque séance, tu notes ton effort de 1 à 10. La charge de la séance est effort × minutes ; la charge hebdomadaire additionne tes séances des 7 derniers jours, aujourd’hui compris. Les séances sans note comptent avec une estimation d’après la fréquence cardiaque ou la durée, et la carte le précise.",
                 why: "Effort × minutes est la méthode la mieux validée pour mesurer la charge d’entraînement. Elle fonctionne pour n’importe quelle séance, même sans montre, et montre comment une semaine se situe par rapport à ce dont ton corps a l’habitude.",
                 howItWorks: "Les 7 derniers jours sont comparés à ta semaine habituelle, la semaine moyenne des quatre semaines précédentes. Au-delà de \(percent(r.wellAboveUsualLoad)) de ta semaine habituelle, l’app te le dit et la suggestion du jour évite une séance dure de plus.",
                 whatToDo: "Note la séance entière environ 30 minutes après la fin, pas seulement le dernier exercice. Augmente ta charge hebdomadaire progressivement plutôt que par grands sauts.",
-                limits: "Les ratios de charge ne prédisent pas les blessures d’un joueur, donc l’app se contente de décrire ta semaine. Ta semaine habituelle apparaît après quatre semaines de séances avec une note d’effort.",
+                limits: "Les ratios de charge ne prédisent pas les blessures d’un joueur, donc l’app se contente de décrire ta semaine. Ta semaine habituelle apparaît après quatre semaines de séances.",
                 evidence: "Solide pour effort × minutes comme mesure de charge ; faible pour tout seuil lié aux blessures."
             ),
             MetricExplanation(

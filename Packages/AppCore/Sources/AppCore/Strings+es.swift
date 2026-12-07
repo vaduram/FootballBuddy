@@ -223,11 +223,11 @@ extension MetricGuide {
                 id: "load",
                 title: "Carga de entrenamiento",
                 summary: "Esfuerzo × minutos: cuánto entrenamiento tuvo tu semana.",
-                what: "Después de cada sesión valoras tu esfuerzo del 1 al 10. La carga de la sesión es esfuerzo × minutos; la carga semanal suma tus sesiones de los últimos 7 días, hoy incluido. Las sesiones sin valoración no cuentan, y la app te dice cuántas son.",
+                what: "Después de cada sesión valoras tu esfuerzo del 1 al 10. La carga de la sesión es esfuerzo × minutos; la carga semanal suma tus sesiones de los últimos 7 días, hoy incluido. Las sesiones sin valoración cuentan con una estimación según la frecuencia cardiaca o la duración, y la tarjeta lo indica.",
                 why: "Esfuerzo × minutos es la forma mejor validada de medir la carga de entrenamiento. Sirve para cualquier sesión, incluso sin reloj, y muestra cómo se compara una semana con lo que tu cuerpo está acostumbrado.",
                 howItWorks: "Los últimos 7 días se comparan con tu semana habitual, la semana media de las cuatro semanas anteriores. Por encima del \(percent(r.wellAboveUsualLoad)) de tu semana habitual, la app te lo dice y la sugerencia de hoy evita otra sesión dura.",
                 whatToDo: "Valora la sesión entera unos 30 minutos después de terminar, no solo el último ejercicio. Sube tu carga semanal poco a poco en lugar de a grandes saltos.",
-                limits: "Los cocientes de carga no predicen las lesiones de un jugador concreto, así que la app solo describe tu semana. Tu semana habitual aparece tras cuatro semanas de sesiones con valoración de esfuerzo.",
+                limits: "Los cocientes de carga no predicen las lesiones de un jugador concreto, así que la app solo describe tu semana. Tu semana habitual aparece tras cuatro semanas de sesiones.",
                 evidence: "Sólida para esfuerzo × minutos como medida de carga; débil para cualquier umbral de lesiones."
             ),
             MetricExplanation(

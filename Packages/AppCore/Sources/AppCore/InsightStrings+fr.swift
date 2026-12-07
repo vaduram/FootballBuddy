@@ -115,10 +115,10 @@ extension InsightStrings {
         ldMeaningUsual: "Proche de ce à quoi ton corps est habitué.",
         ldMeaningBelow: "Plus léger que d’habitude : très bien avant un match ou après une semaine dure.",
         ldCongested: { "Deux matchs en \($0) \(simplePlural($0, "jour", "jours")) : entre les deux, seulement récupération et activation." },
-        ldTipEffort: { "\($0) de tes \($1) dernières séances n’ont pas de note d’effort : note-les (1–10) pour que ta charge compte." },
-        ldTipLearning: { "Ta semaine habituelle apparaît après 4 semaines avec des notes d’effort : encore \($0) \(simplePlural($0, "semaine", "semaines"))." },
+        ldTipEffort: { "\($0) de tes \($1) dernières séances n’ont pas de note d’effort, leur charge est donc estimée : note-les (1–10) pour la mesurer." },
+        ldTipLearning: { "Ta semaine habituelle apparaît après 4 semaines de séances : encore \($0) \(simplePlural($0, "semaine", "semaines"))." },
         ldPatternMatchShare: { "Les matchs représentent \($0) % de ta charge des 4 dernières semaines." },
-        ldUnrated: { "\($0) \(simplePlural($0, "séance", "séances")) sans note d’effort non \(simplePlural($0, "comptée", "comptées"))." },
+        ldIncludesEstimate: "Estimation comprise pour les séances sans note d’effort.",
 
         daHeadline: { "Aujourd’hui : \($0)" },
         daTipWarmUp: { "FIFA 11+ : \($0) sur \($1) cette semaine – commence ton prochain entraînement par là." },
