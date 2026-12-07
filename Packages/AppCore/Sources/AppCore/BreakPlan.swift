@@ -875,3 +875,32 @@ extension PlanWeekTarget {
         session.slot == .ball ? session.minutes : scaled(session.minutes)
     }
 }
+
+// MARK: The day advice (L20)
+
+/// What today is in a running off-season plan, for the day advice (LEVEL_AND_OFFSEASON.md §4.5 #13, decided 4 Dec 2026).
+public enum BreakDayKind: String, Sendable, Hashable, CaseIterable {
+    /// An intense, strength or speed session today: a main day.
+    case demanding
+    /// Another session (easy endurance, upper body and core, mobility): a moderate day.
+    case other
+    /// No session today, also in a week away: a light day, "rest or move freely". The weaker-foot ball work has no card and
+    /// leaves the day free (the light day's "technique and ball work").
+    case free
+    /// A rest week: every day is light.
+    case restWeek
+}
+
+extension PlanSnapshot {
+    /// L20: today's kind of day in a running season-break plan. `nil` for another plan, before the break begins, after it
+    /// ends, and in the keep-fit weeks of a break without the questionnaire, which has no days.
+    public func breakDay(today: Date, calendar: Calendar) -> BreakDayKind? {
+        guard plan.kind == .seasonBreak, isRunning else { return nil }
+        if week.focus == .recharge { return .restWeek }
+        guard let layout = target.layout else { return nil }
+        let weekday = calendar.component(.weekday, from: today)
+        let slots = (layout.first { $0.weekday == weekday }?.sessions ?? []).filter { $0.workout != nil }.map(\.slot)
+        if slots.contains(where: \.isHard) { return .demanding }
+        return slots.isEmpty ? .free : .other
+    }
+}

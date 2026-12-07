@@ -503,6 +503,7 @@ Každá fáze aktualizuje `PLANNING.md` (sekce Implemented), `WEEK_PLANNING.md` 
     „Střední trénink: bez týmu volitelná jednotka, nebo odpočinek“, i když plán má ten den 4 × 4 nebo je týden
     odpočinku. **Doporučuji:** během pauzy brát typ dne z plánu: den s náročnou jednotkou hlavní, s jinou jednotkou
     střední, volný den a týden odpočinku lehký („odpočinek nebo volný pohyb“).
+    **Rozhodnuto 4. 12. 2026 (L20):** během běžícího plánu pauzy bere rada dne typ dne z plánu (`PlanSnapshot.breakDay`): den s intervaly, silou nebo rychlostí je hlavní, s jinou jednotkou (lehký běh, horní polovina) střední, volný den (i den jen s prací se slabší nohou) a každý den týdne odpočinku lehký s textem „odpočinek nebo volný pohyb“. Zápas v kalendáři (přátelák, turnaj) rozhoduje o dnech kolem sebe dál jako v sezóně. Prostá šablona přestávky bez dotazníku zná jen týdny odpočinku, v ostatních jejích týdnech platí dosavadní pravidlo.
 
 ---
 

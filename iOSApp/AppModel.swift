@@ -562,6 +562,7 @@ final class AppModel {
         ).with(memory: trainingMemory)
         context.nextMatchImportant = nextMatchImportant
         context.adjustment = dayAdjustment
+        context.breakDay = planSnapshot?.breakDay(today: Date(), calendar: calendar)
         let planned = DayPlanner.advise(context, calendar: calendar)
         return painLog.adjust(planned, now: Date(), calendar: calendar)
     }

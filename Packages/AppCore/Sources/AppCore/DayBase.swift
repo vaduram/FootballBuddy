@@ -2,7 +2,8 @@ import Foundation
 
 /// The planner's schedule base for days at least three days from both matches (PLANNING.md R1 step 1):
 /// the team's hardest training is the main day, other team days are normal sessions, free days are
-/// optional. Without a known fixture, days are no longer all "main".
+/// optional. During a running off-season plan its day decides instead (L20). Without a known fixture, days are no longer
+/// all "main".
 enum DayBase {
     struct Result {
         var type: TrainingType
@@ -12,6 +13,15 @@ enum DayBase {
     static func ordinary(_ c: DayContext, today: Date, toMatch: Int?, calendar: Calendar, language: AppLanguage) -> Result {
         let l = L10n.load(language)
         let weekday = calendar.component(.weekday, from: today)
+        if let day = c.breakDay {
+            let b = BreakStrings.strings(language)
+            switch day {
+            case .demanding: return Result(type: .main, reasons: [b.reasonDayDemanding])
+            case .other: return Result(type: .moderate, reasons: [b.reasonDayOther])
+            case .free: return Result(type: .light, reasons: [b.reasonDayFree])
+            case .restWeek: return Result(type: .light, reasons: [b.reasonDayRestWeek])
+            }
+        }
         if c.teamSession != nil {
             return isHardTeamDay(c, today: today, toMatch: toMatch, calendar: calendar)
                 ? Result(type: .main, reasons: [l.reasonTeamHardDay])

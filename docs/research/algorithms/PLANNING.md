@@ -740,7 +740,7 @@ recommended defaults for its open decisions (listed there, part 5). App defaults
   0.5–0.6 × B. Away weeks shift the block and shorten the bridge, never cancel it. The week follows the research table
   (goal × 2–5 days) with library cards the player's places allow; no three hard days in a row, strength days ≥ 2 apart.
   A block or bridge week moves on only after ≥ 70 % done and ≤ 1 red morning (R8 gate); missed sessions are not made
-  up; two judged weeks under 50 % offer a lighter plan. Futsal, hockey and squash replace a hard session.
+  up; two judged weeks under 50 % offer a lighter plan. Futsal, hockey and squash replace a hard session. *L20 (decided 4 Dec 2026): while a planned break runs, the day advice takes its type from the plan's day (`PlanSnapshot.breakDay`): a day with an intense, strength or speed session is a main day, another session moderate, a free day and every day of a rest week light ("rest or move freely"). A match nearby still decides its days first.*
 - **Player sees:** "Block week 2 of 3: a little more than last week, if last week went well." · "Last week reached 33 %
   of the plan (70 % moves it on), so this week repeats its level." · "Test this week: Submaximal run (HRex)." ·
   "Your team is back in training: 8 weeks of pre-season to the first match. Check your team's winter training times in
