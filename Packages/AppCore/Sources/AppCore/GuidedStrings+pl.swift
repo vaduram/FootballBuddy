@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Wysiłek \($0)/10" },
         blocksDone: { "Zrobione: \($0) z \($1)" },
         countsInLoad: "Na iPhonie liczy się do obciążenia i zmęczenia jak każdy dodatkowy trening.",
-        notInLoad: "Bez oceny wysiłku nie liczy się na iPhonie do obciążenia i zmęczenia.",
+        notInLoad: "Bez oceny wysiłku nie liczy się jeszcze do obciążenia i zmęczenia. Oceń go na iPhonie.",
         waitsForPhone: "Trafi na iPhone'a, gdy będzie w pobliżu."
     )
 }

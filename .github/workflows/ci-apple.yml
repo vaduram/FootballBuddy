@@ -163,6 +163,7 @@ jobs:
           ALL_IOS="$ALL_IOS breakquiz breakplan"
           ALL_IOS="$ALL_IOS summarycharts"
           ALL_IOS="$ALL_IOS reindexing"
+          ALL_IOS="$ALL_IOS guidedeffort"
           ALL_WATCH="$ALL_WATCH guidedupdate"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;

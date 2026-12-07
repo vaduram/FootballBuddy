@@ -192,7 +192,8 @@ Stav k 2. 12. 2026. Identifikátory a to, co klepnutí otevře, jsou v AppCore (
 | FIFA 11+ | `warm-up-<čas>` | 2 h před týmovým tréninkem (ne před 7:00), 14 dní dopředu; ne v den zápasu, ve zbytku týdne se 2 rozcvičkami, ve dnech, kdy pauza podle plánu ruší tým (den po dni), a dnes ne při „Není mi dobře“ ani po pohotovosti nebo úderu do hlavy v deníku bolesti | 14 | Dnes a rozcvička (v den bez návrhů jen Dnes) |
 | Spánek | `bedtime-<čas>` | 30 min před časem do postele, 7 večerů (`SleepPlanner.reminderNights`) | 7 | Dnes → Dnes večer |
 | Tvůj týden | `weekly-review-<čas>` | neděle 19:00, po pozdním zápase nebo tréninku později, 4 neděle | 4 | Dnes → Tvůj týden |
-| Náročnost | `effort-<id tréninku>` | 30 min po příchodu tréninku bez náročnosti; vždy jen jedna, pro trénink, který začal poslední (`PhoneReminder.effortChange`) | 1 | Tréninky → trénink → Detaily; smazaný trénink → seznam |
+| Náročnost | `effort-<id tréninku>` | 30 min po příchodu tréninku bez náročnosti; vždy jen jedna, pro trénink, který začal poslední (`PhoneReminder.effortChange`); sdílí pravidlo s náročností vedeného tréninku | 1 | Tréninky → trénink → Detaily; smazaný trénink → seznam |
+| Náročnost vedeného tréninku | `effort-guided-<trénink>-<konec>` | 30 min po příchodu výsledku vedeného tréninku bez náročnosti (H10, 4. 12. 2026); s řádkem Náročnost je vždy jen jedna, pro to, co začalo poslední | (společně 1) | Dnes a list „Jak to šlo?“ s minutami a náročností; ohodnocený nebo vrácený trénink → jen Dnes |
 
 Hodinky mají vlastní limit: výzvy `prompt-…` ke startu tréninku a zápasu, nejvýš 20 (`TrainingPrompts.maxPending`).
 

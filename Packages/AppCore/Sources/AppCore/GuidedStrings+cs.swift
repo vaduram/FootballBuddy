@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Námaha \($0)/10" },
         blocksDone: { "Splněno: \($0) z \($1)" },
         countsInLoad: "V iPhonu se započítá do zátěže a únavy jako každý trénink navíc.",
-        notInLoad: "Bez hodnocení námahy se v iPhonu do zátěže a únavy nezapočítá.",
+        notInLoad: "Bez hodnocení námahy se do zátěže a únavy zatím nezapočítá. Ohodnoť ho v iPhonu.",
         waitsForPhone: "Do iPhonu se pošle, až bude poblíž."
     )
 }

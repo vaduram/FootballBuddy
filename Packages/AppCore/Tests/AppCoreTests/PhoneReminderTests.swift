@@ -88,6 +88,21 @@ struct PhoneReminderTests {
         }
     }
 
+    @Test func aGuidedWorkoutsEffortReminderOpensItsRating() {
+        let end = day(0, hour: 9)
+        let id = PhoneReminder.guidedEffortIdentifier(.fourByFour, end: end)
+        #expect(id == "effort-guided-fourByFour-\(Int(end.timeIntervalSince1970))")
+        #expect(id.hasPrefix(PhoneReminder.effortPrefix))
+        let opened = PhoneReminder(identifier: id), expected: PhoneReminder? = .guidedEffort(.fourByFour, end: end)
+        #expect(opened == expected)
+        let none: PhoneReminder? = nil
+        for broken in ["effort-guided-", "effort-guided-futureWorkout-1796000000", "effort-guided-fourByFour-",
+                       "effort-guided-fourByFour-x", "effort-guided-1796000000"] {
+            let parsed = PhoneReminder(identifier: broken)
+            #expect(parsed == none, "\(broken)")
+        }
+    }
+
     // MARK: "How hard was it?" once, for the latest session
 
     /// Three sessions from a tournament day arrive together: one "Rate the effort of your last session", not three.
@@ -117,6 +132,20 @@ struct PhoneReminderTests {
         let change = PhoneReminder.effortChange(pending: others, session: UUID(), start: day(0, hour: 9))
         #expect(change.add)
         #expect(change.remove.isEmpty)
+    }
+
+    /// A match without an effort, then a guided workout without one: one "How hard was it?", for what started last.
+    @Test func aSessionAndAGuidedWorkoutShareOneEffortReminder() {
+        let match = (id: UUID(), start: day(-1, hour: 18))
+        let guided = PhoneReminder.guidedEffortIdentifier(.fourByFour, end: day(0, hour: 10))
+        var pending: [(identifier: String, start: Date?)] = [(PhoneReminder.effortIdentifier(match.id), match.start)]
+        let change = PhoneReminder.effortChange(pending: pending, own: guided, start: day(0, hour: 9))
+        #expect(change.add)
+        #expect(change.remove == [PhoneReminder.effortIdentifier(match.id)])
+        pending = [(guided, day(0, hour: 9))]
+        let older = PhoneReminder.effortChange(pending: pending, session: UUID(), start: day(-2, hour: 18))
+        #expect(!older.add)
+        #expect(older.remove.isEmpty)
     }
 
     // MARK: The 64 pending requests iOS keeps

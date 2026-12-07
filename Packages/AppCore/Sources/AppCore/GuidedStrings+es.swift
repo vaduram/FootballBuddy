@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Esfuerzo \($0)/10" },
         blocksDone: { "Hecho: \($0) de \($1)" },
         countsInLoad: "En el iPhone cuenta en la carga y la fatiga como cualquier extra.",
-        notInLoad: "Sin valorar el esfuerzo, en el iPhone no cuenta en la carga ni la fatiga.",
+        notInLoad: "Sin valorar el esfuerzo, aún no cuenta en la carga ni la fatiga. Valóralo en tu iPhone.",
         waitsForPhone: "Pasa al iPhone cuando esté cerca."
     )
 }

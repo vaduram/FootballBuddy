@@ -550,3 +550,20 @@ struct WorkoutLogSheet: View {
         .presentationDetents([.medium])
     }
 }
+
+/// H10: the effort of a guided workout the watch logged without one: the library's Done sheet, preset to the watch's minutes
+/// and the workout's target effort, as on the watch.
+struct GuidedEffortSheet: View {
+    @Environment(AppModel.self) private var model
+    let target: GuidedEffortTarget
+
+    var body: some View {
+        if let id = target.entry.workout {
+            // An entry awaiting an effort always has minutes; 30 only satisfies the type.
+            WorkoutLogSheet(workout: id.workout, minutes: target.entry.minutes ?? 30,
+                            effort: id.workout.targetEffort.upperBound) { minutes, effort in
+                model.rateGuidedWorkout(target.entry, minutes: minutes, effort: effort)
+            }
+        }
+    }
+}
