@@ -344,8 +344,8 @@ final class AppModel {
 
     func refreshHealth() async {
         guard !demo else { return }
-        // Enough history for every day of the four-week Recovery charts to have its baseline.
-        healthSleepSamples = await HealthReader.sleepSamples(days: 60)
+        // Every day of the four-week Recovery charts with the whole sleep need behind it (decision R13).
+        healthSleepSamples = await HealthReader.sleepSamples(days: RecoveryTrends.healthSleepDays)
         healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
         applyHealthSources()
         _ = fillBirthYearFromHealth()
@@ -487,7 +487,7 @@ final class AppModel {
         var input = readinessInput
         if !demo {
             // Baselines reach back further than the days shown: the sleep need 60 days, resting heart rate 38.
-            let sleep = await HealthReader.sleepSamples(days: RecoveryTrends.historyDays + 60, calendar: calendar)
+            let sleep = await HealthReader.sleepSamples(days: RecoveryTrends.historyDays + SleepPlanner.windowDays, calendar: calendar)
             let resting = await HealthReader.restingHeartRateSamples(days: RecoveryTrends.historyDays + 40, calendar: calendar)
             input = ReadinessInput(
                 now: input.now, wellness: input.wellness,
@@ -546,7 +546,8 @@ final class AppModel {
     }
 
     var loadTrend: LoadTrend {
-        WorkoutLoad.trend(ReadinessCalculator.loadTrend(summaries, now: Date()), log: activityLog, now: Date())
+        ReadinessCalculator.loadTrend(loads: trainingMemory.loads,
+                                      activity: summaries.map(\.startDate) + activityLog.filter(\.done).map(\.day), now: Date())
     }
 
     var advice: TrainingAdvice {
@@ -829,7 +830,7 @@ final class AppModel {
     var insightInput: PersonalInsightInput {
         PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
                              morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
-                             warmUpReminder: settings.warmUpReminder, advice: advice, morningHeartRate: morningHeartRate, memory: trainingMemory)
+                             warmUpReminder: settings.warmUpReminder, advice: advice, morningHeartRate: morningHeartRate, memory: trainingMemory, load: loadTrend)
     }
 
     func personalInsight(_ id: String) -> PersonalInsight? {

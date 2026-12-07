@@ -20,6 +20,7 @@ extension ReadinessStrings {
         },
         sleepDebt: { "Last night \($0). The last 3 nights were \($1) short of your need of about \($2)." },
         sleepExpectedAfterEveningMatch: { "Last night \($0): after evening matches your nights are usually \($1)–\($2), so this is as expected." },
+        sleepDebtAfterEveningMatch: { "The last 3 nights were still \($0) short of your need of about \($1)." },
 
         restingAcute: { "\($0) bpm, above your usual \($2)–\($3) on \($1) of the last 3 days. A rise like this comes with illness, alcohol, poor sleep, heat or stress more often than with training." },
         restingSustained: { "7-day average \($0) bpm, above your usual \($1)–\($2)." },

@@ -22,6 +22,7 @@ extension ReadinessStrings {
         },
         sleepDebt: { "Nuit dernière : \($0). Sur les 3 dernières nuits, il t’a manqué \($1) par rapport à ton besoin d’environ \($2)." },
         sleepExpectedAfterEveningMatch: { "Nuit dernière : \($0). Après les matchs du soir, tes nuits font d’habitude \($1)–\($2), donc c’est attendu." },
+        sleepDebtAfterEveningMatch: { "Sur les 3 dernières nuits, il t’a quand même manqué \($0) par rapport à ton besoin d’environ \($1)." },
 
         restingAcute: { "\($0) bpm, au-dessus de ta zone habituelle \($2)–\($3) sur \($1) des 3 derniers jours. Une telle hausse accompagne plus souvent une maladie, l’alcool, un sommeil insuffisant, la chaleur ou le stress que l’entraînement." },
         restingSustained: { "Moyenne sur 7 jours \($0) bpm, au-dessus de ta zone habituelle \($1)–\($2)." },

@@ -134,8 +134,9 @@ final class PhoneMirror {
 
     var loadTrend: LoadTrend {
         count("loadTrend")
-        return WorkoutLoad.trend(ReadinessCalculator.loadTrend(summaries, now: now, calendar: weekCalendar), log: activityLog, now: now,
-                                 calendar: weekCalendar)
+        return ReadinessCalculator.loadTrend(loads: loadState.memory.loads,
+                                             activity: summaries.map(\.startDate) + activityLog.filter(\.done).map(\.day), now: now,
+                                             calendar: weekCalendar)
     }
 
     var measuredMaxHeartRate: Double? {
@@ -258,7 +259,7 @@ final class PhoneMirror {
         return PersonalInsightInput(today: now, wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
                              morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
                              warmUpReminder: settings.warmUpReminder, advice: advice, morningHeartRate: morningHeartRate,
-                             memory: loadState.memory)
+                             memory: loadState.memory, load: loadTrend)
     }
 
     // MARK: WidgetBridge.swift
@@ -334,7 +335,7 @@ final class PhoneMirror {
         guard plan.anchor == nil else { return plan }
         let calibration = loadState.calibration
         return TrainingPlanner.anchored(plan, loads: summaries.map(calibration.load), extras: activityLog,
-                                        usualWeek: ReadinessCalculator.loadTrend(summaries, now: plan.start, calendar: weekCalendar).usual,
+                                        usualWeek: ReadinessCalculator.loadTrend(summaries, calibration: calibration, extras: activityLog, now: plan.start, calendar: weekCalendar).usual,
                                         fitness: HeartRateAtSpeedTrend.compute(summaries: summaries, now: plan.start),
                                         teamPerWeek: settings.teamPerWeek, calendar: weekCalendar)
     }

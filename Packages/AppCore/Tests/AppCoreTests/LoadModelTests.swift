@@ -301,6 +301,41 @@ struct ResidualFatigueTests {
         #expect(FatigueCalibration.ranks([3, 1, 3, 2]) == [3.5, 1, 3.5, 2])
     }
 
+    /// Decision Z5 (4 Dec 2026): a check-in is measured in units of the check-in sign's line, max(1 SD, 2 points).
+    @Test func theCalibrationUsesTheCheckInSignsLine() throws {
+        let narrow: [Double] = [18, 18, 18, 18, 18, 19, 19, 19, 19, 19]   // SD 0.53: the 2-point floor sets the line
+        let below = try #require(FatigueCalibration.signDeviation(total: 16, baseline: narrow))
+        #expect(isClose(below, -1.25))
+        let onTheLine = try #require(FatigueCalibration.signDeviation(total: 16.5, baseline: narrow))
+        #expect(isClose(onTheLine, -1))
+        let wide: [Double] = [12, 20, 12, 20, 12, 20, 12, 20, 12, 20]      // SD 4.22: one SD sets the line
+        let wideBelow = try #require(FatigueCalibration.signDeviation(total: 12, baseline: wide))
+        #expect(isClose(wideBelow, -4 / (160.0 / 9).squareRoot()))
+        let flat = [Double](repeating: 20, count: 10)                       // SD 0: still a line, 2 points down
+        let flatBelow = try #require(FatigueCalibration.signDeviation(total: 18, baseline: flat))
+        #expect(isClose(flatBelow, -1))
+        let none = FatigueCalibration.signDeviation(total: 18, baseline: [])
+        let missing: Double? = nil
+        #expect(none == missing)
+    }
+
+    @Test func theThresholdIsWhereTheLineReachesTheSignsLine() {
+        let x = (0..<30).map { 0.5 + Double($0) * 0.05 }
+        let falling = FatigueCalibration.recoveryThreshold(fatigue: x, deviation: x.map { 0.5 - 1.25 * $0 })
+        #expect(isClose(falling ?? 0, 1.2))
+        let steep = FatigueCalibration.recoveryThreshold(fatigue: x, deviation: x.map { 1.0 - 2.5 * $0 })
+        let low: Double? = 0.9
+        #expect(steep == low)
+        let shallow = FatigueCalibration.recoveryThreshold(fatigue: x, deviation: x.map { 0.1 - 0.5 * $0 })
+        let high: Double? = 1.6
+        #expect(shallow == high)
+        let none: Double? = nil
+        let rising = FatigueCalibration.recoveryThreshold(fatigue: x, deviation: x.map { -1 + 0.5 * $0 })
+        #expect(rising == none)
+        let few = FatigueCalibration.recoveryThreshold(fatigue: Array(x.prefix(29)), deviation: Array(x.prefix(29)).map { 0.5 - 1.25 * $0 })
+        #expect(few == none)
+    }
+
     /// Mornings whose check-in follows the residual of a quick recoverer (τ = 1 d): the fit finds it.
     @Test func fitFindsAFastRecoverer() {
         var calendar = Calendar(identifier: .gregorian)

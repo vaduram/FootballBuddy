@@ -41,9 +41,9 @@ public struct StreakLimits: Sendable, Hashable {
 }
 
 public enum HardDays {
-    /// PLANNING.md B2 (app defaults): a match of 45 min or more, a session at effort ≥ 7 for ≥ 20 min, or
-    /// a day's load ≥ 0.65 × the player's typical match. Without an effort rating, ≥ 15 minutes above
-    /// 80 % of heart-rate reserve count instead (PLANNING.md R1 pitfalls, LOAD.md 3.6).
+    /// PLANNING.md B2 (app defaults): a match of 45 min or more, a session at effort ≥ 7 for ≥ 20 min, a day's load
+    /// ≥ 0.65 × the player's typical match, or ≥ 15 minutes above 80 % of heart-rate reserve, rated or not
+    /// (decision Z3, 4 Dec 2026; PLANNING.md R1 pitfalls, LOAD.md 3.6).
     public static let matchMinutes = 45.0
     public static let hardEffort = 7
     public static let hardEffortMinutes = 20.0
@@ -59,7 +59,7 @@ public enum HardDays {
             return .effort
         }
         if day.reduce(0, { $0 + $1.load }) >= matchShare * matchLoad { return .load }
-        if day.contains(where: { $0.source != .rated && ($0.heartRate?.hardMinutes ?? 0) >= heartRateHardMinutes }) {
+        if day.contains(where: { ($0.heartRate?.hardMinutes ?? 0) >= heartRateHardMinutes }) {
             return .heartRate
         }
         return nil

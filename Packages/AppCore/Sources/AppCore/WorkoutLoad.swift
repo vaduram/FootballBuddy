@@ -16,27 +16,6 @@ public enum WorkoutLoad {
         }
     }
 
-    /// The 7-day trend with the extras added on both sides, over the same windows as `loadTrend`.
-    public static func trend(_ base: LoadTrend, log: [ActivityLogEntry], now: Date,
-                             calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
-        let today = calendar.startOfDay(for: now)
-        guard let recentStart = calendar.date(byAdding: .day, value: -(ReadinessCalculator.loadRecentDays - 1), to: today),
-              let recentEnd = calendar.date(byAdding: .day, value: 1, to: today),
-              let usualStart = calendar.date(byAdding: .day, value: -7 * ReadinessCalculator.loadUsualWeeks, to: recentStart) else {
-            return base
-        }
-        let loads = sessionLoads(log)
-        func total(_ from: Date, _ to: Date) -> Double {
-            loads.filter { $0.end >= from && $0.end < to }.reduce(0) { $0 + $1.load }
-        }
-        var adjusted = base
-        adjusted.lastSevenDays += total(recentStart, recentEnd)
-        if let usual = base.usual {
-            adjusted.usual = usual + total(usualStart, recentStart) / Double(ReadinessCalculator.loadUsualWeeks)
-        }
-        return adjusted
-    }
-
     /// A stable id per entry, so the load cache and the hard-day ledger see the same session each time.
     static func id(_ entry: ActivityLogEntry) -> UUID {
         let key = "\(entry.day.timeIntervalSince1970)|\(entry.kind.rawValue)|\(entry.workout?.rawValue ?? "")"

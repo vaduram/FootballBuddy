@@ -520,7 +520,7 @@ extension RecoveryNutrition {
                                 calendar: Calendar) -> (kg: Double, source: MassSource)? {
         guard !BodyComposition.isMinor(birthYear: settings.birthYear, now: now, calendar: calendar) else { return nil }
         if settings.body.enabled {
-            let daily = BodySourceSelector.daily(readings, metric: .mass, choice: settings.body.source, calendar: calendar)
+            let daily = BodySourceSelector.trendReadings(readings, metric: .mass, choice: settings.body.source, calendar: calendar)
                 .filter { $0.date <= now }
             if let mean = BodyTrends.average(daily, endingOn: now, calendar: calendar) {
                 return (roundedMass(mean), .scale)

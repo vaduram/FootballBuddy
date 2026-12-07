@@ -1,4 +1,4 @@
-import AppCore
+@testable import AppCore
 import Foundation
 import Testing
 
@@ -50,13 +50,16 @@ struct RollingLoadTests {
         #expect(trend.usual == expected)
     }
 
-    @Test func unratedSessionsCountOnNeitherSide() {
+    @Test func unratedSessionsCountAsEstimates() {
         let unrated = [session(daysAgo: 0, effort: nil), session(daysAgo: 2, effort: nil), session(daysAgo: 12, effort: nil)]
         let trend = ReadinessCalculator.loadTrend(steadyWeeks + unrated, now: monday, calendar: calendar)
         let rated = ReadinessCalculator.loadTrend(steadyWeeks, now: monday, calendar: calendar)
-        #expect(trend.unrated == 2)
-        #expect(trend.lastSevenDays == rated.lastSevenDays)
-        #expect(trend.usual == rated.usual)
+        #expect(trend.estimated == 2)
+        #expect(trend.estimatedInUsual == 1)
+        #expect(trend.lastSevenDays == rated.lastSevenDays + 720)
+        let expectedUsual: Double? = rated.usual.map { $0 + 90 }
+        #expect(trend.usual == expectedUsual)
+        #expect(trend.includesEstimate && !rated.includesEstimate)
     }
 
     @Test func noUsualBeforeTheHistoryReachesTheWholeWindow() {
@@ -67,14 +70,14 @@ struct RollingLoadTests {
         #expect(trend.ratio == none)
     }
 
-    @Test func loadInsightSaysWhichSessionsWereLeftOut() throws {
+    @Test func loadInsightMarksTheEstimate() throws {
         let unrated = [session(daysAgo: 0, effort: nil), session(daysAgo: 2, effort: nil)]
         let input = PersonalInsightInput(today: monday, sessions: steadyWeeks + unrated)
         let load = try #require(PersonalInsights.insight("load", input, calendar: calendar, language: .en))
-        #expect(load.meaning.contains("2 sessions without effort not counted."))
+        #expect(load.meaning.contains(L10n.insights(.en).ldIncludesEstimate))
         let sessions = load.numbers.first { $0.id == "sessions" }?.value
         #expect(sessions == "5")
         let czech = try #require(PersonalInsights.insight("load", input, calendar: calendar, language: .cs))
-        #expect(czech.meaning.contains("2 jednotky bez hodnocení námahy se nepočítají."))
+        #expect(czech.meaning.contains(L10n.insights(.cs).ldIncludesEstimate))
     }
 }

@@ -448,4 +448,46 @@ struct FitnessTestTests {
         #expect(L10n.fitness(.pl).period(35) == "5 tygodni")
         #expect(L10n.fitness(.en).period(1) == "1 day")
     }
+
+    // MARK: Heart-rate source (decision Z13)
+
+    @Test func scoredWindowsAreTheMinutesTheResultUses() {
+        let submax = FitnessTestRecord(kind: .submax, start: 30, completedStages: 3)
+        let all: [ClosedRange<Double>] = [150.0...210.0, 390.0...450.0, 630.0...690.0, 680.0...690.0, 745.0...755.0]
+        #expect(FitnessHeartRateSourceRule.scoredWindows(submax) == all)
+        let stopped = FitnessTestRecord(kind: .submax, start: 30, completedStages: 2)
+        let two: [ClosedRange<Double>] = [150.0...210.0, 390.0...450.0]
+        #expect(FitnessHeartRateSourceRule.scoredWindows(stopped) == two)
+        let ift = FitnessTestRecord(kind: .ift3015, start: 20, completedStages: 4)
+        let run: [ClosedRange<Double>] = [20.0...185.0]
+        #expect(FitnessHeartRateSourceRule.scoredWindows(ift) == run)
+        #expect(FitnessHeartRateSourceRule.scoredWindows(FitnessTestRecord(kind: .ift3015, start: 20, completedStages: 0)).isEmpty)
+    }
+
+    /// The strap dropped out after 400 s: by sample count it was "strap" (400 against 81); the scored minutes are the watch's.
+    @Test func theSensorOfTheScoredMinutesNamesTheSource() {
+        let windows = FitnessHeartRateSourceRule.scoredWindows(FitnessTestRecord(kind: .submax, start: 30, completedStages: 3))
+        let strapThenWatch = (0..<400).map { (time: Double($0), sensor: FitnessHeartRateSource.strap) }
+            + stride(from: 400.0, through: 800, by: 5).map { (time: $0, sensor: FitnessHeartRateSource.watch) }
+        let mixed = FitnessHeartRateSourceRule.source(strapThenWatch, windows: windows)
+        let watch: FitnessHeartRateSource? = .watch, strap: FitnessHeartRateSource? = .strap, none: FitnessHeartRateSource? = nil
+        #expect(mixed == watch)
+        let strapOnly = FitnessHeartRateSourceRule.source((0...800).map { (time: Double($0), sensor: FitnessHeartRateSource.strap) },
+                                                          windows: windows)
+        #expect(strapOnly == strap)
+        let nothing = FitnessHeartRateSourceRule.source([], windows: windows)
+        #expect(nothing == none)
+    }
+
+    @Test func withoutScoredSamplesTheWholeTestDecidesAndATieGoesToTheWatch() {
+        let watch: FitnessHeartRateSource? = .watch
+        let early = (0..<100).map { (time: Double($0), sensor: FitnessHeartRateSource.strap) }
+            + stride(from: 100.0, through: 1000, by: 5).map { (time: $0, sensor: FitnessHeartRateSource.watch) }
+        let whole = FitnessHeartRateSourceRule.source(early, windows: [])
+        #expect(whole == watch)
+        let tie = (0..<10).map { (time: Double($0), sensor: FitnessHeartRateSource.strap) }
+            + [(time: 10.0, sensor: FitnessHeartRateSource.watch), (time: 15.0, sensor: FitnessHeartRateSource.watch)]
+        let even = FitnessHeartRateSourceRule.source(tie, windows: [0.0...20.0])
+        #expect(even == watch)
+    }
 }

@@ -22,6 +22,7 @@ extension ReadinessStrings {
         },
         sleepDebt: { "Ostatnia noc \($0). W ostatnich 3 nocach zabrakło \($1) do twojej potrzeby około \($2)." },
         sleepExpectedAfterEveningMatch: { "Ostatnia noc \($0): po wieczornych meczach śpisz zwykle \($1)–\($2), więc zgodnie z oczekiwaniami." },
+        sleepDebtAfterEveningMatch: { "Mimo to w ostatnich 3 nocach zabrakło \($0) do twojej potrzeby około \($1)." },
 
         restingAcute: { "\($0) ud./min, powyżej twojej normy \($2)–\($3) w \($1) z ostatnich 3 dni. Taki wzrost częściej wiąże się z chorobą, alkoholem, słabym snem, upałem lub stresem niż z treningiem." },
         restingSustained: { "Średnia z 7 dni \($0) ud./min, powyżej twojej normy \($1)–\($2)." },

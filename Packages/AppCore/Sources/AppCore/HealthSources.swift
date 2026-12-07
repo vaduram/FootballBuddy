@@ -76,17 +76,18 @@ public enum HealthSourceSelector {
 
     // MARK: Sleep
 
-    /// One night per day: the user's chosen source when it has that night, else the source with the
-    /// most complete night (longest main sleep), Apple Watch winning a tie. The night's sleep is that
-    /// source's whole sleep in the 24 hours up to the wake-up, naps included (`nightsBySource`); its
-    /// stages are those of the main sleep only.
+    /// One night per day: the user's chosen source when it has that night, else the source with the most complete night
+    /// (longest main sleep), Apple Watch winning a tie. The night's sleep is that source's whole sleep in the 24 hours up to
+    /// the wake-up, naps included (`nightsBySource`). Its stages come from the device that measures them (`pickStages`,
+    /// decision Z10), which can be another one.
     public static func sleepNights(_ samples: [HealthSleepSample], choice: HealthSourceChoice,
                                    calendar: Calendar) -> [SleepNight] {
         let bySource = Dictionary(grouping: samples, by: \.source.id)
         return nightsBySource(samples, calendar: calendar).compactMap { day, candidates in
-            pick(candidates, choice: choice).map {
-                SleepNight(day: day, asleepSeconds: $0.total, source: $0.source, endedAt: $0.end,
-                           stages: SleepStageBreakdown(samples: bySource[$0.source.id] ?? [], from: $0.start, to: $0.end))
+            pick(candidates, choice: choice).map { night in
+                let staged = pickStages(candidates, samples: bySource, choice: choice)
+                return SleepNight(day: day, asleepSeconds: night.total, source: night.source, endedAt: night.end,
+                                  stages: staged?.stages, stageSource: staged?.source)
             }
         }
         .sorted { $0.day < $1.day }
@@ -181,6 +182,26 @@ public enum HealthSourceSelector {
                 if a.seconds != b.seconds { return a.seconds > b.seconds }
                 return a.source.name < b.source.name
             }
+    }
+
+    /// The stages of one night (SLEEP_STAGES.md 6.1; decision Z10, 4 Dec 2026): from the chosen source when it wrote stages
+    /// for its main sleep, else from an Apple Watch that did, else from any other source that did, the longest main sleep
+    /// first. A watch and a ring worn together so give the watch's stages every night.
+    static func pickStages(_ candidates: [String: Night], samples bySource: [String: [HealthSleepSample]],
+                           choice: HealthSourceChoice) -> (stages: SleepStageBreakdown, source: HealthSource)? {
+        let ordered = candidates.values.sorted { a, b in
+            let chosenA = choice == .source(a.source.id), chosenB = choice == .source(b.source.id)
+            if chosenA != chosenB { return chosenA }
+            if a.source.isAppleWatch != b.source.isAppleWatch { return a.source.isAppleWatch }
+            if a.seconds != b.seconds { return a.seconds > b.seconds }
+            return (a.source.name, a.source.id) < (b.source.name, b.source.id)
+        }
+        for night in ordered {
+            if let stages = SleepStageBreakdown(samples: bySource[night.source.id] ?? [], from: night.start, to: night.end) {
+                return (stages, night.source)
+            }
+        }
+        return nil
     }
 
     // MARK: Resting heart rate

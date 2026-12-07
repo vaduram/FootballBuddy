@@ -97,7 +97,7 @@ extension LoadStrings {
                 id: "hardDays",
                 title: "Těžké dny",
                 summary: "Jak tvrdý byl tvůj týden, počítáno zvlášť od toho, kolik jsi trénoval.",
-                what: "Den je těžký, když v něm byl zápas na \(Int(HardDays.matchMinutes)) minut a víc, trénink s námahou \(HardDays.hardEffort) a víc trvající aspoň \(Int(HardDays.hardEffortMinutes)) minut, nebo zátěž dne aspoň \(n.matchSharePercent) % tvého běžného zápasu. Bez hodnocení námahy počítá \(Int(HardDays.heartRateHardMinutes)) těžkých minut podle tepu.",
+                what: "Den je těžký, když v něm byl zápas na \(Int(HardDays.matchMinutes)) minut a víc, trénink s námahou \(HardDays.hardEffort) a víc trvající aspoň \(Int(HardDays.hardEffortMinutes)) minut, nebo zátěž dne aspoň \(n.matchSharePercent) % tvého běžného zápasu. Počítá i \(Int(HardDays.heartRateHardMinutes)) a více těžkých minut podle tepu, s hodnocením námahy i bez něj.",
                 why: "Čtyři lehké tréninky můžou dát stejnou zátěž jako dva těžké, ale neunaví tě stejně a neudrží ti rychlost a kondici stejně. Aplikace proto vede dvě počítadla: zátěž pro to, kolik, a těžké dny pro to, jak tvrdě.",
                 howItWorks: "Těžké dny za sebou: od \(limits.light) je dnešní doporučení nejvýš lehké, od \(limits.recovery) je čas na den volna. Tyto hranice vycházejí z modelu zbývající únavy, takže se oba nikdy nerozcházejí, a posunou se o den, až se aplikace naučí, jak rychle se zotavuješ. V den týmového tréninku ti aplikace nikdy neřekne, ať ho vynecháš: řekne, jak tvrdě tam jít a jestli přidat doplňky.",
                 whatToDo: "Těžké dny ať jsou těžké a lehké lehké. Když trenér dá těžký trénink v den, kdy aplikace radí lehce, trénuj, ale vynech nejtěžší cvičení a doplňky.",

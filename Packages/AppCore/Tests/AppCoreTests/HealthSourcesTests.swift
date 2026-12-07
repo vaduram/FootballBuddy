@@ -130,4 +130,57 @@ struct HealthSourcesTests {
         let roundTrip = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(chosen))
         #expect(roundTrip.sleepSource == .source("com.ouraring.oura"))
     }
+
+    // MARK: Sleep stages (decision Z10)
+
+    private func staged(_ source: HealthSource, _ from: Double, _ to: Double, _ stage: SleepStage) -> HealthSleepSample {
+        HealthSleepSample(source: source, start: at(from), end: at(to), isAsleep: true, stage: stage)
+    }
+
+    /// The watch's staged night 23:00–05:00: core 2 h, deep 1 h, core 2 h, REM 1 h.
+    private var watchNight: [HealthSleepSample] {
+        [staged(watch, -1, 1, .core), staged(watch, 1, 2, .deep), staged(watch, 2, 4, .core), staged(watch, 4, 5, .rem)]
+    }
+
+    @Test func stagesComeFromTheWatchWhenTheRingSleptLonger() throws {
+        let night = try #require(HealthSourceSelector.sleepNights(watchNight + [asleep(oura, -1.5, 6)], choice: .automatic,
+                                                                 calendar: calendar).first)
+        let ringHours: Double = 7.5
+        #expect(night.hours == ringHours)
+        #expect(night.source == oura)
+        #expect(night.stageSource == watch)
+        let stages = try #require(night.stages)
+        let hour: Double = 3600
+        #expect(stages.deepSeconds == hour && stages.remSeconds == hour && stages.coreSeconds == 4 * hour)
+    }
+
+    @Test func whenBothWriteStagesTheWatchsAreUsed() throws {
+        let ring = [staged(oura, -1.5, 3, .core), staged(oura, 3, 6, .deep)]
+        let night = try #require(HealthSourceSelector.sleepNights(watchNight + ring, choice: .automatic, calendar: calendar).first)
+        #expect(night.source == oura)
+        #expect(night.stageSource == watch)
+    }
+
+    @Test func aChosenSourceKeepsItsOwnStagesWhenItHasThem() throws {
+        let ring = [staged(oura, -1.5, 3, .core), staged(oura, 3, 6, .deep)]
+        let chosen = try #require(HealthSourceSelector.sleepNights(watchNight + ring, choice: .source(oura.id), calendar: calendar).first)
+        #expect(chosen.stageSource == oura)
+        let plain = try #require(HealthSourceSelector.sleepNights(watchNight + [asleep(oura, -1.5, 6)], choice: .source(oura.id),
+                                                                 calendar: calendar).first)
+        #expect(plain.source == oura)
+        #expect(plain.stageSource == watch)
+    }
+
+    @Test func aNightOnlyTheRingRecordedTakesTheRingsStages() throws {
+        let night = try #require(HealthSourceSelector.sleepNights([staged(oura, -1, 6, .core)], choice: .automatic, calendar: calendar).first)
+        #expect(night.stageSource == oura)
+    }
+
+    @Test func withoutStagesANightHasNoStageSource() throws {
+        let night = try #require(HealthSourceSelector.sleepNights([asleep(watch, -1, 5), asleep(oura, -1.5, 6)], choice: .automatic,
+                                                                 calendar: calendar).first)
+        let noStages: SleepStageBreakdown? = nil, noSource: HealthSource? = nil
+        #expect(night.stages == noStages)
+        #expect(night.stageSource == noSource)
+    }
 }

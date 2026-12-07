@@ -77,10 +77,13 @@ struct PersonalZonesTests {
         #expect(zones.bands.map { ($0.lowerBound * 10).rounded() / 10 } == [0, 7.2, 12.8, 16, 22.4])
     }
 
-    @Test func aSmallSpeedReserveMovesTheSprintEntryToThirtyPercentOfIt() {
-        // 80 % of 25 = 20 would sit at MAS 20, so Rago's 30 % of the reserve applies: 20 + 0.3 × 5.
+    @Test func aSmallSpeedReserveKeepsTheSprintEntryJustAboveFastRunning() {
+        // 80 % of 25 = 20 would sit at MAS 20, so the step above fast running applies: 30 % of the reserve (1.5) capped at 1.0.
         let thresholds = SpeedThresholds.personal(mssKmh: 25, masKmh: 20)
-        #expect(isClose(thresholds.sprintKmh, 21.5))
+        #expect(isClose(thresholds.sprintKmh, 21.0))
+        // 30 % of the reserve: 20 + 0.3 × 2.
+        let small = SpeedThresholds.personal(mssKmh: 22, masKmh: 20)
+        #expect(isClose(small.sprintKmh, 20.6))
         let slow = SpeedThresholds.personal(mssKmh: 22, masKmh: nil)
         #expect(slow.sprintKmh > slow.highSpeedKmh)
     }

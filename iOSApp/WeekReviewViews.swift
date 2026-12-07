@@ -14,7 +14,7 @@ extension AppModel {
     }
 
     var weeklyReviewTeaser: String {
-        WeeklyReview.teaser(sessions: summaries, extras: activityLog, now: Date())
+        WeeklyReview.teaser(sessions: summaries, extras: activityLog, calibration: loadCalibration, now: Date())
     }
 
     /// The coming Sunday's reminder.
@@ -115,8 +115,8 @@ struct WeekReviewView: View {
             }
             .accessibilityElement(children: .combine)
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
-            if trend.unrated > 0 {
-                Text("\(trend.unrated) sessions without effort not counted").font(.footnote).foregroundStyle(Theme.secondary)
+            if trend.includesEstimate {
+                Text(verbatim: L10n.insights.ldIncludesEstimate).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {

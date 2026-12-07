@@ -38,6 +38,8 @@ public struct ReadinessStrings: Sendable {
     public let sleepDebt: @Sendable (String, String, String) -> String
     /// Last night, the player's usual range after evening matches.
     public let sleepExpectedAfterEveningMatch: @Sendable (String, String, String) -> String
+    /// The 3-night shortfall, the sleep need; follows `sleepExpectedAfterEveningMatch` when the debt still counts (Z2).
+    public let sleepDebtAfterEveningMatch: @Sendable (String, String) -> String
 
     // Resting heart rate sign
     /// Latest value, days above the line (2 or 3), usual low and high. Values come as text: whole numbers,

@@ -341,6 +341,22 @@ struct SleepSignTests {
         #expect(usual.detail.hasPrefix("Last night 5 h 42 min: after evening matches your nights are usually"))
         #expect(firstTimes.status == .deviation)
     }
+
+    /// Decision Z2 (4 Dec 2026): the evening match explains last night, not the two nights before it.
+    @Test func anEveningMatchDoesNotHideTheSleepDebt() {
+        let evenings = [-29, -22, -15, -1]
+        var hours = [Int: Double]()
+        for k in 1...30 { hours[-k] = 7.8 }
+        for m in evenings where m < -1 { hours[m + 1] = 5.8 }
+        hours[-2] = 6.6; hours[-1] = 6.6
+        hours[0] = 5.7
+
+        let c = judge(nights(hours), matches: matches(evenings, hour: 19))
+
+        #expect(c.status == .deviation)
+        #expect(c.findings == [.expectedAfterMatch, .sleepDebt])
+        #expect(c.detail == "Last night 5 h 42 min: after evening matches your nights are usually 5 h 28 min–6 h 8 min, so this is as expected. The last 3 nights were still 4 h 30 min short of your need of about 7 h 48 min.")
+    }
 }
 
 struct ReadinessLightTests {

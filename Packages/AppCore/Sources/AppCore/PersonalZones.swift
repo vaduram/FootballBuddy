@@ -97,6 +97,16 @@ public enum ThresholdSource: String, Codable, Sendable, Hashable {
     case sprintSpeed
 }
 
+/// Which rule set a personal sprint entry (FITNESS.md §2.3; decision Z1, 4 Dec 2026).
+public enum SprintEntryRule: Sendable, Hashable {
+    /// 80 % of the MSS [Silva 2024; Gualtieri 2023].
+    case shareOfTopSpeed
+    /// 30 % of the way from the fast-running entry to the MSS [Rago 2020].
+    case reserveShare
+    /// A fixed step above the fast-running entry, km/h: 1.0 where 30 % of the reserve is more, 0.1 where it is less.
+    case gapAboveHighSpeed(Double)
+}
+
 /// The two thresholds that matter for high-speed running and sprints, stored with every session
 /// so the player sees which ones a number used.
 public struct SpeedThresholds: Codable, Sendable, Hashable {
@@ -110,6 +120,8 @@ public struct SpeedThresholds: Codable, Sendable, Hashable {
     /// 30 % of the anaerobic speed reserve instead, as in Rago 2020.
     public static let minimumSprintGapKmh = 1.0
     public static let reserveShareForSprint = 0.30
+    /// The narrowest sprint band: the sprint entry stays at least this far above fast running (also `ZoneScale.speed`).
+    public static let minimumSprintBandKmh = 0.1
     /// The standard jog entry; personal zones keep it.
     public static let jogKmh = 7.2
 
@@ -130,7 +142,7 @@ public struct SpeedThresholds: Codable, Sendable, Hashable {
 
     public var isStandard: Bool { highSpeedSource == .standard && sprintSource == .standard }
 
-    /// High-speed running from MAS, sprint from 80 % of MSS; each falls back to the standard value
+    /// High-speed running from MAS, sprint from `sprintEntry`; each falls back to the standard value
     /// while its anchor is missing. `mssKmh` and `masKmh` in km/h.
     public static func personal(mssKmh: Double?, masKmh: Double?) -> SpeedThresholds {
         var result = standard
@@ -139,17 +151,23 @@ public struct SpeedThresholds: Codable, Sendable, Hashable {
             result.highSpeedSource = .aerobicSpeed
         }
         if let mss = mssKmh, mss.isFinite, mss > 0 {
-            var sprint = sprintShareOfMSS * mss
-            if sprint < result.highSpeedKmh + minimumSprintGapKmh {
-                sprint = mss > result.highSpeedKmh
-                    ? result.highSpeedKmh + reserveShareForSprint * (mss - result.highSpeedKmh)
-                    : result.highSpeedKmh + minimumSprintGapKmh
-            }
-            result.sprintKmh = sprint
+            result.sprintKmh = sprintEntry(mssKmh: mss, highSpeedKmh: result.highSpeedKmh).kmh
             result.sprintSource = .sprintSpeed
         }
         if result.sprintKmh <= result.highSpeedKmh { result.sprintKmh = result.highSpeedKmh + minimumSprintGapKmh }
         return result
+    }
+
+    /// The sprint entry for an MSS above zero (decision Z1, 4 Dec 2026): the larger of 80 % of the MSS and the fast-running
+    /// entry + 30 % of the reserve, that step kept between `minimumSprintBandKmh` and `minimumSprintGapKmh`. Both parts
+    /// rise with the MSS and with the fast-running entry, so a faster player never gets a lower entry and nothing jumps
+    /// where the rules meet (MSS 25.99 → 20.80, 26.05 → 20.84 km/h with the standard 19.8).
+    public static func sprintEntry(mssKmh mss: Double, highSpeedKmh hsr: Double) -> (kmh: Double, rule: SprintEntryRule) {
+        let share = sprintShareOfMSS * mss
+        let reserve = reserveShareForSprint * max(mss - hsr, 0)
+        let gap = min(max(reserve, minimumSprintBandKmh), minimumSprintGapKmh)
+        if share >= hsr + gap { return (share, .shareOfTopSpeed) }
+        return (hsr + gap, gap == reserve ? .reserveShare : .gapAboveHighSpeed(gap))
     }
 
     /// MAS below this cannot sit above the jog entry with a moderate band in between.
@@ -166,7 +184,7 @@ extension ZoneScale {
         let run = thresholds.highSpeedSource == .aerobicSpeed
             ? min(max(SpeedThresholds.runShareOfMAS * hsr, SpeedThresholds.jogKmh + 0.1), hsr - 0.1)
             : min(standardBands[2].lowerBound, hsr - 0.1)
-        let bounds = [0, SpeedThresholds.jogKmh, run, hsr, max(thresholds.sprintKmh, hsr + 0.1)]
+        let bounds = [0, SpeedThresholds.jogKmh, run, hsr, max(thresholds.sprintKmh, hsr + SpeedThresholds.minimumSprintBandKmh)]
         return ZoneScale(bands: zip(standardBands, bounds).map { band, bound in
             ZoneBand(id: band.id, title: band.title, lowerBound: bound)
         })

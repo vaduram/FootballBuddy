@@ -55,13 +55,13 @@ FI = max(R_int/R_int_ref, R_mech/R_mech_ref), read at 07:00 local
 
 **Personal calibration** (`FatigueCalibration.fit`), only with ≥ **30** morning check-ins in the last 180 days whose previous day had a session:
 1. τ_hard from the grid {1.0, 1.5, 2.0, 2.5, 3.0} d (easy/moderate scale with it): the strongest negative Spearman ρ between the morning FI and that morning's fatigue + soreness items. Adopted only if ρ ≤ −0.3 and it beats the default's ρ by ≥ 0.05; else 2.0 stays.
-2. Recovery threshold: least-squares line of the check-in z-score (same 28-day baseline as the readiness sign, ≥ 10 entries) on FI; the FI where predicted z = −1 becomes the threshold, clamped to [0.9, 1.6]; only with a negative slope and ≥ 30 pairs. Light = 0.75 × that.
+2. Recovery threshold: least-squares line of the check-in deviation on FI, the deviation in units of the check-in sign's line, (T − M) / max(SD, 2 points), over the same 28-day baseline (≥ 10 entries); the FI where the predicted deviation reaches −1 becomes the threshold, clamped to [0.9, 1.6]; only with a negative slope and ≥ 30 pairs. Light = 0.75 × that. *Decided 4 Dec 2026 (Z5).*
 3. Not implemented: lnRMSSD instead of wellness (LOAD.md 3.6 step 3).
 Tests: a synthetic quick recoverer (τ = 1 d) is found; random check-ins keep the defaults; fewer than 30 check-ins keep the defaults.
 
 ## 4. Hard days and the day suggestion (PLANNING.md B2, B3, R1, R3)
 
-**Hard day** (B2): a match ≥ 45 active minutes, or a rated session at effort ≥ 7 lasting ≥ 20 min, or the day's L (rated + estimated) ≥ **0.65 × typical match L** (720 until 3 rated matches ≥ 60 min). Without a rating, ≥ 15 hard heart-rate minutes also count (PLANNING.md R1 pitfalls, LOAD.md 3.6). An ordinary team session at effort 6 × 75 = 450 is not hard; 7 × 75 is.
+**Hard day** (B2): a match ≥ 45 active minutes, or a rated session at effort ≥ 7 lasting ≥ 20 min, or the day's L (rated + estimated) ≥ **0.65 × typical match L** (720 until 3 rated matches ≥ 60 min). ≥ 15 hard heart-rate minutes also count, rated or not (decided 4 Dec 2026, Z3; before only without a rating). An ordinary team session at effort 6 × 75 = 450 is not hard; 7 × 75 is.
 
 **Streak S** = consecutive hard days ending yesterday. **Limits come from the fatigue model:** the smallest N for which N consecutive hard days of 455 AU, read 0.625 d after the last one against the 720 reference, reach the light / recovery threshold. With the defaults this is exactly PLANNING.md's **S ≥ 2 → at most light, S ≥ 3 → recovery**; a personal fit moves each limit by at most one day (τ_hard 1.0 → 3 and 4; τ_hard 3.0 with threshold 0.9 → 2 and 2). This replaces PLANNING.md's separate "personal recovery profile R" (B6), which is not implemented.
 
@@ -84,7 +84,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 - **Fatigue override:** the rest-day rule above, applied to the type the plan is computed for (idempotent with DayPlanner's).
 - **Weekly budget:** `projected = done (Mon…yesterday, rated + estimated) + today's upper bound + usual session × team sessions still scheduled until Sunday (match days left out)`; if `projected > 1.3 × usual week × planFactor` the type steps down one level and the upper bound is cut to the room left (never below the lower bound). planFactor: pre-season build 1.1, sharpen 0.6, comeback week 1 0.7, else 1.0 (LOAD.md 3.4, inferred). The usual week is the number the load card shows (`LoadTrend.usual`). When a plan factor other than 1.0 sets the line, the sentence quotes that limit ("against this week's plan of about …"), not the usual week: in a sharpen week 1463 can be over the line and still under the usual 1500.
   - *Interpretation:* LOAD.md's `A7_yesterday + high + planned` only adds up to a 7-day sum if "A7_yesterday" means the calendar week so far, so the budget uses the calendar week. *Inferred.*
-  - *Known inconsistency:* `done` counts estimated sessions; whether the usual week does depends on phase A. Revisit after the merge.
+  - *Resolved 4 Dec 2026 (Z6):* the usual week counts estimated sessions too, like `done`.
 - **Hints** (LOAD.md 3.4 step 4, inferred bands): hard minutes main 10–25, moderate 5–12, light ≤ 5, activation ≤ 5 in short bursts, recovery 0 — only with a heart-rate session in the last 42 days; high-speed running main 0.3–0.6, moderate ≤ 0.3, light ≤ 0.15, activation ≤ 0.1 match equivalents — only after 3 own matches. Example: "Load today 450–560 · for example 70 min at effort 7–8 · with 10–25 hard minutes".
 - Not implemented: comparing today's hard minutes and ME with the hint after the session. MD−2/MD−1 team-session ceilings and the plan week's goal as the budget line came with R7–R11 ([PLANNING.md, Implemented](PLANNING.md#implemented-29-nov-2026)).
 
@@ -105,7 +105,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 | Usual load per minute | 6 (training), 8 (match) | rated sessions of the kind, 42 days | ≥ 3 |
 | Typical match (L, HSR, acc/dec) | 720 AU, 500 m, none | last ≤ 8 matches ≥ 60 min | ≥ 3 |
 | τ_hard | 2.0 d | grid fit vs fatigue + soreness | ≥ 30 qualifying check-ins |
-| Recovery threshold | 1.2 (light 0.9) | z = −1 crossing | ≥ 30 pairs with a baseline |
+| Recovery threshold | 1.2 (light 0.9) | check-in sign line crossing (1 SD and 2 points) | ≥ 30 pairs with a baseline |
 | Streak limits | 2 / 3 | follow the two rows above; the guide and the day-advice text quote the player's own limits | — |
 | Hard weekday | none | median training L per weekday, 42 days | ≥ 2 weekdays × 2 sessions |
 
@@ -116,4 +116,4 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 - Not implemented from the reports: dRPE question; training-status matrix and intensity distribution (LOAD.md 3.5); personal recovery profile R (B6, replaced by the fitted fatigue model); monotony note; "did you train without the watch?" prompt; R5 placement rules (no 3-hard-day blocks in the projected week); women's TRIMP setting.
 - The readiness trend layer and graded easing (R13) are in [PLANNING.md, Implemented](PLANNING.md#implemented-29-nov-2026).
 - Phase A interaction: the budget and the day planner's load-well-above step read `LoadTrend` as phase A leaves it.
-- Break pause (LOAD.md 3.2 pitfalls, 30 Nov 2026): while a break runs (10+ full days without a session) and for 14 days after the return, `LoadTrend.pause` hides the usual week from everything here: no budget against the usual week, no load-well-above step, no under-load add-back (R13). The card says "No session for N days …" during the break and "Back after N days …" after it.
+- Break pause (LOAD.md 3.2 pitfalls, 30 Nov 2026): while a break runs (10+ full days without a session) and for 14 days after the return, `LoadTrend.pause` hides the usual week from everything here: no budget against the usual week, no load-well-above step, no under-load add-back (R13). The card says "No session for N days …" during the break and "Back after N days …" after it. Any logged session ends the break, extras included (Z7, 4 Dec 2026).

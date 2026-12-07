@@ -116,10 +116,10 @@ extension InsightStrings {
         ldMeaningUsual: "Close to what your body is used to.",
         ldMeaningBelow: "Lighter than usual: fine before a match or after a hard week.",
         ldCongested: { "Two matches within \($0) \($0 == 1 ? "day" : "days"): in between only recovery and activation." },
-        ldTipEffort: { "\($0) of your last \($1) sessions have no effort rating: rate them (1–10) so your load counts." },
-        ldTipLearning: { "Your usual week appears after 4 weeks with effort ratings: \(s($0, "more week"))." },
+        ldTipEffort: { "\($0) of your last \($1) sessions have no effort rating, so their load is an estimate: rate them (1–10) to measure it." },
+        ldTipLearning: { "Your usual week appears after 4 weeks of sessions: \(s($0, "more week"))." },
         ldPatternMatchShare: { "Matches make up \($0) % of your load in the last 4 weeks." },
-        ldUnrated: { "\(s($0, "session")) without effort not counted." },
+        ldIncludesEstimate: "Including estimates for sessions without an effort rating.",
 
         daHeadline: { "Today: \($0)" },
         daTipWarmUp: { "FIFA 11+: \($0) of \($1) this week – start your next training with it." },

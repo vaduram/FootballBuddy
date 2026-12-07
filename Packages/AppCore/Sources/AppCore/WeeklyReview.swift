@@ -103,7 +103,7 @@ public struct WeeklyReview: Sendable {
 
     /// Monday 00:00 to the next Monday 00:00.
     public var week: DateInterval
-    /// Effort × minutes of the week (rated sessions and logged extras) against the usual 7 days of the
+    /// Effort × minutes of the week (rated and estimated sessions and logged extras) against the usual 7 days of the
     /// four weeks before, as on Today's load card.
     public var load: LoadTrend
     public var hardDays: Int
@@ -157,10 +157,10 @@ public struct WeeklyReview: Sendable {
         let inWeek = past.filter { $0.startDate >= week.start }.sorted { $0.startDate < $1.startDate }
         let calibration = input.calibration
 
-        let load = WorkoutLoad.trend(ReadinessCalculator.loadTrend(past, now: lastDay, calendar: calendar), log: input.extras,
-                                     now: lastDay, calendar: calendar)
         let loads = (past.map(calibration.load) + WorkoutLoad.sessionLoads(input.extras).filter { $0.start < week.end })
             .sorted { $0.start < $1.start }
+        let load = ReadinessCalculator.loadTrend(loads: loads, activity: past.map(\.startDate) + input.extras.filter(\.done).map(\.day),
+                                                 now: lastDay, calendar: calendar)
         let ledger = HardDays.ledger(loads, matchLoad: calibration.match.load, now: reference, calendar: calendar)
         let fatigue = ResidualFatigue.state(loads, at: ResidualFatigue.morning(of: week.end, calendar: calendar),
                                             parameters: calibration.fatigue, matchLoad: calibration.match.load,
@@ -310,14 +310,13 @@ public struct WeeklyReview: Sendable {
     // MARK: Today card
 
     /// "3 sessions · load 1640 · usually 1580" for the card on Today and the link on Trends.
-    public static func teaser(sessions: [SessionSummary], extras: [ActivityLogEntry], now: Date,
+    public static func teaser(sessions: [SessionSummary], extras: [ActivityLogEntry], calibration: LoadCalibration, now: Date,
                               calendar: Calendar = Trends.weekCalendar(), language: AppLanguage = .current) -> String {
         let week = reviewedWeek(now: now, calendar: calendar)
         let lastDay = calendar.date(byAdding: .day, value: -1, to: week.end) ?? week.start
         let past = sessions.filter { $0.startDate < week.end }
         let count = past.filter { $0.startDate >= week.start }.count
-        let load = WorkoutLoad.trend(ReadinessCalculator.loadTrend(past, now: lastDay, calendar: calendar), log: extras,
-                                     now: lastDay, calendar: calendar)
+        let load = ReadinessCalculator.loadTrend(past, calibration: calibration, extras: extras, now: lastDay, calendar: calendar)
         let w = L10n.weekReview(language)
         var parts = [L10n.strings(language).sessionsCount(count), w.loadValue(Int(load.lastSevenDays.rounded()))]
         if let usual = load.usual { parts.append(w.usual(Int(usual.rounded()))) }

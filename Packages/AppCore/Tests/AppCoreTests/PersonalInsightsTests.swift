@@ -140,7 +140,7 @@ struct PersonalInsightsTests {
         #expect(resting.tone == .learning)
         #expect(hrv.headline == L10n.insights(.en).hvNone)
         #expect(load.headline == L10n.insights(.en).ldLearning)
-        #expect(load.improve.contains("Your usual week appears after 4 weeks with effort ratings: 4 more weeks."))
+        #expect(load.improve.contains("Your usual week appears after 4 weeks of sessions: 4 more weeks."))
     }
 
     @Test func heavyCongestedWeekWithMissingRatings() {

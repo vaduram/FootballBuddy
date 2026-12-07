@@ -94,7 +94,7 @@ extension AppModel {
     func anchoredPlan(_ plan: TrainingPlan) -> TrainingPlan {
         guard plan.anchor == nil else { return plan }
         return TrainingPlanner.anchored(plan, loads: allSessionLoads, extras: activityLog,
-                                        usualWeek: ReadinessCalculator.loadTrend(summaries, now: plan.start).usual,
+                                        usualWeek: ReadinessCalculator.loadTrend(summaries, calibration: loadCalibration, extras: activityLog, now: plan.start).usual,
                                         fitness: HeartRateAtSpeedTrend.compute(summaries: summaries, now: plan.start),
                                         teamPerWeek: settings.teamPerWeek)
     }

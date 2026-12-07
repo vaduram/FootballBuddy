@@ -281,6 +281,8 @@ fallback ref_HSR before 3 matches: 500 m
 **Current:** calendar-week sRPE sum vs the mean of 4 previous calendar weeks; unrated sessions = 0.
 
 *Phase (a), 29 Nov 2026: `LoadTrend` is now the last 7 days (today included) against the mean 7-day load of days 8–35 back, without EWMA. Unrated sessions count on neither side and their number in the last 7 days is shown. The 1.3 / 0.7 bands stay, judged on the whole percent shown (above 130 %, below 70 %). Estimates for unrated sessions and the rest of this proposal are open.*
+
+*Decided 4 Dec 2026 (Z6):* estimated sessions count on both sides (`LoadCalibration.load`: heart rate, else duration) and logged extras with an effort too, each on the day it started; the card, the weekly review and the load insight add "Including estimates for sessions without an effort rating." The card and every rule that compares with the usual week (budget, load-well-above step, under-load, library, widget) read the same loads as `TrainingMemory`. The completeness gate stays as `unratedUsual` (every load of days 8–35 an estimate). EWMA and the duration-share gate remain open.
 **Weakness:** Monday reset, missing ratings, an ambiguous zero.
 
 **Proposed**
@@ -311,7 +313,7 @@ Ratio   = A7 / Usual           wording: < 0.7 lighter than usual, 0.7–1.3 abou
 
 **Pitfalls.**
 - Holidays: a 2-week gap pulls Usual down, so the first normal week then reads "well above". Suppress the wording for 14 days after a ≥ 10-day gap and say why. *Inferred.*
-  - *Implemented 30 Nov 2026 (`LoadTrend.pause`):* 10+ days without a recorded session, then for 14 days from the first session back the load card shows its numbers with "Back after N days without a session … returns in M days" instead of lighter/usual/well above, and nothing acts on the ratio (day advice, budget, under-load, library, widget). While the break is still running it pauses the same way ("No session for N days: the comparison … returns two weeks after you are back", `LoadPause.onBreak`): from the morning after 10 full days without a session (today not counted, so a session that day comes back "after 10 days" and the card does not flip to "lighter than usual"), whether or not days 8–35 hold training; the running break wins over an earlier return. *Changed 30 Nov 2026 (audit):* before, the running break paused only once days 8–35 were empty too, so days 11–35 of a break read "lighter than usual" and the under-load rule (3.7) could bring a harder session back. With only unrated sessions in days 8–35 it says to rate them (the completeness gate), never "Learning your usual week" once the history reaches back 28 days. Logged extras do not end a gap.
+  - *Implemented 30 Nov 2026 (`LoadTrend.pause`):* 10+ days without a recorded session, then for 14 days from the first session back the load card shows its numbers with "Back after N days without a session … returns in M days" instead of lighter/usual/well above, and nothing acts on the ratio (day advice, budget, under-load, library, widget). While the break is still running it pauses the same way ("No session for N days: the comparison … returns two weeks after you are back", `LoadPause.onBreak`): from the morning after 10 full days without a session (today not counted, so a session that day comes back "after 10 days" and the card does not flip to "lighter than usual"), whether or not days 8–35 hold training; the running break wins over an earlier return. *Changed 30 Nov 2026 (audit):* before, the running break paused only once days 8–35 were empty too, so days 11–35 of a break read "lighter than usual" and the under-load rule (3.7) could bring a harder session back. With only unrated sessions in days 8–35 it says to rate them (the completeness gate), never "Learning your usual week" once the history reaches back 28 days. *Changed 4 Dec 2026 (Z7):* any logged session ends a gap and dates the history, logged extras included (gym, a ride, a done suggestion), with or without an effort.
 - Weeks with two matches are legitimately high; name the matches in the explanation.
 
 ### 3.3 Load trend (short term)
@@ -471,7 +473,7 @@ Why 0.9 and 1.2:
 1. **τ_hard:** grid {1.0, 1.5, 2.0, 2.5, 3.0} d (easy and moderate scale proportionally). Pick the value with the strongest negative Spearman correlation between FI and the next-morning (fatigue + soreness) item sum. Adopt it only if ρ ≤ −0.3 and it beats the default by ≥ 0.05; otherwise keep the default.
    - One parameter only: fitting more is ill-conditioned (Hellard 2006; Vermeire 2022).
    - Wellness items are sensitive to day-to-day load changes in elite soccer [SS R19]. Transfer to amateurs is inferred.
-2. **Recovery threshold:** a linear fit of the wellness z-score on FI. The FI at which predicted z = −1 (the existing deviation cut-off) becomes the personal recovery threshold, clamped to [0.9, 1.6]. The light threshold = 0.75 × that value.
+2. **Recovery threshold:** a linear fit of the check-in's deviation on FI, measured in units of the check-in sign's own line, max(1 SD, 2 points) (READINESS.md 3.4). The FI where the predicted deviation reaches −1, where the sign goes off, becomes the personal recovery threshold, clamped to [0.9, 1.6]. The light threshold = 0.75 × that value. *Decided 4 Dec 2026 (Z5): before, z = −1 without the 2-point floor, which disagreed with the sign.*
 3. **HRV:** when lnRMSSD is measured, the same fit with the 7-day lnRMSSD relative to the band can replace wellness. Show which signal the threshold is based on.
 
 **What the player sees.** "Rest day suggested: three hard sessions since Tuesday leave you more tired than the morning after a match, and your soreness is 2/5."
@@ -535,7 +537,7 @@ Under-load: A7/Usual < 0.7 for 14+ days without a break or illness flag →
 | sRPE per TRIMP (k_p) | 3.0 (placeholder) | median of the last ≤ 10 paired sessions | ≥ 5 paired | medium |
 | Match references (L, HSR, acc/dec) | 720 AU, 500 m, none | median of the last ≤ 8 matches ≥ 60 min | ≥ 3 matches | medium |
 | τ_hard (fatigue decay) | 2.0 d | grid search vs next-morning wellness/HRV | ≥ 30 check-ins | low |
-| Recovery threshold | FI 1.2 | wellness z = −1 crossing | ≥ 30 check-ins | low |
+| Recovery threshold | FI 1.2 | check-in sign line crossing (1 SD and 2 points, Z5) | ≥ 30 check-ins | low |
 | Fitness marker | HR at 8 km/h (noisy) | guided submax test; HRV 7-day trend | 2 per window | medium (test) / low (8 km/h) |
 
 A full Banister fit (k1, k2, τ1, τ2) is **not recommended**. It needs frequent standardised performance tests, which amateurs will not do, and even elite data give unstable, correlated parameters (Hellard 2006). *Confidence medium-high.*

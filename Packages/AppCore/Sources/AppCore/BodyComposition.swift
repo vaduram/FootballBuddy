@@ -80,6 +80,18 @@ public enum BodySourceSelector {
         .sorted { $0.date < $1.date }
     }
 
+    /// The readings a trend and its 7-day average use (decision Z11, 4 Dec 2026): one scale only, the chosen one when it
+    /// measured `metric`, else the one that measured it on the most days (ties by name), so two scales never mix in one
+    /// line. One reading per day: that scale's first of the day.
+    public static func trendReadings(_ readings: [BodyReading], metric: BodyMetric, choice: HealthSourceChoice,
+                                     calendar: Calendar) -> [BodyReading] {
+        let firsts = firstByDayAndSource(readings.filter { $0.metric == metric }, calendar: calendar)
+        var id = rankedSourceIDs(firsts).first
+        if case .source(let chosen) = choice, firsts.values.contains(where: { $0[chosen] != nil }) { id = chosen }
+        guard let id else { return [] }
+        return firsts.values.compactMap { $0[id] }.sorted { $0.date < $1.date }
+    }
+
     /// Scales with any body reading since `since`, most days first.
     public static func usage(_ readings: [BodyReading], since: Date, calendar: Calendar) -> [HealthSourceUsage] {
         let start = calendar.startOfDay(for: since)
@@ -361,7 +373,7 @@ public enum BodyComposition {
         let metrics = readMetrics(settings, now: now, calendar: calendar)
         let choice = settings.body.source
         let trends = minor ? [] : metrics.compactMap { metric -> BodyTrend? in
-            let daily = BodySourceSelector.daily(readings, metric: metric, choice: choice, calendar: calendar)
+            let daily = BodySourceSelector.trendReadings(readings, metric: metric, choice: choice, calendar: calendar)
             guard !daily.isEmpty else { return nil }
             return BodyTrends.trend(daily, metric: metric, weeks: weeks, today: now, calendar: calendar)
         }

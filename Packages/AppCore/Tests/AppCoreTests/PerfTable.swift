@@ -12,7 +12,7 @@ extension PhoneMirror {
         _ = painBlocksSuggestions
         _ = readiness.ill
         _ = FIFA11Plus.completionsThisWeek(warmUps, now: now)
-        _ = WeeklyReview.teaser(sessions: summaries, extras: activityLog, now: now)
+        _ = WeeklyReview.teaser(sessions: summaries, extras: activityLog, calibration: loadState.calibration, now: now)
         _ = weekPlan
         _ = planSnapshot
         _ = TrainingPlanner.suggest(today: now, fixtures: fixtures,

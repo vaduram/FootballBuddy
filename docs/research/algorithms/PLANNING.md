@@ -73,7 +73,7 @@ All paths are in `D:/OSOBNI/FootballBuddy/Packages/AppCore/Sources/AppCore/`.
   - Resting HR deviates when the 7-day average is more than 1 SD above the 30-day baseline.
   - HRV (chest strap, lnRMSSD) deviates when the 7-day mean is below the baseline mean − 1 SD.
 - **Level:** green (0 deviations), orange (1), red (≥ 2).
-- **`loadTrend`:** `thisWeek` = load of the **current calendar week so far**, `usual` = mean of the 4 previous calendar weeks. `isWellAbove` = ratio > 1.3. *Phase (a), 29 Nov 2026: now the rolling last 7 days vs the mean 7-day load of days 8–35 back (`lastSevenDays`, `usual`), unrated sessions excluded on both sides; 1.3 unchanged.*
+- **`loadTrend`:** `thisWeek` = load of the **current calendar week so far**, `usual` = mean of the 4 previous calendar weeks. `isWellAbove` = ratio > 1.3. *Phase (a), 29 Nov 2026: now the rolling last 7 days vs the mean 7-day load of days 8–35 back (`lastSevenDays`, `usual`), unrated sessions excluded on both sides; 1.3 unchanged.* *4 Dec 2026 (Z6): estimated sessions count on both sides; the card marks them.*
 - **Weaknesses:**
   - Week-to-date against full weeks makes the ratio rise through the week and reset every Monday.
   - Readiness counts only today's deviations. It does not notice a run of orange days.
@@ -224,7 +224,8 @@ These are the data the proposed rules need. Everything here is D unless a source
 **B2. Hard day (intensity, not volume).** Day d is *hard* if any of these holds:
 - (a) it contains a match of ≥ 45 min, or
 - (b) a session with RPE ≥ 7 lasting ≥ 20 min, or
-- (c) `L(d)` ≥ 0.65 × the player's median match sRPE (default match sRPE 8 × 90 = 720 AU until 3 matches are rated).
+- (c) `L(d)` ≥ 0.65 × the player's median match sRPE (default match sRPE 8 × 90 = 720 AU until 3 matches are rated), or
+- (d) a session with ≥ 15 minutes at ≥ 80 % of heart-rate reserve, rated or not (decided 4 Dec 2026, Z3).
 
 The 0.65 is D. It is chosen so that an ordinary amateur team session at RPE 6 × 75 = 450 AU is *not* hard, while RPE 7 × 75 = 525 is.
 
@@ -615,7 +616,7 @@ Each item uses the same structure: Current → Proposed algorithm → What the p
 
 **Current.** Calendar week-to-date vs the mean of the 4 previous full weeks. "Well above" when the ratio > 1.3.
 
-*Phase (a), 29 Nov 2026: replaced by the rolling 7 days vs the usual 7 days of days 8–35 back (the mean of four weeks, not B4's median of rolling sums), with the unrated sessions of the last 7 days shown.*
+*Phase (a), 29 Nov 2026: replaced by the rolling 7 days vs the usual 7 days of days 8–35 back (the mean of four weeks, not B4's median of rolling sums), with the unrated sessions of the last 7 days shown.* *4 Dec 2026 (Z6): estimated sessions count on both sides; the card marks them.*
 
 **Proposed algorithm.**
 - Replace it with the rolling A7 vs U7 (B4).

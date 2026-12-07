@@ -240,8 +240,8 @@ struct TodayView: View {
             }
             .accessibilityElement(children: .combine)
             Text(trend.comparisonSentence).font(.footnote).foregroundStyle(Theme.secondary)
-            if trend.unrated > 0 {
-                Text("\(trend.unrated) sessions without effort not counted").font(.footnote).foregroundStyle(Theme.secondary)
+            if trend.includesEstimate {
+                Text(verbatim: L10n.insights.ldIncludesEstimate).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {
@@ -357,7 +357,7 @@ extension LoadTrend {
     var comparisonSentence: String {
         if let pause = pauseSentence() { return pause }
         guard let ratio else {
-            return String(localized: "Your usual week appears after four weeks of sessions with an effort rating.")
+            return String(localized: "Your usual week appears after four weeks of sessions.")
         }
         if isWellAbove {
             return String(localized: "Well above your usual week (\(Int((ratio * 100).rounded())) %). A description of your training, not a warning.")

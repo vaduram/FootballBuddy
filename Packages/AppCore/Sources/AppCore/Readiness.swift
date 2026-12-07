@@ -52,15 +52,22 @@ public struct SleepNight: Codable, Sendable, Hashable {
     public var endedAt: Date?
     /// Stages of the main sleep; `nil` when the source wrote none (SleepStages.swift).
     public var stages: SleepStageBreakdown?
+    /// The device the stages came from, when it is not the one whose sleep the night counts (decision Z10); `nil` without
+    /// stages and in nights built before it existed.
+    public var stageSource: HealthSource?
 
     public init(day: Date, asleepSeconds: Double, source: HealthSource? = nil, endedAt: Date? = nil,
-                stages: SleepStageBreakdown? = nil) {
+                stages: SleepStageBreakdown? = nil, stageSource: HealthSource? = nil) {
         self.day = day
         self.asleepSeconds = asleepSeconds
         self.source = source
         self.endedAt = endedAt
         self.stages = stages
+        self.stageSource = stageSource
     }
+
+    /// The device whose stages the night carries: `stageSource`, else the night's own source; `nil` without stages.
+    public var stagesFrom: HealthSource? { stages == nil ? nil : stageSource ?? source }
 
     public var hours: Double { asleepSeconds / 3600 }
 
@@ -170,30 +177,36 @@ public enum LoadPause: Sendable, Equatable {
     /// The last session was `days` days ago, with 10 or more full days since: the break is still running, so the empty
     /// last week is not "lighter than usual" and the comparison returns two weeks after the return.
     case onBreak(days: Int)
-    /// The usual weeks have sessions, none of them rated: rate them to compare (the completeness gate).
+    /// Every load of the usual weeks is an estimate: rate the sessions to compare (the completeness gate).
     case unratedUsual
 }
 
 /// The session load of the last 7 days compared with the player's usual 7 days. Descriptive only.
 /// Rolling, not a calendar week, so Monday does not start again from zero.
 public struct LoadTrend: Sendable, Equatable {
-    /// Load of the rated sessions in the last 7 days, today included.
+    /// Load of the last 7 days, today included: rated and estimated sessions and logged extras with an effort.
     public var lastSevenDays: Double
     /// Mean 7-day load of the 4 weeks before (days 8–35 back, not overlapping the last 7 days);
     /// `nil` until the history reaches that far.
     public var usual: Double?
-    /// Sessions of the last 7 days without an effort rating. They have no load, so they count on
-    /// neither side instead of as zero; the screens say how many were left out.
-    public var unrated: Int
+    /// Sessions of the last 7 days whose load is an estimate (heart rate or duration, `LoadSource`): they count, and the
+    /// card says "including estimate" (decision Z6, 4 Dec 2026).
+    public var estimated: Int
+    /// The same in the usual weeks (days 8–35 back).
+    public var estimatedInUsual: Int
     /// Why the comparison is left out although the history is long enough (LOAD.md 3.2); `nil` when it is shown.
     public var pause: LoadPause?
 
-    public init(lastSevenDays: Double, usual: Double?, unrated: Int = 0, pause: LoadPause? = nil) {
+    public init(lastSevenDays: Double, usual: Double?, estimated: Int = 0, estimatedInUsual: Int = 0, pause: LoadPause? = nil) {
         self.lastSevenDays = lastSevenDays
         self.usual = usual
-        self.unrated = unrated
+        self.estimated = estimated
+        self.estimatedInUsual = estimatedInUsual
         self.pause = pause
     }
+
+    /// An estimate is inside a number the card shows: the last 7 days, or the usual week when there is one.
+    public var includesEstimate: Bool { estimated > 0 || (usual != nil && estimatedInUsual > 0) }
 
     /// `nil` while learning, without a usual load and while the comparison pauses: nothing acts on it then.
     public var ratio: Double? {
@@ -439,10 +452,13 @@ public enum ReadinessCalculator {
         let last = hoursText(night.hours)
         let usual = verdict.median.map { hoursText($0) }
         let detail: String
+        let evening = verdict.eveningRange.map { (hoursText($0.lowerBound), hoursText($0.upperBound)) } ?? (last, last)
         switch verdict.status {
         case .expected:
-            detail = r.sleepExpectedAfterEveningMatch(last, verdict.eveningRange.map { hoursText($0.lowerBound) } ?? last,
-                                                      verdict.eveningRange.map { hoursText($0.upperBound) } ?? last)
+            detail = r.sleepExpectedAfterEveningMatch(last, evening.0, evening.1)
+        case .deviation where verdict.findings.contains(.expectedAfterMatch):
+            detail = r.sleepExpectedAfterEveningMatch(last, evening.0, evening.1) + " "
+                + r.sleepDebtAfterEveningMatch(hoursText(verdict.debt), hoursText(verdict.need))
         case .deviation where verdict.findings.contains(.shortNight):
             detail = r.sleepShortNight(last, usual)
         case .deviation where verdict.findings.contains(.belowUsual):
@@ -493,8 +509,14 @@ public enum ReadinessCalculator {
             if earlier.count >= eveningMatchMinNights, let stats = Stats(earlier) {
                 let margin = max(stats.sd, sleepSWCHours)
                 if hours >= stats.mean - margin {
+                    let range = (stats.mean - margin)...(stats.mean + margin)
+                    // The evening match explains last night, not the nights before it: the 3-night debt still counts (Z2).
+                    if findings.contains(.sleepDebt) {
+                        return SleepVerdict(status: .deviation, findings: [.expectedAfterMatch, .sleepDebt], median: median, need: need,
+                                            debt: debt, eveningRange: range)
+                    }
                     return SleepVerdict(status: .expected, findings: [.expectedAfterMatch], median: median, need: need, debt: debt,
-                                        eveningRange: (stats.mean - margin)...(stats.mean + margin))
+                                        eveningRange: range)
                 }
             }
         }
@@ -763,8 +785,13 @@ public enum ReadinessCalculator {
         return Readiness(level: level, components: components)
     }
 
-    /// The last 7 days (today included) against the mean 7-day load of days 8–35 back.
-    public static func loadTrend(_ summaries: [SessionSummary], now: Date, calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
+    /// The load card (LOAD.md 3.2 D(day), 3.7; decision Z6, 4 Dec 2026): the last 7 days (today included) against the mean
+    /// 7-day load of days 8–35 back, from every session in its channels, rated or estimated (`LoadCalibration.load`), and
+    /// every logged extra with an effort, each on the day it started. These are the loads the under-load check reads
+    /// (`TrainingMemory.loads`), so the card and the advice quote the same numbers. `activity` dates every logged session,
+    /// extras without an effort included: the learning weeks and the break pause read it (decision Z7).
+    public static func loadTrend(loads: [SessionLoad], activity: [Date], now: Date,
+                                 calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
         let today = calendar.startOfDay(for: now)
         guard let recentStart = calendar.date(byAdding: .day, value: -(loadRecentDays - 1), to: today),
               let recentEnd = calendar.date(byAdding: .day, value: 1, to: today),
@@ -772,22 +799,38 @@ public enum ReadinessCalculator {
               let firstUsualWeekEnd = calendar.date(byAdding: .day, value: 7, to: usualStart) else {
             return LoadTrend(lastSevenDays: 0, usual: nil)
         }
-        let recent = summaries.filter { $0.startDate >= recentStart && $0.startDate < recentEnd }
-        let lastSevenDays = recent.compactMap(\.load).reduce(0, +)
-        let unrated = recent.filter { $0.load == nil }.count
+        let recent = loads.filter { $0.start >= recentStart && $0.start < recentEnd }
+        let lastSevenDays = recent.reduce(0) { $0 + $1.load }
+        let estimated = recent.filter(\.isEstimated).count
         // The usual needs history in all four weeks, the first one included.
-        guard let firstSession = summaries.map(\.startDate).min(), firstSession < firstUsualWeekEnd else {
-            var learning = LoadTrend(lastSevenDays: lastSevenDays, usual: nil, unrated: unrated)
-            let first = summaries.map(\.startDate).min().map { calendar.startOfDay(for: $0) } ?? today
-            let daysLeft = (calendar.dateComponents([.day], from: today, to: first).day ?? 0) + 7 * loadUsualWeeks
+        guard let first = activity.min(), first < firstUsualWeekEnd else {
+            var learning = LoadTrend(lastSevenDays: lastSevenDays, usual: nil, estimated: estimated)
+            let firstDay = activity.min().map { calendar.startOfDay(for: $0) } ?? today
+            let daysLeft = (calendar.dateComponents([.day], from: today, to: firstDay).day ?? 0) + 7 * loadUsualWeeks
             learning.learningWeeksLeft = max(1, (daysLeft + 6) / 7)
             return learning
         }
-        let inUsualWeeks = summaries.filter { $0.startDate >= usualStart && $0.startDate < recentStart }
-        let usualLoad = inUsualWeeks.compactMap(\.load).reduce(0, +)
-        var pause = loadPause(summaries.filter { $0.startDate < recentEnd }, today: today, calendar: calendar)
-        if pause == nil && usualLoad == 0 && !inUsualWeeks.isEmpty { pause = .unratedUsual }
-        return LoadTrend(lastSevenDays: lastSevenDays, usual: usualLoad / Double(loadUsualWeeks), unrated: unrated, pause: pause)
+        let inUsualWeeks = loads.filter { $0.start >= usualStart && $0.start < recentStart }
+        let usualLoad = inUsualWeeks.reduce(0) { $0 + $1.load }
+        var pause = loadPause(activity.filter { $0 < recentEnd }, today: today, calendar: calendar)
+        if pause == nil && !inUsualWeeks.isEmpty && inUsualWeeks.allSatisfy(\.isEstimated) { pause = .unratedUsual }
+        return LoadTrend(lastSevenDays: lastSevenDays, usual: usualLoad / Double(loadUsualWeeks), estimated: estimated,
+                         estimatedInUsual: inUsualWeeks.filter(\.isEstimated).count, pause: pause)
+    }
+
+    /// The same from summaries and the activity log: each recent summary in its channels with `calibration`, the extras
+    /// through `WorkoutLoad.sessionLoads`. The weekly teaser and the plan anchor use it.
+    public static func loadTrend(_ summaries: [SessionSummary], calibration: LoadCalibration, extras: [ActivityLogEntry],
+                                 now: Date, calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
+        let since = now.addingTimeInterval(-40 * 86_400)
+        return loadTrend(loads: summaries.filter { $0.startDate >= since }.map(calibration.load) + WorkoutLoad.sessionLoads(extras),
+                         activity: summaries.map(\.startDate) + extras.filter(\.done).map(\.day), now: now, calendar: calendar)
+    }
+
+    /// The typical calibration and no extras: for inputs without the app's calibration (the load insight built from
+    /// sessions only, tests).
+    static func loadTrend(_ summaries: [SessionSummary], now: Date, calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
+        loadTrend(summaries, calibration: LoadCalibration(), extras: [], now: now, calendar: calendar)
     }
 
     /// LOAD.md 3.2 pitfall (inferred there): a gap of this many days without a session pulls the usual week down ...
@@ -797,8 +840,8 @@ public enum ReadinessCalculator {
 
     /// The break still running after 10+ full days without a session; or the last return after one, while it is less
     /// than 14 days ago.
-    static func loadPause(_ sessions: [SessionSummary], today: Date, calendar: Calendar) -> LoadPause? {
-        let days = Set(sessions.map { calendar.startOfDay(for: $0.startDate) }).sorted()
+    static func loadPause(_ activity: [Date], today: Date, calendar: Calendar) -> LoadPause? {
+        let days = Set(activity.map { calendar.startOfDay(for: $0) }).sorted()
         func count(_ from: Date, _ to: Date) -> Int { calendar.dateComponents([.day], from: from, to: to).day ?? 0 }
         guard let last = days.last else { return nil }
         let idle = count(last, today)

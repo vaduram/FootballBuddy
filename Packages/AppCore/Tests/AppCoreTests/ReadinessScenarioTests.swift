@@ -348,7 +348,7 @@ struct SleepSignSweepTests {
             nights.append(SleepNight(day: S.day(0), asleepSeconds: random.double(3.5...7) * 3600))
             let context = ReadinessContext(matches: evenings.map { PlayedMatch(kickoff: S.day($0, hour: 20)) }, calendar: S.utc)
             let c = R.sleep(today: S.now, nights: nights, wellness: [], context: context, calendar: S.utc, language: .en)
-            guard c.status == .expected else { continue }
+            guard c.findings.contains(.expectedAfterMatch) else { continue }
             expected += 1
             let quoted = S.numbers(c.detail)   // Last night h m: … usually h m–h m, so this is as expected.
             let last = quoted[0] * 60 + quoted[1], low = quoted[2] * 60 + quoted[3]

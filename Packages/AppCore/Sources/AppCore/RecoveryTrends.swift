@@ -90,6 +90,9 @@ public enum RecoveryTrends {
     public static let windowDays = 28
     /// The longer period of the day-by-day view: 13 weeks, about three months.
     public static let historyDays = 91
+    /// Days of sleep the app reads from Health (decision R13, 4 Dec 2026): the four-week charts plus the nights the sleep
+    /// need of their oldest day looks back over, so every chart day is judged as in the three-month view.
+    public static let healthSleepDays = windowDays + SleepPlanner.windowDays
 
     public static func all(today: Date, entries: [WellnessEntry], nights: [SleepNight], restingHeartRate: [DailyValue],
                            hrv: [DailyValue], calendar: Calendar) -> [RecoverySeries] {
@@ -218,6 +221,7 @@ public enum RecoveryTrends {
             return t.recoveryDaySleepExpected
         case .deviation:
             var reasons: [String] = []
+            if verdict.findings.contains(.expectedAfterMatch) { reasons.append(t.recoveryDaySleepExpected) }
             if verdict.findings.contains(.shortNight) {
                 reasons.append(t.recoveryDayShortNight(wholeHours(r.acuteShortNightHours)))
             } else if verdict.findings.contains(.belowUsual) {
