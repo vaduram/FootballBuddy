@@ -340,8 +340,8 @@ final class AppModel {
 
     func refreshHealth() async {
         guard !demo else { return }
-        // Enough history for every day of the four-week Recovery charts to have its baseline.
-        healthSleepSamples = await HealthReader.sleepSamples(days: 60)
+        // Every day of the four-week Recovery charts with the whole sleep need behind it (decision R13).
+        healthSleepSamples = await HealthReader.sleepSamples(days: RecoveryTrends.healthSleepDays)
         healthRestingSamples = await HealthReader.restingHeartRateSamples(days: 70)
         applyHealthSources()
         _ = fillBirthYearFromHealth()
@@ -483,7 +483,7 @@ final class AppModel {
         var input = readinessInput
         if !demo {
             // Baselines reach back further than the days shown: the sleep need 60 days, resting heart rate 38.
-            let sleep = await HealthReader.sleepSamples(days: RecoveryTrends.historyDays + 60, calendar: calendar)
+            let sleep = await HealthReader.sleepSamples(days: RecoveryTrends.historyDays + SleepPlanner.windowDays, calendar: calendar)
             let resting = await HealthReader.restingHeartRateSamples(days: RecoveryTrends.historyDays + 40, calendar: calendar)
             input = ReadinessInput(
                 now: input.now, wellness: input.wellness,

@@ -54,6 +54,18 @@ struct RecoveryTrendsTests {
         #expect(last.note == t.recoveryDaySleepExpected + " · " + t.recoverySleepDebt)
     }
 
+    /// Decision R13 (4 Dec 2026): 88 days of sleep judge every day of the four-week chart as the three-month view does.
+    @Test func eightyEightDaysOfSleepJudgeTheWholeFourWeekChart() {
+        #expect(RecoveryTrends.healthSleepDays == 88)
+        // Long nights more than 50 days back move the sleep need of the oldest chart days.
+        let nights = (0..<180).map { k in SleepNight(day: day(k), asleepSeconds: (k >= 50 ? 9.0 : k % 3 == 0 ? 6.3 : 7.0) * 3600) }
+        let read = nights.filter { $0.day > day(RecoveryTrends.healthSleepDays) }
+        let fourWeeks = RecoveryTrends.sleep(ReadinessInput(now: today.addingTimeInterval(4 * 3600), sleep: read), calendar: calendar)
+        let threeMonths = RecoveryTrends.sleep(ReadinessInput(now: today.addingTimeInterval(4 * 3600), sleep: nights), calendar: calendar,
+                                               days: RecoveryTrends.historyDays)
+        #expect(Array(threeMonths.points.suffix(fourWeeks.points.count)) == fourWeeks.points)
+    }
+
     @Test func firstCheckInsAreStillLearning() throws {
         let entries = (0..<5).map { entry($0, total: 18) }
 
