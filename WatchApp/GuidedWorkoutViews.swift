@@ -240,7 +240,6 @@ private struct GuidedPaceOptions: View {
 
     private func style(_ style: PaceHapticStyle, _ s: GuidedStrings) -> String {
         switch style {
-        case .count: s.paceStyleCount
         case .rhythm: s.paceStyleRhythm
         case .off: s.paceStyleOff
         }

@@ -51,7 +51,6 @@ extension GuidedStrings {
         paceNone: "No target",
         paceHint: "For the runs of the main set: the watch taps when you're off this pace.",
         paceTaps: "Pace taps",
-        paceStyleCount: "1 tap: faster · 2 taps: slower",
         paceStyleRhythm: "Taps speed up: faster · slow down: slower",
         paceStyleOff: "Screen only",
         restByHeartRate: "Next rep by heart rate",

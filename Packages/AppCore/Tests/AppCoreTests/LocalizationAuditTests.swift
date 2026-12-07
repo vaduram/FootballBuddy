@@ -1386,7 +1386,6 @@ extension LocalizationAuditTests {
             "paceNone": probe(s.paceNone),
             "paceHint": probe(s.paceHint),
             "paceTaps": probe(s.paceTaps),
-            "paceStyleCount": probe(s.paceStyleCount),
             "paceStyleRhythm": probe(s.paceStyleRhythm),
             "paceStyleOff": probe(s.paceStyleOff),
             "restByHeartRate": probe(s.restByHeartRate),

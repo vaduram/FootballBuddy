@@ -85,7 +85,6 @@ public struct GuidedStrings: Sendable {
     public let paceNone: String
     public let paceHint: String
     public let paceTaps: String
-    public let paceStyleCount: String
     public let paceStyleRhythm: String
     public let paceStyleOff: String
     public let restByHeartRate: String

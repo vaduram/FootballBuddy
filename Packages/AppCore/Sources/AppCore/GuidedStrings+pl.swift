@@ -51,7 +51,6 @@ extension GuidedStrings {
         paceNone: "Bez celu",
         paceHint: "Dla biegów w części głównej: zegarek stuknie, gdy odejdziesz od tempa.",
         paceTaps: "Stuknięcia tempa",
-        paceStyleCount: "1 stuknięcie: szybciej · 2: wolniej",
         paceStyleRhythm: "Stuknięcia przyspieszają: szybciej · zwalniają: wolniej",
         paceStyleOff: "Tylko na ekranie",
         restByHeartRate: "Następne powtórzenie według tętna",

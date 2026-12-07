@@ -105,6 +105,7 @@ final class GuidedWorkoutController {
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var nudger = GuidedNudger()
     @ObservationIgnored private var paceNudger = PaceNudger()
+    @ObservationIgnored private var paceFallback = PaceFallback()
     @ObservationIgnored private var restMonitor = HeartRateRestMonitor()
     @ObservationIgnored private let haptics = HapticSequencer()
     @ObservationIgnored private var heartRateAt: Date?
@@ -186,7 +187,7 @@ final class GuidedWorkoutController {
         updateOptions { $0.setPace(kmh, for: plan.workout) }
     }
 
-    /// Count, rhythm, off, in turn; the new style is felt at once (speed up, then slow down).
+    /// Rhythm or screen only, in turn; the rhythm is felt at once (speed up, then slow down).
     func cyclePaceHaptics() {
         let all = PaceHapticStyle.allCases
         let next = all[((all.firstIndex(of: options.paceHaptics) ?? 0) + 1) % all.count]
@@ -319,6 +320,7 @@ final class GuidedWorkoutController {
         lastRepMeters = nil
         nudger = GuidedNudger()
         paceNudger = PaceNudger()
+        paceFallback = PaceFallback()
         restMonitor = HeartRateRestMonitor()
         heartRateAt = nil
         blockWallStart = 0
@@ -387,8 +389,9 @@ final class GuidedWorkoutController {
         guide(at: time, wall: wall)
     }
 
-    /// Pace and distance for runs. A work block gets one kind of tap: pace when it has a pace to hold and pace taps are
-    /// on, heart rate otherwise (`PaceNudger`, `GuidedNudger`). A heart-rate rest ends once the rate is down.
+    /// Pace and distance for runs. A work block gets one kind of tap: pace when it has a pace to hold, pace taps are on and
+    /// GPS gives a speed, heart rate otherwise (`PaceNudger`, `GuidedNudger`; without a speed for 60 s, H8: `PaceFallback`).
+    /// A heart-rate rest ends once the rate is down.
     private func guide(at time: Double, wall: Double) {
         guard let block = run.current, let step = currentStep, !run.isCountingDown(at: time) else { return }
         let elapsed = run.elapsed(at: time)
@@ -398,8 +401,10 @@ final class GuidedWorkoutController {
             speedKmh = steady ? PaceGuide.steadySpeedKmh(locations, now: wall)
                 : PaceGuide.speedKmh(locations, now: wall, window: GuidedGuide.paceWindow(blockSeconds: block.seconds))
         }
+        let paceTaps = steady && options.paceHaptics != .off
+            && !paceFallback.usesHeartRate(speedKmh: speedKmh, elapsedInBlock: elapsed)
         switch block.kind {
-        case .work where steady && options.paceHaptics != .off:
+        case .work where paceTaps:
             if let cue = paceNudger.check(speedKmh, target: pace, elapsedInBlock: elapsed, blockSeconds: block.seconds, now: time) {
                 haptics.play(PaceHaptics.pattern(cue, style: options.paceHaptics))
             }
@@ -422,6 +427,7 @@ final class GuidedWorkoutController {
     private func blockChanged(from previous: Int, wall: Double) {
         nudger.reset()
         paceNudger.reset()
+        paceFallback.reset()
         restMonitor.reset()
         if plan?.usesGPS == true, previous < run.blocks.count, run.blocks[previous].kind == .work,
            plan?.steps[run.blocks[previous].step].meters != nil,

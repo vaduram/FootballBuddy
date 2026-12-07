@@ -51,7 +51,6 @@ extension GuidedStrings {
         paceNone: "Sans objectif",
         paceHint: "Pour les courses de la partie principale : la montre tapote quand tu t'écartes de l'allure.",
         paceTaps: "Tapotements d'allure",
-        paceStyleCount: "1 tapotement : plus vite · 2 : plus lent",
         paceStyleRhythm: "Tapotements qui accélèrent : plus vite · qui ralentissent : plus lent",
         paceStyleOff: "Écran seulement",
         restByHeartRate: "Répétition suivante selon la FC",

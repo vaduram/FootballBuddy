@@ -51,7 +51,6 @@ extension GuidedStrings {
         paceNone: "Bez cíle",
         paceHint: "Pro běhy hlavní části: hodinky ťuknou, když se od tempa vzdálíš.",
         paceTaps: "Upozornění na tempo",
-        paceStyleCount: "1 ťuk: rychleji · 2 ťuky: pomaleji",
         paceStyleRhythm: "Ťuky zrychlují: rychleji · zpomalují: pomaleji",
         paceStyleOff: "Jen na displeji",
         restByHeartRate: "Další úsek podle tepu",

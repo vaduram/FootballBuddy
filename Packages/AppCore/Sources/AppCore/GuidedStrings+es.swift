@@ -51,7 +51,6 @@ extension GuidedStrings {
         paceNone: "Sin objetivo",
         paceHint: "Para las carreras de la parte principal: el reloj vibra cuando te alejas de este ritmo.",
         paceTaps: "Toques de ritmo",
-        paceStyleCount: "1 toque: más rápido · 2: más lento",
         paceStyleRhythm: "Toques que aceleran: más rápido · que frenan: más lento",
         paceStyleOff: "Solo en pantalla",
         restByHeartRate: "Siguiente repetición según el pulso",

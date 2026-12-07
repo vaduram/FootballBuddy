@@ -16,7 +16,7 @@ Nic z toho zatím neběželo na skutečném iPhonu ani hodinkách. Ověřené je
 | Zátěž a únava | sRPE a tepové kanály, zbývající únava, těžké dny, týdenní zátěž proti obvyklé; pauza ≥ 10 dní pozastaví srovnání |
 | Připravenost | Ranní dotazník, spánek (fáze, potřeba, večerka), klidový tep, HRV, semafor proti vlastnímu normálu, nemoc, deník návyků |
 | Plánování | Doporučení dne podle zápasů, týdenní plán, tréninkové plány a ladění formy, knihovna extra tréninků s osobní intenzitou, FIFA 11+ |
-| Vedené tréninky | Plán z iPhonu na hodinky (intervaly, sprinty, posilovna), hodinky se po odeslání otevřou samy, krátké názvy, délka z plánu, haptika s hysterezí, vlastní tempo běhů s ťuknutím 1×/2× nebo rytmem, pauza do poklesu tepu |
+| Vedené tréninky | Plán z iPhonu na hodinky (intervaly, sprinty, posilovna), hodinky se po odeslání otevřou samy, krátké názvy, délka z plánu, haptika s hysterezí, vlastní tempo běhů se zrychlujícím a zpomalujícím rytmem, bez GPS podle tepu, pauza do poklesu tepu |
 | Kondiční testy | 30-15 IFT na hodinkách (automatický konec, trať podle vápna), výskok a sprint na 30 m z kamery iPhonu, nápověda k technice sprintu (beta) |
 | Bolest a tělo | Deník bolesti s bezpečnostními otázkami a souhlasem (čl. 9 GDPR), jen v telefonu, žádné cviky na bolest; měření z chytré váhy (dobrovolné) |
 | Zápasy klubu | Země, soutěž, klub; zápasy z ICS odkazu, kalendáře iPhonu nebo ručně; hřiště se pamatují a poznají sama; počasí se doplní samo |
@@ -50,7 +50,7 @@ Hodinky musí mít watchOS 10 nebo novější (Series 3 nestačí). Ovládání 
 - [ ] Konec bez telefonu v dosahu: trénink počká v odchozí složce a po návratu se přenese.
 - [ ] Always On překresluje jen po 15 s; označení hřiště sedí na několik metrů.
 - [ ] Vedený trénink: „Spustit na hodinkách“ hodinky opravdu otevře (`startWatchApp`), připravená session se nespustí dvakrát, haptika při tepu mimo pásmo neotravuje.
-- [ ] Tempo běhu: 1 a 2 ťuknutí jdou při běhu rozlišit, rytmus (5 cvaknutí) hodinky přehrají celý; při stálém tempu na dráze žádné falešné ťuknutí, při zpomalení o 15 % ťuknutí do 2 minut; tunel nebo les nic nespustí.
+- [ ] Tempo běhu (H2): zrychlující a zpomalující rytmus jdou při běhu rozlišit; hodinky přehrají 5 cvaknutí s nejkratší mezerou 0,3 s bez slití a vynechání (jinak upravit `PaceHaptics.speedUpGaps`); cvaknutí je při běhu cítit (jinak `PaceHaptics.atom = .strong`); jak dlouho rytmus přeruší tep ze zápěstí; při stálém tempu na dráze žádné falešné ťuknutí, při zpomalení o 15 % ťuknutí do 2 minut; tunel nebo les nic nespustí; na pásu bez GPS po minutě ťukání podle tepu (H8).
 - [ ] Pauza podle tepu: po sprintu začne úsek až po plánované pauze, u sérií 15/15 dřív, když tep klesne; bez tepu podle času.
 - [ ] Počítání opakování (beta): 50 Hz pohybu i se zhasnutým displejem, znaménko zrychlení (dno dřepu, vrchol tlaku), přesnost po cvicích ±1 v ≥ 90 % sérií, korunka a dvojí klepnutí, baterie. Celý seznam je v `docs/research/GYM.md` §4.7.
 - [ ] Ovládání (watchOS 26): oba prvky jsou v Ovládacím centru a ve Smart Stacku, klepnutí otevře aplikaci a záznam začne i ze zavřené aplikace.
