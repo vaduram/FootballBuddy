@@ -94,12 +94,13 @@ enum CloudBackup {
         }.value
     }
 
+    /// Encodes and writes off the main thread (docs/PERFORMANCE.md V5).
     @discardableResult
     static func save(_ contents: BackupContents) async -> Bool {
         guard let url = await fileURL() else { return false }
         do {
-            let data = try BackupFile.data(contents)
             return try await Task.detached(priority: .utility) {
+                let data = try BackupFile.data(contents)
                 var coordinationError: NSError?
                 var writeError: Error?
                 NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &coordinationError) { target in

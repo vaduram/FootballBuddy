@@ -47,7 +47,7 @@ V6, V7 a V8 jsou v části „Následné opravy“. Přepočet na pozadí (T1, T
 | grafy Zotavení (`RecoveryTrends.all`, 4 týdny) | | 5,2 s | 2,2 s | každé vykreslení Trendů (`TrendsViews.swift:69`) a Zotavení; od V4 1× za změnu klíče |
 | číslo připravenosti za 4 týdny | | 5,4 s | 2,5 s | Zotavení |
 | Týden v kostce | | 0,95 s | 0,43 s | obrazovka Týden |
-| záloha: zápis / čtení | 13 MB | 0,49 / 0,24 s | beze změny | ruční záloha, iCloud 30 s po reloadu (zatím vypnuto), obnovení |
+| záloha: zápis / čtení | 13 MB | 0,49 / 0,24 s | beze změny | ruční záloha, iCloud 30 s po reloadu (zatím vypnuto; od V5 mimo hlavní vlákno), obnovení |
 
 Dnes zvlášť: jen změny AppCore 11,4 → 4,6 s, jen změny iPhonu 11,4 → 5,4 s, obojí 3,4 s. Přeindexování je ze dvou
 kol střídavě main a větev (`Bench reindex`): 81 a 69 s proti 54 a 40 s.
@@ -197,6 +197,8 @@ výpočet (141 / 206 ms).
   starý souhrn a zkusí se při další aktivaci.
 - **Změna proti dřívějšku:** po aktualizaci se přepočítají jen zastaralé souhrny. Dřív stačil jeden zastaralý (třeba
   trénink sloučený ze záložního úložiště) a přepočítaly se všechny.
+- **Záloha do iCloudu (V5):** hlavní vlákno jen načte bajty záznamů po 20 a mezi dávkami pustí ke slovu ostatní práci;
+  dekódování záznamů, kódování zálohy a zápis běží mimo něj.
 - **Neověřeno:** doba přepočtu na iPhonu a chování na zařízení (kontrolní seznam na zařízení, T1).
 
 ## Hlídání
@@ -222,8 +224,7 @@ výpočet (141 / 206 ms).
   po každém tréninku na takovém hřišti), a přepínač „Find pitches automatically“ nepřepočítává.
 - **V3. Dnes počítá semafor 10× a krok úpravy 3× za vykreslení.** Hotovo, viz Následné opravy.
 - **V4. Grafy Zotavení na každém vykreslení Trendů.** Hotovo, viz Následné opravy.
-- **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně** 30 s po každém reloadu (`AppModel.swift:1617`,
-  `:1729`). Dnes neběží (chybí oprávnění iCloud, P1); po zapnutí to bude 294 dekódování JSON záznamu na hlavním vlákně.
+- **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně.** Hotovo 4. 12., viz „Přepočet na pozadí“.
 - **V6. `reload()` dekóduje souhrny dvakrát.** Hotovo, viz Následné opravy.
 - **V7. Poslední číslice pásem v grafech Zotavení se mění mezi spuštěními.** Hotovo, viz Následné opravy.
 - **V8. Dnes s plánem přípravy počítá snímek plánu 4× za vykreslení, pokaždé s ranními úrovněmi od začátku plánu.**

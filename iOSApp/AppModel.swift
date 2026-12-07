@@ -1730,10 +1730,14 @@ final class AppModel {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
+    /// The manual backup and the `backup` demo screen: the sessions read on the main actor, as before.
+    func backupContents() -> BackupContents {
+        backupContents(sessions: summaries.compactMap { try? library.store.record($0.id) })
+    }
+
     /// Everything the backup holds, taken from the state the app shows rather than from storage,
     /// so backups keep working whatever the storage underneath is.
-    func backupContents() -> BackupContents {
-        let records = summaries.compactMap { try? library.store.record($0.id) }
+    private func backupContents(sessions records: [SessionRecord]) -> BackupContents {
         var contents = BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records,
                                       settings: settings.withoutNutritionMassUnlessIncluded(),
                                       wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
@@ -1842,12 +1846,37 @@ final class AppModel {
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
-            // Without the entitlement there is no folder: skip reading every session on the main actor for nothing.
+            // Without the entitlement there is no folder: skip reading every session for nothing.
             guard await CloudBackup.fileURL() != nil, !Task.isCancelled else { return }
-            if await CloudBackup.save(self.backupContents().withoutPainLog()) {
+            guard let contents = await self.cloudBackupContents(), !Task.isCancelled else { return }
+            if await CloudBackup.save(contents) {
                 self.noteBackup()
             }
         }
+    }
+
+    private static let cloudBackupBatch = 20
+
+    /// The automatic copy (docs/PERFORMANCE.md V5): the main actor only fetches the stored sessions' bytes,
+    /// `cloudBackupBatch` at a time, and lets other work run between batches; decoding happens off it.
+    /// `nil` when the task was cancelled meanwhile.
+    private func cloudBackupContents() async -> BackupContents? {
+        let ids = summaries.map(\.id)
+        var stored: [StoredRecord] = []
+        stored.reserveCapacity(ids.count)
+        for (index, id) in ids.enumerated() {
+            if let item = try? library.store.storedRecord(id) { stored.append(item) }
+            if (index + 1) % Self.cloudBackupBatch == 0 {
+                await Task.yield()
+                if Task.isCancelled { return nil }
+            }
+        }
+        let base = backupContents(sessions: []).withoutPainLog()
+        return await Task.detached(priority: .utility) {
+            var contents = base
+            contents.sessions = stored.compactMap { try? $0.decode() }
+            return contents
+        }.value
     }
 
     // MARK: Deep links for the simulator and CI screenshots
