@@ -471,7 +471,7 @@ Why 0.9 and 1.2:
 1. **τ_hard:** grid {1.0, 1.5, 2.0, 2.5, 3.0} d (easy and moderate scale proportionally). Pick the value with the strongest negative Spearman correlation between FI and the next-morning (fatigue + soreness) item sum. Adopt it only if ρ ≤ −0.3 and it beats the default by ≥ 0.05; otherwise keep the default.
    - One parameter only: fitting more is ill-conditioned (Hellard 2006; Vermeire 2022).
    - Wellness items are sensitive to day-to-day load changes in elite soccer [SS R19]. Transfer to amateurs is inferred.
-2. **Recovery threshold:** a linear fit of the wellness z-score on FI. The FI at which predicted z = −1 (the existing deviation cut-off) becomes the personal recovery threshold, clamped to [0.9, 1.6]. The light threshold = 0.75 × that value.
+2. **Recovery threshold:** a linear fit of the check-in's deviation on FI, measured in units of the check-in sign's own line, max(1 SD, 2 points) (READINESS.md 3.4). The FI where the predicted deviation reaches −1, where the sign goes off, becomes the personal recovery threshold, clamped to [0.9, 1.6]. The light threshold = 0.75 × that value. *Decided 4 Dec 2026 (Z5): before, z = −1 without the 2-point floor, which disagreed with the sign.*
 3. **HRV:** when lnRMSSD is measured, the same fit with the 7-day lnRMSSD relative to the band can replace wellness. Show which signal the threshold is based on.
 
 **What the player sees.** "Rest day suggested: three hard sessions since Tuesday leave you more tired than the morning after a match, and your soreness is 2/5."
@@ -535,7 +535,7 @@ Under-load: A7/Usual < 0.7 for 14+ days without a break or illness flag →
 | sRPE per TRIMP (k_p) | 3.0 (placeholder) | median of the last ≤ 10 paired sessions | ≥ 5 paired | medium |
 | Match references (L, HSR, acc/dec) | 720 AU, 500 m, none | median of the last ≤ 8 matches ≥ 60 min | ≥ 3 matches | medium |
 | τ_hard (fatigue decay) | 2.0 d | grid search vs next-morning wellness/HRV | ≥ 30 check-ins | low |
-| Recovery threshold | FI 1.2 | wellness z = −1 crossing | ≥ 30 check-ins | low |
+| Recovery threshold | FI 1.2 | check-in sign line crossing (1 SD and 2 points, Z5) | ≥ 30 check-ins | low |
 | Fitness marker | HR at 8 km/h (noisy) | guided submax test; HRV 7-day trend | 2 per window | medium (test) / low (8 km/h) |
 
 A full Banister fit (k1, k2, τ1, τ2) is **not recommended**. It needs frequent standardised performance tests, which amateurs will not do, and even elite data give unstable, correlated parameters (Hellard 2006). *Confidence medium-high.*

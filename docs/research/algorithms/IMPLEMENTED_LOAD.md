@@ -55,7 +55,7 @@ FI = max(R_int/R_int_ref, R_mech/R_mech_ref), read at 07:00 local
 
 **Personal calibration** (`FatigueCalibration.fit`), only with ≥ **30** morning check-ins in the last 180 days whose previous day had a session:
 1. τ_hard from the grid {1.0, 1.5, 2.0, 2.5, 3.0} d (easy/moderate scale with it): the strongest negative Spearman ρ between the morning FI and that morning's fatigue + soreness items. Adopted only if ρ ≤ −0.3 and it beats the default's ρ by ≥ 0.05; else 2.0 stays.
-2. Recovery threshold: least-squares line of the check-in z-score (same 28-day baseline as the readiness sign, ≥ 10 entries) on FI; the FI where predicted z = −1 becomes the threshold, clamped to [0.9, 1.6]; only with a negative slope and ≥ 30 pairs. Light = 0.75 × that.
+2. Recovery threshold: least-squares line of the check-in deviation on FI, the deviation in units of the check-in sign's line, (T − M) / max(SD, 2 points), over the same 28-day baseline (≥ 10 entries); the FI where the predicted deviation reaches −1 becomes the threshold, clamped to [0.9, 1.6]; only with a negative slope and ≥ 30 pairs. Light = 0.75 × that. *Decided 4 Dec 2026 (Z5).*
 3. Not implemented: lnRMSSD instead of wellness (LOAD.md 3.6 step 3).
 Tests: a synthetic quick recoverer (τ = 1 d) is found; random check-ins keep the defaults; fewer than 30 check-ins keep the defaults.
 
@@ -105,7 +105,7 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 | Usual load per minute | 6 (training), 8 (match) | rated sessions of the kind, 42 days | ≥ 3 |
 | Typical match (L, HSR, acc/dec) | 720 AU, 500 m, none | last ≤ 8 matches ≥ 60 min | ≥ 3 |
 | τ_hard | 2.0 d | grid fit vs fatigue + soreness | ≥ 30 qualifying check-ins |
-| Recovery threshold | 1.2 (light 0.9) | z = −1 crossing | ≥ 30 pairs with a baseline |
+| Recovery threshold | 1.2 (light 0.9) | check-in sign line crossing (1 SD and 2 points) | ≥ 30 pairs with a baseline |
 | Streak limits | 2 / 3 | follow the two rows above; the guide and the day-advice text quote the player's own limits | — |
 | Hard weekday | none | median training L per weekday, 42 days | ≥ 2 weekdays × 2 sessions |
 

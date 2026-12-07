@@ -127,7 +127,7 @@ public enum ResidualFatigue {
 
 /// One-parameter personal fit (LOAD.md 3.6, personal calibration): the hard-session time constant from
 /// a small grid against next-morning fatigue + soreness, then the recovery threshold where the check-in
-/// is predicted one SD below the player's usual. More parameters would be ill-conditioned (Hellard 2006).
+/// is predicted to cross the check-in sign's line, 1 SD and at least 2 points below the usual. More parameters would be ill-conditioned (Hellard 2006).
 public enum FatigueCalibration {
     public static let minimumCheckIns = 30
     public static let tauGrid = [1.0, 1.5, 2.0, 2.5, 3.0]
@@ -137,6 +137,25 @@ public enum FatigueCalibration {
     public static let minimumImprovement = 0.05
     public static let thresholdRange = 0.9...1.6
     static let lookbackDays = 180
+
+    /// The check-in sign's line in the units of `signDeviation`: at −1 a check-in is off (READINESS.md 3.4).
+    static let signLine = -1.0
+
+    /// One check-in against its baseline in units of the check-in sign's drop margin, max(1 SD, 2 points)
+    /// (`ReadinessCalculator.wellnessDropMargin`): −1 is exactly where the sign goes off, so the recovery threshold and the
+    /// sign share one rule (decision Z5, 4 Dec 2026). `nil` without a baseline.
+    static func signDeviation(total: Double, baseline: [Double]) -> Double? {
+        guard let stats = Stats(baseline) else { return nil }
+        return (total - stats.mean) / ReadinessCalculator.wellnessDropMargin(stats.sd)
+    }
+
+    /// The FI where a least-squares line of `deviation` on `fatigue` reaches `signLine`, clamped to `thresholdRange`;
+    /// `nil` with fewer than `minimumCheckIns` pairs or a line that does not fall.
+    static func recoveryThreshold(fatigue: [Double], deviation: [Double]) -> Double? {
+        guard fatigue.count >= minimumCheckIns, let line = linearFit(fatigue, deviation), line.slope < 0 else { return nil }
+        let crossing = (signLine - line.intercept) / line.slope
+        return min(thresholdRange.upperBound, max(thresholdRange.lowerBound, crossing))
+    }
 
     /// One morning: the check-in and whether a session ended the day before.
     struct Morning {
@@ -173,21 +192,18 @@ public enum FatigueCalibration {
             tau = best.0
         }
 
-        // Check-in z-scores against the same 28-day baseline the readiness sign uses.
+        // Check-ins against the same 28-day baseline as the check-in sign, in units of its own line.
         let fi = index(tau)
-        var x: [Double] = [], z: [Double] = []
+        var x: [Double] = [], deviation: [Double] = []
         for (i, morning) in mornings.enumerated() {
             let baseline = ReadinessCalculator.wellnessBaseline(day: calendar.startOfDay(for: morning.entry.day), entries: wellness,
                                                                 calendar: calendar)
-            guard baseline.count >= ReadinessCalculator.wellnessMinEntries, let stats = Stats(baseline), stats.sd > 0 else { continue }
+            guard baseline.count >= ReadinessCalculator.wellnessMinEntries,
+                  let d = signDeviation(total: Double(morning.entry.total), baseline: baseline) else { continue }
             x.append(fi[i])
-            z.append((Double(morning.entry.total) - stats.mean) / stats.sd)
+            deviation.append(d)
         }
-        var threshold = FatigueParameters.defaultRecoveryThreshold
-        if x.count >= minimumCheckIns, let line = linearFit(x, z), line.slope < 0 {
-            let crossing = (ReadinessCalculator.wellnessDeviationZ - line.intercept) / line.slope
-            threshold = min(thresholdRange.upperBound, max(thresholdRange.lowerBound, crossing))
-        }
+        let threshold = recoveryThreshold(fatigue: x, deviation: deviation) ?? FatigueParameters.defaultRecoveryThreshold
         return FatigueParameters(hardTau: tau, recoveryThreshold: threshold, basis: .personal(checkIns: mornings.count))
     }
 
