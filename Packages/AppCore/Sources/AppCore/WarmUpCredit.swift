@@ -70,20 +70,30 @@ extension FIFA11Plus {
         })
     }
 
-    /// `reminderDates(now:schedule:…)` without the weekdays the team already leads, the days a break `plan` pauses the team
-    /// (`TrainingPlanner.pausesTeam`, day by day: a break that starts next week or ends in a few days covers only its own
-    /// days) and `restDays`, days without any training suggestion (marked ill, a pain-log emergency or head knock).
+    /// `warmUpReminders(…)` as dates.
     public static func reminderDates(now: Date, schedule: WeeklySchedule, defaultHour: Int, completions: [Date],
                                      matchDays: [Date], teamDays: [Date], plan: TrainingPlan? = nil, restDays: [Date] = [],
                                      calendar: Calendar = Trends.weekCalendar(), horizonDays: Int = 14) -> [Date] {
+        warmUpReminders(now: now, schedule: schedule, defaultHour: defaultHour, completions: completions, matchDays: matchDays,
+                        teamDays: teamDays, plan: plan, restDays: restDays, calendar: calendar, horizonDays: horizonDays).map(\.date)
+    }
+
+    /// `reminders(now:schedule:…)` without the trainings on weekdays the team already leads, on days a break `plan` pauses
+    /// the team (`TrainingPlanner.pausesTeam`, day by day: a break that starts next week or ends in a few days covers only
+    /// its own days) and on `restDays`, days without any training suggestion (marked ill, a pain-log emergency or head
+    /// knock); one per minute. Each rule reads the training's day, not the reminder's (L13).
+    public static func warmUpReminders(now: Date, schedule: WeeklySchedule, defaultHour: Int, completions: [Date],
+                                       matchDays: [Date], teamDays: [Date], plan: TrainingPlan? = nil, restDays: [Date] = [],
+                                       calendar: Calendar = Trends.weekCalendar(), horizonDays: Int = 14) -> [WarmUpReminder] {
         let teamLed = teamLedWeekdays(schedule: schedule, teamDays: teamDays, matchDays: matchDays, now: now, calendar: calendar)
         let rest = Set(restDays.map { calendar.startOfDay(for: $0) })
-        return reminderDates(now: now, schedule: schedule, defaultHour: defaultHour, completions: completions, matchDays: matchDays,
+        let kept = reminders(now: now, schedule: schedule, defaultHour: defaultHour, completions: completions, matchDays: matchDays,
                              calendar: calendar, horizonDays: horizonDays)
-            .filter { date in
-                !teamLed.contains(calendar.component(.weekday, from: date)) && !rest.contains(calendar.startOfDay(for: date))
-                    && !TrainingPlanner.pausesTeam(plan, today: date, calendar: calendar)
+            .filter { reminder in
+                !teamLed.contains(calendar.component(.weekday, from: reminder.trainingDay)) && !rest.contains(reminder.trainingDay)
+                    && !TrainingPlanner.pausesTeam(plan, today: reminder.trainingDay, calendar: calendar)
             }
+        return oncePerMinute(kept)
     }
 
     /// The part 2 level to offer: one up after `sessionsPerLevel` full sessions since the current level was chosen.

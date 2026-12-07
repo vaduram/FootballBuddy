@@ -113,7 +113,7 @@ All paths are in `D:/OSOBNI/FootballBuddy/Packages/AppCore/Sources/AppCore/`.
 ### 1.6 `WarmUp.swift` + `WeeklySchedule.swift`: FIFA 11+
 
 - **Dose:** 2 sessions per week (`sessionsPerWeek = 2`).
-- **Reminders:** before each team training (2 h before, not before 07:00). Match days are skipped. Once 2 completions are logged in the week, no more reminders that week.
+- **Reminders:** before each team training (2 h before, not before 07:00). Match days are skipped. Once 2 completions are logged in the week, no more reminders that week. *Decided 4 Dec 2026 (L13): a training at 09:00 or earlier is reminded at 20:00 the evening before, as the two rules cannot both hold for it. The week's dose, team-led weekdays, a break's pause and rest days are judged by the training's day.*
 - **Before a match:** parts 1 and 3 only.
 - **Weaknesses:**
   - The player cannot record that the team did the warm-up, so they get reminded anyway.
@@ -695,7 +695,7 @@ Branch `feature/planning-research`: R7–R13 as the product owner decided ("impl
 ### R12 FIFA 11+
 
 - Dose stays 2 full sessions a week. **"The team did the 11+ today"** (Today, on team days) counts as a completion and is remembered per day; reminders skip a weekday when the team led it on **≥ 3 of its last 4 occasions** (match days are not occasions).
-- Reminders also skip the days a break plan pauses the team, checked day by day (`TrainingPlanner.pausesTeam`), and today when it gets no training suggestion: marked ill, or a pain-log emergency or head knock, as the warm-up button on Today (notification review, 2 Dec 2026). A tap on a reminder opens the warm-up sheet (docs/AUTOMATION.md §6).
+- Reminders also skip the days a break plan pauses the team, checked day by day (`TrainingPlanner.pausesTeam`), and today when it gets no training suggestion: marked ill, or a pain-log emergency or head knock, as the warm-up button on Today (notification review, 2 Dec 2026). A tap on a reminder opens the warm-up sheet (docs/AUTOMATION.md §6). Since 4 Dec 2026 (L13) each of these checks the training's day, a training at 09:00 or earlier is reminded at 20:00 the evening before, and a tap opens the sheet only on a day with team training.
 - **After training · 10 min:** part 2 only, logged apart and never counted as a full session (Al Attar 2017); before a match parts 1 and 3, not counted (unchanged).
 - Part 2 level is remembered; after **6** full sessions at a level the sheet offers the next one (the manual's own criteria were not checked). Below 2 a week for **3** finished weeks, the sheet suggests doing it at the start of team training or with the team.
 - Wording: the sheet and the ⓘ summary now say "the football warm-up with the best trial evidence for amateur players"; no injury promise in player-facing texts (the ⓘ "why" still reports trial results as before).

@@ -10580,6 +10580,40 @@
         }
       }
     },
+    "Training tomorrow morning? Start with the 20-minute FIFA 11+ warm-up.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zítra ráno trénink? Začni 20minutovou rozcvičkou FIFA 11+."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morgen früh Training? Starte mit dem 20-minütigen FIFA-11+-Aufwärmen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entraînement demain matin ? Commence par l'échauffement FIFA 11+ de 20 minutes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Entrenas mañana por la mañana? Empieza con el calentamiento FIFA 11+ de 20 minutos."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jutro rano trening? Zacznij od 20-minutowej rozgrzewki FIFA 11+."
+          }
+        }
+      }
+    },
     "Trends": {
       "localizations": {
         "cs": {
@@ -18248,36 +18282,36 @@
         }
       }
     },
-    "Two hours before each team training, until you have done the warm-up twice that week.": {
+    "Two hours before each team training (the evening before for one that starts at %@ or earlier), until you have done the warm-up twice that week.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dvě hodiny před každým týmovým tréninkem, dokud nemáš v týdnu rozcvičku dvakrát."
+            "value": "Dvě hodiny před každým týmovým tréninkem (u tréninku v %@ a dřív večer předem), dokud nemáš v týdnu rozcvičku dvakrát."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zwei Stunden vor jedem Mannschaftstraining, bis du das Aufwärmen in der Woche zweimal gemacht hast."
+            "value": "Zwei Stunden vor jedem Mannschaftstraining (am Vorabend, wenn es um %@ oder früher beginnt), bis du das Aufwärmen in der Woche zweimal gemacht hast."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deux heures avant chaque entraînement d’équipe, jusqu’à ce que tu aies fait l’échauffement deux fois dans la semaine."
+            "value": "Deux heures avant chaque entraînement d’équipe (la veille au soir s’il commence à %@ ou plus tôt), jusqu’à ce que tu aies fait l’échauffement deux fois dans la semaine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dos horas antes de cada entrenamiento del equipo, hasta que hayas hecho el calentamiento dos veces esa semana."
+            "value": "Dos horas antes de cada entrenamiento del equipo (la noche anterior si empieza a las %@ o antes), hasta que hayas hecho el calentamiento dos veces esa semana."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dwie godziny przed każdym treningiem drużyny, dopóki nie zrobisz rozgrzewki dwa razy w tygodniu."
+            "value": "Dwie godziny przed każdym treningiem drużyny (wieczorem dzień wcześniej, jeśli zaczyna się o %@ lub wcześniej), dopóki nie zrobisz rozgrzewki dwa razy w tygodniu."
           }
         }
       }
