@@ -46,26 +46,29 @@ enum Reminders {
         try? await center.add(UNNotificationRequest(identifier: PhoneReminder.checkInIdentifier, content: content, trigger: trigger))
     }
 
-    /// One-off reminders, rebuilt whenever the warm-up count or the training days change.
-    @MainActor static func scheduleWarmUps(at dates: [Date]) {
-        enqueue(PhoneReminder.warmUpPrefix) { await Reminders.addWarmUps(at: dates) }
+    /// One-off reminders, rebuilt whenever the warm-up count or the training days change. One the evening before an early
+    /// training (L13) says "tomorrow morning".
+    @MainActor static func scheduleWarmUps(_ reminders: [FIFA11Plus.WarmUpReminder]) {
+        enqueue(PhoneReminder.warmUpPrefix) { await Reminders.addWarmUps(reminders) }
     }
 
-    private static func addWarmUps(at dates: [Date]) async {
+    private static func addWarmUps(_ reminders: [FIFA11Plus.WarmUpReminder]) async {
         let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.warmUpPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
-        guard !dates.isEmpty else { return }
+        guard !reminders.isEmpty else { return }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return }
 
-        for date in dates {
+        for reminder in reminders {
             let content = UNMutableNotificationContent()
             content.title = String(localized: "FIFA 11+ warm-up")
-            content.body = String(localized: "Training today? Start with the 20-minute FIFA 11+ warm-up.")
-            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            content.body = reminder.eveningBefore
+                ? String(localized: "Training tomorrow morning? Start with the 20-minute FIFA 11+ warm-up.")
+                : String(localized: "Training today? Start with the 20-minute FIFA 11+ warm-up.")
+            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.date)
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
-            let id = PhoneReminder.identifier(PhoneReminder.warmUpPrefix, at: date)
+            let id = PhoneReminder.identifier(PhoneReminder.warmUpPrefix, at: reminder.date)
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
     }
@@ -178,8 +181,9 @@ extension AppModel {
             if todayCheckIn == nil { showCheckIn = true }
         case .warmUp:
             tab = .today
-            // As on Today: no warm-up on a day marked ill or after a pain-log emergency or head knock.
-            if !painBlocksSuggestions && !readiness.ill { showWarmUp = true }
+            // As on Today: no warm-up on a day marked ill or after a pain-log emergency or head knock. The evening reminder
+            // before an early training (L13) opens Today only, so "Done" is not logged on the evening before.
+            if hasTeamTrainingToday && !painBlocksSuggestions && !readiness.ill { showWarmUp = true }
         case .bedtime:
             tab = .today
             todayPath = [.bedtime]

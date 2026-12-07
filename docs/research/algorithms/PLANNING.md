@@ -92,7 +92,7 @@ All paths are in `D:/OSOBNI/FootballBuddy/Packages/AppCore/Sources/AppCore/`.
 - **Weaknesses:**
   - No check of the hard-day pattern it creates. A strength session after a hard team day, followed by another team day, can make 3 hard days in a row.
   - Conditioning modality is not chosen with strength in mind.
-  - DayPlanner says MD+2 = "light" while the suggester says MD+2 = "day off", so the two screens can contradict each other.
+  - DayPlanner says MD+2 = "light" while the suggester says MD+2 = "day off", so the two screens can contradict each other. *Decided 4 Dec 2026 (L12): the week plan follows Today. Its MD+2 note without team training reads "Two days after the match: a light session, technique and ball work." (no extra is suggested that day), and today's orange or short-night note comes first, because Today's advice uses the morning's data.*
 
 ### 1.5 `TrainingPlan.swift`: phase plans
 
@@ -113,7 +113,7 @@ All paths are in `D:/OSOBNI/FootballBuddy/Packages/AppCore/Sources/AppCore/`.
 ### 1.6 `WarmUp.swift` + `WeeklySchedule.swift`: FIFA 11+
 
 - **Dose:** 2 sessions per week (`sessionsPerWeek = 2`).
-- **Reminders:** before each team training (2 h before, not before 07:00). Match days are skipped. Once 2 completions are logged in the week, no more reminders that week.
+- **Reminders:** before each team training (2 h before, not before 07:00). Match days are skipped. Once 2 completions are logged in the week, no more reminders that week. *Decided 4 Dec 2026 (L13): a training at 09:00 or earlier is reminded at 20:00 the evening before, as the two rules cannot both hold for it. The week's dose, team-led weekdays, a break's pause and rest days are judged by the training's day.*
 - **Before a match:** parts 1 and 3 only.
 - **Weaknesses:**
   - The player cannot record that the team did the warm-up, so they get reminded anyway.
@@ -695,7 +695,7 @@ Branch `feature/planning-research`: R7–R13 as the product owner decided ("impl
 ### R12 FIFA 11+
 
 - Dose stays 2 full sessions a week. **"The team did the 11+ today"** (Today, on team days) counts as a completion and is remembered per day; reminders skip a weekday when the team led it on **≥ 3 of its last 4 occasions** (match days are not occasions).
-- Reminders also skip the days a break plan pauses the team, checked day by day (`TrainingPlanner.pausesTeam`), and today when it gets no training suggestion: marked ill, or a pain-log emergency or head knock, as the warm-up button on Today (notification review, 2 Dec 2026). A tap on a reminder opens the warm-up sheet (docs/AUTOMATION.md §6).
+- Reminders also skip the days a break plan pauses the team, checked day by day (`TrainingPlanner.pausesTeam`), and today when it gets no training suggestion: marked ill, or a pain-log emergency or head knock, as the warm-up button on Today (notification review, 2 Dec 2026). A tap on a reminder opens the warm-up sheet (docs/AUTOMATION.md §6). Since 4 Dec 2026 (L13) each of these checks the training's day, a training at 09:00 or earlier is reminded at 20:00 the evening before, and a tap opens the sheet only on a day with team training.
 - **After training · 10 min:** part 2 only, logged apart and never counted as a full session (Al Attar 2017); before a match parts 1 and 3, not counted (unchanged).
 - Part 2 level is remembered; after **6** full sessions at a level the sheet offers the next one (the manual's own criteria were not checked). Below 2 a week for **3** finished weeks, the sheet suggests doing it at the start of team training or with the team.
 - Wording: the sheet and the ⓘ summary now say "the football warm-up with the best trial evidence for amateur players"; no injury promise in player-facing texts (the ⓘ "why" still reports trial results as before).
@@ -733,14 +733,14 @@ recommended defaults for its open decisions (listed there, part 5). App defaults
   pre-season week 1). Keeping up with the competition (the default ambition) asks in season for 1 strength session,
   1 hard conditioning session only when the team trains at most once, no upper-body session (Rønnestad 2011;
   Spiering 2021); "get better" and "get ready for a higher level" keep the previous caps. The extras library's own
-  weekly caps (WORKOUTS.md §3.2) are unchanged: the player picks those sessions.
+  weekly caps (WORKOUTS.md §3.2) are unchanged: the player picks those sessions. *L19 (decided 4 Dec 2026): settings saved before the ambition existed (no ambition key, onboarding done) load as "get better" (`LevelAmbition.existingPlayer`), so existing players keep their extras until they pick another ambition; new players start on keeping up. T = 2 without a schedule stays.*
 - **Off-season (F2):** phases from the end of the season (L weeks to the first team training): rest 1 week when
   L ≤ 4, else 2 (minus weeks already passed); blocks of 3 rising weeks (minutes × 0.8, 0.9, 1.0) and a lighter
   fourth (× 0.65); leftover weeks keep fit; the last 2 weeks (1 when L ≤ 4) are the bridge, load 0.4–0.5 then
   0.5–0.6 × B. Away weeks shift the block and shorten the bridge, never cancel it. The week follows the research table
   (goal × 2–5 days) with library cards the player's places allow; no three hard days in a row, strength days ≥ 2 apart.
   A block or bridge week moves on only after ≥ 70 % done and ≤ 1 red morning (R8 gate); missed sessions are not made
-  up; two judged weeks under 50 % offer a lighter plan. Futsal, hockey and squash replace a hard session.
+  up; two judged weeks under 50 % offer a lighter plan. Futsal, hockey and squash replace a hard session. *L20 (decided 4 Dec 2026): while a planned break runs, the day advice takes its type from the plan's day (`PlanSnapshot.breakDay`): a day with an intense, strength or speed session is a main day, another session moderate, a free day and every day of a rest week light ("rest or move freely"). A match nearby still decides its days first.*
 - **Player sees:** "Block week 2 of 3: a little more than last week, if last week went well." · "Last week reached 33 %
   of the plan (70 % moves it on), so this week repeats its level." · "Test this week: Submaximal run (HRex)." ·
   "Your team is back in training: 8 weeks of pre-season to the first match. Check your team's winter training times in
@@ -771,7 +771,7 @@ recommended defaults for its open decisions (listed there, part 5). App defaults
 - **Owen 2017:** only the design was confirmed. Its findings are not used.
 - **FIFA 11+ manual details** (part 2 progression criteria, which parts to do before matches) were not checked in this session. The current app behaviour was taken as given.
 - **Every threshold marked D needs product validation.** Suggested validation: log each recommendation, whether the player followed it, and the next-morning check-in. After 3 months, test whether "followed rest-day advice" goes with better check-ins and session RPE at the next team session. This is a descriptive comparison, not causal.
-- **Další doplněk po „Hotovo“ (k rozhodnutí, revize Dnes 2. 12. 2026):** když hráč dnešní doplněk odškrtne nebo odmítne, plán týdne na dnešek hned navrhne jiný (po posilovně třeba intervaly, po odmítnutí běhu mobilitu) a karta „Tento týden“ na Dnes nezmizí. **Doporučuji:** den s odškrtnutým doplňkem (kromě krátké mobility) ani den s odmítnutým už nic dalšího nedostane.
+- **Další doplněk po „Hotovo“ (rozhodnuto 4. 12. 2026, L21):** den, kdy hráč doplněk odškrtl (kromě krátké mobility do 10 min a dýchání, `countsTowardWeeklyLimits`) nebo odmítl, už v plánu týdne nic dalšího nedostane; platí pro každý den sedmi dnů a pro záznam z knihovny, posilovny i vedeného tréninku. Karta „Tento týden“ na Dnes pak ukáže jen týmový trénink, nebo zmizí. Plán pauzy dál ukazuje druhou jednotku dne, kterou má v rozpisu, nic nového nepřidává.
 
 ---
 

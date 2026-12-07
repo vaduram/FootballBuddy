@@ -111,7 +111,7 @@ extension ActivitySuggester {
 
     /// The rules around a match hold in a break too, for a friendly or an indoor tournament on the calendar (WEEK_PLANNING.md
     /// §4 and §6; LEVEL_AND_OFFSEASON.md §3.2 drops them only because a break has no matches): the day before it at most
-    /// 15 minutes of mobility, the day after it easy recovery only, two days after it a day off, strength and hard work at
+    /// 15 minutes of mobility, the day after it easy recovery only, two days after it no session (the day advice calls it a light session, L12), strength and hard work at
     /// least three days from both matches, other extras at least two days before the next. The minutes the session keeps,
     /// or `nil` when it waits.
     static func nearMatch(_ kind: ActivityKind, hard: Bool, minutes: Int, to: Int?, since: Int?) -> Int? {
@@ -131,7 +131,7 @@ extension ActivitySuggester {
         let w = L10n.workouts(language)
         if to == 1 { return w.blockMatchTomorrow }
         if since == 1 { return w.blockDayAfterMatch }
-        if since == 2 { return L10n.schedule(language).noteDayOff }
+        if since == 2 { return L10n.schedule(language).noteLightAfterMatch }
         return (to ?? 99) < 3 ? w.blockBeforeMatch(3) : w.blockAfterMatch(3)
     }
 }

@@ -546,7 +546,7 @@ extension LocalizationAuditTests {
             "reasonShortNight": probe(s.reasonShortNight),
             "reasonLoadHigh": probe(s.reasonLoadHigh),
             "noteMatchDay": probe(s.noteMatchDay),
-            "noteDayOff": probe(s.noteDayOff),
+            "noteLightAfterMatch": probe(s.noteLightAfterMatch),
             "noteRest": probe(s.noteRest),
             "teamTraining": probe(s.teamTraining),
             "reasonTeamTrainingToday": probe(s.reasonTeamTrainingToday),

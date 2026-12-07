@@ -67,7 +67,7 @@ public struct MotivationStrings: Sendable {
     public let challengesHeading: String
     /// Days left in the month, today included.
     public let daysLeft: @Sendable (Int) -> String
-    /// Days of the month marked ill or with pain that changed the target.
+    /// Days of the month marked ill, with pain or in a season break that changed the target (O5).
     public let pausedNote: @Sendable (Int) -> String
     /// Toast heading for a completed challenge.
     public let challengeComplete: String

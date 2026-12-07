@@ -263,8 +263,8 @@ struct WeekPlanScenarioTests {
                         if i != 0 || w.readiness != .orange { fail(w, i, "'today orange' note") }
                     } else if note == s.reasonShortNight {
                         if i != 0 || !ReadinessCalculator.isShortNight(w.night ?? 8) { fail(w, i, "'short night' note") }
-                    } else if note == s.noteDayOff {
-                        if since != 2 || !day.teamSessions.isEmpty { fail(w, i, "'day off' note") }
+                    } else if note == s.noteLightAfterMatch {
+                        if since != 2 || !day.teamSessions.isEmpty { fail(w, i, "'light session after the match' note") }
                     } else if note == s.reasonLoadHigh {
                         if !w.loadHigh { fail(w, i, "'load high' note") }
                     } else if note == l.extrasRestDay {

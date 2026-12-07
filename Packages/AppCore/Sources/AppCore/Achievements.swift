@@ -132,7 +132,7 @@ public struct AchievementInput: Sendable {
     public var fixtures: [Date]
     /// The pain log: days it leaves at recovery pause the streaks and challenges. Only read here.
     public var pain: [PainEntry]
-    /// A running season-break plan pauses the streaks too.
+    /// A running season-break plan pauses the streaks too; the ledger keeps the days of an earlier one (O2).
     public var plan: TrainingPlan?
     /// Goalkeepers don't get the whole-pitch badge.
     public var position: PlayingPosition?
@@ -264,7 +264,7 @@ struct AchievementData {
     /// Days with any recorded session or any extra other than mobility.
     let activeDays: Set<Int>
     let fixtureDays: [Int]
-    /// Days marked ill, days the pain log left at recovery, days of a running season break.
+    /// Days marked ill, days the pain log left at recovery, days of a running season break and of earlier ones (O2).
     let paused: Set<Int>
     /// Weeks with at least `Achievements.pausedDaysPerWeek` paused days.
     let pausedWeeks: Set<Int>
@@ -301,11 +301,9 @@ struct AchievementData {
                 if end >= start { paused.formUnion(start...end) }
             }
         }
-        if let plan = input.plan, plan.kind == .seasonBreak {
-            let start = Days.day(plan.start, calendar)
-            let end = min(today, plan.weeks.map { start + 7 * $0 - 1 } ?? today)
-            if end >= start { paused.formUnion(start...end) }
-        }
+        if let days = Achievements.breakDays(input.plan, today: today, calendar: calendar) { paused.formUnion(days) }
+        // O2: a break the player stopped or replaced keeps the days it paused.
+        if let earlier = input.ledger?.counted[AchievementLedger.breakDaysKey] { paused.formUnion(earlier.values) }
         self.paused = paused
         pausedWeeks = Set(Dictionary(grouping: paused, by: Days.week).filter { $0.value.count >= Achievements.pausedDaysPerWeek }.keys)
     }
@@ -362,7 +360,7 @@ public enum Achievements {
         var saved = previous
 
         // Monthly challenges first: the level of completed challenges counts them.
-        var ledger = input.ledger ?? AchievementLedger()
+        var ledger = (input.ledger ?? AchievementLedger()).recordingBreak(input.plan, today: input.today, calendar: calendar)
         let challenges = MonthlyChallenges.evaluate(ledger.challengeMonths, data)
         ledger.challengeMonths = challenges.months
         let freshChallenges = celebrateNew ? challenges.fresh.filter { $0.completedOn.map(recent) == true } : []
@@ -556,6 +554,15 @@ public enum Achievements {
         }
         guard let last, last >= now - 1 || bridged(last, now) else { return (earned, 0) }
         return (earned, run)
+    }
+
+    /// The days a season-break plan pauses by day `today`: its first day to today, or to its last planned day. `nil` for
+    /// another plan and for a break that has not begun.
+    static func breakDays(_ plan: TrainingPlan?, today: Int, calendar: Calendar) -> ClosedRange<Int>? {
+        guard let plan, plan.kind == .seasonBreak else { return nil }
+        let start = Days.day(plan.start, calendar)
+        let end = min(today, plan.weeks.map { start + 7 * $0 - 1 } ?? today)
+        return end >= start ? start...end : nil
     }
 
     /// Weeks (Monday to Sunday) with at least `needed` events on different days, dated by the event that completed the week.

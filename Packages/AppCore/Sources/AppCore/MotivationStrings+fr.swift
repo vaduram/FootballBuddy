@@ -208,7 +208,7 @@ extension MotivationStrings {
         },
         challengesHeading: "Défis du mois",
         daysLeft: { "Encore \(quantity($0, .days))" },
-        pausedNote: { "Ajusté : \(quantity($0, .days)) malade ou avec une douleur." },
+        pausedNote: { "Ajusté : \(quantity($0, .days)) malade, avec une douleur ou en pause." },
         challengeComplete: "Défi réussi",
         challengeDone: "Réussi",
         monthResult: { done, total in "\(done) sur \(total) réussis" },

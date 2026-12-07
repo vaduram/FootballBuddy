@@ -498,10 +498,12 @@ Každá fáze aktualizuje `PLANNING.md` (sekce Implemented), `WEEK_PLANNING.md` 
     **Doporučuji:** T = 2 bez rozvrhu nechat (je to výchozí hodnota z 1.5 #2 a typický týden 1 620 se nemění).
     Stávajícím hráčům nechat „zlepšit se“, tedy dnešní doplňky, dokud ambici sami nezmění; noví hráči začnou na
     „držet krok“. Knihovnu nechat beze změny, protože si z ní hráč vybírá sám; ambici drží týdenní plán.
+    **Rozhodnuto 4. 12. 2026 (L19):** T = 2 bez rozvrhu zůstává, knihovna beze změny. Nastavení uložené před zavedením ambice (bez klíče `ambition`, s dokončeným úvodním průvodcem) se načte jako „zlepšit se“ (`LevelAmbition.existingPlayer`), takže stávající hráč má doplňky jako dřív, dokud ambici sám nezmění. Nový hráč začíná na „držet krok“. Po prvním uložení je volba v nastavení.
 13. **Doporučení dne během pauzy (z revize Dnes 2. 12. 2026):** rada dne o plánu pauzy neví. Ve volný den píše
     „Střední trénink: bez týmu volitelná jednotka, nebo odpočinek“, i když plán má ten den 4 × 4 nebo je týden
     odpočinku. **Doporučuji:** během pauzy brát typ dne z plánu: den s náročnou jednotkou hlavní, s jinou jednotkou
     střední, volný den a týden odpočinku lehký („odpočinek nebo volný pohyb“).
+    **Rozhodnuto 4. 12. 2026 (L20):** během běžícího plánu pauzy bere rada dne typ dne z plánu (`PlanSnapshot.breakDay`): den s intervaly, silou nebo rychlostí je hlavní, s jinou jednotkou (lehký běh, horní polovina) střední, volný den (i den jen s prací se slabší nohou) a každý den týdne odpočinku lehký s textem „odpočinek nebo volný pohyb“. Zápas v kalendáři (přátelák, turnaj) rozhoduje o dnech kolem sebe dál jako v sezóně. Prostá šablona přestávky bez dotazníku zná jen týdny odpočinku, v ostatních jejích týdnech platí dosavadní pravidlo.
 
 ---
 
@@ -515,7 +517,7 @@ doporučené výchozí hodnoty, každé jedna konstanta nebo přepínač:
 | 1 | třídy + česká mapa (`CompetitionLevel`, `CzechCompetitions`, úrovně 1–10, názvy česky) | `CompetitionLevel.swift` |
 | 2 | rozhoduje počet tréninků: rozvrh > odpověď hráče > výchozí T třídy > 2 (`teamSessionsEstimate`) | `CompetitionLevel.swift` |
 | 3 | KP a I. A třída → T = 2 (`defaultTeamSessions`) | `CompetitionLevel.swift` |
-| 4 | ambice výchozí „držet krok“ (`LevelAmbition.standard`); „další úroveň“ na Úrovních je sbalená | `CompetitionLevel.swift`, `LevelsView.swift` |
+| 4 | ambice výchozí „držet krok“ (`LevelAmbition.standard`) pro nové hráče; nastavení z doby před ambicí se načte jako „zlepšit se“ (`LevelAmbition.existingPlayer`, L19); „další úroveň“ na Úrovních je sbalená | `CompetitionLevel.swift`, `Settings.swift`, `LevelsView.swift` |
 | 5 | pauza „udržet“ = 2 H + 1 S; dnešní šablona přestávky změněna na totéž (S 1, K 2, H 0, M 1); „víc“ = 4–5 dní nebo „zapracovat na sobě“ | `TrainingPlan.swift`, `BreakPlan.swift` |
 | 6 | příprava po pauze až 10 týdnů, když hráč zadal první týmový trénink (`preseasonWeeksAfterBreak = 3...10`) | `TrainingPlan.swift` |
 | 7 | jeden hlavní cíl + slabší noha jako doplněk | `BreakPlan.swift` |

@@ -94,6 +94,9 @@ public struct DayContext: Sendable {
     public var nextMatchImportant = false
     /// Readiness trend and under-load (ReadinessAdjustment.swift, R13); `nil` keeps today's readiness rule only.
     public var adjustment: TrainingAdjustment?
+    /// Today in a running off-season plan (`PlanSnapshot.breakDay`, L20): on days at least three days from both matches the
+    /// day advice takes its type from it. `nil` without a running break plan.
+    public var breakDay: BreakDayKind?
 
     public init(today: Date, lastMatch: Date?, nextMatch: Date?, readiness: Readiness, lastNightHours: Double?, load: LoadTrend,
                 nextMatchLabel: String? = nil) {

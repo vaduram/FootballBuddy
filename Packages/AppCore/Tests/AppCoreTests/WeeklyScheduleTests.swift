@@ -117,7 +117,7 @@ struct WeeklyScheduleTests {
 
         let monday = plan[0], tuesday = plan[1], friday = plan[4], saturday = plan[5], sunday = plan[6]
         let mondayNote = monday.note ?? "", mondayCode = monday.matchDayCode ?? ""
-        #expect(mondayNote == L10n.schedule(.en).noteDayOff)
+        #expect(mondayNote == L10n.schedule(.en).noteLightAfterMatch)
         #expect(mondayCode == "MD+2")
         let strength = try #require(tuesday.suggestions.first)
         #expect(strength.reason.hasPrefix("4 days before the match"))
@@ -294,7 +294,7 @@ struct WeeklyScheduleTests {
             let s = L10n.schedule(language)
             let text = ([s.reasonStrengthSlot(4), s.reasonStrengthNoMatch, s.timingAfterTeamTraining, s.reasonUpperCore,
                          s.reasonIntervals, s.reasonEasyAerobic, s.reasonRecovery, s.reasonMobilityDayBefore, s.reasonMobilityFree,
-                         s.reasonTodayRed, s.reasonTodayOrange, s.reasonShortNight, s.reasonLoadHigh, s.noteDayOff, s.noteRest,
+                         s.reasonTodayRed, s.reasonTodayOrange, s.reasonShortNight, s.reasonLoadHigh, s.noteLightAfterMatch, s.noteRest,
                          s.reasonTeamTrainingToday("18:00"), s.promptTrainingBody, s.promptMatchBody]
                         + ActivityKind.allCases.map { s.activityHowTo($0) }).joined(separator: " ").lowercased()
             for phrase in forbidden[language] ?? [] {

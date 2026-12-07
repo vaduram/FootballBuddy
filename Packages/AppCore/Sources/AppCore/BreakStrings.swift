@@ -71,6 +71,11 @@ public struct BreakStrings: Sendable {
     /// A past rest week and a past week away in the plan's week list: part of the plan, neither done nor missed.
     public let weekRest: String
     public let weekAway: String
+    /// The day advice in a running break plan (L20): a demanding session today, another session, a free day, a rest week.
+    public let reasonDayDemanding: String
+    public let reasonDayOther: String
+    public let reasonDayFree: String
+    public let reasonDayRestWeek: String
 
     public static var current: BreakStrings { strings(.current) }
 
@@ -235,7 +240,11 @@ extension BreakStrings {
         startsOn: { "Starts \($0)" },
         endsBeforeMatch: { "Ends on \($0), five weeks before the first match." },
         weekRest: "Rest week",
-        weekAway: "Away"
+        weekAway: "Away",
+        reasonDayDemanding: "Your break plan has a demanding session today.",
+        reasonDayOther: "Your break plan has a lighter session today.",
+        reasonDayFree: "No session in your break plan today: rest or move freely.",
+        reasonDayRestWeek: "Rest week in your break plan: rest or move freely."
     )
 
     static let cs = BreakStrings(
@@ -386,7 +395,11 @@ extension BreakStrings {
         startsOn: { "Začíná \($0)" },
         endsBeforeMatch: { "Končí \($0), pět týdnů před prvním zápasem." },
         weekRest: "Týden odpočinku",
-        weekAway: "Pryč"
+        weekAway: "Pryč",
+        reasonDayDemanding: "Plán pauzy má dnes náročnou jednotku.",
+        reasonDayOther: "Plán pauzy má dnes lehčí jednotku.",
+        reasonDayFree: "Dnes v plánu pauzy nic není: odpočinek nebo volný pohyb.",
+        reasonDayRestWeek: "Týden odpočinku v plánu pauzy: odpočinek nebo volný pohyb."
     )
 
     static let de = BreakStrings(
@@ -537,7 +550,11 @@ extension BreakStrings {
         startsOn: { "Beginnt am \($0)" },
         endsBeforeMatch: { "Endet am \($0), fünf Wochen vor dem ersten Spiel." },
         weekRest: "Erholungswoche",
-        weekAway: "Unterwegs"
+        weekAway: "Unterwegs",
+        reasonDayDemanding: "Dein Pausenplan hat heute eine harte Einheit.",
+        reasonDayOther: "Dein Pausenplan hat heute eine leichtere Einheit.",
+        reasonDayFree: "Heute steht in deinem Pausenplan nichts an: Ruhe oder freie Bewegung.",
+        reasonDayRestWeek: "Erholungswoche in deinem Pausenplan: Ruhe oder freie Bewegung."
     )
 
     static let fr = BreakStrings(
@@ -688,7 +705,11 @@ extension BreakStrings {
         startsOn: { "Commence le \($0)" },
         endsBeforeMatch: { "Se termine le \($0), cinq semaines avant le premier match." },
         weekRest: "Semaine de repos",
-        weekAway: "Absent"
+        weekAway: "Absent",
+        reasonDayDemanding: "Ton plan de trêve prévoit une séance exigeante aujourd’hui.",
+        reasonDayOther: "Ton plan de trêve prévoit une séance plus légère aujourd’hui.",
+        reasonDayFree: "Rien dans ton plan de trêve aujourd’hui : repos ou mouvement libre.",
+        reasonDayRestWeek: "Semaine de repos dans ton plan de trêve : repos ou mouvement libre."
     )
 
     static let es = BreakStrings(
@@ -839,7 +860,11 @@ extension BreakStrings {
         startsOn: { "Empieza el \($0)" },
         endsBeforeMatch: { "Termina el \($0), cinco semanas antes del primer partido." },
         weekRest: "Semana de descanso",
-        weekAway: "Fuera"
+        weekAway: "Fuera",
+        reasonDayDemanding: "Tu plan del parón tiene hoy una sesión exigente.",
+        reasonDayOther: "Tu plan del parón tiene hoy una sesión más suave.",
+        reasonDayFree: "Hoy no hay nada en tu plan del parón: descanso o movimiento libre.",
+        reasonDayRestWeek: "Semana de descanso en tu plan del parón: descanso o movimiento libre."
     )
 
     static let pl = BreakStrings(
@@ -990,6 +1015,10 @@ extension BreakStrings {
         startsOn: { "Zaczyna się \($0)" },
         endsBeforeMatch: { "Kończy się \($0), pięć tygodni przed pierwszym meczem." },
         weekRest: "Tydzień odpoczynku",
-        weekAway: "Wyjazd"
+        weekAway: "Wyjazd",
+        reasonDayDemanding: "W planie przerwy masz dziś wymagający trening.",
+        reasonDayOther: "W planie przerwy masz dziś lżejszy trening.",
+        reasonDayFree: "Dziś w planie przerwy nic nie ma: odpoczynek albo swobodny ruch.",
+        reasonDayRestWeek: "Tydzień odpoczynku w planie przerwy: odpoczynek albo swobodny ruch."
     )
 }

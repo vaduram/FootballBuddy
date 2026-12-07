@@ -86,6 +86,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var competitionLevel: CompetitionLevel?
     /// The player's answer to "How many times a week does your team train?"; a team schedule wins over it.
     public var teamTrainingsPerWeek: Int?
+    /// New players start on `LevelAmbition.standard`; settings saved before the ambition existed load as
+    /// `LevelAmbition.existingPlayer` (L19).
     public var ambition: LevelAmbition = .standard
     /// Where the club's fixtures come from; `nil` until the player chooses.
     public var fixtureSource: FixtureSource?
@@ -189,7 +191,12 @@ public struct AppSettings: Codable, Sendable, Hashable {
         competitionTier = try? c.decodeIfPresent(Int.self, forKey: .competitionTier)
         competitionLevel = try? c.decodeIfPresent(CompetitionLevel.self, forKey: .competitionLevel)
         teamTrainingsPerWeek = try? c.decodeIfPresent(Int.self, forKey: .teamTrainingsPerWeek)
-        ambition = (try? c.decodeIfPresent(LevelAmbition.self, forKey: .ambition)) ?? d.ambition
+        if c.contains(.ambition) {
+            ambition = (try? c.decodeIfPresent(LevelAmbition.self, forKey: .ambition)) ?? d.ambition
+        } else {
+            // L19: no key = saved before levels (1 Dec 2026); after the onboarding that is an existing player.
+            ambition = onboardingDone ? LevelAmbition.existingPlayer : d.ambition
+        }
         fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)

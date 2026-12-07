@@ -111,6 +111,10 @@ extension LocalizationAuditTests {
             "endsBeforeMatch": probe(s.endsBeforeMatch),
             "weekRest": probe(s.weekRest),
             "weekAway": probe(s.weekAway),
+            "reasonDayDemanding": probe(s.reasonDayDemanding),
+            "reasonDayOther": probe(s.reasonDayOther),
+            "reasonDayFree": probe(s.reasonDayFree),
+            "reasonDayRestWeek": probe(s.reasonDayRestWeek),
         ]
     }
 }

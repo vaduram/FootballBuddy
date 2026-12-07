@@ -520,13 +520,13 @@ final class AppModel {
         guard !demo else { return }
         let now = Date()
         let restToday = painBlocksSuggestions || readiness.ill
-        let dates = settings.warmUpReminder
-            ? FIFA11Plus.reminderDates(now: now, schedule: settings.schedule,
-                                       defaultHour: Self.warmUpReminderHour, completions: warmUps,
-                                       matchDays: fixtures.map(\.kickoff), teamDays: settings.teamWarmUpDays,
-                                       plan: settings.trainingPlan, restDays: restToday ? [now] : [])
+        let reminders = settings.warmUpReminder
+            ? FIFA11Plus.warmUpReminders(now: now, schedule: settings.schedule,
+                                         defaultHour: Self.warmUpReminderHour, completions: warmUps,
+                                         matchDays: fixtures.map(\.kickoff), teamDays: settings.teamWarmUpDays,
+                                         plan: settings.trainingPlan, restDays: restToday ? [now] : [])
             : []
-        Reminders.scheduleWarmUps(at: dates)
+        Reminders.scheduleWarmUps(reminders)
     }
 
     func saveMorningHRV(lnRMSSD: Double, heartRate: Double) {
@@ -562,6 +562,7 @@ final class AppModel {
         ).with(memory: trainingMemory)
         context.nextMatchImportant = nextMatchImportant
         context.adjustment = dayAdjustment
+        context.breakDay = planSnapshot?.breakDay(today: Date(), calendar: calendar)
         let planned = DayPlanner.advise(context, calendar: calendar)
         return painLog.adjust(planned, now: Date(), calendar: calendar)
     }
@@ -909,6 +910,10 @@ final class AppModel {
         guard next != settings else { return }
         let sourceChanged = next.fixtureSource != settings.fixtureSource || next.fixtureCalendarID != settings.fixtureCalendarID
         let planChanged = next.trainingPlan != settings.trainingPlan
+        if planChanged, let ledger = next.achievementLedger {
+            // O2: the days the outgoing break plan paused stay paused after it is stopped or replaced.
+            next.achievementLedger = ledger.recordingBreak(settings.trainingPlan, today: Date(), calendar: .current)
+        }
         settings = next
         state.saveSettings(next)
         community.settingsChanged(next)
@@ -921,6 +926,7 @@ final class AppModel {
             rescheduleWeeklyReview()
             rescheduleWarmUpReminders()
             receiver.watchSettings = currentWatchSettings(next)
+            refreshAchievements()
         }
     }
 
