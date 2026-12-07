@@ -790,6 +790,7 @@ extension LocalizationAuditTests {
             "autoEndReason": probe(s.autoEndReason),
             "save": probe(s.save),
             "change": probe(s.change),
+            "stillRunning": probe(s.stillRunning),
             "doubleTapHint": probe(s.doubleTapHint),
             "sourceStrap": probe(s.sourceStrap),
             "sourceWatch": probe(s.sourceWatch),

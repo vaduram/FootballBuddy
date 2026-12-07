@@ -5,6 +5,20 @@ import Testing
 /// IFT auto-end on synthetic wrist cadence and GPS speed, the GPS course check, and the
 /// heart-rate source in the trend.
 struct IFTAutoEndTests {
+    /// Z14: "Still running" lasts until the stage the automatic end happened in is over (its run and its walk).
+    @Test func stillRunningLastsUntilTheStageIsOver() {
+        let inRun = IFT3015.stageStart(12) + 17
+        #expect(IFTAutoEnd.resumeDeadline(endedAt: inRun) == IFT3015.stageStart(13))
+        #expect(IFTAutoEnd.canResume(endedAt: inRun, now: inRun))
+        #expect(IFTAutoEnd.canResume(endedAt: inRun, now: IFT3015.stageStart(13) - 0.1))
+        #expect(!IFTAutoEnd.canResume(endedAt: inRun, now: IFT3015.stageStart(13)))
+        #expect(!IFTAutoEnd.canResume(endedAt: inRun, now: inRun - 1))
+        let inWalk = IFT3015.stageStart(5) + 40
+        #expect(IFTAutoEnd.resumeDeadline(endedAt: inWalk) == IFT3015.stageStart(6))
+        #expect(IFTAutoEnd.resumeDeadline(endedAt: 0) == IFT3015.stageStart(2))
+        #expect(IFTAutoEnd.resumeDeadline(endedAt: -3) == IFT3015.stageStart(2))
+    }
+
     /// 1 Hz cadence readings on the test clock from `from` to `to`; `cadence(t)` steps per second.
     func readings(from: Double = 0, to: Double, cadence: (Double) -> Double?) -> [IFTAutoEnd.Sample] {
         stride(from: from, through: to, by: 1).map { IFTAutoEnd.Sample(time: $0, cadence: cadence($0)) }

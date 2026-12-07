@@ -59,6 +59,7 @@ extension FitnessStrings {
         autoEndReason: "Du hast aufgehört zu laufen.",
         save: "Sichern",
         change: "Ändern",
+        stillRunning: "Ich laufe noch",
         doubleTapHint: "Apple Watch Series 9, Ultra 2 und neuer: zum Sichern doppeltippen.",
         sourceStrap: "Puls vom Brustgurt",
         sourceWatch: "Puls vom Sensor der Uhr",

@@ -55,6 +55,7 @@ Hodinky musí mít watchOS 10 nebo novější (Series 3 nestačí). Ovládání 
 - [ ] Sběr kopů (Series 8+, H14): velikost okna (odhad 5–10 KB) a počet oken za zápas; strop 500.
 - [ ] Trénink ve Zdraví má kalorie i bez čtení aktivní energie (S14).
 - [ ] Siri na hodinkách: „What's my plan today in Football Buddy“ odpoví ze snímku (H18); gesto pauzy na Ultra pozastaví vedený trénink (H12); hotová obrazovka vedeného tréninku nebo testu nebrání startu (H4).
+- [ ] IFT: Ještě běžím po falešném automatickém konci vrátí pípání (Z14).
 - [ ] Pauza podle tepu: po sprintu začne úsek až po plánované pauze, u sérií 15/15 dřív, když tep klesne; bez tepu podle času.
 - [ ] Počítání opakování (beta): 50 Hz pohybu i se zhasnutým displejem, znaménko zrychlení (dno dřepu, vrchol tlaku), přesnost po cvicích ±1 v ≥ 90 % sérií, korunka a dvojí klepnutí, baterie. Celý seznam je v `docs/research/GYM.md` §4.7.
 - [ ] Ovládání (watchOS 26): oba prvky jsou v Ovládacím centru a ve Smart Stacku, klepnutí otevře aplikaci a záznam začne i ze zavřené aplikace.

@@ -59,6 +59,7 @@ extension FitnessStrings {
         autoEndReason: "Tu as cessé de courir.",
         save: "Enregistrer",
         change: "Modifier",
+        stillRunning: "Je cours encore",
         doubleTapHint: "Apple Watch Series 9, Ultra 2 et plus récentes : touche deux fois avec les doigts pour enregistrer.",
         sourceStrap: "Fréquence cardiaque de la ceinture",
         sourceWatch: "Fréquence cardiaque du capteur de la montre",

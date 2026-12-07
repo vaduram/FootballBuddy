@@ -147,6 +147,21 @@ public enum IFTAutoEnd {
             return min(next - 1, IFT3015.maxStage)
         }
     }
+
+    /// The stage the test clock is in: its 30-s run and the 15-s walk after it.
+    static func stage(at elapsed: Double) -> Int {
+        Int(max(0, elapsed) / IFT3015.stageSeconds) + 1
+    }
+
+    /// "Still running" after an automatic end at `endedAt` (decision Z14, 4 Dec 2026) takes the test back until the stage it
+    /// ended in is over (FITNESS_TESTS.md §4); later, the beeps the player missed make a resumed test meaningless.
+    public static func resumeDeadline(endedAt: Double) -> Double {
+        IFT3015.stageStart(stage(at: endedAt) + 1)
+    }
+
+    public static func canResume(endedAt: Double, now: Double) -> Bool {
+        now >= endedAt && now < resumeDeadline(endedAt: endedAt)
+    }
 }
 
 /// The 40 m course of the 30-15 IFT. The penalty area's long line is 7.32 + 2 × 16.5 = 40.32 m
