@@ -733,7 +733,7 @@ recommended defaults for its open decisions (listed there, part 5). App defaults
   pre-season week 1). Keeping up with the competition (the default ambition) asks in season for 1 strength session,
   1 hard conditioning session only when the team trains at most once, no upper-body session (Rønnestad 2011;
   Spiering 2021); "get better" and "get ready for a higher level" keep the previous caps. The extras library's own
-  weekly caps (WORKOUTS.md §3.2) are unchanged: the player picks those sessions.
+  weekly caps (WORKOUTS.md §3.2) are unchanged: the player picks those sessions. *L19 (decided 4 Dec 2026): settings saved before the ambition existed (no ambition key, onboarding done) load as "get better" (`LevelAmbition.existingPlayer`), so existing players keep their extras until they pick another ambition; new players start on keeping up. T = 2 without a schedule stays.*
 - **Off-season (F2):** phases from the end of the season (L weeks to the first team training): rest 1 week when
   L ≤ 4, else 2 (minus weeks already passed); blocks of 3 rising weeks (minutes × 0.8, 0.9, 1.0) and a lighter
   fourth (× 0.65); leftover weeks keep fit; the last 2 weeks (1 when L ≤ 4) are the bridge, load 0.4–0.5 then

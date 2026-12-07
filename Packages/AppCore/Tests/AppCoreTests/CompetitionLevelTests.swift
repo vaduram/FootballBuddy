@@ -184,7 +184,8 @@ struct CompetitionLevelTests {
     @Test func olderSettingsLoadWithoutALevel() throws {
         let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":true,"country":"CZ"}"#.utf8))
         #expect(settings.competitionTier == nil && settings.competitionLevel == nil && settings.teamTrainingsPerWeek == nil)
-        #expect(settings.ambition == .keepUp)
+        // L19: saved before levels, after the onboarding: the player keeps the extras they had.
+        #expect(settings.ambition == .improve)
         let odd = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"competitionLevel":"galactic","ambition":"x","competitionTier":"6"}"#.utf8))
         #expect(odd.competitionLevel == nil && odd.ambition == .keepUp && odd.competitionTier == nil)
 
@@ -193,6 +194,31 @@ struct CompetitionLevelTests {
         let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
         #expect(decoded.competitionTier == 6 && decoded.competitionLevel == .regionalAmateur && decoded.teamTrainingsPerWeek == 3)
         #expect(decoded.ambition == .stepUp)
+    }
+
+    /// L19 (decided 4 Dec 2026): a player whose settings predate the ambition keeps the extras they had; new players keep up.
+    @Test func playersFromBeforeLevelsKeepGettingBetter() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":true}"#.utf8))
+        #expect(old.ambition == .improve)
+        // T stays 2 without a schedule, and the week plan's caps are the ones from before levels.
+        #expect(old.teamPerWeek == 2 && old.schedule.perWeek == 2)
+        let caps = PlanWeekTarget.unplanned(teamPerWeek: old.schedule.perWeek, ambition: old.ambition)
+        #expect(caps.strength == 1 && caps.conditioning == 1 && caps.upperCore == 1 && caps.mobility == 3 && !caps.intervals)
+        // Saved once, the ambition is in the settings and stays until the player changes it.
+        let saved = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(old))
+        #expect(saved.ambition == .improve)
+        var changed = saved
+        changed.ambition = .keepUp
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(changed))
+        #expect(again.ambition == .keepUp)
+        // New players: a fresh install, an old install still in the onboarding, a new player's saved settings.
+        #expect(AppSettings().ambition == .keepUp)
+        let onboarding = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":false}"#.utf8))
+        #expect(onboarding.ambition == .keepUp)
+        var newPlayer = AppSettings()
+        newPlayer.onboardingDone = true
+        let newSaved = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(newPlayer))
+        #expect(newSaved.ambition == .keepUp)
     }
 
     /// Decision 4.5 #11: nothing about the level or the trainings a week reaches the community.
