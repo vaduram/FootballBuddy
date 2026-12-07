@@ -910,6 +910,10 @@ final class AppModel {
         guard next != settings else { return }
         let sourceChanged = next.fixtureSource != settings.fixtureSource || next.fixtureCalendarID != settings.fixtureCalendarID
         let planChanged = next.trainingPlan != settings.trainingPlan
+        if planChanged, let ledger = next.achievementLedger {
+            // O2: the days the outgoing break plan paused stay paused after it is stopped or replaced.
+            next.achievementLedger = ledger.recordingBreak(settings.trainingPlan, today: Date(), calendar: .current)
+        }
         settings = next
         state.saveSettings(next)
         community.settingsChanged(next)
@@ -922,6 +926,7 @@ final class AppModel {
             rescheduleWeeklyReview()
             rescheduleWarmUpReminders()
             receiver.watchSettings = currentWatchSettings(next)
+            refreshAchievements()
         }
     }
 

@@ -236,7 +236,7 @@ extension MotivationStrings {
         },
         challengesHeading: "Výzvy tohoto měsíce",
         daysLeft: { n in "\(czechPlural(n, one: "Zbývá", few: "Zbývají", many: "Zbývá")) \(quantity(n, .days))" },
-        pausedNote: { "Upraveno: \(quantity($0, .days)) s nemocí nebo bolestí." },
+        pausedNote: { "Upraveno: \(quantity($0, .days)) s nemocí, bolestí nebo pauzou." },
         challengeComplete: "Výzva splněna",
         challengeDone: "Splněno",
         monthResult: { done, total in "Splněno \(done) \(czechFrom(total)) \(total)" },

@@ -133,7 +133,7 @@ extension AchievementsTests {
         // 6 × 20 of 30 days = 4.
         #expect(mob.target == 4 && mob.plannedTarget == 6 && mob.isDone)
         let line = try #require(mob.pauseLine(L10n.motivation(.en)))
-        #expect(line == "Adjusted for 10 days you marked ill or logged pain.")
+        #expect(line == "Adjusted for 10 days of illness, pain or a break.")
         let warm = report.challenges.challenges[1]
         // The weeks of 2, 9, 16 and 23 November belong to the month; the first was mostly ill.
         #expect(warm.progress == 3 && warm.isDone)

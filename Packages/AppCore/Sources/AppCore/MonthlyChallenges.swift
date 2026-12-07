@@ -54,14 +54,14 @@ public struct ChallengeStatus: Sendable, Equatable, Identifiable {
     public var kind: ChallengeKind
     /// year × 12 + month − 1
     public var month: Int
-    /// The target that counts: lowered for days marked ill or with pain (weekly ones count those weeks instead).
+    /// The target that counts: lowered for days marked ill, with pain or in a break (weekly ones count those weeks instead).
     public var target: Int
     /// The target chosen when the month started.
     public var plannedTarget: Int
     /// Towards `target`, capped at it.
     public var progress: Int
     public var completedOn: Date?
-    /// Days of the month marked ill or with pain that limited the day.
+    /// Days of the month marked ill, with pain that limited the day, or in a season break.
     public var pausedDays: Int
 
     public var id: String { "\(month)-\(kind.rawValue)" }
