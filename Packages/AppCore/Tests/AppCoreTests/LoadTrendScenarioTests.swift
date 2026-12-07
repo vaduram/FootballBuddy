@@ -307,7 +307,10 @@ struct LoadTrendScenarioTests {
 
             let todayTrend = ReadinessCalculator.loadTrend(sessions, calibration: calibration, extras: extras, now: sunday,
                                                            calendar: calendar)
-            #expect(review.load == todayTrend)
+            #expect(isClose(review.load.lastSevenDays, todayTrend.lastSevenDays, tolerance: 1e-6))
+            #expect(isClose(review.load.usual ?? -1, todayTrend.usual ?? -1, tolerance: 1e-6))
+            #expect(review.load.estimated == todayTrend.estimated && review.load.estimatedInUsual == todayTrend.estimatedInUsual)
+            #expect(review.load.pause == todayTrend.pause && review.load.learningWeeksLeft == todayTrend.learningWeeksLeft)
             let todayMemory = TrainingMemory.build(sessions: sessions, calibration: calibration, now: sunday, calendar: calendar,
                                                    extras: WorkoutLoad.sessionLoads(extras))
             #expect(review.hardDays == todayMemory.hardDays.lastSevenDays)

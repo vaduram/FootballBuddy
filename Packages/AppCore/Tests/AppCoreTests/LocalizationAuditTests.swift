@@ -990,6 +990,7 @@ extension LocalizationAuditTests {
             "sleepShortNight": probe(s.sleepShortNight),
             "sleepDebt": probe(s.sleepDebt),
             "sleepExpectedAfterEveningMatch": probe(s.sleepExpectedAfterEveningMatch),
+            "sleepDebtAfterEveningMatch": probe(s.sleepDebtAfterEveningMatch),
             "restingAcute": probe(s.restingAcute),
             "restingSustained": probe(s.restingSustained),
             "restingNormal": probe(s.restingNormal),
