@@ -151,9 +151,10 @@ final class WorkoutController {
         strap.start()
         motion.onWindow = { [weak self] window in
             Task { @MainActor in
-                guard let self, self.recorder?.isRecording == true else { return }
-                self.recorder?.add(motionWindow: window)
+                // Only windows the recorder keeps go to the journal: at most `SessionRecorder.maxMotionWindows` (H14).
+                guard let self, self.recorder?.add(motionWindow: window) == true else { return }
                 self.log([.motionWindow(window)])
+                if self.recorder?.motionWindowsFull == true { self.motion.stop() }
             }
         }
         recoverFromJournal()
@@ -170,7 +171,7 @@ final class WorkoutController {
     }
 
     private func startMotionIfWanted() {
-        guard collectMotion, capabilities.highRateMotion else { return }
+        guard collectMotion, capabilities.highRateMotion, recorder?.motionWindowsFull != true else { return }
         motion.start(sessionStart: startDate)
     }
 
@@ -316,15 +317,33 @@ final class WorkoutController {
         }
         locations.start()
         Task {
-            if await health.recover() {
+            let alive = await health.recover()
+            guard let recorder = self.recorder else { return }
+            switch InterruptedSession.recovery(of: recorder, now: time(at: Date()), workoutAlive: alive) {
+            case .carryOn:
                 startMotionIfWanted()
-            } else if let recorder = self.recorder,
-                      let end = InterruptedSession.endTime(of: recorder, now: time(at: Date()), workoutAlive: false) {
+            case .end(let end):
                 // The watch was off (battery dead): end where the record stops, not hours later.
                 finish(at: end, askEffort: false)
+            case .newWorkout:
+                await startNewWorkout()
             }
         }
         startFlushing()
+    }
+
+    /// H13: the app restarted mid-session but HealthKit's workout did not survive. A new one from now brings back the wrist
+    /// heart rate and running with the wrist down; the record keeps everything since the start. Paused or at half-time, the
+    /// new workout is paused at once.
+    private func startNewWorkout() async {
+        do {
+            try await health.requestAuthorization()
+            try await health.start(at: Date())
+            if recorder?.isRecording != true { health.pause() }
+            startMotionIfWanted()
+        } catch {
+            errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
+        }
     }
 
     // MARK: State for views
