@@ -90,6 +90,9 @@ public enum LevelAmbition: String, Codable, Sendable, CaseIterable, Identifiable
     public var id: String { rawValue }
 
     public static let standard = LevelAmbition.keepUp
+    /// L19 (decided 4 Dec 2026): settings saved before the ambition existed load with the extras the player had then, until
+    /// the player picks another ambition.
+    public static let existingPlayer = LevelAmbition.improve
 
     public func title(in language: AppLanguage = .current) -> String { TeamLevelStrings.strings(language).ambitionTitle(self) }
     public func detail(in language: AppLanguage = .current) -> String { TeamLevelStrings.strings(language).ambitionDetail(self) }

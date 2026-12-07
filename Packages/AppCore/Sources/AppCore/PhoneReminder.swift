@@ -5,7 +5,8 @@ import Foundation
 public enum PhoneReminder: Equatable, Sendable {
     /// Repeats daily at the chosen hour; opens the check-in.
     case checkIn
-    /// Before a team training; opens the FIFA 11+ warm-up.
+    /// Before a team training, the evening before one at 09:00 or earlier (L13); opens the FIFA 11+ warm-up on a day with
+    /// team training, Today otherwise.
     case warmUp
     /// Half an hour before the suggested bedtime; opens Tonight.
     case bedtime

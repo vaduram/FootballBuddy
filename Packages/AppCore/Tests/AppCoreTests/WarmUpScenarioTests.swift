@@ -3,7 +3,8 @@ import Foundation
 import Testing
 
 /// FIFA 11+ reminders and credit (PLANNING.md R12) over seeded team schedules, start times, completions,
-/// team-led days and match days in Europe/Prague, both 2026 clock changes included.
+/// team-led days and match days in Europe/Prague, both 2026 clock changes included; trainings at 09:00 or earlier are
+/// reminded the evening before (L13).
 struct WarmUpScenarioTests {
     static let calendar = AdviceWorld.prague
 
@@ -18,6 +19,18 @@ struct WarmUpScenarioTests {
         return out
     }()
 
+    /// When the reminder for a training on `day` rings (L13): 20:00 the evening before for a start at 09:00 or earlier, else
+    /// two hours before, not before 07:00; 09:00 on the day when the time is unknown.
+    static func expectedReminder(_ session: TeamSession, on day: Date) -> Date {
+        guard let start = session.startMinutes else { return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day)! }
+        if start <= 9 * 60 {
+            let evening = calendar.date(byAdding: .day, value: -1, to: day)!
+            return calendar.date(bySettingHour: 20, minute: 0, second: 0, of: evening)!
+        }
+        let minutes = max(start - 120, 7 * 60)
+        return calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)!
+    }
+
     @Test func remindersComeOnTeamDaysAtTheRightTime() {
         var rng = AdviceRNG(seed: 0x11F)
         var failures: [String] = []
@@ -30,35 +43,37 @@ struct WarmUpScenarioTests {
                 let thisWeek = Self.calendar.dateInterval(of: .weekOfYear, for: now)!
                 let completions = (0..<rng.int(0...3)).map { _ in thisWeek.start.addingTimeInterval(rng.double(0...(now.timeIntervalSince(thisWeek.start)))) }
                 let matches = (0..<rng.int(0...2)).map { _ in AdviceWorld.day(rng.int(0...13), hour: 15, from: now, in: Self.calendar) }
-                let dates = FIFA11Plus.reminderDates(now: now, schedule: schedule, defaultHour: 9, completions: completions, matchDays: matches,
+                let reminders = FIFA11Plus.reminders(now: now, schedule: schedule, defaultHour: 9, completions: completions, matchDays: matches,
                                                      calendar: Self.calendar)
                 let label = "\(now) sessions \(sessions.map { "\($0.weekday)@\($0.startMinutes.map(String.init) ?? "-")" }) done \(completions.count)"
                 let weekDone = FIFA11Plus.completionsThisWeek(completions, now: now, calendar: Self.calendar) >= FIFA11Plus.sessionsPerWeek
                 let horizon = AdviceWorld.day(14, from: now, in: Self.calendar)
                 let matchDays = Set(matches.map { Self.calendar.startOfDay(for: $0) })
+                func inThisWeek(_ day: Date) -> Bool { day >= thisWeek.start && day < thisWeek.end }
                 var seenDays = Set<Date>()
-                for date in dates {
-                    let day = Self.calendar.startOfDay(for: date)
-                    guard let session = schedule.sessions(on: day, calendar: Self.calendar).first else { fail("\(label): \(date) not a team day"); continue }
-                    if date <= now || date >= horizon { fail("\(label): \(date) outside now…14 days") }
-                    if matchDays.contains(day) { fail("\(label): \(date) on a match day") }
-                    if weekDone && thisWeek.contains(date) { fail("\(label): \(date) after two warm-ups this week") }
-                    if !seenDays.insert(day).inserted { fail("\(label): two reminders on \(day)") }
-                    let clock = Self.calendar.dateComponents([.hour, .minute], from: date)
-                    let minutes = (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
-                    let expected = session.startMinutes.map { max($0 - 120, 7 * 60) } ?? 9 * 60
-                    if minutes != expected { fail("\(label): \(date) at \(minutes) min instead of \(expected)") }
-                    // Sessions at 07:00 or earlier get the reminder at or after the start (listed: "not before 07:00" wins).
-                    if let start = session.startMinutes, start > 7 * 60, minutes >= start { fail("\(label): reminder not before the session") }
+                for reminder in reminders {
+                    let day = reminder.trainingDay, date = reminder.date
+                    guard let session = schedule.sessions(on: day, calendar: Self.calendar).first else { fail("\(label): \(day) not a team day"); continue }
+                    if date <= now || day >= horizon { fail("\(label): \(date) for \(day) outside now…14 days") }
+                    if matchDays.contains(day) { fail("\(label): a reminder for the match day \(day)") }
+                    if weekDone && inThisWeek(day) { fail("\(label): \(day) after two warm-ups this week") }
+                    if !seenDays.insert(day).inserted { fail("\(label): two reminders for \(day)") }
+                    let expected = Self.expectedReminder(session, on: day)
+                    if date != expected { fail("\(label): \(date) instead of \(expected)") }
+                    if reminder.eveningBefore == Self.calendar.isDate(date, inSameDayAs: day) { fail("\(label): evening flag at \(date)") }
+                    // L13 ends the clash of the two rules: every reminder comes before its training.
+                    if let start = session.startMinutes,
+                       date >= Self.calendar.date(bySettingHour: start / 60, minute: start % 60, second: 0, of: day)! {
+                        fail("\(label): reminder not before the session")
+                    }
                 }
                 // Every team day still ahead in the horizon gets its reminder unless the week is done or a match replaces it.
+                // No start above rings at 20:00 on its own day, so no two reminders share a minute here.
                 for offset in 0..<14 {
                     let day = AdviceWorld.day(offset, from: now, in: Self.calendar)
                     guard let session = schedule.sessions(on: day, calendar: Self.calendar).first, !matchDays.contains(day) else { continue }
-                    let minutes = session.startMinutes.map { max($0 - 120, 7 * 60) } ?? 9 * 60
-                    let expectedReminder = Self.calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day)!
-                    guard expectedReminder > now, !(weekDone && thisWeek.contains(expectedReminder)) else { continue }
-                    if !dates.contains(where: { Self.calendar.isDate($0, inSameDayAs: day) }) { fail("\(label): no reminder on \(day)") }
+                    guard Self.expectedReminder(session, on: day) > now, !(weekDone && inThisWeek(day)) else { continue }
+                    if !reminders.contains(where: { $0.trainingDay == day }) { fail("\(label): no reminder for \(day)") }
                 }
             }
         }

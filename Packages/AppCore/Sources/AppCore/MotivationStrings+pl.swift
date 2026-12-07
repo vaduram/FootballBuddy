@@ -224,7 +224,7 @@ extension MotivationStrings {
         },
         challengesHeading: "Wyzwania tego miesiąca",
         daysLeft: { n in "\(slavicPlural(n, one: "Został", few: "Zostały", many: "Zostało")) \(quantity(n, .days))" },
-        pausedNote: { "Dostosowano: \(quantity($0, .days)) choroby lub bólu." },
+        pausedNote: { "Dostosowano: \(quantity($0, .days)) choroby, bólu lub przerwy." },
         challengeComplete: "Wyzwanie ukończone",
         challengeDone: "Ukończone",
         monthResult: { done, total in "Ukończone: \(done) z \(total)" },

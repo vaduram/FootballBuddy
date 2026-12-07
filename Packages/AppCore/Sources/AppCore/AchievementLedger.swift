@@ -116,7 +116,7 @@ public struct ChallengeMonth: Codable, Sendable, Hashable {
 /// FIFA 11+ list to 200 entries, yet a count of 400 mornings must not fall back. Each level that
 /// reads trimmed data keeps the day (or week) numbers it has counted; only ever added to.
 public struct AchievementLedger: Codable, Sendable, Hashable {
-    /// By `LadderKind` raw value.
+    /// By `LadderKind` raw value, plus `breakDaysKey`.
     public var counted: [String: IntRanges]
     /// Oldest first; every month the app was opened in since the challenges began.
     public var challengeMonths: [ChallengeMonth]
@@ -159,5 +159,24 @@ public struct AchievementLedger: Codable, Sendable, Hashable {
             months[other.month] = mine
         }
         return AchievementLedger(counted: counted, challengeMonths: months.values.sorted { $0.month < $1.month })
+    }
+}
+
+extension AchievementLedger {
+    /// The `counted` entry with the days season-break plans paused (ACHIEVEMENTS.md rule 4, O2). Kept with the levels' days,
+    /// so backups merge it (`merge`) and an older version that saves the ledger again keeps it.
+    public static let breakDaysKey = "breakDays"
+
+    /// This ledger with the days `plan` has paused by `today` added: when the player stops or replaces a break plan, its past
+    /// weeks stay paused for the streaks and challenges (O2, decided 4 Dec 2026). Another plan, `nil` or a break that has
+    /// not begun adds nothing.
+    public func recordingBreak(_ plan: TrainingPlan?, today: Date, calendar: Calendar) -> AchievementLedger {
+        let gregorian = calendar.gregorian
+        guard let days = Achievements.breakDays(plan, today: Days.day(today, gregorian), calendar: gregorian) else { return self }
+        var copy = self
+        var set = counted[Self.breakDaysKey] ?? IntRanges()
+        set.insert(contentsOf: days)
+        copy.counted[Self.breakDaysKey] = set
+        return copy
     }
 }

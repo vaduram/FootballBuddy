@@ -21,7 +21,8 @@ public struct ScheduleStrings: Sendable {
     public let reasonShortNight: String
     public let reasonLoadHigh: String
     public let noteMatchDay: String
-    public let noteDayOff: String
+    /// Two days after a match without team training: the light session the day advice names (L12).
+    public let noteLightAfterMatch: String
     public let noteRest: String
     /// Start time or `nil`.
     public let teamTraining: @Sendable (String?) -> String
@@ -82,7 +83,7 @@ extension ScheduleStrings {
         reasonShortNight: "Short night: nothing hard today.",
         reasonLoadHigh: "Your load over the last 7 days is well above your usual: no extra hard session.",
         noteMatchDay: "Match day",
-        noteDayOff: "Day off after the match: rest is part of training.",
+        noteLightAfterMatch: "Two days after the match: a light session, technique and ball work.",
         noteRest: "Nothing extra: rest is fine.",
         teamTraining: { time in time.map { "Team training \($0)" } ?? "Team training" },
         reasonTeamTrainingToday: { time in
@@ -125,7 +126,7 @@ extension ScheduleStrings {
         reasonShortNight: "Krátká noc: dnes nic náročného.",
         reasonLoadHigh: "Zátěž za posledních 7 dní je výrazně nad tvým normálem: žádný další náročný trénink.",
         noteMatchDay: "Den zápasu",
-        noteDayOff: "Volno po zápase: odpočinek je součást tréninku.",
+        noteLightAfterMatch: "Dva dny po zápase: lehký trénink, technika a práce s míčem.",
         noteRest: "Nic navíc: odpočinek je v pořádku.",
         teamTraining: { time in time.map { "Týmový trénink \($0)" } ?? "Týmový trénink" },
         reasonTeamTrainingToday: { time in
@@ -168,7 +169,7 @@ extension ScheduleStrings {
         reasonShortNight: "Kurze Nacht: heute nichts Hartes.",
         reasonLoadHigh: "Die Belastung der letzten 7 Tage liegt deutlich über deinem Üblichen: keine zusätzliche harte Einheit.",
         noteMatchDay: "Spieltag",
-        noteDayOff: "Freier Tag nach dem Spiel: Ruhe gehört zum Training.",
+        noteLightAfterMatch: "Zwei Tage nach dem Spiel: leichtes Training, Technik und Ballarbeit.",
         noteRest: "Nichts Zusätzliches: Ruhe ist in Ordnung.",
         teamTraining: { time in time.map { "Mannschaftstraining \($0)" } ?? "Mannschaftstraining" },
         reasonTeamTrainingToday: { time in
@@ -211,7 +212,7 @@ extension ScheduleStrings {
         reasonShortNight: "Nuit courte : rien de dur aujourd’hui.",
         reasonLoadHigh: "La charge des 7 derniers jours est bien au-dessus de ta normale : pas de séance dure en plus.",
         noteMatchDay: "Jour de match",
-        noteDayOff: "Jour off après le match : le repos fait partie de l’entraînement.",
+        noteLightAfterMatch: "Deux jours après le match : séance légère, technique et travail avec ballon.",
         noteRest: "Rien de plus : le repos, c’est bien.",
         teamTraining: { time in time.map { "Entraînement d’équipe \($0)" } ?? "Entraînement d’équipe" },
         reasonTeamTrainingToday: { time in
@@ -254,7 +255,7 @@ extension ScheduleStrings {
         reasonShortNight: "Noche corta: hoy nada duro.",
         reasonLoadHigh: "La carga de los últimos 7 días está muy por encima de lo habitual: ninguna sesión dura extra.",
         noteMatchDay: "Día de partido",
-        noteDayOff: "Día libre tras el partido: descansar también es entrenar.",
+        noteLightAfterMatch: "Dos días después del partido: sesión suave, técnica y trabajo con balón.",
         noteRest: "Nada extra: descansar está bien.",
         teamTraining: { time in time.map { "Entrenamiento del equipo \($0)" } ?? "Entrenamiento del equipo" },
         reasonTeamTrainingToday: { time in
@@ -297,7 +298,7 @@ extension ScheduleStrings {
         reasonShortNight: "Krótka noc: dziś nic ciężkiego.",
         reasonLoadHigh: "Obciążenie z ostatnich 7 dni jest wyraźnie powyżej normy: żadnej dodatkowej ciężkiej sesji.",
         noteMatchDay: "Dzień meczu",
-        noteDayOff: "Wolne po meczu: odpoczynek to część treningu.",
+        noteLightAfterMatch: "Dwa dni po meczu: lekki trening, technika i praca z piłką.",
         noteRest: "Nic dodatkowego: odpoczynek jest w porządku.",
         teamTraining: { time in time.map { "Trening drużyny \($0)" } ?? "Trening drużyny" },
         reasonTeamTrainingToday: { time in

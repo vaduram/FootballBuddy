@@ -27,13 +27,14 @@ Podklad pro `WeeklySchedule` a `ActivitySuggester` (AppCore). Stav k 28. 11. 202
 | Den zápasu (MD) | nic, „Den zápasu“ |
 | Den před zápasem (MD-1) | nanejvýš 15 min mobility, nic náročného |
 | Den po zápase (MD+1) | nepovinně lehké plavání / kolo / mobilita 20–25 min, s poznámkou o rozporných důkazech |
-| Dva dny po zápase (MD+2) | volno, nic nenavrhuje |
+| Dva dny po zápase (MD+2) | doplněk nenavrhuje; poznámka „Dva dny po zápase: lehký trénink, technika a práce s míčem.“ jako rada dne na Dnes (rozhodnuto 4. 12. 2026, L12) |
 | Síla (posilovna, dolní končetiny) | MD-4/MD-3, nebo den daleko od zápasu (≥ 3 dny od obou); přednost má den s týmovým tréninkem („po tréninku, nebo 6 h od něj“); 1× týdně při ≥ 2 týmových trénincích, 2× při ≤ 1; mezi dvěma silovými ≥ 2 dny |
 | Kondice navíc | jen při ≤ 2 týmových trénincích týdně, 1× týdně, v den bez týmu, ≥ 2 dny před a ≥ 3 dny po zápase; intervaly jen při ≤ 1 týmovém tréninku a ≥ 3 dny od zápasu |
 | Horní polovina těla a střed | 1× týdně v den bez týmu, ne MD-1 a MD+2 |
 | Mobilita | volné dny, max. 3× týdně |
 | Připravenost dnes červená | jen mobilita, nebo odpočinek |
 | Oranžová nebo noc < 6 h | dnes nic náročného |
+| Doplněk odškrtnutý (kromě krátké mobility do 10 min a dýchání) nebo odmítnutý | ten den už nic dalšího (rozhodnuto 4. 12. 2026, L21) |
 | Zátěž týdne ≥ 130 % obvyklé | žádná síla ani intervaly navíc |
 | Před zápasem označeným jako důležitý (7 dní) | o jednu kondici a horní polovinu méně, jednotky o 20 % kratší; síla zůstává (PLANNING.md R7) |
 | Připravenost pod normálem ≥ 3 z posledních 5 rán | 3 dny bez posilovny a intervalů, týdenní stropy o stupeň níž (PLANNING.md R13) |

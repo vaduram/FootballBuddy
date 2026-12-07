@@ -186,6 +186,7 @@ final class PhoneMirror {
         ).with(memory: loadState.memory)
         context.nextMatchImportant = nextMatchImportant
         context.adjustment = dayAdjustment
+        context.breakDay = planSnapshot?.breakDay(today: now, calendar: calendar)
         let planned = DayPlanner.advise(context, calendar: calendar)
         return painLog.adjust(planned, now: now, calendar: calendar)
     }

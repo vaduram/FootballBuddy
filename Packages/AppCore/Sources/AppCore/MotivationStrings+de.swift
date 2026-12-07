@@ -230,7 +230,7 @@ extension MotivationStrings {
         },
         challengesHeading: "Challenges diesen Monat",
         daysLeft: { "Noch \(quantity($0, .days))" },
-        pausedNote: { "Angepasst: \(quantity($0, .days)) krank oder mit Schmerzen." },
+        pausedNote: { "Angepasst: \(quantity($0, .days)) krank, mit Schmerzen oder in der Pause." },
         challengeComplete: "Challenge geschafft",
         challengeDone: "Geschafft",
         monthResult: { done, total in "\(done) von \(total) geschafft" },

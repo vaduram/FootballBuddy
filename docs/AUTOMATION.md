@@ -189,7 +189,7 @@ Stav k 2. 12. 2026. Identifikátory a to, co klepnutí otevře, jsou v AppCore (
 | Druh (iPhone) | Identifikátor | Kdy | Nejvýš čeká | Klepnutí otevře |
 |---|---|---|---|---|
 | Ranní dotazník | `morning-check-in` | denně v nastavenou hodinu (opakovaná) | 1 | Dnes a dotazník, když dnes chybí |
-| FIFA 11+ | `warm-up-<čas>` | 2 h před týmovým tréninkem (ne před 7:00), 14 dní dopředu; ne v den zápasu, ve zbytku týdne se 2 rozcvičkami, ve dnech, kdy pauza podle plánu ruší tým (den po dni), a dnes ne při „Není mi dobře“ ani po pohotovosti nebo úderu do hlavy v deníku bolesti | 14 | Dnes a rozcvička (v den bez návrhů jen Dnes) |
+| FIFA 11+ | `warm-up-<čas>` | 2 h před týmovým tréninkem (ne před 7:00), u tréninku v 9:00 a dřív ve 20:00 večer předem (L13, 4. 12. 2026), 14 dní dopředu; ne v den zápasu, ve zbytku týdne se 2 rozcvičkami, ve dnech, kdy pauza podle plánu ruší tým (den po dni), a dnes ne při „Není mi dobře“ ani po pohotovosti nebo úderu do hlavy v deníku bolesti; vše podle dne tréninku, ne připomínky; nejvýš jedna připomínka za minutu | 14 | Dnes a rozcvička, jen v den týmového tréninku a ne v den bez návrhů (jinak jen Dnes) |
 | Spánek | `bedtime-<čas>` | 30 min před časem do postele, 7 večerů (`SleepPlanner.reminderNights`) | 7 | Dnes → Dnes večer |
 | Tvůj týden | `weekly-review-<čas>` | neděle 19:00, po pozdním zápase nebo tréninku později, 4 neděle | 4 | Dnes → Tvůj týden |
 | Náročnost | `effort-<id tréninku>` | 30 min po příchodu tréninku bez náročnosti; vždy jen jedna, pro trénink, který začal poslední (`PhoneReminder.effortChange`); sdílí pravidlo s náročností vedeného tréninku | 1 | Tréninky → trénink → Detaily; smazaný trénink → seznam |

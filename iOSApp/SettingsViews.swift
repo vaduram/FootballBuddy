@@ -196,7 +196,7 @@ struct SettingsView: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
                         if model.settings.warmUpReminder {
-                            Text("Two hours before each team training, until you have done the warm-up twice that week.")
+                            Text("Two hours before each team training (the evening before for one that starts at \(ScheduleFormat.time(minutes: FIFA11Plus.eveningBeforeLatestStart, language: .current)) or earlier), until you have done the warm-up twice that week.")
                         }
                         if model.settings.bedtimeReminder {
                             Text("30 minutes before the suggested bedtime, worked out from your sleep need and tomorrow's kickoff.")

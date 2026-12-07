@@ -208,7 +208,7 @@ extension MotivationStrings {
         },
         challengesHeading: "This month's challenges",
         daysLeft: { $0 == 1 ? "1 day left" : "\($0) days left" },
-        pausedNote: { "Adjusted for \(quantity($0, .days)) you marked ill or logged pain." },
+        pausedNote: { "Adjusted for \(quantity($0, .days)) of illness, pain or a break." },
         challengeComplete: "Challenge complete",
         challengeDone: "Done",
         monthResult: { done, total in "\(done) of \(total) done" },
