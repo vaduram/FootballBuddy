@@ -52,15 +52,22 @@ public struct SleepNight: Codable, Sendable, Hashable {
     public var endedAt: Date?
     /// Stages of the main sleep; `nil` when the source wrote none (SleepStages.swift).
     public var stages: SleepStageBreakdown?
+    /// The device the stages came from, when it is not the one whose sleep the night counts (decision Z10); `nil` without
+    /// stages and in nights built before it existed.
+    public var stageSource: HealthSource?
 
     public init(day: Date, asleepSeconds: Double, source: HealthSource? = nil, endedAt: Date? = nil,
-                stages: SleepStageBreakdown? = nil) {
+                stages: SleepStageBreakdown? = nil, stageSource: HealthSource? = nil) {
         self.day = day
         self.asleepSeconds = asleepSeconds
         self.source = source
         self.endedAt = endedAt
         self.stages = stages
+        self.stageSource = stageSource
     }
+
+    /// The device whose stages the night carries: `stageSource`, else the night's own source; `nil` without stages.
+    public var stagesFrom: HealthSource? { stages == nil ? nil : stageSource ?? source }
 
     public var hours: Double { asleepSeconds / 3600 }
 

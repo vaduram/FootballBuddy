@@ -190,6 +190,20 @@ struct SleepStagesTests {
         #expect(result.usualNights == 13)
     }
 
+    /// Decision Z10: a night whose length came from the ring but whose stages came from the watch counts for the watch.
+    @Test func ringNightsWithTheWatchsStagesCountForTheWatch() throws {
+        let mixed = nights(29) { usual($0) }.enumerated().map { n, night -> SleepNight in
+            guard n % 2 == 1 else { return night }
+            var copy = night
+            copy.source = oura
+            copy.stageSource = watch
+            return copy
+        }
+        let result = report(mixed)
+        #expect(result.status == .ready)
+        #expect(result.usualNights == 28)
+    }
+
     /// SLEEP_STAGES.md 6.1: nights under 3 h of sleep stay out of the stage statistics.
     @Test func nightsUnderThreeHoursStayOutOfTheUsualRange() throws {
         // Nights 1…6 are 2.5-hour nights with stages: without them 22 nights remain, the week has only last night.
