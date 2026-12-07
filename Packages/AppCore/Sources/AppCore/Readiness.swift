@@ -439,10 +439,13 @@ public enum ReadinessCalculator {
         let last = hoursText(night.hours)
         let usual = verdict.median.map { hoursText($0) }
         let detail: String
+        let evening = verdict.eveningRange.map { (hoursText($0.lowerBound), hoursText($0.upperBound)) } ?? (last, last)
         switch verdict.status {
         case .expected:
-            detail = r.sleepExpectedAfterEveningMatch(last, verdict.eveningRange.map { hoursText($0.lowerBound) } ?? last,
-                                                      verdict.eveningRange.map { hoursText($0.upperBound) } ?? last)
+            detail = r.sleepExpectedAfterEveningMatch(last, evening.0, evening.1)
+        case .deviation where verdict.findings.contains(.expectedAfterMatch):
+            detail = r.sleepExpectedAfterEveningMatch(last, evening.0, evening.1) + " "
+                + r.sleepDebtAfterEveningMatch(hoursText(verdict.debt), hoursText(verdict.need))
         case .deviation where verdict.findings.contains(.shortNight):
             detail = r.sleepShortNight(last, usual)
         case .deviation where verdict.findings.contains(.belowUsual):
@@ -493,8 +496,14 @@ public enum ReadinessCalculator {
             if earlier.count >= eveningMatchMinNights, let stats = Stats(earlier) {
                 let margin = max(stats.sd, sleepSWCHours)
                 if hours >= stats.mean - margin {
+                    let range = (stats.mean - margin)...(stats.mean + margin)
+                    // The evening match explains last night, not the nights before it: the 3-night debt still counts (Z2).
+                    if findings.contains(.sleepDebt) {
+                        return SleepVerdict(status: .deviation, findings: [.expectedAfterMatch, .sleepDebt], median: median, need: need,
+                                            debt: debt, eveningRange: range)
+                    }
                     return SleepVerdict(status: .expected, findings: [.expectedAfterMatch], median: median, need: need, debt: debt,
-                                        eveningRange: (stats.mean - margin)...(stats.mean + margin))
+                                        eveningRange: range)
                 }
             }
         }

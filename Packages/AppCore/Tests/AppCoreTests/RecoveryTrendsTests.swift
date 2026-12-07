@@ -40,6 +40,20 @@ struct RecoveryTrendsTests {
         #expect(series.caption.hasPrefix("Latest below your usual range · off on"))
     }
 
+    /// Decision Z2: the day's note names the evening match and the 3-night shortfall together.
+    @Test func anEveningMatchNightWithADebtSaysBoth() throws {
+        var nights = (1...30).map { k in
+            SleepNight(day: day(k), asleepSeconds: ([28, 21, 14].contains(k) ? 5.8 : k <= 2 ? 6.6 : 7.8) * 3600)
+        }
+        nights.append(SleepNight(day: day(0), asleepSeconds: 5.7 * 3600))
+        let matches = [29, 22, 15, 1].map { PlayedMatch(kickoff: day($0).addingTimeInterval(19 * 3600)) }
+        let series = RecoveryTrends.sleep(ReadinessInput(now: today, sleep: nights, matches: matches), calendar: calendar)
+        let last = try #require(series.points.last)
+        #expect(last.status == .deviation)
+        let t = L10n.readiness(.en)
+        #expect(last.note == t.recoveryDaySleepExpected + " · " + t.recoverySleepDebt)
+    }
+
     @Test func firstCheckInsAreStillLearning() throws {
         let entries = (0..<5).map { entry($0, total: 18) }
 

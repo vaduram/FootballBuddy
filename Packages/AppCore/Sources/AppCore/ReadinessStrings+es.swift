@@ -22,6 +22,7 @@ extension ReadinessStrings {
         },
         sleepDebt: { "Anoche \($0). En las últimas 3 noches te faltaron \($1) respecto a tu necesidad de unas \($2)." },
         sleepExpectedAfterEveningMatch: { "Anoche \($0): después de partidos nocturnos sueles dormir \($1)–\($2), así que es lo esperado." },
+        sleepDebtAfterEveningMatch: { "Aun así, en las últimas 3 noches te faltaron \($0) respecto a tu necesidad de unas \($1)." },
 
         restingAcute: { "\($0) ppm, por encima de tu rango habitual \($2)–\($3) en \($1) de los últimos 3 días. Una subida así suele venir más de una enfermedad, el alcohol, dormir poco, el calor o el estrés que del entrenamiento." },
         restingSustained: { "Media de 7 días \($0) ppm, por encima de tu rango habitual \($1)–\($2)." },

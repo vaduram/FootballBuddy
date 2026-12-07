@@ -36,7 +36,7 @@ Player sees, e.g.: "Today 15/25. Your usual the day after a match is 13–17: as
 | Short night | ≤ 6.0 h, on the minutes the sentence shows (a night shown as "6 h 0 min" counts); the same rule (`ReadinessCalculator.isShortNight`) for the day advice, the week plan, the extras library and the guide text | [19] |
 | Below usual | < 7 h **and** < median of the last 28 nights − 1 h (≥ 14 nights, ill nights excluded) | [21] + inferred margin |
 | Debt | Σ over the last 3 nights of max(0, need − TST) ≥ 3 h (missing nights add 0) | inferred from [33] |
-| Evening match | the morning after an evening match: expected when TST ≥ mean − max(SD, 20 min) of ≥ 3 earlier post-evening-match nights | [35] + inferred |
+| Evening match | the morning after an evening match: expected when TST ≥ mean − max(SD, 20 min) of ≥ 3 earlier post-evening-match nights; the 3-night debt still counts: the night is excused, the sign stays off and says both (Z2, 4 Dec 2026) | [35] + inferred |
 | Habitual < 7 h | 14-night average < 7 h (≥ 10 nights): trend message in the sleep insight and under the Today row, never a daily flag | [21] |
 
 TST is `SleepNight.hours`, which since phase A (merged here) holds all sleep of the 24 h up to the wake-up, naps included. A "night" under 3 h (a nap or a broken recording with the night missing) is no night: the sign says no sleep data, and the usual night, the debt and the Recovery chart leave it out, as the sleep need and the stages already did.

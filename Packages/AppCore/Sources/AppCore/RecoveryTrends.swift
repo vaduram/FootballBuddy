@@ -218,6 +218,7 @@ public enum RecoveryTrends {
             return t.recoveryDaySleepExpected
         case .deviation:
             var reasons: [String] = []
+            if verdict.findings.contains(.expectedAfterMatch) { reasons.append(t.recoveryDaySleepExpected) }
             if verdict.findings.contains(.shortNight) {
                 reasons.append(t.recoveryDayShortNight(wholeHours(r.acuteShortNightHours)))
             } else if verdict.findings.contains(.belowUsual) {

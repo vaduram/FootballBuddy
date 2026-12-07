@@ -21,6 +21,7 @@ extension ReadinessStrings {
         },
         sleepDebt: { "Poslední noc \($0). Za poslední 3 noci ti do potřeby zhruba \($2) chybělo \($1)." },
         sleepExpectedAfterEveningMatch: { "Poslední noc \($0): po večerních zápasech spíš obvykle \($1)–\($2), takže podle očekávání." },
+        sleepDebtAfterEveningMatch: { "Za poslední 3 noci ti do potřeby zhruba \($1) i tak chybělo \($0)." },
 
         restingAcute: { "\($0) tepů/min, nad tvým normálem \($2)–\($3) ve \($1) z posledních 3 dnů. Takový vzestup přichází častěji s nemocí, alkoholem, špatným spánkem, horkem nebo stresem než s tréninkem." },
         restingSustained: { "Průměr za 7 dní \($0) tepů/min, nad tvým normálem \($1)–\($2)." },
