@@ -1352,6 +1352,7 @@ extension LocalizationAuditTests {
             "newFromPhone": probe(s.newFromPhone),
             "waitingForPlan": probe(s.waitingForPlan),
             "plansOnWatch": probe(s.plansOnWatch),
+            "updateWatchApp": probe(s.updateWatchApp),
             "emptyList": probe(s.emptyList),
             "aboutMinutes": probe(s.aboutMinutes),
             "start": probe(s.start),

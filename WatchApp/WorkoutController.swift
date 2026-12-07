@@ -433,6 +433,7 @@ final class WorkoutController {
         guard let kind = PromptInbox.pending else { return }
         PromptInbox.pending = nil
         guard screen == .start, recorder == nil, openActivity == nil else { return }
+        closeFinishedFlows?()
         self.kind = kind
         begin()
     }
@@ -451,6 +452,7 @@ final class WorkoutController {
             if screen == .finished {
                 done()
             }
+            closeFinishedFlows?()
             self.kind = kind
             begin()
         case .batteryLow:
@@ -464,10 +466,12 @@ final class WorkoutController {
     /// The guided workout or the fitness test on screen, which the root view shows over this controller's
     /// screens (wired by the app). The guided one keeps its prepared workout session only while on screen.
     @ObservationIgnored var openFlow: (@MainActor () -> WatchActivity?)?
+    /// H4: closes a guided workout's or a fitness test's result screen before a start (wired by the app).
+    @ObservationIgnored var closeFinishedFlows: (@MainActor () -> Void)?
 
     /// What a start from Siri, a control or a training prompt must not record over: a second workout session
     /// would end the guided workout's or the test's, and the new session would stay hidden behind its screen.
-    /// A finished session waits only for Done; its effort question and pitch marking are still open.
+    /// A finished session, guided workout or test waits only for Done (H4); a session's effort question and pitch marking are still open.
     var openActivity: WatchActivity? {
         if let flow = openFlow?() { return flow }
         // Also before the app wires `openFlow`: a running guided workout or test, or a guided result not sent yet.

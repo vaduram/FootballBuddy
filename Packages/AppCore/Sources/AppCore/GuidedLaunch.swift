@@ -61,3 +61,45 @@ public enum GuidedLaunchOutcome: String, Sendable, CaseIterable {
         }
     }
 }
+
+/// What a `transferUserInfo` from the phone carried for the guided workouts (decision H17, 4 Dec 2026).
+public enum GuidedPlanDelivery: Equatable, Sendable {
+    case plan(GuidedPlan)
+    /// A plan this app cannot read: a newer iPhone app sent a workout, a step or a field this version does not know.
+    case unreadable
+
+    /// `nil` when the userInfo holds no plan (a pitch, a guided result).
+    public init?(userInfo: [String: Any]) {
+        guard let value = userInfo[GuidedPlan.userInfoKey] else { return nil }
+        if let data = value as? Data, let plan = GuidedPlan.decode(data) {
+            self = .plan(plan)
+        } else {
+            self = .unreadable
+        }
+    }
+}
+
+/// The watch keeps this after an unreadable plan: the waiting screen and the plan list say "Update Football Buddy on this
+/// watch" while it applies. Only in the same app build (an update makes it moot) and for `hours` (D, like a fresh plan).
+public struct GuidedPlanUpdateNote: Codable, Equatable, Sendable {
+    public static let hours = 12.0
+
+    public var received: Date
+    /// `CFBundleVersion` of the watch app that could not read the plan.
+    public var build: String
+
+    public init(received: Date, build: String) {
+        self.received = received
+        self.build = build
+    }
+
+    public func applies(now: Date, build current: String) -> Bool {
+        build == current && now >= received && now.timeIntervalSince(received) < Self.hours * 3600
+    }
+
+    public func encoded() -> Data? { try? JSONEncoder().encode(self) }
+
+    public static func decode(_ data: Data?) -> GuidedPlanUpdateNote? {
+        data.flatMap { try? JSONDecoder().decode(GuidedPlanUpdateNote.self, from: $0) }
+    }
+}

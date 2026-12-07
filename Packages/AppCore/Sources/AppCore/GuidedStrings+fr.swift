@@ -15,6 +15,7 @@ extension GuidedStrings {
         newFromPhone: "Nouveau depuis l'iPhone",
         waitingForPlan: "Réception de la séance depuis l'iPhone…",
         plansOnWatch: "Séances sur la montre",
+        updateWatchApp: "Mets à jour Football Buddy sur cette montre pour ouvrir le plan de l'iPhone.",
         emptyList: "Choisis une séance sur l'iPhone et touche « Lancer sur la montre ». Les cinq dernières restent ici, même sans le téléphone.",
         aboutMinutes: { "environ \($0) min" },
         start: "Commencer",

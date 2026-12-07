@@ -41,6 +41,8 @@ final class FitnessTestController {
 
     let plan = SubmaxProtocol.standard
     var isActive: Bool { screen != .closed }
+    /// H4: the result screen does not keep a new recording out (the session is already in the outbox); a start closes it.
+    var blocksStart: Bool { screen != .closed && screen != .finished }
 
     static let countdownSeconds = 5.0
     /// Off pace: tap again this often until the player corrects.
@@ -125,6 +127,12 @@ final class FitnessTestController {
         guard screen != .running else { return }
         screen = .closed
         outcome = nil
+    }
+
+    /// H4: a start from Siri, a control, a prompt or the phone closes the result screen.
+    func closeFinished() {
+        guard screen == .finished else { return }
+        close()
     }
 
     // MARK: Course check (30-15 IFT)

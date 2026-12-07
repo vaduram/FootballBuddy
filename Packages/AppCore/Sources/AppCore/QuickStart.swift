@@ -13,10 +13,11 @@ public enum QuickStartStyle: String, Sendable, CaseIterable {
 public enum WatchActivity: Sendable, Equatable, CaseIterable {
     /// A match or training records, or its effort question or pitch marking is open.
     case session
-    /// On screen (the list, a plan, waiting for the plan from the phone, the result), holding a prepared
-    /// workout session, running, or with its result not sent yet.
+    /// On screen (the list, a plan, waiting for the plan from the phone), holding a prepared workout session, running, or
+    /// with its result not sent yet. Its result screen, with the result sent, does not count (H4): a start closes it.
     case guidedWorkout
-    /// On screen (the choice, the intro, the cone check, the result) or running.
+    /// On screen (the choice, the intro, the cone check, the stage question) or running. Its result screen does not count
+    /// (H4): a start closes it.
     case fitnessTest
 }
 

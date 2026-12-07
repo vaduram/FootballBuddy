@@ -40,6 +40,8 @@ public struct GuidedStrings: Sendable {
     public let waitingForPlan: String
     /// The button on the waiting screen: opens the list of the plans already on the watch.
     public let plansOnWatch: String
+    /// A plan from a newer iPhone app that this watch app cannot read (H17).
+    public let updateWatchApp: String
     public let emptyList: String
     public let aboutMinutes: @Sendable (Int) -> String
     public let start: String

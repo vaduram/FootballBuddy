@@ -78,7 +78,10 @@ struct PauseSessionIntent: PauseWorkoutIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        WorkoutController.current?.pauseFromIntent()
+        // A running guided workout takes the gesture (H12); otherwise the match or training.
+        if GuidedWorkoutController.current?.pauseFromIntent() != true {
+            WorkoutController.current?.pauseFromIntent()
+        }
         return .result()
     }
 }
@@ -88,7 +91,9 @@ struct ResumeSessionIntent: ResumeWorkoutIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        WorkoutController.current?.resumeFromIntent()
+        if GuidedWorkoutController.current?.resumeFromIntent() != true {
+            WorkoutController.current?.resumeFromIntent()
+        }
         return .result()
     }
 }

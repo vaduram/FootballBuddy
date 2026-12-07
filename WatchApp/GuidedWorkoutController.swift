@@ -25,17 +25,32 @@ enum GuidedLaunchInbox {
 /// The plans the phone sent, kept so the watch can start them without the phone.
 enum GuidedPlanStore {
     static let key = "guidedPlans"
+    static let updateNoteKey = "guidedPlanUpdateNote"
     static let notification = Notification.Name("FootballBuddyGuidedPlan")
 
     static func load() -> [GuidedPlan] { GuidedPlanInbox.decode(UserDefaults.standard.data(forKey: key)) }
 
-    /// From the WatchConnectivity delegate queue; the controller reloads on the notification.
+    /// From the WatchConnectivity delegate queue; the controller reloads on the notification. A readable plan ends an
+    /// "update the watch app" note.
     static func receive(_ plan: GuidedPlan) {
         if let data = GuidedPlanInbox.encode(GuidedPlanInbox.adding(plan, to: load())) {
             UserDefaults.standard.set(data, forKey: key)
         }
+        UserDefaults.standard.removeObject(forKey: updateNoteKey)
         NotificationCenter.default.post(name: notification, object: nil)
     }
+
+    /// H17: a plan this app cannot read (from a newer iPhone app).
+    static func receiveUnreadable() {
+        if let data = GuidedPlanUpdateNote(received: Date(), build: build).encoded() {
+            UserDefaults.standard.set(data, forKey: updateNoteKey)
+        }
+        NotificationCenter.default.post(name: notification, object: nil)
+    }
+
+    static var updateNote: GuidedPlanUpdateNote? { GuidedPlanUpdateNote.decode(UserDefaults.standard.data(forKey: updateNoteKey)) }
+
+    static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "" }
 }
 
 /// Guides a library workout on the watch: its own HealthKit workout of the right activity type, GPS
@@ -62,6 +77,8 @@ final class GuidedWorkoutController {
     var batteryWarning = false
     var heartRateSource: FitnessHeartRateSource?
     var errorMessage: String?
+    /// H17: the phone sent a plan this app cannot read.
+    var updateNote: GuidedPlanUpdateNote?
     /// Live rep counting in strength sets (beta).
     let reps = RepCountingController()
     /// Pace targets, pace taps and heart-rate rests, set on the plan screen and kept on the watch.
@@ -74,8 +91,17 @@ final class GuidedWorkoutController {
     @ObservationIgnored private(set) var demoShowsOptions = false
     /// A match or a fitness test is open: a launch from the phone must not start a second workout session.
     @ObservationIgnored var isOtherWorkoutOpen: (@MainActor () -> Bool)?
+    /// H4: "Start on watch" closes a fitness test's result screen (wired by the app).
+    @ObservationIgnored var closeOtherFinished: (@MainActor () -> Void)?
+    /// The controller the pause and resume intents reach (H12), like `WorkoutController.current`.
+    static weak var current: GuidedWorkoutController?
 
     var isActive: Bool { screen != .closed }
+    /// What a start from Siri, a control, a prompt or the phone must not record over (H4): the result screen does not count,
+    /// its result is already sent (an unsent one keeps `isRunning` true, which still blocks).
+    var blocksStart: Bool { screen != .closed && screen != .finished }
+    /// H17: show "Update Football Buddy on this watch" on the waiting screen and in the list.
+    var planNeedsUpdate: Bool { updateNote?.applies(now: Date(), build: GuidedPlanStore.build) ?? false }
     var strings: GuidedStrings { L10n.guided }
 
     private static let activeKey = "guidedWorkoutActive"
@@ -86,7 +112,7 @@ final class GuidedWorkoutController {
     static let batteryCheckSeconds = 10.0
     /// A plan sent this recently and not started yet is offered on the start screen.
     static let freshPlanHours = 12.0
-    /// A session prepared by a launch from the phone ends if Start does not come in this time (app default).
+    /// A session prepared by a launch from the phone ends if Start does not come in this time (app default); the waiting screen closes then too (H11).
     static let preparedMinutes = 10.0
     /// An older heart rate counts as none for a heart-rate rest (D): the watch sensor reports every few seconds.
     static let heartRateFreshSeconds = 15.0
@@ -125,11 +151,13 @@ final class GuidedWorkoutController {
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
+        Self.current = self
         if demo {
             setUpDemo(screen: arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil })
             return
         }
         plans = GuidedPlanStore.load()
+        updateNote = GuidedPlanStore.updateNote
         NotificationCenter.default.addObserver(forName: GuidedPlanStore.notification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.plansChanged() }
         }
@@ -157,6 +185,7 @@ final class GuidedWorkoutController {
 
     func open() {
         if !demo { plans = GuidedPlanStore.load() }
+        if !demo { updateNote = GuidedPlanStore.updateNote }
         errorMessage = nil
         // The player picks from the list now: a plan landing for a launch no longer opens by itself.
         launchRequested = nil
@@ -176,6 +205,28 @@ final class GuidedWorkoutController {
         savedOnLowBattery = false
         launchRequested = nil
         endPreparedSession()
+    }
+
+    /// H4: a start from Siri, a control, a prompt or the phone closes the result screen, as a match's finished screen.
+    func closeFinished() {
+        guard screen == .finished else { return }
+        close()
+    }
+
+    /// H12: Action and side button together on Apple Watch Ultra. `true` while a guided workout runs: the gesture is its own,
+    /// also when it is already paused, so it never reaches a match screen underneath.
+    @discardableResult
+    func pauseFromIntent() -> Bool {
+        guard screen == .running else { return false }
+        if !isPaused { togglePause() }
+        return true
+    }
+
+    @discardableResult
+    func resumeFromIntent() -> Bool {
+        guard screen == .running else { return false }
+        if isPaused { togglePause() }
+        return true
     }
 
     // MARK: Options on the plan screen
@@ -231,11 +282,13 @@ final class GuidedWorkoutController {
         case .ignore:
             return
         case .open(let plan):
+            closeOtherFinished?()
             launchRequested = request.requested
             result = nil
             open(plan)
             prepareSession(plan.activity.healthConfiguration)
         case .wait:
+            closeOtherFinished?()
             launchRequested = request.requested
             result = nil
             errorMessage = nil
@@ -248,6 +301,7 @@ final class GuidedWorkoutController {
     /// the launch opened while its own was still on the way.
     private func plansChanged() {
         plans = GuidedPlanStore.load()
+        updateNote = GuidedPlanStore.updateNote
         guard let requested = launchRequested else { return }
         var next: GuidedPlan?
         if screen == .waiting {
@@ -271,7 +325,13 @@ final class GuidedWorkoutController {
         preparedTimeout = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.preparedMinutes * 60))
             guard !Task.isCancelled, let self, self.screen != .running, self.screen != .effort else { return }
-            self.health.cancelPrepared()
+            // H11: the plan did not come in time. The waiting screen closes (it blocked Siri, the controls and the prompts);
+            // a plan landing later waits in the list, since `close()` forgets the launch.
+            if self.screen == .waiting {
+                self.close()
+            } else {
+                self.health.cancelPrepared()
+            }
         }
     }
 
@@ -710,6 +770,9 @@ final class GuidedWorkoutController {
             plan = fourByFour
             screen = .overview
         case "guidedwaiting":
+            screen = .waiting
+        case "guidedupdate":
+            updateNote = GuidedPlanUpdateNote(received: Date(), build: GuidedPlanStore.build)
             screen = .waiting
         case "guidedwork":
             show(fourByFour, block: mainWork(fourByFour, 1), into: 107)

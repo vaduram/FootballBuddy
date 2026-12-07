@@ -53,10 +53,12 @@ Hodinky musí mít watchOS 10 nebo novější (Series 3 nestačí). Ovládání 
 - [ ] Tempo běhu (H2): zrychlující a zpomalující rytmus jdou při běhu rozlišit; hodinky přehrají 5 cvaknutí s nejkratší mezerou 0,3 s bez slití a vynechání (jinak upravit `PaceHaptics.speedUpGaps`); cvaknutí je při běhu cítit (jinak `PaceHaptics.atom = .strong`); jak dlouho rytmus přeruší tep ze zápěstí; při stálém tempu na dráze žádné falešné ťuknutí, při zpomalení o 15 % ťuknutí do 2 minut; tunel nebo les nic nespustí; na pásu bez GPS po minutě ťukání podle tepu (H8).
 - [ ] Vynucené ukončení, když workout v HealthKitu nepřežije (H13): do 5 min začne nový workout, tep a GPS se spuštěnou rukou jdou dál; ve Zdraví jsou dva workouty.
 - [ ] Sběr kopů (Series 8+, H14): velikost okna (odhad 5–10 KB) a počet oken za zápas; strop 500.
+- [ ] Trénink ve Zdraví má kalorie i bez čtení aktivní energie (S14).
+- [ ] Siri na hodinkách: „What's my plan today in Football Buddy“ odpoví ze snímku (H18); gesto pauzy na Ultra pozastaví vedený trénink (H12); hotová obrazovka vedeného tréninku nebo testu nebrání startu (H4).
 - [ ] Pauza podle tepu: po sprintu začne úsek až po plánované pauze, u sérií 15/15 dřív, když tep klesne; bez tepu podle času.
 - [ ] Počítání opakování (beta): 50 Hz pohybu i se zhasnutým displejem, znaménko zrychlení (dno dřepu, vrchol tlaku), přesnost po cvicích ±1 v ≥ 90 % sérií, korunka a dvojí klepnutí, baterie. Celý seznam je v `docs/research/GYM.md` §4.7.
 - [ ] Ovládání (watchOS 26): oba prvky jsou v Ovládacím centru a ve Smart Stacku, klepnutí otevře aplikaci a záznam začne i ze zavřené aplikace.
-- [ ] Siri a Action button při otevřeném vedeném tréninku nic nespustí.
+- [ ] Siri a Action button při otevřeném vedeném tréninku nic nespustí; hotová obrazovka se zavře a záznam začne (H4).
 - [ ] Komplikace ve všech čtyřech rodinách a ve Smart Stacku.
 
 **iPhone**
