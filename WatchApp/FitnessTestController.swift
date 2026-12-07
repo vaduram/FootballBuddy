@@ -77,8 +77,7 @@ final class FitnessTestController {
     static let cadenceFreshSeconds = 5.0
     /// While the strap delivers, its 1 Hz heart rate replaces the watch sensor's.
     @ObservationIgnored private var lastStrapSample: Date?
-    @ObservationIgnored private var strapSamples = 0
-    @ObservationIgnored private var watchSamples = 0
+    @ObservationIgnored private var heartRateSensors: [FitnessHeartRateSource] = []
     @ObservationIgnored private var courseStart = Date()
     @ObservationIgnored private var courseFixes: [LocationSample] = []
     @ObservationIgnored private var firstCone: [LocationSample] = []
@@ -171,6 +170,7 @@ final class FitnessTestController {
         guard !demo else { screen = .running; return }
         locations = []
         heartRates = []
+        heartRateSensors = []
         heartRate = nil
         speedKmh = nil
         guidance = .noSignal
@@ -188,8 +188,6 @@ final class FitnessTestController {
         lastMotionSample = -100
         lastCadence = nil
         lastStrapSample = nil
-        strapSamples = 0
-        watchSamples = 0
         prepareStrap?()
         screen = .running
         UserDefaults.standard.set(true, forKey: Self.activeKey)
@@ -387,7 +385,10 @@ final class FitnessTestController {
         pedometer.stopUpdates()
         battery.stop()
         UserDefaults.standard.set(false, forKey: Self.activeKey)
-        heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
+        let scored = FitnessHeartRateSourceRule.scoredWindows(FitnessTestRecord(kind: kind, start: testStart,
+                                                                                 completedStages: completedStages))
+        heartRateSource = FitnessHeartRateSourceRule.source(zip(heartRates, heartRateSensors).map { (time: $0.time, sensor: $1) },
+                                                            windows: scored)
         let end = Date()
         let duration = max(1, end.timeIntervalSince(sessionStart))
         var record = SessionRecord(
@@ -418,18 +419,18 @@ final class FitnessTestController {
     private func addHeartRate(_ bpm: Double, at date: Date) {
         guard screen == .running else { return }
         if let last = lastStrapSample, date.timeIntervalSince(last) < 3 { return }
-        watchSamples += 1
         heartRate = bpm
         heartRates.append(HeartRateSample(time: date.timeIntervalSince(sessionStart), bpm: bpm))
+        heartRateSensors.append(.watch)
     }
 
     /// From the match controller's strap connection (the one remembered strap).
     func addStrapHeartRate(_ bpm: Double, at date: Date) {
         guard screen == .running, bpm > 0 else { return }
         lastStrapSample = date
-        strapSamples += 1
         heartRate = bpm
         heartRates.append(HeartRateSample(time: date.timeIntervalSince(sessionStart), bpm: bpm))
+        heartRateSensors.append(.strap)
     }
 
     private func addLocations(_ fixes: [CLLocation]) {

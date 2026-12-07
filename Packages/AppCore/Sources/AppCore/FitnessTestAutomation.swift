@@ -7,6 +7,66 @@ public enum FitnessHeartRateSource: String, Codable, Sendable, CaseIterable {
     case strap
 }
 
+/// Which sensor measured a fitness test's scored heart rate (FITNESS_TESTS.md §4; decision Z13, 4 Dec 2026).
+public enum FitnessHeartRateSourceRule {
+    /// A sample stands for the time to the next one, at most this long (as in `HeartRateProfile`).
+    public static let holdSeconds = HeartRateProfile.holdSeconds
+
+    /// Session seconds whose heart rate the result uses: submax, the capture minute of each completed stage and, after
+    /// all stages, the two recovery points (`FitnessTestScorer`); 30-15 IFT, from the first stage to the end of the last
+    /// completed run (its heart rate goes into the load and the maximum heart rate).
+    public static func scoredWindows(_ test: FitnessTestRecord) -> [ClosedRange<Double>] {
+        switch test.kind {
+        case .submax:
+            let plan = test.submax ?? .standard
+            let done = min(test.completedStages, plan.speedsKmh.count)
+            var windows = (0..<done).map { index -> ClosedRange<Double> in
+                let end = test.start + plan.stageEnd(index)
+                return (end - plan.captureSeconds)...end
+            }
+            if done == plan.speedsKmh.count, done > 0 {
+                let end = test.start + plan.stageEnd(done - 1)
+                let after = end + plan.recoverySeconds
+                windows.append((end - FitnessTestScorer.pointWindow)...end)
+                windows.append((after - FitnessTestScorer.pointWindow / 2)...(after + FitnessTestScorer.pointWindow / 2))
+            }
+            return windows
+        case .ift3015:
+            let stage = min(test.completedStages, IFT3015.maxStage)
+            guard stage >= 1 else { return [] }
+            return [test.start...(test.start + IFT3015.stageStart(stage) + IFT3015.runSeconds)]
+        }
+    }
+
+    /// The sensor that covered more time inside `windows`; with no sample there, the one that covered more of the whole
+    /// recording; `nil` without heart rate. A tie goes to the watch.
+    public static func source(_ samples: [(time: Double, sensor: FitnessHeartRateSource)],
+                              windows: [ClosedRange<Double>]) -> FitnessHeartRateSource? {
+        let sorted = samples.filter { $0.time.isFinite }.sorted { $0.time < $1.time }
+        guard !sorted.isEmpty else { return nil }
+        let spans = sorted.indices.map { i -> (range: ClosedRange<Double>, sensor: FitnessHeartRateSource) in
+            let t = sorted[i].time
+            let next = i + 1 < sorted.count ? sorted[i + 1].time : .infinity
+            return (t...max(t, min(next, t + holdSeconds)), sorted[i].sensor)
+        }
+        func seconds(_ sensor: FitnessHeartRateSource, inside ranges: [ClosedRange<Double>]?) -> Double {
+            spans.filter { $0.sensor == sensor }.reduce(0) { sum, span in
+                guard let ranges else { return sum + span.range.upperBound - span.range.lowerBound }
+                return sum + ranges.reduce(0) {
+                    $0 + max(0, min($1.upperBound, span.range.upperBound) - max($1.lowerBound, span.range.lowerBound))
+                }
+            }
+        }
+        var strap = seconds(.strap, inside: windows), watch = seconds(.watch, inside: windows)
+        if strap + watch == 0 {
+            strap = seconds(.strap, inside: nil)
+            watch = seconds(.watch, inside: nil)
+        }
+        guard strap + watch > 0 else { return nil }
+        return strap > watch ? .strap : .watch
+    }
+}
+
 /// Ends a 30-15 IFT when the player stops running. The official rule also ends the test after
 /// three missed 3 m zones in a row; watch GPS is off by a few metres, as much as the zone itself
 /// (docs/research/FITNESS_TESTS.md), so that call stays with the player or a partner.
