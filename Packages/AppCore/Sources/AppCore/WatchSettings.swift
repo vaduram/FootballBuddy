@@ -29,6 +29,10 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     public var sprintMinDuration: Double?
     public var personalTopSpeedKmh: Double?
     public var aerobicSpeedKmh: Double?
+    /// Heart-rate zones as on the phone (decision H16, 4 Dec 2026): the zone mode and the resting heart rate reserve zones
+    /// need (`RestingHeartRateBaseline`). Optional: older phones do not send them, and their watch keeps shares of the maximum.
+    public var heartRateZoneMode: HeartRateZoneMode?
+    public var restingHeartRate: Double?
 
     public init(maxHeartRate: Double, halfMinutes: Int, collectMotion: Bool? = nil) {
         self.maxHeartRate = maxHeartRate
@@ -52,6 +56,8 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         sprintMinDuration = try? c.decodeIfPresent(Double.self, forKey: .sprintMinDuration)
         personalTopSpeedKmh = try? c.decodeIfPresent(Double.self, forKey: .personalTopSpeedKmh)
         aerobicSpeedKmh = try? c.decodeIfPresent(Double.self, forKey: .aerobicSpeedKmh)
+        heartRateZoneMode = try? c.decodeIfPresent(HeartRateZoneMode.self, forKey: .heartRateZoneMode)
+        restingHeartRate = try? c.decodeIfPresent(Double.self, forKey: .restingHeartRate)
     }
 
     /// `analysis` is the context the phone gives a session that arrives now (`SessionLibrary.context`).
@@ -66,6 +72,8 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         sprintMinDuration = settings.sprintMinDuration
         personalTopSpeedKmh = analysis?.personalTopSpeedKmh
         aerobicSpeedKmh = analysis?.aerobicSpeedKmh
+        heartRateZoneMode = settings.heartRateZoneMode
+        restingHeartRate = analysis?.restingHeartRate
     }
 
     /// The analysis behind the watch's half-time and end screens: distance, sprints, heart rate and top speed
@@ -73,7 +81,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     public func analysis(of record: SessionRecord, currentYear: Int) -> SessionAnalysis {
         SessionAnalysis(record: record, settings: analysisSettings,
                         context: AnalysisContext(currentYear: currentYear, personalTopSpeedKmh: personalTopSpeedKmh,
-                                                 aerobicSpeedKmh: aerobicSpeedKmh))
+                                                 aerobicSpeedKmh: aerobicSpeedKmh, restingHeartRate: restingHeartRate))
     }
 
     /// The sprint rule of `analysis(of:currentYear:)`, for the live count while recording.
@@ -83,11 +91,18 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         return SprintRule(thresholdKmh: thresholds.sprintKmh, minDuration: settings.sprintMinDuration)
     }
 
+    /// The live heart-rate zones: the phone's mode and resting heart rate, with the phone's fallback to shares of the maximum
+    /// (`AppSettings.heartRateZones`), so the watch shows the zone the iPhone will show for the same beat.
+    public var heartRateZones: ZoneScale {
+        analysisSettings.heartRateZones(maxHeartRate: maxHeartRate, restingHeartRate: restingHeartRate)
+    }
+
     private var analysisSettings: AppSettings {
         var settings = AppSettings()
         settings.maxHeartRateSource = .custom(maxHeartRate)
         if let speedZoneMode { settings.speedZoneMode = speedZoneMode }
         if let sprintMinDuration { settings.sprintMinDuration = max(SprintRule.minimumDuration, sprintMinDuration) }
+        if let heartRateZoneMode { settings.heartRateZoneMode = heartRateZoneMode }
         return settings
     }
 

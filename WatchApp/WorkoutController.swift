@@ -369,8 +369,10 @@ final class WorkoutController {
         kind == .match && (recorder?.currentPeriod ?? 0) + 1 < halves
     }
 
+    /// The phone's zones, of the maximum or of the reserve (H16), so the live zone is the one the iPhone will show. An open
+    /// session keeps the settings it started with; without the phone's settings, shares of the maximum.
     var heartRateZones: ZoneScale {
-        .heartRate(maxHeartRate: maxHeartRate)
+        phoneSettings?.heartRateZones ?? .heartRate(maxHeartRate: maxHeartRate)
     }
 
     /// Heart rate zone times in the current period.

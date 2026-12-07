@@ -369,6 +369,8 @@ final class AppModel {
         restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
                                                                  calendar: .current)
         library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: Date())
+        // H16: the watch's reserve zones use this resting heart rate; sent only when it changed.
+        syncWatchSettings(loaded: summaries)
         publishWidgetSnapshot()
         refreshAchievements()
         rescheduleBedtimeReminders()

@@ -110,6 +110,20 @@ struct SessionsReviewTests {
         #expect(standard.report.movement.sprints.count != onPhone.sprints)
     }
 
+    /// H16: the half-time and end screens count the reserve zones' minutes the session screen will show.
+    @Test func theWatchCountsTheHeartRateZonesThePhoneWillShow() {
+        let (record, _, _) = Scenario.match(seed: 4)
+        var settings = AppSettings()
+        settings.heartRateZoneMode = .reserve
+        settings.maxHeartRateSource = .custom(190)
+        let context = AnalysisContext(currentYear: 2026, restingHeartRate: 55)
+        let onPhone = SessionAnalysis(record: record, settings: settings, context: context)
+        let onWatch = WatchSettings(settings: settings, maxHeartRate: 190, analysis: context).analysis(of: record, currentYear: 2026)
+        #expect(onPhone.heartRateZones != .heartRate(maxHeartRate: 190))
+        #expect(onWatch.heartRateZones == onPhone.heartRateZones)
+        #expect(onWatch.report.heartRate?.zones.map(\.seconds) == onPhone.report.heartRate?.zones.map(\.seconds))
+    }
+
     /// A match recorded without GPS (location off, GPS lost) has minutes but no distance: it must not
     /// dilute the season's per-90 numbers, nor count as a short appearance.
     @Test func aMatchWithoutGPSLeavesThePerNinetyNumbersAlone() throws {
