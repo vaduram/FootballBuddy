@@ -138,9 +138,10 @@ public struct ActivityPlanContext: Sendable {
 
 /// Opt-in extras around the team's week, from docs/research/WEEK_PLANNING.md: lower-body strength on
 /// MD-4/MD-3 (often right after the hardest team session), nothing hard the day before or after a match,
-/// easy movement the day after a match is optional (evidence mixed), MD+2 is the usual day off, one
-/// strength session a week keeps strength in season, extra conditioning only for players who train with
-/// the team at most twice a week. App defaults, not a validated model; every suggestion says why.
+/// easy movement the day after a match is optional (evidence mixed), no extra on MD+2 (the day advice calls it a light
+/// session, L12), one strength session a week keeps strength in season, extra conditioning only for players who train
+/// with the team at most twice a week. A day whose extra was done or turned down gets no other one (L21). App defaults,
+/// not a validated model; every suggestion says why.
 public enum ActivitySuggester {
     public static func week(_ c: ActivityPlanContext, calendar: Calendar, days: Int = 7,
                             language: AppLanguage = .current) -> [PlannedDay] {
@@ -199,6 +200,11 @@ public enum ActivitySuggester {
         func logged(_ day: Date) -> [ActivityLogEntry] {
             c.log.filter { calendar.isDate($0.day, inSameDayAs: day) }
         }
+        // L21 (PLANNING.md §6, decided 4 Dec 2026): a day whose extra was marked done (a short mobility set or breathing
+        // aside) or turned down gets no other one.
+        func closed(_ day: Date) -> Bool {
+            logged(day).contains { !$0.done || $0.countsTowardWeeklyLimits }
+        }
 
         let todayRed = c.readiness == .red
         let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map(ReadinessCalculator.isShortNight) ?? false)
@@ -209,7 +215,7 @@ public enum ActivitySuggester {
         let restText = c.painRecovery ? L10n.workouts(language).painStopMessage : L10n.load(language).extrasRestDay
         func allowed(_ kind: ActivityKind, _ i: Int) -> Bool {
             let info = infos[i]
-            guard c.available.contains(kind), !info.isMatch, assigned[i] == nil,
+            guard c.available.contains(kind), !info.isMatch, assigned[i] == nil, !closed(info.day),
                   !logged(info.day).contains(where: { $0.kind == kind }), capLeft(kind, info.day) else { return false }
             if i == 0 && c.ill { return false }
             if i == 0 && (todayRed || restToday) && kind != .mobility { return false }
@@ -230,7 +236,7 @@ public enum ActivitySuggester {
         // Day after a match: easy movement, optional. Not when it is also the day before the next match (at most
         // 15 minutes of mobility, below), and not on a red morning or a rest day (mobility only today).
         for (i, info) in infos.enumerated() where info.since == 1 && !info.isMatch && info.team.isEmpty && info.to != 1 {
-            if i == 0 && (todayRed || restToday || c.ill) { continue }
+            if closed(info.day) || (i == 0 && (todayRed || restToday || c.ill)) { continue }
             for kind in [ActivityKind.swimming, .cycling, .mobility] where c.available.contains(kind) && assigned[i] == nil
                 && !logged(info.day).contains(where: { $0.kind == kind }) {
                 assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: kind == .mobility ? 20 : 25,
@@ -311,11 +317,13 @@ public enum ActivitySuggester {
                     note = s.reasonTodayRed
                 } else if i == 0 && c.restDay != nil {
                     note = restToday ? restText : L10n.load(language).extrasNoHard
+                } else if i == 0 && todayEasyOnly && info.team.isEmpty {
+                    note = c.readiness == .orange ? s.reasonTodayOrange : s.reasonShortNight
                 } else if info.since == 2 && info.team.isEmpty {
-                    note = s.noteDayOff
+                    // L12: the light session the day advice names for this day.
+                    note = s.noteLightAfterMatch
                 } else if info.team.isEmpty {
-                    note = i == 0 && todayEasyOnly ? (c.readiness == .orange ? s.reasonTodayOrange : s.reasonShortNight)
-                        : c.loadWellAbove ? s.reasonLoadHigh : s.noteRest
+                    note = c.loadWellAbove ? s.reasonLoadHigh : s.noteRest
                 }
             }
             let fixture = c.fixtures.first { calendar.isDate($0.kickoff, inSameDayAs: info.day) }

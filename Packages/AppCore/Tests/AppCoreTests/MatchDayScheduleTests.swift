@@ -28,7 +28,7 @@ struct MatchDayScheduleTests {
         #expect(tuesday.teamSessions.count == 1)
     }
 
-    @Test func noDayOffNoteOnADayWithTeamTraining() throws {
+    @Test func noLightSessionNoteOnADayWithTeamTraining() throws {
         // Match Saturday, the next one Thursday: Monday is MD+2 and has team training in this schedule.
         let monTue = WeeklySchedule(sessions: [TeamSession(weekday: 2, startMinutes: 18 * 60)])
         let context = ActivityPlanContext(today: day(0, hour: 8), schedule: monTue,
@@ -38,7 +38,7 @@ struct MatchDayScheduleTests {
         let plan = ActivitySuggester.week(context, calendar: calendar, language: .en)
         let monday = try #require(plan.first)
         #expect(monday.teamSessions.count == 1)
-        #expect(monday.note != L10n.schedule(.en).noteDayOff)
+        #expect(monday.note != L10n.schedule(.en).noteLightAfterMatch)
     }
 
     @Test func noTeamTrainingReasonAfterAMatchPlayedToday() {

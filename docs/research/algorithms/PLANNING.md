@@ -92,7 +92,7 @@ All paths are in `D:/OSOBNI/FootballBuddy/Packages/AppCore/Sources/AppCore/`.
 - **Weaknesses:**
   - No check of the hard-day pattern it creates. A strength session after a hard team day, followed by another team day, can make 3 hard days in a row.
   - Conditioning modality is not chosen with strength in mind.
-  - DayPlanner says MD+2 = "light" while the suggester says MD+2 = "day off", so the two screens can contradict each other.
+  - DayPlanner says MD+2 = "light" while the suggester says MD+2 = "day off", so the two screens can contradict each other. *Decided 4 Dec 2026 (L12): the week plan follows Today. Its MD+2 note without team training reads "Two days after the match: a light session, technique and ball work." (no extra is suggested that day), and today's orange or short-night note comes first, because Today's advice uses the morning's data.*
 
 ### 1.5 `TrainingPlan.swift`: phase plans
 
@@ -771,7 +771,7 @@ recommended defaults for its open decisions (listed there, part 5). App defaults
 - **Owen 2017:** only the design was confirmed. Its findings are not used.
 - **FIFA 11+ manual details** (part 2 progression criteria, which parts to do before matches) were not checked in this session. The current app behaviour was taken as given.
 - **Every threshold marked D needs product validation.** Suggested validation: log each recommendation, whether the player followed it, and the next-morning check-in. After 3 months, test whether "followed rest-day advice" goes with better check-ins and session RPE at the next team session. This is a descriptive comparison, not causal.
-- **Další doplněk po „Hotovo“ (k rozhodnutí, revize Dnes 2. 12. 2026):** když hráč dnešní doplněk odškrtne nebo odmítne, plán týdne na dnešek hned navrhne jiný (po posilovně třeba intervaly, po odmítnutí běhu mobilitu) a karta „Tento týden“ na Dnes nezmizí. **Doporučuji:** den s odškrtnutým doplňkem (kromě krátké mobility) ani den s odmítnutým už nic dalšího nedostane.
+- **Další doplněk po „Hotovo“ (rozhodnuto 4. 12. 2026, L21):** den, kdy hráč doplněk odškrtl (kromě krátké mobility do 10 min a dýchání, `countsTowardWeeklyLimits`) nebo odmítl, už v plánu týdne nic dalšího nedostane; platí pro každý den sedmi dnů a pro záznam z knihovny, posilovny i vedeného tréninku. Karta „Tento týden“ na Dnes pak ukáže jen týmový trénink, nebo zmizí. Plán pauzy dál ukazuje druhou jednotku dne, kterou má v rozpisu, nic nového nepřidává.
 
 ---
 
