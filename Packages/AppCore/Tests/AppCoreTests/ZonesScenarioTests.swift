@@ -59,13 +59,8 @@ struct ZonesScenarioTests {
             let hsr = t.highSpeedKmh
             if let mss {
                 #expect(t.sprintSource == .sprintSpeed)
-                if 0.8 * mss >= hsr + 1 {
-                    #expect(isClose(t.sprintKmh, 0.8 * mss))
-                } else if mss > hsr {
-                    #expect(isClose(t.sprintKmh, hsr + 0.3 * (mss - hsr)))
-                } else {
-                    #expect(isClose(t.sprintKmh, hsr + 1))
-                }
+                let gap = min(max(0.3 * max(mss - hsr, 0), 0.1), 1.0)
+                #expect(isClose(t.sprintKmh, max(0.8 * mss, hsr + gap)))
             } else {
                 #expect(t.sprintSource == .standard)
                 #expect(t.sprintKmh == (SpeedThresholds.standardSprintKmh > hsr ? SpeedThresholds.standardSprintKmh : hsr + 1))
@@ -119,19 +114,38 @@ struct ZonesScenarioTests {
         }
     }
 
-    /// Spec gap kept as it is (FITNESS.md §2.3 guard): the Rago reserve rule below 0.8·MSS = MAS + 1
-    /// gives a higher sprint entry than the 80 % rule just above it, and with an MSS at or below the
-    /// high-speed entry the sprint entry is that entry + 1 km/h. A faster MSS can lower the entry there.
-    @Test func sprintEntryStepsDownWhereTheReserveRuleEnds() {
-        let justBelow = SpeedThresholds.personal(mssKmh: 25.99, masKmh: nil)
-        let atEdge = SpeedThresholds.personal(mssKmh: 26.05, masKmh: nil)
-        #expect(isClose(justBelow.sprintKmh, 19.8 + 0.3 * (25.99 - 19.8)))
-        #expect(isClose(atEdge.sprintKmh, 0.8 * 26.05))
-        #expect(justBelow.sprintKmh > atEdge.sprintKmh)
-        let slow = SpeedThresholds.personal(mssKmh: 19.0, masKmh: nil)
-        let barelyFaster = SpeedThresholds.personal(mssKmh: 20.0, masKmh: nil)
-        #expect(isClose(slow.sprintKmh, 20.8))
-        #expect(isClose(barelyFaster.sprintKmh, 19.86))
+    /// Decision Z1 (4 Dec 2026): the sprint entry rises smoothly with the MSS and with the fast-running entry, so a faster
+    /// player never gets a lower one. Before: 25.99 km/h gave 21.66, 26.05 gave 20.84 (FITNESS.md §2.3).
+    @Test func aFasterPlayerNeverGetsALowerSprintEntry() {
+        let table: [(mss: Double, sprint: Double)] = [(19.0, 19.9), (19.8, 19.9), (20.0, 19.9), (20.2, 19.92), (22.0, 20.46),
+                                                      (23.0, 20.76), (24.0, 20.8), (25.99, 20.8), (26.0, 20.8), (26.05, 20.84),
+                                                      (28.0, 22.4)]
+        for row in table {
+            let t = SpeedThresholds.personal(mssKmh: row.mss, masKmh: nil)
+            #expect(isClose(t.sprintKmh, row.sprint), "MSS \(row.mss): \(t.sprintKmh)")
+        }
+        let rules = [19.0, 22.0, 25.99, 26.05].map { SpeedThresholds.sprintEntry(mssKmh: $0, highSpeedKmh: 19.8).rule }
+        #expect(rules == [.gapAboveHighSpeed(0.1), .reserveShare, .gapAboveHighSpeed(1.0), .shareOfTopSpeed])
+        for mas in [nil, 10, 12, 14, 16, 18, 20, 22] as [Double?] {
+            var previous = -Double.infinity
+            for step in 0...1750 {
+                let mss = 5 + Double(step) * 0.02
+                let sprint = SpeedThresholds.personal(mssKmh: mss, masKmh: mas).sprintKmh
+                #expect(sprint >= previous - 1e-12, "MAS \(String(describing: mas)) MSS \(mss)")
+                if previous.isFinite { #expect(sprint - previous <= 0.8 * 0.02 + 1e-9, "jump at MSS \(mss)") }
+                previous = sprint
+            }
+        }
+        for mss in [20.0, 24, 26, 30] {
+            var previous = -Double.infinity
+            for step in 0...700 {
+                let mas = 10 + Double(step) * 0.02
+                let sprint = SpeedThresholds.personal(mssKmh: mss, masKmh: mas).sprintKmh
+                #expect(sprint >= previous - 1e-12, "MSS \(mss) MAS \(mas)")
+                if previous.isFinite { #expect(sprint - previous <= 0.02 + 1e-9, "jump at MAS \(mas)") }
+                previous = sprint
+            }
+        }
     }
 
     // MARK: MSS and MAS
@@ -293,20 +307,34 @@ struct ZonesScenarioTests {
     /// Without a 30-15 test fast running stays at 19.8 km/h; the reserve rule's sentence must not
     /// then speak of an aerobic speed the app does not know.
     @Test func theReserveSentenceNamesAnAerobicSpeedOnlyWhenThereIsOne() {
-        let (standard, english) = lines(mss: 24, sessions: 8, vift: nil)
+        let (standard, english) = lines(mss: 22, sessions: 8, vift: nil)
         #expect(standard.highSpeedSource == .standard)
-        #expect(isClose(standard.sprintKmh, 19.8 + 0.3 * (24 - 19.8)))
+        #expect(isClose(standard.sprintKmh, 19.8 + 0.3 * (22 - 19.8)))
         #expect(!english[1].contains("aerobic"), "\(english[1])")
-        let (_, czech) = lines(mss: 24, sessions: 8, vift: nil, language: .cs)
+        let (_, czech) = lines(mss: 22, sessions: 8, vift: nil, language: .cs)
         #expect(!czech[1].contains("aerobní"), "\(czech[1])")
-        let (_, german) = lines(mss: 24, sessions: 8, vift: nil, language: .de)
+        let (_, german) = lines(mss: 22, sessions: 8, vift: nil, language: .de)
         #expect(!german[1].contains("aerob"), "\(german[1])")
-        let (_, french) = lines(mss: 24, sessions: 8, vift: nil, language: .fr)
+        let (_, french) = lines(mss: 22, sessions: 8, vift: nil, language: .fr)
         #expect(!french[1].contains("aérobie"), "\(french[1])")
-        let (_, spanish) = lines(mss: 24, sessions: 8, vift: nil, language: .es)
+        let (_, spanish) = lines(mss: 22, sessions: 8, vift: nil, language: .es)
         #expect(!spanish[1].contains("aeróbica"), "\(spanish[1])")
-        let (_, polish) = lines(mss: 24, sessions: 8, vift: nil, language: .pl)
+        let (_, polish) = lines(mss: 22, sessions: 8, vift: nil, language: .pl)
         #expect(!polish[1].contains("tlenow"), "\(polish[1])")
+    }
+
+    /// Each rule has its sentence (decision Z1): 80 %, 30 % of the reserve, or a step above fast running.
+    @Test func theSprintSentenceNamesTheRuleThatSetTheEntry() {
+        let s = L10n.metrics(.en)
+        let (share, shareText) = lines(mss: 28, sessions: 8, vift: nil)
+        #expect(shareText[1] == s.sprintFromTopSpeed(MetricStrings.kmh(share.sprintKmh, .en), MetricStrings.kmh(28, .en)))
+        let (reserve, reserveText) = lines(mss: 22, sessions: 8, vift: nil)
+        #expect(reserveText[1] == s.sprintFromReserve(MetricStrings.kmh(reserve.sprintKmh, .en), MetricStrings.kmh(22, .en)))
+        let (gap, gapText) = lines(mss: 24, sessions: 8, vift: nil)
+        #expect(isClose(gap.sprintKmh, 20.8))
+        #expect(gapText[1] == "Sprinting from 20.8 km/h: 80 % of your top speed of 24.0 km/h would sit too close to fast running, so sprinting starts 1.0 km/h above fast running.")
+        let (_, floorText) = lines(mss: 19.9, sessions: 8, vift: nil)
+        #expect(floorText[1].contains("starts 0.1 km/h above fast running"), "\(floorText[1])")
     }
 
     // MARK: Heart rate

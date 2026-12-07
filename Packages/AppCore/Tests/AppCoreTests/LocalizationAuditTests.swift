@@ -952,6 +952,7 @@ extension LocalizationAuditTests {
             "highSpeedStaleTest": probe(s.highSpeedStaleTest),
             "sprintFromTopSpeed": probe(s.sprintFromTopSpeed),
             "sprintFromReserve": probe(s.sprintFromReserve),
+            "sprintAboveFastRunning": probe(s.sprintAboveFastRunning),
             "sprintLearning": probe(s.sprintLearning),
             "standardComparison": probe(s.standardComparison),
             "thresholdsPersonal": probe(s.thresholdsPersonal),

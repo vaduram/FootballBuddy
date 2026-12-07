@@ -238,7 +238,8 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 7: a fix that jumps out and back is dropped before distance, sprints, top speed and accelerations;
     ///    a heart-rate reading holds at most to the end of its active interval.
     /// 8: every summary keeps the anchors it was analysed with (`context`).
-    public static let currentAnalysisVersion = 8
+    /// 9: the personal sprint entry rises smoothly from its guard to 80 % of the MSS (decision Z1).
+    public static let currentAnalysisVersion = 9
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
