@@ -61,7 +61,7 @@ Tests: a synthetic quick recoverer (τ = 1 d) is found; random check-ins keep th
 
 ## 4. Hard days and the day suggestion (PLANNING.md B2, B3, R1, R3)
 
-**Hard day** (B2): a match ≥ 45 active minutes, or a rated session at effort ≥ 7 lasting ≥ 20 min, or the day's L (rated + estimated) ≥ **0.65 × typical match L** (720 until 3 rated matches ≥ 60 min). Without a rating, ≥ 15 hard heart-rate minutes also count (PLANNING.md R1 pitfalls, LOAD.md 3.6). An ordinary team session at effort 6 × 75 = 450 is not hard; 7 × 75 is.
+**Hard day** (B2): a match ≥ 45 active minutes, or a rated session at effort ≥ 7 lasting ≥ 20 min, or the day's L (rated + estimated) ≥ **0.65 × typical match L** (720 until 3 rated matches ≥ 60 min). ≥ 15 hard heart-rate minutes also count, rated or not (decided 4 Dec 2026, Z3; before only without a rating). An ordinary team session at effort 6 × 75 = 450 is not hard; 7 × 75 is.
 
 **Streak S** = consecutive hard days ending yesterday. **Limits come from the fatigue model:** the smallest N for which N consecutive hard days of 455 AU, read 0.625 d after the last one against the 720 reference, reach the light / recovery threshold. With the defaults this is exactly PLANNING.md's **S ≥ 2 → at most light, S ≥ 3 → recovery**; a personal fit moves each limit by at most one day (τ_hard 1.0 → 3 and 4; τ_hard 3.0 with threshold 0.9 → 2 and 2). This replaces PLANNING.md's separate "personal recovery profile R" (B6), which is not implemented.
 

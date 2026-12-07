@@ -77,6 +77,9 @@ struct HardDayPlanningTests {
         #expect(reason(session(-1, effort: 6, minutes: 75)) == nil)
         #expect(reason(session(-1, effort: 5, minutes: 100)) == .load)
         #expect(reason(session(-1, effort: nil, minutes: 26, heartRate: [(16, 180), (10, 100)])) == .heartRate)
+        // Decision Z3: a rated session with 15+ hard minutes is hard too; 14 are not enough.
+        #expect(reason(session(-1, effort: 5, minutes: 26, heartRate: [(16, 180), (10, 100)])) == .heartRate)
+        #expect(reason(session(-1, effort: 5, minutes: 26, heartRate: [(14, 180), (12, 100)])) == nil)
         #expect(reason(session(-1, effort: 3, minutes: 75)) == nil)
     }
 

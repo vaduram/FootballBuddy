@@ -224,7 +224,8 @@ These are the data the proposed rules need. Everything here is D unless a source
 **B2. Hard day (intensity, not volume).** Day d is *hard* if any of these holds:
 - (a) it contains a match of ≥ 45 min, or
 - (b) a session with RPE ≥ 7 lasting ≥ 20 min, or
-- (c) `L(d)` ≥ 0.65 × the player's median match sRPE (default match sRPE 8 × 90 = 720 AU until 3 matches are rated).
+- (c) `L(d)` ≥ 0.65 × the player's median match sRPE (default match sRPE 8 × 90 = 720 AU until 3 matches are rated), or
+- (d) a session with ≥ 15 minutes at ≥ 80 % of heart-rate reserve, rated or not (decided 4 Dec 2026, Z3).
 
 The 0.65 is D. It is chosen so that an ordinary amateur team session at RPE 6 × 75 = 450 AU is *not* hard, while RPE 7 × 75 = 525 is.
 

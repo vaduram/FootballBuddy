@@ -69,7 +69,7 @@ struct HardDaysScenarioTests {
             let match = loads.contains { $0.kind == .match && $0.activeMinutes >= 45 }
             let effort = loads.contains { $0.source == .rated && ($0.effort ?? 0) >= 7 && $0.activeMinutes >= 20 }
             let total = loads.reduce(0) { $0 + $1.load } >= 0.65 * matchLoad
-            let heartRate = loads.contains { $0.source != .rated && ($0.heartRate?.hardMinutes ?? 0) >= 15 }
+            let heartRate = loads.contains { ($0.heartRate?.hardMinutes ?? 0) >= 15 }
             let expected: HardDayReason? = match ? .match : effort ? .effort : total ? .load : heartRate ? .heartRate : nil
             let reason = HardDays.hardReason(loads, matchLoad: matchLoad)
             #expect(reason == expected)
