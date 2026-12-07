@@ -51,6 +51,14 @@ struct RootView: View {
             .onAppear {
                 NotificationRouter.shared.onOpen = { [weak model] identifier in model?.openNotification(identifier) }
             }
+            // The background reindex goes while the app is in front, the onboarding included (docs/PERFORMANCE.md, T1).
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active {
+                    model.resumeReindex()
+                } else if phase == .background {
+                    model.pauseReindex()
+                }
+            }
             // A .footballbuddy file opened from Files, Mail or AirDrop.
             .onOpenURL { url in
                 if model.openDeepLink(url) { return }
@@ -284,6 +292,9 @@ struct SessionsView: View {
         let shown = model.summaries.filter { filter == nil || $0.kind == filter }
         return ScrollView {
             VStack(spacing: 12) {
+                if model.isReindexing {
+                    ReindexingLine()
+                }
                 // At accessibility sizes the chips keep whole words and scroll sideways.
                 if typeSize.isAccessibilitySize {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -346,6 +357,22 @@ private struct FilterChip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Shown while the summaries are recomputed in the background; the list still has the numbers from before
+/// (docs/PERFORMANCE.md, T1).
+private struct ReindexingLine: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+                .controlSize(.small)
+            Text("Recalculating sessions…")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

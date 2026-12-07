@@ -80,8 +80,13 @@ final class SwiftDataSessionStore: SessionStore {
     }
 
     func record(_ id: UUID) throws -> SessionRecord {
+        try storedRecord(id).decode()
+    }
+
+    /// The newest row's bytes; decompressing and decoding them can run off the main actor.
+    func storedRecord(_ id: UUID) throws -> StoredRecord {
         guard let data = try rows(id).first?.recordData else { throw SessionStoreError.notFound(id) }
-        return try SessionCodec.decode(TransferCompression.decompress(data))
+        return StoredRecord(id: id) { try SessionCodec.decode(TransferCompression.decompress(data)) }
     }
 
     func save(_ record: SessionRecord, summary: SessionSummary) throws {
@@ -93,6 +98,15 @@ final class SwiftDataSessionStore: SessionStore {
         row.kindRaw = record.kind.rawValue
         row.summaryData = try PayloadCoding.encode(summary)
         row.recordData = try TransferCompression.compress(SessionCodec.encode(record))
+        row.updatedAt = Date()
+        if savesImmediately { try context.save() }
+    }
+
+    /// A reindex's summary on the newest row; the record bytes stay as they are. `updatedAt` moves, so the row stays
+    /// the newest one when a sync delivers copies.
+    func saveSummary(_ summary: SessionSummary) throws {
+        guard let row = try rows(summary.id).first else { throw SessionStoreError.notFound(summary.id) }
+        row.summaryData = try PayloadCoding.encode(summary)
         row.updatedAt = Date()
         if savesImmediately { try context.save() }
     }

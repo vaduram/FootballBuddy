@@ -182,6 +182,14 @@ final class AppModel {
     @ObservationIgnored var levelMemory = ReadinessLevelMemory()
     @ObservationIgnored private var halfTimeSplits: [UUID: HalfTimeSplit?] = [:]
     private(set) var dismissedSplits: Set<String> = []
+    /// A background reindex is running and the lists still show the summaries from before it (docs/PERFORMANCE.md, T1):
+    /// Sessions shows a quiet line. Set once the run has lasted `reindexLineDelay`, so a short run never flashes it.
+    private(set) var isReindexing = false
+    @ObservationIgnored private var reindexTask: Task<Void, Never>?
+    /// Bumped when a run stops or a new one starts; a step that comes back to an older value is dropped.
+    @ObservationIgnored private var reindexGeneration = 0
+    /// Between the scene's activation and its move to the background; a run goes only then.
+    @ObservationIgnored private var sceneActive = false
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -280,10 +288,6 @@ final class AppModel {
             gymLog = stores.state.loadGymLog()
             gymRequest.place = gymLog.place
             gymSession = stores.state.loadGymSession()
-            // Summaries from an older analysis (or without the heart-rate profile) are recomputed once, with
-            // the camera sprints in the MSS.
-            library.guidedSprintSpeeds = videoTests.guidedSprintSpeeds
-            try? library.reindexIfOutdated(settings: settings, now: Date())
         }
         library.guidedSprintSpeeds = videoTests.guidedSprintSpeeds
         reload()
@@ -1570,7 +1574,8 @@ final class AppModel {
         settings = next
         state.saveSettings(next)
         community.settingsChanged(next)
-        try? library.reindex(settings: next, now: Date())
+        // Every summary again with the new settings, in the background (T2); the lists show the old ones meanwhile.
+        startReindex(.all)
         cache.removeAll()
         reload()
         receiver.watchSettings = currentWatchSettings(next)
@@ -1583,6 +1588,113 @@ final class AppModel {
         guard next != settings else { return }
         settings = next
         state.saveSettings(next)
+    }
+
+    // MARK: Background reindex (docs/PERFORMANCE.md, T1 and T2)
+
+    private static let pendingReindexKey = "pendingReindex"
+    private static let reindexLineDelay: Duration = .milliseconds(500)
+    private static let reindexLog = os.Logger(subsystem: "com.martin.footballbuddy", category: "reindex")
+
+    /// The scene became active: a stopped run continues, summaries an update left outdated get recomputed. Not in the
+    /// demo, whose sessions are saved fresh at launch (as `init` never reindexed there before).
+    func resumeReindex() {
+        sceneActive = true
+        guard !demo, reindexTask == nil else { return }
+        startReindex(.outdated)
+    }
+
+    /// The scene went to the background: the run stops after the step in hand, whose result is dropped, so no store
+    /// write starts while iOS suspends the app. The next activation continues.
+    func pauseReindex() {
+        sceneActive = false
+        stopReindex()
+    }
+
+    /// Replaces a running run with one of `scope`, plus the sessions a stopped run still owed. What the new run owes is
+    /// kept before it starts, so a kill before its end leaves it for the next activation.
+    private func startReindex(_ scope: ReindexScope) {
+        stopReindex()
+        let made: SessionReindex?
+        do {
+            made = try library.makeReindex(scope, settings: settings, now: Date(), carryOver: loadPendingReindex())
+        } catch {
+            Self.reindexLog.error("Reindex not started: \(String(describing: error), privacy: .public)")
+            return
+        }
+        guard let job = made else {
+            savePendingReindex([])
+            return
+        }
+        savePendingReindex(job.pending)
+        guard sceneActive else { return }
+        reindexGeneration &+= 1
+        let generation = reindexGeneration
+        reindexTask = Task { [weak self] in
+            await self?.runReindex(job, generation: generation)
+        }
+    }
+
+    private func stopReindex() {
+        guard let task = reindexTask else { return }
+        reindexGeneration &+= 1
+        task.cancel()
+        reindexTask = nil
+        isReindexing = false
+    }
+
+    /// One session per step: read on the main actor, decoded and analysed off it, its summary saved back here. The lists
+    /// reload once, at the end.
+    private func runReindex(_ job: SessionReindex, generation: Int) async {
+        let started = ContinuousClock.now
+        while generation == reindexGeneration {
+            let next: ReindexWork?
+            do {
+                next = try job.next()
+            } catch {
+                Self.reindexLog.error("Reindex stopped: \(String(describing: error), privacy: .public)")
+                break
+            }
+            guard let work = next else {
+                savePendingReindex([])
+                if !job.skipped.isEmpty {
+                    Self.reindexLog.error("Reindex kept \(job.skipped.count) unreadable sessions as they were")
+                }
+                cache.removeAll()
+                reload()
+                break
+            }
+            let summary = try? await Task.detached(priority: .utility) { try work.run() }.value
+            guard generation == reindexGeneration else { return }
+            do {
+                if try job.finish(work, with: summary) { savePendingReindex(job.pending) }
+            } catch {
+                Self.reindexLog.error("Reindex stopped: \(String(describing: error), privacy: .public)")
+                break
+            }
+            if !isReindexing, ContinuousClock.now - started >= Self.reindexLineDelay {
+                isReindexing = true
+            }
+        }
+        guard generation == reindexGeneration else { return }
+        reindexTask = nil
+        isReindexing = false
+    }
+
+    /// Device-local, like the transfer retry list, and not in backups: the sessions a run still owes. Outdated summaries
+    /// are found by their version anyway; this keeps a run of every summary (a settings change) going after a kill.
+    private func savePendingReindex(_ ids: [UUID]) {
+        guard !demo else { return }
+        if ids.isEmpty {
+            UserDefaults.standard.removeObject(forKey: Self.pendingReindexKey)
+        } else {
+            UserDefaults.standard.set(ids.map(\.uuidString), forKey: Self.pendingReindexKey)
+        }
+    }
+
+    private func loadPendingReindex() -> Set<UUID> {
+        guard !demo else { return [] }
+        return Set((UserDefaults.standard.stringArray(forKey: Self.pendingReindexKey) ?? []).compactMap { UUID(uuidString: $0) })
     }
 
     var watchStatus: (paired: Bool, installed: Bool) {
@@ -1619,10 +1731,14 @@ final class AppModel {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
+    /// The manual backup and the `backup` demo screen: the sessions read on the main actor, as before.
+    func backupContents() -> BackupContents {
+        backupContents(sessions: summaries.compactMap { try? library.store.record($0.id) })
+    }
+
     /// Everything the backup holds, taken from the state the app shows rather than from storage,
     /// so backups keep working whatever the storage underneath is.
-    func backupContents() -> BackupContents {
-        let records = summaries.compactMap { try? library.store.record($0.id) }
+    private func backupContents(sessions records: [SessionRecord]) -> BackupContents {
         var contents = BackupContents(createdAt: Date(), appVersion: Self.appVersion, sessions: records,
                                       settings: settings.withoutNutritionMassUnlessIncluded(),
                                       wellness: wellness, morningHRV: morningHRV, fixtures: fixtures, warmUps: warmUps,
@@ -1731,12 +1847,37 @@ final class AppModel {
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
-            // Without the entitlement there is no folder: skip reading every session on the main actor for nothing.
+            // Without the entitlement there is no folder: skip reading every session for nothing.
             guard await CloudBackup.fileURL() != nil, !Task.isCancelled else { return }
-            if await CloudBackup.save(self.backupContents().withoutPainLog()) {
+            guard let contents = await self.cloudBackupContents(), !Task.isCancelled else { return }
+            if await CloudBackup.save(contents) {
                 self.noteBackup()
             }
         }
+    }
+
+    private static let cloudBackupBatch = 20
+
+    /// The automatic copy (docs/PERFORMANCE.md V5): the main actor only fetches the stored sessions' bytes,
+    /// `cloudBackupBatch` at a time, and lets other work run between batches; decoding happens off it.
+    /// `nil` when the task was cancelled meanwhile.
+    private func cloudBackupContents() async -> BackupContents? {
+        let ids = summaries.map(\.id)
+        var stored: [StoredRecord] = []
+        stored.reserveCapacity(ids.count)
+        for (index, id) in ids.enumerated() {
+            if let item = try? library.store.storedRecord(id) { stored.append(item) }
+            if (index + 1) % Self.cloudBackupBatch == 0 {
+                await Task.yield()
+                if Task.isCancelled { return nil }
+            }
+        }
+        let base = backupContents(sessions: []).withoutPainLog()
+        return await Task.detached(priority: .utility) {
+            var contents = base
+            contents.sessions = stored.compactMap { try? $0.decode() }
+            return contents
+        }.value
     }
 
     // MARK: Deep links for the simulator and CI screenshots
@@ -1853,6 +1994,7 @@ final class AppModel {
             tab = .trends
             trendsPath = [.season]
             shareCard = .season(seasons[0])
+        case "reindexing": isReindexing = true
         default: break
         }
     }
