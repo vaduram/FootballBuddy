@@ -41,11 +41,14 @@ struct PerfGuardTests {
         try Self.referenceReindex(reference, settings: settings, now: PerfData.now)
         let (library, store) = try Self.outdatedLibrary()
         let before = store.summaryReads
+        let writesBefore = store.recordWrites
         let reindexed = try library.reindexIfOutdated(settings: settings, now: PerfData.now)
         // One read of every summary for the whole library, not one per session.
         let reads = store.summaryReads - before
         #expect(reindexed)
         #expect(reads == 1)
+        // A reindex changes summaries only: no record is encoded and written again.
+        #expect(store.recordWrites == writesBefore)
         let expected = try reference.summaries()
         let actual = try library.summaries()
         #expect(actual == expected)

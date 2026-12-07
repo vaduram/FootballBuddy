@@ -33,7 +33,7 @@ Rešerše 28. 11. 2026 pro metriku v souhrnu tréninku. Stav: implementováno v 
 
 Ukázková data dávají 9–26 zrychlení na trénink či zápas (dřív 19–31).
 
-**Srovnání jen s vlastní historií:** souhrn ukazuje „Tvůj obvyklý počet v zápasech / na tréninku“ = medián posledních až 10 jednotek stejného druhu spočítaných stejnou definicí, nejdřív od 5 jednotek (`AccelerationHistory`). Souhrny z dřívější verze analýzy se po aktualizaci jednou přepočítají (`SessionLibrary.reindexIfOutdated`), takže se staré a nové počty nemíchají.
+**Srovnání jen s vlastní historií:** souhrn ukazuje „Tvůj obvyklý počet v zápasech / na tréninku“ = medián posledních až 10 jednotek stejného druhu spočítaných stejnou definicí, nejdřív od 5 jednotek (`AccelerationHistory`). Souhrny z dřívější verze analýzy se po aktualizaci jednou přepočítají (na pozadí, `SessionReindex`), takže se staré a nové počty nemíchají.
 
 **Dopad jinde:** sezónní statistika na 90 min, karta hráče (atribut „Starty“, kotvy beze změny) a komunitní srovnání počítají stejnou novou definicí. Kotvy karty byly nastavené na starou definici; ukázková data teď dávají zhruba 20–26 zrychlení na zápas, tedy podobný rozsah.
 

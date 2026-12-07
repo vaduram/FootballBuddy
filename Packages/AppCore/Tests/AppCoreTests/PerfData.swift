@@ -327,6 +327,10 @@ enum PerfData {
 final class EncodedSessionStore: SessionStore {
     private var rows: [UUID: (summary: Data, record: Data)] = [:]
     private(set) var summaryReads = 0
+    /// Records encoded and written (`save`); a reindex must write summaries only.
+    private(set) var recordWrites = 0
+    /// Summaries written by `save` and `saveSummary`.
+    private(set) var summaryWrites = 0
 
     func summaries() throws -> [SessionSummary] {
         summaryReads += 1
@@ -341,6 +345,25 @@ final class EncodedSessionStore: SessionStore {
 
     func save(_ record: SessionRecord, summary: SessionSummary) throws {
         rows[record.id] = (try JSONEncoder().encode(summary), try SessionCodec.encode(record))
+        recordWrites += 1
+        summaryWrites += 1
+    }
+
+    func storedRecord(_ id: UUID) throws -> StoredRecord {
+        guard let row = rows[id] else { throw SessionStoreError.notFound(id) }
+        let data = row.record
+        return StoredRecord(id: id) { try SessionCodec.decode(data) }
+    }
+
+    func saveSummary(_ summary: SessionSummary) throws {
+        guard let row = rows[summary.id] else { throw SessionStoreError.notFound(summary.id) }
+        rows[summary.id] = (try JSONEncoder().encode(summary), row.record)
+        summaryWrites += 1
+    }
+
+    /// Bytes no codec reads, as a damaged file would be.
+    func breakRecord(_ id: UUID) {
+        rows[id]?.record = Data("not a session".utf8)
     }
 
     func delete(_ id: UUID) throws {

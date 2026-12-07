@@ -162,6 +162,7 @@ jobs:
           ALL_IOS="$ALL_IOS score"
           ALL_IOS="$ALL_IOS breakquiz breakplan"
           ALL_IOS="$ALL_IOS summarycharts"
+          ALL_IOS="$ALL_IOS reindexing"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

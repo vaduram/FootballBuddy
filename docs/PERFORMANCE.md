@@ -1,7 +1,7 @@
 # Výkon s realistickým množstvím dat (kontrola 8)
 
 Stav 2. 12. 2026. Co stojí čas se dvěma sezónami dat, co je opravené a co čeká na rozhodnutí. Následné opravy V3, V4,
-V6, V7 a V8 jsou v části „Následné opravy“.
+V6, V7 a V8 jsou v části „Následné opravy“. Přepočet na pozadí (T1, T2) a záloha mimo hlavní vlákno (V5) jsou v části „Přepočet na pozadí“ (4. 12.).
 
 ## Data a měření
 
@@ -28,7 +28,7 @@ V6, V7 a V8 jsou v části „Následné opravy“.
 |---|---|---|---|---|
 | Analýza zápasu (`SessionAnalysis`) | 5 400 bodů | 11 ms | 11 ms | příchod z hodinek, otevření, úprava |
 | Záznam do JSON a zpět (`SessionCodec`) | 1 zápas | 172 ms | beze změny | každé uložení a otevření |
-| Přeindexování (`SessionLibrary.reindex`) | 294 záznamů | 69–81 s, 295× čtení všech souhrnů | 40–54 s, 1× | jednou po nové verzi analýzy (spuštění, `AppModel.swift:283`), změna nastavení analýzy nebo hřiště (`AppModel.swift:1566`) |
+| Přeindexování (`SessionLibrary.reindex`) | 294 záznamů | 69–81 s, 295× čtení všech souhrnů | 40–54 s, 1× | jednou po nové verzi analýzy, změna nastavení analýzy nebo hřiště; od 4. 12. na pozadí (`SessionReindex`) |
 | Čtení všech souhrnů (`store.summaries()`) | 294 souhrnů | 61 ms | beze změny | 1× na reload (`AppModel.swift:1069`; do V6 2×) |
 | `reload()` bez čtení souhrnů | | 2,5 s | 1,1 s | příchod záznamu, úprava, smazání, změna nastavení, import |
 | z toho snímek pro widget | | 2,3 s | 1,0 s | reload, dotazník, HRV, Zdraví, každé otevření a zavření aplikace (`FootballBuddyApp.swift:94`, `:107`) |
@@ -47,7 +47,7 @@ V6, V7 a V8 jsou v části „Následné opravy“.
 | grafy Zotavení (`RecoveryTrends.all`, 4 týdny) | | 5,2 s | 2,2 s | každé vykreslení Trendů (`TrendsViews.swift:69`) a Zotavení; od V4 1× za změnu klíče |
 | číslo připravenosti za 4 týdny | | 5,4 s | 2,5 s | Zotavení |
 | Týden v kostce | | 0,95 s | 0,43 s | obrazovka Týden |
-| záloha: zápis / čtení | 13 MB | 0,49 / 0,24 s | beze změny | ruční záloha, iCloud 30 s po reloadu (zatím vypnuto), obnovení |
+| záloha: zápis / čtení | 13 MB | 0,49 / 0,24 s | beze změny | ruční záloha, iCloud 30 s po reloadu (zatím vypnuto; od V5 mimo hlavní vlákno), obnovení |
 
 Dnes zvlášť: jen změny AppCore 11,4 → 4,6 s, jen změny iPhonu 11,4 → 5,4 s, obojí 3,4 s. Přeindexování je ze dvou
 kol střídavě main a větev (`Bench reindex`): 81 a 69 s proti 54 a 40 s.
@@ -175,32 +175,56 @@ jak je (se změnami iPhonu z kontroly 8), běžící plán přípravy od 15 dní
 Řádek `readiness levels, 7 mornings` tabulky teď na větvi měří čtení s pamětí (40–46 ms, jen dnešek), na main celý
 výpočet (141 / 206 ms).
 
+## Přepočet na pozadí (T1, T2, V5; rozhodnuto 4. 12. 2026)
+
+- **Kdy:** po nové verzi analýzy (souhrn s nižší `analysisVersion`, bez profilu tepu nebo bez vazby na hřiště,
+  `SessionSummary.isOutdated`) a po každé změně nastavení přes `AppModel.update`, která dál přepočítá všechny záznamy
+  (nové hřiště, zóny, rok narození…). Běží jen s aplikací v popředí: začne při aktivaci scény (`resumeReindex`),
+  při odchodu na pozadí se zastaví (`pauseReindex`), aby iOS neuspal aplikaci uprostřed zápisu do úložiště ve sdíleném
+  kontejneru (0xdead10cc). Aplikace probuzená na pozadí hodinkami nepřepočítává.
+- **Jak:** `SessionReindex` (AppCore) jde po jednom záznamu od nejnovějšího. Na hlavním vlákně jen přečte uložené bajty
+  záznamu (`SessionStore.storedRecord`) a uloží nový souhrn (`saveSummary`); záznam se znovu nekóduje ani nezapisuje.
+  Dekódování a analýza (`ReindexWork.run`) běží mimo hlavní vlákno. Kotvy každého záznamu jsou z ostatních souhrnů, jak
+  v tu chvíli stojí, stejně jako dřív, takže výsledek je stejný jako u přepočtu v kuse.
+- **Co hráč vidí:** do konce přepočtu staré souhrny (seznamy se načtou znovu až na konci) a na obrazovce Tréninky
+  nenápadný řádek „Přepočítávám záznamy…“, když přepočet trvá déle než půl sekundy.
+- **Navázání:** přepočítaný souhrn nese aktuální verzi analýzy, takže po zabití aplikace přepočet pokračuje prvním
+  zastaralým záznamem. Přepočet všech záznamů po změně nastavení si navíc pamatuje zbývající záznamy v UserDefaults
+  (`pendingReindex`, jen v zařízení, ne v zálohách), protože jejich verze je už aktuální. Formát dat se nemění.
+- **Souběh:** uložení nebo smazání záznamu během kroku (příchod z hodinek, úprava, import) krok zahodí a zopakuje ho
+  s novými souhrny; smazaný záznam vypadne. Nový záznam se analyzuje při příchodu jako dřív a přepočet ho znovu
+  nepočítá. Další změna nastavení běžící přepočet zastaví a začne nový přes všechny záznamy. Nečitelný záznam si nechá
+  starý souhrn a zkusí se při další aktivaci.
+- **Změna proti dřívějšku:** po aktualizaci se přepočítají jen zastaralé souhrny. Dřív stačil jeden zastaralý (třeba
+  trénink sloučený ze záložního úložiště) a přepočítaly se všechny.
+- **Záloha do iCloudu (V5):** hlavní vlákno jen načte bajty záznamů po 20 a mezi dávkami pustí ke slovu ostatní práci;
+  dekódování záznamů, kódování zálohy a zápis běží mimo něj.
+- **Neověřeno:** doba přepočtu na iPhonu a chování na zařízení (kontrolní seznam na zařízení, T1).
+
 ## Hlídání
 
-- `PerfGuardTests`: přeindexování čte souhrny jednou, nový záznam jednou. Jsou to počty, ne časy, takže na rychlosti
+- `PerfGuardTests`: přeindexování čte souhrny jednou, nový záznam jednou. Přeindexování nezapisuje záznamy, jen souhrny. Jsou to počty, ne časy, takže na rychlosti
   CI nezávisí. K tomu shoda se starým přeindexováním, shoda `isSameDay` s kalendářem a test, že nápovědy pod
   ukazateli nezávisí na radě dne ani na paměti zátěže (kdyby začaly, iPhone by jim je musel zase předávat).
 - `PerfCacheTests` (V3, V4, V6, V7, V8, viz výše): klíč cache pokrývá vstupy, cache a paměť minulých rán dávají totéž
   co výpočet bez nich, nastavení hodinek z načtených souhrnů nic nečte, pásmo po zápase nezávisí na pořadí.
+- `ReindexTests` (T1, T2): přepočet přerušený uprostřed pokračuje a dá stejné souhrny jako přepočet v kuse, i po
+  změně nastavení se seznamem zbývajících záznamů; záznam uložený během kroku dá totéž, co uložení mezi kroky; smazaný
+  vypadne; nečitelný si nechá souhrn. `PersistenceTests` (iPhone): bajty záznamu ze SwiftData jdou dekódovat mimo hlavní
+  vlákno, uložení souhrnu nemění bajty záznamu.
 - Časový limit jsem nepřidal: na tomhle počítači kolísá čas mezi běhy o desítky procent a limit bezpečný pro CI by
   nechytil ani dvojnásobné zpomalení.
 
 ## Co zůstává (rozhodnutí)
 
-- **V1. Přeindexování blokuje spuštění.** Po nové verzi analýzy (#351) běží v `AppModel.init` na hlavním vlákně: každý
-  záznam se načte, analyzuje a uloží (JSON + komprese). Na Windows i po opravě 40–54 s za 294 záznamů, většinu bere JSON
-  záznamů (172 ms na zápas tam a zpět), analýza 11 ms. Na iPhonu odhadem jednotky sekund. Možnosti: přepočítat na
-  pozadí a mezitím ukazovat staré souhrny, nebo ukládat záznamy binárním `CompactSessionCodec` místo JSON (změna
-  formátu úložiště).
-- **V2. Každé nové hřiště přeindexuje všechno.** `remember` → `update` → `reindex` (`AppModel.swift:2148`, `:1566`),
-  i po automatickém přiřazení hřiště z OpenStreetMap po příchodu záznamu. Přepočítat jen záznamy na tom hřišti by bylo
+- **V1. Přeindexování blokuje spuštění.** Hotovo 4. 12. (T1): přepočet na pozadí, viz „Přepočet na pozadí“.
+- **V2. Každé nové hřiště přeindexuje všechno.** Rozhodnuto 4. 12. (T2): dál se přepočítá vše, ale na pozadí jako V1. Přepočítat jen záznamy na tom hřišti by bylo
   levnější, ale ostatní by si nechaly staré kotvy (MSS, max. tep) — změna chování. Opraveno 2. 12.: už uložené
   hřiště, které aplikace po tréninku najde na mapě znovu, seznam nemění (dřív posunulo `savedAt` a přepočítalo vše
   po každém tréninku na takovém hřišti), a přepínač „Find pitches automatically“ nepřepočítává.
 - **V3. Dnes počítá semafor 10× a krok úpravy 3× za vykreslení.** Hotovo, viz Následné opravy.
 - **V4. Grafy Zotavení na každém vykreslení Trendů.** Hotovo, viz Následné opravy.
-- **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně** 30 s po každém reloadu (`AppModel.swift:1617`,
-  `:1729`). Dnes neběží (chybí oprávnění iCloud, P1); po zapnutí to bude 294 dekódování JSON záznamu na hlavním vlákně.
+- **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně.** Hotovo 4. 12., viz „Přepočet na pozadí“.
 - **V6. `reload()` dekóduje souhrny dvakrát.** Hotovo, viz Následné opravy.
 - **V7. Poslední číslice pásem v grafech Zotavení se mění mezi spuštěními.** Hotovo, viz Následné opravy.
 - **V8. Dnes s plánem přípravy počítá snímek plánu 4× za vykreslení, pokaždé s ranními úrovněmi od začátku plánu.**

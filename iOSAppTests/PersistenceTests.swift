@@ -24,6 +24,12 @@ struct PersistenceTests {
         FileManager.default.temporaryDirectory.appendingPathComponent("PersistenceTests-\(UUID().uuidString)", isDirectory: true)
     }
 
+    private var prague: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Prague")!
+        return calendar
+    }
+
     @Test func sessionRoundTripIsLossless() throws {
         let store = SwiftDataSessionStore(context: try context())
         let library = SessionLibrary(store: store)
@@ -51,6 +57,68 @@ struct PersistenceTests {
         let names = try library.summaries().map(\.name)
         #expect(rows.count == 1)
         #expect(names == ["Renamed"])
+    }
+
+    @Test func storedSessionDecodesOffTheMainThread() async throws {
+        let store = SwiftDataSessionStore(context: try context())
+        let library = SessionLibrary(store: store, calendar: prague)
+        let record = DemoData.session(kind: .match, startDate: now, effort: 7, seed: 6)
+        try library.save(record, settings: AppSettings(), now: now)
+
+        let stored = try store.storedRecord(record.id)
+        let decoded = try await Task.detached { try stored.decode() }.value
+        #expect(decoded == record)
+
+        let missing = UUID()
+        #expect(throws: SessionStoreError.notFound(missing)) { try store.storedRecord(missing) }
+    }
+
+    @Test func aSummaryOnlySaveKeepsTheRecordBytes() throws {
+        let context = try context()
+        let store = SwiftDataSessionStore(context: context)
+        let library = SessionLibrary(store: store, calendar: prague)
+        let record = DemoData.session(kind: .training, startDate: now, effort: 5, seed: 7)
+        var summary = try library.save(record, settings: AppSettings(), now: now)
+        let before = try #require(try context.fetch(FetchDescriptor<SessionEntity>()).first).recordData
+
+        summary.name = "Recomputed"
+        try store.saveSummary(summary)
+
+        let rows = try context.fetch(FetchDescriptor<SessionEntity>())
+        #expect(rows.count == 1)
+        #expect(rows.first?.recordData == before)
+        #expect(try store.summaries() == [summary])
+        #expect(try store.record(record.id) == record)
+
+        var stray = summary
+        stray.id = UUID()
+        #expect(throws: SessionStoreError.notFound(stray.id)) { try store.saveSummary(stray) }
+    }
+
+    @Test func aReindexInStepsRecomputesOutdatedSummaries() async throws {
+        let context = try context()
+        let store = SwiftDataSessionStore(context: context)
+        let library = SessionLibrary(store: store, calendar: prague)
+        for day in 0..<3 {
+            let start = now.addingTimeInterval(-Double(day) * 86_400)
+            let record = DemoData.session(kind: .training, startDate: start, effort: 5, seed: UInt64(20 + day))
+            var summary = try library.save(record, settings: AppSettings(), now: start)
+            summary.analysisVersion = 7
+            try store.save(record, summary: summary)
+        }
+
+        let made = try library.makeReindex(.outdated, settings: AppSettings(), now: now)
+        let job = try #require(made)
+        while let work = try job.next() {
+            let summary = try await Task.detached { try work.run() }.value
+            try job.finish(work, with: summary)
+        }
+
+        let rows = try context.fetch(FetchDescriptor<SessionEntity>())
+        let versions = try store.summaries().map(\.analysisVersion)
+        #expect(rows.count == 3)
+        #expect(versions.count == 3)
+        #expect(versions.allSatisfy { $0 == SessionSummary.currentAnalysisVersion })
     }
 
     @Test func duplicateRowsFromSyncCollapseToTheNewest() throws {
