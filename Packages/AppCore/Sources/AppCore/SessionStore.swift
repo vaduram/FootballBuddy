@@ -4,12 +4,48 @@ public enum SessionStoreError: Error, Equatable {
     case notFound(UUID)
 }
 
+/// A stored session's bytes and how to decode them. `decode()` runs on any thread: the reindex and the automatic
+/// iCloud backup decode off the main actor while the store stays on it (docs/PERFORMANCE.md, T1 and V5).
+public struct StoredRecord: Sendable {
+    public let id: UUID
+    private let load: @Sendable () throws -> SessionRecord
+
+    public init(id: UUID, load: @escaping @Sendable () throws -> SessionRecord) {
+        self.id = id
+        self.load = load
+    }
+
+    /// A record already in memory.
+    public init(_ record: SessionRecord) {
+        id = record.id
+        load = { record }
+    }
+
+    public func decode() throws -> SessionRecord {
+        try load()
+    }
+}
+
 /// Where the phone keeps sessions: full records plus a summary index for fast lists.
 public protocol SessionStore: AnyObject {
     func summaries() throws -> [SessionSummary]
     func record(_ id: UUID) throws -> SessionRecord
+    /// The record's bytes, read now and decoded later wherever the caller decides.
+    func storedRecord(_ id: UUID) throws -> StoredRecord
     func save(_ record: SessionRecord, summary: SessionSummary) throws
+    /// A new summary for a stored session whose record stays as it is (a reindex); the record is not written again.
+    func saveSummary(_ summary: SessionSummary) throws
     func delete(_ id: UUID) throws
+}
+
+extension SessionStore {
+    public func storedRecord(_ id: UUID) throws -> StoredRecord {
+        StoredRecord(try record(id))
+    }
+
+    public func saveSummary(_ summary: SessionSummary) throws {
+        try save(record(summary.id), summary: summary)
+    }
 }
 
 public final class InMemorySessionStore: SessionStore {
@@ -30,6 +66,11 @@ public final class InMemorySessionStore: SessionStore {
     public func save(_ record: SessionRecord, summary: SessionSummary) throws {
         records[record.id] = record
         index[record.id] = summary
+    }
+
+    public func saveSummary(_ summary: SessionSummary) throws {
+        guard records[summary.id] != nil else { throw SessionStoreError.notFound(summary.id) }
+        index[summary.id] = summary
     }
 
     public func delete(_ id: UUID) throws {
@@ -68,9 +109,23 @@ public final class FileSessionStore: SessionStore {
         return try SessionCodec.decode(Data(contentsOf: url))
     }
 
+    public func storedRecord(_ id: UUID) throws -> StoredRecord {
+        let url = recordURL(id)
+        guard fileManager.fileExists(atPath: url.path) else { throw SessionStoreError.notFound(id) }
+        let data = try Data(contentsOf: url)
+        return StoredRecord(id: id) { try SessionCodec.decode(data) }
+    }
+
     public func save(_ record: SessionRecord, summary: SessionSummary) throws {
         try SessionCodec.encode(record).write(to: recordURL(record.id), options: .atomic)
         var all = try summaries().filter { $0.id != record.id }
+        all.append(summary)
+        try writeIndex(all)
+    }
+
+    public func saveSummary(_ summary: SessionSummary) throws {
+        guard fileManager.fileExists(atPath: recordURL(summary.id).path) else { throw SessionStoreError.notFound(summary.id) }
+        var all = try summaries().filter { $0.id != summary.id }
         all.append(summary)
         try writeIndex(all)
     }
@@ -95,6 +150,9 @@ public final class FileSessionStore: SessionStore {
 public final class SessionLibrary {
     public let store: SessionStore
     private let calendar: Calendar
+    /// Counts the saves and deletes made through the library. A reindex step compares it before and after its
+    /// analysis: a change means its record or its anchors may be out of date (`SessionReindex.finish`).
+    public private(set) var revision = 0
 
     public init(store: SessionStore, calendar: Calendar = Calendar(identifier: .gregorian)) {
         self.store = store
@@ -122,9 +180,16 @@ public final class SessionLibrary {
     }
 
     private func context(now: Date, settings: AppSettings?, others: [SessionSummary]) -> AnalysisContext {
+        Self.context(now: now, settings: settings, others: others, calendar: calendar, guidedSprints: guidedSprintSpeeds,
+                     restingHeartRate: restingHeartRate)
+    }
+
+    /// The anchors from `others`: the same for the library's own calls and for a reindex step off the main actor.
+    static func context(now: Date, settings: AppSettings?, others: [SessionSummary], calendar: Calendar,
+                        guidedSprints: [GuidedSprintSpeed], restingHeartRate: Double?) -> AnalysisContext {
         let year = calendar.component(.year, from: now)
         let profile = PlayerProfile(others, now: now, ageEstimate: settings?.estimatedMaxHeartRate(currentYear: year))
-        let speeds = PersonalSpeeds(summaries: others, now: now, guidedSprints: guidedSprintSpeeds)
+        let speeds = PersonalSpeeds(summaries: others, now: now, guidedSprints: guidedSprints)
         return AnalysisContext(
             currentYear: year,
             personalTopSpeedKmh: speeds.calibratedMSSKmh,
@@ -149,6 +214,7 @@ public final class SessionLibrary {
 
     @discardableResult
     public func save(_ record: SessionRecord, settings: AppSettings, now: Date) throws -> SessionSummary {
+        defer { revision &+= 1 }
         let summary = try SessionSummary(record: record, analysis: analyze(record, settings: settings, now: now))
         try store.save(record, summary: summary)
         return summary
@@ -181,40 +247,40 @@ public final class SessionLibrary {
     }
 
     public func delete(_ id: UUID) throws {
+        defer { revision &+= 1 }
         try store.delete(id)
     }
 
     /// Recomputes every summary with today's anchors, after the settings that analysis depends on change.
     public func reindex(settings: AppSettings, now: Date) throws {
-        try reindex(try store.summaries(), settings: settings, now: now)
+        try makeReindex(.all, settings: settings, now: now)?.runHere()
     }
 
-    /// The store is read once: each session's anchors come from the other summaries as they stand when its turn
-    /// comes, those already recomputed included, as a fresh read before every session gave. Reading again cost a
-    /// decode of every summary per session, quadratic in the library (PERFORMANCE.md).
-    private func reindex(_ summaries: [SessionSummary], settings: AppSettings, now: Date) throws {
-        var current = summaries
-        for (index, summary) in summaries.enumerated() {
-            let record = try store.record(summary.id)
-            let analysis = SessionAnalysis(record: record, settings: settings,
-                                           context: context(now: now, settings: settings, others: current.filter { $0.id != record.id }))
-            let updated = SessionSummary(record: record, analysis: analysis)
-            try store.save(record, summary: updated)
-            current[index] = updated
-        }
-    }
-
-    /// Recomputes the summaries once after an update changed what the analysis stores, so old
-    /// and new sessions are counted the same way. Returns whether it did.
+    /// Recomputes the outdated summaries (`SessionSummary.isOutdated`) after an update changed what the analysis
+    /// stores, so old and new sessions are counted the same way. Returns whether any was.
     @discardableResult
     public func reindexIfOutdated(settings: AppSettings, now: Date) throws -> Bool {
-        let summaries = try store.summaries()
-        guard summaries.contains(where: {
-            ($0.analysisVersion ?? 0) < SessionSummary.currentAnalysisVersion || $0.needsHeartRateProfile || $0.pitchLink == nil
-        }) else {
-            return false
-        }
-        try reindex(summaries, settings: settings, now: now)
+        guard let run = try makeReindex(.outdated, settings: settings, now: now) else { return false }
+        try run.runHere()
         return true
+    }
+
+    /// A reindex to run in steps (`SessionReindex`), or `nil` when no summary needs one. `carryOver`: sessions a
+    /// stopped run still owed, recomputed whatever their version; ids no longer stored are ignored. Reads the
+    /// summaries once.
+    public func makeReindex(_ scope: ReindexScope, settings: AppSettings, now: Date,
+                            carryOver: Set<UUID> = []) throws -> SessionReindex? {
+        let summaries = try store.summaries()
+        let ids = summaries.filter { scope == .all || $0.isOutdated || carryOver.contains($0.id) }.map(\.id)
+        guard !ids.isEmpty else { return nil }
+        let inputs = ReindexInputs(settings: settings, now: now, calendar: calendar, guidedSprints: guidedSprintSpeeds,
+                                   restingHeartRate: restingHeartRate)
+        return SessionReindex(library: self, pending: ids, current: summaries, inputs: inputs)
+    }
+
+    /// A reindex's summary; the record did not change, so only the summary is written.
+    func saveReindexed(_ summary: SessionSummary) throws {
+        defer { revision &+= 1 }
+        try store.saveSummary(summary)
     }
 }
