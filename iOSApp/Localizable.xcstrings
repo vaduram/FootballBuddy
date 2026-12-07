@@ -8154,6 +8154,40 @@
         }
       }
     },
+    "Recalculating sessions…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přepočítávám záznamy…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheiten werden neu berechnet…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recalcul des séances…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recalculando las sesiones…"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeliczam treningi…"
+          }
+        }
+      }
+    },
     "Recent": {
       "localizations": {
         "cs": {
