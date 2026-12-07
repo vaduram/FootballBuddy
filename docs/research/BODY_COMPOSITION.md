@@ -239,7 +239,7 @@ Code: `Packages/AppCore/Sources/AppCore/BodyComposition.swift`, `BodyStrings.swi
 | Decision | In the app | Difference and why |
 |---|---|---|
 | 1, 2 | Reads `bodyMass`, `bodyFatPercentage` (×100), `leanBodyMass`; no metadata, no BMI | `HKMetadataKeyWasUserEntered` tag not shown yet (open) |
-| 3 | One reading per day and scale: the day's first one; one scale per day (chosen, else most days) | No 5-minute dedupe needed: scales are never mixed within a day |
+| 3 | One reading per day and scale: the day's first one; one scale per day (chosen, else most days) | No 5-minute dedupe needed: scales are never mixed within a day; trends, 7-day averages and the body mass for recovery nutrition use one scale only: the chosen one if it measured that metric, else the one with the most days of it (Z11, 4 Dec 2026) |
 | 4 | Trailing 7-day mean, ≥ 3 readings | As decided |
 | 5 | Body mass: change over 4/12 weeks from a Theil–Sen line through the daily readings (≥ 4 readings spanning ≥ half the period); under 0.5 kg reads "about the same". Fat % and lean mass: line only, no change figure | Theil–Sen instead of comparing the two end weeks: it works with one weigh-in a week (the tip asks for no more), and one odd morning cannot tip it. 0.5 kg ≈ day-to-day SD [29] |
 | 6, 7 | Accuracy and tips card on the Body screen; "estimate" note on fat and lean cards | Shown always, not only on first open |
@@ -252,7 +252,7 @@ Code: `Packages/AppCore/Sources/AppCore/BodyComposition.swift`, `BodyStrings.swi
 
 Open decisions:
 
-- **Dvě váhy v jednom trendu (k rozhodnutí):** V automatickém režimu se každý den vezme váha, která ten den vážila. Kdo se váží doma i v posilovně, má v trendu a 7denním průměru střídavě dvě váhy, které se mohou lišit o několik desetin kila (2.5: pokaždé stejná váha). Doporučení: trend jen z váhy s nejvíc dny, druhou jen po ručním výběru.
+- **Dvě váhy v jednom trendu (rozhodnuto 4. 12. 2026, Z11):** trendy a sedmidenní průměry počítají jen s jednou váhou: zvolenou, pokud danou veličinu měřila, jinak s tou, která ji měřila nejvíc dní. Ranní poznámka a dvojice před a po tréninku zůstávají, jak jsou.
 
 ---
 

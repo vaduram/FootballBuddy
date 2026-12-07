@@ -154,6 +154,38 @@ struct BodyCompositionTests {
 
     // MARK: Source selection
 
+    /// Decision Z11 (4 Dec 2026): trends use one scale, the one with the most days, or the chosen one.
+    @Test func trendsTakeOnlyTheScaleWithTheMostDays() {
+        let readings = [reading(70, day: -3, source: other), reading(80, day: -2), reading(80.1, day: -1),
+                        reading(71, day: -1, source: other), reading(80.2, day: 0)]
+        let trend = BodySourceSelector.trendReadings(readings, metric: .mass, choice: .automatic, calendar: calendar)
+        #expect(trend.map(\.value) == [80, 80.1, 80.2])
+        #expect(trend.allSatisfy { $0.source == scale })
+    }
+
+    @Test func aChosenScaleTrendsAloneAndAMissingOneFallsBack() {
+        let readings = [reading(80, day: -2), reading(80.2, day: -1), reading(81, day: -1, source: other), reading(79.9, day: 0)]
+        let chosen = BodySourceSelector.trendReadings(readings, metric: .mass, choice: .source(other.id), calendar: calendar)
+        #expect(chosen.map(\.value) == [81])
+        let gone = BodySourceSelector.trendReadings(readings, metric: .mass, choice: .source("com.example.gone"), calendar: calendar)
+        #expect(gone.map(\.value) == [80, 80.2, 79.9])
+    }
+
+    @Test func theBodyScreenAndTheFuelEstimateUseOneScale() throws {
+        let home = [-6, -4, -2, 0].map { reading(80, day: $0) }
+        let gym = [-5, -3].map { reading(60, day: $0, hour: 18, source: other) }
+        let settings = app(enabled)
+        let overview = try #require(BodyComposition.overview(settings: settings, readings: home + gym, sessions: [], weeks: 4,
+                                                             now: at(12), calendar: calendar))
+        let mass = try #require(overview.trends.first { $0.metric == .mass })
+        #expect(mass.points.map(\.value) == [80, 80, 80, 80])
+        let average: Double? = 80
+        #expect(mass.weekAverage == average)
+        let fuel = try #require(RecoveryNutrition.bodyMass(settings: settings, readings: home + gym, now: at(12), calendar: calendar))
+        let kg: Double = 80
+        #expect(fuel.kg == kg)
+    }
+
     @Test func eachDayTakesOneScalesFirstReading() {
         let readings = [
             reading(80.4, day: 0, hour: 18), reading(79.8, day: 0, hour: 7), reading(81.0, day: 0, hour: 7.5, source: other),
