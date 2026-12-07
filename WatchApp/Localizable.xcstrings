@@ -3252,6 +3252,108 @@
         }
       }
     },
+    "Get today's plan" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zjistit dnešní plán"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan für heute abrufen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir le programme du jour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver el plan de hoy"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdź plan na dziś"
+          }
+        }
+      }
+    },
+    "Says what Football Buddy suggests for today, your next match and whether the morning check-in is still open." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Řekne, co Football Buddy na dnes doporučuje, kdy je další zápas a jestli máš vyplněný ranní dotazník."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagt, was Football Buddy für heute empfiehlt, wann dein nächstes Spiel ist und ob der Morgen-Check-in noch offen ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique ce que Football Buddy suggère pour aujourd’hui, ton prochain match et si le check-in du matin reste à faire."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dice lo que Football Buddy sugiere para hoy, tu próximo partido y si el check-in matutino sigue pendiente."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mówi, co Football Buddy proponuje na dziś, kiedy jest następny mecz i czy poranna ankieta czeka na wypełnienie."
+          }
+        }
+      }
+    },
+    "Today's plan" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dnešní plán"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan für heute"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programme du jour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan de hoy"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan na dziś"
+          }
+        }
+      }
+    },
     "%lld beats per minute" : {
       "localizations" : {
         "en" : {

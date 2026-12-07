@@ -5,12 +5,13 @@ import Foundation
 /// heart rate or pain entries, which can shape the suggestion but stay in the app.
 public enum IntentAnswers {
     /// Today's suggestion from the readiness snapshot (the same calculators as Today), the next match
-    /// and whether the check-in is still open; `nil` or a stale snapshot asks to open the app.
+    /// and whether the check-in is still open; `nil` or a stale snapshot asks to open the app. `onWatch`: the watch's own
+    /// action (H18) answers from the snapshot the phone sent it, and only the iPhone app refreshes that.
     public static func todayPlan(_ snapshot: ReadinessSnapshot?, now: Date, calendar: Calendar,
-                                 language: AppLanguage = .current) -> String {
+                                 language: AppLanguage = .current, onWatch: Bool = false) -> String {
         let t = IntentStrings.strings(language)
         guard let snapshot, !snapshot.isStale(now: now, calendar: calendar),
-              let type = TrainingType(rawValue: snapshot.adviceType) else { return t.openApp }
+              let type = TrainingType(rawValue: snapshot.adviceType) else { return onWatch ? t.openPhoneApp : t.openApp }
         var sentences = [t.plan(type.title(in: language), type.detail(in: language))]
         if let match = snapshot.upcomingMatch(now: now, calendar: calendar), let days = snapshot.daysToNextMatch(now: now, calendar: calendar) {
             sentences.append(t.nextMatch(WidgetStrings.strings(language).matchLine(match, days: days, separator: ", ")))

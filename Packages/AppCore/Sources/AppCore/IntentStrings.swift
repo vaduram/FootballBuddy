@@ -8,6 +8,8 @@ public struct IntentStrings: Sendable {
     public let watchFitnessTestOpen: String
     public let watchBatteryLow: String
     public let openApp: String
+    /// The watch's "Today's plan" without a fresh snapshot: only the iPhone app refreshes it (H18).
+    public let openPhoneApp: String
     /// Training type, its one-line detail.
     public let plan: @Sendable (_ title: String, _ detail: String) -> String
     /// `WidgetStrings.matchLine`: "vs FK Dubina, home, in 3 days".
@@ -41,6 +43,7 @@ extension IntentStrings {
         watchFitnessTestOpen: "A fitness test is open on the watch.",
         watchBatteryLow: "The battery is too low to record. Charge the watch first.",
         openApp: "Open Football Buddy to see today's plan.",
+        openPhoneApp: "Open Football Buddy on your iPhone to see today's plan.",
         plan: { "Today: \($0). \($1)" },
         nextMatch: { "Next match: \($0)." },
         checkInOpen: "Your morning check-in is still open.",
@@ -60,6 +63,7 @@ extension IntentStrings {
         watchFitnessTestOpen: "Na hodinkách je otevřený kondiční test.",
         watchBatteryLow: "Baterie je na záznam moc slabá. Nejdřív hodinky nabij.",
         openApp: "Otevři Football Buddy a uvidíš dnešní plán.",
+        openPhoneApp: "Otevři Football Buddy na iPhonu a uvidíš dnešní plán.",
         plan: { "Dnes: \($0). \($1)" },
         nextMatch: { "Další zápas: \($0)." },
         checkInOpen: "Ranní dotazník ještě nemáš vyplněný.",
@@ -81,6 +85,7 @@ extension IntentStrings {
         watchFitnessTestOpen: "Auf der Uhr ist ein Fitnesstest offen.",
         watchBatteryLow: "Der Akku ist zu schwach für eine Aufzeichnung. Lade die Uhr zuerst.",
         openApp: "Öffne Football Buddy, um den Plan für heute zu sehen.",
+        openPhoneApp: "Öffne Football Buddy auf deinem iPhone, um den Plan für heute zu sehen.",
         plan: { "Heute: \($0). \($1)" },
         nextMatch: { "Nächstes Spiel: \($0)." },
         checkInOpen: "Dein Morgen-Check-in ist noch offen.",
@@ -100,6 +105,7 @@ extension IntentStrings {
         watchFitnessTestOpen: "Un test physique est ouvert sur la montre.",
         watchBatteryLow: "La batterie est trop faible pour enregistrer. Recharge d’abord la montre.",
         openApp: "Ouvre Football Buddy pour voir le programme du jour.",
+        openPhoneApp: "Ouvre Football Buddy sur ton iPhone pour voir le programme du jour.",
         plan: { "Aujourd’hui : \($0). \($1)" },
         nextMatch: { "Prochain match : \($0)." },
         checkInOpen: "Ton check-in du matin n’est pas encore fait.",
@@ -119,6 +125,7 @@ extension IntentStrings {
         watchFitnessTestOpen: "Hay un test físico abierto en el reloj.",
         watchBatteryLow: "La batería está demasiado baja para grabar. Carga primero el reloj.",
         openApp: "Abre Football Buddy para ver el plan de hoy.",
+        openPhoneApp: "Abre Football Buddy en tu iPhone para ver el plan de hoy.",
         plan: { "Hoy: \($0). \($1)" },
         nextMatch: { "Próximo partido: \($0)." },
         checkInOpen: "Tu check-in matutino sigue pendiente.",
@@ -138,6 +145,7 @@ extension IntentStrings {
         watchFitnessTestOpen: "Na zegarku jest otwarty test wydolności.",
         watchBatteryLow: "Bateria jest za słaba, by nagrywać. Najpierw naładuj zegarek.",
         openApp: "Otwórz Football Buddy, aby zobaczyć plan na dziś.",
+        openPhoneApp: "Otwórz Football Buddy na iPhonie, aby zobaczyć plan na dziś.",
         plan: { "Dziś: \($0). \($1)" },
         nextMatch: { "Następny mecz: \($0)." },
         checkInOpen: "Poranna ankieta czeka na wypełnienie.",

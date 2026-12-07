@@ -120,6 +120,20 @@ struct TodayPlanAnswerTests {
             #expect(IntentAnswers.todayPlan(nil, now: morning, calendar: utc, language: language) == open)
         }
     }
+
+    /// H18: the watch answers from its copy of the snapshot; without a fresh one only the iPhone app can help.
+    @Test func theWatchAsksToOpenThePhoneAppWithoutAFreshSnapshot() {
+        let yesterday = snapshot(match: dubina, at: morning.addingTimeInterval(-86_400))
+        for language in AppLanguage.allCases {
+            let t = IntentStrings.strings(language)
+            #expect(t.openPhoneApp != t.openApp)
+            #expect(IntentAnswers.todayPlan(nil, now: morning, calendar: utc, language: language, onWatch: true) == t.openPhoneApp)
+            #expect(IntentAnswers.todayPlan(yesterday, now: morning, calendar: utc, language: language, onWatch: true) == t.openPhoneApp)
+            let fresh = snapshot(match: dubina, checkInDone: false)
+            #expect(IntentAnswers.todayPlan(fresh, now: morning, calendar: utc, language: language, onWatch: true)
+                == IntentAnswers.todayPlan(fresh, now: morning, calendar: utc, language: language))
+        }
+    }
 }
 
 struct LastSessionAnswerTests {
@@ -213,7 +227,7 @@ extension LocalizationAuditTests {
     static func fields(of s: IntentStrings) -> [String: [String]] {
         [
             "watchBusy": [s.watchBusy], "watchGuidedOpen": [s.watchGuidedOpen], "watchFitnessTestOpen": [s.watchFitnessTestOpen],
-            "watchBatteryLow": [s.watchBatteryLow], "openApp": [s.openApp],
+            "watchBatteryLow": [s.watchBatteryLow], "openApp": [s.openApp], "openPhoneApp": [s.openPhoneApp],
             "plan": [s.plan(s1, s2)], "nextMatch": [s.nextMatch(s1)], "checkInOpen": [s.checkInOpen],
             "noSessions": [s.noSessions],
             "lastSession": [s.lastSession(s1, s2, i1, s3, i2, s4)] + Probe.counts.map { s.lastSession(s1, s2, $0, s3, $0, s4) },
