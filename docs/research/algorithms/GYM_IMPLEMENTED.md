@@ -121,7 +121,7 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 |---|---|---|---|---|---|---|
 | Squat, hinge, single leg, Nordic, jumps or full body as strength/power; jumps the majority | hard | plyometrics | S3 | MD-3 / MD+3 | after team | 5–7 |
 | … otherwise | hard | lower strength | S1 | MD-3 / MD+3 | after team or ≥ 6 h | 7–8 |
-| Leg isometrics only | hard (decision 2 default) | lower strength | S1 | MD-3 / MD+3 | after team or ≥ 6 h | 5–7 |
+| Leg isometrics only | low leg: light legs (decision 2, decided 4 Dec 2026) | body area | B2 | MD-2 / MD+2 | yes | 5–7 |
 | Calves, groin, leg extension only | low leg | body area | B2 | MD-2 / MD+2 | yes | 4–6 |
 | Chest, back, shoulders | low leg | upper body | S8 | MD-2 / MD+1 | yes | 6–7 |
 | Core only | low leg | core (2 a week) | C2 | MD-2 / MD+1 | yes | 4–6 |
@@ -130,7 +130,7 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 - A Nordic or Copenhagen inside the set is also checked as its own programme (build-up windows, its weekly cap, already done today); when that is what blocks, the screen names it ("Nordic hamstring: …") so the player can swap it.
 - Regions = all exercises' regions. Upper-body exercises load `other` (no shoulder region, decision 6).
 - **Logged:** Finish asks minutes (prefilled from the start to the last set, 5–180) and effort (as every extra) and writes one `ActivityLogEntry` dated at the last set, with the class's activity kind (`gymStrength` for hard legs, `gymUpperCore` otherwise) and a `GymEntryTag` (template, class, category, programmes inside, diary id, body part). Class, category and programmes come only from the exercises with at least one set: a skipped Nordic is no Nordic session. It counts in session load (effort × minutes), residual fatigue, hard days, the week plan, weekly caps (`WorkoutHistory` reads the tag), progression exposures and the red-morning check. The Nordic/Copenhagen inside count toward their own cap and build-up/maintenance phase (decision 11).
-- **Upper-body parts on one day:** a set is one part in phase 1, so a gym set of chest does not make back or shoulders "already done" the same day (another set of the same part does; so do the library S8 and entries logged before the part was kept). The weekly cap of 2 upper-body sessions covers all parts together (open decision 13, GYM.md §6.6).
+- **Upper-body parts on one day:** a set is one part in phase 1, so a gym set of chest does not make back or shoulders "already done" the same day (another set of the same part does; so do the library S8 and entries logged before the part was kept). The weekly cap of upper-body sessions (S8: 2 with T ≤ 1, else 1) counts days: several parts on one day are one session, and another part on a day that has one joins it (decision 13, decided 4 Dec 2026; `WorkoutHistory.upperBodyDaysBefore`).
 - The diary (`GymLog`) is its own store key (`gymLog`) and backup section (tag 31); it stays on the phone and in backups. Nothing leaves the device. A restore keeps every gym set of a day in the activity log (the merge key includes the diary session id).
 
 ## 8. Decisions for Martin (GYM.md §6.6): defaults used
@@ -138,7 +138,7 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 | # | Question | Default in phase 1 | Where |
 |---|---|---|---|
 | 1 | Animation style | own figure (recommended); phase 1 only leaves `animationID` and `GymExerciseFigure` | — |
-| 2 | Leg isometrics near a match | **not decided in GYM.md**; the stricter option: hard, MD-3 / MD+3 | `GymDefaults.isometricLegsAsLowLeg = false` |
+| 2 | Leg isometrics near a match | **decided 4 Dec 2026 (G2):** light legs, MD-2 / MD+2 (evaluated as B2); every other leg set MD-3 / MD+3; a Copenhagen hold inside keeps its own window | `GymDefaults.isometricLegsAsLowLeg = true` |
 | 3 | Volume variant | hidden (recommended) | `GymDefaults.showsHypertrophy = false` |
 | 4 | Rating | three buttons, reps always logged, no "how many more?" question | `GymDefaults.asksRepsLeftAfterEasy = false` |
 | 5 | Olympic lifts | not offered (recommended); none in the catalogue | `GymDefaults.offersOlympicLifts = false` |
@@ -149,14 +149,15 @@ The class comes from the content; the set is then a `Workout` value (id of its t
 | 10 | Recording sets for rep counting | not built (phase 4) | — |
 | 11 | Nordic/Copenhagen inside a set count toward their limits | yes (GYM.md default) | `GymDefaults.programmesCountInsideSets = true` |
 | 12 | Open-data images | none used | — |
-| 13 | Weekly limit for upper-body parts | the S8 cap (2 a week) covers chest, back and shoulders together | `GymRules.classify` |
+| 13 | Weekly limit for upper-body parts | **decided 4 Dec 2026 (G15):** the S8 cap counts days; parts on one day are one session | `WorkoutRules.used`, `WorkoutHistory.upperBodyDaysBefore` |
+| 14 | Weight stepper for VoiceOver and Voice Control | **decided 4 Dec 2026 (G19):** two buttons "Lighter" / "Heavier", each with the weight as its value; the weight reads "Working weight" | `GymViews.swift` (`weight`, `stepButton`) |
 
 ## 9. iPhone
 
 "Add a training" has a **Gym sessions** section: *Build a session* and *Gym history*.
 - **Builder:** body part (6 chips) → type (strength / power / isometric) → compound / isolation / both → place. Below: the set's class and match window, today's verdict (or the reason and the nearest day), minutes, jump contacts, then the exercises with sets × reps × suggested kg, how to do them, a Swap button (swipe to remove), Start, and the safety line (pins or a spotter, never to failure on the big lifts).
 - **Swap sheet:** same movement, same body part, disliked; "Don't suggest this exercise again" (the set on screen gets the list's first alternative). A swap keeps the slot: a compound lift back in the main-lift slot gets the main dose (4 × 4) again.
-- **During the set:** exercise, set n of N, the suggested weight large with − / + by the equipment increment, why it is that weight, the big-jump line, reps or seconds, three buttons Easy / Right / Hard (logging the set with its time and starting the rest timer), the sets so far with undo, the exercise list to jump between, Finish → minutes and effort → summary, and Discard (with a confirmation). The session in progress is stored on the phone after every change (store key `gymSession`, not in backups), so a closed or killed app opens it again; Start reopens it until it is finished or discarded.
+- **During the set:** exercise, set n of N, the suggested weight large with − / + by the equipment increment (for VoiceOver and Voice Control the buttons "Lighter" / "Heavier", G19), why it is that weight, the big-jump line, reps or seconds, three buttons Easy / Right / Hard (logging the set with its time and starting the rest timer), the sets so far with undo, the exercise list to jump between, Finish → minutes and effort → summary, and Discard (with a confirmation). The session in progress is stored on the phone after every change (store key `gymSession`, not in backups), so a closed or killed app opens it again; Start reopens it until it is finished or discarded.
 - **Summary:** each exercise's sets, the estimate range, next time. **History:** exercises (last weight) and sessions; per exercise a chart of working weight with the estimate band and every session's sets.
 
 Demo screens (CI screenshots): `gym`, `gymswap`, `gymsession`, `gymsummary`, `gymhistory`.
@@ -166,6 +167,6 @@ Demo screens (CI screenshots): `gym`, `gymswap`, `gymsession`, `gymsummary`, `gy
 - Every single value picked inside a research range (doses, rests, caps, steps, start weights, the RIR mapping) is D; GYM.md §7 lists why the research could not pin them down.
 - "Easy always moves up", "right keeps the weight", the family bonus in the swap score, calibration at RIR 3, and "hard session = more than half the sets hard" are mine (D).
 - GYM.md's "first two weeks at RIR 3" is applied only to the first session of each exercise: the app has no beginner setting, and applying it for two weeks would contradict the research's own worked example (70 kg → 72.5 kg).
-- Leg isometrics are classed hard until Martin decides (decision 2).
+- Leg isometrics are light legs (decision 2, 4 Dec 2026); a set that mixes them with other leg work stays hard. Sets logged before keep the class they were logged with.
 - Not built: the watch (phase 2), rep counting, animations, arms, combining upper-body parts into one set, the player's own gym (dumbbells, plates), a deload rule for custom sets (the library's 4th-week deload is not applied to them), a beginner flag, lb.
 - Checked only by tests and simulator screenshots; never used in a real gym.

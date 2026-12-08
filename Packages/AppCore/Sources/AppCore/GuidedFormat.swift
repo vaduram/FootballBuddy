@@ -27,6 +27,12 @@ public enum GuidedFormat {
         return parts.joined(separator: " · ")
     }
 
+    /// G17: "Your 30-15 IFT from September 3, 2026 is older than 12 weeks: repeat the test." for a plan the phone sent with
+    /// an old test's distances; `nil` otherwise.
+    public static func oldTestNote(_ plan: GuidedPlan, language: AppLanguage = .current, timeZone: TimeZone = .current) -> String? {
+        plan.oldTestDate.map { L10n.workouts(language).viftOld(WorkoutFormat.testDay($0, language: language, timeZone: timeZone)) }
+    }
+
     public static func partTitle(_ part: GuidedPart, language: AppLanguage = .current) -> String {
         let w = L10n.workouts(language)
         switch part {

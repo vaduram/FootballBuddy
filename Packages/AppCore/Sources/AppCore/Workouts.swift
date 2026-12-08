@@ -675,6 +675,7 @@ public enum WorkoutCatalog {
                      regions: [], sources: "Lauersen 2014", evidence: .d, log: .mobility)
 
         // MARK: Body areas (PAIN.md §3), general strength and balance
+        // Lengths are the watch plan's with 30-s rests between sets (G14, `GuidedPlanner.bodyAreaSetRest`).
         case .ankleBalance:
             let levels: [[WorkoutStep]] = [
                 [WorkoutStep(.oneLegStance, sets: 2...2, .seconds(30...60), side: .perLeg),
@@ -689,7 +690,7 @@ public enum WorkoutCatalog {
                  WorkoutStep(.singleLegCalfRaise, sets: 2...2, reps: 10...10, side: .perLeg),
                  WorkoutStep(.smallHops, sets: 2...2, reps: 10...10, side: .perLeg)],
             ]
-            return w(.mobility, .recovery, .bodyArea, 6...8, levels, effort: 2...3, weekly: 3,
+            return w(.mobility, .recovery, .bodyArea, 10...15, levels, effort: 2...3, weekly: 3,
                      window: MatchWindow(before: 2, after: 1), team: .yes, regions: [.ankle],
                      sources: "Hupperets 2009; Doherty 2017", evidence: .b, log: .mobility, bodyArea: true)
         case .calfStrength:
@@ -702,7 +703,7 @@ public enum WorkoutCatalog {
                  WorkoutStep(.seatedCalfRaise, sets: 3...3, reps: 15...15),
                  WorkoutStep(.reboundCalfRaise, sets: 3...3, reps: 20...20)],
             ]
-            return w(.gym, .lowLeg, .bodyArea, 6...8, levels, effort: 3...5, weekly: 3,
+            return w(.gym, .lowLeg, .bodyArea, 12...21, levels, effort: 3...5, weekly: 3,
                      window: MatchWindow(before: 2, after: 2), team: .yes, regions: [.calf, .ankle],
                      sources: "Silbernagel 2007; Beyer 2015", evidence: .c, log: .gymUpperCore, bodyArea: true)
         case .kneeStrength:
@@ -711,7 +712,7 @@ public enum WorkoutCatalog {
                  WorkoutStep(.splitSquat, sets: sets...sets, reps: reps...reps, side: .perLeg, [.lowering(seconds: 3)]),
                  WorkoutStep(.stepDown, sets: 2...2, reps: reps...reps, side: .perLeg)]
             }
-            return w(.gym, .lowLeg, .bodyArea, 8...10, levels, effort: 4...6, weekly: 2,
+            return w(.gym, .lowLeg, .bodyArea, 11...15, levels, effort: 4...6, weekly: 2,
                      window: hard, team: .afterOrApart, regions: [.knee],
                      sources: "Breda 2021; Thorborg 2017", evidence: .d, log: .gymUpperCore, bodyArea: true)
         case .backTrunk:
@@ -721,7 +722,7 @@ public enum WorkoutCatalog {
                  WorkoutStep(.birdDog, sets: 2...2, reps: birdDog...birdDog, side: .perSide),
                  WorkoutStep(.sidePlank, sets: 2...2, .seconds(plank...plank), side: .perSide)]
             }
-            return w(.core, .recovery, .bodyArea, 8...10, levels, effort: 2...4, weekly: 3,
+            return w(.core, .recovery, .bodyArea, 9...10, levels, effort: 2...4, weekly: 3,
                      window: MatchWindow(before: 2, after: 1), team: .yes, regions: [.lowerBack],
                      sources: "Saragiotto 2016; NICE NG59", evidence: .d, log: .mobility, bodyArea: true)
         }

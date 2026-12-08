@@ -685,6 +685,11 @@ final class AppModel {
         )
         planner.ill = state.ill
         planner.hardExtrasOffDays = history.hardExtrasOffDays
+        // G16: the running plan's week reaches the library.
+        let snapshot = planSnapshot
+        planner.planWeeks = snapshot?.libraryWeeks(calendar: Trends.weekCalendar()) ?? []
+        planner.keepUpWithoutIntervals = PlanLibraryLimit.keepUpWithoutIntervals(snapshot, ambition: settings.ambition,
+                                                                                 teamPerWeek: settings.schedule.perWeek)
         return planner
     }
 
@@ -719,10 +724,12 @@ final class AppModel {
     /// Current pain per body region (0–10) from the pain log; it only keeps workouts off a sore area.
     var currentPainLevels: [BodyRegion: Int] { painLog.extrasGate(now: Date(), calendar: .current) }
 
-    /// Max HR with where it came from and the latest plausible 30-15 IFT result, for the personal numbers in a workout.
+    /// Max HR with where it came from and the latest plausible 30-15 IFT result with its date and whether it is older than
+    /// 12 weeks (G17), for the personal numbers in a workout.
     var workoutAnchors: WorkoutAnchors {
-        WorkoutAnchors(maxHeartRate: currentMaxHeartRate, maxHeartRateBasis: maxHeartRateBasis,
-                       viftKmh: WorkoutAnchors.latestVIFT(summaries))
+        let test = WorkoutAnchors.latestVIFTTest(summaries)
+        return WorkoutAnchors(maxHeartRate: currentMaxHeartRate, maxHeartRateBasis: maxHeartRateBasis, viftKmh: test?.kmh,
+                              viftDate: test?.date, viftOld: test.map { WorkoutAnchors.isOld($0.date, now: Date()) } ?? false)
     }
 
     /// A finished gym set: an extra in the activity log like a library workout (GymRules.logEntry).

@@ -173,7 +173,7 @@ extension MotivationStrings {
             case .goodNights: "Jede Nacht mit 7 Stunden Schlaf oder mehr."
             case .mobility: "Jeder Tag mit Mobilität."
             case .recoveryAfterMatches: "Jedes Spiel, nach dem innerhalb von 2 Tagen etwas Leichtes kommt: Mobilität, lockeres Laufen, Schwimmen oder Radfahren."
-            case .guidedWeeks: "Jede Woche mit einer abgeschlossenen geführten Einheit. Eine pro Woche reicht."
+            case .guidedWeeks: "Jede Woche mit einer abgeschlossenen geführten Einheit oder einem Mobilitäts- oder Yoga-Set über 10 Minuten. Eine pro Woche reicht."
             case .fitnessTests: "Jeder Fitness- oder Kameratest mindestens 3 Wochen nach dem vorigen. Es zählen Tests, keine Ergebnisse."
             case .friends: "Jeder Freund, dem du folgst oder der dir folgt."
             }

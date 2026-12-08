@@ -65,10 +65,8 @@ telling Claude; the place in the code is named.
    app keeps FIFA 11+ (note on the set page).
 10. **Load:** mobility and yoga are logged with effort 2, breathing 1, and count in the weekly load (§5.1 proposal).
 11. **M1 text:** unchanged.
-12. **5-s side switch:** only in the mobility sets. B1–B4 and M1 keep their timing (a separate decision).
-13. **Otevřené: odznak „Vedené tréninky“.** Dnes ho plní jen tréninky z knihovny (`Achievements`, `workout != nil`).
-    Týden, kdy hráč dělá jen jógu nebo sety mobility na hodinkách, se nepočítá. Doporučuji počítat sety delší než
-    10 min (ty, které se počítají i do týdenního limitu), krátké sety a dýchání ne. Kód je zatím beze změny.
+12. **5-s side switch:** only in the mobility sets. B1–B4 and M1 keep their timing (a separate decision). Since 4 Dec 2026 (G14) B1–B4 rest 30 s between sets and bouts; their 15-s move stays.
+13. **Odznak „Vedené tréninky“ (rozhodnuto 4. 12. 2026, M13):** týden se počítá i se setem mobility nebo jógy delším než 10 min (ty, které se počítají do týdenního limitu, `countsTowardWeeklyLimits`); krátké sety, dýchání a set ukončený předčasně ne (`Achievements`).
 
 Not handled on purpose: a watch with an older app ignores `mobility` and would log the set as M1; the phone and the
 watch app ship together.

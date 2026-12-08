@@ -76,7 +76,7 @@ Dnešní pravidla (`WorkoutRules`, WORKOUTS.md §4.1) platí dál. Pro nové typ
 |---|---|---|---|---|---|
 | Nohy silově (dřep, tah, jednonohé, Nordic build-up) | `hardNeuromuscular`, `lowerStrength` | MD-3 | MD+3 | po tréninku nebo ≥ 6 h odstup | stávající pravidlo; Silva 2018 [G12]; Robineau 2016 [G14] (převzato) |
 | Nohy dynamicky (skoky, švihy, výskoky se zátěží) | `hardNeuromuscular`, `plyometrics` | MD-3 | MD+3 | po tréninku, před silou | stávající S3 |
-| Nohy izometricky, nízký objem (≤ 4 cviky, výdrže) | **otevřené:** `lowLeg` nebo `hardNeuromuscular` | MD-2 nebo MD-3 | MD+2 nebo MD+3 | ano | Lum & Barbosa: méně únavy [G23]; konkrétní hranice D |
+| Nohy izometricky, nízký objem (≤ 4 cviky, výdrže) | **rozhodnuto 4. 12. 2026 (G2):** `lowLeg` jako lehké nohy (B2) | MD-2 | MD+2 | ano | Lum & Barbosa: méně únavy [G23]; konkrétní hranice D |
 | Horní polovina (prsa, záda, ramena) | `lowLeg`, `upperBody` | MD-2 | MD+1 (lehce) | ano | stávající S8 |
 | Paže, izolované cviky | `lowLeg`, `upperBody` | MD-2 | MD+1 | ano | D |
 | Střed těla | `lowLeg`, `core` | MD-2 (MD-1 jen v rámci mobility) | MD+1 | ano | stávající C1/C2 |
@@ -702,7 +702,7 @@ struct GymPlace: Codable { var name: String; var equipment: Set<GymEquipment>; v
 ### 6.6 Rozhodnutí pro Martina
 
 1. **Animace:** vlastní postavička (doporučuji), nebo knihovna Lottie za ~1 299 USD, nebo mix (postavička + dokoupené složité cviky)?
-2. **Izometrie nohou blízko zápasu:** smí nízký objem (výdrže) na MD-2 jako `lowLeg`, nebo držet MD-3 jako ostatní nohy?
+2. **Izometrie nohou blízko zápasu:** smí nízký objem (výdrže) na MD-2 jako `lowLeg`, nebo držet MD-3 jako ostatní nohy? **Rozhodnuto 4. 12. 2026 (G2):** ano, izometrie nohou na MD-2 (i MD+2) jako lehké nohy; ostatní práce nohou dál MD-3 a MD+3. Kodaňská výdrž v setu se dál řídí svým programem.
 3. **Objemová varianta (svaly):** ukazovat vždy, jen mimo sezónu, nebo vůbec?
 4. **Hodnocení:** jen tři tlačítka, nebo i volitelná otázka „kolik by ještě šlo?“ u „lehké“? Zapisovat opakování vždy?
 5. **Olympijské zvedání** (přemístění z visu): skrýt, nebo nabízet s varováním?
@@ -713,8 +713,8 @@ struct GymPlace: Codable { var name: String; var equipment: Set<GymEquipment>; v
 10. **Nahrávky pohybu na ladění počítání:** smím připravit režim nahrávání tvých sérií (data jen v zařízení, export jen ručně)?
 11. **Plný set nohou s Nordic a kodaňským cvikem:** má se počítat i do jejich vlastního týdenního limitu a progrese?
 12. **Open data:** souhlas, že obrázky z free-exercise-db nepoužijeme vůbec a CC BY-SA obrázky jen po právní kontrole?
-13. **Týdenní limit horní poloviny:** set je zatím jedna partie, takže prsa, záda a ramena jsou tři sety. Prsa a záda ve stejný den už aplikace pustí, ale týdenní limit horní poloviny (2 tréninky jako S8) platí pro všechny partie dohromady: po prsou a zádech v týdnu už ramena nejdou. Doporučuji (D, návrh aplikace) počítat do limitu den, ne set (dvě partie v jeden den = jeden trénink horní poloviny), dokud aplikace neumí spojit partie do jednoho setu (§2.6).
-14. **Váha během tréninku pro VoiceOver (#384):** krokovač váhy je teď jeden nastavitelný prvek (přejetí nahoru/dolů, čte se v kg). Pro VoiceOver je to rychlejší, ale Ovládání hlasem (Voice Control) už nevidí tlačítka − a + zvlášť. Alternativa: nechat dvě tlačítka s popisky „Lehčí“ / „Těžší“ (nové texty v 6 jazycích). Zdroj nedoporučuje. Můj návrh: nechat dvě tlačítka s popisky, protože jeden prvek bere Voice Control možnost, kterou dřív měl.
+13. **Týdenní limit horní poloviny:** set je zatím jedna partie, takže prsa, záda a ramena jsou tři sety. Prsa a záda ve stejný den už aplikace pustí, ale týdenní limit horní poloviny (2 tréninky jako S8) platí pro všechny partie dohromady: po prsou a zádech v týdnu už ramena nejdou. Doporučuji (D, návrh aplikace) počítat do limitu den, ne set (dvě partie v jeden den = jeden trénink horní poloviny), dokud aplikace neumí spojit partie do jednoho setu (§2.6). **Rozhodnuto 4. 12. 2026 (G15):** limit počítá dny, ne sety.
+14. **Váha během tréninku pro VoiceOver (#384):** krokovač váhy je teď jeden nastavitelný prvek (přejetí nahoru/dolů, čte se v kg). Pro VoiceOver je to rychlejší, ale Ovládání hlasem (Voice Control) už nevidí tlačítka − a + zvlášť. Alternativa: nechat dvě tlačítka s popisky „Lehčí“ / „Těžší“ (nové texty v 6 jazycích). Zdroj nedoporučuje. Můj návrh: nechat dvě tlačítka s popisky, protože jeden prvek bere Voice Control možnost, kterou dřív měl. **Rozhodnuto 4. 12. 2026 (G19):** dvě tlačítka „Lehčí“ / „Těžší“, každé s aktuální váhou; váha sama se čte jako „Pracovní váha“.
 15. **Hlášení opakování na hodinkách (#384):** s VoiceOverem hodinky ohlásí každé nové opakování („5 z 12“). U rychlých sérií to může být upovídané. Možnosti: každé opakování · jen každé páté a poslední · jen konec série. Zdroj nedoporučuje. Můj návrh: nechat každé opakování (hráč s VoiceOverem jinak počet nezjistí), změnit až podle zkušenosti.
 
 ---

@@ -151,6 +151,8 @@ Read 3.x together with section 4. Because of the MDR boundary, these routines ma
 
 MD-offset slots are **inferred**. They start from the existing rules (WEEK_PLANNING.md: strength ≥ 3 days from a match; MD−1 ≤ 15 min mobility; MD+2 off) and from the DOMS evidence: novel eccentric work causes 24–48 h soreness (Cheung 2003).
 
+*Lengths in the app (decided 4 Dec 2026, G14):* the app times these routines as the watch runs them: 30 s rest between sets and bouts, 15 s to the next exercise or side, a strength rep about 3 s (WORKOUTS.md §5.1). The minutes in the routine headings and in the table of §3.8 are those plans' lengths over the levels.
+
 ### 3.1 Ankle (sprain recurrence)
 
 **Evidence:**
@@ -162,7 +164,7 @@ MD-offset slots are **inferred**. They start from the existing rules (WEEK_PLANN
   - recurrence 22 % vs 33 %, RR 0.63 (95 % CI 0.45–0.88), NNT 9 [secondary: PMC "Practice Changer" summary];
   - only 23 % fully compliant.
 
-**Routine "Ankle balance", 6–8 min, 3× a week for 8 weeks, then 1–2× a week:**
+**Routine "Ankle balance", 10–15 min, 3× a week for 8 weeks, then 1–2× a week:**
 1. One-leg stance, knee slightly bent: 2 × 30–60 s per leg.
 2. Same with eyes closed: 2 × 30 s per leg. Progress when steady.
 3. One-leg stance on a cushion or balance board: 2 × 30–60 s per leg.
@@ -192,7 +194,7 @@ MD-offset slots are **inferred**. They start from the existing rules (WEEK_PLANN
 - Heavy slow resistance (HSR) had good short- and long-term effects at 12 weeks and half a year (Kongsgaard 2009, B [verified abstract]). The exact HSR progression was **not** verified, so it is not given here.
 - Isometrics are *not* clearly more pain-relieving than dynamic exercise: no difference on any outcome in a crossover RCT, n = 21 (Holden 2020, B [verified abstract]).
 
-**Routine "Knee strength", 8–10 min, 2× a week.** General strength, not tendon rehab:
+**Routine "Knee strength", 11–15 min, 2× a week.** General strength, not tendon rehab:
 1. Wall sit at about 60° knee bend: 4 × 30–45 s (home proxy for Breda stage 1; inferred).
 2. Split squat: 3 × 8–10 per leg, slow (3 s down, 3 s up; inferred).
 3. Step-down from a low step: 2 × 10 per leg, knee tracking over the toes (inferred).
@@ -288,7 +290,7 @@ Plyometric and sport-specific stages are **not** offered; they are rehab territo
 - Heavy slow resistance and eccentric training gave equal clinical results, with better compliance for HSR (92 % vs 78 %), at 3 sessions and 107 min a week vs 308 min a week (Beyer 2015, B [verified]).
 - Alfredson 1998 is a 15-patient case series (C). Its protocol details were not verified, so they are not used.
 
-**Routine "Calf strength", 6–8 min, 2–3× a week.** Based on Silbernagel phases 2 and 4, for players without current symptoms:
+**Routine "Calf strength", 12–21 min, 2–3× a week.** Based on Silbernagel phases 2 and 4, for players without current symptoms:
 1. Single-leg calf raise on a step edge: 3 × 15 per leg.
 2. Slow lowering (up on two legs, down on one): 3 × 15.
 3. Seated calf raise with a backpack on the knees: 3 × 15 (soleus).
@@ -328,7 +330,7 @@ Add load in a backpack when 3 × 15 is easy (Silbernagel phase 3).
   - 1.2.1: self-management advice and "encouragement to continue with normal activities";
   - 1.2.2: consider group exercise (biomechanical, aerobic, mind–body), chosen by the person's needs and preferences [verified recommendations page].
 
-**Routine "Back and trunk", 8–10 min, 2–3× a week.** No exercise type is superior, so this one is chosen for simplicity:
+**Routine "Back and trunk", 9–10 min, 2–3× a week.** No exercise type is superior, so this one is chosen for simplicity:
 1. Cat–camel: 10 slow reps.
 2. Glute bridge: 2 × 12.
 3. Bird-dog: 2 × 8 per side.
@@ -353,13 +355,13 @@ For an ordinary flare with a negative screen, copy: "Keeping moving and normal a
 
 | Region | Routine | Minutes | Frequency | Earliest/latest slot | Level |
 |---|---|---|---|---|---|
-| Ankle | Balance (+ calf raises) | 6–8 | 3×/wk for 8 wk, then 1–2× | any day except MD; MD−1 short | B/A |
-| Knee | FIFA 11+ (existing) + knee strength | 8–10 | 2×/wk | strength ≥ MD−3 and ≥ MD+2; wall sit not MD−1 | A (11+), B/D |
+| Ankle | Balance (+ calf raises) | 10–15 | 3×/wk for 8 wk, then 1–2× | any day except MD; MD−1 short | B/A |
+| Knee | FIFA 11+ (existing) + knee strength | 11–15 | 2×/wk | strength ≥ MD−3 and ≥ MD+2; wall sit not MD−1 | A (11+), B/D |
 | Groin | Copenhagen | 3–5 | 2–3×/wk pre-season, 1×/wk in season | novel weeks ≥ MD−3/≥ MD+2; maintenance not MD−1 | B |
 | Hamstring | Nordic (low volume) | 4–6 | 1–2×/wk | ≥ MD−3; ≥ MD+2 during first 3 wk | B/A |
-| Calf/Achilles | Calf strength | 6–8 | 2–3×/wk | unloaded any day except MD; loaded ≥ MD−3 | B |
+| Calf/Achilles | Calf strength | 12–21 | 2–3×/wk | unloaded any day except MD; loaded ≥ MD−3 | B |
 | Hip | none (refer) | — | — | — | A (weak evidence) |
-| Lower back | Back and trunk | 8–10 | 2–3×/wk | any day except MD; MD−1 short | A/D |
+| Lower back | Back and trunk | 9–10 | 2–3×/wk | any day except MD; MD−1 short | A/D |
 
 ---
 

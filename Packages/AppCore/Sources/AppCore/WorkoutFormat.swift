@@ -11,19 +11,38 @@ public struct WorkoutAnchors: Sendable, Hashable {
     public var maxHeartRateBasis: MaxHeartRateBasis
     /// The latest plausible 30-15 IFT result (`latestVIFT`).
     public var viftKmh: Double?
+    /// When that test was run (`latestVIFTTest`).
+    public var viftDate: Date?
+    /// G17 (decided 4 Dec 2026): that test is older than 12 weeks (`isOld`). Its distances still apply; the page and the
+    /// watch show its date and "repeat the test".
+    public var viftOld: Bool
 
-    public init(maxHeartRate: Double?, maxHeartRateBasis: MaxHeartRateBasis = .ageEstimate, viftKmh: Double? = nil) {
+    public init(maxHeartRate: Double?, maxHeartRateBasis: MaxHeartRateBasis = .ageEstimate, viftKmh: Double? = nil,
+                viftDate: Date? = nil, viftOld: Bool = false) {
         self.maxHeartRate = maxHeartRate
         self.maxHeartRateBasis = maxHeartRateBasis
         self.viftKmh = viftKmh
+        self.viftDate = viftDate
+        self.viftOld = viftOld
     }
 
     /// The VIFT of the latest 30-15 IFT that is not a failed test: under `PersonalSpeeds.minimumPlausibleViftKmh`
     /// the speed zones ignore a result too, and its distances would be a jog.
-    public static func latestVIFT(_ summaries: [SessionSummary]) -> Double? {
-        summaries
+    public static func latestVIFT(_ summaries: [SessionSummary]) -> Double? { latestVIFTTest(summaries)?.kmh }
+
+    /// `latestVIFT` with the test's start.
+    public static func latestVIFTTest(_ summaries: [SessionSummary]) -> (kmh: Double, date: Date)? {
+        let latest = summaries
             .filter { $0.fitnessTest?.kind == .ift3015 && ($0.fitnessTest?.viftKmh ?? 0) >= PersonalSpeeds.minimumPlausibleViftKmh }
-            .max { $0.startDate < $1.startDate }?.fitnessTest?.viftKmh
+            .max { $0.startDate < $1.startDate }
+        guard let latest, let kmh = latest.fitnessTest?.viftKmh else { return nil }
+        return (kmh, latest.startDate)
+    }
+
+    /// G17: older than 12 weeks on `now`, the age at which the speed zones stop using a test
+    /// (`PersonalSpeeds.masMaximumAgeDays`, the same strict comparison as `PersonalSpeeds.viftStale`).
+    public static func isOld(_ date: Date, now: Date) -> Bool {
+        now.timeIntervalSince(date) > Double(PersonalSpeeds.masMaximumAgeDays) * 86_400
     }
 }
 
@@ -77,6 +96,15 @@ public enum WorkoutFormat {
 
     public static func range(_ r: ClosedRange<Int>) -> String {
         r.lowerBound == r.upperBound ? "\(r.lowerBound)" : "\(r.lowerBound)–\(r.upperBound)"
+    }
+
+    /// G17: the day of a 30-15 IFT with its year ("September 3, 2026"): a test older than 12 weeks can be from last year.
+    public static func testDay(_ date: Date, language: AppLanguage = .current, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: language.clockLocaleIdentifier)
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate("dMMMMy")
+        return formatter.string(from: date)
     }
 
     /// Beats per minute for a percentage range of max HR.
@@ -199,6 +227,7 @@ public enum WorkoutFormat {
         case .dayLimit(let minutes): return L10n.mobility(language).blockDayLimit(minutes)
         case .newExercise: return s.blockNewExercise
         case .alreadyDone: return s.blockAlreadyDone
+        case .planWeek(let limit): return limit == .restWeek ? s.blockPlanRestWeek : s.blockPlanComeback
         }
     }
 
@@ -249,11 +278,13 @@ public enum WorkoutFormat {
 
     /// `weeklyCap` is `WorkoutPlanner.weeklyCap`; without it the page names the catalogue's `weeklyMax`.
     public static func detail(_ workout: Workout, permit: WorkoutPermit?, progress: WorkoutProgress,
-                              anchors: WorkoutAnchors, weeklyCap: Int? = nil, language: AppLanguage = .current) -> WorkoutDetail {
+                              anchors: WorkoutAnchors, weeklyCap: Int? = nil, language: AppLanguage = .current,
+                              timeZone: TimeZone = .current) -> WorkoutDetail {
         let s = L10n.workouts(language)
         let text = s.workout(workout.id)
         let variant = permit?.variant ?? (progress.phase == .maintenance && workout.id == .nordic ? .maintenance : .standard)
-        let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant)
+        let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant,
+                                              shorterDay: permit?.trimsSets(workout) == true)
         let planned = WorkoutDuration.minutes(workout, progress: progress, permit: permit, anchors: anchors)
 
         var mainNotes: [String] = []
@@ -264,8 +295,12 @@ public enum WorkoutFormat {
 
         var anchorNotes: [String] = []
         let usesVIFT = variant != .speedLite && main.contains { $0.anchors.contains { if case .vift = $0 { true } else { false } } }
+        let oldTest = usesVIFT && anchors.viftKmh != nil && anchors.viftOld
         if usesVIFT {
             anchorNotes.append(anchors.viftKmh.map { s.viftBasis(FitnessStrings.kmh($0, language: language)) } ?? s.noVIFT)
+        }
+        if oldTest, let date = anchors.viftDate {
+            anchorNotes.append(s.viftOld(testDay(date, language: language, timeZone: timeZone)))
         }
         if workout.usesHeartRate, let max = anchors.maxHeartRate {
             let bpm = Int(max.rounded())
@@ -316,6 +351,7 @@ public enum WorkoutFormat {
                 case .shortLever: today.append(s.noteShortLever)
                 case .considerBike: today.append(s.noteConsiderBike)
                 case .firstSessions: today.append(s.noteFirstSessions)
+                case .keepUpWeek: today.append(s.noteKeepUpWeek)
                 }
             }
         }
@@ -329,7 +365,7 @@ public enum WorkoutFormat {
             warmUp: lines(warmUp, anchors: anchors, language: language),
             main: lines(main, anchors: anchors, language: language), mainNotes: mainNotes,
             coolDown: lines(workout.coolDown, anchors: anchors, language: language), coolDownNote: s.coolDownNote,
-            anchorNotes: anchorNotes, suggestsFitnessTest: usesVIFT && anchors.viftKmh == nil,
+            anchorNotes: anchorNotes, suggestsFitnessTest: usesVIFT && (anchors.viftKmh == nil || oldTest),
             feel: text.feel, why: text.why, whyNotes: whyNotes, source: s.source(workout.sources),
             evidence: s.evidence(variant == .speedLite ? .d : workout.evidence), level: level, levelNote: levelNote,
             today: today, safety: s.safetyNote)

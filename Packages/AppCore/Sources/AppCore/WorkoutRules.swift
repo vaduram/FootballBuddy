@@ -4,8 +4,9 @@ import Foundation
 // decision table is checked and the most restrictive one wins: the match calendar, then the state of
 // the player (readiness, residual fatigue and hard-day streak from LOAD.md 3.6 / PLANNING.md R3, the
 // weekly load), the sore-region gate and the in-season weekly caps. Thresholds without a study are app
-// defaults (evidence D in the research). Two product decisions: a low-volume speed session on MD-2,
-// and hard intervals after team training for players with one team session a week at most.
+// defaults (evidence D in the research). Product decisions: a low-volume speed session on MD-2, hard intervals after team
+// training for players with one team session a week at most, and (4 Dec 2026) the running plan's week (G16), mobility and
+// the recovery routines on MD+2 with team training (G18), upper-body sessions counted by day (G15).
 
 /// Why a workout does not fit; the first rule that applies.
 public enum WorkoutBlock: Sendable, Hashable {
@@ -47,6 +48,9 @@ public enum WorkoutBlock: Sendable, Hashable {
     case dayLimit(Int)
     case newExercise
     case alreadyDone
+    /// G16: the running plan's week leaves it out ("Your plan this week …"): a comeback week without intervals, a break's
+    /// rest week.
+    case planWeek(PlanLibraryLimit)
 
     /// A sore area is the reason: the screens give no "next possible" day for it.
     public var dependsOnSoreness: Bool {
@@ -60,7 +64,8 @@ public enum WorkoutBlock: Sendable, Hashable {
     public var isCalendar: Bool {
         switch self {
         case .matchDay, .matchTomorrow, .congested, .teamAfterMatch, .dayAfterMatch, .beforeMatch, .afterMatch,
-             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .jumpsAfterStrength, .dayLimit, .newExercise, .alreadyDone:
+             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .jumpsAfterStrength, .dayLimit, .newExercise, .alreadyDone,
+             .planWeek:
             true
         default:
             false
@@ -82,13 +87,15 @@ public enum WorkoutTiming: String, Sendable, Hashable {
 
 public enum WorkoutNote: String, Sendable, Hashable {
     case avoidBreaststrokeKick, shortLever, considerBike, firstSessions
+    /// G16: "keep up" and no intervals in this week's plan; the session stays open.
+    case keepUpWeek
 }
 
 public struct WorkoutPermit: Sendable, Hashable {
     public var variant: WorkoutVariant = .standard
     /// Today at most this long (MD-1 mobility 15, MD-2 easy 30, MD+1 spin 25).
     public var minutesCap: Int?
-    /// LOAD.md 3.7: 0.8 after a light-fatigue day, 0.9 with the week well above usual.
+    /// LOAD.md 3.7: 0.8 after a light-fatigue day, 0.9 with the week well above usual: the shorter day (L14, `trimsSets`).
     public var minutesScale: Double = 1
     public var timing: WorkoutTiming?
     public var notes: [WorkoutNote] = []
@@ -104,6 +111,13 @@ public struct WorkoutPermit: Sendable, Hashable {
         if variant == .speedLite { return 20...25 }
         let low = adjust(workout.minutes.lowerBound), high = adjust(workout.minutes.upperBound)
         return min(low, high)...high
+    }
+
+    /// L14 (decided 4 Dec 2026): a shorter day (`minutesScale` below 1) also takes one set, or one bout, off each step of a
+    /// set-based strength or interval workout (`WorkoutProgression.shorterDayStep`). Recovery and easy workouts keep their
+    /// sets; their continuous parts are cut to the minutes (`GuidedPlan.fit`).
+    public func trimsSets(_ workout: Workout) -> Bool {
+        minutesScale < 1 && ![.recovery, .easy].contains(workout.workoutClass)
     }
 }
 
@@ -157,6 +171,8 @@ public struct WorkoutDayContext: Sendable, Hashable {
     public var ill = false
     /// The day falls in the three days without hard extras after a run of off mornings (PLANNING.md R13).
     public var readinessTrend = false
+    /// G16: what the running plan's week leaves out on this day (`WorkoutPlanner.planWeeks`), or `.keepUp` today.
+    public var planLimit: PlanLibraryLimit?
 
     public init(day: Date, offset: Int = 0, daysToMatch: Int?, daysSinceMatch: Int?, teamSession: Bool = false,
                 teamSessionsPerWeek: Int = 2, readiness: ReadinessLevel = .green, lastNightHours: Double? = nil,
@@ -205,13 +221,18 @@ public struct WorkoutHistory: Sendable {
     public var lastDay: [ActivityLogEntry]
     /// The phase of the NHE and Copenhagen done on the day, which sets their class (§4.1).
     public var phases: [WorkoutID: WorkoutPhase]
+    /// G15 (decided 4 Dec 2026): days of the day's calendar week before the day itself with an upper-body session. Two
+    /// parts on one day are one session, and another part on a day that has one joins it. Set by `WorkoutPlanner.history`;
+    /// `nil` (a history built by hand) counts every logged upper-body session.
+    public var upperBodyDaysBefore: Int?
 
     public init(week: [ActivityLogEntry] = [], today: [ActivityLogEntry] = [], lastDay: [ActivityLogEntry] = [],
-                phases: [WorkoutID: WorkoutPhase] = [:]) {
+                phases: [WorkoutID: WorkoutPhase] = [:], upperBodyDaysBefore: Int? = nil) {
         self.week = week
         self.today = today
         self.lastDay = lastDay
         self.phases = phases
+        self.upperBodyDaysBefore = upperBodyDaysBefore
     }
 
     /// A logged entry's category: from its workout, a gym set's own, or from the old activity kinds.
@@ -269,6 +290,9 @@ public enum WorkoutRules {
     public static let recoveryWeeklyMax = 3
     /// The recovery options left when something hurts at 4/10 or more.
     public static let painStopOptions: [WorkoutID] = [.mobility, .easySpin, .easySwim]
+    /// G18 (decided 4 Dec 2026): two days after a match with team training only these fit: M1 and the recovery routines B1
+    /// and B4, light on the legs, as the mobility and yoga sets on the same screen.
+    public static let teamAfterMatchOptions: Set<WorkoutID> = [.mobility, .ankleBalance, .backTrunk]
 
     /// The class and match window after the build-up phase is taken into account (§4.1: NHE build-up is
     /// hard on the legs, its maintenance is not; Copenhagen's first two weeks keep 3 days to matches).
@@ -302,6 +326,8 @@ public enum WorkoutRules {
         switch workout.category {
         case .core, .bodyArea, .easy, .topUp: history.count(workout.id)
         case .recovery: history.count(.recovery)
+        // G15: by day; a part on a day that already has an upper-body session joins it.
+        case .upperBody: history.upperBodyDaysBefore ?? history.count(WorkoutCategory.upperBody)
         default: history.count(workout.category)
         }
     }
@@ -341,7 +367,7 @@ public enum WorkoutRules {
         if let to, let since, to + since <= DayPlanner.congestedMatchDays, ![.recovery, .lowLeg].contains(cls) {
             return .blocked(.congested)
         }
-        if since == 2 && c.teamSession { return .blocked(.teamAfterMatch) }
+        if since == 2 && c.teamSession && !teamAfterMatchOptions.contains(workout.id) { return .blocked(.teamAfterMatch) }
         if since == 1 {
             if cls == .topUp {
                 guard c.shortAppearance else { return .blocked(.notShortAppearance) }
@@ -395,6 +421,13 @@ public enum WorkoutRules {
             case .afterWithoutTeamSprints: permit.timing = .afterTeamWithoutSprints
             case .yes: break
             }
+        }
+
+        // A2. G16: what the running plan's week leaves out (a comeback week without intervals, a break's rest week); keeping
+        // up, only a note.
+        if let limit = c.planLimit, limit.applies(to: workout, hard: cls.isHard || speedLite) {
+            guard limit == .keepUp else { return .blocked(.planWeek(limit)) }
+            permit.notes.append(.keepUpWeek)
         }
 
         // B. State overlays (readiness and fatigue are known for today only).
@@ -469,6 +502,11 @@ public struct WorkoutPlanner: Sendable {
     /// Hard extras stay out for this many days from today after a run of off mornings (`TrainingAdjustment.hardExtrasOffDays`),
     /// as the day advice and the week plan say.
     public var hardExtrasOffDays = 0
+    /// G16: the running plan's weeks that keep workouts out of the library (`PlanSnapshot.libraryWeeks`).
+    public var planWeeks: [PlanLibraryWeek] = []
+    /// G16: "keep up" and no intervals in this week's plan (`PlanLibraryLimit.keepUpWithoutIntervals`): today's interval and
+    /// sprint pages say so.
+    public var keepUpWithoutIntervals = false
 
     public init(today: Date, calendar: Calendar, matchDays: Set<Date>, schedule: WeeklySchedule,
                 readiness: ReadinessLevel = .unknown, lastNightHours: Double? = nil, soreness: Int? = nil,
@@ -536,6 +574,7 @@ public struct WorkoutPlanner: Sendable {
             lowLoadTwoWeeks: thisWeek && lowLoadTwoWeeks, shortAppearance: short, pain: pain)
         context.ill = offset == 0 && ill
         context.readinessTrend = offset < hardExtrasOffDays
+        context.planLimit = planWeeks.first { $0.contains(date) }?.limit ?? (offset == 0 && keepUpWithoutIntervals ? .keepUp : nil)
         return context
     }
 
@@ -548,11 +587,14 @@ public struct WorkoutPlanner: Sendable {
         for id in [WorkoutID.nordic, .copenhagen] where today.contains(where: { $0.counts(as: id) }) {
             phases[id] = progress(WorkoutCatalog.workout(id), offset: offset).phase
         }
+        let week = done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date && $0.countsTowardWeeklyLimits }
+        let upperBodyDays = Set(week.filter { WorkoutHistory.category($0) == .upperBody }.map { calendar.startOfDay(for: $0.day) })
         return WorkoutHistory(
-            week: done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date && $0.countsTowardWeeklyLimits },
+            week: week,
             today: today,
             lastDay: done.filter { calendar.isDate($0.day, inSameDayAs: date) || calendar.isDate($0.day, inSameDayAs: yesterday) },
-            phases: phases)
+            phases: phases,
+            upperBodyDaysBefore: upperBodyDays.filter { $0 < date }.count)
     }
 
     public func progress(_ workout: Workout, offset: Int = 0) -> WorkoutProgress {

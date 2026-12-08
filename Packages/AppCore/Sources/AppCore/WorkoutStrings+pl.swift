@@ -179,6 +179,7 @@ extension WorkoutStrings {
 
         noVIFT: "Nie masz jeszcze wyniku testu 30-15 IFT: kieruj się wysiłkiem. Po teście aplikacja obliczy twoje odcinki.",
         viftBasis: { "Odcinki według twojej VIFT \($0) (30-15 IFT)." },
+        viftOld: { "Twój test 30-15 IFT z \($0) ma ponad 12 tygodni: powtórz test." },
         maxHREstimated: { "Strefy tętna z maks. tętna \($0) ud./min oszacowanego z wieku; może się różnić o ok. 10 ud./min." },
         maxHRMeasured: { "Strefy tętna z twojego maks. tętna \($0) ud./min." },
         maxHRFallback: { "Strefy tętna z przyjętego maks. tętna \($0) ud./min: bez twojego roku urodzenia to tylko zgrubna wskazówka." },
@@ -203,6 +204,7 @@ extension WorkoutStrings {
         noteShortLever: "Kolano jest oznaczone jako obolałe: trzymaj krótką dźwignię (kolano na ławce).",
         noteConsiderBike: "Siła nóg w ostatnich 24 godzinach: wersja na rowerze mniej przeszkadza sile.",
         noteFirstSessions: "Nowe ćwiczenie: pierwsze dwa treningi zostają na poziomie 1.",
+        noteKeepUpWeek: "Twój plan nie ma w tym tygodniu interwałów ani sprintów, bo chcesz dotrzymać kroku swoim rozgrywkom. Ten trening możesz jednak zrobić.",
         minutesToday: { "Dziś \($0) min." },
 
         blockPainStop: "Dziennik bólu: dziś tylko lekka regeneracja. Jeśli to nie minie, skonsultuj się ze specjalistą.",
@@ -210,7 +212,7 @@ extension WorkoutStrings {
         blockMatchDay: "Dzień meczu: nic dodatkowego.",
         blockMatchTomorrow: "Jutro mecz: tylko do 15 minut mobilności.",
         blockCongested: "Dwa mecze w ciągu 4 dni: pomiędzy nimi tylko lekka praca oszczędzająca nogi.",
-        blockTeamAfterMatch: "Trening drużyny dwa dni po meczu: dziś nic dodatkowego.",
+        blockTeamAfterMatch: "Trening drużyny dwa dni po meczu: dziś tylko mobilność, równowaga stawu skokowego albo plecy i tułów.",
         blockDayAfterMatch: "Dzień po meczu: tylko regeneracja.",
         blockBeforeMatch: { "Wymaga \(dni($0)) przed meczem." },
         blockAfterMatch: { "Wymaga \(dni($0)) po meczu." },
@@ -232,6 +234,8 @@ extension WorkoutStrings {
         blockWeeklyLimit: { "W tym tygodniu już \($0) \(slavicPlural($0, one: "taki trening", few: "takie treningi", many: "takich treningów")): na razie wystarczy." },
         blockNewExercise: "Nowe ćwiczenie: pierwsze dwa treningi wymagają 4 dni przed meczem.",
         blockAlreadyDone: "Dziś już zrobione.",
+        blockPlanComeback: "Twój plan nie ma w tym tygodniu interwałów ani sprintów: wracasz stopniowo.",
+        blockPlanRestWeek: "Twój plan przewiduje w tym tygodniu odpoczynek: nic wymagającego.",
 
         done: "Zrobione",
         howDidItGo: "Jak poszło?",

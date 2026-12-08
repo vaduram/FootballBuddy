@@ -173,15 +173,11 @@ struct GuidedPlanScenarioTests {
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
     }
 
-    /// The catalogue's range (WORKOUTS.md "Duration") spans the planned length of every level. Known gap, listed for
-    /// the product owner rather than changed: the body-area routines of PAIN.md §3 say 6–10 min, but the watch's
-    /// default rest between sets (60 s for strength, 30 s for mobility) makes them 10–27 min.
-    static let knownLengthGaps: Set<WorkoutID> = [.ankleBalance, .calfStrength, .kneeStrength, .backTrunk]
-
+    /// The catalogue's range (WORKOUTS.md "Duration") spans the planned length of every level, the body-area routines B1–B4 included (G14: 30-s rests).
     @Test func theCatalogueRangeSpansEveryLevelsPlannedLength() {
         var failures: [String] = []
         for (workout, variant, anchors, plan) in Self.plans where variant == .standard && !plan.deload && anchors.maxHeartRate == 190 && anchors.viftKmh == 19.5 {
-            guard !Self.knownLengthGaps.contains(workout.id), !workout.minutes.contains(plan.plannedMinutes) else { continue }
+            guard !workout.minutes.contains(plan.plannedMinutes) else { continue }
             failures.append("\(workout.id.code) level \(plan.level.map(String.init) ?? "-"): \(plan.plannedMinutes) min planned, catalogue \(workout.minutes)")
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")

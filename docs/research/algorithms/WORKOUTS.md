@@ -200,11 +200,11 @@ Evaluate every row. The **most restrictive** result wins.
 | MD-3 | all classes; at most **one** hard extra (HMET or HNM) | app rule (≥ 3 days); Silva 2018 (A) |
 | ≥ MD-4 | all classes | |
 | MD+1 | REC. If the player was on the pitch < 45 min (or match sRPE < 50 % of their median), X5 top-up | app rule; PLANNING R5.9 [Martín-García 2018, pro] (B/D) |
-| MD+2 | REC, LOWLEG (upper body/core). If a team session is scheduled: **no extras** | app rule; PLANNING R5.8 |
+| MD+2 | REC, LOWLEG (upper body/core). If a team session is scheduled: only M1 and the recovery routines B1 and B4 (decided 4 Dec 2026, G18; `WorkoutRules.teamAfterMatchOptions`) | app rule; PLANNING R5.8 |
 | MD+3 | all classes **if** readiness green and soreness item ≥ 3/5; otherwise REC/EASY/LOWLEG | Silva 2018: 72 h not always enough (A); gating D |
 | Two matches ≤ 4 days apart | between them: REC + LOWLEG only | app congestion rule (D) |
 
-*Implemented on the screens:* the activity rows ("Easy and hard") and the line under the headline count a workout as hard only in its current phase and never as the MD-2 primer (`WorkoutPlanner.fitsHardToday`), so on MD-2 both say "easy only". When nothing in the library fits (MD+2 with a team session), the line gives only the reason, not "Only easy sessions today". On MD+1 the headline names the top-up when X5 fits.
+*Implemented on the screens:* the activity rows ("Easy and hard") and the line under the headline count a workout as hard only in its current phase and never as the MD-2 primer (`WorkoutPlanner.fitsHardToday`), so on MD-2 both say "easy only". When nothing in the library fits, the line gives only the reason, not "Only easy sessions today"; on MD+2 with a team session M1, B1 and B4 fit (G18), so the line reads "Only easy sessions today." with the reason, which names them. On MD+1 the headline names the top-up when X5 fits.
 
 **B. State overlays** (from READINESS/LOAD; thresholds are app defaults, D)
 
@@ -215,13 +215,14 @@ Evaluate every row. The **most restrictive** result wins.
 | Readiness off on ≥ 3 of the last 5 mornings, or red two in a row (PLANNING R13) | No HMET or HNM today and the next 2 days, the same 3 days the day advice and the week plan name (`WorkoutBlock.readinessTrend`, text "No gym or intervals for 3 days: your readiness has been below usual") |
 | Readiness **orange**, or last night 6 h or less (on the minutes shown, as readiness) | No HMET or HNM today (existing) |
 | Soreness item ≤ 2/5 (legs) | Treat as orange for leg classes (no HNM, no running HMET); bike/swim EASY allowed (D) |
-| FI ≥ light threshold (LOAD §3.6) | No HMET/HNM in the next 48 h; minutes × 0.8 (LOAD §3.7) |
+| FI ≥ light threshold (LOAD §3.6) | No HMET/HNM in the next 48 h; minutes × 0.8 (LOAD §3.7); on these days set-based strength and interval workouts lose one set per exercise, or one bout when it has one set (decided 4 Dec 2026, L14) |
 | FI ≥ recovery threshold | Today REC only; this week: no intervals, strength ≤ 1, conditioning −1 |
-| A7/U7 > 1.3 (`loadWellAbove`) | No *extra* hard session this week; minutes × 0.9 (LOAD §3.7). Strength 1/week kept as the maintenance dose [Rønnestad 2011; Spiering 2021] |
+| A7/U7 > 1.3 (`loadWellAbove`) | No *extra* hard session this week; minutes × 0.9 (LOAD §3.7). Strength 1/week kept as the maintenance dose [Rønnestad 2011; Spiering 2021]. Set-based strength and interval workouts that still fit lose one set per exercise or one bout (L14) |
 | A7/U7 < 0.7 for ≥ 14 days, no break/illness flag | Offer +1 conditioning slot (LOAD §3.7) |
 | Projected week would have ≥ 3 hard days in a row | Move or drop the hard extra (PLANNING R5.2). *Implemented:* today's hard extras are blocked from the player's own light streak limit (`TrainingMemory.limits.light`, 1–3, 2 by default), the same limit the day advice uses |
 | Same day as a team session | Strength allowed "after team training, or ≥ 6 h apart" (existing). HMET extras not on team days (D: the team session usually carries the intensity). If strength and conditioning fall on the same day, do strength first [Robineau 2016] |
 | A break plan runs (`TrainingPlanner.pausesTeam`) | The team does not train: no team days, and the weekly caps use T = 0, so the break's two hard sessions a week fit (`WeeklySchedule.paused`) |
+| The running plan's week (decided 4 Dec 2026, G16) | A comeback week without intervals (ease-in, rebuild): no HMET or sprint session; a break's rest week: no HMET or HNM. Reason "Your plan this week …" (`WorkoutBlock.planWeek`, `PlanSnapshot.libraryWeeks`). With the ambition "keep up" and no intervals in the week, HMET and sprints stay open with one sentence on their page (`WorkoutNote.keepUpWeek`) |
 
 **C. Pain gate:** see §3.3.
 
@@ -235,7 +236,7 @@ Evaluate every row. The **most restrictive** result wins.
 | Max-speed or acceleration sprints (R6/R7) | 1–2 | 1 | 1 | Inferred; low volume, high quality (D) |
 | NHE maintenance | 1 | 1 | 1 | Petersen 2011 seasonal; Cuthbert 2020 |
 | Copenhagen maintenance | 1 | 1 | 1 | Harøy 2019 (1×/week in-season) |
-| Upper body / core | 1–2 | 1 | 1 | existing caps; WHO |
+| Upper body / core | 1–2 | 1 | 1 | existing caps; WHO. Upper body counts days: parts on one day are one session (decided 4 Dec 2026, G15) |
 | REC | ≤ 3 | ≤ 3 | ≤ 3 | existing mobility cap |
 
 *Implemented:* a workout's page says today's cap from this table ("Up to N× a week", `WorkoutPlanner.weeklyCap`), not the catalogue's `weeklyMax`; a cap of 0 shows no frequency. The goal a workout was picked under goes with it to its page, so "2 if strength goal" holds there and on the watch too. At T ≥ 3 with leg strength done, plyometrics name that reason (`WorkoutBlock.jumpsAfterStrength`).
@@ -793,7 +794,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 
 ### 4.2 Custom gym sets (GYM.md phase 1)
 
-Besides the cards above, the player can build a gym set by body part and variant (strength, power, isometric) and swap exercises. Its class is worked out from its exercises and it goes through the same decision table as a library workout: hard leg work is evaluated as S1 (or S3 when mostly jumps), leg isometrics as S1 by default, light leg work as B2, chest/back/shoulders as S8, core as C2; a Nordic or Copenhagen inside also counts as S4/S5. Weights follow the player's rating of each set (RIR → Epley). Details, defaults and open decisions: [GYM_IMPLEMENTED.md](GYM_IMPLEMENTED.md).
+Besides the cards above, the player can build a gym set by body part and variant (strength, power, isometric) and swap exercises. Its class is worked out from its exercises and it goes through the same decision table as a library workout: hard leg work is evaluated as S1 (or S3 when mostly jumps), leg isometrics as B2 light legs (MD-2 / MD+2, decided 4 Dec 2026, G2), light leg work as B2, chest/back/shoulders as S8, core as C2; a Nordic or Copenhagen inside also counts as S4/S5. Weights follow the player's rating of each set (RIR → Epley). Details, defaults and open decisions: [GYM_IMPLEMENTED.md](GYM_IMPLEMENTED.md).
 
 ---
 
@@ -802,7 +803,7 @@ Besides the cards above, the player can build a gym set by body part and variant
 | Anchor | Use | Formula / rule | Source / level |
 |---|---|---|---|
 | %HRmax | R1, R2, R3, X2, X3, X5 | Easy 60–75 %; recovery < 65–70 %; 4×4 work 90–95 %, active rest ~70 % | Helgerud 2001, 2007 (A). Inherits HRmax error (FITNESS.md: show uncertainty while age-based). The page names the max HR's basis (`MaxHeartRateBasis`): measured or set by the player; estimated from age; or the assumed 190 bpm without a year of birth |
-| %VIFT | R4, R5 | distance = p × VIFT / 3.6 × t. 15/15: p = 0.95–1.00 (straight), ~0.95 (shuttle). 30/30: ~0.90–0.93. Range 0.85–1.05. VIFT from the latest 30-15 IFT of at least 12 km/h: a lower result is a failed test, as for the speed zones (`WorkoutAnchors.latestVIFT`, D) | Buchheit tool (C); Buchheit 2008 (B). **Do not use MAS_est here** |
+| %VIFT | R4, R5 | distance = p × VIFT / 3.6 × t. 15/15: p = 0.95–1.00 (straight), ~0.95 (shuttle). 30/30: ~0.90–0.93. Range 0.85–1.05. VIFT from the latest 30-15 IFT of at least 12 km/h: a lower result is a failed test, as for the speed zones (`WorkoutAnchors.latestVIFT`, D). A test older than 12 weeks still sets the distances; the page and the watch's plan screen show its date and "older than 12 weeks: repeat the test" (decided 4 Dec 2026, G17; `WorkoutAnchors.viftOld`, `GuidedPlan.oldTestDate`). | Buchheit tool (C); Buchheit 2008 (B). **Do not use MAS_est here** |
 | %MAS (only with a real MAS test) | R4 alternative | 15/15 at 120 % MAS / 15 s passive | Dupont 2004; Wong 2010 [pro] (B) |
 | RPE CR-10 | all; required when HR/VIFT are missing | REC ≤ 3; EASY 3–4; HMET 7–9; sprints/SIT "max intent" | sRPE validity in SPORTS_SCIENCE.md (A) |
 | RIR | S1, S2, S6, S8 | main lifts RIR 1–2; first 2 weeks RIR 3 | D (practical proxy; no football RIR study checked) |
@@ -818,11 +819,11 @@ The library card, the workout page and the watch's plan screen show one number: 
 - a sprint counted in metres: 15 s (its rest is a block of its own); a grouped warm-up item (one build-up run, one warm-up set): 1 min with its recovery;
 - 15 s to move on wherever one piece of work follows another without a rest (next exercise, other side).
 
-The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap or shorter-day scale cuts only the continuous parts (R1, R2, X2) and the page then says "Today N min"; set-based workouts keep their length on a shorter day.
+The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap or shorter-day scale cuts the continuous parts (R1, R2, X2) to the minutes. On a shorter day (× 0.8 light fatigue, × 0.9 the week well above usual) the set-based strength and interval workouts also lose one set per exercise, or one bout when an exercise has a single set (decided 4 Dec 2026, L14; `WorkoutPermit.trimsSets`, `WorkoutProgression.shorterDayStep`); recovery and easy workouts keep their sets. The page then says "Today N min".
 
 The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differently: every block has a time (repetitions at a set tempo), a 5-s rest switches sides or rounds and a 15-s rest moves to the next exercise, so their plan has no transitions left and its length is exactly the §3.1 formula of MOBILITY_YOGA.md. The library workouts above keep these rules.
 
-**Open gap (product decision):** the body-area routines of PAIN.md §3 state 6–10 min, but with the watch's default rest between sets (60 s strength, 30 s mobility) their plans take 10–15 min (ankle balance), 16–27 min (calf strength), 14–19 min (knee strength) and 11–13 min (back and trunk).
+**Body-area routines (decided 4 Dec 2026, G14):** B1–B4 rest 30 s between sets and bouts (`GuidedPlanner.bodyAreaSetRest`), as light exercises rather than strength training (a design choice, no source). Their plans take 10–15 min (ankle balance), 12–21 min (calf strength), 11–15 min (knee strength) and 9–10 min (back and trunk); the catalogue and PAIN.md §3 state these lengths. The 15-s move to the next exercise or side stays (M12).
 
 ### 5.2 Heart-rate taps on the watch
 
@@ -950,9 +951,9 @@ During a guided strength set of a counted exercise the watch shows a live rep co
   - (6) Vedený trénink bez hodnocení námahy (Přeskočit, spuštěné zápěstí na otázce, vybitá baterie, pád aplikace) se v iPhonu zapíše, ale do zátěže a únavy se nepočítá a dodatečně ho ohodnotit nejde; u zápasu to jde a iPhone připomene. Hodinky to na konci řeknou (`GuidedResult.countsInLoad`). Doporučení: na iPhonu nabídnout dodatečné ohodnocení jako po zápase; **Rozhodnuto 4. 12. 2026 (H10): podle doporučení, hotovo.** iPhone připomene „Jak náročné to bylo?“ 30 min po příchodu a u záznamu v Tento týden a Plánu týdne je tlačítko Zadat úsilí.
   - (7) Čekací obrazovka po „Spustit na hodinkách“ zůstane otevřená, i když plán nepřijde a připravená session po 10 min skončí (§5.3). Dokud ji hráč nezavře, Siri, ovládání ani upozornění na trénink nic nespustí, stejně jako u hotové obrazovky (ROZHODNUTI.md H4). Doporučení: po 10 min čekací obrazovku zavřít; plán, který dorazí později, počká v seznamu; **Rozhodnuto 4. 12. 2026 (H11): podle doporučení, hotovo.**
   - (8) Pauza tlačítky na Apple Watch Ultra (Action a boční současně) pozastaví jen zápas nebo trénink, vedený trénink běží dál (AUTOMATION.md §5). Doporučení: stejným gestem pozastavit i vedený trénink. **Rozhodnuto 4. 12. 2026 (H12): podle doporučení, hotovo.**
-  - (9) Knihovna nečte týden běžícího plánu ani ambici. V 1. týdnu comebacku (plán: bez intervalů, kratší tréninky), v odpočinkovém týdnu pauzy (plán: žádná síla ani kondice) i s ambicí „držet krok“ nabídne „Lehké i těžké“, tedy 4×4, sprinty nebo těžkou sílu, které týdenní plán ten týden nemá. Možnosti: A) knihovna zablokuje, co týden plánu nemá (intervaly při `intervals = false`, těžké třídy v odpočinkovém týdnu), s důvodem „Tvůj plán tento týden …“; B) jen věta na stránce tréninku, volba zůstane hráči; C) nechat. Doporučení: A pro comeback a odpočinkový týden pauzy (návrat po pauze je největší riziko), B pro „držet krok“ (ambice je přání hráče, ne bezpečnost). Zdroj: `TrainingPlanner.week` (PLANNING.md R8, R10; LEVEL_AND_OFFSEASON.md L3); §3.2 B řeší během pauzy jen T = 0.
-  - (10) Starý 30-15 IFT: vzdálenosti 15/15 a 30/30 (i na hodinkách) se počítají z posledního testu, i když je starší než 12 týdnů. Rychlostní zóny ho po 84 dnech přestanou brát a aplikace žádá nový test (`PersonalSpeeds.masMaximumAgeDays`). Po pauze nebo zranění jsou pak úseky podle dřívější formy příliš dlouhé. Možnosti: A) použít, ale v poznámce uvést datum testu a „starší než 12 týdnů: zopakuj test“; B) starý test nepoužít a běžet podle námahy jako bez testu; C) nechat. Doporučení: A. Zdroj: §3.6 (opakovat test po 6–8 týdnech, D), FITNESS.md (12 týdnů).
-  - (11) Den týmového tréninku dva dny po zápase: knihovna píše „dnes žádné doplňky“ a zablokuje i M1 a rutiny B1–B4, ale sekce mobility a jógy na stejné obrazovce sety nabízí (`MobilityRules` pravidlo MD+2 s týmem nemá). Možnosti: A) ten den pustit M1 a REC rutiny B1 a B4 jako sety (§4.1 dává M1 „Team day? yes“); B) zablokovat i sety kromě dechu; C) nechat. Doporučení: A: zotavení nohy nezatíží a hráč nedostane dvě protichůdné odpovědi. Zdroj: §3.2 A (MD+2 s týmem: no extras), §4.1, docs/MOBILITY.md.
+  - (9) Knihovna nečte týden běžícího plánu ani ambici. V 1. týdnu comebacku (plán: bez intervalů, kratší tréninky), v odpočinkovém týdnu pauzy (plán: žádná síla ani kondice) i s ambicí „držet krok“ nabídne „Lehké i těžké“, tedy 4×4, sprinty nebo těžkou sílu, které týdenní plán ten týden nemá. Možnosti: A) knihovna zablokuje, co týden plánu nemá (intervaly při `intervals = false`, těžké třídy v odpočinkovém týdnu), s důvodem „Tvůj plán tento týden …“; B) jen věta na stránce tréninku, volba zůstane hráči; C) nechat. Doporučení: A pro comeback a odpočinkový týden pauzy (návrat po pauze je největší riziko), B pro „držet krok“ (ambice je přání hráče, ne bezpečnost). Zdroj: `TrainingPlanner.week` (PLANNING.md R8, R10; LEVEL_AND_OFFSEASON.md L3); §3.2 B řeší během pauzy jen T = 0. **Rozhodnuto 4. 12. 2026 (G16): A pro comeback (týdny bez intervalů, tedy rozjezd a obnova) a odpočinkový týden pauzy, B pro „držet krok“; hotovo (`PlanSnapshot.libraryWeeks`, `WorkoutBlock.planWeek`).**
+  - (10) Starý 30-15 IFT: vzdálenosti 15/15 a 30/30 (i na hodinkách) se počítají z posledního testu, i když je starší než 12 týdnů. Rychlostní zóny ho po 84 dnech přestanou brát a aplikace žádá nový test (`PersonalSpeeds.masMaximumAgeDays`). Po pauze nebo zranění jsou pak úseky podle dřívější formy příliš dlouhé. Možnosti: A) použít, ale v poznámce uvést datum testu a „starší než 12 týdnů: zopakuj test“; B) starý test nepoužít a běžet podle námahy jako bez testu; C) nechat. Doporučení: A. Zdroj: §3.6 (opakovat test po 6–8 týdnech, D), FITNESS.md (12 týdnů). **Rozhodnuto 4. 12. 2026 (G17): A, hotovo na iPhonu i na hodinkách.**
+  - (11) Den týmového tréninku dva dny po zápase: knihovna píše „dnes žádné doplňky“ a zablokuje i M1 a rutiny B1–B4, ale sekce mobility a jógy na stejné obrazovce sety nabízí (`MobilityRules` pravidlo MD+2 s týmem nemá). Možnosti: A) ten den pustit M1 a REC rutiny B1 a B4 jako sety (§4.1 dává M1 „Team day? yes“); B) zablokovat i sety kromě dechu; C) nechat. Doporučení: A: zotavení nohy nezatíží a hráč nedostane dvě protichůdné odpovědi. Zdroj: §3.2 A (MD+2 s týmem: no extras), §4.1, docs/MOBILITY.md. **Rozhodnuto 4. 12. 2026 (G18): A, hotovo (`WorkoutRules.teamAfterMatchOptions`).**
 
 ---
 

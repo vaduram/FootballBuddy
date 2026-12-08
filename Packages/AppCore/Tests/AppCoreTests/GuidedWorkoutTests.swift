@@ -160,7 +160,8 @@ struct GuidedWorkoutTests {
         let knee = plan(.kneeStrength)
         let wallSit = try #require(main(knee).first)
         #expect(wallSit.bouts == 4)
-        #expect(wallSit.rest == GuidedPlanner.strengthSetRest)
+        // G14: the body-area routines rest 30 s.
+        #expect(wallSit.rest == GuidedPlanner.bodyAreaSetRest)
         let balance = plan(.ankleBalance)
         let stance = try #require(main(balance).first)
         #expect(stance.rest == GuidedPlanner.mobilitySetRest)
@@ -234,7 +235,7 @@ struct GuidedWorkoutTests {
         #expect(legs.estimatedSeconds(nordic) == 10 + 6 * 5)
     }
 
-    /// "Today 25 min." only when today's limit really shortened the plan; set-based workouts keep their length.
+    /// "Today N min." when today's limit shortened the plan: a cap or a shorter day cuts the continuous parts, and a shorter day takes a set off set-based strength (L14); recovery sets keep their length.
     @Test func todaysLineAppearsOnlyWhenThePlanIsShorter() {
         var capped = WorkoutPermit()
         capped.minutesCap = 25
@@ -245,7 +246,10 @@ struct GuidedWorkoutTests {
         var shorter = WorkoutPermit()
         shorter.minutesScale = 0.8
         let legs = WorkoutFormat.detail(WorkoutID.heavyLegs.workout, permit: shorter, progress: progress, anchors: anchors, language: .en)
-        #expect(!legs.today.contains { $0.hasPrefix("Today") })
+        #expect(legs.today.contains("Today 36 min."))
+        #expect(legs.minutes == "36 min")
+        let mobility = WorkoutFormat.detail(WorkoutID.mobility.workout, permit: shorter, progress: progress, anchors: anchors, language: .en)
+        #expect(!mobility.today.contains { $0.hasPrefix("Today") })
     }
 
     @Test func speedLiteUsesTheShortSprintSetAndNoLevel() throws {

@@ -56,7 +56,8 @@ struct GymTests {
     @Test func theDefaultsAreTheResearchRecommendations() {
         #expect(!GymDefaults.showsHypertrophy)
         #expect(GymVariant.offered == [.strength, .power, .isometric])
-        #expect(!GymDefaults.isometricLegsAsLowLeg)
+        // G2 (decided 4 Dec 2026): leg isometrics are light legs.
+        #expect(GymDefaults.isometricLegsAsLowLeg)
         #expect(!GymDefaults.asksRepsLeftAfterEasy)
         #expect(!GymDefaults.offersOlympicLifts)
         #expect(GymDefaults.customSetsFollowLimits)
@@ -571,7 +572,8 @@ struct GymTests {
         let jumps = GymRules.classify(plan(.legs, .power))
         #expect(jumps.kind == .plyometrics && jumps.category == .plyometrics && jumps.teamDay == .after)
         let iso = GymRules.classify(plan(.legs, .isometric))
-        #expect(iso.kind == .isometricLegs && iso.workoutClass == .hardNeuromuscular, "decision 2 default: MD-3 like other legs")
+        #expect(iso.kind == .isometricLegs && iso.workoutClass == .lowLeg && iso.category == .bodyArea, "G2: light legs")
+        #expect(iso.template == .calfStrength && iso.window == MatchWindow(before: 2, after: 2) && iso.teamDay == .yes)
         let chest = GymRules.classify(plan(.chest))
         #expect(chest.kind == .upperBody && chest.workoutClass == .lowLeg && chest.window == MatchWindow(before: 2, after: 1))
         #expect(chest.regions == [.other] && chest.logKind == .gymUpperCore)

@@ -161,6 +161,12 @@ struct GuidedOverviewView: View {
                     if let plan = guided.plan {
                         Text(verbatim: GuidedFormat.title(plan)).font(.headline).foregroundStyle(Theme.accent)
                         Text(verbatim: GuidedFormat.subtitle(plan)).font(.caption2).foregroundStyle(Theme.secondary)
+                        if let note = GuidedFormat.oldTestNote(plan) {
+                            Text(verbatim: note)
+                                .font(.caption2)
+                                .foregroundStyle(Theme.warningFill)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         let lines = GuidedFormat.lines(plan)
                         ForEach(GuidedPart.allCases, id: \.self) { part in
                             let partLines = lines.filter { $0.part == part }

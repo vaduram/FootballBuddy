@@ -180,6 +180,7 @@ extension WorkoutStrings {
 
         noVIFT: "Noch kein Ergebnis im 30-15 IFT: richte dich nach der Anstrengung. Nach dem Test berechnet die App deine Strecken.",
         viftBasis: { "Strecken nach deiner VIFT von \($0) (30-15 IFT)." },
+        viftOld: { "Dein 30-15 IFT vom \($0) ist älter als 12 Wochen: wiederhole den Test." },
         maxHREstimated: { "Herzfrequenzbereiche aus einer altersbasiert geschätzten max. HF von \($0) bpm; sie kann um etwa 10 bpm abweichen." },
         maxHRMeasured: { "Herzfrequenzbereiche aus deiner max. HF von \($0) bpm." },
         maxHRFallback: { "Herzfrequenzbereiche aus einer angenommenen max. HF von \($0) bpm: Ohne dein Geburtsjahr sind sie nur eine grobe Orientierung." },
@@ -204,6 +205,7 @@ extension WorkoutStrings {
         noteShortLever: "Dein Knie ist als schmerzend markiert: bleib beim kurzen Hebel (Knie auf der Bank).",
         noteConsiderBike: "Beinkraft in den letzten 24 Stunden: die Radversion stört die Kraft weniger.",
         noteFirstSessions: "Neue Übung: die ersten zwei Einheiten bleiben auf Stufe 1.",
+        noteKeepUpWeek: "Dein Plan hat diese Woche keine Intervalle oder Sprints, weil du mit deiner Liga mithalten willst. Diese Einheit kannst du trotzdem machen.",
         minutesToday: { "Heute \($0) Min." },
 
         blockPainStop: "Schmerztagebuch: heute nur leichte Erholung. Wenn es anhält, lass es von Fachleuten ansehen.",
@@ -211,7 +213,7 @@ extension WorkoutStrings {
         blockMatchDay: "Spieltag: nichts zusätzlich.",
         blockMatchTomorrow: "Morgen Spiel: nur bis zu 15 Minuten Mobilität.",
         blockCongested: "Zwei Spiele innerhalb von 4 Tagen: dazwischen nur leichte Arbeit, die die Beine schont.",
-        blockTeamAfterMatch: "Mannschaftstraining zwei Tage nach dem Spiel: heute nichts zusätzlich.",
+        blockTeamAfterMatch: "Mannschaftstraining zwei Tage nach dem Spiel: heute nur Mobilität, Sprunggelenk-Balance oder Rücken und Rumpf.",
         blockDayAfterMatch: "Tag nach dem Spiel: nur Erholung.",
         blockBeforeMatch: { "Braucht \(tage($0)) vor dem Spiel." },
         blockAfterMatch: { "Braucht \(tage($0)) nach dem Spiel." },
@@ -233,6 +235,8 @@ extension WorkoutStrings {
         blockWeeklyLimit: { "Diese Woche schon \($0)-mal: das reicht fürs Erste." },
         blockNewExercise: "Neue Übung: die ersten zwei Einheiten brauchen 4 Tage bis zum Spiel.",
         blockAlreadyDone: "Heute schon erledigt.",
+        blockPlanComeback: "Dein Plan hat diese Woche keine Intervalle oder Sprints: du steigst schrittweise wieder ein.",
+        blockPlanRestWeek: "Dein Plan sieht diese Woche Erholung vor: nichts Hartes.",
 
         done: "Erledigt",
         howDidItGo: "Wie lief es?",

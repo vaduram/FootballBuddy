@@ -134,6 +134,8 @@ public struct WorkoutStrings: Sendable {
     public let noVIFT: String
     /// A formatted speed such as "19 km/h".
     public let viftBasis: @Sendable (String) -> String
+    /// G17: the test's day with its year (`WorkoutFormat.testDay`).
+    public let viftOld: @Sendable (String) -> String
     public let maxHREstimated: @Sendable (Int) -> String
     /// Measured, or the value the player set.
     public let maxHRMeasured: @Sendable (Int) -> String
@@ -163,6 +165,8 @@ public struct WorkoutStrings: Sendable {
     public let noteShortLever: String
     public let noteConsiderBike: String
     public let noteFirstSessions: String
+    /// G16: an interval or sprint session while keeping up and the week's plan has none.
+    public let noteKeepUpWeek: String
     /// "20–25".
     public let minutesToday: @Sendable (String) -> String
 
@@ -200,6 +204,9 @@ public struct WorkoutStrings: Sendable {
     public let blockWeeklyLimit: @Sendable (Int) -> String
     public let blockNewExercise: String
     public let blockAlreadyDone: String
+    /// G16: a comeback week without intervals; a break's rest week.
+    public let blockPlanComeback: String
+    public let blockPlanRestWeek: String
 
     // Logging
     public let done: String

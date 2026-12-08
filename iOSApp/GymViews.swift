@@ -540,38 +540,27 @@ struct GymSessionView: View {
     }
 
     private func weight(_ load: Double, steps: GymLoadSteps, current: GymSetDraft) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: L10n.gym.suggested).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+        let g = L10n.gym
+        let spoken = Spoken.kg(load)
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: g.suggested).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
             HStack {
-                stepButton("minus", enabled: load - steps.increment >= steps.minimum) {
+                // G19: two named buttons, so Voice Control can say "Tap Lighter" and VoiceOver hears the new weight.
+                stepButton("minus", label: g.lighter, value: spoken, enabled: load - steps.increment >= steps.minimum) {
                     update(current) { $0.load = max(steps.minimum, load - steps.increment) }
                 }
                 Spacer()
-                Text(verbatim: L10n.gym.kg(GymStrings.weight(load)))
+                Text(verbatim: g.kg(GymStrings.weight(load)))
                     .font(.system(size: 44, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
+                    .accessibilityLabel(Text(verbatim: g.workingWeight))
+                    .accessibilityValue(Text(verbatim: spoken))
                 Spacer()
-                stepButton("plus", enabled: true) {
+                stepButton("plus", label: g.heavier, value: spoken, enabled: true) {
                     update(current) { $0.load = load + steps.increment }
-                }
-            }
-            // One adjustable element: swipe up or down instead of finding the minus and plus buttons.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: L10n.gym.workingWeight))
-            .accessibilityValue(Text(verbatim: Spoken.kg(load)))
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment:
-                    update(current) { $0.load = load + steps.increment }
-                case .decrement:
-                    if load - steps.increment >= steps.minimum {
-                        update(current) { $0.load = max(steps.minimum, load - steps.increment) }
-                    }
-                @unknown default:
-                    break
                 }
             }
         }
@@ -689,7 +678,8 @@ struct GymSessionView: View {
         draft = next
     }
 
-    private func stepButton(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    private func stepButton(_ symbol: String, label: String, value: String, enabled: Bool,
+                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.title2.weight(.bold))
@@ -698,6 +688,8 @@ struct GymSessionView: View {
         .buttonStyle(.bordered)
         .tint(Theme.accent)
         .disabled(!enabled)
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityValue(Text(verbatim: value))
     }
 }
 

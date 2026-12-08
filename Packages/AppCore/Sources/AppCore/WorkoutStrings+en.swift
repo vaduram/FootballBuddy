@@ -179,6 +179,7 @@ extension WorkoutStrings {
 
         noVIFT: "No 30-15 IFT result yet: go by effort. After the test, the app sets your distances.",
         viftBasis: { "Distances from your VIFT of \($0) (30-15 IFT)." },
+        viftOld: { "Your 30-15 IFT from \($0) is older than 12 weeks: repeat the test." },
         maxHREstimated: { "Heart-rate ranges from a max HR of \($0) bpm estimated from your age; it can be off by about 10 bpm." },
         maxHRMeasured: { "Heart-rate ranges from your max HR of \($0) bpm." },
         maxHRFallback: { "Heart-rate ranges from an assumed max HR of \($0) bpm: without your year of birth they are only a rough guide." },
@@ -203,6 +204,7 @@ extension WorkoutStrings {
         noteShortLever: "Your knee is marked as sore: keep the short lever (knee on the bench).",
         noteConsiderBike: "You did leg strength in the last 24 hours: the bike version gets in the way of strength less.",
         noteFirstSessions: "New exercise: the first two sessions stay at level 1.",
+        noteKeepUpWeek: "Your plan this week has no intervals or sprints because you chose to keep up with your competition. You can still do this one.",
         minutesToday: { "Today \($0) min." },
 
         blockPainStop: "Pain log: only easy recovery today. See a professional if it persists.",
@@ -210,7 +212,7 @@ extension WorkoutStrings {
         blockMatchDay: "Match day: nothing extra.",
         blockMatchTomorrow: "Match tomorrow: only up to 15 minutes of mobility.",
         blockCongested: "Two matches within 4 days: in between, only easy work that is light on the legs.",
-        blockTeamAfterMatch: "Team training two days after the match: no extras today.",
+        blockTeamAfterMatch: "Team training two days after the match: today only mobility, ankle balance or back and trunk.",
         blockDayAfterMatch: "Day after the match: recovery only.",
         blockBeforeMatch: { "Needs \(days($0)) before the match." },
         blockAfterMatch: { "Needs \(days($0)) after the match." },
@@ -232,6 +234,8 @@ extension WorkoutStrings {
         blockWeeklyLimit: { "Done \($0) \(simplePlural($0, "time", "times")) this week: that's enough for now." },
         blockNewExercise: "New exercise: the first two sessions need 4 days before a match.",
         blockAlreadyDone: "Already done today.",
+        blockPlanComeback: "Your plan this week has no intervals or sprints: you are coming back step by step.",
+        blockPlanRestWeek: "Your plan this week is a rest week: nothing hard.",
 
         done: "Done",
         howDidItGo: "How did it go?",

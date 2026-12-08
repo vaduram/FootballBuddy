@@ -398,9 +398,11 @@ public enum Achievements {
         }
         events[.recoveryAfterMatches] = days(record(.recoveryAfterMatches, recoveredMatches.map(\.day)))
         // A week is dated by its first finished workout, so a level reached on a Sunday is celebrated that day;
-        // a week only the ledger still knows falls back to its Monday.
+        // a week only the ledger still knows falls back to its Monday. M13 (decided 4 Dec 2026): a mobility or yoga set
+        // longer than 10 min counts too; short sets and breathing don't (`countsTowardWeeklyLimits`).
         var guidedWeeks: [Int: Date] = [:]
-        for entry in input.activities where entry.done && entry.workout != nil && entry.partial != true {
+        for entry in input.activities where entry.done && entry.partial != true
+            && (entry.workout != nil || (entry.mobility != nil && entry.countsTowardWeeklyLimits)) {
             let week = Days.week(Days.day(entry, calendar))
             guidedWeeks[week] = min(guidedWeeks[week] ?? entry.day, entry.day)
         }

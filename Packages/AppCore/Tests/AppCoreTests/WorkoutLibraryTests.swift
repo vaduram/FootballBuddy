@@ -181,6 +181,24 @@ struct WorkoutLibraryTests {
         #expect(block(.upperBody, context(to: 5, since: 2, team: true)) == .teamAfterMatch)
     }
 
+    /// G18 (decided 4 Dec 2026): two days after a match with team training, M1 and the recovery routines B1 and B4 fit;
+    /// everything else keeps the reason.
+    @Test func teamTrainingTwoDaysAfterAMatchLeavesMobilityAndTheRecoveryRoutines() {
+        let c = context(to: 5, since: 2, team: true)
+        #expect(WorkoutRules.teamAfterMatchOptions == [.mobility, .ankleBalance, .backTrunk])
+        for id in [WorkoutID.mobility, .ankleBalance, .backTrunk] {
+            let open = permit(id, c) != nil
+            #expect(open, "\(id.code)")
+        }
+        for id in [WorkoutID.calfStrength, .kneeStrength, .upperBody, .coreCircuit, .copenhagen, .nordic, .easySpin, .easySwim,
+                   .recoveryJog, .easyRun] {
+            let reason = block(id, c) == .teamAfterMatch
+            #expect(reason, "\(id.code)")
+        }
+        #expect(WorkoutFormat.block(.teamAfterMatch, language: .en)
+            == "Team training two days after the match: today only mobility, ankle balance or back and trunk.")
+    }
+
     @Test func threeDaysAfterMatchNeedsNormalReadinessAndLegs() {
         #expect(permit(.fourByFour, context(to: 5, since: 3)) != nil)
         #expect(block(.fourByFour, context(to: 5, since: 3, readiness: .orange)) == .notReadyAfterMatch)
@@ -474,14 +492,18 @@ struct WorkoutLibraryTests {
         #expect(p.status(.gym) == .easyOnly)
     }
 
-    /// MD+2 with team training (§3.2 A): nothing from the library fits, so the line doesn't promise easy sessions.
-    @Test func dayWithNothingToDoDoesNotOfferEasySessions() {
+    /// MD+2 with team training (§3.2 A, G18): only M1 and the recovery routines B1 and B4 fit, so the line says "easy only"
+    /// with the reason, which names them.
+    @Test func twoDaysAfterAMatchWithTeamTrainingLeavesMobility() {
         let tuesday = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 1080)])
         let p = planner(matches: [-2, 9], schedule: tuesday)
-        #expect(!p.anythingFitsToday)
-        #expect(p.status(.mobility) == .closed)
+        #expect(p.anythingFitsToday)
+        #expect(p.status(.mobility) == .easyOnly)
+        #expect(p.status(.core) == .closed && p.status(.gym) == .closed && p.status(.running) == .closed)
         for language in AppLanguage.allCases {
-            #expect(WorkoutFormat.summary(p, language: language) == L10n.workouts(language).blockTeamAfterMatch)
+            let s = L10n.workouts(language)
+            let line = WorkoutFormat.summary(p, language: language) == s.easyOnlyToday(s.blockTeamAfterMatch)
+            #expect(line, "\(language)")
         }
         // Readiness red still leaves recovery: easy only, with the reason.
         let red = planner(matches: [9], readiness: .red)

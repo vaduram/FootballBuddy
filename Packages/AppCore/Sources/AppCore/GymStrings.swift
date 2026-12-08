@@ -116,6 +116,9 @@ public struct GymStrings: Sendable {
     public let nextTimeSeconds: @Sendable (Int) -> String
     public let lastSets: String
     public let workingWeight: String
+    /// G19: the weight stepper's buttons for VoiceOver and Voice Control.
+    public let lighter: String
+    public let heavier: String
     public let estimateTrend: String
     public let sessionsCount: @Sendable (Int) -> String
 }
