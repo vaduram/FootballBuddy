@@ -16,7 +16,9 @@
   vyhrává (může mít novější údaje). Nastavení: ponechat stávající, nebo převzít ze zálohy (na nenastaveném
   iPhonu je výchozí převzít). I při převzetí zůstane přibližná hmotnost z iPhonu, když ji záloha nenese
   (do zálohy jde jen se zapnutou volbou), a dny rozcvičky FIFA 11+ vedené týmem a po tréninku se sloučí
-  z obou stran jako rozcvičky samy.
+  z obou stran jako rozcvičky samy. Deník bolesti se vrátí jen se souhlasem: iPhone bez souhlasu (nikdy nedaný nebo
+  odvolaný) se po „Restore“ nejdřív zeptá; „Teď ne“ obnoví zbytek bez deníku. Datum souhlasu ze zálohy se nevrací nikdy,
+  ani s nastavením ze zálohy (S7, 4. 12. 2026).
 - **Soubor otevřený z aplikace Soubory, Mailu nebo AirDropu** dostane aplikace jako vlastní kopii
   (`LSSupportsOpeningDocumentsInPlace` je vypnuté; kopie leží v `Documents/Inbox`, na novějších iOS v
   `tmp/<bundle id>-Inbox`) a iOS ji sám nesmaže. Aplikace ji po přečtení smaže; smazání deníku bolesti

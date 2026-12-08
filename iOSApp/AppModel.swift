@@ -1825,7 +1825,8 @@ final class AppModel {
     }
 
     /// Adds what this phone does not have yet; anything already here wins.
-    func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice) {
+    /// `agreedToPainLog`: the player agreed on the restore screen's pain-log step (S7); the log then comes back with today's date.
+    func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice, agreedToPainLog: Bool = false) {
         pendingRestore = nil
         do {
             let reading = try BackupFile.contents(pending.data)
@@ -1835,8 +1836,8 @@ final class AppModel {
                                            warmUps: warmUps, activityLog: activityLog,
                                            dismissedHalfTimeSplits: dismissedSplits.sorted(), playerPhoto: playerPhoto,
                                            morningHeartRate: morningHeartRate, settingsChoice: settingsChoice)
-            let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings, now: Date(),
-                                                calendar: .current)
+            let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings,
+                                                agreedAt: agreedToPainLog ? Date() : nil, now: Date(), calendar: .current)
             result.settings.painLogConsent = pain.consent
             apply(result)
             restoreBody(contents.bodyReadings)

@@ -118,6 +118,8 @@ public struct PainStrings: Sendable {
 
     // Consent and settings
     public let consentIntro: String
+    /// The restore screen's first line when a backup would bring the log back to an iPhone without the agreement (S7).
+    public let consentRestoreIntro: String
     public let consentWhat: String
     public let consentWhy: String
     public let consentWhere: String

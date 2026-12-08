@@ -116,6 +116,7 @@ extension PainStrings {
         routineStop: "Parar: dolor por encima de 3/10",
 
         consentIntro: "Antes de tu primera entrada: qué guarda el registro de dolor y por qué. Son datos de salud, así que está desactivado hasta que aceptes.",
+        consentRestoreIntro: "Esta copia de seguridad incluye un registro de dolor. Son datos de salud, así que solo vuelve si aceptas de nuevo. Si no, se restaura el resto de la copia sin el registro de dolor.",
         consentWhat: "Qué: la zona, cuánto duele, cómo y cuándo empezó, tus respuestas sí/no y tu nota.",
         consentWhy: "Para qué: para decirte cuándo ver a un profesional y para que las sugerencias de la app sean más suaves. Nada más.",
         consentWhere: "Dónde: solo en este iPhone. Nunca se comparte con la comunidad ni con la liga, nunca se envía a herramientas de análisis.",

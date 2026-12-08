@@ -116,6 +116,7 @@ extension PainStrings {
         routineStop: "Stop: ból powyżej 3/10",
 
         consentIntro: "Przed pierwszym wpisem: co przechowuje dziennik bólu i dlaczego. To dane o zdrowiu, więc jest wyłączony, dopóki się nie zgodzisz.",
+        consentRestoreIntro: "Ta kopia zapasowa zawiera dziennik bólu. To dane o zdrowiu, więc wróci tylko wtedy, gdy znowu się zgodzisz. Bez twojej zgody zostanie przywrócona reszta kopii, bez dziennika bólu.",
         consentWhat: "Co: okolica, jak bardzo boli, jak i kiedy się zaczęło, twoje odpowiedzi tak/nie i twoja notatka.",
         consentWhy: "Po co: by powiedzieć ci, kiedy zgłosić się do specjalisty, i by sugestie aplikacji były lżejsze. Nic więcej.",
         consentWhere: "Gdzie: tylko na tym iPhonie. Nigdy nie jest udostępniany społeczności ani lidze, nigdy nie trafia do narzędzi analitycznych.",

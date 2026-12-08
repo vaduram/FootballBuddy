@@ -505,6 +505,8 @@ struct PainLogTests {
         #expect(BackupArchive.Tag.painLog.rawValue == 12)
     }
 
+    /// S7: entries come in only under this iPhone's agreement or the one given on the restore screen; the date a backup
+    /// carries never comes back.
     @Test func restoreTakesPainEntriesOnlyWithAnAgreement() {
         let phone = makeLog(entry(.knee, level: 2))
         let other = makeLog(entry(.ankle, level: 4, daysAgo: 3))
@@ -513,8 +515,13 @@ struct PainLogTests {
 
         let withBackupConsent = BackupMerge.mergePainLog(backup(pain: other, consent: day(-30)), phone: phone, settings: noConsent,
                                                          now: now, calendar: calendar)
-        #expect(withBackupConsent.consent == day(-30))
-        #expect(withBackupConsent.log.entries.count == 2)
+        #expect(withBackupConsent.consent == nil)
+        #expect(withBackupConsent.log == phone)
+
+        let agreedOnRestore = BackupMerge.mergePainLog(backup(pain: other, consent: day(-30)), phone: phone, settings: noConsent,
+                                                       agreedAt: now, now: now, calendar: calendar)
+        #expect(agreedOnRestore.consent == now)
+        #expect(Set(agreedOnRestore.log.entries.map(\.id)) == Set((phone.entries + other.entries).map(\.id)))
 
         let none = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: noConsent,
                                             now: now, calendar: calendar)
@@ -524,7 +531,7 @@ struct PainLogTests {
         var agreed = AppSettings()
         agreed.painLogConsent = day(-2)
         let merged = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: agreed,
-                                              now: now, calendar: calendar)
+                                              agreedAt: now, now: now, calendar: calendar)
         #expect(merged.consent == day(-2))
         #expect(Set(merged.log.entries.map(\.id)) == Set((phone.entries + other.entries).map(\.id)))
         let again = merged.log.merged(with: other)
@@ -563,12 +570,31 @@ struct PainLogTests {
         #expect(pain.consent == day(-5))
         #expect(pain.log == phone)
 
+        // S7: the backup's settings never bring an agreement back.
         var fresh = AppSettings()
         fresh.painLogConsent = nil
         let withEntries = backup(pain: makeLog(entry(.ankle, level: 3)), consent: day(-30))
         let fromBackup = BackupMerge.merge(withEntries, existingSessionIDs: [], settings: fresh, wellness: [], morningHRV: [],
                                            fixtures: [], warmUps: [], settingsChoice: .replace)
-        #expect(fromBackup.settings.painLogConsent == day(-30))
+        #expect(fromBackup.settings.painLogConsent == nil)
+    }
+
+    /// S7: the restore screen asks for the agreement when entries within the retention would come back to an iPhone
+    /// without one.
+    @Test func theRestoreScreenAsksForTheAgreementOnlyWhenEntriesWouldComeBack() {
+        let entries = makeLog(entry(.ankle, level: 3, daysAgo: 10))
+        #expect(BackupMerge.painRestoreNeedsConsent(entries, phoneConsent: nil, now: now, calendar: calendar))
+        #expect(!BackupMerge.painRestoreNeedsConsent(entries, phoneConsent: day(-2), now: now, calendar: calendar))
+        #expect(!BackupMerge.painRestoreNeedsConsent(PainLog(), phoneConsent: nil, now: now, calendar: calendar))
+        let expired = PainLog(entries: [entry(.hip, level: 4, daysAgo: PainLog.retentionDays + 20)])
+        #expect(!BackupMerge.painRestoreNeedsConsent(expired, phoneConsent: nil, now: now, calendar: calendar))
+    }
+
+    @Test func theRestoreScreenReadsOnlyThePainSection() throws {
+        let pain = makeLog(entry(.ankle, level: 3, daysAgo: 1))
+        #expect(try BackupArchive.painLog(BackupArchive.encode(backup(pain: pain, consent: now))) == pain)
+        #expect(try BackupArchive.painLog(BackupArchive.encode(backup(pain: PainLog(), consent: nil))).isEmpty)
+        #expect(throws: BackupError.notABackup) { _ = try BackupArchive.painLog(Data("not a backup".utf8)) }
     }
 
     @Test func csvExportHasEveryEntryAndEscapesNotes() {
@@ -816,6 +842,7 @@ extension LocalizationAuditTests {
             "routineGuard": painProbe(s.routineGuard),
             "routineStop": painProbe(s.routineStop),
             "consentIntro": painProbe(s.consentIntro),
+            "consentRestoreIntro": painProbe(s.consentRestoreIntro),
             "consentWhat": painProbe(s.consentWhat),
             "consentWhy": painProbe(s.consentWhy),
             "consentWhere": painProbe(s.consentWhere),

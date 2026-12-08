@@ -117,6 +117,7 @@ extension PainStrings {
         routineStop: "Stop : douleur au-dessus de 3/10",
 
         consentIntro: "Avant ta première entrée : ce que le journal des douleurs garde et pourquoi. Ce sont des données de santé, il reste donc désactivé tant que tu n’as pas accepté.",
+        consentRestoreIntro: "Cette sauvegarde contient un journal des douleurs. Ce sont des données de santé, il ne revient donc que si tu acceptes à nouveau. Sinon, le reste de la sauvegarde est restauré sans le journal des douleurs.",
         consentWhat: "Quoi : la zone, l’intensité, comment et quand ça a commencé, tes réponses oui/non et ta note.",
         consentWhy: "Pourquoi : pour te dire quand consulter un professionnel et pour alléger les suggestions de l’app. Rien d’autre.",
         consentWhere: "Où : sur cet iPhone uniquement. Jamais partagé avec la communauté ou la ligue, jamais envoyé à des outils d’analyse.",

@@ -48,6 +48,13 @@ extension AppModel {
         updateWithoutReindex { $0.painLogConsent = Date() }
     }
 
+    /// S7: the backup would bring pain entries to this iPhone, which has no agreement (never given, or withdrawn): the
+    /// restore screen asks for it first.
+    func restoreNeedsPainConsent(_ pending: PendingRestore) -> Bool {
+        guard let log = try? BackupFile.painLog(pending.data) else { return false }
+        return BackupMerge.painRestoreNeedsConsent(log, phoneConsent: settings.painLogConsent, now: Date(), calendar: .current)
+    }
+
     /// Withdrawing the agreement deletes the whole log.
     func withdrawPainLogConsent() {
         deletePainLog()

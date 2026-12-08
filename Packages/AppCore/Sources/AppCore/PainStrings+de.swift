@@ -116,6 +116,7 @@ extension PainStrings {
         routineStop: "Stopp: Schmerz über 3/10",
 
         consentIntro: "Vor deinem ersten Eintrag: was das Schmerztagebuch speichert und warum. Es sind Gesundheitsdaten, deshalb bleibt es aus, bis du zustimmst.",
+        consentRestoreIntro: "Dieses Backup enthält ein Schmerztagebuch. Es sind Gesundheitsdaten, deshalb kommt es nur zurück, wenn du erneut zustimmst. Ohne deine Zustimmung wird der Rest des Backups ohne das Schmerztagebuch wiederhergestellt.",
         consentWhat: "Was: der Bereich, wie stark es ist, wie und wann es anfing, deine Ja/Nein-Antworten und deine Notiz.",
         consentWhy: "Wozu: um dir zu sagen, wann du zu einer Fachperson gehen solltest, und um die Vorschläge der App leichter zu machen. Sonst nichts.",
         consentWhere: "Wo: nur auf diesem iPhone. Nie mit der Community oder der Liga geteilt, nie an Analysedienste gesendet.",

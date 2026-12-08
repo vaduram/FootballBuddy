@@ -693,15 +693,25 @@ public struct PainLog: Codable, Sendable, Equatable {
 }
 
 extension BackupMerge {
-    /// A backup's pain entries come in only with an agreement: the phone's (in `settings`, after the
-    /// settings choice), or the one the backup was made under. Without either the phone's log stays as it is.
-    /// Entries past the one-year retention do not come back from an old backup.
-    public static func mergePainLog(_ backup: BackupContents, phone: PainLog, settings: AppSettings, now: Date,
-                                    calendar: Calendar) -> (log: PainLog, consent: Date?) {
-        let consent = settings.painLogConsent ?? (backup.painLog.isEmpty ? nil : backup.settings?.painLogConsent)
+    /// S7 (decided 4 Dec 2026): a backup's pain entries come in only under this iPhone's agreement: the one it has (in
+    /// `settings`, after the settings choice, which never takes the backup's), or the one the player gave on the restore
+    /// screen (`agreedAt`). The agreement date a backup carries never comes back. Entries past the one-year retention do
+    /// not come back from an old backup.
+    public static func mergePainLog(_ backup: BackupContents, phone: PainLog, settings: AppSettings, agreedAt: Date? = nil,
+                                    now: Date, calendar: Calendar) -> (log: PainLog, consent: Date?) {
+        let consent = settings.painLogConsent ?? agreedAt
         guard consent != nil else { return (phone, nil) }
         var merged = phone.merged(with: backup.painLog)
         merged.trim(now: now, calendar: calendar)
         return (merged, consent)
+    }
+
+    /// S7: the restore screen asks for the agreement first when the backup would bring pain entries (within the
+    /// retention) to an iPhone without one: never given or withdrawn, which look the same and may not take the backup's.
+    public static func painRestoreNeedsConsent(_ backup: PainLog, phoneConsent: Date?, now: Date, calendar: Calendar) -> Bool {
+        guard phoneConsent == nil else { return false }
+        var restorable = backup
+        restorable.trim(now: now, calendar: calendar)
+        return !restorable.isEmpty
     }
 }

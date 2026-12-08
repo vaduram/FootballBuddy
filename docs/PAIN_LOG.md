@@ -91,7 +91,9 @@ CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all dat
 backup files made for the share sheet and the copies iOS leaves in the app's inbox when a backup is opened from
 Files, Mail or AirDrop (each copy is also removed as soon as it is read; the CSV and the backup files left in the
 temporary folder also go at the next launch, `TemporaryExports`). A restore leaves out entries past the
-one-year retention.
+one-year retention. A restore onto an iPhone without the agreement (never given, or withdrawn)
+shows the agreement first; "Not now" restores the rest without the pain log, and the agreement date a backup carries
+never comes back (S7, `BackupMerge.painRestoreNeedsConsent`).
 
 Sources (verified in PAIN.md, section 7): Regulation (EU) 2017/745, OJ L 117, 5.5.2017
 (https://eur-lex.europa.eu/eli/reg/2017/745/oj/eng); MDCG 2019-11 rev.1
@@ -123,8 +125,10 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 7. **Znovu otázky po dvou dnech (rozhodnuto 4. 12. 2026, S6, hotovo):** U náhlé bolesti se bezpečnostní otázky ukážou
    ještě jednou při první aktualizaci 2 a víc dní po prvních odpovědích dané epizody, i při stejné nebo nižší úrovni;
    jednou za epizodu (`PainLog.recheckDays`).
-8. **Obnova zálohy po odvolání souhlasu (k rozhodnutí):** Když hráč souhlas odvolá a pak obnoví starší zálohu, deník
-   se vrátí i s původním datem souhlasu, bez nového dotazu. Doporučení: před obnovou deníku znovu ukázat souhlas.
+8. **Obnova zálohy bez souhlasu (rozhodnuto 4. 12. 2026, S7, hotovo):** Když iPhone souhlas nemá (nikdy nedaný nebo
+   odvolaný) a záloha by vrátila záznamy deníku, obnova nejdřív ukáže souhlas. „Souhlasím“ deník obnoví s dnešním datem
+   souhlasu, „Teď ne“ obnoví zbytek zálohy bez deníku. Datum souhlasu ze zálohy se nevrací nikdy, ani s nastavením ze
+   zálohy (`BackupMerge.painRestoreNeedsConsent`).
 9. **Mírná bolest v den zápasu (k rozhodnutí):** Při 1–3/10 v den zápasu, den před ním nebo v den regenerace zůstane
    doporučení stejné, ale řádek říká „o stupeň lehčeji“. Doporučení: v tyto dny místo něj ukázat existující větu
    „Dnes zápas: před hrou to prober s trenérem.“ (u regenerace jen vynechat „o stupeň lehčeji“).
@@ -143,7 +147,7 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
   day adjustment, extras gate, week-plan area filter (`PainAreaFilter`), guard, CSV, backup merge), `PainStrings*.swift` (six languages), `AppSettings.painLogConsent`,
   backup section 12 in `Backup.swift`. The week plan's extras know their areas in `ActivitySuggester.swift`
   (`ActivityKind.regions`, `ActivitySuggestion.regions`).
-- iPhone: `PainViews.swift` (Today card, check-in section, consent, form, result, settings, routine guard),
+- iPhone: `PainViews.swift` (Today card, check-in section, consent, consent on restore (`BackupViews.swift`, `RestoreSheet`), form, result, settings, routine guard),
   `PainModel.swift` (AppModel extension), `Persistence/PainLogStore.swift`; demo screens `painconsent`, `pain`,
   `painresult`.
 - Tests: `PainLogTests.swift` (every red flag, table rows, guard, morning check, backup with and without the section,

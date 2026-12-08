@@ -169,6 +169,18 @@ public enum BackupArchive {
         throw BackupError.missingHeader
     }
 
+    /// The pain log section alone (S7: the restore screen asks for the agreement before the log comes back): empty when
+    /// the backup has none or this version cannot read it. No other section is decoded.
+    public static func painLog(_ data: Data) throws -> PainLog {
+        var r = try reader(data)
+        while !r.isAtEnd {
+            let tag = try r.varint()
+            let payload = try r.bytes()
+            if tag == Tag.painLog.rawValue { return (try? decodeJSON(PainLog.self, payload)) ?? PainLog() }
+        }
+        return PainLog()
+    }
+
     /// What reading a backup found.
     public struct Reading: Sendable, Equatable {
         public var contents: BackupContents
@@ -353,8 +365,9 @@ public enum BackupMerge {
         if settingsChoice == .replace, let restored = backup.settings {
             mergedSettings = restored
             mergedSettings.onboardingDone = true
-            // The agreement covers the pain log already on this phone; the backup's settings must not drop it.
-            mergedSettings.painLogConsent = settings.painLogConsent ?? restored.painLogConsent
+            // The pain log's agreement is this iPhone's (S7): the backup's settings neither drop it nor bring an old one back;
+            // a restore asks for it again (`BackupMerge.painRestoreNeedsConsent`).
+            mergedSettings.painLogConsent = settings.painLogConsent
             // A backup leaves the approximate body mass out unless the player included it, so a backup without one
             // says nothing about the phone's.
             if restored.nutrition.approximateMassKg == nil {

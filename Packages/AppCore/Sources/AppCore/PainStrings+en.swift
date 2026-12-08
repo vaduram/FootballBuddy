@@ -116,6 +116,7 @@ extension PainStrings {
         routineStop: "Stop: pain above 3/10",
 
         consentIntro: "Before your first entry: what the pain log keeps and why. It is health data, so it stays off until you agree.",
+        consentRestoreIntro: "This backup includes a pain log. It is health data, so it comes back only if you agree again. Without your agreement the rest of the backup is restored without the pain log.",
         consentWhat: "What: the area, how bad it is, how and when it started, your yes/no answers and your note.",
         consentWhy: "Why: to tell you when to see a professional and to make the app's suggestions lighter. Nothing else.",
         consentWhere: "Where: on this iPhone only. Never shared with the community or the league, never sent to analytics.",

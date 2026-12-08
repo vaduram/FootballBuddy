@@ -180,7 +180,7 @@ struct PainFlowSheet: View {
         NavigationStack {
             Group {
                 if !model.painConsented {
-                    PainConsentView { dismiss() }
+                    PainConsentView(onDecline: { dismiss() })
                 } else {
                     switch step {
                     case .entry(let region):
@@ -196,6 +196,10 @@ struct PainFlowSheet: View {
 
 struct PainConsentView: View {
     @Environment(AppModel.self) private var model
+    /// S7: the restore screen's own first line; `nil` shows the first-entry intro.
+    var intro: String?
+    /// `nil`: "I agree" turns the pain log on (`AppModel.agreeToPainLog`); the restore screen restores instead.
+    var onAgree: (() -> Void)?
     let onDecline: () -> Void
 
     var body: some View {
@@ -210,7 +214,7 @@ struct PainConsentView: View {
                     .font(.system(size: 40))
                     .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
-                Text(s.consentIntro).font(.body)
+                Text(intro ?? s.consentIntro).font(.body)
                 ForEach(points.indices, id: \.self) { index in
                     Label {
                         Text(points[index].text).font(.subheadline)
@@ -219,7 +223,7 @@ struct PainConsentView: View {
                     }
                 }
                 Button {
-                    model.agreeToPainLog()
+                    if let onAgree { onAgree() } else { model.agreeToPainLog() }
                 } label: {
                     Text(s.consentAgree)
                         .font(.headline)

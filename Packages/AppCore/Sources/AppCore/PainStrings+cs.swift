@@ -116,6 +116,7 @@ extension PainStrings {
         routineStop: "Stop: bolest nad 3/10",
 
         consentIntro: "Než zapíšeš první záznam: co deník bolesti uchovává a proč. Jde o údaje o zdraví, proto je vypnutý, dokud nesouhlasíš.",
+        consentRestoreIntro: "Tahle záloha obsahuje deník bolesti. Jde o údaje o zdraví, proto se vrátí, jen když znovu souhlasíš. Bez souhlasu se obnoví zbytek zálohy bez deníku bolesti.",
         consentWhat: "Co: oblast, jak moc to bolí, jak a kdy to začalo, tvoje odpovědi ano/ne a tvoje poznámka.",
         consentWhy: "Proč: abychom ti řekli, kdy zajít za odborníkem, a aby byla doporučení aplikace lehčí. Nic dalšího.",
         consentWhere: "Kde: jen v tomhle iPhonu. Nikdy se nesdílí s komunitou ani ligou a nikdy nejde do analytiky.",
