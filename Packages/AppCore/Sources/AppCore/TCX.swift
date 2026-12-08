@@ -50,7 +50,8 @@ public enum ActivityFile {
         return try GPX.importSession(data, kind: kind)
     }
 
-    /// Two sessions overlapping by at least this share of the shorter one are the same session (design choice).
+    /// A file and a session in the app are the same session when they overlap by at least this share of the
+    /// imported file (design choice; decision Z19, 4 Dec 2026).
     public static let sameSessionOverlap = 0.5
 
     /// A gap without points longer than this splits a GPX track segment or a TCX track into two active
@@ -59,14 +60,15 @@ public enum ActivityFile {
     public static let pauseGap: TimeInterval = 120
 
     /// The session in the app that a file repeats: the same file again (starts within a minute), or the
-    /// same session recorded by a second watch (overlapping by `sameSessionOverlap`). A summary keeps only
-    /// its active time, so its span ends that long after its start, early when it had a pause.
+    /// same session recorded by a second watch, overlapping it by `sameSessionOverlap` of the file's own
+    /// length. A short recording inside a long file (a warm-up from the watch inside an imported match) no
+    /// longer blocks the file (decision Z19). A summary keeps only its active time, so its span ends that
+    /// long after its start, early when it had a pause.
     public static func existing(_ record: SessionRecord, among summaries: [SessionSummary]) -> SessionSummary? {
         let length = length(of: record)
         return summaries.first { summary in
             if abs(summary.startDate.timeIntervalSince(record.startDate)) < 60 { return true }
-            let shorter = min(length, summary.activeSeconds)
-            return shorter > 0 && overlap(record, length: length, with: summary) >= shorter * sameSessionOverlap
+            return length > 0 && overlap(record, length: length, with: summary) >= length * sameSessionOverlap
         }
     }
 

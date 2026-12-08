@@ -107,9 +107,10 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
 - **Neplatná poloha.** Bod mimo zeměkouli (NaN, šířka nad 90°) přijde o polohu a nechá si tep, teď i ve FIT
   (semikruhy pojmou ±180°, rozbitá šířka se do pole vejde).
 - **Duplicita.** Soubor se odmítne, když v aplikaci už je trénink, který začal do minuty (stejný soubor znovu),
-  nebo se s ním časově překrývá aspoň z poloviny kratšího z nich (stejný zápas z druhých hodinek; dřív se
-  naimportoval a zápas i zátěž se započítaly dvakrát). Polovina je volba aplikace. Trénink v aplikaci zná jen
-  aktivní čas, takže jeho konec je počítaný bez pauzy (o poločas dřív).
+  nebo se s ním časově překrývá aspoň z poloviny **importovaného souboru** (stejný zápas z druhých hodinek; dřív se
+  naimportoval a zápas i zátěž se započítaly dvakrát). Polovina je volba aplikace; do 4. 12. 2026 se měřila
+  polovina kratšího z obou (viz I3 níže). Trénink v aplikaci zná jen aktivní čas, takže jeho konec je počítaný bez
+  pauzy (o poločas dřív).
 - **Duplicita v opačném pořadí (kontrola 2. 12. 2026).** Když hráč zápas z druhých hodinek naimportuje dřív, než
   dorazí přenos z Apple Watch, příjem z hodinek překryv nehlídal: zápas byl v aplikaci dvakrát a zátěž se počítala
   dvakrát. Teď záznam z hodinek zaujme místo importu (`ActivityFile.importRepeated`), když pokryje aspoň polovinu
@@ -126,12 +127,11 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
   odmítne, když záznam z hodinek existuje) a hodinky mají víc dat. Ztratí se jen trasa a tep z druhých hodinek
   (např. tep z hrudního pásu Garminu, který může být přesnější). Jistota střední, že hráčům druhý záznam nechybí.
   **Dnes:** (1).
-- **Otevřené rozhodnutí I3: krátký záznam z hodinek uvnitř dlouhého importu.** Import se odmítne, když se s tréninkem
-  v aplikaci překrývá aspoň z poloviny kratšího z nich. Rozcvička z Apple Watch (20 min) uvnitř zápasu z druhých hodinek
-  (120 min) je tak „stejný trénink“ a celý zápas se nenaimportuje. **Možnosti:** (1) nechat · (2) měřit polovinu
-  importovaného souboru: zápas se naimportuje a rozcvička se započítá dvakrát, ale zápas s hodinkami Apple uvnitř
-  importu delšího než dvojnásobek (zapomenutý stop) by prošel dvakrát. **Doporučení:** (2), ztráta celého zápasu je
-  horší než dvakrát započtená rozcvička; úsudek, ne zdroj. **Dnes:** (1). Zjištěno při kontrole #355.
+- **Rozhodnuto 4. 12. 2026 (I3, ROZHODNUTI.md Z19): krátký záznam z hodinek uvnitř dlouhého importu import
+  neblokuje.** Překryv se měří vůči polovině importovaného souboru (`ActivityFile.existing`), ne vůči kratšímu z obou.
+  Rozcvička z Apple Watch (20 min) uvnitř zápasu z druhých hodinek (120 min) tak zápas nezablokuje a v aplikaci zůstanou
+  oba záznamy. Přijatá cena: rozcvička se započítá dvakrát a zápas z Apple Watch uvnitř importu delšího než dvojnásobek
+  (zapomenutý stop) projde dvakrát. Úsudek, ne zdroj: ztráta celého zápasu je horší. Zjištěno při kontrole #355.
 - **Bez GPS** (jen tep, hala) soubor dál odmítá s hláškou „no GPS track“; **bez tepu** se naimportuje.
 - **Rozhodnuto 4. 12. 2026 (I1, ROZHODNUTI.md Z15): pauza uvnitř jednoho segmentu se dělí.** Mezera bez bodů delší
   než 2 min (`ActivityFile.pauseGap` = 120 s, volba aplikace) rozdělí `<trkseg>` GPX i `<Track>` TCX na dva aktivní
