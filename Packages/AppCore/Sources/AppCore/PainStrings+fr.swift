@@ -90,6 +90,9 @@ extension PainStrings {
         restCommon: "Récupération veut dire pas de football intense ni d’extras pour cette zone, pas rester au lit. Si ce n’est pas nettement mieux en une semaine, ou si ça s’aggrave, consulte un médecin ou un kiné.",
         mildTitle: "Une journée plus légère",
         mildBody: { "\($0) : \($1)/10. La suggestion du jour est d’un cran plus légère, et les extras qui sollicitent cette zone sont retirés." },
+        mildKeptTitle: "Pas d’extras qui sollicitent cette zone",
+        mildCoachTitle: "Parles-en à ton entraîneur",
+        mildKeptBody: { "\($0) : \($1)/10. La suggestion du jour reste la même, et les extras qui sollicitent cette zone sont retirés." },
         guardLine: "Si tu t’entraînes, arrête tout ce qui la fait monter au-dessus de 3/10. Demain matin, le questionnaire te demandera si ça s’est calmé.",
         painFreeTitle: "Pas de douleur",
         painFreeBody: "Marquée comme passée. Le plan habituel s’applique de nouveau.",
@@ -111,6 +114,8 @@ extension PainStrings {
         statusHeadKnock: "Pas d’entraînement avant contrôle",
         statusRest: "Récupération seulement aujourd’hui",
         statusMild: "Journée plus légère, stop au-dessus de 3/10",
+        statusMildKept: "Pas d’extras qui la sollicitent, stop au-dessus de 3/10",
+        statusMildCoach: "Parles-en à ton entraîneur, stop au-dessus de 3/10",
 
         morningQuestion: { "\($0) après l’entraînement d’hier : revenu comme avant ?" },
         morningSettled: "Oui, comme avant",

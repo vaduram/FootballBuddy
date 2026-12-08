@@ -319,6 +319,61 @@ struct PainLogTests {
         }
     }
 
+    /// S8 addendum (Martin, 4 Dec 2026): the kept days are exactly the planner's types that cannot get lighter, and on
+    /// them a mild entry's result screen and status say what the day's line says, never "lighter".
+    @Test func mildPainScreensFollowADayThatStays() {
+        for type in TrainingType.allCases {
+            #expect((PainKeptDay(planned: type) != nil) == (type.oneStepDown == type), "\(type)")
+        }
+        #expect(PainKeptDay(planned: .matchDay) == .matchDay)
+        #expect(PainKeptDay(planned: .activation) == .dayBeforeMatch)
+        #expect(PainKeptDay(planned: .recovery) == .recovery)
+
+        let e = entry(.ankle, level: 2)
+        let log = makeLog(e)
+        #expect(log.keptDay(planned: .matchDay, now: now, calendar: calendar) == .matchDay)
+        #expect(log.keptDay(planned: .main, now: now, calendar: calendar) == nil)
+        // Another area at 4/10 or more leaves the day at recovery.
+        #expect(makeLog(e, entry(.lowerBack, level: 5)).keptDay(planned: .main, now: now, calendar: calendar) == .recovery)
+
+        let s = L10n.pain(.en)
+        let match = log.result(for: e, now: now, calendar: calendar, language: .en, keptDay: .matchDay)
+        #expect(match.rule == .mild)
+        #expect(match.title == s.mildCoachTitle)
+        #expect(Array(match.lines.prefix(3)) == [s.mildKeptBody("Ankle", 2), s.dayMatch, s.guardLine])
+        let dayBefore = log.result(for: e, now: now, calendar: calendar, language: .en, keptDay: .dayBeforeMatch)
+        #expect(dayBefore.title == s.mildCoachTitle)
+        #expect(Array(dayBefore.lines.prefix(3)) == [s.mildKeptBody("Ankle", 2), s.dayMatchTomorrow, s.guardLine])
+        let recovery = log.result(for: e, now: now, calendar: calendar, language: .en, keptDay: .recovery)
+        #expect(recovery.title == s.mildKeptTitle)
+        #expect(Array(recovery.lines.prefix(2)) == [s.mildKeptBody("Ankle", 2), s.guardLine])
+        // A day that gets lighter keeps today's texts.
+        let lighter = log.result(for: e, now: now, calendar: calendar, language: .en)
+        #expect(lighter.title == s.mildTitle)
+        #expect(lighter.lines.first == s.mildBody("Ankle", 2))
+        #expect(s.mildKeptBody("Ankle", 2) == "Ankle: 2/10. Today's suggestion stays the same, and extras that load this area are left out.")
+
+        #expect(PainLog.status(.mild, keptDay: .matchDay, language: .en) == "Talk to your coach, stop above 3/10")
+        #expect(PainLog.status(.mild, keptDay: .dayBeforeMatch, language: .en) == s.statusMildCoach)
+        #expect(PainLog.status(.mild, keptDay: .recovery, language: .en) == "No extras that load it, stop above 3/10")
+        #expect(PainLog.status(.mild, language: .en) == s.statusMild)
+        #expect(PainLog.status(.restArea, keptDay: .matchDay, language: .en) == s.statusRest)
+        // A referral's result ignores the kept day.
+        let referral = entry(.knee, level: 2, flags: [.popSwelling])
+        #expect(makeLog(referral).result(for: referral, now: now, calendar: calendar, language: .en, keptDay: .matchDay).title
+                == s.referralTitle)
+
+        let lighterWord: [AppLanguage: String] = [.en: "lighter", .cs: "lehč", .de: "leicht", .fr: "lég", .es: "suave", .pl: "lż"]
+        for language in AppLanguage.allCases {
+            let p = L10n.pain(language)
+            let word = lighterWord[language] ?? "missing"
+            #expect(p.mildTitle.lowercased().contains(word) || p.statusMild.lowercased().contains(word), "\(language): probe word")
+            for text in [p.mildKeptTitle, p.mildCoachTitle, p.mildKeptBody("X", 2), p.statusMildKept, p.statusMildCoach] {
+                #expect(!text.lowercased().contains(word), "\(language): \(text)")
+            }
+        }
+    }
+
     @Test func theWorstAreaDecidesTheDayAndEveryAreaIsNamed() {
         let log = makeLog(entry(.ankle, level: 2), entry(.lowerBack, level: 5))
         let adjusted = log.adjust(advice(.moderate), now: now, calendar: calendar, language: .en)
@@ -699,6 +754,11 @@ struct PainLogTests {
                 texts += adjusted.reasons + [adjusted.tip]
             }
             texts += PainRule.allCases.map { PainLog.status($0, language: language) }
+            for kept in [PainKeptDay.matchDay, .dayBeforeMatch, .recovery] {
+                let result = log.result(for: e, now: now, calendar: calendar, language: language, keptDay: kept)
+                texts += result.lines + [result.title]
+                texts += PainRule.allCases.map { PainLog.status($0, keptDay: kept, language: language) }
+            }
         }
         return texts
     }
@@ -754,7 +814,8 @@ struct PainLogTests {
         let log = makeLog(e)
         let outputs: [Any] = [log, e, log.assess(e, now: now, calendar: calendar), log.result(for: e, now: now, calendar: calendar),
                               log.dayEffect(now: now, calendar: calendar), log.extrasGate(now: now, calendar: calendar),
-                              log.areaFilter(now: now, calendar: calendar)]
+                              log.areaFilter(now: now, calendar: calendar),
+                              log.keptDay(planned: .matchDay, now: now, calendar: calendar) as Any]
         for output in outputs {
             for type in Self.types(in: output) {
                 for word in ["Activity", "WarmUp", "FIFA", "Exercise", "Routine", "Workout", "Plan"] {
@@ -848,6 +909,9 @@ extension LocalizationAuditTests {
             "restCommon": painProbe(s.restCommon),
             "mildTitle": painProbe(s.mildTitle),
             "mildBody": painProbe(s.mildBody),
+            "mildKeptTitle": painProbe(s.mildKeptTitle),
+            "mildCoachTitle": painProbe(s.mildCoachTitle),
+            "mildKeptBody": painProbe(s.mildKeptBody),
             "guardLine": painProbe(s.guardLine),
             "painFreeTitle": painProbe(s.painFreeTitle),
             "painFreeBody": painProbe(s.painFreeBody),
@@ -867,6 +931,8 @@ extension LocalizationAuditTests {
             "statusHeadKnock": painProbe(s.statusHeadKnock),
             "statusRest": painProbe(s.statusRest),
             "statusMild": painProbe(s.statusMild),
+            "statusMildKept": painProbe(s.statusMildKept),
+            "statusMildCoach": painProbe(s.statusMildCoach),
             "morningQuestion": painProbe(s.morningQuestion),
             "morningSettled": painProbe(s.morningSettled),
             "morningWorse": painProbe(s.morningWorse),

@@ -89,6 +89,9 @@ extension PainStrings {
         restCommon: "Regeneracja oznacza brak intensywnej gry w piłkę i dodatków na tę okolicę, a nie leżenie w łóżku. Jeśli w ciągu tygodnia nie będzie wyraźnie lepiej albo się pogorszy, zgłoś się do lekarza lub fizjoterapeuty.",
         mildTitle: "Lżejszy dzień",
         mildBody: { "\($0): \($1)/10. Dzisiejsza sugestia jest o stopień lżejsza, a dodatki obciążające tę okolicę są pominięte." },
+        mildKeptTitle: "Bez dodatków obciążających tę okolicę",
+        mildCoachTitle: "Porozmawiaj z trenerem",
+        mildKeptBody: { "\($0): \($1)/10. Dzisiejsza sugestia się nie zmienia, a dodatki obciążające tę okolicę są pominięte." },
         guardLine: "Jeśli trenujesz, przerwij wszystko, co podnosi ból powyżej 3/10. Jutro rano ankieta zapyta, czy się uspokoiło.",
         painFreeTitle: "Bez bólu",
         painFreeBody: "Oznaczone jako minione. Znowu obowiązuje zwykły plan.",
@@ -110,6 +113,8 @@ extension PainStrings {
         statusHeadKnock: "Bez treningu do kontroli",
         statusRest: "Dziś tylko regeneracja",
         statusMild: "Lżejszy dzień, stop powyżej 3/10",
+        statusMildKept: "Bez obciążających dodatków, stop powyżej 3/10",
+        statusMildCoach: "Porozmawiaj z trenerem, stop powyżej 3/10",
 
         morningQuestion: { "\($0) po wczorajszym treningu: tak jak wcześniej?" },
         morningSettled: "Tak, jak wcześniej",

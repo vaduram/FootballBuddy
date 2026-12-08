@@ -89,6 +89,9 @@ extension PainStrings {
         restCommon: "Regenerace znamená žádný náročný fotbal a žádné doplňky pro tuhle oblast, ne ležení v posteli. Když to do týdne nebude zřetelně lepší nebo se to zhorší, zajdi za lékařem nebo fyzioterapeutem.",
         mildTitle: "Lehčí den",
         mildBody: { "\($0): \($1)/10. Dnešní doporučení je o stupeň lehčí a doplňky, které tuhle oblast zatěžují, vynecháváme." },
+        mildKeptTitle: "Bez doplňků, které tuhle oblast zatěžují",
+        mildCoachTitle: "Prober to s trenérem",
+        mildKeptBody: { "\($0): \($1)/10. Dnešní doporučení zůstává stejné a doplňky, které tuhle oblast zatěžují, vynecháváme." },
         guardLine: "Když budeš trénovat, přestaň se vším, co bolest zvedne nad 3/10. Zítra ráno se dotazník zeptá, jestli se to uklidnilo.",
         painFreeTitle: "Bez bolesti",
         painFreeBody: "Označeno jako pryč. Zase platí obvyklý plán.",
@@ -110,6 +113,8 @@ extension PainStrings {
         statusHeadKnock: "Bez tréninku do kontroly",
         statusRest: "Dnes jen regenerace",
         statusMild: "Lehčí den, stop nad 3/10",
+        statusMildKept: "Bez zatěžujících doplňků, stop nad 3/10",
+        statusMildCoach: "Prober to s trenérem, stop nad 3/10",
 
         morningQuestion: { "\($0) po včerejším tréninku: je to zpátky jako dřív?" },
         morningSettled: "Ano, jako dřív",

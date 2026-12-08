@@ -17,8 +17,8 @@ answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exact
    player taps "a doctor or physio has checked it and said I may train" (self-declared; nothing about the visit is
    stored) or answers the questions again.
 2. **Manages load.** Today's suggestion gets lighter and names the reason first:
-   pain 1–3/10 → one step lighter (a match day, the day before one and a recovery day cannot get lighter: the line then leaves
-   the step out, and before a match it says "talk to your coach", S8, `PainKeptDay`); 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
+   pain 1–3/10 → one step lighter (a match day, the day before one and a recovery day cannot get lighter: the line, the result screen and the Today status then leave
+   the step out, and before a match they say "talk to your coach", S8, `PainKeptDay`); 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
    → recovery only plus "see a professional if it persists" (the week plan's line for today says the same, the pain
    log's "only easy recovery today", not the hard days' rest call); an emergency or a knock to the head → no training
    suggestion at all (the FIFA 11+ button, today's load target, today's extras and every day's suggestions in the week
@@ -46,7 +46,7 @@ answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exact
 | 3 head knock | R7 knock to the head | professional decides the return | no training, nothing suggested |
 | 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days, when the safety questions come again (S6); physio if not clearly better in a week | recovery only |
 | 6 rest the area | 4–6/10, or ≥ 2 points worse than the last entry, or not settled the morning after training | extras off this area | recovery only |
-| 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter; a match day, the day before one or a recovery day stays, and the line says so ("talk to your coach" before a match; S8) |
+| 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter; a match day, the day before one or a recovery day stays, and the line, result and status say so ("talk to your coach" before a match; S8) |
 | 9 persistent (extra line) | sore ≥ 14 days, or a 3rd episode in 8 weeks | "a physio can look at it" | — |
 | 10 pain free | 0/10 | — | usual plan |
 
@@ -133,7 +133,10 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 9. **Mírná bolest v den zápasu (rozhodnuto 4. 12. 2026, S8, hotovo):** V den zápasu, den před ním a v den regenerace
    (i když regeneraci určí deník kvůli jiné partii) řádek deníku vynechá „o stupeň lehčeji“. V den zápasu za ním
    následuje „Dnes zápas: před hrou to prober s trenérem.“, den před zápasem „Zítra zápas: před hrou to prober
-   s trenérem.“
+   s trenérem.“ Stejně mluví obrazovka výsledku a stav na kartě Dnes (doplněk 4. 12. 2026, `PainKeptDay`): v den
+   zápasu a den před ním nadpis „Prober to s trenérem“ a stav „Prober to s trenérem, stop nad 3/10“, v den regenerace
+   nadpis „Bez doplňků, které tuhle oblast zatěžují“ a stav „Bez zatěžujících doplňků, stop nad 3/10“; první řádek
+   výsledku říká, že dnešní doporučení zůstává stejné.
 10. **Úprava cviku podle bolavého místa (k rozhodnutí):** Knihovna při bolavém koleni radí u Copenhagenu krátkou páku
     a při bolavých tříslech vynechat prsový kop. Je to úprava cviku podle bolesti, tedy blízko „cvičení pro bolest“.
     Doporučení: takový cvik raději celý vynechat jako u ostatních zatížených oblastí, nebo to výslovně dát do
@@ -151,6 +154,6 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
   (`ActivityKind.regions`, `ActivitySuggestion.regions`).
 - iPhone: `PainViews.swift` (Today card, check-in section, consent, consent on restore (`BackupViews.swift`, `RestoreSheet`), form, result, settings, routine guard),
   `PainModel.swift` (AppModel extension), `Persistence/PainLogStore.swift`; demo screens `painconsent`, `pain`,
-  `painresult`.
+  `painresult`, `painmild` (a mild knee on a day that stays, S8).
 - Tests: `PainLogTests.swift` (every red flag, table rows, guard, morning check, backup with and without the section,
   banned words in six languages, no exercise returned), `iOSAppTests/PainLogStoreTests.swift`.

@@ -247,7 +247,7 @@ final class AppModel {
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
-            if screen == "pain" || screen == "painresult" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
+            if screen == "pain" || screen == "painresult" || screen == "painmild" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
                                                   (5, .mobility)]
@@ -263,6 +263,7 @@ final class AppModel {
             }
             fixtures = DemoData.fixtures(now: now)
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
+            if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
                 let records = DemoData.library(now: now)
                 let newest = records.max { $0.startDate < $1.startDate }?.id
@@ -571,7 +572,8 @@ final class AppModel {
                                       activity: summaries.map(\.startDate) + activityLog.filter(\.done).map(\.day), now: Date())
     }
 
-    var advice: TrainingAdvice {
+    /// The day planner's advice before the pain log; the pain screens read its type (S8, `painKeptDay`).
+    var plannedAdvice: TrainingAdvice {
         let calendar = Calendar.current
         let lastNight = ReadinessCalculator.lastNightHours(sleepNights, on: Date(), calendar: calendar)
         var context = DayContext(
@@ -584,8 +586,11 @@ final class AppModel {
         context.nextMatchImportant = nextMatchImportant
         context.adjustment = dayAdjustment
         context.breakDay = planSnapshot?.breakDay(today: Date(), calendar: calendar)
-        let planned = DayPlanner.advise(context, calendar: calendar)
-        return painLog.adjust(planned, now: Date(), calendar: calendar)
+        return DayPlanner.advise(context, calendar: calendar)
+    }
+
+    var advice: TrainingAdvice {
+        painLog.adjust(plannedAdvice, now: Date(), calendar: Calendar.current)
     }
 
     // MARK: Load channels, hard days, leftover fatigue
@@ -1949,7 +1954,7 @@ final class AppModel {
         switch screen {
         case "pain": painSheet = .entry(.ankle)
         case "painconsent": painSheet = .entry(nil)
-        case "painresult": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
+        case "painresult", "painmild": painSheet = painLog.entries.last.map { PainSheet.result($0.id) }
         case "explain": shownExplanation = MetricGuide.readiness
         case "score": scrollToReadiness = true
         case "community": tab = .community

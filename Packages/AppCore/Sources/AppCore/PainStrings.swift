@@ -86,6 +86,11 @@ public struct PainStrings: Sendable {
     public let mildTitle: String
     /// Area, level.
     public let mildBody: @Sendable (String, Int) -> String
+    /// S8, a mild entry on a day it cannot make lighter: a recovery day's title, a match day's and the day before's title,
+    /// and the first line (area, level).
+    public let mildKeptTitle: String
+    public let mildCoachTitle: String
+    public let mildKeptBody: @Sendable (String, Int) -> String
     public let guardLine: String
     public let painFreeTitle: String
     public let painFreeBody: String
@@ -112,6 +117,9 @@ public struct PainStrings: Sendable {
     public let statusHeadKnock: String
     public let statusRest: String
     public let statusMild: String
+    /// S8: a mild area's status on a recovery day, and on a match day or the day before.
+    public let statusMildKept: String
+    public let statusMildCoach: String
 
     // Next-morning check and guided routines
     public let morningQuestion: @Sendable (String) -> String

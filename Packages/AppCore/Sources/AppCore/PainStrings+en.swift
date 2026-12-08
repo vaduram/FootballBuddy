@@ -89,6 +89,9 @@ extension PainStrings {
         restCommon: "Recovery means no hard football and no extras for this area, not lying in bed. If it isn't clearly better within a week, or it gets worse, see a doctor or physio.",
         mildTitle: "A lighter day",
         mildBody: { "\($0): \($1)/10. Today's suggestion is one step lighter, and extras that load this area are left out." },
+        mildKeptTitle: "No extras that load this area",
+        mildCoachTitle: "Talk to your coach",
+        mildKeptBody: { "\($0): \($1)/10. Today's suggestion stays the same, and extras that load this area are left out." },
         guardLine: "If you train, stop anything that takes it above 3/10. Tomorrow morning the check-in asks whether it settled.",
         painFreeTitle: "No pain",
         painFreeBody: "Marked as gone. The usual plan applies again.",
@@ -110,6 +113,8 @@ extension PainStrings {
         statusHeadKnock: "No training until checked",
         statusRest: "Recovery only today",
         statusMild: "Lighter day, stop above 3/10",
+        statusMildKept: "No extras that load it, stop above 3/10",
+        statusMildCoach: "Talk to your coach, stop above 3/10",
 
         morningQuestion: { "\($0) after yesterday's training: back to how it was?" },
         morningSettled: "Yes, back to how it was",

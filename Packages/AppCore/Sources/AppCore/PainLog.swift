@@ -543,6 +543,15 @@ public struct PainLog: Codable, Sendable, Equatable {
         PainAreaFilter(levels: extrasGate(now: now, calendar: calendar))
     }
 
+    /// S8: the day a mild area cannot make lighter, from the planner's type before the pain log
+    /// (`AppModel.plannedAdvice`): recovery when the log itself leaves the day at recovery, else `PainKeptDay(planned:)`;
+    /// `nil` when a mild area makes the day one step lighter.
+    public func keptDay(planned: TrainingType, now: Date, calendar: Calendar) -> PainKeptDay? {
+        let current = assessments(now: now, calendar: calendar).filter { $0.rule != .painFree }
+        if current.first?.rule.limitsToRecovery == true { return .recovery }
+        return PainKeptDay(planned: planned)
+    }
+
     public func dayEffect(now: Date, calendar: Calendar, language: AppLanguage = .current) -> PainDayEffect {
         dayEffect(now: now, calendar: calendar, language: language, keptDay: false)
     }
@@ -636,11 +645,13 @@ public struct PainLog: Codable, Sendable, Equatable {
 
     // MARK: Result screen
 
-    public func result(for entry: PainEntry, now: Date, calendar: Calendar, language: AppLanguage = .current) -> PainResult {
-        Self.result(assess(entry, now: now, calendar: calendar), language: language)
+    /// `keptDay` (S8): the day a mild entry cannot make lighter (`keptDay(planned:now:calendar:)`); other rules ignore it.
+    public func result(for entry: PainEntry, now: Date, calendar: Calendar, language: AppLanguage = .current,
+                       keptDay: PainKeptDay? = nil) -> PainResult {
+        Self.result(assess(entry, now: now, calendar: calendar), language: language, keptDay: keptDay)
     }
 
-    public static func result(_ a: PainAssessment, language: AppLanguage = .current) -> PainResult {
+    public static func result(_ a: PainAssessment, language: AppLanguage = .current, keptDay: PainKeptDay? = nil) -> PainResult {
         let s = L10n.pain(language)
         let region = a.region.title(in: language)
         var lines: [String] = []
@@ -671,7 +682,17 @@ public struct PainLog: Codable, Sendable, Equatable {
             if a.rule == .suddenRecent { lines.append(s.restSudden) }
             lines.append(s.restCommon)
         case .mild:
-            lines.append(s.mildBody(region, a.level))
+            if let keptDay {
+                // S8: the day stays; before a match the screen says what Today says.
+                lines.append(s.mildKeptBody(region, a.level))
+                switch keptDay {
+                case .matchDay: lines.append(s.dayMatch)
+                case .dayBeforeMatch: lines.append(s.dayMatchTomorrow)
+                case .recovery: break
+                }
+            } else {
+                lines.append(s.mildBody(region, a.level))
+            }
             lines.append(s.guardLine)
         case .painFree:
             lines.append(s.painFreeBody)
@@ -682,23 +703,33 @@ public struct PainLog: Codable, Sendable, Equatable {
         } else if a.entry.asked && a.level > 0 {
             lines.append(s.negativeScreen)
         }
+        let mildTitle = switch keptDay {
+        case .matchDay?, .dayBeforeMatch?: s.mildCoachTitle
+        case .recovery?: s.mildKeptTitle
+        case nil: s.mildTitle
+        }
         let title = switch a.rule {
         case .suddenRecent, .restArea: s.restTitle
-        case .mild: s.mildTitle
+        case .mild: mildTitle
         default: s.painFreeTitle
         }
         return PainResult(rule: a.rule, title: title, lines: lines, showsEmergencyCall: false, offersClearance: false)
     }
 
-    /// One short status for the Today card.
-    public static func status(_ rule: PainRule, language: AppLanguage = .current) -> String {
+    /// One short status for the Today card; `keptDay` (S8) changes only a mild area's.
+    public static func status(_ rule: PainRule, keptDay: PainKeptDay? = nil, language: AppLanguage = .current) -> String {
         let s = L10n.pain(language)
+        let mild = switch keptDay {
+        case .matchDay?, .dayBeforeMatch?: s.statusMildCoach
+        case .recovery?: s.statusMildKept
+        case nil: s.statusMild
+        }
         return switch rule {
         case .emergency: s.statusEmergency
         case .referral: s.statusReferral
         case .headKnock: s.statusHeadKnock
         case .suddenRecent, .restArea: s.statusRest
-        case .mild: s.statusMild
+        case .mild: mild
         case .painFree: s.painFreeTitle
         }
     }
