@@ -244,6 +244,22 @@ struct PitchFinderTests {
         #expect(!otherGround)
     }
 
+    /// Z23: "Find automatically" asks again when the kept answer has no match; the fresh answer then wins for the area.
+    @Test func aRefreshedAnswerWinsOverTheKeptOne() {
+        var cache = PitchLookupCache()
+        let now = Date(timeIntervalSince1970: 1_795_860_000)
+        let box = GeoBox.around(origin, radiusMeters: 300)
+        let shifted = GeoBox.around(at(40, 0), radiusMeters: 300)
+        cache.store([], for: box, now: now)
+        cache.store([osm(7, rectangle(cx: 0, cy: 0, length: 105, width: 68))], for: shifted, now: now.addingTimeInterval(60))
+
+        let fresh = cache.pitches(covering: GeoBox.around(at(20, 0), radiusMeters: 300), now: now.addingTimeInterval(120))?.map(\.id) ?? []
+        #expect(fresh == [7])
+        cache.store([osm(8, rectangle(cx: 0, cy: 0, length: 105, width: 68))], for: box, now: now.addingTimeInterval(180))
+        let same = cache.pitches(covering: box, now: now.addingTimeInterval(240))?.map(\.id) ?? []
+        #expect(same == [8])
+    }
+
     /// No signal in the changing room: the lookup used to be dropped. It waits and is asked again at the next
     /// chance; a server error waits an hour; a session that found its pitch (or needs none) leaves the queue.
     @Test func aFailedPitchLookupIsAskedAgain() {

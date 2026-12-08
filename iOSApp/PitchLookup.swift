@@ -31,15 +31,22 @@ actor PitchLookup {
         case failed
     }
 
-    /// Mapped football pitches in `box`, from the cache when this area was looked up before;
+    /// Mapped football pitches in `box`, from the cache when this area was looked up before (unless `refresh`);
     /// `nil` when the server could not be asked or failed.
-    func pitches(in box: GeoBox, now: Date = Date()) async -> [OSMPitch]? {
-        if case .pitches(let pitches) = await answer(in: box, now: now) { return pitches }
+    func pitches(in box: GeoBox, now: Date = Date(), refresh: Bool = false) async -> [OSMPitch]? {
+        if case .pitches(let pitches) = await answer(in: box, now: now, refresh: refresh) { return pitches }
         return nil
     }
 
-    func answer(in box: GeoBox, now: Date = Date()) async -> Answer {
-        if let cached = cache.pitches(covering: box, now: now) { return .pitches(cached) }
+    /// An earlier answer covers this box, so `answer` would not ask the server.
+    func hasCachedAnswer(for box: GeoBox, now: Date = Date()) -> Bool {
+        cache.pitches(covering: box, now: now) != nil
+    }
+
+    /// `refresh`: ask the server even when an earlier answer covers the box ("Find automatically" found nothing in it, Z23);
+    /// the new answer is stored and wins from then on. The one-at-a-time rule and the pause after an error still apply.
+    func answer(in box: GeoBox, now: Date = Date(), refresh: Bool = false) async -> Answer {
+        if !refresh, let cached = cache.pitches(covering: box, now: now) { return .pitches(cached) }
         guard !busy, cache.mayQuery(now: now) else { return .notNow }
         busy = true
         defer { busy = false }

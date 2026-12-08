@@ -2285,7 +2285,9 @@ extension AppModel {
             case .failed:
                 return .retry
             case .pitches(let mapped):
-                guard let match = PitchFinder.bestMatch(mapped, track: record.locations) else { return .done }
+                // Z20: the ground of a pitch the player deleted is not added again on its own.
+                let allowed = PitchMemory.notDeleted(mapped, deleted: settings.deletedPitches)
+                guard let match = PitchFinder.bestMatch(allowed, track: record.locations) else { return .done }
                 let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
                                                         confirmedByPlayer: false))
                 assignPitch(pitchID, to: id)
@@ -2294,8 +2296,10 @@ extension AppModel {
         }
     }
 
-    /// The editor button "Find automatically": the mapped pitch for this session or outline, else
-    /// the rectangle around the session track. Asks OpenStreetMap only with pitch lookup allowed and on (S1).
+    /// The editor button "Find automatically": the mapped pitch for this session or outline, else the rectangle around the
+    /// session track. Asks OpenStreetMap only with pitch lookup allowed and on (S1). An answer kept from an earlier lookup
+    /// that holds no match is asked again (Z23): the pitch may have been mapped since. Pitches the player deleted are
+    /// found too (Z20 holds back only the automatic lookup).
     func findPitch(for target: PitchEditorTarget, current corners: [GeoCoordinate]) async -> PitchFinding? {
         var track: [LocationSample] = []
         if case .session(let id) = target, let record = try? library.store.record(id) {
@@ -2304,18 +2308,28 @@ extension AppModel {
         let box = PitchFinder.searchBox(for: track)
             ?? (corners.count == 4 ? GeoBox.around(PitchCalibration(name: "", corners: corners).center,
                                                    radiusMeters: PitchFinder.searchRadiusMeters) : nil)
-        if let box, settings.pitchLookupGate == .send, let mapped = await PitchLookup.shared.pitches(in: box) {
-            let match = track.isEmpty ? PitchFinder.bestMatch(mapped, covering: corners)
-                                      : PitchFinder.bestMatch(mapped, track: track)
-            if let match {
-                return PitchFinding(corners: match.corners, name: PitchMemory.osmName(match.pitch), source: .openStreetMap,
-                                    osmID: match.pitch.id, osm: match.pitch)
+        if let box, settings.pitchLookupGate == .send {
+            let kept = await PitchLookup.shared.hasCachedAnswer(for: box)
+            let first = await PitchLookup.shared.pitches(in: box)
+            var found = Self.mappedMatch(first, track: track, corners: corners)
+            if found == nil, kept {
+                let fresh = await PitchLookup.shared.pitches(in: box, refresh: true)
+                found = Self.mappedMatch(fresh, track: track, corners: corners)
+            }
+            if let found {
+                return PitchFinding(corners: found.corners, name: PitchMemory.osmName(found.pitch), source: .openStreetMap,
+                                    osmID: found.pitch.id, osm: found.pitch)
             }
         }
         if let estimate = PitchFinder.estimatedCorners(from: track) {
             return PitchFinding(corners: estimate, name: nil, source: .estimated, osmID: nil)
         }
         return nil
+    }
+
+    private static func mappedMatch(_ mapped: [OSMPitch]?, track: [LocationSample], corners: [GeoCoordinate]) -> PitchMatch? {
+        guard let mapped else { return nil }
+        return track.isEmpty ? PitchFinder.bestMatch(mapped, covering: corners) : PitchFinder.bestMatch(mapped, track: track)
     }
 
     /// Where the editor starts: the outline already in use, else the estimate from the track, else
@@ -2383,7 +2397,13 @@ extension AppModel {
     @discardableResult
     func remember(_ outline: ConfirmedOutline, newID: UUID = UUID()) -> UUID {
         let result = PitchMemory.remember(outline, into: settings.pitches, now: Date(), newID: newID)
-        update { $0.pitches = result.pitches }
+        update { settings in
+            settings.pitches = result.pitches
+            // Z20: the player saved this ground again (editor, watch corners), so it is no longer a deleted one.
+            if outline.confirmedByPlayer {
+                settings.deletedPitches = PitchMemory.restoring(outline.corners, osmID: outline.osmID, in: settings.deletedPitches)
+            }
+        }
         if result.needsPlaceName, let pitch = settings.pitch(result.pitchID) {
             nameFromAddress(pitch)
         }
@@ -2419,9 +2439,13 @@ extension AppModel {
         update { $0.pitches = PitchMemory.merge(source, into: target, in: $0.pitches) }
     }
 
-    /// Sessions on the pitch go back to the outline estimated from their track.
+    /// Sessions on the pitch go back to the outline estimated from their track; the map does not bring it back (Z20).
     func deletePitch(_ id: UUID) {
-        update { $0.pitches = PitchMemory.delete(id, from: $0.pitches) }
+        update { settings in
+            let result = PitchMemory.delete(id, from: settings.pitches, remembering: settings.deletedPitches, now: Date())
+            settings.pitches = result.pitches
+            settings.deletedPitches = result.deleted
+        }
     }
 
     /// A name changes nothing in the analysis: no reindex, but the watch shows the new name.

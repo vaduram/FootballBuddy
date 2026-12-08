@@ -15083,6 +15083,40 @@
         }
       }
     },
+    "Sessions on this pitch go back to the outline estimated from their track. Football Buddy won't add this pitch from the map again by itself; Find automatically on the map still finds it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tréninky na tomto hřišti se vrátí k obrysu odhadnutému z trasy. Z mapy ho Football Buddy už sám znovu nepřidá; Najít automaticky na mapě ho najde dál."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einheiten auf diesem Platz nutzen wieder den aus ihrer Strecke geschätzten Umriss. Football Buddy fügt diesen Platz nicht mehr von selbst aus der Karte hinzu; „Automatisch finden“ auf der Karte findet ihn weiterhin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les séances sur ce terrain reviennent au contour estimé d’après leur tracé. Football Buddy ne rajoutera plus ce terrain depuis la carte de lui-même ; « Trouver automatiquement » sur la carte le trouve toujours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las sesiones en este campo vuelven al contorno estimado a partir de su recorrido. Football Buddy no volverá a añadir este campo desde el mapa por sí solo; «Buscar automáticamente» en el mapa lo sigue encontrando."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treningi na tym boisku wrócą do obrysu oszacowanego z trasy. Football Buddy sam nie doda już tego boiska z mapy; „Znajdź automatycznie” na mapie nadal je znajdzie."
+          }
+        }
+      }
+    },
     "Weather and pitch lookup": {
       "localizations": {
         "cs": {

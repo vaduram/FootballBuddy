@@ -539,7 +539,7 @@ struct PitchesView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Sessions on this pitch go back to the outline estimated from their track.")
+            Text("Sessions on this pitch go back to the outline estimated from their track. Football Buddy won't add this pitch from the map again by itself; Find automatically on the map still finds it.")
         }
     }
 
