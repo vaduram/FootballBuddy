@@ -649,6 +649,8 @@ final class AppModel {
             context.restDay = ceiling
             context.painRecovery = true
         }
+        // S5: the areas the pain log keeps extras off, today and on the following days.
+        context.painFilter = painLog.areaFilter(now: Date(), calendar: calendar)
         // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
         let adjustment = trainingAdjustment
         let week = ReadinessTrend.withoutHardExtras(

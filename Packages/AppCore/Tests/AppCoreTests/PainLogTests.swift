@@ -664,7 +664,8 @@ struct PainLogTests {
         let e = entry(.ankle, level: 2)
         let log = makeLog(e)
         let outputs: [Any] = [log, e, log.assess(e, now: now, calendar: calendar), log.result(for: e, now: now, calendar: calendar),
-                              log.dayEffect(now: now, calendar: calendar), log.extrasGate(now: now, calendar: calendar)]
+                              log.dayEffect(now: now, calendar: calendar), log.extrasGate(now: now, calendar: calendar),
+                              log.areaFilter(now: now, calendar: calendar)]
         for output in outputs {
             for type in Self.types(in: output) {
                 for word in ["Activity", "WarmUp", "FIFA", "Exercise", "Routine", "Workout", "Plan"] {

@@ -253,6 +253,7 @@ The app is not a medical device. It must never encourage training through pain. 
 | Pain 1–3/10 in a body region, dull, known soreness/DOMS | Exclude every workout that loads that region hard (table below). REC/LOWLEG for other regions stay allowed. If the same region is flagged on ≥ 3 of 7 days, show "persistent: get it checked". |
 | No region given (soreness item low) | Treat as legs (overlay B). |
 | An emergency answer or a knock to the head (PAIN_LOG.md rules 1 and 3) | Nothing at all, not even REC; the screens say "Pain log: no training suggestions today" (`WorkoutBlock.painLogStop`), not "only easy recovery". |
+| The week plan (decided 4 Dec 2026, S5) | Today it leaves out every extra that loads a logged area (1/10 or more); on the following days every extra that loads an area at 4/10 or more (an open yes answer counts as 10, an emergency or a head knock as every area), until an update brings it below 4/10 (`PainAreaFilter`). A freed day can take an extra that does not load the area; mobility loads none and stays. |
 
 | Region flagged | Exclude |
 |---|---|
@@ -262,6 +263,18 @@ The app is not a medical device. It must never encourage training through pain. 
 | Ankle / Achilles / calf | S3, R4–R8, R10, running in general → bike/swim instead |
 | Lower back | S1 heavy axial loading, C2 rollouts; C1 bird-dog/side plank allowed if pain-free (D) |
 | Shoulder | S8 pressing/overhead, swimming freestyle/butterfly (X1/X6) |
+
+**Week-plan extras (decided 4 Dec 2026, S5):** the week plan's generic extras load what their how-to names: the gym kinds the gym catalogue's regions of the named exercises, the others their library card's (`ActivityKind.regions`); an off-season plan's session its own card's.
+
+| Week-plan extra | Stands for | Regions |
+|---|---|---|
+| Gym: strength | back squat, forward lunge, Romanian deadlift, Nordic, standing calf raise | ankle, calf, knee, hamstring, hip, lower back |
+| Gym: upper body & core | push-up, bench press, barbell row, front plank, side plank | lower back, other |
+| Swimming | X1 | other |
+| Cycling | X2 | knee |
+| Mobility / yoga | M1 | none |
+| Easy run | R1 | ankle, calf |
+| Intervals | R3 | hamstring, calf, ankle |
 
 ### 3.4 Goal menus: what the player picks → candidate workouts
 

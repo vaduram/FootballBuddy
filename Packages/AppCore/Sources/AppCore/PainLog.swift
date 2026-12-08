@@ -225,6 +225,47 @@ public enum PainGuard {
     }
 }
 
+/// S5 (decided 4 Dec 2026): the body areas the week plan keeps its extras off, built from the extras gate
+/// (`PainLog.extrasGate`, the levels the library reads as `AppModel.painLevels`), so the week plan, the library and Today
+/// agree. It only ever takes suggestions away; it never picks one.
+public struct PainAreaFilter: Sendable, Equatable {
+    /// Today (day offset 0): every area the gate lists, 1/10 or more, as the library and Today's line ("no extras that
+    /// load it").
+    public var today: Set<BodyRegion>
+    /// The following days: the areas at 4/10 or more (`PainLog.recoveryLevel`). An open yes answer reports 10, an emergency
+    /// or a knock to the head every area, a worse trend or a morning that did not settle at least 4. They stay out of every
+    /// day the plan shows until an update brings them below 4/10, the entry goes stale or a professional's check lifts the
+    /// referral; nothing is projected.
+    public var later: Set<BodyRegion>
+
+    public static let none = PainAreaFilter(today: [], later: [])
+
+    public init(today: Set<BodyRegion>, later: Set<BodyRegion>) {
+        self.today = today
+        self.later = later
+    }
+
+    public init(levels: [BodyRegion: Int]) {
+        today = Set(levels.filter { $0.value >= 1 }.keys)
+        later = Set(levels.filter { $0.value >= PainLog.recoveryLevel }.keys)
+    }
+
+    public func regions(dayOffset: Int) -> Set<BodyRegion> {
+        dayOffset == 0 ? today : later
+    }
+
+    /// The first area, in `BodyRegion.allCases` order, that `loads` puts weight on and this filter keeps extras off on that
+    /// day; `nil` when the extra may stay.
+    public func blocked(_ loads: Set<BodyRegion>, dayOffset: Int) -> BodyRegion? {
+        let kept = regions(dayOffset: dayOffset)
+        return BodyRegion.allCases.first { kept.contains($0) && loads.contains($0) }
+    }
+
+    public func allows(_ loads: Set<BodyRegion>, dayOffset: Int) -> Bool {
+        blocked(loads, dayOffset: dayOffset) == nil
+    }
+}
+
 /// Every pain entry and next-morning answer, on the phone only (GDPR art. 9, PAIN.md 4.6).
 public struct PainLog: Codable, Sendable, Equatable {
     public var entries: [PainEntry]
@@ -449,6 +490,11 @@ public struct PainLog: Codable, Sendable, Equatable {
                 : assessment.rule.limitsToRecovery ? max(assessment.level, Self.recoveryLevel) : assessment.level
         }
         return levels
+    }
+
+    /// S5: the areas the week plan keeps its extras off now (`PainAreaFilter`), from the same levels.
+    public func areaFilter(now: Date, calendar: Calendar) -> PainAreaFilter {
+        PainAreaFilter(levels: extrasGate(now: now, calendar: calendar))
     }
 
     public func dayEffect(now: Date, calendar: Calendar, language: AppLanguage = .current) -> PainDayEffect {

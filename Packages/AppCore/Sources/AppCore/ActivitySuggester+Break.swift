@@ -4,7 +4,7 @@ extension ActivitySuggester {
     /// The off-season plan's week: its sessions on the days the player chose, nothing moved to make up a missed one
     /// (LEVEL_AND_OFFSEASON.md §3.2). The day's gates still hold: ill or red today leaves mobility at most, hard work
     /// waits while the load is well above usual, on an orange morning or after a short night, the week's eased
-    /// counts cap each slot, and a match on the calendar keeps its days around it (`nearMatch`). Days that fall into the plan's next week follow that week (a week away stays empty); once
+    /// counts cap each slot, a match on the calendar keeps its days around it (`nearMatch`), and a session that loads an area the pain log keeps extras off waits (S5, `PainAreaFilter`). Days that fall into the plan's next week follow that week (a week away stays empty); once
     /// the break is over they show the team's trainings again. The weaker-foot add-on has no library card and stays on
     /// the plan screen.
     static func breakWeek(_ c: ActivityPlanContext, plan: PlanWeekTarget, layout: [BreakDay], calendar: Calendar, days: Int,
@@ -59,6 +59,7 @@ extension ActivitySuggester {
             var suggestions: [ActivitySuggestion] = []
             var held = false
             var heldForMatch = false
+            var heldForPain: BodyRegion?
             for session in planned {
                 guard let id = session.workout else { continue }
                 let workout = id.workout
@@ -78,6 +79,11 @@ extension ActivitySuggester {
                     held = true
                     continue
                 }
+                // S5: a session that loads an area the pain log keeps extras off on this day waits.
+                if let region = c.painFilter.blocked(workout.regions, dayOffset: i) {
+                    heldForPain = heldForPain ?? region
+                    continue
+                }
                 used[weekKey(day), default: [:]][kind.slot, default: 0] += 1
                 suggestions.append(ActivitySuggestion(day: day, kind: kind, minutes: minutes, reason: b.reason(session.slot),
                                                       timing: nil, workout: id))
@@ -94,6 +100,8 @@ extension ActivitySuggester {
                     note = s.reasonTodayRed
                 } else if held && i == 0 && c.painRecovery {
                     note = L10n.workouts(language).painStopMessage
+                } else if let region = heldForPain {
+                    note = L10n.workouts(language).blockSore(region.title(in: language))
                 } else if held && i == 0 && c.restDay != nil {
                     note = restToday ? L10n.load(language).extrasRestDay : L10n.load(language).extrasNoHard
                 } else if held && i == 0 && todayEasyOnly {

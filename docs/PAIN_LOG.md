@@ -26,6 +26,10 @@ episode starts or the level rises. The log then does exactly three things:
    `[BodyRegion: Int]` for the extras gate of the workout library: missing area = free, 10 = keep everything off it
    (open yes answer; every area after an emergency or a head knock), at least 4 for an area that leaves the day at
    recovery (a worse trend or a morning that did not settle below 4/10), so the library offers recovery only too.
+   The week plan reads the same levels (`PainLog.areaFilter`, `PainAreaFilter`, S5): today it leaves
+   out every extra that loads a logged area, on the following days every extra that loads an area at 4/10 or more, until
+   an update brings it below 4/10. Every week-plan extra knows the areas it loads (`ActivityKind.regions`,
+   WORKOUTS.md §3.3).
 3. **Guards training with pain.** Any guided routine stops above 3/10 (`PainGuard.stopAbove`, stricter than
    Silbernagel's 5/10 because no clinician is in the loop). The FIFA 11+ screen shows the rule and a
    "Stop: pain above 3/10" button that does not count the warm-up and opens the pain form. The morning after the
@@ -110,10 +114,11 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 4. **Copy and marketing:** App Store text, screenshots and onboarding must follow the same word rules (Art. 2(12)).
 5. **Self-declared clearance:** "a doctor or physio has checked it" lifts the lock on the player's word; a reviewer
    should confirm that is acceptable.
-6. **Plán týdne a bolavé místo (k rozhodnutí):** Při bolesti 4/10 a víc nebo s odkazem k odborníkovi hlídá aplikace
-   jen dnešek a knihovnu cvičení. Plán týdne na další dny dál navrhuje posilovnu, běh nebo intervaly, i když text
-   odkazu slibuje „pro ni do té doby trénink neplánuje“. Doporučení: dát druhům doplňků oblasti, které zatěžují, a
-   dokud záznam platí, vynechat je i v plánu týdne, stejně jako to dělá knihovna.
+6. **Plán týdne a bolavé místo (rozhodnuto 4. 12. 2026, S5, hotovo):** Každý doplněk plánu týdne zná partie, které
+   zatěžuje (`ActivityKind.regions`: posilovna podle cviků v návodu z katalogu posilovny, ostatní podle karty knihovny;
+   doplněk plánu pauzy podle své karty). Plán týdne dnes vynechá doplňky, které zatěžují jakoukoli zapsanou partii, a
+   v dalších dnech ty, které zatěžují partii se 4/10 a víc (otevřená odpověď „ano“ se počítá jako 10), dokud aktualizace
+   bolest nesníží pod 4/10 (`PainAreaFilter`). Uvolněné místo může dostat doplněk, který partii nezatěžuje.
 7. **Znovu otázky po dvou dnech (k rozhodnutí):** PAIN.md 5.2 (řádek 4) chce u náhlé bolesti po 48 h znovu
    bezpečnostní otázky. Aplikace se ptá jen u nové epizody nebo vyšší úrovně, takže otok nebo potíže s chůzí, které
    přijdou později, se při stejné úrovni nezachytí. Doporučení: u náhlé bolesti se zeptat znovu při první aktualizaci
@@ -135,8 +140,9 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 ## Code map
 
 - AppCore: `BodyRegion.swift` (shared with the workout library), `PainLog.swift` (entries, questions, assessment,
-  day adjustment, extras gate, guard, CSV, backup merge), `PainStrings*.swift` (six languages), `AppSettings.painLogConsent`,
-  backup section 12 in `Backup.swift`.
+  day adjustment, extras gate, week-plan area filter (`PainAreaFilter`), guard, CSV, backup merge), `PainStrings*.swift` (six languages), `AppSettings.painLogConsent`,
+  backup section 12 in `Backup.swift`. The week plan's extras know their areas in `ActivitySuggester.swift`
+  (`ActivityKind.regions`, `ActivitySuggestion.regions`).
 - iPhone: `PainViews.swift` (Today card, check-in section, consent, form, result, settings, routine guard),
   `PainModel.swift` (AppModel extension), `Persistence/PainLogStore.swift`; demo screens `painconsent`, `pain`,
   `painresult`.
