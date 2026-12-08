@@ -288,6 +288,9 @@ public struct PainLog: Codable, Sendable, Equatable {
     public static let recoveryLevel = 4
     /// R9: 7/10 or more is a reason to have it checked.
     public static let severeLevel = 7
+    /// S6 (decided 4 Dec 2026; PAIN.md 5.2 row 4, "re-ask the screen in 48 h"): a sudden pain gets the safety questions once
+    /// more at the first update this many calendar days after they were first answered.
+    public static let recheckDays = 2
 
     public init(entries: [PainEntry] = [], morningChecks: [PainMorningCheck] = []) {
         self.entries = entries
@@ -375,10 +378,33 @@ public struct PainLog: Codable, Sendable, Equatable {
     }
 
     /// The safety questions come every time a new episode is logged and every time the level rises
-    /// (PAIN.md 1.2).
+    /// (PAIN.md 1.2), and once more for a sudden pain at the first update two days after the first answers (S6).
     public func needsQuestions(region: BodyRegion, level: Int, now: Date, calendar: Calendar) -> Bool {
         guard let previous = ongoing(region, now: now, calendar: calendar) else { return level > 0 }
         return level > previous.level || (previous.level == 0 && level > 0)
+            || (level > 0 && recheckDue(region, now: now, calendar: calendar))
+    }
+
+    /// The area's current episode, oldest first: the ongoing entry and every earlier one that was still ongoing when the
+    /// next one came (the trend's rule in `assess`). Empty when nothing is ongoing.
+    func episode(_ region: BodyRegion, now: Date, calendar: Calendar) -> [PainEntry] {
+        guard let latest = ongoing(region, now: now, calendar: calendar) else { return [] }
+        var result = [latest]
+        for earlier in history(region).dropLast().reversed() {
+            guard let next = result.first, isCurrent(earlier, now: next.recordedAt, calendar: calendar) else { break }
+            result.insert(earlier, at: 0)
+        }
+        return result
+    }
+
+    /// S6: the episode started suddenly, its first answers are `recheckDays` or more days old, and no entry since then
+    /// answered the questions again.
+    func recheckDue(_ region: BodyRegion, now: Date, calendar: Calendar) -> Bool {
+        let entries = episode(region, now: now, calendar: calendar)
+        guard entries.last?.onset == .sudden, let anchor = entries.first(where: \.asked) ?? entries.first else { return false }
+        func daysAfterAnchor(_ date: Date) -> Int { Self.days(from: anchor.recordedAt, to: date, calendar) ?? 0 }
+        guard daysAfterAnchor(now) >= Self.recheckDays else { return false }
+        return !entries.contains { $0.asked && daysAfterAnchor($0.recordedAt) >= Self.recheckDays }
     }
 
     /// An update that skipped the questions keeps the earlier answers and clearance, so a yes answer

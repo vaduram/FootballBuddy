@@ -369,6 +369,40 @@ struct PainLogTests {
         #expect(log.assess(answeredAgain, now: now, calendar: calendar).rule == .mild)
     }
 
+    /// S6 (decided 4 Dec 2026, PAIN.md 5.2 row 4): a sudden pain gets the safety questions once more at the first update
+    /// two days or more after they were first answered, also at the same or a lower level.
+    @Test func suddenPainAsksTheQuestionsAgainAfterTwoDays() {
+        var log = makeLog(entry(.ankle, level: 5, onset: .sudden, daysAgo: 2))
+        #expect(log.needsQuestions(region: .ankle, level: 5, now: now, calendar: calendar))
+        #expect(log.needsQuestions(region: .ankle, level: 3, now: now, calendar: calendar))
+        #expect(!log.needsQuestions(region: .ankle, level: 0, now: now, calendar: calendar))
+        // One day after the first answers: not yet.
+        #expect(!log.needsQuestions(region: .ankle, level: 5, now: day(-1), calendar: calendar))
+        // An update in between that skipped the questions does not count.
+        let update = log.prepared(entry(.ankle, level: 5, onset: .sudden, daysAgo: 1, sinceDaysAgo: 2, asked: false), now: day(-1),
+                                  calendar: calendar)
+        log.add(update, now: now, calendar: calendar)
+        #expect(log.needsQuestions(region: .ankle, level: 4, now: now, calendar: calendar))
+        // Answered again: once per episode.
+        log.add(entry(.ankle, level: 4, onset: .sudden, daysAgo: 0, sinceDaysAgo: 2), now: now, calendar: calendar)
+        #expect(!log.needsQuestions(region: .ankle, level: 4, now: day(3), calendar: calendar))
+    }
+
+    @Test func gradualPainKeepsItsAnswersAtTheSameLevel() {
+        let log = makeLog(entry(.knee, level: 5, daysAgo: 3))
+        #expect(!log.needsQuestions(region: .knee, level: 5, now: now, calendar: calendar))
+        #expect(log.needsQuestions(region: .knee, level: 6, now: now, calendar: calendar))
+    }
+
+    /// The two days count from the current episode's first answers: an earlier episode that ended does not count.
+    @Test func theTwoDaysCountFromTheEpisodesFirstAnswers() {
+        let log = makeLog(entry(.calf, level: 4, onset: .sudden, daysAgo: 6),
+                          entry(.calf, level: 0, onset: .sudden, daysAgo: 4, sinceDaysAgo: 6),
+                          entry(.calf, level: 3, onset: .sudden, daysAgo: 1))
+        #expect(!log.needsQuestions(region: .calf, level: 3, now: now, calendar: calendar))
+        #expect(log.needsQuestions(region: .calf, level: 3, now: day(1), calendar: calendar))
+    }
+
     // MARK: The 3/10 guard and the next-morning check
 
     /// The latest morning answer counts: "back to how it was" after an earlier "no, worse" lifts the rest.

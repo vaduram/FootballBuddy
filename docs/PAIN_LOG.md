@@ -7,7 +7,8 @@ Everything marked **(LI)** is legal interpretation and must be confirmed by a re
 
 The player logs what hurts: body area (`BodyRegion`), worst pain in the last 24 h (0–10), onset (sudden or gradual),
 since when, an optional note (≤ 140 characters), and answers the safety questions R1–R10 (PAIN.md 1.2) every time an
-episode starts or the level rises. The log then does exactly three things:
+episode starts or the level rises, and once more at the first update two days or more after a sudden pain was first
+answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exactly three things:
 
 1. **Refers.** A yes answer shows only a referral: "have a doctor or physio look at it before you train this area"
    (today for R1, R2, R10), or the full-screen emergency text with a "Call 112" button for R5 (back pain with saddle
@@ -42,7 +43,7 @@ episode starts or the level rises. The log then does exactly three things:
 | 1 emergency | R5 or R8 | Call 112, full screen | no training, nothing suggested |
 | 2 referral | R1, R2, R3 (90°, pop + swelling, locking/giving way), R4, R6, R7 fall/collision at ≥ 4/10, R9 (≥ 7/10, or ≥ 2 points worse two entries running), R10 | see a doctor or physio; locked | recovery only |
 | 3 head knock | R7 knock to the head | professional decides the return | no training, nothing suggested |
-| 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days; physio if not clearly better in a week | recovery only |
+| 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days, when the safety questions come again (S6); physio if not clearly better in a week | recovery only |
 | 6 rest the area | 4–6/10, or ≥ 2 points worse than the last entry, or not settled the morning after training | extras off this area | recovery only |
 | 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter |
 | 9 persistent (extra line) | sore ≥ 14 days, or a 3rd episode in 8 weeks | "a physio can look at it" | — |
@@ -119,10 +120,9 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
    doplněk plánu pauzy podle své karty). Plán týdne dnes vynechá doplňky, které zatěžují jakoukoli zapsanou partii, a
    v dalších dnech ty, které zatěžují partii se 4/10 a víc (otevřená odpověď „ano“ se počítá jako 10), dokud aktualizace
    bolest nesníží pod 4/10 (`PainAreaFilter`). Uvolněné místo může dostat doplněk, který partii nezatěžuje.
-7. **Znovu otázky po dvou dnech (k rozhodnutí):** PAIN.md 5.2 (řádek 4) chce u náhlé bolesti po 48 h znovu
-   bezpečnostní otázky. Aplikace se ptá jen u nové epizody nebo vyšší úrovně, takže otok nebo potíže s chůzí, které
-   přijdou později, se při stejné úrovni nezachytí. Doporučení: u náhlé bolesti se zeptat znovu při první aktualizaci
-   po 2 dnech.
+7. **Znovu otázky po dvou dnech (rozhodnuto 4. 12. 2026, S6, hotovo):** U náhlé bolesti se bezpečnostní otázky ukážou
+   ještě jednou při první aktualizaci 2 a víc dní po prvních odpovědích dané epizody, i při stejné nebo nižší úrovni;
+   jednou za epizodu (`PainLog.recheckDays`).
 8. **Obnova zálohy po odvolání souhlasu (k rozhodnutí):** Když hráč souhlas odvolá a pak obnoví starší zálohu, deník
    se vrátí i s původním datem souhlasu, bez nového dotazu. Doporučení: před obnovou deníku znovu ukázat souhlas.
 9. **Mírná bolest v den zápasu (k rozhodnutí):** Při 1–3/10 v den zápasu, den před ním nebo v den regenerace zůstane
