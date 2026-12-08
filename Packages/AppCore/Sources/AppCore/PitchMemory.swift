@@ -22,6 +22,21 @@ public struct SessionPitchLink: Codable, Sendable, Hashable {
     }
 }
 
+/// A saved pitch the player deleted (Z20). The map never adds its ground again on its own; "Find automatically" in the
+/// editor still finds it, and saving that ground again (editor, watch corners) forgets this entry.
+public struct DeletedPitch: Codable, Sendable, Hashable {
+    public var corners: [GeoCoordinate]
+    /// Its OpenStreetMap way or relation and those merged into it; empty for a pitch the player marked or drew.
+    public var osmIDs: [Int64]
+    public var deletedAt: Date
+
+    public init(corners: [GeoCoordinate], osmIDs: [Int64], deletedAt: Date) {
+        self.corners = corners
+        self.osmIDs = osmIDs
+        self.deletedAt = deletedAt
+    }
+}
+
 /// A saved pitch as the watch gets it: just enough to recognize it at the start of a session.
 public struct WatchPitch: Codable, Sendable, Hashable, Identifiable {
     public var id: UUID
@@ -90,6 +105,12 @@ public enum PitchMemory {
     public static let recognitionRadiusMeters = 100.0
     /// After sync, a saved pitch needs this share of the track on it (`PitchFinder.savedPitch`).
     public static let coverageShare = 0.6
+    /// Z21: below `coverageShare`, the watch's choice still stays with this share when no other saved pitch holds more of
+    /// the track (a long warm-up beside the pitch, a substitute on the bench). Design choice (Martin, 4 Dec 2026: "~30 %");
+    /// real tracks not measured.
+    public static let watchChoiceShare = 0.3
+    /// Z20: how many deleted pitches are remembered; the oldest is forgotten first. Design choice: a few KB in the settings.
+    public static let deletedPitchLimit = 50
     /// Below this many GPS fixes the coverage says little; the start position decides instead.
     public static let minimumTrackFixes = 60
     /// How many saved pitches the watch gets: the nearest to where the player played last.
@@ -262,6 +283,33 @@ public enum PitchMemory {
         pitches.filter { $0.id != id }
     }
 
+    /// Deletes a saved pitch (its sessions fall back to the outline estimated from their track) and remembers its ground,
+    /// so the map does not bring it back (Z20). An unknown id changes nothing.
+    public static func delete(_ id: UUID, from pitches: [PitchCalibration], remembering deleted: [DeletedPitch],
+                              now: Date) -> (pitches: [PitchCalibration], deleted: [DeletedPitch]) {
+        guard let pitch = pitches.first(where: { $0.id == id }) else { return (pitches, deleted) }
+        let entry = DeletedPitch(corners: pitch.corners, osmIDs: [pitch.osmID].compactMap { $0 } + (pitch.mergedOSMIDs ?? []),
+                                 deletedAt: now)
+        return (delete(id, from: pitches), Array((deleted + [entry]).suffix(deletedPitchLimit)))
+    }
+
+    /// The map's pitches the app may add on its own after a session: none on the ground of a deleted pitch (one of its
+    /// OpenStreetMap ids, or an overlap of at least `sameGroundOverlap`).
+    public static func notDeleted(_ mapped: [OSMPitch], deleted: [DeletedPitch]) -> [OSMPitch] {
+        guard !deleted.isEmpty else { return mapped }
+        return mapped.filter { pitch in
+            !deleted.contains { $0.osmIDs.contains(pitch.id) || overlap(pitch.outline, $0.corners) >= sameGroundOverlap }
+        }
+    }
+
+    /// The player saved this ground again: it is no longer remembered as deleted.
+    public static func restoring(_ corners: [GeoCoordinate], osmID: Int64?, in deleted: [DeletedPitch]) -> [DeletedPitch] {
+        deleted.filter { entry in
+            let sameWay = osmID.map { entry.osmIDs.contains($0) } ?? false
+            return !sameWay && overlap(corners, entry.corners) < sameGroundOverlap
+        }
+    }
+
     /// Sessions per saved pitch and the latest of them, merged pitches included.
     public static func usage(of pitches: [PitchCalibration], summaries: [SessionSummary]) -> [UUID: PitchUsage] {
         var counted: [UUID: PitchUsage] = [:]
@@ -356,19 +404,31 @@ public enum PitchMemory {
     }
 
     /// The check after a session arrives: the player's own choice and older sessions stay; with
-    /// enough track the saved pitch holding `coverageShare` of it wins (or none, then the map is
-    /// asked); with too little track the watch's choice stands or the start position decides.
+    /// enough track the saved pitch holding `coverageShare` of it wins; without one the watch's choice
+    /// stays from `watchChoiceShare` when no other saved pitch holds more (Z21), else the map is asked;
+    /// with too little track the watch's choice stands or the start position decides.
     public static func check(_ details: SessionDetails, track: [LocationSample], pitches: [PitchCalibration]) -> Check {
         if details.pitchOverride != nil || details.pitchChoice == .player { return .keep }
         if details.pitchID != nil, details.pitchChoice == nil { return .keep }
         let current = pitches.first { $0.id == details.pitchID } ?? details.pitchID.flatMap { id in pitches.first { $0.answers(to: id) } }
         if track.count >= minimumTrackFixes {
-            guard let best = PitchFinder.savedPitch(matching: track, among: pitches, minimumShare: coverageShare) else { return .lookUp }
-            return best.id == current?.id ? .keep : .assign(best.id)
+            if let best = PitchFinder.savedPitch(matching: track, among: pitches, minimumShare: coverageShare) {
+                return best.id == current?.id ? .keep : .assign(best.id)
+            }
+            if let current, keepsWatchChoice(current, track: track, pitches: pitches) { return .keep }
+            return .lookUp
         }
         if details.pitchID != nil { return .keep }
         guard let start = startPosition(of: track), let id = recognize(at: start, among: pitches) else { return .keep }
         return .assign(id)
+    }
+
+    /// Z21: at least `watchChoiceShare` of the track on the pitch the session carries and no other saved pitch with a
+    /// larger share (an equal share keeps it).
+    static func keepsWatchChoice(_ current: PitchCalibration, track: [LocationSample], pitches: [PitchCalibration]) -> Bool {
+        let shares = PitchFinder.shares(of: track, on: pitches)
+        guard let own = shares[current.id], own >= watchChoiceShare else { return false }
+        return !shares.contains { $0.key != current.id && $0.value > own }
     }
 
     // MARK: Geometry

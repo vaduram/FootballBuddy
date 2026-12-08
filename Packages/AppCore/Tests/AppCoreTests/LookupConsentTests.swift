@@ -45,14 +45,16 @@ struct LookupConsentTests {
         let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":true,"automaticWeather":true}"#.utf8))
         #expect(old.needsLookupAnswer)
         #expect(old.weatherGate == .hold)
+        #expect(old.deletedPitches.isEmpty)
         var answered = old
         answered.answerLookups(allow: false, at: now)
         let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(answered))
         let date = decoded.lookupConsentAnswered ?? .distantPast
         #expect(date == now)
         #expect(!decoded.automaticWeather && !decoded.automaticPitchLookup)
-        let broken = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":true,"lookupConsentAnswered":"soon","automaticWeather":false}"#.utf8))
+        let broken = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"onboardingDone":true,"lookupConsentAnswered":"soon","deletedPitches":7,"automaticWeather":false}"#.utf8))
         #expect(broken.needsLookupAnswer)
+        #expect(broken.deletedPitches.isEmpty)
         #expect(!broken.automaticWeather)
     }
 }

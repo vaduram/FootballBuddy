@@ -59,6 +59,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var saveToHealth = true
     public var defaultHalfMinutes = 45
     public var pitches: [PitchCalibration] = []
+    /// Grounds of saved pitches the player deleted (Z20): the map never adds them again on its own (`PitchMemory.notDeleted`).
+    public var deletedPitches: [DeletedPitch] = []
     /// Look the pitch up on OpenStreetMap after a session (sends only the area around the track).
     public var automaticPitchLookup = true
     /// Look the weather up on Open-Meteo after a session (sends only the rounded place and the hour).
@@ -180,6 +182,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
         pitches = try c.decodeIfPresent([PitchCalibration].self, forKey: .pitches) ?? d.pitches
+        deletedPitches = (try? c.decodeIfPresent([DeletedPitch].self, forKey: .deletedPitches)) ?? d.deletedPitches
         automaticPitchLookup = try c.decodeIfPresent(Bool.self, forKey: .automaticPitchLookup) ?? d.automaticPitchLookup
         automaticWeather = try c.decodeIfPresent(Bool.self, forKey: .automaticWeather) ?? d.automaticWeather
         lookupConsentAnswered = try? c.decodeIfPresent(Date.self, forKey: .lookupConsentAnswered)
