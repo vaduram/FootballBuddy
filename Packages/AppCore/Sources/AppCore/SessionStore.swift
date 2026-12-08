@@ -201,13 +201,14 @@ public final class SessionLibrary {
 
     /// Takes a session as it arrives from the watch. The watch sends again until it sees the
     /// phone's confirmation, so a known session keeps the details the player entered since,
-    /// and the halves if the player split it afterwards.
+    /// the halves if the player split it afterwards and the kind chosen in Details (decision Z16).
     @discardableResult
     public func ingest(_ data: Data, settings: AppSettings, now: Date) throws -> SessionSummary {
         var record = try SessionCodec.decode(data)
         if let saved = try? store.record(record.id) {
             record.details = saved.details
             record.intervals = saved.intervals
+            record.kind = saved.kind
         }
         return try save(record, settings: settings, now: now)
     }
@@ -243,6 +244,24 @@ public final class SessionLibrary {
     public func updateDetails(_ id: UUID, details: SessionDetails, settings: AppSettings, now: Date) throws -> SessionSummary {
         var record = try store.record(id)
         record.details = details
+        return try save(record, settings: settings, now: now)
+    }
+
+    /// Moves a session between match and training (decision Z16, 4 Dec 2026) and saves it with `details` in one
+    /// write, so its summary and everything read from the summaries (season, per-90 numbers, card, trends, badges,
+    /// the comparison) count it as `kind`. A default name ("Match", "Training" in any app language) becomes the new
+    /// kind's title in `language`; a name the player or a fixture gave stays. Match-only details stay for a switch back.
+    @discardableResult
+    public func changeKind(_ id: UUID, to kind: SessionKind, details: SessionDetails, settings: AppSettings, now: Date,
+                           language: AppLanguage = .current) throws -> SessionSummary {
+        var record = try store.record(id)
+        record.details = details
+        if record.kind != kind {
+            record.kind = kind
+            if FixtureAutofill.isDefaultName(record.details.name) {
+                record.details.name = kind.title(in: language)
+            }
+        }
         return try save(record, settings: settings, now: now)
     }
 

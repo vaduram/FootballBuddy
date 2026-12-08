@@ -831,12 +831,18 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
 - Session: the heart-rate chart's axis follows the session's readings (`HeartRateAnalyzer.chartDomain`: 5 bpm either side, rounded out to tens, at least 40 bpm tall, inside 30–230 bpm; app choices), not a fixed 90–200 bpm that cut off a walk at 70 bpm and peaks above 200. Demo screen `summarycharts` opens the session at that chart.
 - Session: a match recorded in 3 or 4 periods (the watch allows up to 4) shows every period in a "By period" card, one named bar per period; two periods keep the "1st vs 2nd half" card. Before, periods 3 and 4 were left out.
 - Sprints: "8 runs over 25.2 km/h" names the sprint entry the session's analysis used (`SessionAnalysis.thresholds`, from its stored anchors), not the lower edge of the sprint zone. The two differ, by under 0.1 km/h, only when the MSS lies less than about 0.33 km/h above the fast-running entry (the zone keeps 0.1 km/h above it).
+- Session Details: a Match / Training choice (not on fitness tests). Saving another kind saves the session again
+  (`SessionLibrary.changeKind`), so the season, per-90 numbers, card, trends, badges and the comparison follow; a
+  default name ("Match", "Training" in any app language) follows the kind, and a resend from the watch keeps it
+  (Z16, 4 Dec 2026).
 
-**Otevřená rozhodnutí (revize záznamů 2. 12. 2026)**
+**Rozhodnuto 4. 12. 2026 (dřív otevřená rozhodnutí z revize záznamů 2. 12. 2026)**
 
-- **Změna druhu záznamu.** Zápas spuštěný na hodinkách jako trénink (a naopak) už v aplikaci nejde přepnout. Počítá se pak
-  špatně do sezóny (zápasy, výkon na 90 minut, karta), do odznaků (první zápas, úroveň Zápasy) i do srovnání v soutěži.
-  **Doporučuji:** v Detailech přidat volbu Zápas / Trénink; po změně záznam znovu uložit (ostatní čísla se přepočítají samy).
+- **Změna druhu záznamu (Z16):** v Detailech je volba Typ: Zápas / Trénink (ne u kondičních testů). Uložení s jiným
+  typem záznam znovu uloží (`SessionLibrary.changeKind`), takže sezóna, čísla na 90 minut, karta, trendy, odznaky
+  i srovnání v soutěži ho počítají podle nového typu. Výchozí název („Zápas“, „Trénink“ v kterémkoli jazyce) se
+  přejmenuje, vlastní zůstane; údaje zápasu (soupeř, skóre, deník) zůstanou pro návrat. Opakované odeslání z hodinek
+  typ nepřepíše. Už získané odznaky si nechají datum, stejně jako po smazání záznamu.
 - **Přepínač 4 týdny / 12 týdnů / Sezóna na Trendech** mění jen graf týdenní zátěže. Karty pod ním (nejvyšší rychlost za
   posledních 12 záznamů, vzdálenost posledních 8 zápasů, tep při rychlosti) ho nesledují, i když přepínač stojí nad nimi.
   **Doporučuji:** přesunout přepínač do karty „Týdenní zátěž“, ostatní karty nechat, jak jsou.

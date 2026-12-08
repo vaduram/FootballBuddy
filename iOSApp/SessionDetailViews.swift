@@ -111,6 +111,8 @@ struct DetailsView: View {
     @State private var draft: SessionDetails?
     /// The session's details when the sheet opened, to tell which fields the player changed.
     @State private var original: SessionDetails?
+    /// The kind picked in the sheet; saving another kind moves the session (decision Z16).
+    @State private var kind: SessionKind?
     @State private var confirmDelete = false
 
     var body: some View {
@@ -125,7 +127,7 @@ struct DetailsView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    if let draft, let original { model.saveDetailsEdit(id, original: original, edited: draft) }
+                    if let draft, let original { model.saveDetailsEdit(id, original: original, edited: draft, kind: kind) }
                     dismiss()
                 }
                 .bold()
@@ -133,8 +135,10 @@ struct DetailsView: View {
         }
         .onAppear {
             if draft == nil {
-                draft = model.session(id)?.record.details
+                let record = model.session(id)?.record
+                draft = record?.details
                 original = draft
+                kind = record?.kind
             }
         }
     }
@@ -143,12 +147,23 @@ struct DetailsView: View {
     private func form(record: SessionRecord) -> some View {
         let details = Binding(get: { draft ?? record.details }, set: { draft = $0 })
         let effort = details.wrappedValue.effort
+        let shownKind = kind ?? record.kind
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                // A fitness test is a training by definition; its result is read from the test record.
+                if record.fitnessTest == nil {
+                    field("Kind") {
+                        Picker("Kind", selection: Binding(get: { shownKind }, set: { kind = $0 })) {
+                            Text("Match").tag(SessionKind.match)
+                            Text("Training").tag(SessionKind.training)
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                }
                 field("Name") {
                     TextField("Name", text: details.name)
                 }
-                if record.kind == .match {
+                if shownKind == .match {
                     field("Opponent") {
                         TextField("Team name", text: Binding(
                             get: { details.wrappedValue.opponent ?? "" },

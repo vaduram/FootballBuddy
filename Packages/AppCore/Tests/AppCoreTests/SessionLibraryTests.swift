@@ -191,6 +191,74 @@ struct SessionLibraryTests {
         #expect((context.personalTopSpeedKmh ?? 0) > 0)
         #expect(context.currentYear >= 2026)
     }
+
+    /// Decision Z16: a session started as the wrong kind is saved again as the other kind; its summary, the season and a
+    /// default name follow.
+    @Test func changingTheKindSavesTheSessionAsTheOtherKind() throws {
+        let library = SessionLibrary(store: InMemorySessionStore())
+        let training = DemoData.session(kind: .training, startDate: now.addingTimeInterval(-3600 * 3), effort: 6, seed: 13)
+        try library.save(training, settings: settings, now: now)
+
+        let summary = try library.changeKind(training.id, to: .match, details: training.details, settings: settings, now: now,
+                                             language: .en)
+
+        let stored = try library.store.record(training.id)
+        let all = try library.summaries()
+        let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        let season = SeasonCalculator.summary(all, season: Season.containing(training.startDate, calendar: calendar),
+                                              calendar: calendar)
+        #expect(summary.kind == .match)
+        #expect(stored.kind == .match)
+        #expect(summary.name == "Match")
+        #expect(stored.details.name == "Match")
+        #expect(all.count == 1)
+        #expect(season.matches == 1)
+        #expect(season.trainings == 0)
+    }
+
+    /// A name the player gave stays, and so do the match's details for a switch back; a default name in another app
+    /// language becomes the new kind's name.
+    @Test func aChosenNameAndTheMatchDetailsStayWhenTheKindChanges() throws {
+        let library = SessionLibrary(store: InMemorySessionStore())
+        var match = demoMatch()
+        match.details.opponent = "FK Dubina"
+        try library.save(match, settings: settings, now: now)
+        var czech = DemoData.session(kind: .match, startDate: now.addingTimeInterval(-86_400 * 3), effort: 7, seed: 14)
+        czech.details.name = "Zápas"
+        try library.save(czech, settings: settings, now: now)
+
+        let named = try library.changeKind(match.id, to: .training, details: match.details, settings: settings, now: now,
+                                           language: .en)
+        let renamed = try library.changeKind(czech.id, to: .training, details: czech.details, settings: settings, now: now,
+                                             language: .cs)
+
+        let opponent = try library.store.record(match.id).details.opponent
+        let expectedOpponent: String? = "FK Dubina"
+        #expect(named.kind == .training)
+        #expect(named.name == "Friendly match")
+        #expect(opponent == expectedOpponent)
+        #expect(renamed.name == "Trénink")
+    }
+
+    /// The watch sends a session again until it sees the confirmation: a resend must not undo the kind chosen on the
+    /// phone (decision Z16).
+    @Test func resentSessionKeepsTheKindChosenOnThePhone() throws {
+        let library = SessionLibrary(store: InMemorySessionStore())
+        let fromWatch = DemoData.session(kind: .training, startDate: now.addingTimeInterval(-3600 * 3), effort: 6, seed: 13)
+        let transfer = try SessionCodec.encodeForTransfer(fromWatch)
+        try library.ingest(transfer, settings: settings, now: now)
+        let details = try library.store.record(fromWatch.id).details
+        try library.changeKind(fromWatch.id, to: .match, details: details, settings: settings, now: now, language: .en)
+
+        let summary = try library.ingest(transfer, settings: settings, now: now)
+
+        let again = try library.store.record(fromWatch.id)
+        let count = try library.summaries().count
+        #expect(summary.kind == .match)
+        #expect(again.kind == .match)
+        #expect(again.details.name == "Match")
+        #expect(count == 1)
+    }
 }
 
 struct TrendsTests {
