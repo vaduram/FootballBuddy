@@ -239,10 +239,18 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     ///    a heart-rate reading holds at most to the end of its active interval.
     /// 8: every summary keeps the anchors it was analysed with (`context`).
     /// 9: the personal sprint entry rises smoothly from its guard to 80 % of the MSS (decision Z1).
-    public static let currentAnalysisVersion = 9
+    /// 10: every summary keeps its GPS share and the file an imported session came from (decisions O8, O9).
+    public static let currentAnalysisVersion = 10
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
+    /// Share of the played time covered by usable GPS fixes (`SessionReport.gpsShare`). A match under
+    /// `SeasonCalculator.minimumGPSShare` stays out of the card, the per-90 numbers and the trends (decision O8).
+    /// `nil` without played time, and in indexes made before analysis version 10.
+    public var gpsShare: Double?
+    /// The file a session imported from another device came from (`SessionRecord.importedFrom`); such a match
+    /// stays out of the card, the per-90 numbers and the trends (decision O9). `nil` for the app's own sessions.
+    public var importedFrom: ActivityFileFormat?
 
     /// m/s, the top speed every record, season, card and league figure uses: held for 2 s, so one
     /// GPS jump cannot set it. Indexes saved before the 2-s value existed fall back to the 1-s one.
@@ -286,5 +294,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
         analysisVersion = Self.currentAnalysisVersion
         context = analysis.context
         heartRateProfile = analysis.heartRateProfile
+        gpsShare = analysis.report.gpsShare
+        importedFrom = record.importedFrom
     }
 }

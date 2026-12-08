@@ -172,4 +172,22 @@ struct ImportAuditTests {
         #expect(throws: (any Error).self) { try ActivityFile.importSession(Data("hello".utf8), kind: .training) }
         #expect(throws: (any Error).self) { try ActivityFile.importSession(Data([0x0E, 0x10, 0, 0, 0xFF, 0xFF, 0xFF, 0x7F] + Array(".FIT".utf8) + [0, 0]), kind: .training) }
     }
+
+    /// Decision Z19: a 20-minute warm-up from the watch inside a 120-minute match file no longer blocks the file, which
+    /// is measured against half of itself. A file mostly covered by a session in the app is still that session.
+    @Test func aShortWatchSessionInsideALongFileNoLongerBlocksIt() {
+        let kickoff = Date(timeIntervalSince1970: 1_795_860_000)
+        let warmUp = summary(start: kickoff.addingTimeInterval(5 * 60), activeMinutes: 20)
+        let inApp = summary(start: kickoff, activeMinutes: 95)
+
+        let longMatch = ActivityFile.existing(file(start: kickoff, minutes: 120), among: [warmUp])?.id
+        let shortFile = ActivityFile.existing(file(start: kickoff, minutes: 30), among: [warmUp])?.id
+        let forgottenStop = ActivityFile.existing(file(start: kickoff.addingTimeInterval(-30 * 60), minutes: 200),
+                                                  among: [inApp])?.id
+
+        #expect(longMatch == nil)
+        #expect(shortFile == warmUp.id)
+        // Accepted with the decision: a file more than twice as long as the session in the app imports too.
+        #expect(forgottenStop == nil)
+    }
 }

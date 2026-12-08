@@ -1232,11 +1232,24 @@ final class AppModel {
         return opened
     }
 
-    func updateDetails(_ id: UUID, details: SessionDetails) {
+    /// `kind`: the Details sheet's Match / Training choice (decision Z16). Another kind saves the session again as
+    /// that kind, so the season, per-90 numbers, card, badges and the comparison count it anew; a new match gets
+    /// what the fixtures know, as one arriving from the watch.
+    func updateDetails(_ id: UUID, details: SessionDetails, kind: SessionKind? = nil) {
         do {
-            let previousEffort = (try? library.store.record(id))?.details.effort
-            let summary = try library.updateDetails(id, details: details, settings: settings, now: Date())
+            let stored = try? library.store.record(id)
+            let previousEffort = stored?.details.effort
+            let newKind = kind == stored?.kind ? nil : kind
+            let summary: SessionSummary
+            if let newKind {
+                summary = try library.changeKind(id, to: newKind, details: details, settings: settings, now: Date())
+            } else {
+                summary = try library.updateDetails(id, details: details, settings: settings, now: Date())
+            }
             cache[id] = nil
+            if newKind == .match {
+                _ = fillFromFixtures([id])
+            }
             reload()
             updateSprintTemperatures(from: id)
             if details.effort != nil {
@@ -1245,16 +1258,21 @@ final class AppModel {
             if let effort = details.effort, effort != previousEffort {
                 queueEffortForHealth(summary, effort: effort)
             }
+            if newKind != nil {
+                let summaries = self.summaries
+                Task { await community.publishWeeksQuietly(from: summaries) }
+            }
         } catch {
             errorMessage = String(localized: "The details could not be saved.")
         }
     }
 
     /// The Details sheet: only the fields changed in the sheet go onto the session as it is now, so
-    /// a pitch found on the map or an effort from the watch that arrived meanwhile stays.
-    func saveDetailsEdit(_ id: UUID, original: SessionDetails, edited: SessionDetails) {
+    /// a pitch found on the map or an effort from the watch that arrived meanwhile stays. `kind` is the sheet's
+    /// Match / Training choice (decision Z16).
+    func saveDetailsEdit(_ id: UUID, original: SessionDetails, edited: SessionDetails, kind: SessionKind? = nil) {
         guard let current = (try? library.store.record(id))?.details else { return }
-        updateDetails(id, details: SessionDetailsEdit.apply(original: original, edited: edited, to: current))
+        updateDetails(id, details: SessionDetailsEdit.apply(original: original, edited: edited, to: current), kind: kind)
     }
 
     /// The player says the heatmap and zones show the attacking direction the wrong way round.
@@ -1463,11 +1481,14 @@ final class AppModel {
         SeasonCalculator.summary(summaries, season: season)
     }
 
-    /// Everything the player card draws for a season, read before rendering so the card needs no environment.
+    /// Everything the player card draws for a season, read before rendering so the card needs no environment. Until
+    /// the running season has per-90 numbers the card is last season's, with its label (decision O10).
     func playerCard(for season: Season) -> PlayerCardData {
-        PlayerCardData(
-            summary: seasonSummary(season),
-            rating: PlayerRatingCalculator.rating(summaries: summaries, season: season, position: settings.position, now: Date()),
+        let now = Date()
+        let shown = PlayerRatingCalculator.cardSeason(for: season, summaries: summaries, now: now)
+        return PlayerCardData(
+            summary: seasonSummary(shown),
+            rating: PlayerRatingCalculator.rating(summaries: summaries, season: shown, position: settings.position, now: now),
             position: settings.position,
             club: settings.club,
             competition: settings.competition,

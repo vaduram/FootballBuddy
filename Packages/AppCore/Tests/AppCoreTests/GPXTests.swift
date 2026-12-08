@@ -68,4 +68,42 @@ struct GPXTests {
             try GPX.importSession(Data(gpx.utf8), kind: .training)
         }
     }
+
+    /// One segment with points at the given seconds after 10:00 UTC on 28 Nov 2026, walking north.
+    private func oneSegment(_ seconds: [Int]) -> String {
+        let start = Date(timeIntervalSince1970: 1_795_860_000)
+        let formatter = ISO8601DateFormatter()
+        let points = seconds.enumerated().map { index, second in
+            "<trkpt lat=\"\(String(format: "%.7f", 50 + Double(index) * 0.00001))\" lon=\"15.0\"><time>"
+                + formatter.string(from: start.addingTimeInterval(Double(second))) + "</time></trkpt>"
+        }
+        return #"<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>"#
+            + points.joined(separator: "\n") + "</trkseg></trk></gpx>"
+    }
+
+    /// Garmin Connect and Strava may export a match as one segment with half-time only a gap in the times
+    /// (DEVICE_INTEGRATIONS.md I1): a gap over 2 minutes splits it, so half-time is not played time (decision Z15).
+    @Test func aHalfTimeGapInsideOneSegmentIsNotPlayedTime() throws {
+        let seconds = Array(stride(from: 0, through: 2700, by: 5)) + Array(stride(from: 3600, through: 6300, by: 5))
+
+        let record = try GPX.importSession(Data(oneSegment(seconds).utf8), kind: .match)
+
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 2700),
+                                     ActiveInterval(period: 0, start: 3600, end: 6300)])
+        #expect(record.activeSeconds == 5400)
+        #expect(record.locations.count == 1082)
+        let analysis = SessionAnalysis(record: record, settings: AppSettings(), context: AnalysisContext(currentYear: 2026))
+        #expect(analysis.report.duration == 5400)
+        let format = record.importedFrom
+        let gpx: ActivityFileFormat? = .gpx
+        #expect(format == gpx)
+    }
+
+    /// Exactly 2 minutes keeps the segment whole; 121 s splits it.
+    @Test func aGapOfTwoMinutesKeepsTheSegmentWhole() throws {
+        let record = try GPX.importSession(Data(oneSegment([0, 60, 120, 240, 361, 365]).utf8), kind: .training)
+
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 240),
+                                     ActiveInterval(period: 0, start: 361, end: 365)])
+    }
 }

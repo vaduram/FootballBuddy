@@ -13,7 +13,9 @@ z EA Sports FC / FIFA Ultimate Team nepřebírá: to je jejich obchodní vzhled.
 ## Co karta ukazuje
 
 Vše ze zápasů sezóny, které trvaly aspoň 30 odehraných minut (kratší starty nafukují čísla na minutu)
-a mají stopu GPS (zápas bez vzdálenosti se vynechá). Texty u karty tohle pravidlo říkají: „Předběžné do 3 zápasů
+a mají stopu GPS (zápas bez vzdálenosti se vynechá). Od 4. 12. 2026 navíc vynechá zápasy, kde GPS pokrylo méně než 75 % odehraného času (`SessionSummary.gpsShare`,
+rozhodnutí O8), a zápasy importované z jiných hodinek (GPX, TCX, FIT; O9). V součtech sezóny zůstávají a obrazovka
+Sezóna je vyjmenuje. Texty u karty tohle pravidlo říkají: „Předběžné do 3 zápasů
 od 30 minut s GPS“ a bez čísel „Tvoje čísla se objeví po zápase od 30 minut nahraném s GPS v hodinkách; čísla na
 90 minut potřebují 90 minut takových zápasů“ (dřív „Odehraj s hodinkami 90 minut zápasů“, což neplatilo pro
 střídání pod 30 minut ani zápas bez GPS). Patička karty („Zápasy 5 · 400 min“) dál ukazuje všechny zápasy sezóny
@@ -28,7 +30,7 @@ ve standardních pásmech (19,8 a 25,2 km/h), aby šly porovnat se studiemi.
 | Rychlý běh | metry v 19,8–25,2 km/h na 90 minut | ano |
 | Starty | zrychlení na 90 minut | ne: ukazuje se jen hodnota „/90“ |
 | Výdrž | kilometry na 90 minut | ano |
-| Pravidelnost | tréninky a zápasy za týden v posledních 6 týdnech | ne: ukazuje se jen hodnota „/týd.“ |
+| Pravidelnost | tréninky a zápasy za týden v posledních 6 týdnech; u minulé sezóny v posledních 6 týdnech té sezóny | ne: ukazuje se jen hodnota „/týd.“ |
 
 Vzdálenost, rychlý běh i sprinty se berou jen z odehraných úseků (bez poločasové přestávky a pauz)
 a dělí se zaznamenanými odehranými minutami, ne minutami z deníku.
@@ -99,6 +101,12 @@ všechna pásma klesnou na ±5 (pásmo klesá s √n; aspoň 3, nejvýš 6). „
 tehdy, když je široké pásmo z hráčova vlastního rozptylu (od 6 zápasů). Příklad: útočník má u sprintů výchozí
 σw = 30 % z 274 m proti σb = 88 m, pásmo po 3 zápasech 5,4, po 4 zápasech 4,6; karta je tedy „Předběžné do
 4 zápasů“. Dřív mu po 3 stejných zápasech tvrdila, že se jeho zápasy hodně liší.
+
+**Začátek sezóny (rozhodnuto 4. 12. 2026, O10):** dokud běžící sezóna nemá čísla na 90 minut (její kvalifikované zápasy
+dají dohromady méně než 90 minut), ukazuje karta minulou sezónu s jejím označením, pokud ta má aspoň jeden kvalifikovaný
+zápas (`PlayerRatingCalculator.cardSeason`). Platí to pro kartu na obrazovce Sezóna, v Trendech, v Komunitě, v editoru
+i na obrázku ke sdílení. Obrazovka Sezóna pod kartou napíše „Dokud tahle sezóna nemá čísla na 90 minut, karta ukazuje
+sezónu 2026/27.“; dlaždice pod kartou patří vybrané sezóně.
 
 ## Soutěž na kartě
 
@@ -175,31 +183,18 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
 - Výchozí rozptyl jednoho hráče (σw) pro výdrž a rychlost je odvozený, ne změřený.
 - Vyříznutí pozadí na reálném zařízení (v simulátoru model nemusí běžet).
 
-## Otevřená rozhodnutí (revize karty 2. 12. 2026)
+## Rozhodnuto 4. 12. 2026 (dřív otevřená rozhodnutí z revize karty 2. 12. 2026)
 
-Specifikace k těmto případům nic neříká, kód je zatím nechává, jak jsou.
-
-- **Pravidelnost na kartě minulé sezóny.** Karta sezóny 2025/26 (výběr sezóny na obrazovce Sezóna, obrázek ke
-  sdílení) počítá pravidelnost z posledních 6 týdnů před dneškem, ne z té sezóny (`AppModel.playerCard(for:)`
-  předává `now: Date()`). Možnosti: (a) posledních 6 týdnů před koncem té sezóny, (b) průměr tréninků a zápasů za
-  týden celé sezóny, (c) u minulé sezóny pravidelnost neukazovat. **Doporučuji (a):** stejná definice, jen
-  v sezóně, kterou karta ukazuje; cena je, že konec sezóny bývá pauza, takže číslo vyjde nízko. Zdroj: návrhové
-  rozhodnutí, studie k tomu nejsou.
-- **Zápas s GPS jen část času.** Zápas bez vzdálenosti se vynechá, ale zápas, kde hodinky chytily GPS pozdě nebo
-  ho ztratily, se počítá celý: vzdálenost je jen z části zápasu, dělí se ale všemi odehranými minutami. Záložník
-  s průměrnými čísly, který má jediný zápas a v něm GPS jen 45 z 90 minut, uvidí výdrž kolem 4,9 km na 90 minut
-  a na kartě kolem 17 místo 72 (odvozeno: z = (4,9 − 9,77) / 0,90 = −5,4, smrštění po 1 zápase 0,16); mezi více
-  zápasy se chyba rozředí, ale nezmizí. Totéž platí pro čísla na 90 minut a trendy. Možnosti: (a) ukládat ke každému záznamu podíl času s GPS (nová
-  verze analýzy) a zápasy pod 75 % vynechat z karty, čísel na 90 minut a trendů; (b) dělit jen minutami s GPS;
-  (c) nechat a jen upozornit. **Doporučuji (a):** 75 % je výchozí hodnota aplikace převzatá z FITNESS.md §2.7
-  („hide the value if > 25 % excluded“ [Inferred]); (b) by nadhodnotil hráče, kterému GPS vypadlo v klidné části.
-- **Importované zápasy.** Zápas z GPX, TCX nebo FIT z jiných hodinek se do karty, čísel na 90 minut a trendů počítá
-  stejně jako záznam z našich hodinek. Jiné zařízení může zaznamenávat řidčeji než 1 Hz a stopa bez pauz zahrnuje
-  i poločasovou přestávku, takže čísla nejsou srovnatelná (vzorkování mění rychlé úseky, FITNESS.md §0, Jennings
-  2010, Rampinini 2015). Možnosti: (a) nechat, (b) importované zápasy z karty, čísel na 90 minut a trendů vynechat
-  (v součtech sezóny zůstanou), (c) počítat je jen při hustotě bodů kolem 1 s. **Doporučuji (b)**, dokud
-  neexistuje kontrola hustoty bodů; (c) je lepší, ale potřebuje nové pravidlo a data z cizích hodinek k ověření.
-- **Začátek sezóny.** Od 1. 7. ukazuje karta novou sezónu, jakmile je v ní jakýkoli záznam. Do prvního zápasu od
-  30 minut s GPS má jen pomlčky a pravidelnost (i na kartě v Trendech). Možnosti: (a) nechat (karta = jen tahle
-  sezóna), (b) do 90 minut zápasů nové sezóny ukazovat kartu minulé sezóny s označením sezóny. **Doporučuji (b):**
-  přípravné období trvá 4–8 týdnů a prázdná karta v něm nic neříká; sezóna je na kartě vidět, takže to neklame.
+- **Pravidelnost na kartě minulé sezóny (O7):** varianta (a), 6 týdnů před koncem té sezóny
+  (`PlayerRatingCalculator.regularityEnd`: poslední sekunda sezóny). Cena: konec sezóny bývá pauza, takže číslo vyjde
+  nízko. Návrhové rozhodnutí, studie k tomu nejsou.
+- **Zápas s GPS jen část času (O8):** varianta (a). Každý souhrn ukládá podíl odehraného času s použitelnými body GPS
+  (`SessionSummary.gpsShare` = `trackedSeconds` / aktivní čas; body horší než 20 m a mezery nad 10 s se nepočítají).
+  Zápasy pod 75 % se vynechají z karty, čísel na 90 minut a trendů, v součtech sezóny zůstanou. 75 % je výchozí hodnota
+  aplikace z FITNESS.md §2.7 („hide the value if > 25 % excluded“ [Inferred]). Dřív by záložník s jediným zápasem
+  a GPS 45 z 90 minut měl výdrž kolem 17 místo 72. Verze analýzy 10: souhrny se jednou přepočítají na pozadí; souhrn
+  ještě bez podílu se počítá jako dřív.
+- **Importované zápasy (O9):** varianta (b). Zápasy z GPX, TCX nebo FIT (`SessionRecord.importedFrom`) se vynechají
+  z karty, čísel na 90 minut a trendů a zůstanou v součtech sezóny. Varianta (c), kontrola hustoty bodů, zůstává
+  možností, až budou data z cizích hodinek k ověření.
+- **Začátek sezóny (O10):** varianta (b), viz odstavec „Začátek sezóny“ výše.

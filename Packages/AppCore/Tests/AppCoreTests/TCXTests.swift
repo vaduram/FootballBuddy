@@ -52,4 +52,36 @@ struct TCXTests {
         #expect(tcx.locations.count == 3)
         #expect(gpx.locations.count == match.locations.count)
     }
+
+    /// One `<Track>` with a 20-minute stop splits in two (decision Z15). A point with heart rate only still shows the
+    /// device recording: 0 → 90 → 180 s stays one interval although the positions are 180 s apart.
+    @Test func aLongGapInsideOneTrackSplitsIt() throws {
+        let tcx = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
+          <Activities><Activity Sport="Other"><Lap StartTime="2026-11-28T10:00:00Z"><Track>
+            <Trackpoint><Time>2026-11-28T10:00:00Z</Time>
+              <Position><LatitudeDegrees>50.0</LatitudeDegrees><LongitudeDegrees>15.0</LongitudeDegrees></Position></Trackpoint>
+            <Trackpoint><Time>2026-11-28T10:01:30Z</Time>
+              <HeartRateBpm><Value>140</Value></HeartRateBpm></Trackpoint>
+            <Trackpoint><Time>2026-11-28T10:03:00Z</Time>
+              <Position><LatitudeDegrees>50.0003</LatitudeDegrees><LongitudeDegrees>15.0</LongitudeDegrees></Position></Trackpoint>
+            <Trackpoint><Time>2026-11-28T10:23:00Z</Time>
+              <Position><LatitudeDegrees>50.0006</LatitudeDegrees><LongitudeDegrees>15.0</LongitudeDegrees></Position></Trackpoint>
+            <Trackpoint><Time>2026-11-28T10:23:03Z</Time>
+              <Position><LatitudeDegrees>50.0007</LatitudeDegrees><LongitudeDegrees>15.0</LongitudeDegrees></Position></Trackpoint>
+          </Track></Lap></Activity></Activities>
+        </TrainingCenterDatabase>
+        """
+
+        let record = try TCX.importSession(Data(tcx.utf8), kind: .match)
+
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 180),
+                                     ActiveInterval(period: 0, start: 1380, end: 1383)])
+        #expect(record.locations.count == 4)
+        #expect(record.heartRates.map(\.bpm) == [140])
+        let format = record.importedFrom
+        let tcxFormat: ActivityFileFormat? = .tcx
+        #expect(format == tcxFormat)
+    }
 }

@@ -113,6 +113,11 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     }
 }
 
+/// The file a session was imported from when it came from another device (decision O9, 4 Dec 2026).
+public enum ActivityFileFormat: String, Codable, Sendable, Hashable, CaseIterable {
+    case gpx, tcx, fit
+}
+
 /// Everything the watch records in one session. This is also the transfer format to the phone.
 public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public static let currentSchemaVersion = 1
@@ -134,6 +139,10 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var motionWindows: [MotionWindow]?
     /// Set when the session is a guided fitness test (optional for the same reason).
     public var fitnessTest: FitnessTestRecord?
+    /// Set by the importers of another device's file (GPX, TCX, FIT); the card, the per-90 numbers and the trends leave
+    /// such a match out (decision O9). Optional: the watch never sets it, and records saved before it existed decode
+    /// without it.
+    public var importedFrom: ActivityFileFormat?
 
     public init(
         id: UUID = UUID(),

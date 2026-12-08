@@ -12,13 +12,6 @@ struct TrendsView: View {
         NavigationStack(path: $model.trendsPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Picker("Time range", selection: $weeks) {
-                        Text("4 weeks").tag(4)
-                        Text("12 weeks").tag(12)
-                        Text("Season").tag(Self.season)
-                    }
-                    .pickerStyle(.segmented)
-
                     AdaptiveColumns {
                         SeasonCompactCard()
                         TrainingStatusCard(status: model.trainingStatus)
@@ -93,6 +86,12 @@ struct TrendsView: View {
         let weekCalendar = Trends.chartCalendar(device: calendar)
         return Card {
             CardHeader(title: "Weekly load")
+            Picker("Time range", selection: $weeks) {
+                Text("4 weeks").tag(4)
+                Text("12 weeks").tag(12)
+                Text("Season").tag(Self.season)
+            }
+            .pickerStyle(.segmented)
             Text("Effort × minutes, summed per week").font(.footnote).foregroundStyle(Theme.secondary)
             Chart {
                 ForEach(data, id: \.start) { week in

@@ -113,7 +113,7 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
     public var accelerations: Int
     public var sessions: Int
     public var matches: Int
-    /// The matches of the week of at least 30 minutes, which the league's per-90 numbers come from.
+    /// The week's qualifying matches (`SeasonCalculator.qualifyingMatches`), which the league's per-90 numbers come from.
     /// `nil` in weeks shared by app versions before it existed.
     public var matchTotals: SharedMatchTotals?
 

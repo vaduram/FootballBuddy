@@ -23,6 +23,7 @@ public enum FIT {
         let start = epoch.addingTimeInterval(TimeInterval(first))
         var record = SessionRecord(kind: kind, startDate: start)
         record.details.name = kind.title
+        record.importedFrom = .fit
         for point in points {
             let t = TimeInterval(point.time - first)
             if let lat = point.latitude, let lon = point.longitude, GeoCoordinate(latitude: lat, longitude: lon).isValid {

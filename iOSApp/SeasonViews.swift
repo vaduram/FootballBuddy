@@ -15,6 +15,7 @@ struct SeasonView: View {
         let seasons = model.seasons
         let season = selected ?? seasons[0]
         let summary = model.seasonSummary(season)
+        let card = model.playerCard(for: season)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if seasons.count > 1 {
@@ -25,19 +26,16 @@ struct SeasonView: View {
                 }
 
                 VStack(spacing: 8) {
-                    PlayerCard(data: model.playerCard(for: season))
+                    PlayerCard(data: card)
                     cardButtons
                 }
                 .frame(maxWidth: .infinity)
 
-                ForEach(summary.notes(), id: \.self) { note in
-                    Label {
-                        Text(note)
-                    } icon: {
-                        Image(systemName: "info.circle").accessibilityHidden(true)
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(Theme.secondary)
+                if card.summary.season != season {
+                    note(SeasonStrings.current.cardShowsSeason(card.summary.season.label))
+                }
+                ForEach(summary.notes(), id: \.self) { text in
+                    note(text)
                 }
 
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10),
@@ -131,6 +129,16 @@ struct SeasonView: View {
             }
         }
         .font(.subheadline.weight(.semibold))
+    }
+
+    private func note(_ text: String) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "info.circle").accessibilityHidden(true)
+        }
+        .font(.footnote)
+        .foregroundStyle(Theme.secondary)
     }
 
     private func per90Card(_ summary: SeasonSummary) -> some View {
@@ -284,7 +292,7 @@ struct SeasonCompactCard: View {
                 )
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.accentFill.opacity(0.6)))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Season \(season.label)").font(.headline)
+                    Text("Season \(summary.season.label)").font(.headline)
                     Text("Matches \(summary.matches) · Goals \(summary.goals) · Assists \(summary.assists)")
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
