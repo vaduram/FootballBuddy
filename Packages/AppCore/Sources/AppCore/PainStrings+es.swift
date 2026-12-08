@@ -101,7 +101,9 @@ extension PainStrings {
         dayReferral: { "Registro de dolor, \($0): haz que lo revise un médico o un fisioterapeuta antes de entrenarlo. Hasta entonces, solo recuperación." },
         dayRest: { "Registro de dolor, \($0) \($1)/10: hoy solo recuperación. Consulta a un profesional si persiste." },
         dayMild: { "Registro de dolor, \($0) \($1)/10: un paso más suave, sin extras que lo carguen. Para todo lo que lo suba por encima de 3/10." },
+        dayMildKept: { "Registro de dolor, \($0) \($1)/10: sin extras que lo carguen. Para todo lo que lo suba por encima de 3/10." },
         dayMatch: "Hoy hay partido: habla con tu entrenador antes de jugar.",
+        dayMatchTomorrow: "Mañana hay partido: habla con tu entrenador antes de jugar.",
 
         statusEmergency: "Ayuda médica ahora",
         statusReferral: "Que lo revisen",

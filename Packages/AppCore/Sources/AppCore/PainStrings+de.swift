@@ -101,7 +101,9 @@ extension PainStrings {
         dayReferral: { "Schmerztagebuch, \($0): Lass es von einem Arzt oder Physiotherapeuten ansehen, bevor du es trainierst. Bis dahin nur Regeneration." },
         dayRest: { "Schmerztagebuch, \($0) \($1)/10: heute nur Regeneration. Geh zu einer Fachperson, wenn es anhält." },
         dayMild: { "Schmerztagebuch, \($0) \($1)/10: eine Stufe leichter, keine Extras, die es belasten. Hör mit allem auf, was es über 3/10 bringt." },
+        dayMildKept: { "Schmerztagebuch, \($0) \($1)/10: keine Extras, die es belasten. Hör mit allem auf, was es über 3/10 bringt." },
         dayMatch: "Heute Spiel: Sprich vor dem Spiel mit deinem Trainer.",
+        dayMatchTomorrow: "Morgen Spiel: Sprich vor dem Spiel mit deinem Trainer.",
 
         statusEmergency: "Sofort ärztliche Hilfe",
         statusReferral: "Ansehen lassen",

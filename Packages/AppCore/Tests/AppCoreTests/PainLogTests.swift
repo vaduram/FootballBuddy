@@ -292,11 +292,38 @@ struct PainLogTests {
         #expect(mild.adjust(advice(.matchDay), now: now, calendar: calendar, language: .en).type == .matchDay)
     }
 
+    /// S8 (decided 4 Dec 2026): mild pain on a day that cannot get lighter keeps the day and drops "one step lighter";
+    /// before a match the player talks to the coach.
+    @Test func mildPainOnADayThatStaysDropsTheStepAndTalksToTheCoach() {
+        let s = L10n.pain(.en)
+        let mild = makeLog(entry(.ankle, level: 2))
+        let match = mild.adjust(advice(.matchDay), now: now, calendar: calendar, language: .en)
+        #expect(match.type == .matchDay)
+        #expect(match.reasons == [s.dayMildKept("Ankle", 2), s.dayMatch, "schedule reason"])
+        let dayBefore = mild.adjust(advice(.activation), now: now, calendar: calendar, language: .en)
+        #expect(dayBefore.type == .activation)
+        #expect(dayBefore.reasons == [s.dayMildKept("Ankle", 2), s.dayMatchTomorrow, "schedule reason"])
+        let recovery = mild.adjust(advice(.recovery), now: now, calendar: calendar, language: .en)
+        #expect(recovery.type == .recovery)
+        #expect(recovery.reasons == [s.dayMildKept("Ankle", 2), "schedule reason"])
+        // A day that does get lighter still says so.
+        let light = mild.adjust(advice(.light), now: now, calendar: calendar, language: .en)
+        #expect(light.type == .recovery)
+        #expect(light.reasons == [s.dayMild("Ankle", 2), "schedule reason"])
+        #expect(s.dayMildKept("Ankle", 2) == "Pain log, Ankle 2/10: no extras that load it. Stop anything that takes it above 3/10.")
+        #expect(s.dayMatchTomorrow == "Match tomorrow: talk to your coach before you play.")
+        for language in AppLanguage.allCases {
+            let p = L10n.pain(language)
+            #expect(p.dayMildKept("X", 2) != p.dayMild("X", 2), "\(language)")
+            #expect(p.dayMatchTomorrow != p.dayMatch, "\(language)")
+        }
+    }
+
     @Test func theWorstAreaDecidesTheDayAndEveryAreaIsNamed() {
         let log = makeLog(entry(.ankle, level: 2), entry(.lowerBack, level: 5))
         let adjusted = log.adjust(advice(.moderate), now: now, calendar: calendar, language: .en)
         #expect(adjusted.type == .recovery)
-        #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Lower back", 5), L10n.pain(.en).dayMild("Ankle", 2)])
+        #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Lower back", 5), L10n.pain(.en).dayMildKept("Ankle", 2)])
         #expect(log.extrasGate(now: now, calendar: calendar) == [.ankle: 2, .lowerBack: 5])
     }
 
@@ -666,9 +693,11 @@ struct PainLogTests {
             let log = sampleLog(e)
             texts += log.result(for: e, now: now, calendar: calendar, language: language).lines
             texts.append(log.result(for: e, now: now, calendar: calendar, language: language).title)
-            let adjusted = log.adjust(TrainingAdvice(type: .main, reasons: [], tip: ""), now: now, calendar: calendar,
-                                      language: language)
-            texts += adjusted.reasons + [adjusted.tip]
+            for type in [TrainingType.main, .matchDay, .activation] {
+                let adjusted = log.adjust(TrainingAdvice(type: type, reasons: [], tip: ""), now: now, calendar: calendar,
+                                          language: language)
+                texts += adjusted.reasons + [adjusted.tip]
+            }
             texts += PainRule.allCases.map { PainLog.status($0, language: language) }
         }
         return texts
@@ -830,7 +859,9 @@ extension LocalizationAuditTests {
             "dayReferral": painProbe(s.dayReferral),
             "dayRest": painProbe(s.dayRest),
             "dayMild": painProbe(s.dayMild),
+            "dayMildKept": painProbe(s.dayMildKept),
             "dayMatch": painProbe(s.dayMatch),
+            "dayMatchTomorrow": painProbe(s.dayMatchTomorrow),
             "statusEmergency": painProbe(s.statusEmergency),
             "statusReferral": painProbe(s.statusReferral),
             "statusHeadKnock": painProbe(s.statusHeadKnock),

@@ -101,7 +101,9 @@ extension PainStrings {
         dayReferral: { "Dziennik bólu, \($0): daj to sprawdzić lekarzowi lub fizjoterapeucie, zanim zaczniesz to trenować. Do tego czasu tylko regeneracja." },
         dayRest: { "Dziennik bólu, \($0) \($1)/10: dziś tylko regeneracja. Jeśli się utrzymuje, zgłoś się do specjalisty." },
         dayMild: { "Dziennik bólu, \($0) \($1)/10: o stopień lżej, bez dodatków, które to obciążają. Przerwij wszystko, co podnosi ból powyżej 3/10." },
+        dayMildKept: { "Dziennik bólu, \($0) \($1)/10: bez dodatków, które to obciążają. Przerwij wszystko, co podnosi ból powyżej 3/10." },
         dayMatch: "Dziś mecz: porozmawiaj z trenerem, zanim zagrasz.",
+        dayMatchTomorrow: "Jutro mecz: porozmawiaj z trenerem, zanim zagrasz.",
 
         statusEmergency: "Natychmiast pomoc medyczna",
         statusReferral: "Daj to sprawdzić",

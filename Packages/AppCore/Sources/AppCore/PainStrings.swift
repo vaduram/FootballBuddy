@@ -100,7 +100,11 @@ public struct PainStrings: Sendable {
     /// Area, level.
     public let dayRest: @Sendable (String, Int) -> String
     public let dayMild: @Sendable (String, Int) -> String
+    /// Area, level: mild pain on a day that cannot get lighter (a match day, the day before one, a recovery day; S8).
+    public let dayMildKept: @Sendable (String, Int) -> String
     public let dayMatch: String
+    /// The day before a match with mild pain (S8), as `dayMatch` on the match day.
+    public let dayMatchTomorrow: String
 
     // Status on the Today card
     public let statusEmergency: String

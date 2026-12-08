@@ -17,7 +17,8 @@ answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exact
    player taps "a doctor or physio has checked it and said I may train" (self-declared; nothing about the visit is
    stored) or answers the questions again.
 2. **Manages load.** Today's suggestion gets lighter and names the reason first:
-   pain 1–3/10 → one step lighter; 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
+   pain 1–3/10 → one step lighter (a match day, the day before one and a recovery day cannot get lighter: the line then leaves
+   the step out, and before a match it says "talk to your coach", S8, `PainKeptDay`); 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
    → recovery only plus "see a professional if it persists" (the week plan's line for today says the same, the pain
    log's "only easy recovery today", not the hard days' rest call); an emergency or a knock to the head → no training
    suggestion at all (the FIFA 11+ button, today's load target, today's extras and every day's suggestions in the week
@@ -45,7 +46,7 @@ answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exact
 | 3 head knock | R7 knock to the head | professional decides the return | no training, nothing suggested |
 | 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days, when the safety questions come again (S6); physio if not clearly better in a week | recovery only |
 | 6 rest the area | 4–6/10, or ≥ 2 points worse than the last entry, or not settled the morning after training | extras off this area | recovery only |
-| 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter |
+| 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter; a match day, the day before one or a recovery day stays, and the line says so ("talk to your coach" before a match; S8) |
 | 9 persistent (extra line) | sore ≥ 14 days, or a 3rd episode in 8 weeks | "a physio can look at it" | — |
 | 10 pain free | 0/10 | — | usual plan |
 
@@ -129,9 +130,10 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
    odvolaný) a záloha by vrátila záznamy deníku, obnova nejdřív ukáže souhlas. „Souhlasím“ deník obnoví s dnešním datem
    souhlasu, „Teď ne“ obnoví zbytek zálohy bez deníku. Datum souhlasu ze zálohy se nevrací nikdy, ani s nastavením ze
    zálohy (`BackupMerge.painRestoreNeedsConsent`).
-9. **Mírná bolest v den zápasu (k rozhodnutí):** Při 1–3/10 v den zápasu, den před ním nebo v den regenerace zůstane
-   doporučení stejné, ale řádek říká „o stupeň lehčeji“. Doporučení: v tyto dny místo něj ukázat existující větu
-   „Dnes zápas: před hrou to prober s trenérem.“ (u regenerace jen vynechat „o stupeň lehčeji“).
+9. **Mírná bolest v den zápasu (rozhodnuto 4. 12. 2026, S8, hotovo):** V den zápasu, den před ním a v den regenerace
+   (i když regeneraci určí deník kvůli jiné partii) řádek deníku vynechá „o stupeň lehčeji“. V den zápasu za ním
+   následuje „Dnes zápas: před hrou to prober s trenérem.“, den před zápasem „Zítra zápas: před hrou to prober
+   s trenérem.“
 10. **Úprava cviku podle bolavého místa (k rozhodnutí):** Knihovna při bolavém koleni radí u Copenhagenu krátkou páku
     a při bolavých tříslech vynechat prsový kop. Je to úprava cviku podle bolesti, tedy blízko „cvičení pro bolest“.
     Doporučení: takový cvik raději celý vynechat jako u ostatních zatížených oblastí, nebo to výslovně dát do

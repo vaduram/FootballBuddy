@@ -203,6 +203,26 @@ public struct PainDayEffect: Sendable, Equatable {
     public static let none = PainDayEffect(ceiling: nil, stepDown: false, reasons: [], blocksAllSuggestions: false)
 }
 
+/// S8 (decided 4 Dec 2026): why a mild area (1–3/10) cannot make the day one step lighter. The day's line, the result
+/// screen and the Today status then leave the step out; before a match they say to talk to the coach.
+public enum PainKeptDay: Sendable, Equatable {
+    case matchDay
+    /// The day before a match (`TrainingType.activation`).
+    case dayBeforeMatch
+    /// The planner's recovery day, or the pain log's own for another area at 4/10 or more.
+    case recovery
+
+    /// The planner's types that `oneStepDown` leaves as they are; `nil` for a day a mild area makes lighter.
+    public init?(planned: TrainingType) {
+        switch planned {
+        case .matchDay: self = .matchDay
+        case .activation: self = .dayBeforeMatch
+        case .recovery: self = .recovery
+        case .light, .moderate, .main: return nil
+        }
+    }
+}
+
 /// What the result screen shows after an entry. Only referral, load management and the guard;
 /// never an exercise and never a reassurance after a yes answer.
 public struct PainResult: Sendable, Equatable {
@@ -524,9 +544,17 @@ public struct PainLog: Codable, Sendable, Equatable {
     }
 
     public func dayEffect(now: Date, calendar: Calendar, language: AppLanguage = .current) -> PainDayEffect {
+        dayEffect(now: now, calendar: calendar, language: language, keptDay: false)
+    }
+
+    /// `keptDay`: the planner's day cannot get one step lighter (a match day, the day before one, a recovery day). A mild
+    /// area's line then leaves the step out (S8, decided 4 Dec 2026), as it does when the pain log itself leaves the day at
+    /// recovery.
+    func dayEffect(now: Date, calendar: Calendar, language: AppLanguage, keptDay: Bool) -> PainDayEffect {
         let current = assessments(now: now, calendar: calendar).filter { $0.rule != .painFree }
         guard let worst = current.first else { return .none }
         let s = L10n.pain(language)
+        let mildKept = keptDay || worst.rule.limitsToRecovery
         var reasons: [String] = []
         for a in current {
             let region = a.region.title(in: language)
@@ -538,7 +566,7 @@ public struct PainLog: Codable, Sendable, Equatable {
                 if a.flags.contains(.headKnock) { reasons.append(s.dayHeadKnock) }
             case .headKnock: reasons.append(s.dayHeadKnock)
             case .suddenRecent, .restArea: reasons.append(s.dayRest(region, a.level))
-            case .mild: reasons.append(s.dayMild(region, a.level))
+            case .mild: reasons.append(mildKept ? s.dayMildKept(region, a.level) : s.dayMild(region, a.level))
             case .painFree: break
             }
             if a.persistent && a.rule >= .suddenRecent {
@@ -552,10 +580,13 @@ public struct PainLog: Codable, Sendable, Equatable {
     }
 
     /// Today's suggestion with the pain log applied: recovery only for rules 1–6 (their reasons replace
-    /// the schedule's, which no longer apply), one step lighter for 1–3/10. The tip becomes the
-    /// "not medical advice" line, so nothing next to a pain entry names an exercise.
+    /// the schedule's, which no longer apply), one step lighter for 1–3/10. A day that cannot get lighter (a match day, the
+    /// day before one, a recovery day) stays as it is without "one step lighter", and before a match the player is told to
+    /// talk to the coach (S8). The tip becomes the "not medical advice" line, so nothing next to a pain entry names an
+    /// exercise.
     public func adjust(_ advice: TrainingAdvice, now: Date, calendar: Calendar, language: AppLanguage = .current) -> TrainingAdvice {
-        let effect = dayEffect(now: now, calendar: calendar, language: language)
+        let kept = PainKeptDay(planned: advice.type)
+        let effect = dayEffect(now: now, calendar: calendar, language: language, keptDay: kept != nil)
         guard !effect.reasons.isEmpty else { return advice }
         let s = L10n.pain(language)
         var result = advice
@@ -567,7 +598,12 @@ public struct PainLog: Codable, Sendable, Equatable {
             result.reasons = effect.reasons + (lowered ? [] : advice.reasons) + (advice.type == .matchDay ? [s.dayMatch] : [])
         } else {
             if effect.stepDown { result.type = advice.type.oneStepDown }
-            result.reasons = effect.reasons + advice.reasons
+            let coach: [String] = switch kept {
+            case .matchDay?: [s.dayMatch]
+            case .dayBeforeMatch?: [s.dayMatchTomorrow]
+            case .recovery?, nil: []
+            }
+            result.reasons = effect.reasons + coach + advice.reasons
         }
         result.keepMatchRoomHonest()
         return result

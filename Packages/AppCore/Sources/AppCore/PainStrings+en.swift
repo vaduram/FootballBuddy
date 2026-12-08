@@ -101,7 +101,9 @@ extension PainStrings {
         dayReferral: { "Pain log, \($0): have a doctor or physio check it before you train it. Recovery only until then." },
         dayRest: { "Pain log, \($0) \($1)/10: recovery only today. See a professional if it persists." },
         dayMild: { "Pain log, \($0) \($1)/10: one step lighter, no extras that load it. Stop anything that takes it above 3/10." },
+        dayMildKept: { "Pain log, \($0) \($1)/10: no extras that load it. Stop anything that takes it above 3/10." },
         dayMatch: "Match today: talk to your coach before you play.",
+        dayMatchTomorrow: "Match tomorrow: talk to your coach before you play.",
 
         statusEmergency: "Get medical help now",
         statusReferral: "Have it checked",

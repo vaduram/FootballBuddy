@@ -101,7 +101,9 @@ extension PainStrings {
         dayReferral: { "Deník bolesti, \($0): než to budeš trénovat, nech to zkontrolovat lékařem nebo fyzioterapeutem. Do té doby jen regenerace." },
         dayRest: { "Deník bolesti, \($0) \($1)/10: dnes jen regenerace. Když to přetrvá, zajdi za odborníkem." },
         dayMild: { "Deník bolesti, \($0) \($1)/10: o stupeň lehčeji, žádné doplňky, které to zatěžují. Přestaň se vším, co to zvedne nad 3/10." },
+        dayMildKept: { "Deník bolesti, \($0) \($1)/10: žádné doplňky, které to zatěžují. Přestaň se vším, co to zvedne nad 3/10." },
         dayMatch: "Dnes zápas: před hrou to prober s trenérem.",
+        dayMatchTomorrow: "Zítra zápas: před hrou to prober s trenérem.",
 
         statusEmergency: "Hned vyhledej lékařskou pomoc",
         statusReferral: "Nech to zkontrolovat",

@@ -102,7 +102,9 @@ extension PainStrings {
         dayReferral: { "Journal des douleurs, \($0) : fais-le voir par un médecin ou un kiné avant de l’entraîner. Récupération seulement d’ici là." },
         dayRest: { "Journal des douleurs, \($0) \($1)/10 : récupération seulement aujourd’hui. Consulte un professionnel si ça persiste." },
         dayMild: { "Journal des douleurs, \($0) \($1)/10 : un cran plus léger, pas d’extras qui la sollicitent. Arrête tout ce qui la fait monter au-dessus de 3/10." },
+        dayMildKept: { "Journal des douleurs, \($0) \($1)/10 : pas d’extras qui la sollicitent. Arrête tout ce qui la fait monter au-dessus de 3/10." },
         dayMatch: "Match aujourd’hui : parles-en à ton entraîneur avant de jouer.",
+        dayMatchTomorrow: "Match demain : parles-en à ton entraîneur avant de jouer.",
 
         statusEmergency: "Aide médicale maintenant",
         statusReferral: "À faire voir",
