@@ -181,6 +181,21 @@ struct PitchFinderTests {
         #expect(pitch.size.width > 45)
     }
 
+    /// Z8: nine stray fixes 360 m away (1 % of 909) no longer stretch the estimate; under 100 fixes every fix still counts.
+    @Test func strayFixesDoNotStretchTheEstimate() throws {
+        let onPitch = track(cx: 0, cy: 0, length: 100, width: 60)
+        let strays = (0..<9).map { LocationSample(time: Double(900 + $0), coordinate: at(300 + Double($0), 200)) }
+        let trimmed = try #require(PitchFinder.estimatedPitch(from: onPitch + strays, name: "Estimated"))
+        #expect(trimmed.size.length > 80 && trimmed.size.length < 110)
+        #expect(trimmed.size.width > 45 && trimmed.size.width < 70)
+
+        let stray = LocationSample(time: 1000, coordinate: at(300, 200))
+        let hundred = try #require(PitchFinder.estimatedPitch(from: Array(onPitch.prefix(99)) + [stray], name: "Estimated"))
+        let ninetyNine = try #require(PitchFinder.estimatedPitch(from: Array(onPitch.prefix(98)) + [stray], name: "Estimated"))
+        #expect(hundred.size.length < 110)
+        #expect(ninetyNine.size.length > 200)
+    }
+
     @Test func squaringUpKeepsCornerAAndMakesARectangle() throws {
         var corners = rectangle(cx: 0, cy: 0, length: 100, width: 64)
         corners[2] = at(53, 36)

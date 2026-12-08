@@ -374,29 +374,75 @@ public enum PitchFinder {
         return scored.filter { $0.share >= max(minimumShare, top * 0.85) }.min { $0.area < $1.area }?.pitch
     }
 
-    /// The rectangle around the track, aligned with its main direction (principal axis).
+    /// Z8 (#148): the estimate leaves out this share of the fixes, the farthest out, so a few stray fixes or a walk to the
+    /// bench do not stretch it. Design choice (audit PR #146; Martin, 4 Dec 2026: "~1 %"); real tracks not measured.
+    public static let estimateTrimShare = 0.01
+
+    /// The rectangle around the track, aligned with its main direction (principal axis), without the outermost
+    /// `estimateTrimShare` of the fixes (`trimmedForEstimate`); it holds every fix that is left.
     public static func estimatedCorners(from samples: [LocationSample]) -> [GeoCoordinate]? {
         guard let first = samples.first, samples.count >= 3 else { return nil }
         let projection = LocalProjection(origin: first.coordinate)
-        let points = samples.map { projection.meters($0.coordinate) }
-        let n = Double(points.count)
-        let mx = points.reduce(0) { $0 + $1.x } / n
-        let my = points.reduce(0) { $0 + $1.y } / n
-        var sxx = 0.0, syy = 0.0, sxy = 0.0
-        for p in points {
-            sxx += (p.x - mx) * (p.x - mx)
-            syy += (p.y - my) * (p.y - my)
-            sxy += (p.x - mx) * (p.y - my)
-        }
-        let angle = 0.5 * atan2(2 * sxy, sxx - syy)
-        let (c, s) = (cos(angle), sin(angle))
-        let rotated = points.map { ((($0.x - mx) * c + ($0.y - my) * s), (-($0.x - mx) * s + ($0.y - my) * c)) }
-        let us = rotated.map { $0.0 }
-        let vs = rotated.map { $0.1 }
+        let points = trimmedForEstimate(samples.map { projection.meters($0.coordinate) })
+        let frame = PrincipalFrame(points)
+        let rotated = points.map { frame.rotate($0) }
+        let us = rotated.map { $0.u }
+        let vs = rotated.map { $0.v }
         guard let minU = us.min(), let maxU = us.max(), let minV = vs.min(), let maxV = vs.max(),
               maxU - minU > 1, maxV - minV > 1 else { return nil }
         return [(minU, minV), (maxU, minV), (maxU, maxV), (minU, maxV)].map { u, v in
-            projection.coordinate(x: mx + u * c - v * s, y: my + u * s + v * c)
+            let p = frame.point(u: u, v: v)
+            return projection.coordinate(x: p.x, y: p.y)
+        }
+    }
+
+    /// Without the `estimateTrimShare` (floor) of the points farthest out. A point's distance is the larger of |u|/σu and
+    /// |v|/σv in the principal frame of all points, so the trim follows the rectangle's sides, not a circle; on equal
+    /// distances the later point goes. Under 100 points, or without spread on an axis, every point stays.
+    static func trimmedForEstimate(_ points: [(x: Double, y: Double)]) -> [(x: Double, y: Double)] {
+        let drop = Int(Double(points.count) * estimateTrimShare)
+        guard drop > 0 else { return points }
+        let frame = PrincipalFrame(points)
+        let rotated = points.map { frame.rotate($0) }
+        let n = Double(points.count)
+        let su = (rotated.reduce(0) { $0 + $1.u * $1.u } / n).squareRoot()
+        let sv = (rotated.reduce(0) { $0 + $1.v * $1.v } / n).squareRoot()
+        guard su > 0, sv > 0 else { return points }
+        let score = rotated.map { max(abs($0.u) / su, abs($0.v) / sv) }
+        let outermost = Set(points.indices.sorted { score[$0] != score[$1] ? score[$0] > score[$1] : $0 > $1 }.prefix(drop))
+        return points.indices.filter { !outermost.contains($0) }.map { points[$0] }
+    }
+
+    /// The mean and main direction of a point cloud: `rotate` gives a point's (along, across) coordinates, `point` the way back.
+    struct PrincipalFrame {
+        let mx: Double
+        let my: Double
+        let c: Double
+        let s: Double
+
+        init(_ points: [(x: Double, y: Double)]) {
+            let n = Double(points.count)
+            let mx = points.reduce(0) { $0 + $1.x } / n
+            let my = points.reduce(0) { $0 + $1.y } / n
+            var sxx = 0.0, syy = 0.0, sxy = 0.0
+            for p in points {
+                sxx += (p.x - mx) * (p.x - mx)
+                syy += (p.y - my) * (p.y - my)
+                sxy += (p.x - mx) * (p.y - my)
+            }
+            let angle = 0.5 * atan2(2 * sxy, sxx - syy)
+            self.mx = mx
+            self.my = my
+            c = cos(angle)
+            s = sin(angle)
+        }
+
+        func rotate(_ p: (x: Double, y: Double)) -> (u: Double, v: Double) {
+            ((p.x - mx) * c + (p.y - my) * s, -(p.x - mx) * s + (p.y - my) * c)
+        }
+
+        func point(u: Double, v: Double) -> (x: Double, y: Double) {
+            (mx + u * c - v * s, my + u * s + v * c)
         }
     }
 
