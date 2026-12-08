@@ -15083,6 +15083,448 @@
         }
       }
     },
+    "Weather and pitch lookup": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počasí a hledání hřiště"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wetter und Platzsuche"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Météo et recherche du terrain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo y búsqueda del campo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pogoda i wyszukiwanie boiska"
+          }
+        }
+      }
+    },
+    "After a session with GPS, Football Buddy can fill in the weather and find the pitch. To do that, it sends part of the session's location to these services:": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po tréninku s GPS umí Football Buddy doplnit počasí a najít hřiště. Pošle k tomu část polohy tréninku těmto službám:"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einer Einheit mit GPS kann Football Buddy das Wetter eintragen und den Platz finden. Dafür sendet es einen Teil des Standorts der Einheit an diese Dienste:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après une séance avec GPS, Football Buddy peut remplir la météo et trouver le terrain. Pour cela, il envoie une partie de la position de la séance à ces services :"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de una sesión con GPS, Football Buddy puede rellenar el tiempo y encontrar el campo. Para ello envía parte de la ubicación de la sesión a estos servicios:"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po treningu z GPS Football Buddy może uzupełnić pogodę i znaleźć boisko. W tym celu wysyła część lokalizacji treningu do tych usług:"
+          }
+        }
+      }
+    },
+    "Weather: Open-Meteo": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počasí: Open-Meteo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wetter: Open-Meteo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Météo : Open-Meteo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo: Open-Meteo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pogoda: Open-Meteo"
+          }
+        }
+      }
+    },
+    "The session's position rounded to about 1 km, and its time. Open-Meteo keeps its server logs for up to 90 days.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poloha tréninku zaokrouhlená asi na 1 km a jeho čas. Open-Meteo uchovává záznamy serveru nejvýš 90 dní."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Position der Einheit, auf etwa 1 km gerundet, und ihre Uhrzeit. Open-Meteo bewahrt seine Server-Logs bis zu 90 Tage auf."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La position de la séance arrondie à environ 1 km, et son heure. Open-Meteo conserve ses journaux de serveur jusqu’à 90 jours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La posición de la sesión redondeada a 1 km aproximadamente, y su hora. Open-Meteo guarda los registros de su servidor hasta 90 días."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycja treningu zaokrąglona do około 1 km i jego czas. Open-Meteo przechowuje logi serwera do 90 dni."
+          }
+        }
+      }
+    },
+    "Pitch: OpenStreetMap": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hřiště: OpenStreetMap"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platz: OpenStreetMap"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terrain : OpenStreetMap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campo: OpenStreetMap"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boisko: OpenStreetMap"
+          }
+        }
+      }
+    },
+    "The exact area within about 300 m of the session, sent to OpenStreetMap's Overpass server.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesný výřez mapy asi 300 m kolem tréninku, který jde na server Overpass projektu OpenStreetMap."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der genaue Ausschnitt von etwa 300 m um die Einheit, gesendet an den Overpass-Server von OpenStreetMap."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La zone exacte d’environ 300 m autour de la séance, envoyée au serveur Overpass d’OpenStreetMap."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La zona exacta de unos 300 m alrededor de la sesión, enviada al servidor Overpass de OpenStreetMap."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokładny obszar około 300 m wokół treningu, wysyłany do serwera Overpass projektu OpenStreetMap."
+          }
+        }
+      }
+    },
+    "Pitch name: Apple": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Název hřiště: Apple"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platzname: Apple"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom du terrain : Apple"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del campo: Apple"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwa boiska: Apple"
+          }
+        }
+      }
+    },
+    "The centre of a new pitch, to name it after its street (Apple Maps).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střed nového hřiště, aby dostalo název podle ulice (mapy Apple)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Mitte eines neuen Platzes, um ihn nach seiner Straße zu benennen (Apple Karten)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le centre d’un nouveau terrain, pour le nommer d’après sa rue (Plans d’Apple)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El centro de un campo nuevo, para nombrarlo según su calle (Mapas de Apple)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Środek nowego boiska, aby nazwać je według ulicy (Mapy Apple)."
+          }
+        }
+      }
+    },
+    "No name or account goes with it, but the services see your iPhone's IP address, and a place with a time can show where you train. Nothing is sent until you allow it. You can change this any time in Settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neposílá se jméno ani účet, služby ale vidí IP adresu tvého iPhonu a místo s časem může prozradit, kde trénuješ. Dokud to nepovolíš, nic se neposílá. Změnit to můžeš kdykoli v Nastavení."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name oder Konto werden nicht gesendet, aber die Dienste sehen die IP-Adresse deines iPhones, und ein Ort mit Uhrzeit kann zeigen, wo du trainierst. Bis du es erlaubst, wird nichts gesendet. Du kannst das jederzeit in den Einstellungen ändern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni nom ni compte ne sont envoyés, mais les services voient l’adresse IP de ton iPhone, et un lieu avec une heure peut montrer où tu t’entraînes. Rien n’est envoyé tant que tu ne l’autorises pas. Tu peux changer ça à tout moment dans les Réglages."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envía ningún nombre ni cuenta, pero los servicios ven la dirección IP de tu iPhone, y un lugar con una hora puede mostrar dónde entrenas. No se envía nada hasta que lo permitas. Puedes cambiarlo cuando quieras en Ajustes."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie jest wysyłane imię ani konto, ale usługi widzą adres IP twojego iPhone’a, a miejsce z godziną może zdradzić, gdzie trenujesz. Nic nie jest wysyłane, dopóki na to nie zezwolisz. Możesz to zmienić w każdej chwili w Ustawieniach."
+          }
+        }
+      }
+    },
+    "Don't allow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepovolit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht erlauben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne pas autoriser"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No permitir"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie zezwalaj"
+          }
+        }
+      }
+    },
+    "Sends the session's position, rounded to about 1 km, and its time to Open-Meteo, which keeps its logs for up to 90 days.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posílá Open-Meteo polohu tréninku zaokrouhlenou asi na 1 km a jeho čas; Open-Meteo uchovává záznamy nejvýš 90 dní."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sendet die Position der Einheit, auf etwa 1 km gerundet, und ihre Uhrzeit an Open-Meteo, das seine Logs bis zu 90 Tage aufbewahrt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoie à Open-Meteo la position de la séance arrondie à environ 1 km et son heure ; Open-Meteo conserve ses journaux jusqu’à 90 jours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía a Open-Meteo la posición de la sesión redondeada a 1 km aproximadamente y su hora; Open-Meteo guarda sus registros hasta 90 días."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wysyła do Open-Meteo pozycję treningu zaokrągloną do około 1 km i jego czas; Open-Meteo przechowuje logi do 90 dni."
+          }
+        }
+      }
+    },
+    "After a session the app sends the area within about 300 m of it to OpenStreetMap's Overpass server to find the pitch, and the centre of a new pitch to Apple to name it after its street. Pitch outlines © OpenStreetMap contributors (ODbL).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po tréninku aplikace pošle výřez mapy asi 300 m kolem něj na server Overpass projektu OpenStreetMap, aby našla hřiště, a střed nového hřiště Applu, aby ho pojmenovala podle ulice. Obrysy hřišť © přispěvatelé OpenStreetMap (ODbL)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach einer Einheit sendet die App den Ausschnitt von etwa 300 m um sie an den Overpass-Server von OpenStreetMap, um den Platz zu finden, und die Mitte eines neuen Platzes an Apple, um ihn nach seiner Straße zu benennen. Platzumrisse © OpenStreetMap-Mitwirkende (ODbL)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après une séance, l’app envoie la zone d’environ 300 m autour d’elle au serveur Overpass d’OpenStreetMap pour trouver le terrain, et le centre d’un nouveau terrain à Apple pour le nommer d’après sa rue. Contours des terrains © contributeurs d’OpenStreetMap (ODbL)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de una sesión, la app envía la zona de unos 300 m a su alrededor al servidor Overpass de OpenStreetMap para encontrar el campo, y el centro de un campo nuevo a Apple para nombrarlo según su calle. Contornos de campos © colaboradores de OpenStreetMap (ODbL)."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po treningu aplikacja wysyła obszar około 300 m wokół niego do serwera Overpass projektu OpenStreetMap, aby znaleźć boisko, a środek nowego boiska do Apple, aby nazwać je według ulicy. Obrysy boisk © współtwórcy OpenStreetMap (ODbL)."
+          }
+        }
+      }
+    },
+    "“Find pitches automatically” is off in Settings, so OpenStreetMap was not searched.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Hledat hřiště automaticky“ je v Nastavení vypnuté, proto se v OpenStreetMap nehledalo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Plätze automatisch finden“ ist in den Einstellungen aus, deshalb wurde OpenStreetMap nicht durchsucht."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Trouver les terrains automatiquement » est désactivé dans les Réglages, donc OpenStreetMap n’a pas été consulté."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Buscar campos automáticamente» está desactivado en Ajustes, así que no se ha buscado en OpenStreetMap."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Znajduj boiska automatycznie” jest wyłączone w Ustawieniach, więc nie przeszukano OpenStreetMap."
+          }
+        }
+      }
+    },
     "After a session the app looks the pitch up on OpenStreetMap. Only the area around the session is sent, nothing about you. Pitch outlines © OpenStreetMap contributors (ODbL).": {
       "localizations": {
         "cs": {

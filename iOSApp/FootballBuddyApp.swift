@@ -73,7 +73,7 @@ struct RootView: View {
     @ViewBuilder
     private var content: some View {
         @Bindable var model = model
-        if model.settings.onboardingDone {
+        if model.settings.onboardingDone && !model.settings.needsLookupAnswer {
             TabView(selection: $model.tab) {
                 TodayView()
                     .tabItem { Label("Today", systemImage: "sun.max") }
@@ -122,6 +122,9 @@ struct RootView: View {
                     model.rollDay()
                 }
             }
+        } else if model.settings.onboardingDone {
+            // S1: a player who set the app up before the question existed answers it once, before anything is sent.
+            LookupConsentScreen()
         } else {
             OnboardingView()
         }

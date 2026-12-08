@@ -183,7 +183,7 @@ struct SessionSummaryView: View {
 
                 if let outcome = summary.fitnessTest {
                     FitnessResultCard(summary: summary, outcome: outcome)
-                } else if WeatherConditionsView.shows(record, pending: model.weatherPending(record)) {
+                } else if WeatherConditionsView.shows(record, wait: model.weatherWait(record)) {
                     Card { WeatherConditionsView(id: id) }
                 }
                 SessionRecoveryCard(record: record)

@@ -167,6 +167,9 @@ final class AppModel {
     var gymSwapping: Exercise?
     /// Camera jump and sprint tests (AppModel+VideoTests.swift); numbers only, videos are never kept.
     var videoTests = VideoTestLog()
+    /// Bumped on every change of the weather queue (`setWeatherQueue`, WeatherFill.swift), which lives in UserDefaults
+    /// and is not observed, so the weather rows redraw (Z22).
+    var weatherQueueRevision = 0
 
     @ObservationIgnored let library: SessionLibrary
     /// Settings, check-ins, morning HRV, fixtures and warm-ups (SwiftData, see Persistence).
@@ -197,7 +200,7 @@ final class AppModel {
         demo = arguments.contains("-demo")
         community = CommunityModel(demo: arguments.contains("-demo"))
         let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
-        onboardingStartStep = !demo ? 0 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
+        onboardingStartStep = !demo ? 0 : screen == "lookupstep" ? 3 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
         demoScreen = demo ? screen : nil
 
         let stores = demo ? Persistence.makeDemo() : Persistence.make()
@@ -209,7 +212,7 @@ final class AppModel {
 
         if demo {
             var settings = AppSettings()
-            settings.onboardingDone = !["welcome", "clubstep", "access"].contains(screen)
+            settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep"].contains(screen)
             settings.birthYear = 1992
             settings.position = .midfielder
             settings.foot = .right
@@ -225,6 +228,8 @@ final class AppModel {
             settings.bedtimeReminder = true
             settings.habitQuestions = true
             let now = Date()
+            // Every demo screen but the two that show the S1 question runs as answered, so the tabs show.
+            if !["lookupstep", "lookupask"].contains(screen) { settings.lookupConsentAnswered = now }
             settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
             settings.country = "CZ"
             settings.competition = DemoData.competition
@@ -259,7 +264,14 @@ final class AppModel {
             fixtures = DemoData.fixtures(now: now)
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen != "empty" {
-                for record in DemoData.library(now: now) {
+                let records = DemoData.library(now: now)
+                let newest = records.max { $0.startDate < $1.startDate }?.id
+                for var record in records {
+                    // `weatherfailed`: the newest session's weather lookup gave up (Z22, `weatherWait`).
+                    if screen == "weatherfailed", record.id == newest {
+                        record.details.weather = nil
+                        record.details.temperatureC = nil
+                    }
                     try? library.save(record, settings: settings, now: now)
                 }
                 if ["fitnesstest", "addtraining", "workout"].contains(screen) {
@@ -1927,7 +1939,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) {
             tab = .sessions
         }
@@ -2011,6 +2023,7 @@ final class AppModel {
             shownExplanation = MetricGuide.sleep
             scrollToSleepStages = true
         case "summary": if let latest { sessionsPath = [.summary(latest)] }
+        case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }
         case "summarycharts":
             if let latest {
                 sessionsPath = [.summary(latest)]
@@ -2218,19 +2231,25 @@ extension AppModel {
 
     /// The waiting lookups, one request at a time, when the app opens or a session arrives: the same search
     /// box goes out as on the first try, and a session queued while the round runs is asked in it too.
-    /// Without a connection the round stops; off, the switch empties the queue.
+    /// Without a connection the round stops; off, the switch empties the queue; before the S1 answer it waits.
     func retryPendingPitchLookups() async {
         guard !demo, !PendingPitchStore.retrying else { return }
-        guard settings.automaticPitchLookup else {
+        switch settings.pitchLookupGate {
+        case .drop:
             PendingPitchStore.list = []
             return
+        case .hold:
+            // Not answered yet (S1): the queue waits, nothing is sent.
+            return
+        case .send:
+            break
         }
         PendingPitchStore.retrying = true
         defer { PendingPitchStore.retrying = false }
         PendingPitchStore.list = PendingPitchQueue.pruned(PendingPitchStore.list, now: Date())
         var tried: Set<UUID> = []
         while let item = PendingPitchQueue.next(in: PendingPitchStore.list, now: Date(), tried: tried) {
-            guard settings.automaticPitchLookup else { return }
+            guard settings.pitchLookupGate == .send else { return }
             tried.insert(item.sessionID)
             let outcome = await assignPitchAutomatically(item.sessionID)
             PendingPitchStore.list = PendingPitchQueue.after(outcome, for: item.sessionID, in: PendingPitchStore.list, now: Date())
@@ -2250,7 +2269,16 @@ extension AppModel {
             if record.details.pitchID != nil {
                 assignPitch(nil, to: id)
             }
-            guard settings.automaticPitchLookup, let box = PitchFinder.searchBox(for: record.locations) else { return .done }
+            guard let box = PitchFinder.searchBox(for: record.locations) else { return .done }
+            switch settings.pitchLookupGate {
+            case .drop:
+                return .done
+            case .hold:
+                // Not answered yet (S1): waits in the queue uncounted, like a lookup without a connection.
+                return .offline
+            case .send:
+                break
+            }
             switch await PitchLookup.shared.answer(in: box) {
             case .notNow:
                 return .offline
@@ -2267,8 +2295,7 @@ extension AppModel {
     }
 
     /// The editor button "Find automatically": the mapped pitch for this session or outline, else
-    /// the rectangle around the session track. Asked on purpose, so it runs even with automatic
-    /// lookup turned off.
+    /// the rectangle around the session track. Asks OpenStreetMap only with pitch lookup allowed and on (S1).
     func findPitch(for target: PitchEditorTarget, current corners: [GeoCoordinate]) async -> PitchFinding? {
         var track: [LocationSample] = []
         if case .session(let id) = target, let record = try? library.store.record(id) {
@@ -2277,7 +2304,7 @@ extension AppModel {
         let box = PitchFinder.searchBox(for: track)
             ?? (corners.count == 4 ? GeoBox.around(PitchCalibration(name: "", corners: corners).center,
                                                    radiusMeters: PitchFinder.searchRadiusMeters) : nil)
-        if let box, let mapped = await PitchLookup.shared.pitches(in: box) {
+        if let box, settings.pitchLookupGate == .send, let mapped = await PitchLookup.shared.pitches(in: box) {
             let match = track.isEmpty ? PitchFinder.bestMatch(mapped, covering: corners)
                                       : PitchFinder.bestMatch(mapped, track: track)
             if let match {
@@ -2363,9 +2390,10 @@ extension AppModel {
         return result.pitchID
     }
 
-    /// Apple's geocoder gets the pitch's centre, so it is asked only with automatic lookup on.
+    /// Apple's geocoder gets the pitch's centre, so it is asked only with pitch lookup allowed and on (S1); before the
+    /// answer a new pitch keeps its provisional name.
     private func nameFromAddress(_ pitch: PitchCalibration) {
-        guard !demo, settings.automaticPitchLookup else { return }
+        guard !demo, settings.pitchLookupGate == .send else { return }
         let provisional = pitch.name
         Task {
             guard let place = await PitchPlaces.place(at: pitch.center),

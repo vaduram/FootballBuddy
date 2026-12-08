@@ -79,17 +79,21 @@ extension AppModel {
     private static let weatherLog = os.Logger(subsystem: "com.martin.footballbuddy", category: "weather")
 
     /// After a session arrives: its weather is looked up once in the background. Sessions without
-    /// GPS drop out on the first try.
+    /// GPS drop out on the first try. Before the player answers S1 it only waits in the queue.
     func queueWeather(_ id: UUID) {
-        guard !demo, settings.automaticWeather else { return }
-        PendingWeatherStore.list = PendingWeatherQueue.adding(id, to: PendingWeatherStore.list, now: Date())
+        guard !demo, settings.weatherGate != .drop else { return }
+        setWeatherQueue(PendingWeatherQueue.adding(id, to: PendingWeatherStore.list, now: Date()))
         Task { await fillPendingWeather() }
     }
 
-    /// The session is queued and its weather may still come. Sessions from before the switch was on never are.
-    func weatherPending(_ record: SessionRecord) -> Bool {
-        settings.automaticWeather && WeatherAutofill.lookup(for: record) != nil
-            && PendingWeatherQueue.isWaiting(record.id, in: PendingWeatherStore.list, now: Date())
+    /// The weather row's state (Z22): waiting, given up, or `nil` when nothing is queued or lookups are off. Sessions
+    /// from before the switch was on are never queued.
+    func weatherWait(_ record: SessionRecord) -> PendingWeatherQueue.Wait? {
+        // Read so the row redraws when the queue changes: it lives in UserDefaults, which is not observed.
+        _ = weatherQueueRevision
+        if demo { return demoScreen == "weatherfailed" && record.id == summaries.first?.id ? .gaveUp : nil }
+        guard settings.weatherGate == .send, WeatherAutofill.lookup(for: record) != nil else { return nil }
+        return PendingWeatherQueue.wait(for: record.id, in: PendingWeatherStore.list, now: Date())
     }
 
     func setAutomaticWeather(_ on: Bool) {
@@ -97,24 +101,49 @@ extension AppModel {
         if on {
             Task { await fillPendingWeather() }
         } else {
-            PendingWeatherStore.list = []
+            setWeatherQueue([])
         }
+    }
+
+    /// "Try again" under a weather the app gave up on (Z22): one more request now.
+    func retryWeather(_ id: UUID) {
+        guard !demo, settings.weatherGate == .send else { return }
+        setWeatherQueue(PendingWeatherQueue.retryingNow(id, in: PendingWeatherStore.list, now: Date()))
+        Task { await fillPendingWeather() }
+    }
+
+    /// Every change of the weather queue goes through here, so the weather rows redraw.
+    func setWeatherQueue(_ list: [PendingWeather]) {
+        PendingWeatherStore.list = list
+        weatherQueueRevision &+= 1
     }
 
     /// One request at a time; a session queued while the round runs is asked in the same round. Without a
     /// connection the round stops and the rest waits for the next time the app opens or a session arrives.
+    /// Not answered yet (S1): nothing is sent and the queue waits; switched off: the queue empties. A session that
+    /// failed five times stays given up in the queue for its Try again (Z22).
     func fillPendingWeather() async {
-        guard !demo, settings.automaticWeather, !PendingWeatherStore.filling else { return }
+        guard !demo, !PendingWeatherStore.filling else { return }
+        switch settings.weatherGate {
+        case .drop:
+            setWeatherQueue([])
+            return
+        case .hold:
+            return
+        case .send:
+            break
+        }
         PendingWeatherStore.filling = true
         defer { PendingWeatherStore.filling = false }
-        PendingWeatherStore.list = PendingWeatherQueue.pruned(PendingWeatherStore.list, now: Date())
+        setWeatherQueue(PendingWeatherQueue.pruned(PendingWeatherStore.list, now: Date(), keepsGivenUp: true))
         let provider = WeatherProviders.current
         var tried: Set<UUID> = []
         while let item = PendingWeatherQueue.next(in: PendingWeatherStore.list, now: Date(), tried: tried) {
-            guard settings.automaticWeather else { return }
+            guard settings.weatherGate == .send else { return }
             tried.insert(item.sessionID)
             let outcome = await fillWeather(item.sessionID, provider: provider)
-            PendingWeatherStore.list = PendingWeatherQueue.after(outcome, for: item.sessionID, in: PendingWeatherStore.list, now: Date())
+            setWeatherQueue(PendingWeatherQueue.after(outcome, for: item.sessionID, in: PendingWeatherStore.list, now: Date(),
+                                                      keepsGivenUp: true))
             if outcome == .offline { return }
         }
     }

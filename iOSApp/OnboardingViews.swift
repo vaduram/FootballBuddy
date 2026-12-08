@@ -10,7 +10,7 @@ struct OnboardingView: View {
     @State private var birthYearFromHealth = false
     @State private var editingBirthYear = false
 
-    private static let steps = 3
+    private static let steps = 4
 
     /// The club step's Country and Competition pickers push their lists: outside a navigation stack
     /// such a picker is greyed out and can't be opened.
@@ -38,6 +38,7 @@ struct OnboardingView: View {
             case 0: welcome
             case 1: permissions
             case 2: club
+            case 3: lookups
             default: watch
             }
         }
@@ -210,6 +211,14 @@ struct OnboardingView: View {
     private var clubIntro: some View {
         Text("Your club's matches plan the week: recovery after a match, the hardest session a few days before the next one.")
             .foregroundStyle(Theme.secondary)
+    }
+
+    /// S1: answered before anything goes to Open-Meteo, OpenStreetMap or Apple's geocoder.
+    private var lookups: some View {
+        LookupConsentContent { allow in
+            model.answerLookups(allow: allow)
+            step = 4
+        }
     }
 
     private var watch: some View {

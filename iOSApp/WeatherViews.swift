@@ -10,9 +10,9 @@ struct WeatherConditionsView: View {
     /// Shown in front of the picker; the fitness card puts the time of day there.
     var leading: String?
 
-    /// A session gets the row once it has a temperature or is still waiting for its weather.
-    static func shows(_ record: SessionRecord, pending: Bool) -> Bool {
-        record.details.effectiveTemperatureC != nil || pending
+    /// A session gets the row once it has a temperature, is still waiting for its weather, or its lookup gave up (Z22).
+    static func shows(_ record: SessionRecord, wait: PendingWeatherQueue.Wait?) -> Bool {
+        record.details.effectiveTemperatureC != nil || wait != nil
     }
 
     var body: some View {
@@ -39,8 +39,18 @@ struct WeatherConditionsView: View {
                 Text(linked(line, source: details.weather?.source))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
-            } else if let record, details?.effectiveTemperatureC == nil, model.weatherPending(record) {
-                Text(verbatim: w.pending).font(.footnote).foregroundStyle(Theme.secondary)
+            } else if let record, details?.effectiveTemperatureC == nil, let wait = model.weatherWait(record) {
+                switch wait {
+                case .waiting:
+                    Text(verbatim: w.pending).font(.footnote).foregroundStyle(Theme.secondary)
+                case .gaveUp:
+                    TrailingRow(alignment: .firstTextBaseline) {
+                        Text(verbatim: w.failed).font(.footnote).foregroundStyle(Theme.secondary)
+                    } trailing: {
+                        Button("Try again") { model.retryWeather(record.id) }
+                            .font(.footnote.weight(.semibold))
+                    }
+                }
             }
         }
     }
