@@ -89,6 +89,9 @@ extension PainStrings {
         restCommon: "Recuperación significa nada de fútbol intenso ni extras para esta zona, no quedarte en la cama. Si en una semana no está claramente mejor, o empeora, consulta a un médico o un fisioterapeuta.",
         mildTitle: "Un día más suave",
         mildBody: { "\($0): \($1)/10. La sugerencia de hoy es un paso más suave, y los extras que cargan esta zona quedan fuera." },
+        mildKeptTitle: "Sin extras que carguen esta zona",
+        mildCoachTitle: "Habla con tu entrenador",
+        mildKeptBody: { "\($0): \($1)/10. La sugerencia de hoy sigue igual, y los extras que cargan esta zona quedan fuera." },
         guardLine: "Si entrenas, para todo lo que lo suba por encima de 3/10. Mañana por la mañana el cuestionario te preguntará si se calmó.",
         painFreeTitle: "Sin dolor",
         painFreeBody: "Marcado como pasado. Vuelve a aplicarse el plan habitual.",
@@ -101,13 +104,17 @@ extension PainStrings {
         dayReferral: { "Registro de dolor, \($0): haz que lo revise un médico o un fisioterapeuta antes de entrenarlo. Hasta entonces, solo recuperación." },
         dayRest: { "Registro de dolor, \($0) \($1)/10: hoy solo recuperación. Consulta a un profesional si persiste." },
         dayMild: { "Registro de dolor, \($0) \($1)/10: un paso más suave, sin extras que lo carguen. Para todo lo que lo suba por encima de 3/10." },
+        dayMildKept: { "Registro de dolor, \($0) \($1)/10: sin extras que lo carguen. Para todo lo que lo suba por encima de 3/10." },
         dayMatch: "Hoy hay partido: habla con tu entrenador antes de jugar.",
+        dayMatchTomorrow: "Mañana hay partido: habla con tu entrenador antes de jugar.",
 
         statusEmergency: "Ayuda médica ahora",
         statusReferral: "Que lo revisen",
         statusHeadKnock: "Sin entrenar hasta la revisión",
         statusRest: "Hoy solo recuperación",
         statusMild: "Día más suave, para por encima de 3/10",
+        statusMildKept: "Sin extras que lo carguen, para por encima de 3/10",
+        statusMildCoach: "Habla con tu entrenador, para por encima de 3/10",
 
         morningQuestion: { "\($0) tras el entrenamiento de ayer: ¿como antes?" },
         morningSettled: "Sí, como antes",
@@ -116,9 +123,10 @@ extension PainStrings {
         routineStop: "Parar: dolor por encima de 3/10",
 
         consentIntro: "Antes de tu primera entrada: qué guarda el registro de dolor y por qué. Son datos de salud, así que está desactivado hasta que aceptes.",
+        consentRestoreIntro: "Esta copia de seguridad incluye un registro de dolor. Son datos de salud, así que solo vuelve si aceptas de nuevo. Si no, se restaura el resto de la copia sin el registro de dolor.",
         consentWhat: "Qué: la zona, cuánto duele, cómo y cuándo empezó, tus respuestas sí/no y tu nota.",
         consentWhy: "Para qué: para decirte cuándo ver a un profesional y para que las sugerencias de la app sean más suaves. Nada más.",
-        consentWhere: "Dónde: solo en este iPhone. Nunca se comparte con la comunidad ni con la liga, nunca se envía a herramientas de análisis.",
+        consentWhere: "Dónde: solo en este iPhone y en la copia de seguridad de tu iPhone. Nunca se comparte con la comunidad ni con la liga, nunca se envía a herramientas de análisis.",
         consentBackup: "Copias de seguridad: el archivo de copia que creas en Ajustes lo incluye. El archivo no tiene contraseña, así que guárdalo en un lugar privado.",
         consentDelete: "Bórralo cuando quieras en Ajustes. Si retiras tu consentimiento, se borra todo el registro.",
         consentNotMedical: "Football Buddy es una app de fitness, no un producto sanitario. No puede decir qué pasa.",
@@ -131,7 +139,7 @@ extension PainStrings {
         settingsExport: "Exportar el registro de dolor (CSV)",
         settingsDelete: "Borrar el registro de dolor",
         settingsWithdraw: "Retirar el consentimiento y borrar",
-        settingsFooter: "Se queda en este iPhone y en las copias que crees. Nunca se comparte con la comunidad, la liga ni herramientas de análisis.",
+        settingsFooter: "Se queda en este iPhone, en la copia de seguridad de tu iPhone y en las copias que crees. Nunca se comparte con la comunidad, la liga ni herramientas de análisis.",
         settingsDeleteConfirm: "Se borran de este iPhone todas las entradas de dolor. Las copias de seguridad guardadas no se tocan."
     )
 }

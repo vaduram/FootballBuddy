@@ -89,6 +89,9 @@ extension PainStrings {
         restCommon: "Regeneration heißt kein hartes Fußballtraining und keine Extras für diesen Bereich, nicht im Bett liegen. Wenn es nicht innerhalb einer Woche deutlich besser oder sogar schlimmer wird, geh zu einem Arzt oder Physiotherapeuten.",
         mildTitle: "Ein leichterer Tag",
         mildBody: { "\($0): \($1)/10. Der heutige Vorschlag ist eine Stufe leichter, und Extras, die diesen Bereich belasten, fallen weg." },
+        mildKeptTitle: "Keine Extras, die diesen Bereich belasten",
+        mildCoachTitle: "Sprich mit deinem Trainer",
+        mildKeptBody: { "\($0): \($1)/10. Der heutige Vorschlag bleibt gleich, und Extras, die diesen Bereich belasten, fallen weg." },
         guardLine: "Wenn du trainierst, hör mit allem auf, was es über 3/10 bringt. Morgen früh fragt der Check-in, ob es abgeklungen ist.",
         painFreeTitle: "Kein Schmerz",
         painFreeBody: "Als weg markiert. Es gilt wieder der übliche Plan.",
@@ -101,13 +104,17 @@ extension PainStrings {
         dayReferral: { "Schmerztagebuch, \($0): Lass es von einem Arzt oder Physiotherapeuten ansehen, bevor du es trainierst. Bis dahin nur Regeneration." },
         dayRest: { "Schmerztagebuch, \($0) \($1)/10: heute nur Regeneration. Geh zu einer Fachperson, wenn es anhält." },
         dayMild: { "Schmerztagebuch, \($0) \($1)/10: eine Stufe leichter, keine Extras, die es belasten. Hör mit allem auf, was es über 3/10 bringt." },
+        dayMildKept: { "Schmerztagebuch, \($0) \($1)/10: keine Extras, die es belasten. Hör mit allem auf, was es über 3/10 bringt." },
         dayMatch: "Heute Spiel: Sprich vor dem Spiel mit deinem Trainer.",
+        dayMatchTomorrow: "Morgen Spiel: Sprich vor dem Spiel mit deinem Trainer.",
 
         statusEmergency: "Sofort ärztliche Hilfe",
         statusReferral: "Ansehen lassen",
         statusHeadKnock: "Kein Training bis zur Kontrolle",
         statusRest: "Heute nur Regeneration",
         statusMild: "Leichterer Tag, Stopp über 3/10",
+        statusMildKept: "Keine belastenden Extras, Stopp über 3/10",
+        statusMildCoach: "Sprich mit deinem Trainer, Stopp über 3/10",
 
         morningQuestion: { "\($0) nach dem gestrigen Training: wieder wie vorher?" },
         morningSettled: "Ja, wie vorher",
@@ -116,9 +123,10 @@ extension PainStrings {
         routineStop: "Stopp: Schmerz über 3/10",
 
         consentIntro: "Vor deinem ersten Eintrag: was das Schmerztagebuch speichert und warum. Es sind Gesundheitsdaten, deshalb bleibt es aus, bis du zustimmst.",
+        consentRestoreIntro: "Dieses Backup enthält ein Schmerztagebuch. Es sind Gesundheitsdaten, deshalb kommt es nur zurück, wenn du erneut zustimmst. Ohne deine Zustimmung wird der Rest des Backups ohne das Schmerztagebuch wiederhergestellt.",
         consentWhat: "Was: der Bereich, wie stark es ist, wie und wann es anfing, deine Ja/Nein-Antworten und deine Notiz.",
         consentWhy: "Wozu: um dir zu sagen, wann du zu einer Fachperson gehen solltest, und um die Vorschläge der App leichter zu machen. Sonst nichts.",
-        consentWhere: "Wo: nur auf diesem iPhone. Nie mit der Community oder der Liga geteilt, nie an Analysedienste gesendet.",
+        consentWhere: "Wo: nur auf diesem iPhone und im Backup deines iPhones. Nie mit der Community oder der Liga geteilt, nie an Analysedienste gesendet.",
         consentBackup: "Backups: Die Backup-Datei, die du in den Einstellungen erstellst, enthält es. Die Datei hat kein Passwort, bewahre sie also privat auf.",
         consentDelete: "Jederzeit in den Einstellungen löschbar. Ziehst du deine Zustimmung zurück, wird das ganze Tagebuch gelöscht.",
         consentNotMedical: "Football Buddy ist eine Fitness-App, kein Medizinprodukt. Sie kann nicht sagen, was los ist.",
@@ -131,7 +139,7 @@ extension PainStrings {
         settingsExport: "Schmerztagebuch exportieren (CSV)",
         settingsDelete: "Schmerztagebuch löschen",
         settingsWithdraw: "Zustimmung zurückziehen und löschen",
-        settingsFooter: "Bleibt auf diesem iPhone und in Backups, die du erstellst. Nie mit der Community, der Liga oder Analysediensten geteilt.",
+        settingsFooter: "Bleibt auf diesem iPhone, im Backup deines iPhones und in Backups, die du erstellst. Nie mit der Community, der Liga oder Analysediensten geteilt.",
         settingsDeleteConfirm: "Alle Schmerzeinträge werden von diesem iPhone gelöscht. Gespeicherte Backups sind nicht betroffen."
     )
 }

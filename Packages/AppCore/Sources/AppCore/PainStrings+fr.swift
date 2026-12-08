@@ -90,6 +90,9 @@ extension PainStrings {
         restCommon: "Récupération veut dire pas de football intense ni d’extras pour cette zone, pas rester au lit. Si ce n’est pas nettement mieux en une semaine, ou si ça s’aggrave, consulte un médecin ou un kiné.",
         mildTitle: "Une journée plus légère",
         mildBody: { "\($0) : \($1)/10. La suggestion du jour est d’un cran plus légère, et les extras qui sollicitent cette zone sont retirés." },
+        mildKeptTitle: "Pas d’extras qui sollicitent cette zone",
+        mildCoachTitle: "Parles-en à ton entraîneur",
+        mildKeptBody: { "\($0) : \($1)/10. La suggestion du jour reste la même, et les extras qui sollicitent cette zone sont retirés." },
         guardLine: "Si tu t’entraînes, arrête tout ce qui la fait monter au-dessus de 3/10. Demain matin, le questionnaire te demandera si ça s’est calmé.",
         painFreeTitle: "Pas de douleur",
         painFreeBody: "Marquée comme passée. Le plan habituel s’applique de nouveau.",
@@ -102,13 +105,17 @@ extension PainStrings {
         dayReferral: { "Journal des douleurs, \($0) : fais-le voir par un médecin ou un kiné avant de l’entraîner. Récupération seulement d’ici là." },
         dayRest: { "Journal des douleurs, \($0) \($1)/10 : récupération seulement aujourd’hui. Consulte un professionnel si ça persiste." },
         dayMild: { "Journal des douleurs, \($0) \($1)/10 : un cran plus léger, pas d’extras qui la sollicitent. Arrête tout ce qui la fait monter au-dessus de 3/10." },
+        dayMildKept: { "Journal des douleurs, \($0) \($1)/10 : pas d’extras qui la sollicitent. Arrête tout ce qui la fait monter au-dessus de 3/10." },
         dayMatch: "Match aujourd’hui : parles-en à ton entraîneur avant de jouer.",
+        dayMatchTomorrow: "Match demain : parles-en à ton entraîneur avant de jouer.",
 
         statusEmergency: "Aide médicale maintenant",
         statusReferral: "À faire voir",
         statusHeadKnock: "Pas d’entraînement avant contrôle",
         statusRest: "Récupération seulement aujourd’hui",
         statusMild: "Journée plus légère, stop au-dessus de 3/10",
+        statusMildKept: "Pas d’extras qui la sollicitent, stop au-dessus de 3/10",
+        statusMildCoach: "Parles-en à ton entraîneur, stop au-dessus de 3/10",
 
         morningQuestion: { "\($0) après l’entraînement d’hier : revenu comme avant ?" },
         morningSettled: "Oui, comme avant",
@@ -117,9 +124,10 @@ extension PainStrings {
         routineStop: "Stop : douleur au-dessus de 3/10",
 
         consentIntro: "Avant ta première entrée : ce que le journal des douleurs garde et pourquoi. Ce sont des données de santé, il reste donc désactivé tant que tu n’as pas accepté.",
+        consentRestoreIntro: "Cette sauvegarde contient un journal des douleurs. Ce sont des données de santé, il ne revient donc que si tu acceptes à nouveau. Sinon, le reste de la sauvegarde est restauré sans le journal des douleurs.",
         consentWhat: "Quoi : la zone, l’intensité, comment et quand ça a commencé, tes réponses oui/non et ta note.",
         consentWhy: "Pourquoi : pour te dire quand consulter un professionnel et pour alléger les suggestions de l’app. Rien d’autre.",
-        consentWhere: "Où : sur cet iPhone uniquement. Jamais partagé avec la communauté ou la ligue, jamais envoyé à des outils d’analyse.",
+        consentWhere: "Où : uniquement sur cet iPhone et dans la sauvegarde de ton iPhone. Jamais partagé avec la communauté ou la ligue, jamais envoyé à des outils d’analyse.",
         consentBackup: "Sauvegardes : le fichier de sauvegarde que tu crées dans Réglages le contient. Le fichier n’a pas de mot de passe, garde-le dans un endroit privé.",
         consentDelete: "Supprime-le quand tu veux dans Réglages. Retirer ton accord supprime tout le journal.",
         consentNotMedical: "Football Buddy est une app de fitness, pas un dispositif médical. Elle ne peut pas dire ce qui ne va pas.",
@@ -132,7 +140,7 @@ extension PainStrings {
         settingsExport: "Exporter le journal des douleurs (CSV)",
         settingsDelete: "Supprimer le journal des douleurs",
         settingsWithdraw: "Retirer l’accord et supprimer",
-        settingsFooter: "Reste sur cet iPhone et dans les sauvegardes que tu crées. Jamais partagé avec la communauté, la ligue ou des outils d’analyse.",
+        settingsFooter: "Reste sur cet iPhone, dans la sauvegarde de ton iPhone et dans les sauvegardes que tu crées. Jamais partagé avec la communauté, la ligue ou des outils d’analyse.",
         settingsDeleteConfirm: "Toutes les entrées de douleur sont supprimées de cet iPhone. Les sauvegardes enregistrées ne sont pas touchées."
     )
 }

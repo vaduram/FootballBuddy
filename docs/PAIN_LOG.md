@@ -7,7 +7,8 @@ Everything marked **(LI)** is legal interpretation and must be confirmed by a re
 
 The player logs what hurts: body area (`BodyRegion`), worst pain in the last 24 h (0–10), onset (sudden or gradual),
 since when, an optional note (≤ 140 characters), and answers the safety questions R1–R10 (PAIN.md 1.2) every time an
-episode starts or the level rises. The log then does exactly three things:
+episode starts or the level rises, and once more at the first update two days or more after a sudden pain was first
+answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exactly three things:
 
 1. **Refers.** A yes answer shows only a referral: "have a doctor or physio look at it before you train this area"
    (today for R1, R2, R10), or the full-screen emergency text with a "Call 112" button for R5 (back pain with saddle
@@ -16,7 +17,8 @@ episode starts or the level rises. The log then does exactly three things:
    player taps "a doctor or physio has checked it and said I may train" (self-declared; nothing about the visit is
    stored) or answers the questions again.
 2. **Manages load.** Today's suggestion gets lighter and names the reason first:
-   pain 1–3/10 → one step lighter; 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
+   pain 1–3/10 → one step lighter (a match day, the day before one and a recovery day cannot get lighter: the line, the result screen and the Today status then leave
+   the step out, and before a match they say "talk to your coach", S8, `PainKeptDay`); 4/10 or more anywhere, a worse trend, a morning that did not settle, any referral
    → recovery only plus "see a professional if it persists" (the week plan's line for today says the same, the pain
    log's "only easy recovery today", not the hard days' rest call); an emergency or a knock to the head → no training
    suggestion at all (the FIFA 11+ button, today's load target, today's extras and every day's suggestions in the week
@@ -26,6 +28,10 @@ episode starts or the level rises. The log then does exactly three things:
    `[BodyRegion: Int]` for the extras gate of the workout library: missing area = free, 10 = keep everything off it
    (open yes answer; every area after an emergency or a head knock), at least 4 for an area that leaves the day at
    recovery (a worse trend or a morning that did not settle below 4/10), so the library offers recovery only too.
+   The week plan reads the same levels (`PainLog.areaFilter`, `PainAreaFilter`, S5): today it leaves
+   out every extra that loads a logged area, on the following days every extra that loads an area at 4/10 or more, until
+   an update brings it below 4/10. Every week-plan extra knows the areas it loads (`ActivityKind.regions`,
+   WORKOUTS.md §3.3).
 3. **Guards training with pain.** Any guided routine stops above 3/10 (`PainGuard.stopAbove`, stricter than
    Silbernagel's 5/10 because no clinician is in the loop). The FIFA 11+ screen shows the rule and a
    "Stop: pain above 3/10" button that does not count the warm-up and opens the pain form. The morning after the
@@ -38,9 +44,9 @@ episode starts or the level rises. The log then does exactly three things:
 | 1 emergency | R5 or R8 | Call 112, full screen | no training, nothing suggested |
 | 2 referral | R1, R2, R3 (90°, pop + swelling, locking/giving way), R4, R6, R7 fall/collision at ≥ 4/10, R9 (≥ 7/10, or ≥ 2 points worse two entries running), R10 | see a doctor or physio; locked | recovery only |
 | 3 head knock | R7 knock to the head | professional decides the return | no training, nothing suggested |
-| 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days; physio if not clearly better in a week | recovery only |
+| 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days, when the safety questions come again (S6); physio if not clearly better in a week | recovery only |
 | 6 rest the area | 4–6/10, or ≥ 2 points worse than the last entry, or not settled the morning after training | extras off this area | recovery only |
-| 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter |
+| 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter; a match day, the day before one or a recovery day stays, and the line, result and status say so ("talk to your coach" before a match; S8) |
 | 9 persistent (extra line) | sore ≥ 14 days, or a 3rd episode in 8 weeks | "a physio can look at it" | — |
 | 10 pain free | 0/10 | — | usual plan |
 
@@ -61,7 +67,8 @@ Entries older than a year are deleted.
 - No words treat/treatment, heal, rehab/rehabilitation, therapy, relieve pain, cure, diagnosis in any language;
   `PainLogTests` checks every pain text in en, cs, de, fr, es, pl.
 - No pain charts, trend alerts or "insights" (PAIN.md 4.2: "monitoring … of an injury" is risky).
-- Nothing leaves the phone except in a backup file or CSV the player makes. Community, league, friends and the
+- Nothing leaves the phone except in a backup file or CSV the player makes and in the iPhone's own backup (iCloud or a
+  computer), which the agreement names (S10). Community, league, friends and the
   watch settings never read it; widgets get only today's suggestion type ("Recovery"), never the area or level;
   the automatic iCloud Drive copy leaves it out.
 
@@ -80,13 +87,15 @@ of a fitness plan and a stop rule, and keeps the exercise library generic and pl
 Pain entries are "data concerning health" (GDPR Art. 4(15)), a special category under Art. 9; the realistic basis is
 explicit consent for a stated purpose (Art. 9(2)(a)). Whether GDPR binds the developer for data that never leaves the
 device is not settled, so the app behaves as if it does: a separate opt-in before the first entry (what is stored,
-why, on this iPhone only, never shared with the community or analytics, included in backup files the player makes,
+why, only on this iPhone and in its iPhone backup, never shared with the community or analytics, included in backup files the player makes,
 delete any time), its own SwiftData store that never syncs (`PainLogStore`, outside `PersistenceSchema`), export to
 CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all data" removes it too, with the CSV, the
 backup files made for the share sheet and the copies iOS leaves in the app's inbox when a backup is opened from
 Files, Mail or AirDrop (each copy is also removed as soon as it is read; the CSV and the backup files left in the
 temporary folder also go at the next launch, `TemporaryExports`). A restore leaves out entries past the
-one-year retention.
+one-year retention. A restore onto an iPhone without the agreement (never given, or withdrawn)
+shows the agreement first; "Not now" restores the rest without the pain log, and the agreement date a backup carries
+never comes back (S7, `BackupMerge.painRestoreNeedsConsent`).
 
 Sources (verified in PAIN.md, section 7): Regulation (EU) 2017/745, OJ L 117, 5.5.2017
 (https://eur-lex.europa.eu/eli/reg/2017/745/oj/eng); MDCG 2019-11 rev.1
@@ -110,35 +119,41 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 4. **Copy and marketing:** App Store text, screenshots and onboarding must follow the same word rules (Art. 2(12)).
 5. **Self-declared clearance:** "a doctor or physio has checked it" lifts the lock on the player's word; a reviewer
    should confirm that is acceptable.
-6. **Plán týdne a bolavé místo (k rozhodnutí):** Při bolesti 4/10 a víc nebo s odkazem k odborníkovi hlídá aplikace
-   jen dnešek a knihovnu cvičení. Plán týdne na další dny dál navrhuje posilovnu, běh nebo intervaly, i když text
-   odkazu slibuje „pro ni do té doby trénink neplánuje“. Doporučení: dát druhům doplňků oblasti, které zatěžují, a
-   dokud záznam platí, vynechat je i v plánu týdne, stejně jako to dělá knihovna.
-7. **Znovu otázky po dvou dnech (k rozhodnutí):** PAIN.md 5.2 (řádek 4) chce u náhlé bolesti po 48 h znovu
-   bezpečnostní otázky. Aplikace se ptá jen u nové epizody nebo vyšší úrovně, takže otok nebo potíže s chůzí, které
-   přijdou později, se při stejné úrovni nezachytí. Doporučení: u náhlé bolesti se zeptat znovu při první aktualizaci
-   po 2 dnech.
-8. **Obnova zálohy po odvolání souhlasu (k rozhodnutí):** Když hráč souhlas odvolá a pak obnoví starší zálohu, deník
-   se vrátí i s původním datem souhlasu, bez nového dotazu. Doporučení: před obnovou deníku znovu ukázat souhlas.
-9. **Mírná bolest v den zápasu (k rozhodnutí):** Při 1–3/10 v den zápasu, den před ním nebo v den regenerace zůstane
-   doporučení stejné, ale řádek říká „o stupeň lehčeji“. Doporučení: v tyto dny místo něj ukázat existující větu
-   „Dnes zápas: před hrou to prober s trenérem.“ (u regenerace jen vynechat „o stupeň lehčeji“).
+6. **Plán týdne a bolavé místo (rozhodnuto 4. 12. 2026, S5, hotovo):** Každý doplněk plánu týdne zná partie, které
+   zatěžuje (`ActivityKind.regions`: posilovna podle cviků v návodu z katalogu posilovny, ostatní podle karty knihovny;
+   doplněk plánu pauzy podle své karty). Plán týdne dnes vynechá doplňky, které zatěžují jakoukoli zapsanou partii, a
+   v dalších dnech ty, které zatěžují partii se 4/10 a víc (otevřená odpověď „ano“ se počítá jako 10), dokud aktualizace
+   bolest nesníží pod 4/10 (`PainAreaFilter`). Uvolněné místo může dostat doplněk, který partii nezatěžuje.
+7. **Znovu otázky po dvou dnech (rozhodnuto 4. 12. 2026, S6, hotovo):** U náhlé bolesti se bezpečnostní otázky ukážou
+   ještě jednou při první aktualizaci 2 a víc dní po prvních odpovědích dané epizody, i při stejné nebo nižší úrovni;
+   jednou za epizodu (`PainLog.recheckDays`).
+8. **Obnova zálohy bez souhlasu (rozhodnuto 4. 12. 2026, S7, hotovo):** Když iPhone souhlas nemá (nikdy nedaný nebo
+   odvolaný) a záloha by vrátila záznamy deníku, obnova nejdřív ukáže souhlas. „Souhlasím“ deník obnoví s dnešním datem
+   souhlasu, „Teď ne“ obnoví zbytek zálohy bez deníku. Datum souhlasu ze zálohy se nevrací nikdy, ani s nastavením ze
+   zálohy (`BackupMerge.painRestoreNeedsConsent`).
+9. **Mírná bolest v den zápasu (rozhodnuto 4. 12. 2026, S8, hotovo):** V den zápasu, den před ním a v den regenerace
+   (i když regeneraci určí deník kvůli jiné partii) řádek deníku vynechá „o stupeň lehčeji“. V den zápasu za ním
+   následuje „Dnes zápas: před hrou to prober s trenérem.“, den před zápasem „Zítra zápas: před hrou to prober
+   s trenérem.“ Stejně mluví obrazovka výsledku a stav na kartě Dnes (doplněk 4. 12. 2026, `PainKeptDay`): v den
+   zápasu a den před ním nadpis „Prober to s trenérem“ a stav „Prober to s trenérem, stop nad 3/10“, v den regenerace
+   nadpis „Bez doplňků, které tuhle oblast zatěžují“ a stav „Bez zatěžujících doplňků, stop nad 3/10“; první řádek
+   výsledku říká, že dnešní doporučení zůstává stejné.
 10. **Úprava cviku podle bolavého místa (k rozhodnutí):** Knihovna při bolavém koleni radí u Copenhagenu krátkou páku
     a při bolavých tříslech vynechat prsový kop. Je to úprava cviku podle bolesti, tedy blízko „cvičení pro bolest“.
     Doporučení: takový cvik raději celý vynechat jako u ostatních zatížených oblastí, nebo to výslovně dát do
-    regulatorní revize (bod 1).
-11. **Deník v záloze celého iPhonu (k rozhodnutí):** Úložiště deníku leží v Application Support, a tak je i v běžné
-    záloze iPhonu do iCloudu nebo do počítače (Apple zálohuje celý Library kromě Caches); souhlas přitom říká
-    „jen v tomto iPhonu“. Doporučení: v záloze iPhonu ho nechat (jinak se při přechodu na nový iPhon ztratí) a do
-    souhlasu doplnit „a v záloze tvého iPhonu“; druhá možnost je vyloučit ho ze zálohy (`isExcludedFromBackup`).
+    regulatorní revize (bod 1). **Odloženo 4. 12. 2026 (S9, spolu s odbornou kontrolou S3): zatím beze změny.**
+11. **Deník v záloze celého iPhonu (rozhodnuto 4. 12. 2026, S10, hotovo):** Deník v záloze iPhonu zůstává (při přechodu
+    na nový iPhone se neztratí). Souhlas i patička v Nastavení to říkají: „jen v tomhle iPhonu a v záloze tvého
+    iPhonu“.
 
 ## Code map
 
 - AppCore: `BodyRegion.swift` (shared with the workout library), `PainLog.swift` (entries, questions, assessment,
-  day adjustment, extras gate, guard, CSV, backup merge), `PainStrings*.swift` (six languages), `AppSettings.painLogConsent`,
-  backup section 12 in `Backup.swift`.
-- iPhone: `PainViews.swift` (Today card, check-in section, consent, form, result, settings, routine guard),
+  day adjustment, extras gate, week-plan area filter (`PainAreaFilter`), guard, CSV, backup merge), `PainStrings*.swift` (six languages), `AppSettings.painLogConsent`,
+  backup section 12 in `Backup.swift`. The week plan's extras know their areas in `ActivitySuggester.swift`
+  (`ActivityKind.regions`, `ActivitySuggestion.regions`).
+- iPhone: `PainViews.swift` (Today card, check-in section, consent, consent on restore (`BackupViews.swift`, `RestoreSheet`), form, result, settings, routine guard),
   `PainModel.swift` (AppModel extension), `Persistence/PainLogStore.swift`; demo screens `painconsent`, `pain`,
-  `painresult`.
+  `painresult`, `painmild` (a mild knee on a day that stays, S8).
 - Tests: `PainLogTests.swift` (every red flag, table rows, guard, morning check, backup with and without the section,
   banned words in six languages, no exercise returned), `iOSAppTests/PainLogStoreTests.swift`.

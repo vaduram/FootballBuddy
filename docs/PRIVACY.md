@@ -57,7 +57,8 @@ soubor otevřený při zamčení; po zavření se klíč smaže.
 | Hodinky: `Journal/`, `Outbox/`, fronta nahrávek opakování | běžící a neodeslané tréninky | C výslovně: žurnál se musí otevřít i na zamčených hodinkách po pádu (research/STORAGE_TRANSFER_BATTERY.md); žurnál se smaže po předání do fronty, fronta po potvrzení z iPhonu |
 | Hodinky: UserDefaults, App Group | nastavení z iPhonu, snímek pro komplikace | C |
 
-Běžná záloha iPhonu (iCloud, Finder) obsahuje Application Support, UserDefaults i App Group, `tmp` ne (S10).
+Běžná záloha iPhonu (iCloud, Finder) obsahuje Application Support, UserDefaults i App Group, `tmp` ne. Deník bolesti v ní zůstává; souhlas i patička v Nastavení to od 4. 12. 2026 říkají
+(„a v záloze tvého iPhonu“, S10).
 
 ## 3. Co smaže „Smazat všechna data“
 

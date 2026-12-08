@@ -89,6 +89,9 @@ extension PainStrings {
         restCommon: "Regeneracja oznacza brak intensywnej gry w piłkę i dodatków na tę okolicę, a nie leżenie w łóżku. Jeśli w ciągu tygodnia nie będzie wyraźnie lepiej albo się pogorszy, zgłoś się do lekarza lub fizjoterapeuty.",
         mildTitle: "Lżejszy dzień",
         mildBody: { "\($0): \($1)/10. Dzisiejsza sugestia jest o stopień lżejsza, a dodatki obciążające tę okolicę są pominięte." },
+        mildKeptTitle: "Bez dodatków obciążających tę okolicę",
+        mildCoachTitle: "Porozmawiaj z trenerem",
+        mildKeptBody: { "\($0): \($1)/10. Dzisiejsza sugestia się nie zmienia, a dodatki obciążające tę okolicę są pominięte." },
         guardLine: "Jeśli trenujesz, przerwij wszystko, co podnosi ból powyżej 3/10. Jutro rano ankieta zapyta, czy się uspokoiło.",
         painFreeTitle: "Bez bólu",
         painFreeBody: "Oznaczone jako minione. Znowu obowiązuje zwykły plan.",
@@ -101,13 +104,17 @@ extension PainStrings {
         dayReferral: { "Dziennik bólu, \($0): daj to sprawdzić lekarzowi lub fizjoterapeucie, zanim zaczniesz to trenować. Do tego czasu tylko regeneracja." },
         dayRest: { "Dziennik bólu, \($0) \($1)/10: dziś tylko regeneracja. Jeśli się utrzymuje, zgłoś się do specjalisty." },
         dayMild: { "Dziennik bólu, \($0) \($1)/10: o stopień lżej, bez dodatków, które to obciążają. Przerwij wszystko, co podnosi ból powyżej 3/10." },
+        dayMildKept: { "Dziennik bólu, \($0) \($1)/10: bez dodatków, które to obciążają. Przerwij wszystko, co podnosi ból powyżej 3/10." },
         dayMatch: "Dziś mecz: porozmawiaj z trenerem, zanim zagrasz.",
+        dayMatchTomorrow: "Jutro mecz: porozmawiaj z trenerem, zanim zagrasz.",
 
         statusEmergency: "Natychmiast pomoc medyczna",
         statusReferral: "Daj to sprawdzić",
         statusHeadKnock: "Bez treningu do kontroli",
         statusRest: "Dziś tylko regeneracja",
         statusMild: "Lżejszy dzień, stop powyżej 3/10",
+        statusMildKept: "Bez obciążających dodatków, stop powyżej 3/10",
+        statusMildCoach: "Porozmawiaj z trenerem, stop powyżej 3/10",
 
         morningQuestion: { "\($0) po wczorajszym treningu: tak jak wcześniej?" },
         morningSettled: "Tak, jak wcześniej",
@@ -116,9 +123,10 @@ extension PainStrings {
         routineStop: "Stop: ból powyżej 3/10",
 
         consentIntro: "Przed pierwszym wpisem: co przechowuje dziennik bólu i dlaczego. To dane o zdrowiu, więc jest wyłączony, dopóki się nie zgodzisz.",
+        consentRestoreIntro: "Ta kopia zapasowa zawiera dziennik bólu. To dane o zdrowiu, więc wróci tylko wtedy, gdy znowu się zgodzisz. Bez twojej zgody zostanie przywrócona reszta kopii, bez dziennika bólu.",
         consentWhat: "Co: okolica, jak bardzo boli, jak i kiedy się zaczęło, twoje odpowiedzi tak/nie i twoja notatka.",
         consentWhy: "Po co: by powiedzieć ci, kiedy zgłosić się do specjalisty, i by sugestie aplikacji były lżejsze. Nic więcej.",
-        consentWhere: "Gdzie: tylko na tym iPhonie. Nigdy nie jest udostępniany społeczności ani lidze, nigdy nie trafia do narzędzi analitycznych.",
+        consentWhere: "Gdzie: tylko na tym iPhonie i w kopii zapasowej twojego iPhone'a. Nigdy nie jest udostępniany społeczności ani lidze, nigdy nie trafia do narzędzi analitycznych.",
         consentBackup: "Kopie zapasowe: plik kopii, który tworzysz w Ustawieniach, go zawiera. Plik nie ma hasła, więc trzymaj go w prywatnym miejscu.",
         consentDelete: "Usuniesz go w każdej chwili w Ustawieniach. Wycofanie zgody usuwa cały dziennik.",
         consentNotMedical: "Football Buddy to aplikacja fitness, a nie wyrób medyczny. Nie potrafi powiedzieć, co się dzieje.",
@@ -131,7 +139,7 @@ extension PainStrings {
         settingsExport: "Eksportuj dziennik bólu (CSV)",
         settingsDelete: "Usuń dziennik bólu",
         settingsWithdraw: "Wycofaj zgodę i usuń",
-        settingsFooter: "Zostaje na tym iPhonie i w kopiach, które tworzysz. Nigdy nie jest udostępniany społeczności, lidze ani narzędziom analitycznym.",
+        settingsFooter: "Zostaje na tym iPhonie, w kopii zapasowej twojego iPhone'a i w kopiach, które tworzysz. Nigdy nie jest udostępniany społeczności, lidze ani narzędziom analitycznym.",
         settingsDeleteConfirm: "Wszystkie wpisy bólu zostaną usunięte z tego iPhone'a. Zapisane kopie zapasowe pozostaną nietknięte."
     )
 }
