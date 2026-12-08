@@ -161,6 +161,8 @@ extension GymStrings {
         nextTimeSeconds: { "Next time: \($0) s" },
         lastSets: "Last sets",
         workingWeight: "Working weight",
+        lighter: "Lighter",
+        heavier: "Heavier",
         estimateTrend: "Estimated max (range)",
         sessionsCount: { "\($0) \(simplePlural($0, "session", "sessions"))" }
     )

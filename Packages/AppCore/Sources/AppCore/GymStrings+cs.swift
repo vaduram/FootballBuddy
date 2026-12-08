@@ -161,6 +161,8 @@ extension GymStrings {
         nextTimeSeconds: { "Příště: \($0) s" },
         lastSets: "Poslední série",
         workingWeight: "Pracovní váha",
+        lighter: "Lehčí",
+        heavier: "Těžší",
         estimateTrend: "Odhad maxima (rozsah)",
         sessionsCount: { "\($0) \(czechPlural($0, one: "trénink", few: "tréninky", many: "tréninků"))" }
     )

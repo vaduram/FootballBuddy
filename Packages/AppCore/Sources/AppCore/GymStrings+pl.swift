@@ -161,6 +161,8 @@ extension GymStrings {
         nextTimeSeconds: { "Następnym razem: \($0) s" },
         lastSets: "Ostatnie serie",
         workingWeight: "Ciężar roboczy",
+        lighter: "Lżej",
+        heavier: "Ciężej",
         estimateTrend: "Szacowane maksimum (zakres)",
         sessionsCount: { "\($0) \(slavicPlural($0, one: "trening", few: "treningi", many: "treningów"))" }
     )

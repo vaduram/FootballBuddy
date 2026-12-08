@@ -1616,6 +1616,8 @@ extension LocalizationAuditTests {
             "nextTimeSeconds": probe(s.nextTimeSeconds),
             "lastSets": probe(s.lastSets),
             "workingWeight": probe(s.workingWeight),
+            "lighter": probe(s.lighter),
+            "heavier": probe(s.heavier),
             "estimateTrend": probe(s.estimateTrend),
             "sessionsCount": probe(s.sessionsCount),
         ]

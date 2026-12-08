@@ -163,6 +163,8 @@ extension GymStrings {
         nextTimeSeconds: { "La prochaine fois : \($0) s" },
         lastSets: "Dernières séries",
         workingWeight: "Charge de travail",
+        lighter: "Plus léger",
+        heavier: "Plus lourd",
         estimateTrend: "Maximum estimé (fourchette)",
         sessionsCount: { "\($0) \(french($0, "séance", "séances"))" }
     )
