@@ -179,6 +179,7 @@ extension WorkoutStrings {
 
         noVIFT: "No 30-15 IFT result yet: go by effort. After the test, the app sets your distances.",
         viftBasis: { "Distances from your VIFT of \($0) (30-15 IFT)." },
+        viftOld: { "Your 30-15 IFT from \($0) is older than 12 weeks: repeat the test." },
         maxHREstimated: { "Heart-rate ranges from a max HR of \($0) bpm estimated from your age; it can be off by about 10 bpm." },
         maxHRMeasured: { "Heart-rate ranges from your max HR of \($0) bpm." },
         maxHRFallback: { "Heart-rate ranges from an assumed max HR of \($0) bpm: without your year of birth they are only a rough guide." },

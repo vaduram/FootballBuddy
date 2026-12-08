@@ -1202,6 +1202,7 @@ extension LocalizationAuditTests {
             "contactsTotal": probe(s.contactsTotal),
             "noVIFT": probe(s.noVIFT),
             "viftBasis": probe(s.viftBasis),
+            "viftOld": probe(s.viftOld),
             "maxHREstimated": probe(s.maxHREstimated),
             "maxHRMeasured": probe(s.maxHRMeasured),
             "maxHRFallback": probe(s.maxHRFallback),

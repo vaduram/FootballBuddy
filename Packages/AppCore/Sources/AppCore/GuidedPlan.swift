@@ -183,11 +183,14 @@ public struct GuidedPlan: Codable, Sendable, Hashable, Identifiable {
     public var roundRest: Int?
     /// The max heart rate the bpm were computed from, for the watch's default rest target; `nil` in plans from older phones.
     public var maxHeartRate: Double?
+    /// G17: the day of the 30-15 IFT behind the distances when it was older than 12 weeks as the plan was sent; the watch
+    /// says so. `nil` otherwise and in plans from older phones; older watch apps ignore the key.
+    public var oldTestDate: Date?
 
     enum CodingKeys: String, CodingKey {
         case mobility = "mo"
         case id, workout = "w", created = "t", level = "l", levels = "n", variant = "v", deload = "d", steps = "s"
-        case rounds = "r", exerciseRest = "er", roundRest = "rr", maxHeartRate = "mh"
+        case rounds = "r", exerciseRest = "er", roundRest = "rr", maxHeartRate = "mh", oldTestDate = "ot"
     }
 
     public init(id: UUID = UUID(), workout: WorkoutID, created: Date, level: Int?, levels: Int, variant: WorkoutVariant = .standard,
@@ -426,6 +429,9 @@ public enum GuidedPlanner {
             plan.rounds = main.map { $0.sets?.upperBound ?? 1 }.max()
             plan.exerciseRest = last.rest.map { restSeconds($0.seconds) }
             plan.roundRest = (last.setRest ?? last.rest).map { restSeconds($0.seconds) } ?? strengthSetRest
+        }
+        if workout.usesVIFT, variant != .speedLite, anchors.viftKmh != nil, anchors.viftOld {
+            plan.oldTestDate = anchors.viftDate
         }
         if let permit, permit.minutesCap != nil || permit.minutesScale < 1 {
             plan.fit(minutes: permit.minutes(for: workout).upperBound)

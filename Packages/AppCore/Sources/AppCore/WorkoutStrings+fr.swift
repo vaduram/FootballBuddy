@@ -180,6 +180,7 @@ extension WorkoutStrings {
 
         noVIFT: "Pas encore de résultat au 30-15 IFT : règle-toi sur l’effort. Après le test, l’app calcule tes distances.",
         viftBasis: { "Distances d’après ta VIFT de \($0) (30-15 IFT)." },
+        viftOld: { "Ton 30-15 IFT du \($0) date de plus de 12 semaines : refais le test." },
         maxHREstimated: { "Zones cardiaques d’après une FC max de \($0) bpm estimée selon ton âge ; l’écart peut atteindre environ 10 bpm." },
         maxHRMeasured: { "Zones cardiaques d’après ta FC max de \($0) bpm." },
         maxHRFallback: { "Zones cardiaques d’après une FC max supposée de \($0) bpm : sans ton année de naissance, ce n’est qu’un repère approximatif." },

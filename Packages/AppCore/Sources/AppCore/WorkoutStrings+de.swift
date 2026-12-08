@@ -180,6 +180,7 @@ extension WorkoutStrings {
 
         noVIFT: "Noch kein Ergebnis im 30-15 IFT: richte dich nach der Anstrengung. Nach dem Test berechnet die App deine Strecken.",
         viftBasis: { "Strecken nach deiner VIFT von \($0) (30-15 IFT)." },
+        viftOld: { "Dein 30-15 IFT vom \($0) ist älter als 12 Wochen: wiederhole den Test." },
         maxHREstimated: { "Herzfrequenzbereiche aus einer altersbasiert geschätzten max. HF von \($0) bpm; sie kann um etwa 10 bpm abweichen." },
         maxHRMeasured: { "Herzfrequenzbereiche aus deiner max. HF von \($0) bpm." },
         maxHRFallback: { "Herzfrequenzbereiche aus einer angenommenen max. HF von \($0) bpm: Ohne dein Geburtsjahr sind sie nur eine grobe Orientierung." },

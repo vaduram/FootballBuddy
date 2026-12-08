@@ -134,6 +134,8 @@ public struct WorkoutStrings: Sendable {
     public let noVIFT: String
     /// A formatted speed such as "19 km/h".
     public let viftBasis: @Sendable (String) -> String
+    /// G17: the test's day with its year (`WorkoutFormat.testDay`).
+    public let viftOld: @Sendable (String) -> String
     public let maxHREstimated: @Sendable (Int) -> String
     /// Measured, or the value the player set.
     public let maxHRMeasured: @Sendable (Int) -> String

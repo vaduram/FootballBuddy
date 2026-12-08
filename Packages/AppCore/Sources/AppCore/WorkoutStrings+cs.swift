@@ -179,6 +179,7 @@ extension WorkoutStrings {
 
         noVIFT: "Zatím nemáš výsledek testu 30-15 IFT: řiď se námahou. Po testu ti aplikace spočítá vzdálenosti.",
         viftBasis: { "Vzdálenosti podle tvého VIFT \($0) (30-15 IFT)." },
+        viftOld: { "Test 30-15 IFT z \($0) je starší než 12 týdnů: zopakuj test." },
         maxHREstimated: { "Tepová pásma z maximálního tepu \($0) tepů/min odhadnutého podle věku; může se lišit asi o 10 tepů." },
         maxHRMeasured: { "Tepová pásma z tvého maximálního tepu \($0) tepů/min." },
         maxHRFallback: { "Tepová pásma z předpokládaného maximálního tepu \($0) tepů/min: bez roku narození jsou jen hrubé vodítko." },

@@ -179,6 +179,7 @@ extension WorkoutStrings {
 
         noVIFT: "Nie masz jeszcze wyniku testu 30-15 IFT: kieruj się wysiłkiem. Po teście aplikacja obliczy twoje odcinki.",
         viftBasis: { "Odcinki według twojej VIFT \($0) (30-15 IFT)." },
+        viftOld: { "Twój test 30-15 IFT z \($0) ma ponad 12 tygodni: powtórz test." },
         maxHREstimated: { "Strefy tętna z maks. tętna \($0) ud./min oszacowanego z wieku; może się różnić o ok. 10 ud./min." },
         maxHRMeasured: { "Strefy tętna z twojego maks. tętna \($0) ud./min." },
         maxHRFallback: { "Strefy tętna z przyjętego maks. tętna \($0) ud./min: bez twojego roku urodzenia to tylko zgrubna wskazówka." },
