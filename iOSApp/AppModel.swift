@@ -1456,11 +1456,14 @@ final class AppModel {
         SeasonCalculator.summary(summaries, season: season)
     }
 
-    /// Everything the player card draws for a season, read before rendering so the card needs no environment.
+    /// Everything the player card draws for a season, read before rendering so the card needs no environment. Until
+    /// the running season has per-90 numbers the card is last season's, with its label (decision O10).
     func playerCard(for season: Season) -> PlayerCardData {
-        PlayerCardData(
-            summary: seasonSummary(season),
-            rating: PlayerRatingCalculator.rating(summaries: summaries, season: season, position: settings.position, now: Date()),
+        let now = Date()
+        let shown = PlayerRatingCalculator.cardSeason(for: season, summaries: summaries, now: now)
+        return PlayerCardData(
+            summary: seasonSummary(shown),
+            rating: PlayerRatingCalculator.rating(summaries: summaries, season: shown, position: settings.position, now: now),
             position: settings.position,
             club: settings.club,
             competition: settings.competition,

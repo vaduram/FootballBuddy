@@ -143,13 +143,33 @@ public enum PlayerRatingCalculator {
                               band: 10 * (within / n.squareRoot()) / reference.sd)
     }
 
-    /// The card for the season of `now`: qualifying matches of the season (at least 30 minutes)
-    /// for the running attributes, sessions per week over the last six weeks for regularity.
+    /// The card for `season`: its qualifying matches (`SeasonCalculator.qualifyingMatches`) for the running
+    /// attributes, sessions per week over the six weeks up to `regularityEnd` for regularity.
     public static func rating(summaries: [SessionSummary], season: Season, position: PlayingPosition?, now: Date,
                               calendar: Calendar = Trends.weekCalendar()) -> PlayerRating {
         let matches = SeasonCalculator.qualifyingMatches(summaries.filter { season.contains($0.startDate) })
-        return rating(matches: matches, sessionsPerWeek: sessionsPerWeek(summaries, now: now, calendar: calendar),
-                      position: position)
+        let perWeek = sessionsPerWeek(summaries, now: regularityEnd(season: season, now: now), calendar: calendar)
+        return rating(matches: matches, sessionsPerWeek: perWeek, position: position)
+    }
+
+    /// Where the six weeks of regularity end (decision O7, 4 Dec 2026): `now` in the running season, the last second
+    /// of a past one (`Season.end` is exclusive), so a past season's card counts its own last six weeks.
+    static func regularityEnd(season: Season, now: Date) -> Date {
+        now < season.end ? now : season.end.addingTimeInterval(-1)
+    }
+
+    /// The season the card shows for `season` (decision O10, 4 Dec 2026). The running season shows the season before
+    /// it, with that season's label, until it has per-90 numbers of its own (`SeasonCalculator.minimumMatchMinutes`
+    /// of qualifying matches), as long as the season before has a qualifying match: a new season's card would
+    /// otherwise show dashes through the pre-season. Every other season shows itself.
+    public static func cardSeason(for season: Season, summaries: [SessionSummary], now: Date,
+                                  calendar: Calendar = Trends.weekCalendar()) -> Season {
+        guard season.contains(now) else { return season }
+        let own = SeasonCalculator.qualifyingMatches(summaries.filter { season.contains($0.startDate) })
+        guard SeasonCalculator.per90(own) == nil else { return season }
+        let previous = season.previous(calendar: calendar)
+        let before = SeasonCalculator.qualifyingMatches(summaries.filter { previous.contains($0.startDate) })
+        return before.isEmpty ? season : previous
     }
 
     /// `matches` are the qualifying matches; per-90 attributes appear once they add up to 90 minutes.

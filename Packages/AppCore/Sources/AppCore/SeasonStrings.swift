@@ -15,6 +15,8 @@ public struct SeasonStrings: Sendable {
     public let importedMatches: @Sendable (Int) -> String
     /// How the per-90 numbers are made.
     public let per90Note: String
+    /// Under the card while it shows the season before ("2026/27") because this one has no per-90 numbers yet (O10).
+    public let cardShowsSeason: @Sendable (String) -> String
     /// "+6 %" style change of distance and sprints per 90 against the basis.
     public let trendPreviousSeason: @Sendable (_ distance: String, _ sprints: String) -> String
     public let trendFirstHalf: @Sendable (_ distance: String, _ sprints: String) -> String
@@ -68,6 +70,7 @@ public struct SeasonStrings: Sendable {
         partialGPSMatches: { n in "\(n) \(n == 1 ? "match" : "matches") with GPS for less than \(gpsPercent) % of the time left out: part of the distance is missing." },
         importedMatches: { n in "\(n) \(n == 1 ? "match" : "matches") imported from another watch: in the season totals, but not in the per-90 numbers, the card or the trends, because other devices record differently." },
         per90Note: "Matches of at least 30 minutes recorded with this app on the watch, with GPS for at least \(gpsPercent) % of the time: their totals divided by the minutes played, times 90. High-speed running counts from 19.8 km/h, sprints from 25.2 km/h held for 2 s, so the numbers compare with other players and with studies.",
+        cardShowsSeason: { "Until this season has per-90 numbers, the card shows season \($0)." },
         trendPreviousSeason: { d, s in "Per 90 against last season: distance \(d), sprints \(s)." },
         trendFirstHalf: { d, s in "Per 90 against the first half of the season: distance \(d), sprints \(s)." },
         versus: { "vs \($0)" }
@@ -86,6 +89,7 @@ public struct SeasonStrings: Sendable {
         partialGPSMatches: { n in "Vynecháno: \(n) \(czechPlural(n, one: "zápas", few: "zápasy", many: "zápasů")) s GPS méně než \(gpsPercent) % času. Část vzdálenosti chybí." },
         importedMatches: { n in "\(n) \(czechPlural(n, one: "zápas importovaný", few: "zápasy importované", many: "zápasů importovaných")) z jiných hodinek se \(czechPlural(n, one: "počítá", few: "počítají", many: "počítá")) jen do součtů sezóny, ne do čísel na 90 minut, karty ani trendů: jiná zařízení nahrávají jinak." },
         per90Note: "Zápasy od 30 minut nahrané touto aplikací na hodinkách, s GPS aspoň \(gpsPercent) % času: jejich součty vydělené odehranými minutami, krát 90. Rychlý běh se počítá od 19,8 km/h, sprinty od 25,2 km/h držených 2 s, takže čísla jdou porovnat s ostatními hráči i se studiemi.",
+        cardShowsSeason: { "Dokud tahle sezóna nemá čísla na 90 minut, karta ukazuje sezónu \($0)." },
         trendPreviousSeason: { d, s in "Na 90 minut proti minulé sezóně: vzdálenost \(d), sprinty \(s)." },
         trendFirstHalf: { d, s in "Na 90 minut proti první polovině sezóny: vzdálenost \(d), sprinty \(s)." },
         versus: { "proti \($0)" }
@@ -98,6 +102,7 @@ public struct SeasonStrings: Sendable {
         partialGPSMatches: { n in "\(n) \(n == 1 ? "Spiel" : "Spiele") mit GPS in weniger als \(gpsPercent) % der Zeit nicht gezählt: Ein Teil der Distanz fehlt." },
         importedMatches: { n in "\(n) \(n == 1 ? "Spiel" : "Spiele") von einer anderen Uhr \(n == 1 ? "zählt" : "zählen") nur in den Saisonsummen, nicht in den Werten pro 90 Minuten, auf der Karte oder in den Trends: Andere Geräte zeichnen anders auf." },
         per90Note: "Spiele ab 30 Minuten, mit dieser App auf der Uhr aufgezeichnet und mindestens \(gpsPercent) % der Zeit mit GPS: ihre Summen geteilt durch die gespielten Minuten, mal 90. Schnelles Laufen zählt ab 19,8 km/h, Sprints ab 25,2 km/h für 2 s, so lassen sich die Werte mit anderen Spielern und mit Studien vergleichen.",
+        cardShowsSeason: { "Bis diese Saison Werte pro 90 Minuten hat, zeigt die Karte die Saison \($0)." },
         trendPreviousSeason: { d, s in "Pro 90 Minuten gegenüber der letzten Saison: Distanz \(d), Sprints \(s)." },
         trendFirstHalf: { d, s in "Pro 90 Minuten gegenüber der ersten Saisonhälfte: Distanz \(d), Sprints \(s)." },
         versus: { "gegen \($0)" }
@@ -110,6 +115,7 @@ public struct SeasonStrings: Sendable {
         partialGPSMatches: { n in "\(n) match\(n == 1 ? "" : "s") avec le GPS moins de \(gpsPercent) % du temps non compté\(n == 1 ? "" : "s") : une partie de la distance manque." },
         importedMatches: { n in "\(n) match\(n == 1 ? "" : "s") importé\(n == 1 ? "" : "s") d’une autre montre : compté\(n == 1 ? "" : "s") dans les totaux de la saison, mais pas dans les valeurs sur 90 minutes, la carte et les tendances, car les autres appareils enregistrent autrement." },
         per90Note: "Matchs d’au moins 30 minutes enregistrés avec cette app sur la montre, avec le GPS au moins \(gpsPercent) % du temps : leurs totaux divisés par les minutes jouées, fois 90. La course rapide compte dès 19,8 km/h, les sprints dès 25,2 km/h tenus 2 s, pour comparer avec les autres joueurs et avec les études.",
+        cardShowsSeason: { "Tant que cette saison n’a pas de valeurs sur 90 minutes, la carte montre la saison \($0)." },
         trendPreviousSeason: { d, s in "Sur 90 minutes par rapport à la saison dernière : distance \(d), sprints \(s)." },
         trendFirstHalf: { d, s in "Sur 90 minutes par rapport à la première moitié de saison : distance \(d), sprints \(s)." },
         versus: { "contre \($0)" }
@@ -122,6 +128,7 @@ public struct SeasonStrings: Sendable {
         partialGPSMatches: { n in "\(n) \(n == 1 ? "partido" : "partidos") con GPS menos del \(gpsPercent) % del tiempo sin contar: falta parte de la distancia." },
         importedMatches: { n in "\(n) \(n == 1 ? "partido importado" : "partidos importados") de otro reloj: \(n == 1 ? "cuenta" : "cuentan") en los totales de la temporada, pero no en los valores por 90 minutos, la tarjeta ni las tendencias, porque otros dispositivos graban de otra forma." },
         per90Note: "Partidos de al menos 30 minutos grabados con esta app en el reloj, con GPS al menos el \(gpsPercent) % del tiempo: sus totales divididos por los minutos jugados, por 90. La carrera rápida cuenta desde 19,8 km/h y los sprints desde 25,2 km/h mantenidos 2 s, así los números se comparan con otros jugadores y con los estudios.",
+        cardShowsSeason: { "Hasta que esta temporada tenga valores por 90 minutos, la tarjeta muestra la temporada \($0)." },
         trendPreviousSeason: { d, s in "Por 90 minutos frente a la temporada pasada: distancia \(d), sprints \(s)." },
         trendFirstHalf: { d, s in "Por 90 minutos frente a la primera mitad de la temporada: distancia \(d), sprints \(s)." },
         versus: { "contra \($0)" }
@@ -140,6 +147,7 @@ public struct SeasonStrings: Sendable {
         partialGPSMatches: { n in "Pominięto \(n) \(slavicPlural(n, one: "mecz", few: "mecze", many: "meczów")) z GPS przez mniej niż \(gpsPercent) % czasu: brakuje części dystansu." },
         importedMatches: { n in "\(n) \(slavicPlural(n, one: "mecz zaimportowany", few: "mecze zaimportowane", many: "meczów zaimportowanych")) z innego zegarka \(slavicPlural(n, one: "liczy", few: "liczą", many: "liczy")) się tylko do sum sezonu, nie do wartości na 90 minut, karty ani trendów: inne urządzenia nagrywają inaczej." },
         per90Note: "Mecze od 30 minut nagrane tą aplikacją na zegarku, z GPS przez co najmniej \(gpsPercent) % czasu: ich sumy podzielone przez rozegrane minuty, razy 90. Szybki bieg liczy się od 19,8 km/h, sprinty od 25,2 km/h utrzymane 2 s, więc liczby można porównać z innymi zawodnikami i z badaniami.",
+        cardShowsSeason: { "Dopóki ten sezon nie ma wartości na 90 minut, karta pokazuje sezon \($0)." },
         trendPreviousSeason: { d, s in "Na 90 minut w porównaniu z poprzednim sezonem: dystans \(d), sprinty \(s)." },
         trendFirstHalf: { d, s in "Na 90 minut w porównaniu z pierwszą połową sezonu: dystans \(d), sprinty \(s)." },
         versus: { "z \($0)" }

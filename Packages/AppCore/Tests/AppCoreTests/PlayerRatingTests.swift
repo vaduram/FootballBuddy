@@ -214,4 +214,65 @@ struct PlayerRatingTests {
             #expect(strings.provisional(270).contains("270"))
         }
     }
+
+    /// Decision O7: a past season's card counts regularity over its own last six weeks (20 May – 30 June); the running
+    /// season's card still counts the six weeks before today.
+    @Test func aPastSeasonCountsRegularityInItsLastSixWeeks() throws {
+        let now = date(2026, 12, 4)
+        let past = Season.containing(date(2026, 3, 1), calendar: calendar)
+        let running = Season.containing(now, calendar: calendar)
+        let nextSeasonStart = try #require(calendar.date(from: DateComponents(year: 2026, month: 7, day: 1)))
+        let all = [
+            summary(date(2026, 5, 19), kind: .training),   // before the window, which starts 19 May 23:59:59
+            summary(date(2026, 5, 20), kind: .training),
+            summary(date(2026, 6, 8), kind: .training),
+            summary(date(2026, 6, 15), kind: .training),
+            summary(date(2026, 6, 30)),
+            summary(nextSeasonStart, kind: .training),     // 1 July 00:00 belongs to the next season
+            summary(date(2026, 11, 20), kind: .training),
+            summary(date(2026, 11, 27)),
+        ]
+
+        let pastCard = PlayerRatingCalculator.rating(summaries: all, season: past, position: .midfielder, now: now,
+                                                     calendar: calendar)
+        let runningCard = PlayerRatingCalculator.rating(summaries: all, season: running, position: .midfielder, now: now,
+                                                        calendar: calendar)
+
+        #expect(isClose(pastCard.score(.regularity)?.value ?? 0, 4.0 / 6))
+        #expect(isClose(runningCard.score(.regularity)?.value ?? 0, 2.0 / 6))
+    }
+
+    /// Decision O10: until the running season has per-90 numbers (90 minutes of qualifying matches) the card shows the
+    /// season before it, if that one has a qualifying match; an imported match does not end the wait.
+    @Test func aNewSeasonShowsLastSeasonsCardUntilItHasPerNinetyNumbers() {
+        let now = date(2027, 7, 20)
+        let running = Season.containing(now, calendar: calendar)
+        let last = Season.containing(date(2027, 3, 1), calendar: calendar)
+        let lastSeason = referenceMatches(4, position: .midfielder, start: date(2027, 3, 1))
+        let preSeason = [summary(date(2027, 7, 10), minutes: 60, km: 6)]
+        let more = preSeason + [summary(date(2027, 7, 17), minutes: 45, km: 4.5)]
+        var imported = summary(date(2027, 7, 17), minutes: 120, km: 12)
+        imported.importedFrom = .gpx
+        let trainingsOnly = [summary(date(2027, 3, 1), kind: .training)]
+
+        let early = PlayerRatingCalculator.cardSeason(for: running, summaries: lastSeason + preSeason, now: now,
+                                                      calendar: calendar)
+        let settled = PlayerRatingCalculator.cardSeason(for: running, summaries: lastSeason + more, now: now,
+                                                        calendar: calendar)
+        let importOnly = PlayerRatingCalculator.cardSeason(for: running, summaries: lastSeason + preSeason + [imported],
+                                                           now: now, calendar: calendar)
+        let nothingBefore = PlayerRatingCalculator.cardSeason(for: running, summaries: trainingsOnly + preSeason, now: now,
+                                                              calendar: calendar)
+        let pastItself = PlayerRatingCalculator.cardSeason(for: last, summaries: lastSeason + preSeason, now: now,
+                                                           calendar: calendar)
+
+        #expect(early == last)
+        #expect(early.label == "2026/27")
+        #expect(settled == running)
+        #expect(importOnly == last)
+        #expect(nothingBefore == running)
+        #expect(pastItself == last)
+        #expect(SeasonStrings.strings(.en).cardShowsSeason(early.label)
+                == "Until this season has per-90 numbers, the card shows season 2026/27.")
+    }
 }

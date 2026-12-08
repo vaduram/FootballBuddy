@@ -681,6 +681,7 @@ extension LocalizationAuditTests {
             "partialGPSMatches": probe(s.partialGPSMatches),
             "importedMatches": probe(s.importedMatches),
             "per90Note": probe(s.per90Note),
+            "cardShowsSeason": probe(s.cardShowsSeason),
             "trendPreviousSeason": probe(s.trendPreviousSeason),
             "trendFirstHalf": probe(s.trendFirstHalf),
             "versus": probe(s.versus),
