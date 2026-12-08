@@ -835,6 +835,8 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
   (`SessionLibrary.changeKind`), so the season, per-90 numbers, card, trends, badges and the comparison follow; a
   default name ("Match", "Training" in any app language) follows the kind, and a resend from the watch keeps it
   (Z16, 4 Dec 2026).
+- Trends: the 4 weeks / 12 weeks / Season picker sits in the "Weekly load" card, the only chart it changes
+  (Z17, 4 Dec 2026).
 
 **Rozhodnuto 4. 12. 2026 (dřív otevřená rozhodnutí z revize záznamů 2. 12. 2026)**
 
@@ -843,6 +845,5 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
   i srovnání v soutěži ho počítají podle nového typu. Výchozí název („Zápas“, „Trénink“ v kterémkoli jazyce) se
   přejmenuje, vlastní zůstane; údaje zápasu (soupeř, skóre, deník) zůstanou pro návrat. Opakované odeslání z hodinek
   typ nepřepíše. Už získané odznaky si nechají datum, stejně jako po smazání záznamu.
-- **Přepínač 4 týdny / 12 týdnů / Sezóna na Trendech** mění jen graf týdenní zátěže. Karty pod ním (nejvyšší rychlost za
-  posledních 12 záznamů, vzdálenost posledních 8 zápasů, tep při rychlosti) ho nesledují, i když přepínač stojí nad nimi.
-  **Doporučuji:** přesunout přepínač do karty „Týdenní zátěž“, ostatní karty nechat, jak jsou.
+- **Přepínač 4 týdny / 12 týdnů / Sezóna (Z17):** je v kartě „Týdenní zátěž“, jediné, kterou mění; ostatní karty
+  Trendů zůstaly beze změny.
