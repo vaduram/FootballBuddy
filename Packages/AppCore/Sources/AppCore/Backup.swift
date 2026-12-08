@@ -362,6 +362,13 @@ public enum BackupMerge {
                 mergedSettings.nutrition.approximateMassSetAt = settings.nutrition.approximateMassSetAt
                 mergedSettings.nutrition.massInBackups = settings.nutrition.massInBackups
             }
+            // The answer to "Weather and pitch lookup" given on this phone wins with its two switches: a restore neither
+            // grants nor withdraws it. A phone without an answer takes the backup's (none in a backup from before S1).
+            if settings.lookupConsentAnswered != nil {
+                mergedSettings.lookupConsentAnswered = settings.lookupConsentAnswered
+                mergedSettings.automaticWeather = settings.automaticWeather
+                mergedSettings.automaticPitchLookup = settings.automaticPitchLookup
+            }
         }
         // FIFA 11+ history kept in the settings, like the warm-ups it annotates: both sides, whichever settings are kept.
         mergedSettings.teamWarmUpDays = mergeDates(settings.teamWarmUpDays, backup.settings?.teamWarmUpDays)

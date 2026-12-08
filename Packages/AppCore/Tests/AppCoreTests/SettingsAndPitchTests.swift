@@ -149,14 +149,16 @@ struct PitchTests {
         #expect(isClose(abs(u - u2), 1, tolerance: 1e-6))
     }
 
-    @Test func fittedPitchCoversTheTrack() throws {
+    /// Z8 (#148): the outline estimated from the track leaves out at most the outermost 1 % of the fixes.
+    @Test func fittedPitchLeavesOutOnlyTheOutermostOnePercent() throws {
         let samples = DemoData.locations()
         let projector = try #require(PitchProjector(fitting: samples))
 
-        for sample in samples {
+        let outside = samples.filter { sample in
             let (u, v) = projector.project(sample.coordinate)
-            #expect(u >= -1e-6 && u <= 1 + 1e-6 && v >= -1e-6 && v <= 1 + 1e-6)
-        }
+            return !(u >= -1e-6 && u <= 1 + 1e-6 && v >= -1e-6 && v <= 1 + 1e-6)
+        }.count
+        #expect(outside <= Int(Double(samples.count) * PitchFinder.estimateTrimShare))
     }
 
     @Test func heatmapPutsTimeInTheRightCell() throws {

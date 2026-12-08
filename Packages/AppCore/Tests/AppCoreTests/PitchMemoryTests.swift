@@ -33,6 +33,16 @@ struct PitchMemoryTests {
         PitchCalibration(name: name, corners: rectangle(cx: cx, cy: cy, length: length, width: width), source: .watch)
     }
 
+    /// Tracks played one after the other, re-timed so the fixes follow each other.
+    private func joined(_ parts: [[LocationSample]]) -> [LocationSample] {
+        var out: [LocationSample] = []
+        for part in parts {
+            let start = Double(out.count)
+            out += part.map { LocationSample(time: start + $0.time, coordinate: $0.coordinate, horizontalAccuracy: 5) }
+        }
+        return out
+    }
+
     // MARK: Overlap and dedupe
 
     @Test func sameGroundMarkedTwiceOverlapsButAHalfOrASmallPitchInsideDoesNot() {
@@ -283,6 +293,81 @@ struct PitchMemoryTests {
             #expect(PitchMemory.check(SessionDetails(name: "x"), track: onSmall, pitches: pitches) == .assign(small.id))
             #expect(PitchMemory.check(chosen, track: onHome, pitches: pitches) == .assign(home.id))
         }
+    }
+
+    /// Z21: a long warm-up beside the pitch (or the bench) no longer drops the watch's choice: it stays from 30 % of the
+    /// track when no other saved pitch holds more. 600 fixes, so no sampling: shares are exact.
+    @Test func theWatchsChoiceStaysFromThirtyPercentWhenNoOtherPitchHoldsMore() {
+        let home = pitch("Home", cx: 0)
+        let side = pitch("Side", cx: 0, cy: 150)
+        let pitches = [home, side]
+        var chosen = SessionDetails(name: "Training", pitchID: home.id)
+        chosen.pitchChoice = .automatic
+        func beside(_ count: Int) -> [LocationSample] { track(cx: 0, cy: -100, length: 40, width: 20, count: count) }
+
+        // 180 of 600 fixes (30 %) on Home, the rest on open ground 100 m away.
+        #expect(PitchMemory.check(chosen, track: joined([track(cx: 0, cy: 0, count: 180), beside(420)]), pitches: pitches) == .keep)
+        // 174 of 600 (29 %): the choice goes and the map is asked, as before.
+        #expect(PitchMemory.check(chosen, track: joined([track(cx: 0, cy: 0, count: 174), beside(426)]), pitches: pitches) == .lookUp)
+        // Side holds more (250 vs 200 fixes), neither reaches 60 %: the choice goes.
+        let sideMore = joined([track(cx: 0, cy: 0, count: 200), track(cx: 0, cy: 150, count: 250), beside(150)])
+        #expect(PitchMemory.check(chosen, track: sideMore, pitches: pitches) == .lookUp)
+        // An equal share keeps it.
+        let even = joined([track(cx: 0, cy: 0, count: 240), track(cx: 0, cy: 150, count: 240), beside(120)])
+        #expect(PitchMemory.check(chosen, track: even, pitches: pitches) == .keep)
+        // 60 % on Side still replaces the watch's choice.
+        let mostlySide = joined([track(cx: 0, cy: 0, count: 200), track(cx: 0, cy: 150, count: 400)])
+        #expect(PitchMemory.check(chosen, track: mostlySide, pitches: pitches) == .assign(side.id))
+        // Without an automatic choice nothing is kept: the map is asked.
+        #expect(PitchMemory.check(SessionDetails(name: "x"), track: joined([track(cx: 0, cy: 0, count: 180), beside(420)]),
+                                  pitches: pitches) == .lookUp)
+    }
+
+    /// Z20: a deleted pitch, or another mapped pitch on its ground, is not added again from the map; a small pitch inside it
+    /// and pitches elsewhere still are.
+    @Test func aDeletedPitchDoesNotComeBackFromTheMap() {
+        let mapped = PitchCalibration(name: "Stadion", corners: rectangle(cx: 0, cy: 0), source: .openStreetMap, osmID: 42)
+        let other = pitch("Training", cx: 0, cy: 150)
+        let result = PitchMemory.delete(mapped.id, from: [mapped, other], remembering: [], now: now)
+        #expect(result.pitches.map(\.id) == [other.id])
+        #expect(result.deleted == [DeletedPitch(corners: mapped.corners, osmIDs: [42], deletedAt: now)])
+
+        let sameWay = OSMPitch(id: 42, name: "Stadion", outline: rectangle(cx: 0, cy: 0))
+        let sameGround = OSMPitch(id: 77, name: nil, outline: rectangle(cx: 3, cy: 2))
+        let smallInside = OSMPitch(id: 43, name: nil, outline: rectangle(cx: 30, cy: 0, length: 40, width: 20))
+        let elsewhere = OSMPitch(id: 44, name: nil, outline: rectangle(cx: 0, cy: 300))
+        let allowed = PitchMemory.notDeleted([sameWay, sameGround, smallInside, elsewhere], deleted: result.deleted)
+        #expect(allowed.map(\.id) == [43, 44])
+        #expect(PitchMemory.notDeleted([sameWay], deleted: []).count == 1)
+        let unknown = PitchMemory.delete(UUID(), from: [other], remembering: result.deleted, now: now)
+        #expect(unknown.pitches == [other] && unknown.deleted == result.deleted)
+    }
+
+    /// Z20: deleting a pitch the player marked (no map id) holds back the map's pitch on that ground; saving the ground
+    /// again forgets the deletion, saving another ground does not.
+    @Test func savingTheGroundAgainForgetsTheDeletion() {
+        let marked = pitch("Ours", cx: 0)
+        let deleted = PitchMemory.delete(marked.id, from: [marked], remembering: [], now: now).deleted
+        let ids = deleted.first?.osmIDs ?? [99]
+        #expect(ids.isEmpty)
+        #expect(PitchMemory.notDeleted([OSMPitch(id: 50, name: nil, outline: rectangle(cx: 2, cy: 1))], deleted: deleted).isEmpty)
+        #expect(PitchMemory.restoring(rectangle(cx: 1, cy: 0), osmID: nil, in: deleted).isEmpty)
+        #expect(PitchMemory.restoring(rectangle(cx: 0, cy: 300), osmID: nil, in: deleted) == deleted)
+        let mapped = [DeletedPitch(corners: rectangle(cx: 0, cy: 0), osmIDs: [42], deletedAt: now)]
+        #expect(PitchMemory.restoring(rectangle(cx: 0, cy: 300), osmID: 42, in: mapped).isEmpty)
+    }
+
+    @Test func theDeletedListKeepsTheLatestFifty() {
+        var pitches = (0..<51).map { pitch("P\($0)", cx: Double($0) * 1000) }
+        let firstCorners = pitches[0].corners
+        var deleted: [DeletedPitch] = []
+        for i in 0..<51 {
+            let result = PitchMemory.delete(pitches[0].id, from: pitches, remembering: deleted, now: now.addingTimeInterval(Double(i)))
+            pitches = result.pitches
+            deleted = result.deleted
+        }
+        #expect(deleted.count == PitchMemory.deletedPitchLimit)
+        #expect(!deleted.contains { $0.corners == firstCorners })
     }
 
     @Test func theWatchGetsTheNearestPitchesToWhereThePlayerPlayedLast() throws {

@@ -181,6 +181,21 @@ struct PitchFinderTests {
         #expect(pitch.size.width > 45)
     }
 
+    /// Z8: nine stray fixes 360 m away (1 % of 909) no longer stretch the estimate; under 100 fixes every fix still counts.
+    @Test func strayFixesDoNotStretchTheEstimate() throws {
+        let onPitch = track(cx: 0, cy: 0, length: 100, width: 60)
+        let strays = (0..<9).map { LocationSample(time: Double(900 + $0), coordinate: at(300 + Double($0), 200)) }
+        let trimmed = try #require(PitchFinder.estimatedPitch(from: onPitch + strays, name: "Estimated"))
+        #expect(trimmed.size.length > 80 && trimmed.size.length < 110)
+        #expect(trimmed.size.width > 45 && trimmed.size.width < 70)
+
+        let stray = LocationSample(time: 1000, coordinate: at(300, 200))
+        let hundred = try #require(PitchFinder.estimatedPitch(from: Array(onPitch.prefix(99)) + [stray], name: "Estimated"))
+        let ninetyNine = try #require(PitchFinder.estimatedPitch(from: Array(onPitch.prefix(98)) + [stray], name: "Estimated"))
+        #expect(hundred.size.length < 110)
+        #expect(ninetyNine.size.length > 200)
+    }
+
     @Test func squaringUpKeepsCornerAAndMakesARectangle() throws {
         var corners = rectangle(cx: 0, cy: 0, length: 100, width: 64)
         corners[2] = at(53, 36)
@@ -227,6 +242,22 @@ struct PitchFinderTests {
 
         #expect(sameGround)
         #expect(!otherGround)
+    }
+
+    /// Z23: "Find automatically" asks again when the kept answer has no match; the fresh answer then wins for the area.
+    @Test func aRefreshedAnswerWinsOverTheKeptOne() {
+        var cache = PitchLookupCache()
+        let now = Date(timeIntervalSince1970: 1_795_860_000)
+        let box = GeoBox.around(origin, radiusMeters: 300)
+        let shifted = GeoBox.around(at(40, 0), radiusMeters: 300)
+        cache.store([], for: box, now: now)
+        cache.store([osm(7, rectangle(cx: 0, cy: 0, length: 105, width: 68))], for: shifted, now: now.addingTimeInterval(60))
+
+        let fresh = cache.pitches(covering: GeoBox.around(at(20, 0), radiusMeters: 300), now: now.addingTimeInterval(120))?.map(\.id) ?? []
+        #expect(fresh == [7])
+        cache.store([osm(8, rectangle(cx: 0, cy: 0, length: 105, width: 68))], for: box, now: now.addingTimeInterval(180))
+        let same = cache.pitches(covering: box, now: now.addingTimeInterval(240))?.map(\.id) ?? []
+        #expect(same == [8])
     }
 
     /// No signal in the changing room: the lookup used to be dropped. It waits and is asked again at the next

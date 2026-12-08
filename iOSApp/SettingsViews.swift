@@ -52,7 +52,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Pitches")
                 } footer: {
-                    Text("After a session the app looks the pitch up on OpenStreetMap and names a new pitch after its street from Apple Maps. Only the place of the pitch is sent, nothing about you. Pitch outlines © OpenStreetMap contributors (ODbL).")
+                    Text("After a session the app sends the area within about 300 m of it to OpenStreetMap's Overpass server to find the pitch, and the centre of a new pitch to Apple to name it after its street. Pitch outlines © OpenStreetMap contributors (ODbL).")
                 }
 
                 TrainingWeekSection()
@@ -102,7 +102,7 @@ struct SettingsView: View {
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Fill in weather automatically")
-                            Text("Sends the session's rounded position and time to Open-Meteo, nothing about you.")
+                            Text("Sends the session's position, rounded to about 1 km, and its time to Open-Meteo, which keeps its logs for up to 90 days.")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
                         }
@@ -539,7 +539,7 @@ struct PitchesView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Sessions on this pitch go back to the outline estimated from their track.")
+            Text("Sessions on this pitch go back to the outline estimated from their track. Football Buddy won't add this pitch from the map again by itself; Find automatically on the map still finds it.")
         }
     }
 

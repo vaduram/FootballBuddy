@@ -165,6 +165,7 @@ jobs:
           ALL_IOS="$ALL_IOS reindexing"
           ALL_IOS="$ALL_IOS guidedeffort"
           ALL_WATCH="$ALL_WATCH guidedupdate"
+          ALL_IOS="$ALL_IOS lookupstep lookupask weatherfailed"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

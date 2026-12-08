@@ -287,6 +287,14 @@ public enum PendingWeatherQueue {
         case retry
     }
 
+    /// What a session's weather row says while it is queued (Z22).
+    public enum Wait: Sendable, Equatable {
+        /// The weather may still come ("Filled in from the weather once the iPhone is online.").
+        case waiting
+        /// `maxAttempts` failures: nothing asks again on its own; the row offers Try again.
+        case gaveUp
+    }
+
     public static func adding(_ id: UUID, to list: [PendingWeather], now: Date) -> [PendingWeather] {
         guard !list.contains(where: { $0.sessionID == id }) else { return list }
         return list + [PendingWeather(sessionID: id, addedAt: now, notBefore: now)]
@@ -303,7 +311,11 @@ public enum PendingWeatherQueue {
         due(list, now: now).first { !tried.contains($0.sessionID) }
     }
 
-    public static func after(_ outcome: Outcome, for id: UUID, in list: [PendingWeather], now: Date) -> [PendingWeather] {
+    /// `keepsGivenUp` (the weather queue, Z22): a session that failed `maxAttempts` times stays in the list, given up and
+    /// never due, until `maxAgeDays` after it was queued, so its row can offer Try again. Without it (the pitch queue) such
+    /// a session leaves the list.
+    public static func after(_ outcome: Outcome, for id: UUID, in list: [PendingWeather], now: Date,
+                             keepsGivenUp: Bool = false) -> [PendingWeather] {
         switch outcome {
         case .done:
             return list.filter { $0.sessionID != id }
@@ -315,13 +327,14 @@ public enum PendingWeatherQueue {
                 var next = item
                 next.attempts += 1
                 next.notBefore = now.addingTimeInterval(retryDelay * pow(2, Double(item.attempts)))
-                return isExpired(next, now: now) ? nil : next
+                let gone = keepsGivenUp ? isTooOld(next, now: now) : isExpired(next, now: now)
+                return gone ? nil : next
             }
         }
     }
 
-    public static func pruned(_ list: [PendingWeather], now: Date) -> [PendingWeather] {
-        list.filter { !isExpired($0, now: now) }
+    public static func pruned(_ list: [PendingWeather], now: Date, keepsGivenUp: Bool = false) -> [PendingWeather] {
+        list.filter { !(keepsGivenUp ? isTooOld($0, now: now) : isExpired($0, now: now)) }
     }
 
     /// The session is queued and not given up on: its weather may still come.
@@ -329,8 +342,25 @@ public enum PendingWeatherQueue {
         list.contains { $0.sessionID == id && !isExpired($0, now: now) }
     }
 
+    /// The session's row (Z22): `nil` when it is not queued or was queued more than `maxAgeDays` ago.
+    public static func wait(for id: UUID, in list: [PendingWeather], now: Date) -> Wait? {
+        guard let item = list.first(where: { $0.sessionID == id }), !isTooOld(item, now: now) else { return nil }
+        return item.attempts >= maxAttempts ? .gaveUp : .waiting
+    }
+
+    /// "Try again" (Z22): the session is queued afresh with one try left, due now. A failure gives up again at once; no
+    /// connection waits for the next chance, uncounted, as always. `maxAgeDays` counts from now.
+    public static func retryingNow(_ id: UUID, in list: [PendingWeather], now: Date) -> [PendingWeather] {
+        list.filter { $0.sessionID != id }
+            + [PendingWeather(sessionID: id, attempts: maxAttempts - 1, addedAt: now, notBefore: now)]
+    }
+
+    static func isTooOld(_ item: PendingWeather, now: Date) -> Bool {
+        now.timeIntervalSince(item.addedAt) > maxAgeDays * 86_400
+    }
+
     static func isExpired(_ item: PendingWeather, now: Date) -> Bool {
-        item.attempts >= maxAttempts || now.timeIntervalSince(item.addedAt) > maxAgeDays * 86_400
+        item.attempts >= maxAttempts || isTooOld(item, now: now)
     }
 }
 

@@ -1,6 +1,6 @@
 # Soukromí: co opouští zařízení, co kde leží a co smaže „Smazat všechna data“
 
-Stav 2. 12. 2026 (kontrola soukromí, vlna 8). Pravidlo: data zůstávají v zařízení, pokud Martin nerozhodl jinak;
+Stav 2. 12. 2026 (kontrola soukromí, vlna 8), souhlas s počasím a hledáním hřiště 4. 12. 2026 (S1). Pravidlo: data zůstávají v zařízení, pokud Martin nerozhodl jinak;
 video zůstává v telefonu; nic nového nesmí zařízení opustit bez jeho rozhodnutí. Otevřené otázky jsou
 v ROZHODNUTI.md, kap. 9 (S1–S14). Nejde o právní posouzení.
 
@@ -8,9 +8,9 @@ v ROZHODNUTI.md, kap. 9 (S1–S14). Nejde o právní posouzení.
 
 | Kam | Co přesně | Kdy | Přepínač, souhlas | Kde je to popsané |
 |---|---|---|---|---|
-| **Open-Meteo** (`api.open-meteo.com`, `archive-api.open-meteo.com`) | medián polohy tréninku zaokrouhlený na 0,01° (asi 1 km), den (`past_days` nebo datum v UTC), User-Agent aplikace, IP adresa | po každém tréninku s aspoň 10 body GPS; opakování při otevření aplikace nebo příchodu dalšího tréninku (nejvýš 5×, 30 dní) | „Fill in weather automatically“, výchozí zapnuto, bez dotazu (S1) | text u přepínače, manifest (Coarse Location), S1; `WeatherFill.swift`, `OpenMeteo.url` |
-| **Overpass API** (`overpass-api.de`, OpenStreetMap) | výřez ±300 m kolem středu trasy (6 desetinných míst, střed jde dopočítat), User-Agent, IP; POST | po tréninku, jehož hřiště aplikace nezná; fronta opakování (při otevření aplikace nebo příchodu dalšího tréninku); tlačítko „Find automatically“ v editoru i s vypnutým přepínačem (akce hráče) | „Find pitches automatically“, výchozí zapnuto (S1) | patička Pitches v Nastavení, manifest (Precise Location), S1, AUTOMATION.md bod 8; `PitchLookup.swift`, `OverpassPitchQuery` |
-| **Geokodér Applu** (`CLGeocoder`) | střed nového hřiště | nové hřiště bez jména z OSM | „Find pitches automatically“ | patička Pitches, S1; `PitchPlaces`, `AppModel.nameFromAddress` |
+| **Open-Meteo** (`api.open-meteo.com`, `archive-api.open-meteo.com`) | medián polohy tréninku zaokrouhlený na 0,01° (asi 1 km), den (`past_days` nebo datum v UTC), User-Agent aplikace, IP adresa | po každém tréninku s aspoň 10 body GPS; opakování při otevření aplikace nebo příchodu dalšího tréninku (nejvýš 5×, 30 dní; pak už jen tlačítkem Zkusit znovu u tréninku, Z22) | souhlas „Počasí a hledání hřiště“ (krok úvodního průvodce, u starší instalace jednou po aktualizaci; S1), pak přepínač „Fill in weather automatically“. Do odpovědi nic neodchází a dotazy čekají ve frontě; „Nepovolit“ frontu vyprázdní | krok průvodce a text u přepínače, manifest (Coarse Location), S1; `WeatherFill.swift`, `OpenMeteo.url`, `LookupConsent.swift`. Open-Meteo maže logy serveru po 90 dnech (podmínky, https://open-meteo.com/en/terms, čteno 4. 12. 2026) |
+| **Overpass API** (`overpass-api.de`, OpenStreetMap) | výřez ±300 m kolem středu trasy (6 desetinných míst, střed jde dopočítat), User-Agent, IP; POST | po tréninku, jehož hřiště aplikace nezná; fronta opakování (při otevření aplikace nebo příchodu dalšího tréninku); tlačítko „Find automatically“ v editoru jen se zapnutým přepínačem; když uložená odpověď nemá shodu, zeptá se serveru znovu (Z23) | souhlas „Počasí a hledání hřiště“ (S1), pak „Find pitches automatically“; do odpovědi fronta čeká, „Nepovolit“ ji vyprázdní | patička Pitches v Nastavení, manifest (Precise Location), S1, AUTOMATION.md bod 8; `PitchLookup.swift`, `OverpassPitchQuery`, krok průvodce; délku logů Overpass jsem nenašel |
+| **Geokodér Applu** (`CLGeocoder`) | střed nového hřiště | nové hřiště bez jména z OSM (i rohy z hodinek); bez souhlasu si nové hřiště nechá číslo nebo název z hodinek | souhlas S1 a „Find pitches automatically“ | patička Pitches, S1; `PitchPlaces`, `AppModel.nameFromAddress` |
 | **Apple Maps** (MapKit, satelitní mapa) | oblast zobrazená v editoru hřiště (dlaždice mapy) | jen když hráč otevře editor | akce hráče | AUTOMATION.md („editor nad Apple Maps“); `PitchMapEditor.swift` |
 | **Server s kalendářem klubu** (odkaz https/webcal, který hráč vložil) | GET na ten odkaz, IP, systémový User-Agent; nic o hráči | při otevření aplikace (nejvýš 1× za 30 min), stažením dolů, po změně odkazu | zdroj rozpisu „odkaz na kalendář“ | zde; `FixtureSync.download`, `AppModel.refreshFixtures` |
 | **Hodinky ↔ iPhone** (WatchConnectivity, přenos přes Apple) | tréninky (GPS, tep, pohyb), nahrávky opakování; hodinkám nastavení (max. tep, zápasy na 14 dní, uložená hřiště) a snímek připravenosti | průběžně | — | CLAUDE.md (tok dat) |
@@ -21,6 +21,12 @@ v ROZHODNUTI.md, kap. 9 (S1–S14). Nejde o právní posouzení.
 | *Spící:* **automatická kopie v iCloud Drive** a SwiftData + CloudKit | celá záloha bez deníku bolesti | vypnuto bez entitlementu | P3 | ICLOUD.md |
 | *Spící:* **WeatherKit** | jako Open-Meteo | nepřeloženo (`FOOTBALLBUDDY_WEATHERKIT`) | — | `WeatherFill.swift` |
 
+- **Souhlas S1 (4. 12. 2026):** krok „Počasí a hledání hřiště“ v úvodním průvodci (a jednou po aktualizaci u instalací
+  z doby před ním, také po obnově starší zálohy) vysvětlí, co dostane Open-Meteo, Overpass a geokodér Applu. Povolit zapne
+  oba přepínače, Nepovolit oba vypne a vyprázdní fronty; dokud hráč neodpoví, nic z toho neodchází (`LookupGate`,
+  `AppSettings.lookupConsentAnswered`). Obnova zálohy s nastavením ze zálohy odpověď z telefonu nepřepíše. Podklad: App
+  Review 5.1.2(i) a 5.1.1(i); jistota střední, nejde o právní posouzení. Mapové dlaždice Applu v editoru hřiště souhlas
+  nepotřebují (editor otevírá hráč).
 - Žádné SDK pro analytiku ani hlášení pádů: jediný balíček je AppCore (`project.yml`). Hlášení pádů „Sdílet
   s vývojáři“ je systémové nastavení.
 - Kalendář iPhonu (EventKit) nic neposílá. Po povolení přístupu čte názvy a časy událostí všech kalendářů
@@ -45,7 +51,7 @@ soubor otevřený při zamčení; po zavření se klíč smaže.
 | `pitch-lookup-cache.json` | odpovědi Overpass: hřiště v okolí tréninků, 180 dní, nejvýš 60 oblastí | C; patří k hřištím, „Smazat vše“ ji nechá |
 | `Sessions/` + klíče v UserDefaults | kopie z doby před SwiftData | C; smaže ji „Smazat vše“ |
 | `SessionsFallback/` + suite `com.martin.footballbuddy.fallback` | zápisy ze spuštění, kdy SwiftData nešla otevřít | C; sloučí se při dalším spuštění, smaže ji „Smazat vše“ |
-| UserDefaults aplikace | nastavení (rok narození, max. tep, hřiště, volitelně přibližná hmotnost), fronty s ID tréninků | C |
+| UserDefaults aplikace | nastavení (rok narození, max. tep, hřiště, smazaná hřiště (obrys a OSM ID, nejvýš 50, Z20), odpověď na souhlas S1, volitelně přibližná hmotnost), fronty s ID tréninků (vzdané počasí do 30 dní kvůli Zkusit znovu, Z22) | C |
 | App Group `group.com.martin.footballbuddy` | snímek pro widgety: úroveň a skóre připravenosti, stav 4 signálů, typ doporučení, nemoc, zátěž 7 dní, další dva zápasy | C; widgety nic jiného nečtou, z deníku bolesti jen typ dne |
 | `tmp` | kopie pro sdílení (souhrn tréninku je zapisuje při každém otevření), záloha, CSV deníku bolesti, video testu | C; mažou se při spuštění aplikace a se „Smazat vše“ (`TemporaryExports`) |
 | Hodinky: `Journal/`, `Outbox/`, fronta nahrávek opakování | běžící a neodeslané tréninky | C výslovně: žurnál se musí otevřít i na zamčených hodinkách po pádu (research/STORAGE_TRANSFER_BATTERY.md); žurnál se smaže po předání do fronty, fronta po potvrzení z iPhonu |
