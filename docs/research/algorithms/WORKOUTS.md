@@ -822,7 +822,7 @@ The "Duration" of each card above is the span of these lengths over its levels; 
 
 The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differently: every block has a time (repetitions at a set tempo), a 5-s rest switches sides or rounds and a 15-s rest moves to the next exercise, so their plan has no transitions left and its length is exactly the §3.1 formula of MOBILITY_YOGA.md. The library workouts above keep these rules.
 
-**Open gap (product decision):** the body-area routines of PAIN.md §3 state 6–10 min, but with the watch's default rest between sets (60 s strength, 30 s mobility) their plans take 10–15 min (ankle balance), 16–27 min (calf strength), 14–19 min (knee strength) and 11–13 min (back and trunk).
+**Body-area routines (decided 4 Dec 2026, G14):** B1–B4 rest 30 s between sets and bouts (`GuidedPlanner.bodyAreaSetRest`), as light exercises rather than strength training (a design choice, no source). Their plans take 10–15 min (ankle balance), 12–21 min (calf strength), 11–15 min (knee strength) and 9–10 min (back and trunk); the catalogue and PAIN.md §3 state these lengths. The 15-s move to the next exercise or side stays (M12).
 
 ### 5.2 Heart-rate taps on the watch
 

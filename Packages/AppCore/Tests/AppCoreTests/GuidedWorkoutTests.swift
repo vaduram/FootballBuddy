@@ -160,7 +160,8 @@ struct GuidedWorkoutTests {
         let knee = plan(.kneeStrength)
         let wallSit = try #require(main(knee).first)
         #expect(wallSit.bouts == 4)
-        #expect(wallSit.rest == GuidedPlanner.strengthSetRest)
+        // G14: the body-area routines rest 30 s.
+        #expect(wallSit.rest == GuidedPlanner.bodyAreaSetRest)
         let balance = plan(.ankleBalance)
         let stance = try #require(main(balance).first)
         #expect(stance.rest == GuidedPlanner.mobilitySetRest)

@@ -4,7 +4,7 @@ import Foundation
 // steps with the personal numbers (bpm from max HR, metres and pace from VIFT, WORKOUTS.md §5) and
 // sends them; the watch expands the steps into timed blocks and tap-to-finish blocks. App defaults
 // (evidence D): a rest range becomes its middle rounded to 5 s, a "~70 %" heart rate a ±5 % band,
-// strength sets without a stated rest get 60 s (30 s in mobility), a short-rest sprint lasts 1 s per
+// strength sets without a stated rest get 60 s (30 s in mobility and the body-area routines B1–B4), a short-rest sprint lasts 1 s per
 // 6 m, and a set count or bout count range takes its top (the player can skip or end early).
 
 public enum GuidedPart: String, Codable, Sendable, Hashable, CaseIterable {
@@ -401,6 +401,9 @@ public enum GuidedPlanner {
     public static let circuits: Set<WorkoutID> = [.homeLegs, .coreCircuit]
     public static let strengthSetRest = 60
     public static let mobilitySetRest = 30
+    /// G14 (decided 4 Dec 2026): the body-area routines B1–B4 rest 30 s between sets and bouts, as mobility: light
+    /// exercises, not strength training.
+    public static let bodyAreaSetRest = 30
     /// Rests shorter than this make a sprint set a timed cycle (R8: start every 20–25 s).
     public static let cycleRestLimit = 30
 
@@ -410,7 +413,7 @@ public enum GuidedPlanner {
         let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant)
         let warmUp = variant == .speedLite ? WorkoutCatalog.warmUpRuns : workout.warmUp
         let convert = { (steps: [WorkoutStep], part: GuidedPart) in
-            steps.map { step($0, part: part, activity: workout.activity, anchors: anchors) }
+            steps.map { step($0, part: part, activity: workout.activity, anchors: anchors, bodyArea: workout.category == .bodyArea) }
         }
         let showsLevel = variant == .standard && workout.levels.count > 1
         var plan = GuidedPlan(id: id, workout: workout.id, created: created,
@@ -456,7 +459,8 @@ public enum GuidedPlanner {
         return nil
     }
 
-    static func step(_ source: WorkoutStep, part: GuidedPart, activity: WorkoutActivity, anchors: WorkoutAnchors) -> GuidedStep {
+    static func step(_ source: WorkoutStep, part: GuidedPart, activity: WorkoutActivity, anchors: WorkoutAnchors,
+                     bodyArea: Bool = false) -> GuidedStep {
         var step = GuidedStep(part: part, exercise: source.exercise)
         step.side = source.side
         step.heartRate = heartRate(source.anchors, max: anchors.maxHeartRate)
@@ -534,6 +538,7 @@ public enum GuidedPlanner {
         if part == .main, !step.grouped, step.rest == nil, step.setRest == nil, step.sets * step.bouts > 1 {
             let rest: Int?
             switch activity {
+            case _ where bodyArea: rest = bodyAreaSetRest
             case .gym, .core: rest = strengthSetRest
             case .mobility: rest = mobilitySetRest
             case .running, .swimming, .cycling: rest = nil
