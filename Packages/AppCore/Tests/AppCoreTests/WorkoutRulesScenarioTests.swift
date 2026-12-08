@@ -76,7 +76,7 @@ struct WorkoutRulesScenarioTests {
             if to == 0 || since == 0 { problems.append("on a match day") }
             if to == 1 && (w.id != .mobility || permit.minutes(for: w).upperBound > 15) { problems.append("the day before a match") }
             if to + since <= DayPlanner.congestedMatchDays && ![.recovery, .lowLeg].contains(cls) { problems.append("between two close matches") }
-            if since == 2 && c.teamSession { problems.append("on a team day two days after a match") }
+            if since == 2 && c.teamSession && !WorkoutRules.teamAfterMatchOptions.contains(w.id) { problems.append("on a team day two days after a match") }
             if since == 1 && cls != .recovery && !(cls == .topUp && c.shortAppearance) { problems.append("the day after a match") }
             if hard && (to < 3 || since < 3) && permit.variant != .speedLite { problems.append("hard within two days of a match") }
             if permit.variant == .speedLite && !(to == 2 && since >= 3 && c.readiness == .green && w.id == .acceleration) { problems.append("speed primer") }

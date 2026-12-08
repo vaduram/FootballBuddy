@@ -281,6 +281,9 @@ public enum WorkoutRules {
     public static let recoveryWeeklyMax = 3
     /// The recovery options left when something hurts at 4/10 or more.
     public static let painStopOptions: [WorkoutID] = [.mobility, .easySpin, .easySwim]
+    /// G18 (decided 4 Dec 2026): two days after a match with team training only these fit: M1 and the recovery routines B1
+    /// and B4, light on the legs, as the mobility and yoga sets on the same screen.
+    public static let teamAfterMatchOptions: Set<WorkoutID> = [.mobility, .ankleBalance, .backTrunk]
 
     /// The class and match window after the build-up phase is taken into account (§4.1: NHE build-up is
     /// hard on the legs, its maintenance is not; Copenhagen's first two weeks keep 3 days to matches).
@@ -355,7 +358,7 @@ public enum WorkoutRules {
         if let to, let since, to + since <= DayPlanner.congestedMatchDays, ![.recovery, .lowLeg].contains(cls) {
             return .blocked(.congested)
         }
-        if since == 2 && c.teamSession { return .blocked(.teamAfterMatch) }
+        if since == 2 && c.teamSession && !teamAfterMatchOptions.contains(workout.id) { return .blocked(.teamAfterMatch) }
         if since == 1 {
             if cls == .topUp {
                 guard c.shortAppearance else { return .blocked(.notShortAppearance) }

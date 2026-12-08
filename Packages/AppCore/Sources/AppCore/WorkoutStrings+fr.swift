@@ -211,7 +211,7 @@ extension WorkoutStrings {
         blockMatchDay: "Jour de match : rien de plus.",
         blockMatchTomorrow: "Match demain : seulement jusqu’à 15 minutes de mobilité.",
         blockCongested: "Deux matchs en 4 jours : entre les deux, seulement du travail léger qui ménage les jambes.",
-        blockTeamAfterMatch: "Entraînement d’équipe deux jours après le match : rien de plus aujourd’hui.",
+        blockTeamAfterMatch: "Entraînement d’équipe deux jours après le match : aujourd’hui seulement mobilité, équilibre de la cheville ou dos et tronc.",
         blockDayAfterMatch: "Lendemain de match : récupération seulement.",
         blockBeforeMatch: { "Demande \(jours($0)) avant le match." },
         blockAfterMatch: { "Demande \(jours($0)) après le match." },

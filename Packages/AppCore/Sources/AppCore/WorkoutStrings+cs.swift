@@ -210,7 +210,7 @@ extension WorkoutStrings {
         blockMatchDay: "Den zápasu: nic navíc.",
         blockMatchTomorrow: "Zítra zápas: jen do 15 minut mobility.",
         blockCongested: "Dva zápasy během 4 dnů: mezi nimi jen lehká práce, která šetří nohy.",
-        blockTeamAfterMatch: "Týmový trénink dva dny po zápase: dnes žádné doplňky.",
+        blockTeamAfterMatch: "Týmový trénink dva dny po zápase: dnes jen mobilita, rovnováha kotníku nebo záda a trup.",
         blockDayAfterMatch: "Den po zápase: jen zotavení.",
         blockBeforeMatch: { "Potřebuje \(dny($0)) před zápasem." },
         blockAfterMatch: { "Potřebuje \(dny($0)) po zápase." },
