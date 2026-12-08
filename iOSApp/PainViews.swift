@@ -12,6 +12,8 @@ struct PainTodayCard: View {
         let s = L10n.pain
         let current = model.painAssessments
         let stale = model.stalePainEntries
+        // S8: a mild area on a day it cannot make lighter says so (runs the planner only when a mild row is shown).
+        let kept = current.contains { $0.rule == .mild } ? model.painKeptDay : nil
         Card {
             HStack {
                 Text(s.logTitle).font(.headline)
@@ -35,7 +37,7 @@ struct PainTodayCard: View {
                 Button {
                     model.painSheet = .result(assessment.entry.id)
                 } label: {
-                    PainStatusRow(assessment: assessment)
+                    PainStatusRow(assessment: assessment, keptDay: kept)
                 }
                 .buttonStyle(.plain)
             }
@@ -63,6 +65,7 @@ struct PainCheckInSection: View {
 
     var body: some View {
         let s = L10n.pain
+        let kept = model.painAssessments.contains { $0.rule == .mild } ? model.painKeptDay : nil
         VStack(alignment: .leading, spacing: 12) {
             ForEach(model.painMorningChecksDue, id: \.self) { region in
                 PainMorningQuestion(region: region)
@@ -87,7 +90,7 @@ struct PainCheckInSection: View {
                 Button {
                     open(.result(assessment.entry.id))
                 } label: {
-                    PainStatusRow(assessment: assessment)
+                    PainStatusRow(assessment: assessment, keptDay: kept)
                 }
                 .buttonStyle(.plain)
             }
@@ -97,6 +100,8 @@ struct PainCheckInSection: View {
 
 struct PainStatusRow: View {
     let assessment: PainAssessment
+    /// S8: the day a mild area cannot make lighter (`AppModel.painKeptDay`).
+    let keptDay: PainKeptDay?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -105,7 +110,7 @@ struct PainStatusRow: View {
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.pain.cardRow(assessment.region.title(), assessment.level)).font(.subheadline.weight(.semibold))
-                Text(PainLog.status(assessment.rule)).font(.footnote).foregroundStyle(Theme.secondary)
+                Text(PainLog.status(assessment.rule, keptDay: keptDay)).font(.footnote).foregroundStyle(Theme.secondary)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary).accessibilityHidden(true)
@@ -180,7 +185,7 @@ struct PainFlowSheet: View {
         NavigationStack {
             Group {
                 if !model.painConsented {
-                    PainConsentView { dismiss() }
+                    PainConsentView(onDecline: { dismiss() })
                 } else {
                     switch step {
                     case .entry(let region):
@@ -196,6 +201,10 @@ struct PainFlowSheet: View {
 
 struct PainConsentView: View {
     @Environment(AppModel.self) private var model
+    /// S7: the restore screen's own first line; `nil` shows the first-entry intro.
+    var intro: String?
+    /// `nil`: "I agree" turns the pain log on (`AppModel.agreeToPainLog`); the restore screen restores instead.
+    var onAgree: (() -> Void)?
     let onDecline: () -> Void
 
     var body: some View {
@@ -210,7 +219,7 @@ struct PainConsentView: View {
                     .font(.system(size: 40))
                     .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
-                Text(s.consentIntro).font(.body)
+                Text(intro ?? s.consentIntro).font(.body)
                 ForEach(points.indices, id: \.self) { index in
                     Label {
                         Text(points[index].text).font(.subheadline)
@@ -219,7 +228,7 @@ struct PainConsentView: View {
                     }
                 }
                 Button {
-                    model.agreeToPainLog()
+                    if let onAgree { onAgree() } else { model.agreeToPainLog() }
                 } label: {
                     Text(s.consentAgree)
                         .font(.headline)
@@ -449,7 +458,7 @@ struct PainResultView: View {
 
     var body: some View {
         if let entry = model.painLog.entries.first(where: { $0.id == entryID }) {
-            let result = model.painLog.result(for: entry, now: Date(), calendar: .current)
+            let result = model.painLog.result(for: entry, now: Date(), calendar: .current, keptDay: model.painKeptDay)
             if result.rule == .emergency {
                 emergency(result, entry: entry)
             } else {

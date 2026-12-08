@@ -203,6 +203,26 @@ public struct PainDayEffect: Sendable, Equatable {
     public static let none = PainDayEffect(ceiling: nil, stepDown: false, reasons: [], blocksAllSuggestions: false)
 }
 
+/// S8 (decided 4 Dec 2026): why a mild area (1–3/10) cannot make the day one step lighter. The day's line, the result
+/// screen and the Today status then leave the step out; before a match they say to talk to the coach.
+public enum PainKeptDay: Sendable, Equatable {
+    case matchDay
+    /// The day before a match (`TrainingType.activation`).
+    case dayBeforeMatch
+    /// The planner's recovery day, or the pain log's own for another area at 4/10 or more.
+    case recovery
+
+    /// The planner's types that `oneStepDown` leaves as they are; `nil` for a day a mild area makes lighter.
+    public init?(planned: TrainingType) {
+        switch planned {
+        case .matchDay: self = .matchDay
+        case .activation: self = .dayBeforeMatch
+        case .recovery: self = .recovery
+        case .light, .moderate, .main: return nil
+        }
+    }
+}
+
 /// What the result screen shows after an entry. Only referral, load management and the guard;
 /// never an exercise and never a reassurance after a yes answer.
 public struct PainResult: Sendable, Equatable {
@@ -222,6 +242,47 @@ public enum PainGuard {
 
     public static func mayContinue(painNow level: Int) -> Bool {
         level <= stopAbove
+    }
+}
+
+/// S5 (decided 4 Dec 2026): the body areas the week plan keeps its extras off, built from the extras gate
+/// (`PainLog.extrasGate`, the levels the library reads as `AppModel.painLevels`), so the week plan, the library and Today
+/// agree. It only ever takes suggestions away; it never picks one.
+public struct PainAreaFilter: Sendable, Equatable {
+    /// Today (day offset 0): every area the gate lists, 1/10 or more, as the library and Today's line ("no extras that
+    /// load it").
+    public var today: Set<BodyRegion>
+    /// The following days: the areas at 4/10 or more (`PainLog.recoveryLevel`). An open yes answer reports 10, an emergency
+    /// or a knock to the head every area, a worse trend or a morning that did not settle at least 4. They stay out of every
+    /// day the plan shows until an update brings them below 4/10, the entry goes stale or a professional's check lifts the
+    /// referral; nothing is projected.
+    public var later: Set<BodyRegion>
+
+    public static let none = PainAreaFilter(today: [], later: [])
+
+    public init(today: Set<BodyRegion>, later: Set<BodyRegion>) {
+        self.today = today
+        self.later = later
+    }
+
+    public init(levels: [BodyRegion: Int]) {
+        today = Set(levels.filter { $0.value >= 1 }.keys)
+        later = Set(levels.filter { $0.value >= PainLog.recoveryLevel }.keys)
+    }
+
+    public func regions(dayOffset: Int) -> Set<BodyRegion> {
+        dayOffset == 0 ? today : later
+    }
+
+    /// The first area, in `BodyRegion.allCases` order, that `loads` puts weight on and this filter keeps extras off on that
+    /// day; `nil` when the extra may stay.
+    public func blocked(_ loads: Set<BodyRegion>, dayOffset: Int) -> BodyRegion? {
+        let kept = regions(dayOffset: dayOffset)
+        return BodyRegion.allCases.first { kept.contains($0) && loads.contains($0) }
+    }
+
+    public func allows(_ loads: Set<BodyRegion>, dayOffset: Int) -> Bool {
+        blocked(loads, dayOffset: dayOffset) == nil
     }
 }
 
@@ -247,6 +308,9 @@ public struct PainLog: Codable, Sendable, Equatable {
     public static let recoveryLevel = 4
     /// R9: 7/10 or more is a reason to have it checked.
     public static let severeLevel = 7
+    /// S6 (decided 4 Dec 2026; PAIN.md 5.2 row 4, "re-ask the screen in 48 h"): a sudden pain gets the safety questions once
+    /// more at the first update this many calendar days after they were first answered.
+    public static let recheckDays = 2
 
     public init(entries: [PainEntry] = [], morningChecks: [PainMorningCheck] = []) {
         self.entries = entries
@@ -334,10 +398,33 @@ public struct PainLog: Codable, Sendable, Equatable {
     }
 
     /// The safety questions come every time a new episode is logged and every time the level rises
-    /// (PAIN.md 1.2).
+    /// (PAIN.md 1.2), and once more for a sudden pain at the first update two days after the first answers (S6).
     public func needsQuestions(region: BodyRegion, level: Int, now: Date, calendar: Calendar) -> Bool {
         guard let previous = ongoing(region, now: now, calendar: calendar) else { return level > 0 }
         return level > previous.level || (previous.level == 0 && level > 0)
+            || (level > 0 && recheckDue(region, now: now, calendar: calendar))
+    }
+
+    /// The area's current episode, oldest first: the ongoing entry and every earlier one that was still ongoing when the
+    /// next one came (the trend's rule in `assess`). Empty when nothing is ongoing.
+    func episode(_ region: BodyRegion, now: Date, calendar: Calendar) -> [PainEntry] {
+        guard let latest = ongoing(region, now: now, calendar: calendar) else { return [] }
+        var result = [latest]
+        for earlier in history(region).dropLast().reversed() {
+            guard let next = result.first, isCurrent(earlier, now: next.recordedAt, calendar: calendar) else { break }
+            result.insert(earlier, at: 0)
+        }
+        return result
+    }
+
+    /// S6: the episode started suddenly, its first answers are `recheckDays` or more days old, and no entry since then
+    /// answered the questions again.
+    func recheckDue(_ region: BodyRegion, now: Date, calendar: Calendar) -> Bool {
+        let entries = episode(region, now: now, calendar: calendar)
+        guard entries.last?.onset == .sudden, let anchor = entries.first(where: \.asked) ?? entries.first else { return false }
+        func daysAfterAnchor(_ date: Date) -> Int { Self.days(from: anchor.recordedAt, to: date, calendar) ?? 0 }
+        guard daysAfterAnchor(now) >= Self.recheckDays else { return false }
+        return !entries.contains { $0.asked && daysAfterAnchor($0.recordedAt) >= Self.recheckDays }
     }
 
     /// An update that skipped the questions keeps the earlier answers and clearance, so a yes answer
@@ -451,10 +538,32 @@ public struct PainLog: Codable, Sendable, Equatable {
         return levels
     }
 
+    /// S5: the areas the week plan keeps its extras off now (`PainAreaFilter`), from the same levels.
+    public func areaFilter(now: Date, calendar: Calendar) -> PainAreaFilter {
+        PainAreaFilter(levels: extrasGate(now: now, calendar: calendar))
+    }
+
+    /// S8: the day a mild area cannot make lighter, from the planner's type before the pain log
+    /// (`AppModel.plannedAdvice`): recovery when the log itself leaves the day at recovery, else `PainKeptDay(planned:)`;
+    /// `nil` when a mild area makes the day one step lighter.
+    public func keptDay(planned: TrainingType, now: Date, calendar: Calendar) -> PainKeptDay? {
+        let current = assessments(now: now, calendar: calendar).filter { $0.rule != .painFree }
+        if current.first?.rule.limitsToRecovery == true { return .recovery }
+        return PainKeptDay(planned: planned)
+    }
+
     public func dayEffect(now: Date, calendar: Calendar, language: AppLanguage = .current) -> PainDayEffect {
+        dayEffect(now: now, calendar: calendar, language: language, keptDay: false)
+    }
+
+    /// `keptDay`: the planner's day cannot get one step lighter (a match day, the day before one, a recovery day). A mild
+    /// area's line then leaves the step out (S8, decided 4 Dec 2026), as it does when the pain log itself leaves the day at
+    /// recovery.
+    func dayEffect(now: Date, calendar: Calendar, language: AppLanguage, keptDay: Bool) -> PainDayEffect {
         let current = assessments(now: now, calendar: calendar).filter { $0.rule != .painFree }
         guard let worst = current.first else { return .none }
         let s = L10n.pain(language)
+        let mildKept = keptDay || worst.rule.limitsToRecovery
         var reasons: [String] = []
         for a in current {
             let region = a.region.title(in: language)
@@ -466,7 +575,7 @@ public struct PainLog: Codable, Sendable, Equatable {
                 if a.flags.contains(.headKnock) { reasons.append(s.dayHeadKnock) }
             case .headKnock: reasons.append(s.dayHeadKnock)
             case .suddenRecent, .restArea: reasons.append(s.dayRest(region, a.level))
-            case .mild: reasons.append(s.dayMild(region, a.level))
+            case .mild: reasons.append(mildKept ? s.dayMildKept(region, a.level) : s.dayMild(region, a.level))
             case .painFree: break
             }
             if a.persistent && a.rule >= .suddenRecent {
@@ -480,10 +589,13 @@ public struct PainLog: Codable, Sendable, Equatable {
     }
 
     /// Today's suggestion with the pain log applied: recovery only for rules 1–6 (their reasons replace
-    /// the schedule's, which no longer apply), one step lighter for 1–3/10. The tip becomes the
-    /// "not medical advice" line, so nothing next to a pain entry names an exercise.
+    /// the schedule's, which no longer apply), one step lighter for 1–3/10. A day that cannot get lighter (a match day, the
+    /// day before one, a recovery day) stays as it is without "one step lighter", and before a match the player is told to
+    /// talk to the coach (S8). The tip becomes the "not medical advice" line, so nothing next to a pain entry names an
+    /// exercise.
     public func adjust(_ advice: TrainingAdvice, now: Date, calendar: Calendar, language: AppLanguage = .current) -> TrainingAdvice {
-        let effect = dayEffect(now: now, calendar: calendar, language: language)
+        let kept = PainKeptDay(planned: advice.type)
+        let effect = dayEffect(now: now, calendar: calendar, language: language, keptDay: kept != nil)
         guard !effect.reasons.isEmpty else { return advice }
         let s = L10n.pain(language)
         var result = advice
@@ -495,7 +607,12 @@ public struct PainLog: Codable, Sendable, Equatable {
             result.reasons = effect.reasons + (lowered ? [] : advice.reasons) + (advice.type == .matchDay ? [s.dayMatch] : [])
         } else {
             if effect.stepDown { result.type = advice.type.oneStepDown }
-            result.reasons = effect.reasons + advice.reasons
+            let coach: [String] = switch kept {
+            case .matchDay?: [s.dayMatch]
+            case .dayBeforeMatch?: [s.dayMatchTomorrow]
+            case .recovery?, nil: []
+            }
+            result.reasons = effect.reasons + coach + advice.reasons
         }
         result.keepMatchRoomHonest()
         return result
@@ -528,11 +645,13 @@ public struct PainLog: Codable, Sendable, Equatable {
 
     // MARK: Result screen
 
-    public func result(for entry: PainEntry, now: Date, calendar: Calendar, language: AppLanguage = .current) -> PainResult {
-        Self.result(assess(entry, now: now, calendar: calendar), language: language)
+    /// `keptDay` (S8): the day a mild entry cannot make lighter (`keptDay(planned:now:calendar:)`); other rules ignore it.
+    public func result(for entry: PainEntry, now: Date, calendar: Calendar, language: AppLanguage = .current,
+                       keptDay: PainKeptDay? = nil) -> PainResult {
+        Self.result(assess(entry, now: now, calendar: calendar), language: language, keptDay: keptDay)
     }
 
-    public static func result(_ a: PainAssessment, language: AppLanguage = .current) -> PainResult {
+    public static func result(_ a: PainAssessment, language: AppLanguage = .current, keptDay: PainKeptDay? = nil) -> PainResult {
         let s = L10n.pain(language)
         let region = a.region.title(in: language)
         var lines: [String] = []
@@ -563,7 +682,17 @@ public struct PainLog: Codable, Sendable, Equatable {
             if a.rule == .suddenRecent { lines.append(s.restSudden) }
             lines.append(s.restCommon)
         case .mild:
-            lines.append(s.mildBody(region, a.level))
+            if let keptDay {
+                // S8: the day stays; before a match the screen says what Today says.
+                lines.append(s.mildKeptBody(region, a.level))
+                switch keptDay {
+                case .matchDay: lines.append(s.dayMatch)
+                case .dayBeforeMatch: lines.append(s.dayMatchTomorrow)
+                case .recovery: break
+                }
+            } else {
+                lines.append(s.mildBody(region, a.level))
+            }
             lines.append(s.guardLine)
         case .painFree:
             lines.append(s.painFreeBody)
@@ -574,23 +703,33 @@ public struct PainLog: Codable, Sendable, Equatable {
         } else if a.entry.asked && a.level > 0 {
             lines.append(s.negativeScreen)
         }
+        let mildTitle = switch keptDay {
+        case .matchDay?, .dayBeforeMatch?: s.mildCoachTitle
+        case .recovery?: s.mildKeptTitle
+        case nil: s.mildTitle
+        }
         let title = switch a.rule {
         case .suddenRecent, .restArea: s.restTitle
-        case .mild: s.mildTitle
+        case .mild: mildTitle
         default: s.painFreeTitle
         }
         return PainResult(rule: a.rule, title: title, lines: lines, showsEmergencyCall: false, offersClearance: false)
     }
 
-    /// One short status for the Today card.
-    public static func status(_ rule: PainRule, language: AppLanguage = .current) -> String {
+    /// One short status for the Today card; `keptDay` (S8) changes only a mild area's.
+    public static func status(_ rule: PainRule, keptDay: PainKeptDay? = nil, language: AppLanguage = .current) -> String {
         let s = L10n.pain(language)
+        let mild = switch keptDay {
+        case .matchDay?, .dayBeforeMatch?: s.statusMildCoach
+        case .recovery?: s.statusMildKept
+        case nil: s.statusMild
+        }
         return switch rule {
         case .emergency: s.statusEmergency
         case .referral: s.statusReferral
         case .headKnock: s.statusHeadKnock
         case .suddenRecent, .restArea: s.statusRest
-        case .mild: s.statusMild
+        case .mild: mild
         case .painFree: s.painFreeTitle
         }
     }
@@ -621,15 +760,25 @@ public struct PainLog: Codable, Sendable, Equatable {
 }
 
 extension BackupMerge {
-    /// A backup's pain entries come in only with an agreement: the phone's (in `settings`, after the
-    /// settings choice), or the one the backup was made under. Without either the phone's log stays as it is.
-    /// Entries past the one-year retention do not come back from an old backup.
-    public static func mergePainLog(_ backup: BackupContents, phone: PainLog, settings: AppSettings, now: Date,
-                                    calendar: Calendar) -> (log: PainLog, consent: Date?) {
-        let consent = settings.painLogConsent ?? (backup.painLog.isEmpty ? nil : backup.settings?.painLogConsent)
+    /// S7 (decided 4 Dec 2026): a backup's pain entries come in only under this iPhone's agreement: the one it has (in
+    /// `settings`, after the settings choice, which never takes the backup's), or the one the player gave on the restore
+    /// screen (`agreedAt`). The agreement date a backup carries never comes back. Entries past the one-year retention do
+    /// not come back from an old backup.
+    public static func mergePainLog(_ backup: BackupContents, phone: PainLog, settings: AppSettings, agreedAt: Date? = nil,
+                                    now: Date, calendar: Calendar) -> (log: PainLog, consent: Date?) {
+        let consent = settings.painLogConsent ?? agreedAt
         guard consent != nil else { return (phone, nil) }
         var merged = phone.merged(with: backup.painLog)
         merged.trim(now: now, calendar: calendar)
         return (merged, consent)
+    }
+
+    /// S7: the restore screen asks for the agreement first when the backup would bring pain entries (within the
+    /// retention) to an iPhone without one: never given or withdrawn, which look the same and may not take the backup's.
+    public static func painRestoreNeedsConsent(_ backup: PainLog, phoneConsent: Date?, now: Date, calendar: Calendar) -> Bool {
+        guard phoneConsent == nil else { return false }
+        var restorable = backup
+        restorable.trim(now: now, calendar: calendar)
+        return !restorable.isEmpty
     }
 }

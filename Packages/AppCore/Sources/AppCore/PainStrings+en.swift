@@ -89,6 +89,9 @@ extension PainStrings {
         restCommon: "Recovery means no hard football and no extras for this area, not lying in bed. If it isn't clearly better within a week, or it gets worse, see a doctor or physio.",
         mildTitle: "A lighter day",
         mildBody: { "\($0): \($1)/10. Today's suggestion is one step lighter, and extras that load this area are left out." },
+        mildKeptTitle: "No extras that load this area",
+        mildCoachTitle: "Talk to your coach",
+        mildKeptBody: { "\($0): \($1)/10. Today's suggestion stays the same, and extras that load this area are left out." },
         guardLine: "If you train, stop anything that takes it above 3/10. Tomorrow morning the check-in asks whether it settled.",
         painFreeTitle: "No pain",
         painFreeBody: "Marked as gone. The usual plan applies again.",
@@ -101,13 +104,17 @@ extension PainStrings {
         dayReferral: { "Pain log, \($0): have a doctor or physio check it before you train it. Recovery only until then." },
         dayRest: { "Pain log, \($0) \($1)/10: recovery only today. See a professional if it persists." },
         dayMild: { "Pain log, \($0) \($1)/10: one step lighter, no extras that load it. Stop anything that takes it above 3/10." },
+        dayMildKept: { "Pain log, \($0) \($1)/10: no extras that load it. Stop anything that takes it above 3/10." },
         dayMatch: "Match today: talk to your coach before you play.",
+        dayMatchTomorrow: "Match tomorrow: talk to your coach before you play.",
 
         statusEmergency: "Get medical help now",
         statusReferral: "Have it checked",
         statusHeadKnock: "No training until checked",
         statusRest: "Recovery only today",
         statusMild: "Lighter day, stop above 3/10",
+        statusMildKept: "No extras that load it, stop above 3/10",
+        statusMildCoach: "Talk to your coach, stop above 3/10",
 
         morningQuestion: { "\($0) after yesterday's training: back to how it was?" },
         morningSettled: "Yes, back to how it was",
@@ -116,9 +123,10 @@ extension PainStrings {
         routineStop: "Stop: pain above 3/10",
 
         consentIntro: "Before your first entry: what the pain log keeps and why. It is health data, so it stays off until you agree.",
+        consentRestoreIntro: "This backup includes a pain log. It is health data, so it comes back only if you agree again. Without your agreement the rest of the backup is restored without the pain log.",
         consentWhat: "What: the area, how bad it is, how and when it started, your yes/no answers and your note.",
         consentWhy: "Why: to tell you when to see a professional and to make the app's suggestions lighter. Nothing else.",
-        consentWhere: "Where: on this iPhone only. Never shared with the community or the league, never sent to analytics.",
+        consentWhere: "Where: only on this iPhone and in your iPhone's backup. Never shared with the community or the league, never sent to analytics.",
         consentBackup: "Backups: the backup file you make in Settings includes it. The file has no password, so keep it somewhere private.",
         consentDelete: "Delete it any time in Settings. Withdrawing your agreement deletes the whole log.",
         consentNotMedical: "Football Buddy is a fitness app, not a medical device. It can't tell what is wrong.",
@@ -131,7 +139,7 @@ extension PainStrings {
         settingsExport: "Export the pain log (CSV)",
         settingsDelete: "Delete the pain log",
         settingsWithdraw: "Withdraw agreement and delete",
-        settingsFooter: "Stays on this iPhone and in backups you make. Never shared with the community, the league or analytics.",
+        settingsFooter: "Stays on this iPhone, in your iPhone's backup and in backups you make. Never shared with the community, the league or analytics.",
         settingsDeleteConfirm: "Every pain entry is deleted from this iPhone. Backups you saved are not touched."
     )
 }

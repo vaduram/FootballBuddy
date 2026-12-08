@@ -26,6 +26,11 @@ enum BackupFile {
         try BackupArchive.read(TransferCompression.decompress(data))
     }
 
+    /// The backup's pain log alone, for the restore sheet's agreement step (S7).
+    static func painLog(_ data: Data) throws -> PainLog {
+        try BackupArchive.painLog(TransferCompression.decompress(data))
+    }
+
     /// A dated file in the temporary folder, ready for the share sheet.
     static func temporaryFile(_ contents: BackupContents) throws -> URL {
         let day = contents.createdAt.formatted(.iso8601.year().month().day())
@@ -204,59 +209,80 @@ struct RestoreOnWelcome: View {
     }
 }
 
-/// Shown from RootView for any pending restore: Settings, the welcome screen, or a file opened from Files.
+/// Shown from RootView for any pending restore: Settings, the welcome screen, or a file opened from Files. A backup that
+/// would bring pain entries to an iPhone without the pain-log agreement asks for it first, in this sheet (S7).
 struct RestoreSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let pending: PendingRestore
     @State private var settingsChoice: BackupMerge.SettingsChoice = .keepCurrent
+    @State private var askingPainConsent = false
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    LabeledContent("Made on", value: pending.summary.createdAt.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent("Sessions", value: "\(pending.summary.sessionCount)")
-                    if let first = pending.summary.firstSession, let last = pending.summary.lastSession {
-                        LabeledContent("From", value: "\(first.formatted(date: .abbreviated, time: .omitted)) – \(last.formatted(date: .abbreviated, time: .omitted))")
+            if askingPainConsent {
+                PainConsentView(intro: L10n.pain.consentRestoreIntro,
+                                onAgree: { restore(agreedToPainLog: true) },
+                                onDecline: { restore(agreedToPainLog: false) })
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { cancelButton }
                     }
-                    LabeledContent("Check-ins", value: "\(pending.summary.checkInCount)")
-                    LabeledContent("Fixtures", value: "\(pending.summary.fixtureCount)")
-                }
-                Section {
-                    Picker("Settings", selection: $settingsChoice) {
-                        Text("Keep this iPhone's settings").tag(BackupMerge.SettingsChoice.keepCurrent)
-                        Text("Use the backup's settings").tag(BackupMerge.SettingsChoice.replace)
+            } else {
+                List {
+                    Section {
+                        LabeledContent("Made on", value: pending.summary.createdAt.formatted(date: .abbreviated, time: .shortened))
+                        LabeledContent("Sessions", value: "\(pending.summary.sessionCount)")
+                        if let first = pending.summary.firstSession, let last = pending.summary.lastSession {
+                            LabeledContent("From", value: "\(first.formatted(date: .abbreviated, time: .omitted)) – \(last.formatted(date: .abbreviated, time: .omitted))")
+                        }
+                        LabeledContent("Check-ins", value: "\(pending.summary.checkInCount)")
+                        LabeledContent("Fixtures", value: "\(pending.summary.fixtureCount)")
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                } header: {
-                    Text("Settings")
-                } footer: {
-                    Text("Sessions, check-ins and fixtures already on this iPhone stay as they are; only what is missing is added.")
+                    Section {
+                        Picker("Settings", selection: $settingsChoice) {
+                            Text("Keep this iPhone's settings").tag(BackupMerge.SettingsChoice.keepCurrent)
+                            Text("Use the backup's settings").tag(BackupMerge.SettingsChoice.replace)
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                    } header: {
+                        Text("Settings")
+                    } footer: {
+                        Text("Sessions, check-ins and fixtures already on this iPhone stay as they are; only what is missing is added.")
+                    }
                 }
+                .scrollContentBackground(.hidden)
+                .readableWidth()
+                .background(Theme.background)
+                .navigationTitle("Restore backup")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { cancelButton }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Restore") {
+                            if model.restoreNeedsPainConsent(pending) {
+                                askingPainConsent = true
+                            } else {
+                                restore(agreedToPainLog: false)
+                            }
+                        }
+                        .bold()
+                    }
+                }
+                .onAppear { settingsChoice = BackupMerge.suggestedSettingsChoice(current: model.settings) }
             }
-            .scrollContentBackground(.hidden)
-            .readableWidth()
-            .background(Theme.background)
-            .navigationTitle("Restore backup")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        model.pendingRestore = nil
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Restore") {
-                        model.performRestore(pending, settingsChoice: settingsChoice)
-                        dismiss()
-                    }
-                    .bold()
-                }
-            }
-            .onAppear { settingsChoice = BackupMerge.suggestedSettingsChoice(current: model.settings) }
         }
+    }
+
+    private var cancelButton: some View {
+        Button("Cancel") {
+            model.pendingRestore = nil
+            dismiss()
+        }
+    }
+
+    private func restore(agreedToPainLog: Bool) {
+        model.performRestore(pending, settingsChoice: settingsChoice, agreedToPainLog: agreedToPainLog)
+        dismiss()
     }
 }

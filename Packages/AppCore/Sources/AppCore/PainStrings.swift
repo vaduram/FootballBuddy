@@ -86,6 +86,11 @@ public struct PainStrings: Sendable {
     public let mildTitle: String
     /// Area, level.
     public let mildBody: @Sendable (String, Int) -> String
+    /// S8, a mild entry on a day it cannot make lighter: a recovery day's title, a match day's and the day before's title,
+    /// and the first line (area, level).
+    public let mildKeptTitle: String
+    public let mildCoachTitle: String
+    public let mildKeptBody: @Sendable (String, Int) -> String
     public let guardLine: String
     public let painFreeTitle: String
     public let painFreeBody: String
@@ -100,7 +105,11 @@ public struct PainStrings: Sendable {
     /// Area, level.
     public let dayRest: @Sendable (String, Int) -> String
     public let dayMild: @Sendable (String, Int) -> String
+    /// Area, level: mild pain on a day that cannot get lighter (a match day, the day before one, a recovery day; S8).
+    public let dayMildKept: @Sendable (String, Int) -> String
     public let dayMatch: String
+    /// The day before a match with mild pain (S8), as `dayMatch` on the match day.
+    public let dayMatchTomorrow: String
 
     // Status on the Today card
     public let statusEmergency: String
@@ -108,6 +117,9 @@ public struct PainStrings: Sendable {
     public let statusHeadKnock: String
     public let statusRest: String
     public let statusMild: String
+    /// S8: a mild area's status on a recovery day, and on a match day or the day before.
+    public let statusMildKept: String
+    public let statusMildCoach: String
 
     // Next-morning check and guided routines
     public let morningQuestion: @Sendable (String) -> String
@@ -118,6 +130,8 @@ public struct PainStrings: Sendable {
 
     // Consent and settings
     public let consentIntro: String
+    /// The restore screen's first line when a backup would bring the log back to an iPhone without the agreement (S7).
+    public let consentRestoreIntro: String
     public let consentWhat: String
     public let consentWhy: String
     public let consentWhere: String

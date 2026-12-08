@@ -30,6 +30,25 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .intervals: 35
         }
     }
+
+    /// S5 (decided 4 Dec 2026): the body areas a week-plan suggestion of this kind loads: for the gym kinds the gym
+    /// catalogue's regions of the exercises their how-to names, for the others the regions of the library card they stand
+    /// for. An off-season plan's session has its own card (`ActivitySuggestion.regions`).
+    public var regions: Set<BodyRegion> {
+        switch self {
+        case .gymStrength: Self.gymRegions([.backSquat, .forwardLunge, .romanianDeadlift, .nordic, .standingCalfRaise])
+        case .gymUpperCore: Self.gymRegions([.pushUp, .barbellBenchPress, .barbellRow, .frontPlank, .sidePlank])
+        case .swimming: WorkoutCatalog.workout(.easySwim).regions
+        case .cycling: WorkoutCatalog.workout(.easySpin).regions
+        case .mobility: WorkoutCatalog.workout(.mobility).regions
+        case .easyRun: WorkoutCatalog.workout(.easyRun).regions
+        case .intervals: WorkoutCatalog.workout(.fourByFour).regions
+        }
+    }
+
+    private static func gymRegions(_ exercises: [Exercise]) -> Set<BodyRegion> {
+        exercises.reduce(into: []) { $0.formUnion(GymCatalog.info($1)?.regions ?? []) }
+    }
 }
 
 /// What the player did with a suggestion; `done == false` means dismissed.
@@ -81,6 +100,9 @@ public struct ActivitySuggestion: Sendable, Hashable, Identifiable {
     public var workout: WorkoutID? = nil
 
     public var id: String { "\(Int(day.timeIntervalSince1970))-\(kind.rawValue)" + (workout.map { "-\($0.rawValue)" } ?? "") }
+
+    /// S5: the body areas this suggestion loads: its library card's, or its kind's.
+    public var regions: Set<BodyRegion> { workout.map { WorkoutCatalog.workout($0).regions } ?? kind.regions }
 }
 
 public struct PlannedDay: Sendable, Identifiable {
@@ -118,6 +140,8 @@ public struct ActivityPlanContext: Sendable {
     public var ill = false
     /// The pain log, not the hard days, set `restDay` to recovery: today's line says so, in the library's words.
     public var painRecovery = false
+    /// S5: the areas the pain log keeps extras off, today and on the following days (`PainLog.areaFilter`).
+    public var painFilter = PainAreaFilter.none
 
     public init(today: Date, schedule: WeeklySchedule, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
                 available: Set<ActivityKind>, readiness: ReadinessLevel, lastNightHours: Double?, loadWellAbove: Bool,
@@ -140,8 +164,9 @@ public struct ActivityPlanContext: Sendable {
 /// MD-4/MD-3 (often right after the hardest team session), nothing hard the day before or after a match,
 /// easy movement the day after a match is optional (evidence mixed), no extra on MD+2 (the day advice calls it a light
 /// session, L12), one strength session a week keeps strength in season, extra conditioning only for players who train
-/// with the team at most twice a week. A day whose extra was done or turned down gets no other one (L21). App defaults,
-/// not a validated model; every suggestion says why.
+/// with the team at most twice a week. A day whose extra was done or turned down gets no other one (L21). Nothing loads an
+/// area the pain log keeps extras off: today any logged area, on later days one at 4/10 or more (S5, `PainAreaFilter`).
+/// App defaults, not a validated model; every suggestion says why.
 public enum ActivitySuggester {
     public static func week(_ c: ActivityPlanContext, calendar: Calendar, days: Int = 7,
                             language: AppLanguage = .current) -> [PlannedDay] {
@@ -218,6 +243,8 @@ public enum ActivitySuggester {
             guard c.available.contains(kind), !info.isMatch, assigned[i] == nil, !closed(info.day),
                   !logged(info.day).contains(where: { $0.kind == kind }), capLeft(kind, info.day) else { return false }
             if i == 0 && c.ill { return false }
+            // S5: nothing that loads an area the pain log keeps extras off on that day.
+            if !c.painFilter.allows(kind.regions, dayOffset: i) { return false }
             if i == 0 && (todayRed || restToday) && kind != .mobility { return false }
             let hard = kind == .gymStrength || kind == .intervals
             if hard && (c.loadWellAbove || (i == 0 && todayEasyOnly) || (i <= 1 && c.restDay != nil)) { return false }
@@ -238,7 +265,7 @@ public enum ActivitySuggester {
         for (i, info) in infos.enumerated() where info.since == 1 && !info.isMatch && info.team.isEmpty && info.to != 1 {
             if closed(info.day) || (i == 0 && (todayRed || restToday || c.ill)) { continue }
             for kind in [ActivityKind.swimming, .cycling, .mobility] where c.available.contains(kind) && assigned[i] == nil
-                && !logged(info.day).contains(where: { $0.kind == kind }) {
+                && !logged(info.day).contains(where: { $0.kind == kind }) && c.painFilter.allows(kind.regions, dayOffset: i) {
                 assigned[i] = ActivitySuggestion(day: info.day, kind: kind, minutes: kind == .mobility ? 20 : 25,
                                                  reason: s.reasonRecovery)
             }

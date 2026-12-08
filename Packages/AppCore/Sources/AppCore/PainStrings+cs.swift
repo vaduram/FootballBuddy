@@ -89,6 +89,9 @@ extension PainStrings {
         restCommon: "Regenerace znamená žádný náročný fotbal a žádné doplňky pro tuhle oblast, ne ležení v posteli. Když to do týdne nebude zřetelně lepší nebo se to zhorší, zajdi za lékařem nebo fyzioterapeutem.",
         mildTitle: "Lehčí den",
         mildBody: { "\($0): \($1)/10. Dnešní doporučení je o stupeň lehčí a doplňky, které tuhle oblast zatěžují, vynecháváme." },
+        mildKeptTitle: "Bez doplňků, které tuhle oblast zatěžují",
+        mildCoachTitle: "Prober to s trenérem",
+        mildKeptBody: { "\($0): \($1)/10. Dnešní doporučení zůstává stejné a doplňky, které tuhle oblast zatěžují, vynecháváme." },
         guardLine: "Když budeš trénovat, přestaň se vším, co bolest zvedne nad 3/10. Zítra ráno se dotazník zeptá, jestli se to uklidnilo.",
         painFreeTitle: "Bez bolesti",
         painFreeBody: "Označeno jako pryč. Zase platí obvyklý plán.",
@@ -101,13 +104,17 @@ extension PainStrings {
         dayReferral: { "Deník bolesti, \($0): než to budeš trénovat, nech to zkontrolovat lékařem nebo fyzioterapeutem. Do té doby jen regenerace." },
         dayRest: { "Deník bolesti, \($0) \($1)/10: dnes jen regenerace. Když to přetrvá, zajdi za odborníkem." },
         dayMild: { "Deník bolesti, \($0) \($1)/10: o stupeň lehčeji, žádné doplňky, které to zatěžují. Přestaň se vším, co to zvedne nad 3/10." },
+        dayMildKept: { "Deník bolesti, \($0) \($1)/10: žádné doplňky, které to zatěžují. Přestaň se vším, co to zvedne nad 3/10." },
         dayMatch: "Dnes zápas: před hrou to prober s trenérem.",
+        dayMatchTomorrow: "Zítra zápas: před hrou to prober s trenérem.",
 
         statusEmergency: "Hned vyhledej lékařskou pomoc",
         statusReferral: "Nech to zkontrolovat",
         statusHeadKnock: "Bez tréninku do kontroly",
         statusRest: "Dnes jen regenerace",
         statusMild: "Lehčí den, stop nad 3/10",
+        statusMildKept: "Bez zatěžujících doplňků, stop nad 3/10",
+        statusMildCoach: "Prober to s trenérem, stop nad 3/10",
 
         morningQuestion: { "\($0) po včerejším tréninku: je to zpátky jako dřív?" },
         morningSettled: "Ano, jako dřív",
@@ -116,9 +123,10 @@ extension PainStrings {
         routineStop: "Stop: bolest nad 3/10",
 
         consentIntro: "Než zapíšeš první záznam: co deník bolesti uchovává a proč. Jde o údaje o zdraví, proto je vypnutý, dokud nesouhlasíš.",
+        consentRestoreIntro: "Tahle záloha obsahuje deník bolesti. Jde o údaje o zdraví, proto se vrátí, jen když znovu souhlasíš. Bez souhlasu se obnoví zbytek zálohy bez deníku bolesti.",
         consentWhat: "Co: oblast, jak moc to bolí, jak a kdy to začalo, tvoje odpovědi ano/ne a tvoje poznámka.",
         consentWhy: "Proč: abychom ti řekli, kdy zajít za odborníkem, a aby byla doporučení aplikace lehčí. Nic dalšího.",
-        consentWhere: "Kde: jen v tomhle iPhonu. Nikdy se nesdílí s komunitou ani ligou a nikdy nejde do analytiky.",
+        consentWhere: "Kde: jen v tomhle iPhonu a v záloze tvého iPhonu. Nikdy se nesdílí s komunitou ani ligou a nikdy nejde do analytiky.",
         consentBackup: "Zálohy: soubor zálohy, který vytvoříš v Nastavení, ho obsahuje. Soubor nemá heslo, tak ho ukládej na soukromé místo.",
         consentDelete: "Kdykoli ho smažeš v Nastavení. Odvoláním souhlasu se smaže celý deník.",
         consentNotMedical: "Football Buddy je fitness aplikace, ne zdravotnický prostředek. Neumí říct, co ti je.",
@@ -131,7 +139,7 @@ extension PainStrings {
         settingsExport: "Exportovat deník bolesti (CSV)",
         settingsDelete: "Smazat deník bolesti",
         settingsWithdraw: "Odvolat souhlas a smazat",
-        settingsFooter: "Zůstává v tomhle iPhonu a v zálohách, které si vytvoříš. Nikdy se nesdílí s komunitou, ligou ani analytikou.",
+        settingsFooter: "Zůstává v tomhle iPhonu, v záloze tvého iPhonu a v zálohách, které si vytvoříš. Nikdy se nesdílí s komunitou, ligou ani analytikou.",
         settingsDeleteConfirm: "Z tohoto iPhonu se smažou všechny záznamy bolesti. Uložených záloh se to nedotkne."
     )
 }

@@ -209,6 +209,7 @@ final class PhoneMirror {
             context.restDay = ceiling
             context.painRecovery = true
         }
+        context.painFilter = painLog.areaFilter(now: now, calendar: calendar)
         let adjustment = trainingAdjustment
         let week = ReadinessTrend.withoutHardExtras(
             unplannedReasons(ActivitySuggester.week(context, calendar: calendar), adjustment: adjustment),

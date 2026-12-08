@@ -292,11 +292,93 @@ struct PainLogTests {
         #expect(mild.adjust(advice(.matchDay), now: now, calendar: calendar, language: .en).type == .matchDay)
     }
 
+    /// S8 (decided 4 Dec 2026): mild pain on a day that cannot get lighter keeps the day and drops "one step lighter";
+    /// before a match the player talks to the coach.
+    @Test func mildPainOnADayThatStaysDropsTheStepAndTalksToTheCoach() {
+        let s = L10n.pain(.en)
+        let mild = makeLog(entry(.ankle, level: 2))
+        let match = mild.adjust(advice(.matchDay), now: now, calendar: calendar, language: .en)
+        #expect(match.type == .matchDay)
+        #expect(match.reasons == [s.dayMildKept("Ankle", 2), s.dayMatch, "schedule reason"])
+        let dayBefore = mild.adjust(advice(.activation), now: now, calendar: calendar, language: .en)
+        #expect(dayBefore.type == .activation)
+        #expect(dayBefore.reasons == [s.dayMildKept("Ankle", 2), s.dayMatchTomorrow, "schedule reason"])
+        let recovery = mild.adjust(advice(.recovery), now: now, calendar: calendar, language: .en)
+        #expect(recovery.type == .recovery)
+        #expect(recovery.reasons == [s.dayMildKept("Ankle", 2), "schedule reason"])
+        // A day that does get lighter still says so.
+        let light = mild.adjust(advice(.light), now: now, calendar: calendar, language: .en)
+        #expect(light.type == .recovery)
+        #expect(light.reasons == [s.dayMild("Ankle", 2), "schedule reason"])
+        #expect(s.dayMildKept("Ankle", 2) == "Pain log, Ankle 2/10: no extras that load it. Stop anything that takes it above 3/10.")
+        #expect(s.dayMatchTomorrow == "Match tomorrow: talk to your coach before you play.")
+        for language in AppLanguage.allCases {
+            let p = L10n.pain(language)
+            #expect(p.dayMildKept("X", 2) != p.dayMild("X", 2), "\(language)")
+            #expect(p.dayMatchTomorrow != p.dayMatch, "\(language)")
+        }
+    }
+
+    /// S8 addendum (Martin, 4 Dec 2026): the kept days are exactly the planner's types that cannot get lighter, and on
+    /// them a mild entry's result screen and status say what the day's line says, never "lighter".
+    @Test func mildPainScreensFollowADayThatStays() {
+        for type in TrainingType.allCases {
+            #expect((PainKeptDay(planned: type) != nil) == (type.oneStepDown == type), "\(type)")
+        }
+        #expect(PainKeptDay(planned: .matchDay) == .matchDay)
+        #expect(PainKeptDay(planned: .activation) == .dayBeforeMatch)
+        #expect(PainKeptDay(planned: .recovery) == .recovery)
+
+        let e = entry(.ankle, level: 2)
+        let log = makeLog(e)
+        #expect(log.keptDay(planned: .matchDay, now: now, calendar: calendar) == .matchDay)
+        #expect(log.keptDay(planned: .main, now: now, calendar: calendar) == nil)
+        // Another area at 4/10 or more leaves the day at recovery.
+        #expect(makeLog(e, entry(.lowerBack, level: 5)).keptDay(planned: .main, now: now, calendar: calendar) == .recovery)
+
+        let s = L10n.pain(.en)
+        let match = log.result(for: e, now: now, calendar: calendar, language: .en, keptDay: .matchDay)
+        #expect(match.rule == .mild)
+        #expect(match.title == s.mildCoachTitle)
+        #expect(Array(match.lines.prefix(3)) == [s.mildKeptBody("Ankle", 2), s.dayMatch, s.guardLine])
+        let dayBefore = log.result(for: e, now: now, calendar: calendar, language: .en, keptDay: .dayBeforeMatch)
+        #expect(dayBefore.title == s.mildCoachTitle)
+        #expect(Array(dayBefore.lines.prefix(3)) == [s.mildKeptBody("Ankle", 2), s.dayMatchTomorrow, s.guardLine])
+        let recovery = log.result(for: e, now: now, calendar: calendar, language: .en, keptDay: .recovery)
+        #expect(recovery.title == s.mildKeptTitle)
+        #expect(Array(recovery.lines.prefix(2)) == [s.mildKeptBody("Ankle", 2), s.guardLine])
+        // A day that gets lighter keeps today's texts.
+        let lighter = log.result(for: e, now: now, calendar: calendar, language: .en)
+        #expect(lighter.title == s.mildTitle)
+        #expect(lighter.lines.first == s.mildBody("Ankle", 2))
+        #expect(s.mildKeptBody("Ankle", 2) == "Ankle: 2/10. Today's suggestion stays the same, and extras that load this area are left out.")
+
+        #expect(PainLog.status(.mild, keptDay: .matchDay, language: .en) == "Talk to your coach, stop above 3/10")
+        #expect(PainLog.status(.mild, keptDay: .dayBeforeMatch, language: .en) == s.statusMildCoach)
+        #expect(PainLog.status(.mild, keptDay: .recovery, language: .en) == "No extras that load it, stop above 3/10")
+        #expect(PainLog.status(.mild, language: .en) == s.statusMild)
+        #expect(PainLog.status(.restArea, keptDay: .matchDay, language: .en) == s.statusRest)
+        // A referral's result ignores the kept day.
+        let referral = entry(.knee, level: 2, flags: [.popSwelling])
+        #expect(makeLog(referral).result(for: referral, now: now, calendar: calendar, language: .en, keptDay: .matchDay).title
+                == s.referralTitle)
+
+        let lighterWord: [AppLanguage: String] = [.en: "lighter", .cs: "lehč", .de: "leicht", .fr: "lég", .es: "suave", .pl: "lż"]
+        for language in AppLanguage.allCases {
+            let p = L10n.pain(language)
+            let word = lighterWord[language] ?? "missing"
+            #expect(p.mildTitle.lowercased().contains(word) || p.statusMild.lowercased().contains(word), "\(language): probe word")
+            for text in [p.mildKeptTitle, p.mildCoachTitle, p.mildKeptBody("X", 2), p.statusMildKept, p.statusMildCoach] {
+                #expect(!text.lowercased().contains(word), "\(language): \(text)")
+            }
+        }
+    }
+
     @Test func theWorstAreaDecidesTheDayAndEveryAreaIsNamed() {
         let log = makeLog(entry(.ankle, level: 2), entry(.lowerBack, level: 5))
         let adjusted = log.adjust(advice(.moderate), now: now, calendar: calendar, language: .en)
         #expect(adjusted.type == .recovery)
-        #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Lower back", 5), L10n.pain(.en).dayMild("Ankle", 2)])
+        #expect(adjusted.reasons == [L10n.pain(.en).dayRest("Lower back", 5), L10n.pain(.en).dayMildKept("Ankle", 2)])
         #expect(log.extrasGate(now: now, calendar: calendar) == [.ankle: 2, .lowerBack: 5])
     }
 
@@ -367,6 +449,40 @@ struct PainLogTests {
         let answeredAgain = entry(.knee, level: 3, sinceDaysAgo: 1, flags: [.hardImpact])
         log.add(answeredAgain, now: now, calendar: calendar)
         #expect(log.assess(answeredAgain, now: now, calendar: calendar).rule == .mild)
+    }
+
+    /// S6 (decided 4 Dec 2026, PAIN.md 5.2 row 4): a sudden pain gets the safety questions once more at the first update
+    /// two days or more after they were first answered, also at the same or a lower level.
+    @Test func suddenPainAsksTheQuestionsAgainAfterTwoDays() {
+        var log = makeLog(entry(.ankle, level: 5, onset: .sudden, daysAgo: 2))
+        #expect(log.needsQuestions(region: .ankle, level: 5, now: now, calendar: calendar))
+        #expect(log.needsQuestions(region: .ankle, level: 3, now: now, calendar: calendar))
+        #expect(!log.needsQuestions(region: .ankle, level: 0, now: now, calendar: calendar))
+        // One day after the first answers: not yet.
+        #expect(!log.needsQuestions(region: .ankle, level: 5, now: day(-1), calendar: calendar))
+        // An update in between that skipped the questions does not count.
+        let update = log.prepared(entry(.ankle, level: 5, onset: .sudden, daysAgo: 1, sinceDaysAgo: 2, asked: false), now: day(-1),
+                                  calendar: calendar)
+        log.add(update, now: now, calendar: calendar)
+        #expect(log.needsQuestions(region: .ankle, level: 4, now: now, calendar: calendar))
+        // Answered again: once per episode.
+        log.add(entry(.ankle, level: 4, onset: .sudden, daysAgo: 0, sinceDaysAgo: 2), now: now, calendar: calendar)
+        #expect(!log.needsQuestions(region: .ankle, level: 4, now: day(3), calendar: calendar))
+    }
+
+    @Test func gradualPainKeepsItsAnswersAtTheSameLevel() {
+        let log = makeLog(entry(.knee, level: 5, daysAgo: 3))
+        #expect(!log.needsQuestions(region: .knee, level: 5, now: now, calendar: calendar))
+        #expect(log.needsQuestions(region: .knee, level: 6, now: now, calendar: calendar))
+    }
+
+    /// The two days count from the current episode's first answers: an earlier episode that ended does not count.
+    @Test func theTwoDaysCountFromTheEpisodesFirstAnswers() {
+        let log = makeLog(entry(.calf, level: 4, onset: .sudden, daysAgo: 6),
+                          entry(.calf, level: 0, onset: .sudden, daysAgo: 4, sinceDaysAgo: 6),
+                          entry(.calf, level: 3, onset: .sudden, daysAgo: 1))
+        #expect(!log.needsQuestions(region: .calf, level: 3, now: now, calendar: calendar))
+        #expect(log.needsQuestions(region: .calf, level: 3, now: day(1), calendar: calendar))
     }
 
     // MARK: The 3/10 guard and the next-morning check
@@ -471,6 +587,8 @@ struct PainLogTests {
         #expect(BackupArchive.Tag.painLog.rawValue == 12)
     }
 
+    /// S7: entries come in only under this iPhone's agreement or the one given on the restore screen; the date a backup
+    /// carries never comes back.
     @Test func restoreTakesPainEntriesOnlyWithAnAgreement() {
         let phone = makeLog(entry(.knee, level: 2))
         let other = makeLog(entry(.ankle, level: 4, daysAgo: 3))
@@ -479,8 +597,13 @@ struct PainLogTests {
 
         let withBackupConsent = BackupMerge.mergePainLog(backup(pain: other, consent: day(-30)), phone: phone, settings: noConsent,
                                                          now: now, calendar: calendar)
-        #expect(withBackupConsent.consent == day(-30))
-        #expect(withBackupConsent.log.entries.count == 2)
+        #expect(withBackupConsent.consent == nil)
+        #expect(withBackupConsent.log == phone)
+
+        let agreedOnRestore = BackupMerge.mergePainLog(backup(pain: other, consent: day(-30)), phone: phone, settings: noConsent,
+                                                       agreedAt: now, now: now, calendar: calendar)
+        #expect(agreedOnRestore.consent == now)
+        #expect(Set(agreedOnRestore.log.entries.map(\.id)) == Set((phone.entries + other.entries).map(\.id)))
 
         let none = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: noConsent,
                                             now: now, calendar: calendar)
@@ -490,7 +613,7 @@ struct PainLogTests {
         var agreed = AppSettings()
         agreed.painLogConsent = day(-2)
         let merged = BackupMerge.mergePainLog(backup(pain: other, consent: nil), phone: phone, settings: agreed,
-                                              now: now, calendar: calendar)
+                                              agreedAt: now, now: now, calendar: calendar)
         #expect(merged.consent == day(-2))
         #expect(Set(merged.log.entries.map(\.id)) == Set((phone.entries + other.entries).map(\.id)))
         let again = merged.log.merged(with: other)
@@ -529,12 +652,31 @@ struct PainLogTests {
         #expect(pain.consent == day(-5))
         #expect(pain.log == phone)
 
+        // S7: the backup's settings never bring an agreement back.
         var fresh = AppSettings()
         fresh.painLogConsent = nil
         let withEntries = backup(pain: makeLog(entry(.ankle, level: 3)), consent: day(-30))
         let fromBackup = BackupMerge.merge(withEntries, existingSessionIDs: [], settings: fresh, wellness: [], morningHRV: [],
                                            fixtures: [], warmUps: [], settingsChoice: .replace)
-        #expect(fromBackup.settings.painLogConsent == day(-30))
+        #expect(fromBackup.settings.painLogConsent == nil)
+    }
+
+    /// S7: the restore screen asks for the agreement when entries within the retention would come back to an iPhone
+    /// without one.
+    @Test func theRestoreScreenAsksForTheAgreementOnlyWhenEntriesWouldComeBack() {
+        let entries = makeLog(entry(.ankle, level: 3, daysAgo: 10))
+        #expect(BackupMerge.painRestoreNeedsConsent(entries, phoneConsent: nil, now: now, calendar: calendar))
+        #expect(!BackupMerge.painRestoreNeedsConsent(entries, phoneConsent: day(-2), now: now, calendar: calendar))
+        #expect(!BackupMerge.painRestoreNeedsConsent(PainLog(), phoneConsent: nil, now: now, calendar: calendar))
+        let expired = PainLog(entries: [entry(.hip, level: 4, daysAgo: PainLog.retentionDays + 20)])
+        #expect(!BackupMerge.painRestoreNeedsConsent(expired, phoneConsent: nil, now: now, calendar: calendar))
+    }
+
+    @Test func theRestoreScreenReadsOnlyThePainSection() throws {
+        let pain = makeLog(entry(.ankle, level: 3, daysAgo: 1))
+        #expect(try BackupArchive.painLog(BackupArchive.encode(backup(pain: pain, consent: now))) == pain)
+        #expect(try BackupArchive.painLog(BackupArchive.encode(backup(pain: PainLog(), consent: nil))).isEmpty)
+        #expect(throws: BackupError.notABackup) { _ = try BackupArchive.painLog(Data("not a backup".utf8)) }
     }
 
     @Test func csvExportHasEveryEntryAndEscapesNotes() {
@@ -606,10 +748,17 @@ struct PainLogTests {
             let log = sampleLog(e)
             texts += log.result(for: e, now: now, calendar: calendar, language: language).lines
             texts.append(log.result(for: e, now: now, calendar: calendar, language: language).title)
-            let adjusted = log.adjust(TrainingAdvice(type: .main, reasons: [], tip: ""), now: now, calendar: calendar,
-                                      language: language)
-            texts += adjusted.reasons + [adjusted.tip]
+            for type in [TrainingType.main, .matchDay, .activation] {
+                let adjusted = log.adjust(TrainingAdvice(type: type, reasons: [], tip: ""), now: now, calendar: calendar,
+                                          language: language)
+                texts += adjusted.reasons + [adjusted.tip]
+            }
             texts += PainRule.allCases.map { PainLog.status($0, language: language) }
+            for kept in [PainKeptDay.matchDay, .dayBeforeMatch, .recovery] {
+                let result = log.result(for: e, now: now, calendar: calendar, language: language, keptDay: kept)
+                texts += result.lines + [result.title]
+                texts += PainRule.allCases.map { PainLog.status($0, keptDay: kept, language: language) }
+            }
         }
         return texts
     }
@@ -657,6 +806,21 @@ struct PainLogTests {
         }
     }
 
+    /// S10 (decided 4 Dec 2026): the agreement and the Settings footer say the log is in the iPhone's backup too.
+    @Test func theAgreementNamesTheIPhonesBackup() {
+        let phrase: [AppLanguage: String] = [
+            .en: "in your iPhone's backup", .cs: "v záloze tvého iPhonu", .de: "im Backup deines iPhones",
+            .fr: "dans la sauvegarde de ton iPhone", .es: "en la copia de seguridad de tu iPhone",
+            .pl: "w kopii zapasowej twojego iPhone'a",
+        ]
+        for language in AppLanguage.allCases {
+            let s = L10n.pain(language)
+            let expected = phrase[language] ?? "missing"
+            #expect(s.consentWhere.contains(expected), "\(language): \(s.consentWhere)")
+            #expect(s.settingsFooter.contains(expected), "\(language): \(s.settingsFooter)")
+        }
+    }
+
     // MARK: No exercise for a pain entry
 
     @Test func noPainAPIReturnsAnExercise() {
@@ -664,7 +828,9 @@ struct PainLogTests {
         let e = entry(.ankle, level: 2)
         let log = makeLog(e)
         let outputs: [Any] = [log, e, log.assess(e, now: now, calendar: calendar), log.result(for: e, now: now, calendar: calendar),
-                              log.dayEffect(now: now, calendar: calendar), log.extrasGate(now: now, calendar: calendar)]
+                              log.dayEffect(now: now, calendar: calendar), log.extrasGate(now: now, calendar: calendar),
+                              log.areaFilter(now: now, calendar: calendar),
+                              log.keptDay(planned: .matchDay, now: now, calendar: calendar) as Any]
         for output in outputs {
             for type in Self.types(in: output) {
                 for word in ["Activity", "WarmUp", "FIFA", "Exercise", "Routine", "Workout", "Plan"] {
@@ -758,6 +924,9 @@ extension LocalizationAuditTests {
             "restCommon": painProbe(s.restCommon),
             "mildTitle": painProbe(s.mildTitle),
             "mildBody": painProbe(s.mildBody),
+            "mildKeptTitle": painProbe(s.mildKeptTitle),
+            "mildCoachTitle": painProbe(s.mildCoachTitle),
+            "mildKeptBody": painProbe(s.mildKeptBody),
             "guardLine": painProbe(s.guardLine),
             "painFreeTitle": painProbe(s.painFreeTitle),
             "painFreeBody": painProbe(s.painFreeBody),
@@ -769,18 +938,23 @@ extension LocalizationAuditTests {
             "dayReferral": painProbe(s.dayReferral),
             "dayRest": painProbe(s.dayRest),
             "dayMild": painProbe(s.dayMild),
+            "dayMildKept": painProbe(s.dayMildKept),
             "dayMatch": painProbe(s.dayMatch),
+            "dayMatchTomorrow": painProbe(s.dayMatchTomorrow),
             "statusEmergency": painProbe(s.statusEmergency),
             "statusReferral": painProbe(s.statusReferral),
             "statusHeadKnock": painProbe(s.statusHeadKnock),
             "statusRest": painProbe(s.statusRest),
             "statusMild": painProbe(s.statusMild),
+            "statusMildKept": painProbe(s.statusMildKept),
+            "statusMildCoach": painProbe(s.statusMildCoach),
             "morningQuestion": painProbe(s.morningQuestion),
             "morningSettled": painProbe(s.morningSettled),
             "morningWorse": painProbe(s.morningWorse),
             "routineGuard": painProbe(s.routineGuard),
             "routineStop": painProbe(s.routineStop),
             "consentIntro": painProbe(s.consentIntro),
+            "consentRestoreIntro": painProbe(s.consentRestoreIntro),
             "consentWhat": painProbe(s.consentWhat),
             "consentWhy": painProbe(s.consentWhy),
             "consentWhere": painProbe(s.consentWhere),
