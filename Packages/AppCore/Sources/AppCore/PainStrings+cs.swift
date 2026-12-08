@@ -126,7 +126,7 @@ extension PainStrings {
         consentRestoreIntro: "Tahle záloha obsahuje deník bolesti. Jde o údaje o zdraví, proto se vrátí, jen když znovu souhlasíš. Bez souhlasu se obnoví zbytek zálohy bez deníku bolesti.",
         consentWhat: "Co: oblast, jak moc to bolí, jak a kdy to začalo, tvoje odpovědi ano/ne a tvoje poznámka.",
         consentWhy: "Proč: abychom ti řekli, kdy zajít za odborníkem, a aby byla doporučení aplikace lehčí. Nic dalšího.",
-        consentWhere: "Kde: jen v tomhle iPhonu. Nikdy se nesdílí s komunitou ani ligou a nikdy nejde do analytiky.",
+        consentWhere: "Kde: jen v tomhle iPhonu a v záloze tvého iPhonu. Nikdy se nesdílí s komunitou ani ligou a nikdy nejde do analytiky.",
         consentBackup: "Zálohy: soubor zálohy, který vytvoříš v Nastavení, ho obsahuje. Soubor nemá heslo, tak ho ukládej na soukromé místo.",
         consentDelete: "Kdykoli ho smažeš v Nastavení. Odvoláním souhlasu se smaže celý deník.",
         consentNotMedical: "Football Buddy je fitness aplikace, ne zdravotnický prostředek. Neumí říct, co ti je.",
@@ -139,7 +139,7 @@ extension PainStrings {
         settingsExport: "Exportovat deník bolesti (CSV)",
         settingsDelete: "Smazat deník bolesti",
         settingsWithdraw: "Odvolat souhlas a smazat",
-        settingsFooter: "Zůstává v tomhle iPhonu a v zálohách, které si vytvoříš. Nikdy se nesdílí s komunitou, ligou ani analytikou.",
+        settingsFooter: "Zůstává v tomhle iPhonu, v záloze tvého iPhonu a v zálohách, které si vytvoříš. Nikdy se nesdílí s komunitou, ligou ani analytikou.",
         settingsDeleteConfirm: "Z tohoto iPhonu se smažou všechny záznamy bolesti. Uložených záloh se to nedotkne."
     )
 }

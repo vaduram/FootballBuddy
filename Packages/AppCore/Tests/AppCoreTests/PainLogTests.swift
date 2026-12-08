@@ -806,6 +806,21 @@ struct PainLogTests {
         }
     }
 
+    /// S10 (decided 4 Dec 2026): the agreement and the Settings footer say the log is in the iPhone's backup too.
+    @Test func theAgreementNamesTheIPhonesBackup() {
+        let phrase: [AppLanguage: String] = [
+            .en: "in your iPhone's backup", .cs: "v záloze tvého iPhonu", .de: "im Backup deines iPhones",
+            .fr: "dans la sauvegarde de ton iPhone", .es: "en la copia de seguridad de tu iPhone",
+            .pl: "w kopii zapasowej twojego iPhone'a",
+        ]
+        for language in AppLanguage.allCases {
+            let s = L10n.pain(language)
+            let expected = phrase[language] ?? "missing"
+            #expect(s.consentWhere.contains(expected), "\(language): \(s.consentWhere)")
+            #expect(s.settingsFooter.contains(expected), "\(language): \(s.settingsFooter)")
+        }
+    }
+
     // MARK: No exercise for a pain entry
 
     @Test func noPainAPIReturnsAnExercise() {

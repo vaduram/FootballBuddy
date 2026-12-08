@@ -67,7 +67,8 @@ Entries older than a year are deleted.
 - No words treat/treatment, heal, rehab/rehabilitation, therapy, relieve pain, cure, diagnosis in any language;
   `PainLogTests` checks every pain text in en, cs, de, fr, es, pl.
 - No pain charts, trend alerts or "insights" (PAIN.md 4.2: "monitoring … of an injury" is risky).
-- Nothing leaves the phone except in a backup file or CSV the player makes. Community, league, friends and the
+- Nothing leaves the phone except in a backup file or CSV the player makes and in the iPhone's own backup (iCloud or a
+  computer), which the agreement names (S10). Community, league, friends and the
   watch settings never read it; widgets get only today's suggestion type ("Recovery"), never the area or level;
   the automatic iCloud Drive copy leaves it out.
 
@@ -86,7 +87,7 @@ of a fitness plan and a stop rule, and keeps the exercise library generic and pl
 Pain entries are "data concerning health" (GDPR Art. 4(15)), a special category under Art. 9; the realistic basis is
 explicit consent for a stated purpose (Art. 9(2)(a)). Whether GDPR binds the developer for data that never leaves the
 device is not settled, so the app behaves as if it does: a separate opt-in before the first entry (what is stored,
-why, on this iPhone only, never shared with the community or analytics, included in backup files the player makes,
+why, only on this iPhone and in its iPhone backup, never shared with the community or analytics, included in backup files the player makes,
 delete any time), its own SwiftData store that never syncs (`PainLogStore`, outside `PersistenceSchema`), export to
 CSV, "Delete the pain log", "Withdraw agreement and delete", and "Delete all data" removes it too, with the CSV, the
 backup files made for the share sheet and the copies iOS leaves in the app's inbox when a backup is opened from
@@ -140,11 +141,10 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
 10. **Úprava cviku podle bolavého místa (k rozhodnutí):** Knihovna při bolavém koleni radí u Copenhagenu krátkou páku
     a při bolavých tříslech vynechat prsový kop. Je to úprava cviku podle bolesti, tedy blízko „cvičení pro bolest“.
     Doporučení: takový cvik raději celý vynechat jako u ostatních zatížených oblastí, nebo to výslovně dát do
-    regulatorní revize (bod 1).
-11. **Deník v záloze celého iPhonu (k rozhodnutí):** Úložiště deníku leží v Application Support, a tak je i v běžné
-    záloze iPhonu do iCloudu nebo do počítače (Apple zálohuje celý Library kromě Caches); souhlas přitom říká
-    „jen v tomto iPhonu“. Doporučení: v záloze iPhonu ho nechat (jinak se při přechodu na nový iPhon ztratí) a do
-    souhlasu doplnit „a v záloze tvého iPhonu“; druhá možnost je vyloučit ho ze zálohy (`isExcludedFromBackup`).
+    regulatorní revize (bod 1). **Odloženo 4. 12. 2026 (S9, spolu s odbornou kontrolou S3): zatím beze změny.**
+11. **Deník v záloze celého iPhonu (rozhodnuto 4. 12. 2026, S10, hotovo):** Deník v záloze iPhonu zůstává (při přechodu
+    na nový iPhone se neztratí). Souhlas i patička v Nastavení to říkají: „jen v tomhle iPhonu a v záloze tvého
+    iPhonu“.
 
 ## Code map
 

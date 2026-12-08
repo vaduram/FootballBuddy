@@ -126,7 +126,7 @@ extension PainStrings {
         consentRestoreIntro: "This backup includes a pain log. It is health data, so it comes back only if you agree again. Without your agreement the rest of the backup is restored without the pain log.",
         consentWhat: "What: the area, how bad it is, how and when it started, your yes/no answers and your note.",
         consentWhy: "Why: to tell you when to see a professional and to make the app's suggestions lighter. Nothing else.",
-        consentWhere: "Where: on this iPhone only. Never shared with the community or the league, never sent to analytics.",
+        consentWhere: "Where: only on this iPhone and in your iPhone's backup. Never shared with the community or the league, never sent to analytics.",
         consentBackup: "Backups: the backup file you make in Settings includes it. The file has no password, so keep it somewhere private.",
         consentDelete: "Delete it any time in Settings. Withdrawing your agreement deletes the whole log.",
         consentNotMedical: "Football Buddy is a fitness app, not a medical device. It can't tell what is wrong.",
@@ -139,7 +139,7 @@ extension PainStrings {
         settingsExport: "Export the pain log (CSV)",
         settingsDelete: "Delete the pain log",
         settingsWithdraw: "Withdraw agreement and delete",
-        settingsFooter: "Stays on this iPhone and in backups you make. Never shared with the community, the league or analytics.",
+        settingsFooter: "Stays on this iPhone, in your iPhone's backup and in backups you make. Never shared with the community, the league or analytics.",
         settingsDeleteConfirm: "Every pain entry is deleted from this iPhone. Backups you saved are not touched."
     )
 }

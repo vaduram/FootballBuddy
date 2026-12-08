@@ -126,7 +126,7 @@ extension PainStrings {
         consentRestoreIntro: "Esta copia de seguridad incluye un registro de dolor. Son datos de salud, así que solo vuelve si aceptas de nuevo. Si no, se restaura el resto de la copia sin el registro de dolor.",
         consentWhat: "Qué: la zona, cuánto duele, cómo y cuándo empezó, tus respuestas sí/no y tu nota.",
         consentWhy: "Para qué: para decirte cuándo ver a un profesional y para que las sugerencias de la app sean más suaves. Nada más.",
-        consentWhere: "Dónde: solo en este iPhone. Nunca se comparte con la comunidad ni con la liga, nunca se envía a herramientas de análisis.",
+        consentWhere: "Dónde: solo en este iPhone y en la copia de seguridad de tu iPhone. Nunca se comparte con la comunidad ni con la liga, nunca se envía a herramientas de análisis.",
         consentBackup: "Copias de seguridad: el archivo de copia que creas en Ajustes lo incluye. El archivo no tiene contraseña, así que guárdalo en un lugar privado.",
         consentDelete: "Bórralo cuando quieras en Ajustes. Si retiras tu consentimiento, se borra todo el registro.",
         consentNotMedical: "Football Buddy es una app de fitness, no un producto sanitario. No puede decir qué pasa.",
@@ -139,7 +139,7 @@ extension PainStrings {
         settingsExport: "Exportar el registro de dolor (CSV)",
         settingsDelete: "Borrar el registro de dolor",
         settingsWithdraw: "Retirar el consentimiento y borrar",
-        settingsFooter: "Se queda en este iPhone y en las copias que crees. Nunca se comparte con la comunidad, la liga ni herramientas de análisis.",
+        settingsFooter: "Se queda en este iPhone, en la copia de seguridad de tu iPhone y en las copias que crees. Nunca se comparte con la comunidad, la liga ni herramientas de análisis.",
         settingsDeleteConfirm: "Se borran de este iPhone todas las entradas de dolor. Las copias de seguridad guardadas no se tocan."
     )
 }

@@ -126,7 +126,7 @@ extension PainStrings {
         consentRestoreIntro: "Ta kopia zapasowa zawiera dziennik bólu. To dane o zdrowiu, więc wróci tylko wtedy, gdy znowu się zgodzisz. Bez twojej zgody zostanie przywrócona reszta kopii, bez dziennika bólu.",
         consentWhat: "Co: okolica, jak bardzo boli, jak i kiedy się zaczęło, twoje odpowiedzi tak/nie i twoja notatka.",
         consentWhy: "Po co: by powiedzieć ci, kiedy zgłosić się do specjalisty, i by sugestie aplikacji były lżejsze. Nic więcej.",
-        consentWhere: "Gdzie: tylko na tym iPhonie. Nigdy nie jest udostępniany społeczności ani lidze, nigdy nie trafia do narzędzi analitycznych.",
+        consentWhere: "Gdzie: tylko na tym iPhonie i w kopii zapasowej twojego iPhone'a. Nigdy nie jest udostępniany społeczności ani lidze, nigdy nie trafia do narzędzi analitycznych.",
         consentBackup: "Kopie zapasowe: plik kopii, który tworzysz w Ustawieniach, go zawiera. Plik nie ma hasła, więc trzymaj go w prywatnym miejscu.",
         consentDelete: "Usuniesz go w każdej chwili w Ustawieniach. Wycofanie zgody usuwa cały dziennik.",
         consentNotMedical: "Football Buddy to aplikacja fitness, a nie wyrób medyczny. Nie potrafi powiedzieć, co się dzieje.",
@@ -139,7 +139,7 @@ extension PainStrings {
         settingsExport: "Eksportuj dziennik bólu (CSV)",
         settingsDelete: "Usuń dziennik bólu",
         settingsWithdraw: "Wycofaj zgodę i usuń",
-        settingsFooter: "Zostaje na tym iPhonie i w kopiach, które tworzysz. Nigdy nie jest udostępniany społeczności, lidze ani narzędziom analitycznym.",
+        settingsFooter: "Zostaje na tym iPhonie, w kopii zapasowej twojego iPhone'a i w kopiach, które tworzysz. Nigdy nie jest udostępniany społeczności, lidze ani narzędziom analitycznym.",
         settingsDeleteConfirm: "Wszystkie wpisy bólu zostaną usunięte z tego iPhone'a. Zapisane kopie zapasowe pozostaną nietknięte."
     )
 }
