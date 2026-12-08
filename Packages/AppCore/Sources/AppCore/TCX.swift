@@ -4,7 +4,8 @@ import FoundationXML
 #endif
 
 /// Garmin Training Center XML, exported by Garmin, Polar, Suunto and others. Each `<Track>`
-/// becomes an active interval (watches start a new track after a pause).
+/// becomes an active interval (watches start a new track after a pause), split again where the
+/// points stop for longer than `ActivityFile.pauseGap` (decision Z15).
 public enum TCX {
     public static func importSession(_ data: Data, kind: SessionKind) throws -> SessionRecord {
         let reader = TCXReader()
@@ -18,13 +19,11 @@ public enum TCX {
         record.details.name = kind.title
         record.importedFrom = .tcx
         for track in reader.tracks {
-            let timed = track.filter { $0.time != nil }
-            guard let first = timed.first?.time, let last = timed.last?.time else { continue }
-            record.intervals.append(ActiveInterval(
-                period: 0, start: first.timeIntervalSince(start), end: last.timeIntervalSince(start)
-            ))
-            for point in timed {
-                let t = point.time!.timeIntervalSince(start)
+            let timed: [(t: TimeInterval, point: TCXReader.Point)] = track
+                .compactMap { point in point.time.map { (t: $0.timeIntervalSince(start), point: point) } }
+                .sorted { $0.t < $1.t }
+            record.intervals += ActivityFile.intervals(timed.map { $0.t })
+            for (t, point) in timed {
                 if let lat = point.lat, let lon = point.lon, GeoCoordinate(latitude: lat, longitude: lon).isValid {
                     record.locations.append(LocationSample(time: t, coordinate: GeoCoordinate(latitude: lat, longitude: lon)))
                 }
@@ -54,6 +53,11 @@ public enum ActivityFile {
     /// Two sessions overlapping by at least this share of the shorter one are the same session (design choice).
     public static let sameSessionOverlap = 0.5
 
+    /// A gap without points longer than this splits a GPX track segment or a TCX track into two active
+    /// intervals, so a half-time inside one segment is not played time (decision Z15, 4 Dec 2026). An app
+    /// rule, not from a source: verify on real Garmin Connect and Strava exports (DEVICE_INTEGRATIONS.md I1).
+    public static let pauseGap: TimeInterval = 120
+
     /// The session in the app that a file repeats: the same file again (starts within a minute), or the
     /// same session recorded by a second watch (overlapping by `sameSessionOverlap`). A summary keeps only
     /// its active time, so its span ends that long after its start, early when it had a pause.
@@ -64,6 +68,22 @@ public enum ActivityFile {
             let shorter = min(length, summary.activeSeconds)
             return shorter > 0 && overlap(record, length: length, with: summary) >= shorter * sameSessionOverlap
         }
+    }
+
+    /// The point times of one segment, in order, as active intervals: a new one starts after every gap
+    /// longer than `pauseGap`.
+    static func intervals(_ times: [TimeInterval]) -> [ActiveInterval] {
+        guard var start = times.first, var last = times.first else { return [] }
+        var result: [ActiveInterval] = []
+        for time in times.dropFirst() {
+            if time - last > pauseGap {
+                result.append(ActiveInterval(period: 0, start: start, end: last))
+                start = time
+            }
+            last = time
+        }
+        result.append(ActiveInterval(period: 0, start: start, end: last))
+        return result
     }
 
     /// A session from a file, not from the app's watch: the watch always sends its capabilities, and a

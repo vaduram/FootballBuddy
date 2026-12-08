@@ -53,7 +53,8 @@ public enum GPX {
         case noTrackPoints
     }
 
-    /// A GPX track from another device as a session. Each track segment becomes an active interval.
+    /// A GPX track from another device as a session. Each track segment becomes an active interval, split
+    /// again where the points stop for longer than `ActivityFile.pauseGap` (decision Z15).
     public static func importSession(_ data: Data, kind: SessionKind) throws -> SessionRecord {
         let delegate = GPXReader()
         let parser = XMLParser(data: data)
@@ -66,13 +67,11 @@ public enum GPX {
         record.details.name = delegate.name ?? kind.title
         record.importedFrom = .gpx
         for segment in delegate.segments {
-            let timed = segment.filter { $0.time != nil }
-            guard let first = timed.first?.time, let last = timed.last?.time else { continue }
-            record.intervals.append(ActiveInterval(
-                period: 0, start: first.timeIntervalSince(start), end: last.timeIntervalSince(start)
-            ))
-            for point in timed {
-                let t = point.time!.timeIntervalSince(start)
+            let timed: [(t: TimeInterval, point: GPXReader.Point)] = segment
+                .compactMap { point in point.time.map { (t: $0.timeIntervalSince(start), point: point) } }
+                .sorted { $0.t < $1.t }
+            record.intervals += ActivityFile.intervals(timed.map { $0.t })
+            for (t, point) in timed {
                 record.locations.append(LocationSample(time: t, coordinate: GeoCoordinate(latitude: point.lat, longitude: point.lon)))
                 if let hr = point.heartRate {
                     record.heartRates.append(HeartRateSample(time: t, bpm: hr))

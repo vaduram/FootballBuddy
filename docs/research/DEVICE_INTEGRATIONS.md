@@ -133,14 +133,14 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
   importu delšího než dvojnásobek (zapomenutý stop) by prošel dvakrát. **Doporučení:** (2), ztráta celého zápasu je
   horší než dvakrát započtená rozcvička; úsudek, ne zdroj. **Dnes:** (1). Zjištěno při kontrole #355.
 - **Bez GPS** (jen tep, hala) soubor dál odmítá s hláškou „no GPS track“; **bez tepu** se naimportuje.
-- **Otevřené rozhodnutí I1: pauza uvnitř jednoho segmentu GPX.** Aplikace bere každý `<trkseg>` (u TCX `<Track>`)
-  jako jeden aktivní interval. Když exportér dá celý zápas do jednoho segmentu a poločas je jen mezera v časech
-  bodů, poločasová pauza se počítá jako hraný čas: 90 min + 15 min pauza = 105 min, minuty i zátěž (sRPE × min)
-  asi o 17 % výš. Že to tak Garmin Connect a Strava exportují, je odvozené, na skutečném souboru neověřené. FIT
-  pauzy zná (události časovače). **Možnosti:** (1) mezera bez bodů delší než 2 min (volba aplikace) rozdělí
-  segment na dva intervaly · (2) nechat a v dialogu importu doporučit FIT. **Doporučení:** (1); Garmin
-  „Smart recording“ zapisuje body nepravidelně, ale minutové mezery při hře čekám jen výjimečně (jistota nízká,
-  ověřit na 2–3 skutečných exportech). **Dnes:** pauza uvnitř segmentu se počítá.
+- **Rozhodnuto 4. 12. 2026 (I1, ROZHODNUTI.md Z15): pauza uvnitř jednoho segmentu se dělí.** Mezera bez bodů delší
+  než 2 min (`ActivityFile.pauseGap` = 120 s, volba aplikace) rozdělí `<trkseg>` GPX i `<Track>` TCX na dva aktivní
+  intervaly, takže poločas, který je v souboru jen mezerou v časech bodů, se nepočítá jako hraný čas (dřív 90 + 15 min,
+  minuty i zátěž asi o 17 % výš). Mezera přesně 2 min interval nedělí. U TCX se počítají i body bez polohy (jen tep):
+  zařízení dál nahrávalo. FIT se nemění, pauzy zná z událostí časovače. Že Garmin Connect a Strava dávají celý zápas
+  do jednoho segmentu, je odvozené; Garmin „Smart recording“ zapisuje body nepravidelně, ale minutové mezery při hře
+  čekám jen výjimečně. **Jistota nízká: ověřit na 2–3 skutečných exportech z Garmin Connect a Stravy**; kdyby dělení
+  trhalo i hru, upravit konstantu.
 - **Importované zápasy a karta hráče (rozhodnuto 4. 12. 2026, ROZHODNUTI.md O9).** Záznam z GPX, TCX nebo FIT nese
   `SessionRecord.importedFrom` (formát souboru; hodinky ho nikdy nenastaví, starší záznamy ho nemají). Takový zápas se
   nepočítá do karty hráče, čísel na 90 minut, trendů ani srovnání v soutěži, v součtech sezóny zůstává
