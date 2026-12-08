@@ -375,4 +375,30 @@ struct BackupTests {
             #expect(adopted.communityPlayerID == otherID, "\(choice)")
         }
     }
+
+    /// S1: "Use the backup's settings" neither grants nor withdraws the phone's answer; a phone without one takes the
+    /// backup's, and a backup from before the question leaves it to be asked.
+    @Test func aRestoreKeepsThePhonesLookupAnswer() {
+        var answeredBackup = contents()
+        answeredBackup.settings?.answerLookups(allow: true, at: now)
+        var phone = AppSettings()
+        phone.onboardingDone = true
+        phone.answerLookups(allow: false, at: now.addingTimeInterval(60))
+
+        let kept = BackupMerge.merge(answeredBackup, existingSessionIDs: [], settings: phone, wellness: [], morningHRV: [],
+                                     fixtures: [], warmUps: [], settingsChoice: .replace)
+        let keptDate = kept.settings.lookupConsentAnswered ?? .distantPast
+        #expect(keptDate == now.addingTimeInterval(60))
+        #expect(!kept.settings.automaticWeather && !kept.settings.automaticPitchLookup)
+
+        let fresh = BackupMerge.merge(answeredBackup, existingSessionIDs: [], settings: AppSettings(), wellness: [], morningHRV: [],
+                                      fixtures: [], warmUps: [], settingsChoice: .replace)
+        let freshDate = fresh.settings.lookupConsentAnswered ?? .distantPast
+        #expect(freshDate == now)
+        #expect(fresh.settings.weatherGate == .send)
+
+        let old = BackupMerge.merge(contents(), existingSessionIDs: [], settings: AppSettings(), wellness: [], morningHRV: [],
+                                    fixtures: [], warmUps: [], settingsChoice: .replace)
+        #expect(old.settings.needsLookupAnswer)
+    }
 }
