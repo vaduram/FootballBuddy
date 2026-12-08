@@ -61,4 +61,40 @@ struct GuidedLaunchTests {
         #expect(!GuidedLaunchOutcome.notPaired.planQueued && !GuidedLaunchOutcome.appMissing.planQueued)
         #expect(GuidedLaunchOutcome.appMissing.message(.en) == "Football Buddy isn't on your Apple Watch.")
     }
+
+    /// H17: a plan the watch cannot read is told apart from no plan at all, so the watch can ask to be updated.
+    @Test func aPlanFromANewerPhoneIsUnreadableNotLost() throws {
+        let sent = plan(.fourByFour)
+        let readable = try #require(GuidedPlanDelivery(userInfo: try sent.userInfo()))
+        #expect(readable == .plan(sent))
+        var json = try #require(try JSONSerialization.jsonObject(with: try sent.encoded()) as? [String: Any])
+        json["w"] = "futureWorkout"
+        let newer = try JSONSerialization.data(withJSONObject: json)
+        let unreadable = try #require(GuidedPlanDelivery(userInfo: [GuidedPlan.userInfoKey: newer]))
+        #expect(unreadable == .unreadable)
+        let notData = try #require(GuidedPlanDelivery(userInfo: [GuidedPlan.userInfoKey: "not data"]))
+        #expect(notData == .unreadable)
+        // A guided result or anything else: not a plan.
+        let result = GuidedResult(planID: UUID(), workout: .fourByFour, end: created, minutes: 30, effort: 7, completedWork: 4,
+                                  totalWork: 4)
+        let none: GuidedPlanDelivery? = nil
+        #expect(GuidedPlanDelivery(userInfo: try result.userInfo()) == none)
+        #expect(GuidedPlanDelivery(userInfo: ["other": 1]) == none)
+    }
+
+    /// The "update the watch app" note lasts 12 h and only in the build that could not read the plan.
+    @Test func theUpdateNoteLastsTwelveHoursInTheSameBuild() throws {
+        let note = GuidedPlanUpdateNote(received: created, build: "42")
+        #expect(note.applies(now: created, build: "42"))
+        #expect(note.applies(now: created.addingTimeInterval(12 * 3600 - 1), build: "42"))
+        #expect(!note.applies(now: created.addingTimeInterval(12 * 3600), build: "42"))
+        #expect(!note.applies(now: created.addingTimeInterval(60), build: "43"))
+        #expect(!note.applies(now: created.addingTimeInterval(-60), build: "42"))
+        let back = GuidedPlanUpdateNote.decode(note.encoded())
+        let expected: GuidedPlanUpdateNote? = note
+        #expect(back == expected)
+        let none: GuidedPlanUpdateNote? = nil
+        #expect(GuidedPlanUpdateNote.decode(nil) == none)
+        #expect(GuidedPlanUpdateNote.decode(Data("{".utf8)) == none)
+    }
 }

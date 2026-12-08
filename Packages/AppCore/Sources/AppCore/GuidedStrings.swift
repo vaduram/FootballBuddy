@@ -40,6 +40,8 @@ public struct GuidedStrings: Sendable {
     public let waitingForPlan: String
     /// The button on the waiting screen: opens the list of the plans already on the watch.
     public let plansOnWatch: String
+    /// A plan from a newer iPhone app that this watch app cannot read (H17).
+    public let updateWatchApp: String
     public let emptyList: String
     public let aboutMinutes: @Sendable (Int) -> String
     public let start: String
@@ -85,7 +87,6 @@ public struct GuidedStrings: Sendable {
     public let paceNone: String
     public let paceHint: String
     public let paceTaps: String
-    public let paceStyleCount: String
     public let paceStyleRhythm: String
     public let paceStyleOff: String
     public let restByHeartRate: String
@@ -110,7 +111,7 @@ public struct GuidedStrings: Sendable {
     /// Work blocks done, all of them.
     public let blocksDone: @Sendable (Int, Int) -> String
     public let countsInLoad: String
-    /// Instead of `countsInLoad` for a result without an effort (`GuidedResult.countsInLoad`).
+    /// Instead of `countsInLoad` for a result without an effort (`GuidedResult.countsInLoad`); the iPhone asks for it (H10).
     public let notInLoad: String
     public let waitsForPhone: String
 }

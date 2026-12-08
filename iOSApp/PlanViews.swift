@@ -237,6 +237,11 @@ struct PlansView: View {
                     Text(entry.day.formatted(.dateTime.weekday(.abbreviated)))
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
+                    if entry.awaitsEffort {
+                        Button("Add effort") { model.guidedEffort = GuidedEffortTarget(entry: entry) }
+                            .font(.footnote)
+                            .buttonStyle(.borderless)
+                    }
                     Button("Undo") { model.undoActivity(entry) }
                         .font(.footnote)
                         .buttonStyle(.borderless)

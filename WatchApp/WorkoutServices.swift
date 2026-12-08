@@ -19,7 +19,9 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
 
     func requestAuthorization() async throws {
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
-        let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
+        // Heart rate only (S14, 4 Dec 2026): the app never reads active energy. The workout still saves its calories: the live
+        // data source records them (Apple: reading such types is optional, "You may also want to read…"); check on a watch.
+        let read: Set<HKObjectType> = [HKQuantityType(.heartRate)]
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             store.requestAuthorization(toShare: share, read: read) { _, error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
@@ -450,10 +452,12 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         }
     }
 
-    /// A plan from "Start on watch" on the phone.
+    /// A plan from "Start on watch" on the phone; one this app cannot read asks to update it (H17).
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
-        if let plan = GuidedPlan(userInfo: userInfo) {
-            GuidedPlanStore.receive(plan)
+        switch GuidedPlanDelivery(userInfo: userInfo) {
+        case .plan(let plan)?: GuidedPlanStore.receive(plan)
+        case .unreadable?: GuidedPlanStore.receiveUnreadable()
+        case nil: break
         }
     }
 

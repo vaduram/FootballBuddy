@@ -59,6 +59,7 @@ extension FitnessStrings {
         autoEndReason: "Bieg się zatrzymał.",
         save: "Zapisz",
         change: "Zmień",
+        stillRunning: "Jeszcze biegnę",
         doubleTapHint: "Apple Watch Series 9, Ultra 2 i nowsze: zapisz dwukrotnym stuknięciem palców.",
         sourceStrap: "Tętno z pasa piersiowego",
         sourceWatch: "Tętno z czujnika zegarka",

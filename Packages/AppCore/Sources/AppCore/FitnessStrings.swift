@@ -75,6 +75,8 @@ public struct FitnessStrings: Sendable {
     public let autoEndReason: String
     public let save: String
     public let change: String
+    /// Z14: takes an automatic end of the IFT back.
+    public let stillRunning: String
     public let doubleTapHint: String
 
     // Heart-rate source

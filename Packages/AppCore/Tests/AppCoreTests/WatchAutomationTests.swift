@@ -301,6 +301,19 @@ struct InterruptedSessionTests {
         #expect(transferred.activeSeconds == 599)
     }
 
+    /// H13: the app came back within 5 min but HealthKit's workout did not: a new workout; after hours: the end; a kept
+    /// workout or a finished session: nothing to do.
+    @Test func aLostWorkoutStartsAgainWhenTheAppComesBackSoon() throws {
+        let (_, journal) = try journalOfARunningMatch()
+        let recovered = try #require(SessionJournal.replay(SessionJournal.decode(journal)))
+        #expect(InterruptedSession.recovery(of: recovered, now: 660, workoutAlive: false) == .newWorkout)
+        #expect(InterruptedSession.recovery(of: recovered, now: 600 + 3 * 3600, workoutAlive: false) == .end(at: 599))
+        #expect(InterruptedSession.recovery(of: recovered, now: 660, workoutAlive: true) == .carryOn)
+        let (_, finishedJournal) = try journalOfARunningMatch(finishAt: 600)
+        let finished = try #require(SessionJournal.replay(SessionJournal.decode(finishedJournal)))
+        #expect(InterruptedSession.recovery(of: finished, now: 9000, workoutAlive: false) == .carryOn)
+    }
+
     @Test func appRestartCarriesOn() throws {
         let (_, journal) = try journalOfARunningMatch()
         let recovered = try #require(SessionJournal.replay(SessionJournal.decode(journal)))

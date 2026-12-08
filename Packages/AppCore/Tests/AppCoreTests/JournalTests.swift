@@ -244,4 +244,28 @@ struct JournalTests {
         // header JSON plus about 6 bytes per fix
         #expect(Double(journal.count) < 1500 + Double(live.record.locations.count) * 8)
     }
+
+    /// H14: at most 500 kick windows per recording, live and after a journal replay.
+    @Test func aRecordingKeepsAtMostFiveHundredKickWindows() throws {
+        var recorder = SessionRecorder(kind: .training, startDate: start)
+        let window = { (i: Int) in MotionWindow(start: Double(i), sampleRate: 800, accelerations: (0..<8).map { _ in (x: 3.5, y: 0, z: 1) }) }
+        let beforeStart = recorder.add(motionWindow: window(0))
+        #expect(!beforeStart)
+        recorder.start(at: 0)
+        var journal = try SessionJournal.encode(.header(recorder.record))
+        journal.append(try SessionJournal.encode(.transition(.start, 0)))
+        var kept = 0
+        for i in 0...SessionRecorder.maxMotionWindows {
+            if recorder.add(motionWindow: window(i)) { kept += 1 }
+            journal.append(try SessionJournal.encode(.motionWindow(window(i))))
+        }
+        #expect(kept == 500)
+        #expect(recorder.motionWindowsFull)
+        let replayed = try #require(SessionJournal.replay(SessionJournal.decode(journal)))
+        let transferred = try SessionCodec.decode(SessionCodec.encodeForTransfer(recorder.record))
+        let replayedCount = replayed.record.motionWindows?.count, transferredCount = transferred.motionWindows?.count
+        let fiveHundred: Int? = 500
+        #expect(replayedCount == fiveHundred)
+        #expect(transferredCount == fiveHundred)
+    }
 }

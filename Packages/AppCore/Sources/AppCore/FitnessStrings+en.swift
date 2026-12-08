@@ -59,6 +59,7 @@ extension FitnessStrings {
         autoEndReason: "You stopped running.",
         save: "Save",
         change: "Change",
+        stillRunning: "Still running",
         doubleTapHint: "Apple Watch Series 9, Ultra 2 and later: double tap to save.",
         sourceStrap: "Heart rate from the chest strap",
         sourceWatch: "Heart rate from the watch sensor",

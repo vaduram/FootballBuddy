@@ -15,6 +15,7 @@ extension GuidedStrings {
         newFromPhone: "Nový z iPhonu",
         waitingForPlan: "Načítám trénink z iPhonu…",
         plansOnWatch: "Tréninky v hodinkách",
+        updateWatchApp: "Aktualizuj Football Buddy na hodinkách, ať otevřeš plán z iPhonu.",
         emptyList: "Vyber trénink v iPhonu a ťukni na Spustit na hodinkách. Posledních pět tu zůstane i bez telefonu.",
         aboutMinutes: { "asi \($0) min" },
         start: "Začít",
@@ -51,7 +52,6 @@ extension GuidedStrings {
         paceNone: "Bez cíle",
         paceHint: "Pro běhy hlavní části: hodinky ťuknou, když se od tempa vzdálíš.",
         paceTaps: "Upozornění na tempo",
-        paceStyleCount: "1 ťuk: rychleji · 2 ťuky: pomaleji",
         paceStyleRhythm: "Ťuky zrychlují: rychleji · zpomalují: pomaleji",
         paceStyleOff: "Jen na displeji",
         restByHeartRate: "Další úsek podle tepu",
@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Námaha \($0)/10" },
         blocksDone: { "Splněno: \($0) z \($1)" },
         countsInLoad: "V iPhonu se započítá do zátěže a únavy jako každý trénink navíc.",
-        notInLoad: "Bez hodnocení námahy se v iPhonu do zátěže a únavy nezapočítá.",
+        notInLoad: "Bez hodnocení námahy se do zátěže a únavy zatím nezapočítá. Ohodnoť ho v iPhonu.",
         waitsForPhone: "Do iPhonu se pošle, až bude poblíž."
     )
 }

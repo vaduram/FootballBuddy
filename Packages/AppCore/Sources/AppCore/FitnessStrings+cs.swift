@@ -59,6 +59,7 @@ extension FitnessStrings {
         autoEndReason: "Přestal jsi běžet.",
         save: "Uložit",
         change: "Změnit",
+        stillRunning: "Ještě běžím",
         doubleTapHint: "Na Apple Watch Series 9, Ultra 2 a novějších uložíš dvojitým klepnutím.",
         sourceStrap: "Tep z hrudního pásu",
         sourceWatch: "Tep ze snímače hodinek",

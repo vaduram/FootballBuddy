@@ -15,6 +15,7 @@ extension GuidedStrings {
         newFromPhone: "New from iPhone",
         waitingForPlan: "Getting the workout from your iPhone…",
         plansOnWatch: "Workouts on this watch",
+        updateWatchApp: "Update Football Buddy on this watch to open the plan from your iPhone.",
         emptyList: "Pick a workout on your iPhone and tap Start on watch. The last five stay here, also without the phone.",
         aboutMinutes: { "about \($0) min" },
         start: "Start",
@@ -51,7 +52,6 @@ extension GuidedStrings {
         paceNone: "No target",
         paceHint: "For the runs of the main set: the watch taps when you're off this pace.",
         paceTaps: "Pace taps",
-        paceStyleCount: "1 tap: faster · 2 taps: slower",
         paceStyleRhythm: "Taps speed up: faster · slow down: slower",
         paceStyleOff: "Screen only",
         restByHeartRate: "Next rep by heart rate",
@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Effort \($0)/10" },
         blocksDone: { "Done: \($0) of \($1)" },
         countsInLoad: "On your iPhone it counts in load and fatigue like any extra workout.",
-        notInLoad: "Without an effort rating it doesn't count in load and fatigue on your iPhone.",
+        notInLoad: "Without an effort rating it doesn't count in load and fatigue yet. Rate it on your iPhone.",
         waitsForPhone: "It goes to your iPhone when it's near."
     )
 }

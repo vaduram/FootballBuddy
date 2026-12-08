@@ -8,11 +8,10 @@ public enum PaceCue: String, Sendable, Equatable {
     case speedUp, slowDown
 }
 
-/// How the wrist says "faster" or "slower". watchOS has no custom haptic patterns (Core Haptics is not on
-/// the watch), so both patterns are sequences of system haptics the app plays one after another.
+/// How the wrist says "faster" or "slower" (decision H2, 4 Dec 2026: rhythms instead of 1×/2× taps). watchOS has no custom
+/// haptic patterns (Core Haptics is not on the watch), so a rhythm is a sequence of system haptics the app plays itself.
+/// A stored "count" from before H2 no longer decodes and `GuidedOptions` takes the default, `rhythm`.
 public enum PaceHapticStyle: String, Codable, Sendable, CaseIterable {
-    /// One tap: too slow, speed up. Two taps: too fast, slow down.
-    case count
     /// Taps that come faster and faster: speed up. Taps that come slower and slower: slow down.
     case rhythm
     /// Colour on the screen only.
@@ -35,29 +34,34 @@ public struct HapticStep: Sendable, Equatable {
     }
 }
 
-/// The tap sequences. Apple: a new haptic while one plays stops it and waits at least 100 ms, so taps are spaced
-/// far wider than that (WKInterfaceDevice.play docs). The gaps are design choices (D) to check on a real watch.
+/// The pace rhythms (decision H2, 4 Dec 2026). Every number is a design choice (D) to measure on a Series 4+ watch
+/// (ROADMAP.md device checklist): about 1.7 s in all (Martin: 1–2 s), each gap about 0.82 × the one before, the shortest
+/// 0.3 s, three times the 100 ms Apple waits before a haptic that cuts a running one (`WKInterfaceDevice.play` docs).
 public enum PaceHaptics {
-    public static let countGap = 0.6
-    /// Speed up: the gaps shrink; slow down: the same gaps the other way round.
-    public static let rhythmGaps = [0.8, 0.6, 0.45, 0.35]
+    /// Seconds between the taps of "speed up", longest first: the taps come closer and closer. "Slow down" plays the same
+    /// gaps the other way round.
+    public static let speedUpGaps: [Double] = [0.55, 0.45, 0.37, 0.30]
+    /// Every tap of a rhythm: the click, the shortest system haptic (inferred from its purpose; Apple gives no durations),
+    /// so 0.3 s gaps do not cut each other. If it is too weak to feel while running, `.strong` (`.start`) is the fallback.
+    public static let atom: HapticAtom = .light
+
+    /// First to last tap of either rhythm.
+    public static var duration: Double { speedUpGaps.reduce(0, +) }
+
+    /// Seconds of every tap after the first one, starting at 0.
+    public static func offsets(_ cue: PaceCue) -> [Double] {
+        let gaps = cue == .speedUp ? speedUpGaps : Array(speedUpGaps.reversed())
+        var offsets = [0.0]
+        for gap in gaps {
+            offsets.append((offsets.last ?? 0) + gap)
+        }
+        return offsets
+    }
 
     public static func pattern(_ cue: PaceCue, style: PaceHapticStyle) -> [HapticStep] {
         switch style {
-        case .off:
-            return []
-        case .count:
-            let taps = cue == .speedUp ? 1 : 2
-            return (0..<taps).map { HapticStep(offset: Double($0) * countGap, atom: .strong) }
-        case .rhythm:
-            let gaps = cue == .speedUp ? rhythmGaps : rhythmGaps.reversed()
-            var offset = 0.0
-            var steps = [HapticStep(offset: 0, atom: .light)]
-            for gap in gaps {
-                offset += gap
-                steps.append(HapticStep(offset: offset, atom: .light))
-            }
-            return steps
+        case .off: return []
+        case .rhythm: return offsets(cue).map { HapticStep(offset: $0, atom: atom) }
         }
     }
 }
@@ -106,6 +110,34 @@ extension PaceGuide {
             if sum >= total / 2 { return chord.speed * 3.6 }
         }
         return nil
+    }
+}
+
+/// A steady run that has had no GPS speed for `noSpeedSeconds` (a treadmill, a hall, a long drop-out) taps by heart rate
+/// instead, as with "Screen only" (decision H8, 4 Dec 2026). The time counts from the block's start, and again from every
+/// speed, so a run that starts without GPS switches after 60 s and one that loses GPS 60 s after its last speed. A speed
+/// coming back (also below `PaceNudger.stoppedKmh`: a stop is not missing GPS) gives the pace taps back at once; their own
+/// 30-s hold keeps a pace tap from following a heart-rate tap closely. 60 s is the decision's value (D).
+public struct PaceFallback: Sendable {
+    public static let noSpeedSeconds = 60.0
+
+    /// Block seconds of the last speed; `nil` before the first one in this block.
+    private var lastSpeed: Double?
+
+    public init() {}
+
+    /// A new block.
+    public mutating func reset() {
+        lastSpeed = nil
+    }
+
+    /// `elapsedInBlock`: the block's active seconds (pauses excluded), as `PaceNudger.check` gets them.
+    public mutating func usesHeartRate(speedKmh: Double?, elapsedInBlock: Double) -> Bool {
+        if speedKmh != nil {
+            lastSpeed = elapsedInBlock
+            return false
+        }
+        return elapsedInBlock - (lastSpeed ?? 0) >= Self.noSpeedSeconds
     }
 }
 

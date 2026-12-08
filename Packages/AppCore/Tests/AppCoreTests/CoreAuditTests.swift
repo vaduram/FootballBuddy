@@ -105,6 +105,43 @@ struct WatchSettingsAuditTests {
         #expect(back?.teamSessions?.first?.startMinutes == 1110)
     }
 
+    /// H16: with reserve zones the watch shows the zone the iPhone will show: 160 bpm at max 190 and rest 55 is zone 3 of the
+    /// reserve, zone 4 of the maximum.
+    @Test func theWatchShowsTheHeartRateZoneThePhoneShows() throws {
+        var app = AppSettings()
+        app.heartRateZoneMode = .reserve
+        let sent = WatchSettings(settings: app, maxHeartRate: 190, analysis: AnalysisContext(currentYear: 2026, restingHeartRate: 55))
+        let received = try #require(WatchSettings(context: try sent.context()))
+        #expect(received == sent)
+        #expect(received.heartRateZones == app.heartRateZones(maxHeartRate: 190, restingHeartRate: 55))
+        let reserveZone = received.heartRateZones.bandIndex(for: 160), maximumZone = ZoneScale.heartRate(maxHeartRate: 190).bandIndex(for: 160)
+        let three: Int? = 2, four: Int? = 3
+        #expect(reserveZone == three)
+        #expect(maximumZone == four)
+    }
+
+    /// An older phone, no resting heart rate yet, the maximum mode or a mode from a newer phone: shares of the maximum.
+    @Test func otherwiseTheWatchKeepsZonesOfTheMaximum() throws {
+        let maximum = ZoneScale.heartRate(maxHeartRate: 190)
+        let older = try #require(WatchSettings(context: [WatchSettings.contextKey: Data(#"{"maxHeartRate":190,"halfMinutes":45}"#.utf8)]))
+        #expect(older.heartRateZones == maximum)
+        var app = AppSettings()
+        app.heartRateZoneMode = .reserve
+        #expect(WatchSettings(settings: app, maxHeartRate: 190, analysis: AnalysisContext(currentYear: 2026)).heartRateZones == maximum)
+        app.heartRateZoneMode = .maximum
+        #expect(WatchSettings(settings: app, maxHeartRate: 190, analysis: AnalysisContext(currentYear: 2026, restingHeartRate: 55))
+            .heartRateZones == maximum)
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(older)) as? [String: Any])
+        json["heartRateZoneMode"] = "lactate"
+        json["restingHeartRate"] = 55
+        let newer = try #require(WatchSettings(context: [WatchSettings.contextKey: try JSONSerialization.data(withJSONObject: json)]))
+        let noMode: HeartRateZoneMode? = nil, rest: Double? = 55
+        #expect(newer.heartRateZoneMode == noMode)
+        #expect(newer.restingHeartRate == rest)
+        #expect(newer.maxHeartRate == 190)
+        #expect(newer.heartRateZones == maximum)
+    }
+
     @Test func olderPhoneOrBrokenContextIsHandled() throws {
         let olderPhone = Data(#"{"maxHeartRate":190,"halfMinutes":45}"#.utf8)
         let decoded = WatchSettings(context: [WatchSettings.contextKey: olderPhone])

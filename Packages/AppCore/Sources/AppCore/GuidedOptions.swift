@@ -4,8 +4,9 @@ import Foundation
 /// how pace taps feel, and whether rests end on the heart rate (WORKOUTS.md §5.4–5.5).
 public struct GuidedOptions: Codable, Sendable, Equatable {
     public static let storageKey = "guidedOptions"
-    /// The pace picker: a walk-jog to a fast tempo run, in half km/h.
-    public static let paceRange = 5.0...16.0
+    /// The pace picker, in half km/h. From 6 km/h (decision H9, 4 Dec 2026): below 4 km/h counts as stopped
+    /// (`PaceNudger.stoppedKmh`), so a 5 km/h target would hardly ever get "speed up".
+    public static let paceRange = 6.0...16.0
     public static let paceStep = 0.5
     /// The rest target picker, bpm.
     public static let restTargetRange = 90...160
@@ -20,7 +21,7 @@ public struct GuidedOptions: Codable, Sendable, Equatable {
     /// `nil`: `restTargetPercent` of the max heart rate.
     public var restTargetBpm: Int?
 
-    public init(paceKmh: [String: Double] = [:], paceHaptics: PaceHapticStyle = .count, restByHeartRate: Bool = false,
+    public init(paceKmh: [String: Double] = [:], paceHaptics: PaceHapticStyle = .rhythm, restByHeartRate: Bool = false,
                 restTargetBpm: Int? = nil) {
         self.paceKmh = paceKmh
         self.paceHaptics = paceHaptics
@@ -35,8 +36,11 @@ public struct GuidedOptions: Codable, Sendable, Equatable {
     /// A field this version does not know (from a newer app) is dropped, not fatal.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        paceKmh = (try? c.decodeIfPresent([String: Double].self, forKey: .paceKmh)) ?? [:]
-        paceHaptics = (try? c.decodeIfPresent(PaceHapticStyle.self, forKey: .paceHaptics)) ?? .count
+        // A pace kept from before H9 (5 or 5.5 km/h) reads as the lowest one offered now.
+        paceKmh = ((try? c.decodeIfPresent([String: Double].self, forKey: .paceKmh)) ?? [:])
+            .compactMapValues { $0.isFinite ? Self.clampedPace($0) : nil }
+        // "count" (1×/2× taps before H2) or a style from a newer app: the rhythm.
+        paceHaptics = (try? c.decodeIfPresent(PaceHapticStyle.self, forKey: .paceHaptics)) ?? .rhythm
         restByHeartRate = (try? c.decodeIfPresent(Bool.self, forKey: .restByHeartRate)) ?? false
         let target: Int? = (try? c.decodeIfPresent(Int.self, forKey: .restTargetBpm)) ?? nil
         restTargetBpm = target.map(Self.clampedRestTarget)
@@ -50,8 +54,13 @@ public struct GuidedOptions: Codable, Sendable, Equatable {
             paceKmh[workout.rawValue] = nil
             return
         }
-        let stepped = (kmh / Self.paceStep).rounded() * Self.paceStep
-        paceKmh[workout.rawValue] = min(Self.paceRange.upperBound, max(Self.paceRange.lowerBound, stepped))
+        paceKmh[workout.rawValue] = Self.clampedPace(kmh)
+    }
+
+    /// Rounded to the picker's step and kept in its range.
+    public static func clampedPace(_ kmh: Double) -> Double {
+        let stepped = (kmh / paceStep).rounded() * paceStep
+        return min(paceRange.upperBound, max(paceRange.lowerBound, stepped))
     }
 
     public static func clampedRestTarget(_ bpm: Int) -> Int {

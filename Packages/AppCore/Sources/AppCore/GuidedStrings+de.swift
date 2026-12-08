@@ -15,6 +15,7 @@ extension GuidedStrings {
         newFromPhone: "Neu vom iPhone",
         waitingForPlan: "Einheit kommt vom iPhone …",
         plansOnWatch: "Einheiten auf der Uhr",
+        updateWatchApp: "Aktualisiere Football Buddy auf dieser Uhr, um den Plan vom iPhone zu öffnen.",
         emptyList: "Wähle auf dem iPhone eine Einheit und tippe auf „Auf der Watch starten“. Die letzten fünf bleiben hier, auch ohne iPhone.",
         aboutMinutes: { "etwa \($0) min" },
         start: "Starten",
@@ -51,7 +52,6 @@ extension GuidedStrings {
         paceNone: "Kein Ziel",
         paceHint: "Für die Läufe im Hauptteil: Die Uhr tippt, wenn du vom Tempo abweichst.",
         paceTaps: "Tempo-Tippen",
-        paceStyleCount: "1 Tippen: schneller · 2: langsamer",
         paceStyleRhythm: "Tippen wird schneller: schneller · langsamer: langsamer",
         paceStyleOff: "Nur Anzeige",
         restByHeartRate: "Nächster Durchgang nach Puls",
@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Anstrengung \($0)/10" },
         blocksDone: { "Geschafft: \($0) von \($1)" },
         countsInLoad: "Auf dem iPhone zählt sie wie jede Zusatzeinheit zu Belastung und Ermüdung.",
-        notInLoad: "Ohne Anstrengungsbewertung zählt sie auf dem iPhone nicht zu Belastung und Ermüdung.",
+        notInLoad: "Ohne Anstrengungsbewertung zählt sie noch nicht zu Belastung und Ermüdung. Bewerte sie auf dem iPhone.",
         waitsForPhone: "Sie geht ans iPhone, sobald es in der Nähe ist."
     )
 }

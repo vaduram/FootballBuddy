@@ -158,31 +158,46 @@ struct PaceNudgerTests {
         #expect(failures.isEmpty, "\(failures.prefix(10).joined(separator: "\n"))")
     }
 
-    // MARK: Haptic patterns
-
-    @Test func countIsOneTapForFasterAndTwoForSlower() {
-        let up = PaceHaptics.pattern(.speedUp, style: .count)
-        let down = PaceHaptics.pattern(.slowDown, style: .count)
-        #expect(up.count == 1)
-        #expect(down.count == 2)
-        #expect(PaceHaptics.pattern(.speedUp, style: .off).isEmpty)
+    /// H9: at the lowest pace offered (6 km/h) a runner down at 4.6 km/h still gets "speed up": 4 km/h is a stop.
+    @Test func theLowestPaceOfferedCanStillSayFaster() {
+        let lowest = GuidedOptions.paceRange.lowerBound
+        #expect(lowest == 6)
+        let first = taps(600, target: lowest...lowest) { _ in 4.6 }.first?.cue
+        let up: PaceCue? = .speedUp
+        #expect(first == up)
     }
 
-    @Test func rhythmSpeedsUpForFasterAndSlowsDownForSlower() {
-        func gaps(_ steps: [HapticStep]) -> [Double] {
-            zip(steps, steps.dropFirst()).map { (($1.offset - $0.offset) * 1000).rounded() / 1000 }
-        }
-        let up = gaps(PaceHaptics.pattern(.speedUp, style: .rhythm))
-        let down = gaps(PaceHaptics.pattern(.slowDown, style: .rhythm))
-        #expect(up == up.sorted(by: >))
-        #expect(down == down.sorted())
-        #expect(up == Array(down.reversed()))
-        // Apple: a haptic called while one plays is cut and the next waits 100 ms; every gap is far wider.
-        for style in PaceHapticStyle.allCases {
-            for cue in [PaceCue.speedUp, .slowDown] {
-                #expect(gaps(PaceHaptics.pattern(cue, style: style)).allSatisfy { $0 >= 0.35 })
-            }
-        }
+    // MARK: Haptic patterns
+
+    /// H2: "speed up" is the gap table, the taps coming closer; "slow down" the same gaps the other way round.
+    @Test func rhythmsAreTheGapTableForwardAndBackward() {
+        func ms(_ offsets: [Double]) -> [Int] { offsets.map { Int(($0 * 1000).rounded()) } }
+        #expect(ms(PaceHaptics.offsets(.speedUp)) == [0, 550, 1000, 1370, 1670])
+        #expect(ms(PaceHaptics.offsets(.slowDown)) == [0, 300, 670, 1120, 1670])
+        let up = PaceHaptics.pattern(.speedUp, style: .rhythm)
+        #expect(up.map(\.offset) == PaceHaptics.offsets(.speedUp))
+        #expect(up.allSatisfy { $0.atom == PaceHaptics.atom })
+        #expect(PaceHaptics.pattern(.slowDown, style: .off).isEmpty)
+        let gaps = zip(PaceHaptics.speedUpGaps, PaceHaptics.speedUpGaps.dropFirst())
+        #expect(gaps.allSatisfy { $0 > $1 })
+        // Apple: a haptic called while one plays is cut and the next waits 100 ms; the shortest gap is three times that.
+        #expect(PaceHaptics.speedUpGaps.allSatisfy { $0 >= 0.3 })
+        #expect(PaceHaptics.duration >= 1 && PaceHaptics.duration <= 2)
+    }
+
+    /// H2: a rhythm is over long before anything else can tap: no pace tap within 30 s of another, none in a block's last
+    /// 10 s (where the block's own haptic comes).
+    @Test func aRhythmEndsBeforeTheNextHapticCanCome() {
+        #expect(PaceHaptics.duration < PaceNudger.quietEndSeconds)
+        #expect(PaceNudger.quietEndSeconds < PaceNudger.minimumGapSeconds)
+    }
+
+    /// H2: the 1×/2× style is gone; a stored one reads as nothing (GuidedOptions then takes the rhythm).
+    @Test func onlyTheRhythmAndScreenOnlyRemain() {
+        #expect(PaceHapticStyle.allCases == [.rhythm, .off])
+        let count = try? JSONDecoder().decode(PaceHapticStyle.self, from: Data(#""count""#.utf8))
+        let none: PaceHapticStyle? = nil
+        #expect(count == none)
     }
 
     // MARK: GPS tracks
@@ -336,5 +351,57 @@ struct SeededRandom {
     mutating func gaussian() -> Double {
         let u = max(next(), 1e-12), v = next()
         return sqrt(-2 * log(u)) * cos(2 * .pi * v)
+    }
+}
+
+/// H8: a steady run without GPS speed taps by heart rate after a minute (`PaceFallback`), ticked every 0.2 s like the watch.
+struct PaceFallbackTests {
+    /// The block seconds at which `usesHeartRate` first turns true, or `nil`.
+    func switchTime(_ seconds: Int, fallback: inout PaceFallback, speed: (Double) -> Double?) -> Double? {
+        for tick in 0...(seconds * 5) {
+            let t = Double(tick) / 5
+            if fallback.usesHeartRate(speedKmh: speed(t), elapsedInBlock: t) { return t }
+        }
+        return nil
+    }
+
+    @Test func aRunWithoutGPSFromTheStartSwitchesAfterAMinute() {
+        var fallback = PaceFallback()
+        let at = switchTime(600, fallback: &fallback) { _ in nil }
+        let expected: Double? = 60
+        #expect(at == expected)
+    }
+
+    @Test func aLostSignalSwitchesAMinuteAfterTheLastSpeedAndASpeedSwitchesBack() {
+        var fallback = PaceFallback()
+        let at = switchTime(600, fallback: &fallback) { $0 <= 120 ? 9 : nil }
+        let expected: Double? = 180
+        #expect(at == expected)
+        // A speed again, even a stop at a crossing (3 km/h): pace taps again, and a new minute without one.
+        let stop = fallback.usesHeartRate(speedKmh: 3, elapsedInBlock: 200)
+        let almost = fallback.usesHeartRate(speedKmh: nil, elapsedInBlock: 259.8)
+        let minute = fallback.usesHeartRate(speedKmh: nil, elapsedInBlock: 260)
+        #expect(!stop)
+        #expect(!almost)
+        #expect(minute)
+    }
+
+    @Test func aNewBlockCountsFromItsOwnStart() {
+        var fallback = PaceFallback()
+        let late = fallback.usesHeartRate(speedKmh: nil, elapsedInBlock: 75)
+        fallback.reset()
+        let early = fallback.usesHeartRate(speedKmh: nil, elapsedInBlock: 10)
+        let minute = fallback.usesHeartRate(speedKmh: nil, elapsedInBlock: 60)
+        #expect(late)
+        #expect(!early)
+        #expect(minute)
+    }
+
+    /// A steady GPS run never switches.
+    @Test func aRunWithSpeedNeverSwitches() {
+        var fallback = PaceFallback()
+        let at = switchTime(1800, fallback: &fallback) { 8 + sin($0 / 30) }
+        let none: Double? = nil
+        #expect(at == none)
     }
 }

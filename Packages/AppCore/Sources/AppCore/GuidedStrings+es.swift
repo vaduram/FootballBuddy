@@ -15,6 +15,7 @@ extension GuidedStrings {
         newFromPhone: "Nuevo desde el iPhone",
         waitingForPlan: "Recibiendo el entrenamiento del iPhone…",
         plansOnWatch: "Entrenamientos en el reloj",
+        updateWatchApp: "Actualiza Football Buddy en este reloj para abrir el plan del iPhone.",
         emptyList: "Elige un entrenamiento en el iPhone y toca «Iniciar en el reloj». Los cinco últimos se quedan aquí, también sin el teléfono.",
         aboutMinutes: { "unos \($0) min" },
         start: "Empezar",
@@ -51,7 +52,6 @@ extension GuidedStrings {
         paceNone: "Sin objetivo",
         paceHint: "Para las carreras de la parte principal: el reloj vibra cuando te alejas de este ritmo.",
         paceTaps: "Toques de ritmo",
-        paceStyleCount: "1 toque: más rápido · 2: más lento",
         paceStyleRhythm: "Toques que aceleran: más rápido · que frenan: más lento",
         paceStyleOff: "Solo en pantalla",
         restByHeartRate: "Siguiente repetición según el pulso",
@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Esfuerzo \($0)/10" },
         blocksDone: { "Hecho: \($0) de \($1)" },
         countsInLoad: "En el iPhone cuenta en la carga y la fatiga como cualquier extra.",
-        notInLoad: "Sin valorar el esfuerzo, en el iPhone no cuenta en la carga ni la fatiga.",
+        notInLoad: "Sin valorar el esfuerzo, aún no cuenta en la carga ni la fatiga. Valóralo en tu iPhone.",
         waitsForPhone: "Pasa al iPhone cuando esté cerca."
     )
 }

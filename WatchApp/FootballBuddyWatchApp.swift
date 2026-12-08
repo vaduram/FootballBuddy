@@ -31,13 +31,18 @@ struct FootballBuddyWatchApp: App {
                     guidedWorkout.prepareStrap = { [weak workout] in workout?.prepareStrapForFitnessTest() }
                     guidedWorkout.watchMaxHeartRate = { [weak workout] in workout?.maxHeartRate }
                     guidedWorkout.isOtherWorkoutOpen = { [weak workout, weak test] in
-                        (workout?.hasOpenSession ?? false) || (test?.isActive ?? false)
+                        (workout?.hasOpenSession ?? false) || (test?.blocksStart ?? false)
                     }
-                    // In the order WatchRootView shows them.
+                    guidedWorkout.closeOtherFinished = { [weak test] in test?.closeFinished() }
+                    // In the order WatchRootView shows them. A result screen does not count (H4): a start closes it.
                     workout.openFlow = { [weak guidedWorkout, weak test] in
-                        if guidedWorkout?.isActive == true { return .guidedWorkout }
-                        if test?.isActive == true { return .fitnessTest }
+                        if guidedWorkout?.blocksStart == true { return .guidedWorkout }
+                        if test?.blocksStart == true { return .fitnessTest }
                         return nil
+                    }
+                    workout.closeFinishedFlows = { [weak guidedWorkout, weak test] in
+                        guidedWorkout?.closeFinished()
+                        test?.closeFinished()
                     }
                 }
         }

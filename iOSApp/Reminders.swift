@@ -194,6 +194,12 @@ extension AppModel {
             tab = .sessions
             // A session deleted since leaves the player on the list.
             sessionsPath = summary(id) == nil ? [] : [.summary(id), .details(id)]
+        case .guidedEffort(let workout, let end):
+            tab = .today
+            // Rated meanwhile (Done on the workout's page) or undone: Today only.
+            guidedEffort = activityLog.first {
+                $0.awaitsEffort && $0.workout == workout && Calendar.current.isDate($0.day, inSameDayAs: end)
+            }.map { GuidedEffortTarget(entry: $0) }
         }
     }
 }

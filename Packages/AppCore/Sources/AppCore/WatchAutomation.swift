@@ -215,6 +215,22 @@ public enum InterruptedSession {
         return now - last > resumeGapSeconds ? last : nil
     }
 
+    /// What the watch does after replaying the journal (decision H13, 4 Dec 2026).
+    public enum Recovery: Equatable, Sendable {
+        /// HealthKit kept the workout (or nothing is running to recover): carry on.
+        case carryOn
+        /// The watch was off: end the session where the record stops.
+        case end(at: Double)
+        /// The app restarted within `resumeGapSeconds` but HealthKit's workout is gone: start a new one from now, so the
+        /// wrist heart rate and running with the wrist down come back. Health gets two workouts, the phone one session.
+        case newWorkout
+    }
+
+    public static func recovery(of recorder: SessionRecorder, now: Double, workoutAlive: Bool) -> Recovery {
+        guard !workoutAlive, recorder.state != .ready, recorder.state != .finished else { return .carryOn }
+        return endTime(of: recorder, now: now, workoutAlive: false).map { .end(at: $0) } ?? .newWorkout
+    }
+
     /// The last moment the record knows anything about.
     public static func lastActivity(_ record: SessionRecord) -> Double {
         [record.locations.last?.time, record.heartRates.last?.time, record.intervals.last?.end, record.marks.last?.time]

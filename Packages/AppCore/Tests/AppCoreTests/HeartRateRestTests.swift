@@ -228,20 +228,39 @@ struct HeartRateRestTests {
         #expect((options.pace(for: .fourByFour) ?? 0) == 16)
         options.setPace(nil, for: .fourByFour)
         #expect(options.pace(for: .fourByFour) == nil)
-        options.paceHaptics = .rhythm
+        options.paceHaptics = .off
         options.restByHeartRate = true
         options.restTargetBpm = 115
         let data = try #require(options.encoded())
         #expect(GuidedOptions.decode(data) == options)
-        // Nothing saved, or something unreadable: the defaults, with the clearest taps.
+        // Nothing saved, or something unreadable: the defaults, with the rhythm.
         #expect(GuidedOptions.decode(nil) == GuidedOptions())
         #expect(GuidedOptions.decode(Data("{".utf8)) == GuidedOptions())
-        #expect(GuidedOptions().paceHaptics == .count)
+        #expect(GuidedOptions().paceHaptics == .rhythm)
         // A style from a newer app falls back; the rest of the options stay.
         let newer = GuidedOptions.decode(Data(#"{"h":"wave","r":true,"t":118}"#.utf8))
-        #expect(newer.paceHaptics == .count)
+        #expect(newer.paceHaptics == .rhythm)
         #expect(newer.restByHeartRate)
         #expect((newer.restTargetBpm ?? 0) == 120)
+    }
+
+    /// H9: the picker starts at 6 km/h; a target kept from before reads as 6, a stored 1×/2× style as the rhythm.
+    @Test func paceTargetsStartAtSixKmh() throws {
+        var options = GuidedOptions()
+        options.setPace(5, for: .easyRun)
+        options.setPace(5.5, for: .recoveryJog)
+        options.setPace(6.2, for: .fourByFour)
+        let six: Double? = 6
+        #expect(options.pace(for: .easyRun) == six)
+        #expect(options.pace(for: .recoveryJog) == six)
+        #expect(options.pace(for: .fourByFour) == six)
+        let stored = GuidedOptions.decode(Data(#"{"p":{"easyRun":5,"recoveryJog":5.5,"fourByFour":9.5},"h":"count","r":true}"#.utf8))
+        let nineAndAHalf: Double? = 9.5
+        #expect(stored.pace(for: .easyRun) == six)
+        #expect(stored.pace(for: .recoveryJog) == six)
+        #expect(stored.pace(for: .fourByFour) == nineAndAHalf)
+        #expect(stored.paceHaptics == .rhythm)
+        #expect(stored.restByHeartRate)
     }
 
     @Test func steadyRunsTakeThePlayersPaceIntervalsKeepTheirOwn() throws {

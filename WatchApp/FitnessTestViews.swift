@@ -187,6 +187,15 @@ struct IFTStageEntryView: View {
                     Text(verbatim: s.autoEndQuestion(test.enteredStage, kmh(IFT3015.speedKmh(stage: max(1, test.enteredStage)))))
                         .font(.headline)
                     Text(verbatim: s.autoEndReason).font(.caption2).foregroundStyle(Theme.secondary)
+                    if test.canStillRun {
+                        Button {
+                            test.stillRunning()
+                        } label: {
+                            Label { Text(verbatim: s.stillRunning) } icon: { Image(systemName: "figure.run") }
+                                .frame(maxWidth: .infinity)
+                        }
+                        .tint(Theme.accent)
+                    }
                     Button {
                         test.saveEnteredStage()
                     } label: {

@@ -151,9 +151,10 @@ final class WorkoutController {
         strap.start()
         motion.onWindow = { [weak self] window in
             Task { @MainActor in
-                guard let self, self.recorder?.isRecording == true else { return }
-                self.recorder?.add(motionWindow: window)
+                // Only windows the recorder keeps go to the journal: at most `SessionRecorder.maxMotionWindows` (H14).
+                guard let self, self.recorder?.add(motionWindow: window) == true else { return }
                 self.log([.motionWindow(window)])
+                if self.recorder?.motionWindowsFull == true { self.motion.stop() }
             }
         }
         recoverFromJournal()
@@ -170,7 +171,7 @@ final class WorkoutController {
     }
 
     private func startMotionIfWanted() {
-        guard collectMotion, capabilities.highRateMotion else { return }
+        guard collectMotion, capabilities.highRateMotion, recorder?.motionWindowsFull != true else { return }
         motion.start(sessionStart: startDate)
     }
 
@@ -316,15 +317,33 @@ final class WorkoutController {
         }
         locations.start()
         Task {
-            if await health.recover() {
+            let alive = await health.recover()
+            guard let recorder = self.recorder else { return }
+            switch InterruptedSession.recovery(of: recorder, now: time(at: Date()), workoutAlive: alive) {
+            case .carryOn:
                 startMotionIfWanted()
-            } else if let recorder = self.recorder,
-                      let end = InterruptedSession.endTime(of: recorder, now: time(at: Date()), workoutAlive: false) {
+            case .end(let end):
                 // The watch was off (battery dead): end where the record stops, not hours later.
                 finish(at: end, askEffort: false)
+            case .newWorkout:
+                await startNewWorkout()
             }
         }
         startFlushing()
+    }
+
+    /// H13: the app restarted mid-session but HealthKit's workout did not survive. A new one from now brings back the wrist
+    /// heart rate and running with the wrist down; the record keeps everything since the start. Paused or at half-time, the
+    /// new workout is paused at once.
+    private func startNewWorkout() async {
+        do {
+            try await health.requestAuthorization()
+            try await health.start(at: Date())
+            if recorder?.isRecording != true { health.pause() }
+            startMotionIfWanted()
+        } catch {
+            errorMessage = String(localized: "Heart rate is off: Health access was not granted.")
+        }
     }
 
     // MARK: State for views
@@ -369,8 +388,10 @@ final class WorkoutController {
         kind == .match && (recorder?.currentPeriod ?? 0) + 1 < halves
     }
 
+    /// The phone's zones, of the maximum or of the reserve (H16), so the live zone is the one the iPhone will show. An open
+    /// session keeps the settings it started with; without the phone's settings, shares of the maximum.
     var heartRateZones: ZoneScale {
-        .heartRate(maxHeartRate: maxHeartRate)
+        phoneSettings?.heartRateZones ?? .heartRate(maxHeartRate: maxHeartRate)
     }
 
     /// Heart rate zone times in the current period.
@@ -412,6 +433,7 @@ final class WorkoutController {
         guard let kind = PromptInbox.pending else { return }
         PromptInbox.pending = nil
         guard screen == .start, recorder == nil, openActivity == nil else { return }
+        closeFinishedFlows?()
         self.kind = kind
         begin()
     }
@@ -430,6 +452,7 @@ final class WorkoutController {
             if screen == .finished {
                 done()
             }
+            closeFinishedFlows?()
             self.kind = kind
             begin()
         case .batteryLow:
@@ -443,10 +466,12 @@ final class WorkoutController {
     /// The guided workout or the fitness test on screen, which the root view shows over this controller's
     /// screens (wired by the app). The guided one keeps its prepared workout session only while on screen.
     @ObservationIgnored var openFlow: (@MainActor () -> WatchActivity?)?
+    /// H4: closes a guided workout's or a fitness test's result screen before a start (wired by the app).
+    @ObservationIgnored var closeFinishedFlows: (@MainActor () -> Void)?
 
     /// What a start from Siri, a control or a training prompt must not record over: a second workout session
     /// would end the guided workout's or the test's, and the new session would stay hidden behind its screen.
-    /// A finished session waits only for Done; its effort question and pitch marking are still open.
+    /// A finished session, guided workout or test waits only for Done (H4); a session's effort question and pitch marking are still open.
     var openActivity: WatchActivity? {
         if let flow = openFlow?() { return flow }
         // Also before the app wires `openFlow`: a running guided workout or test, or a guided result not sent yet.

@@ -31,6 +31,8 @@ final class FitnessTestController {
     var enteredStage = 0
     /// The IFT ended because the player stopped running; the stage waits for one tap.
     var autoEnded = false
+    /// Z14: "Still running" is offered until the stage the automatic end happened in is over.
+    var canStillRun = false
     var outcome: FitnessTestOutcome?
     var errorMessage: String?
     var courseStep: CourseCheckStep = .first
@@ -41,6 +43,8 @@ final class FitnessTestController {
 
     let plan = SubmaxProtocol.standard
     var isActive: Bool { screen != .closed }
+    /// H4: the result screen does not keep a new recording out (the session is already in the outbox); a start closes it.
+    var blocksStart: Bool { screen != .closed && screen != .finished }
 
     static let countdownSeconds = 5.0
     /// Off pace: tap again this often until the player corrects.
@@ -65,6 +69,9 @@ final class FitnessTestController {
     /// Saves the likely stage if nobody confirms it, so a forgotten IFT does not keep its workout running.
     @ObservationIgnored private var stageTimeout: Task<Void, Never>?
     static let enterStageTimeout: Duration = .seconds(300)
+    /// Test-clock seconds of the automatic end, and the task that withdraws "Still running" at the end of that stage.
+    @ObservationIgnored private var autoEndedAt: Double?
+    @ObservationIgnored private var resumeTimeout: Task<Void, Never>?
     @ObservationIgnored private let battery = BatteryMonitor()
     @ObservationIgnored private var batteryGuard = BatteryGuard()
     @ObservationIgnored private var lastBatteryCheck = -100.0
@@ -127,6 +134,12 @@ final class FitnessTestController {
         outcome = nil
     }
 
+    /// H4: a start from Siri, a control, a prompt or the phone closes the result screen.
+    func closeFinished() {
+        guard screen == .finished else { return }
+        close()
+    }
+
     // MARK: Course check (30-15 IFT)
 
     func openCourseCheck() {
@@ -183,6 +196,8 @@ final class FitnessTestController {
         lastBatteryCheck = -100
         battery.start()
         autoEnded = false
+        canStillRun = false
+        autoEndedAt = nil
         heartRateSource = nil
         motionSamples = []
         lastMotionSample = -100
@@ -203,12 +218,19 @@ final class FitnessTestController {
         // Submax: pace guidance. IFT: GPS speed backs up the wrist cadence for the stop check.
         locationFeed.requestAuthorization()
         locationFeed.start()
-        if kind == .ift3015, CMPedometer.isCadenceAvailable() {
-            pedometer.startUpdates(from: sessionStart) { [weak self] data, _ in
-                guard let cadence = data?.currentCadence?.doubleValue else { return }
-                Task { @MainActor in self?.lastCadence = (cadence, Date()) }
-            }
+        if kind == .ift3015 { startCadence(from: sessionStart) }
+        startTicker()
+    }
+
+    private func startCadence(from date: Date) {
+        guard CMPedometer.isCadenceAvailable() else { return }
+        pedometer.startUpdates(from: date) { [weak self] data, _ in
+            guard let cadence = data?.currentCadence?.doubleValue else { return }
+            Task { @MainActor in self?.lastCadence = (cadence, Date()) }
         }
+    }
+
+    private func startTicker() {
         ticker = Task { [weak self] in
             while !Task.isCancelled {
                 self?.tick()
@@ -355,12 +377,46 @@ final class FitnessTestController {
         autoEnded = auto
         screen = .enterStage
         if auto { play(.stop) }
+        resumeTimeout?.cancel()
+        autoEndedAt = auto ? elapsed : nil
+        canStillRun = auto
+        if auto {
+            let seconds = IFTAutoEnd.resumeDeadline(endedAt: elapsed) - elapsed
+            resumeTimeout = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(max(0, seconds)))
+                guard !Task.isCancelled else { return }
+                self?.canStillRun = false
+            }
+        }
         stageTimeout?.cancel()
         stageTimeout = Task { [weak self] in
             try? await Task.sleep(for: Self.enterStageTimeout)
             guard !Task.isCancelled, let self, self.screen == .enterStage else { return }
             self.saveEnteredStage()
         }
+    }
+
+    /// Z14: the watch thought the player stopped, but they are still running. The test goes on from now: the beeps the player
+    /// missed are not replayed, the stop check starts afresh, the 5-min auto-save is cancelled.
+    func stillRunning() {
+        let now = Date().timeIntervalSince(sessionStart) - testStart
+        guard screen == .enterStage, autoEnded, let endedAt = autoEndedAt,
+              IFTAutoEnd.canResume(endedAt: endedAt, now: now) else { return }
+        stageTimeout?.cancel()
+        stageTimeout = nil
+        resumeTimeout?.cancel()
+        resumeTimeout = nil
+        autoEnded = false
+        canStillRun = false
+        autoEndedAt = nil
+        motionSamples = []
+        lastMotionSample = -100
+        lastCadence = nil
+        elapsed = now
+        lastTick = now
+        screen = .running
+        startCadence(from: Date())
+        startTicker()
     }
 
     /// Stopped while running stage n: n − 1 is the last completed; in the walk after it, n.
@@ -381,6 +437,9 @@ final class FitnessTestController {
         ticker = nil
         stageTimeout?.cancel()
         stageTimeout = nil
+        resumeTimeout?.cancel()
+        resumeTimeout = nil
+        canStillRun = false
         locationFeed.stop()
         pedometer.stopUpdates()
         battery.stop()
@@ -488,6 +547,7 @@ final class FitnessTestController {
             kind = .ift3015
             enteredStage = 14
             autoEnded = true
+            canStillRun = true
             screen = .enterStage
         case "fitnessdone":
             kind = .submax

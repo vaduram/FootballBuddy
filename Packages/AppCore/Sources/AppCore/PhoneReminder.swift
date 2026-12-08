@@ -14,12 +14,16 @@ public enum PhoneReminder: Equatable, Sendable {
     case weeklyReview
     /// "How hard was it?" for this session; opens its details, where the effort is rated.
     case effort(UUID)
+    /// "How hard was it?" for a guided workout the watch logged without an effort (H10); opens its rating sheet.
+    case guidedEffort(WorkoutID, end: Date)
 
     public static let checkInIdentifier = "morning-check-in"
     public static let warmUpPrefix = "warm-up-"
     public static let bedtimePrefix = "bedtime-"
     public static let weeklyReviewPrefix = "weekly-review-"
     public static let effortPrefix = "effort-"
+    /// Starts with `effortPrefix`, so `effortChange` keeps one effort reminder across sessions and guided workouts.
+    public static let guidedEffortPrefix = "effort-guided-"
 
     /// iOS keeps an app's 64 soonest pending requests and drops the rest: Apple's UILocalNotification reference, confirmed
     /// for `UNNotificationRequest` by an Apple engineer (developer forums thread 811171, January 2026).
@@ -35,10 +39,19 @@ public enum PhoneReminder: Equatable, Sendable {
         effortPrefix + session.uuidString
     }
 
+    /// The workout and its end to the second: the log keeps each workout once a day, so the two find its entry.
+    public static func guidedEffortIdentifier(_ workout: WorkoutID, end: Date) -> String {
+        guidedEffortPrefix + workout.rawValue + "-" + String(Int(end.timeIntervalSince1970))
+    }
+
     /// `nil` for anything the iPhone did not schedule (a watch prompt, an unknown or older identifier).
     public init?(identifier: String) {
         if identifier == Self.checkInIdentifier {
             self = .checkIn
+        } else if let rest = identifier.dropping(Self.guidedEffortPrefix), let dash = rest.lastIndex(of: "-"),
+                  let workout = WorkoutID(rawValue: String(rest[..<dash])),
+                  let seconds = Int(rest[rest.index(after: dash)...]) {
+            self = .guidedEffort(workout, end: Date(timeIntervalSince1970: TimeInterval(seconds)))
         } else if let id = identifier.dropping(Self.effortPrefix).flatMap({ UUID(uuidString: String($0)) }) {
             self = .effort(id)
         } else if identifier.dropping(Self.warmUpPrefix).flatMap({ Int($0) }) != nil {
@@ -58,7 +71,12 @@ public enum PhoneReminder: Equatable, Sendable {
     /// requests with the start of the session an effort reminder is for (`nil` when unknown); other kinds stay.
     public static func effortChange(pending: [(identifier: String, start: Date?)], session: UUID,
                                     start: Date) -> (add: Bool, remove: [String]) {
-        let own = effortIdentifier(session)
+        effortChange(pending: pending, own: effortIdentifier(session), start: start)
+    }
+
+    /// The same rule for any effort reminder, a session's or a guided workout's (`own` is its identifier).
+    public static func effortChange(pending: [(identifier: String, start: Date?)], own: String,
+                                    start: Date) -> (add: Bool, remove: [String]) {
         let efforts = pending.filter { $0.identifier.hasPrefix(effortPrefix) && $0.identifier != own }
         if efforts.contains(where: { ($0.start ?? .distantPast) > start }) { return (false, []) }
         return (true, efforts.map(\.identifier))

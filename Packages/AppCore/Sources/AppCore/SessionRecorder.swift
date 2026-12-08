@@ -165,9 +165,21 @@ public struct SessionRecorder: Sendable {
         record.heartRates.append(heartRate)
     }
 
-    public mutating func add(motionWindow: MotionWindow) {
-        guard isRecording else { return }
-        record.motionWindows = (record.motionWindows ?? []) + [motionWindow]
+    /// At most this many kick windows per recording (decision H14, 4 Dec 2026): about 2.5–5 MB at the estimated 5–10 KB a
+    /// 2-s window (STORAGE_TRANSFER_BATTERY.md §3.5). Design choice; window size and count to measure on a watch.
+    public static let maxMotionWindows = 500
+
+    /// The recording holds `maxMotionWindows`: the watch stops the 800 Hz stream.
+    public var motionWindowsFull: Bool { (record.motionWindows?.count ?? 0) >= Self.maxMotionWindows }
+
+    /// `false` when the window is not kept: not recording, or the recording is full. The journal replay goes through here,
+    /// so a replayed recording obeys the same cap.
+    @discardableResult
+    public mutating func add(motionWindow: MotionWindow) -> Bool {
+        guard isRecording, !motionWindowsFull else { return false }
+        if record.motionWindows == nil { record.motionWindows = [] }
+        record.motionWindows?.append(motionWindow)
+        return true
     }
 
     public mutating func mark(_ kind: MarkKind, at time: Double) {

@@ -103,6 +103,8 @@ final class AppModel {
     var editingPitch: PitchEditorTarget?
     /// The match diary sheet: offered once after a match syncs, or opened from the summary.
     var diaryEntry: DiaryEntryTarget?
+    /// H10: the sheet that rates a guided workout the watch logged without an effort.
+    var guidedEffort: GuidedEffortTarget?
     /// The story or square image being prepared for sharing.
     var shareCard: ShareCardTarget?
     private(set) var warmUps: [Date] = []
@@ -249,6 +251,11 @@ final class AppModel {
             activityLog = demoLog.compactMap { offset, kind in
                 weekCalendar.date(byAdding: .day, value: offset, to: logWeek).map { ActivityLogEntry(day: $0, kind: kind, done: true) }
             }
+            if screen == "guidedeffort" {
+                // A 4×4 the watch logged two hours ago without an effort (H10).
+                activityLog.append(ActivityLogEntry(day: now.addingTimeInterval(-2 * 3600), kind: WorkoutID.fourByFour.workout.logKind,
+                                                    done: true, workout: .fourByFour, minutes: 38))
+            }
             fixtures = DemoData.fixtures(now: now)
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen != "empty" {
@@ -369,6 +376,8 @@ final class AppModel {
         restingHeartRate = HealthSourceSelector.restingHeartRate(healthRestingSamples, choice: settings.restingHeartRateSource,
                                                                  calendar: .current)
         library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: Date())
+        // H16: the watch's reserve zones use this resting heart rate; sent only when it changed.
+        syncWatchSettings(loaded: summaries)
         publishWidgetSnapshot()
         refreshAchievements()
         rescheduleBedtimeReminders()
@@ -726,10 +735,13 @@ final class AppModel {
     /// result for it that came in while the sheet was open stays, with this effort if the watch sent none.
     func logWorkout(_ id: WorkoutID, minutes: Int, effort: Int) {
         let entry = ActivityLogEntry(day: Date(), kind: id.workout.logKind, done: true, workout: id, minutes: minutes, effort: effort)
+        // The watch's unrated result of today gets this effort (`addingDone`): its "How hard was it?" reminder goes (H10).
+        let unrated = activityLog.first { $0.awaitsEffort && $0.workout == id && Calendar.current.isDateInToday($0.day) }
         let updated = entry.addingDone(to: activityLog, calendar: .current)
         guard updated != activityLog else { return }
         activityLog = updated
         saveActivityLog()
+        if let unrated, !demo { EffortReminder.cancelGuided(id, end: unrated.day) }
     }
 
     /// "Start on watch": the workout at today's level with the personal numbers, queued for the watch, then the
@@ -756,12 +768,26 @@ final class AppModel {
     }
 
     /// A guided workout finished on the watch: logged like "Done", so it counts in load and fatigue. A workout the
-    /// player already logged with Done that day is not logged again.
+    /// player already logged with Done that day is not logged again. Without an effort the phone asks for one later (H10).
     func logGuidedResult(_ result: GuidedResult) {
         let updated = result.adding(to: activityLog, calendar: .current)
         guard updated != activityLog else { return }
         activityLog = updated
         saveActivityLog()
+        // H10: no effort from the watch: ask for it later, as after a match.
+        if !demo, result.logEntry.awaitsEffort {
+            EffortReminder.scheduleGuided(result.workout, end: result.end, minutes: result.minutes)
+        }
+    }
+
+    /// H10: the effort (and the minutes) given afterwards for a guided workout the watch logged without one. From then on it
+    /// counts in load and fatigue. Nothing happens when the entry changed meanwhile.
+    func rateGuidedWorkout(_ entry: ActivityLogEntry, minutes: Int, effort: Int) {
+        let updated = entry.rated(effort: effort, minutes: minutes, in: activityLog)
+        guard updated != activityLog else { return }
+        activityLog = updated
+        saveActivityLog()
+        if !demo, let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
     }
 
     // MARK: Mobility and yoga sets
@@ -793,6 +819,7 @@ final class AppModel {
     }
 
     func undoActivity(_ entry: ActivityLogEntry) {
+        if !demo, entry.awaitsEffort, let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
         activityLog.removeAll { $0 == entry }
         saveActivityLog()
     }
@@ -1336,6 +1363,9 @@ final class AppModel {
         morningHRV = []
         morningHeartRate = []
         warmUps = []
+        for entry in activityLog where entry.awaitsEffort {
+            if let workout = entry.workout { EffortReminder.cancelGuided(workout, end: entry.day) }
+        }
         activityLog = []
         state.saveWellness(wellness)
         state.saveMorningHRV(morningHRV)
@@ -1963,6 +1993,10 @@ final class AppModel {
                                                            club: DemoData.club, matchCount: 14)
         case "schedule": tab = .settings; settingsPath = [.schedule]
         case "week": tab = .settings; settingsPath = [.week]
+        case "guidedeffort":
+            tab = .settings
+            settingsPath = [.week]
+            guidedEffort = activityLog.last { $0.awaitsEffort }.map { GuidedEffortTarget(entry: $0) }
         case "plans", "breakquiz", "breakplan": tab = .settings; settingsPath = [.plans]
         case "healthsources": tab = .settings; settingsPath = [.healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
@@ -2004,6 +2038,12 @@ final class AppModel {
         default: break
         }
     }
+}
+
+/// A logged guided workout waiting for its effort (`ActivityLogEntry.awaitsEffort`, H10).
+struct GuidedEffortTarget: Identifiable, Hashable {
+    let entry: ActivityLogEntry
+    var id: ActivityLogEntry { entry }
 }
 
 /// Receives finished sessions from the watch.

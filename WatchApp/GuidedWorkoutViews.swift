@@ -38,6 +38,12 @@ struct GuidedListView: View {
                 Text(verbatim: s.title)
                     .font(.headline)
                     .foregroundStyle(Theme.accent)
+                if guided.planNeedsUpdate {
+                    Text(verbatim: s.updateWatchApp)
+                        .font(.caption2)
+                        .foregroundStyle(Theme.warningFill)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if guided.plans.isEmpty {
                     Text(verbatim: s.emptyList).font(.caption2).foregroundStyle(Theme.secondary)
                 }
@@ -51,7 +57,7 @@ struct GuidedListView: View {
     }
 }
 
-/// Opened by "Start on watch" before the plan arrived; the plan opens by itself when it lands.
+/// Opened by "Start on watch" before the plan arrived; the plan opens by itself when it lands. A plan this app cannot read shows "update" instead (H17).
 struct GuidedWaitingView: View {
     @Environment(GuidedWorkoutController.self) private var guided
 
@@ -62,12 +68,23 @@ struct GuidedWaitingView: View {
                 Text(verbatim: s.title)
                     .font(.headline)
                     .foregroundStyle(Theme.accent)
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .frame(width: 24)
-                    Text(verbatim: s.waitingForPlan)
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
+                if guided.planNeedsUpdate {
+                    Label {
+                        Text(verbatim: s.updateWatchApp)
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                    }
+                    .foregroundStyle(Theme.warningFill)
+                } else {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .frame(width: 24)
+                        Text(verbatim: s.waitingForPlan)
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Button {
                     guided.open()
@@ -240,7 +257,6 @@ private struct GuidedPaceOptions: View {
 
     private func style(_ style: PaceHapticStyle, _ s: GuidedStrings) -> String {
         switch style {
-        case .count: s.paceStyleCount
         case .rhythm: s.paceStyleRhythm
         case .off: s.paceStyleOff
         }

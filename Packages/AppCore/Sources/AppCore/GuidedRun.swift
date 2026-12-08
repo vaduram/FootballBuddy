@@ -287,6 +287,7 @@ public struct GuidedResult: Codable, Sendable, Hashable {
     /// The phone counts it in load and fatigue only with an effort (`WorkoutLoad`). A skipped effort question, the
     /// wrist going down on it, a dead battery or a crash leave a library workout unrated; a mobility set always
     /// carries its fixed effort.
+    /// An unrated library workout can still be rated on the iPhone afterwards (`ActivityLogEntry.awaitsEffort`, H10).
     public var countsInLoad: Bool { !WorkoutLoad.sessionLoads([logEntry]).isEmpty }
 
     public func userInfo() throws -> [String: Any] { [Self.userInfoKey: try JSONEncoder().encode(self)] }
@@ -341,6 +342,24 @@ extension ActivityLogEntry {
         guard log[index].effort == nil, let effort else { return log }
         var updated = log
         updated[index].effort = effort
+        return updated
+    }
+
+    /// A library workout the watch logged without an effort (Skip, wrist down, dead battery, crash): the iPhone asks for one
+    /// afterwards, like after a match (decision H10, 4 Dec 2026). Only such a watch result has minutes without an effort:
+    /// "Done" on the phone always carries an effort, a ticked suggestion has no minutes, a mobility set always has its fixed
+    /// effort, and gym sets are left out.
+    public var awaitsEffort: Bool {
+        done && effort == nil && minutes != nil && workout != nil && gym == nil && mobility == nil
+    }
+
+    /// The log with this entry rated: `effort` (0–10) and the `minutes` the player confirmed. Unchanged when the entry is no
+    /// longer in the log as it was (rated meanwhile with Done, undone) or does not await an effort.
+    public func rated(effort: Int, minutes: Int, in log: [ActivityLogEntry]) -> [ActivityLogEntry] {
+        guard awaitsEffort, let index = log.firstIndex(of: self) else { return log }
+        var updated = log
+        updated[index].effort = min(10, max(0, effort))
+        updated[index].minutes = max(1, minutes)
         return updated
     }
 

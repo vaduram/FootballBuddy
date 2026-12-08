@@ -73,12 +73,31 @@ extension StartTrainingIntent {
     static var openAppWhenRun: Bool { true }
 }
 
+/// "What's my plan today" on the watch (H18). App Shortcuts of the iPhone cannot run on the watch ("App Shortcuts from a
+/// paired iOS device cannot be run on the Watch", WWDC23 10102), so the watch answers itself, from the readiness snapshot the
+/// phone already sends for the widgets: nothing new leaves the phone.
+struct TodayPlanIntent: AppIntent {
+    static let title: LocalizedStringResource = "Get today's plan"
+    static let description = IntentDescription("Says what Football Buddy suggests for today, your next match and whether the morning check-in is still open.")
+    // Training and readiness are health-related: as on the iPhone, a locked watch is unlocked first.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let answer = IntentAnswers.todayPlan(ReadinessSnapshotStore.load(), now: Date(), calendar: .current, onWatch: true)
+        return .result(dialog: "\(answer)")
+    }
+}
+
 struct PauseSessionIntent: PauseWorkoutIntent {
     static let title: LocalizedStringResource = "Pause session"
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        WorkoutController.current?.pauseFromIntent()
+        // A running guided workout takes the gesture (H12); otherwise the match or training.
+        if GuidedWorkoutController.current?.pauseFromIntent() != true {
+            WorkoutController.current?.pauseFromIntent()
+        }
         return .result()
     }
 }
@@ -88,7 +107,9 @@ struct ResumeSessionIntent: ResumeWorkoutIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        WorkoutController.current?.resumeFromIntent()
+        if GuidedWorkoutController.current?.resumeFromIntent() != true {
+            WorkoutController.current?.resumeFromIntent()
+        }
         return .result()
     }
 }
@@ -130,5 +151,10 @@ struct WatchShortcuts: AppShortcutsProvider {
             "Start a training in \(.applicationName)",
             "Record a training with \(.applicationName)",
         ], shortTitle: "Start training", systemImageName: "figure.run")
+        AppShortcut(intent: TodayPlanIntent(), phrases: [
+            "What's my plan today in \(.applicationName)",
+            "What should I do today in \(.applicationName)",
+            "Today's plan in \(.applicationName)",
+        ], shortTitle: "Today's plan", systemImageName: "sun.max")
     }
 }

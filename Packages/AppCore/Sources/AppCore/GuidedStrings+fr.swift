@@ -15,6 +15,7 @@ extension GuidedStrings {
         newFromPhone: "Nouveau depuis l'iPhone",
         waitingForPlan: "Réception de la séance depuis l'iPhone…",
         plansOnWatch: "Séances sur la montre",
+        updateWatchApp: "Mets à jour Football Buddy sur cette montre pour ouvrir le plan de l'iPhone.",
         emptyList: "Choisis une séance sur l'iPhone et touche « Lancer sur la montre ». Les cinq dernières restent ici, même sans le téléphone.",
         aboutMinutes: { "environ \($0) min" },
         start: "Commencer",
@@ -51,7 +52,6 @@ extension GuidedStrings {
         paceNone: "Sans objectif",
         paceHint: "Pour les courses de la partie principale : la montre tapote quand tu t'écartes de l'allure.",
         paceTaps: "Tapotements d'allure",
-        paceStyleCount: "1 tapotement : plus vite · 2 : plus lent",
         paceStyleRhythm: "Tapotements qui accélèrent : plus vite · qui ralentissent : plus lent",
         paceStyleOff: "Écran seulement",
         restByHeartRate: "Répétition suivante selon la FC",
@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Effort \($0)/10" },
         blocksDone: { "Fait : \($0) sur \($1)" },
         countsInLoad: "Sur l'iPhone, elle compte dans la charge et la fatigue comme toute séance en plus.",
-        notInLoad: "Sans note d'effort, elle ne compte pas dans la charge et la fatigue sur l'iPhone.",
+        notInLoad: "Sans note d'effort, elle ne compte pas encore dans la charge et la fatigue. Note-la sur ton iPhone.",
         waitsForPhone: "Elle part vers l'iPhone dès qu'il est à proximité."
     )
 }

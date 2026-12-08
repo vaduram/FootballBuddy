@@ -15,6 +15,7 @@ extension GuidedStrings {
         newFromPhone: "Nowy z iPhone'a",
         waitingForPlan: "Pobieram trening z iPhone'a…",
         plansOnWatch: "Treningi na zegarku",
+        updateWatchApp: "Zaktualizuj Football Buddy na tym zegarku, aby otworzyć plan z iPhone'a.",
         emptyList: "Wybierz trening na iPhonie i stuknij „Uruchom na zegarku”. Pięć ostatnich zostaje tutaj, także bez telefonu.",
         aboutMinutes: { "ok. \($0) min" },
         start: "Start",
@@ -51,7 +52,6 @@ extension GuidedStrings {
         paceNone: "Bez celu",
         paceHint: "Dla biegów w części głównej: zegarek stuknie, gdy odejdziesz od tempa.",
         paceTaps: "Stuknięcia tempa",
-        paceStyleCount: "1 stuknięcie: szybciej · 2: wolniej",
         paceStyleRhythm: "Stuknięcia przyspieszają: szybciej · zwalniają: wolniej",
         paceStyleOff: "Tylko na ekranie",
         restByHeartRate: "Następne powtórzenie według tętna",
@@ -69,7 +69,7 @@ extension GuidedStrings {
         effortValue: { "Wysiłek \($0)/10" },
         blocksDone: { "Zrobione: \($0) z \($1)" },
         countsInLoad: "Na iPhonie liczy się do obciążenia i zmęczenia jak każdy dodatkowy trening.",
-        notInLoad: "Bez oceny wysiłku nie liczy się na iPhonie do obciążenia i zmęczenia.",
+        notInLoad: "Bez oceny wysiłku nie liczy się jeszcze do obciążenia i zmęczenia. Oceń go na iPhonie.",
         waitsForPhone: "Trafi na iPhone'a, gdy będzie w pobliżu."
     )
 }
