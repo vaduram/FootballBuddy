@@ -215,9 +215,9 @@ Evaluate every row. The **most restrictive** result wins.
 | Readiness off on ≥ 3 of the last 5 mornings, or red two in a row (PLANNING R13) | No HMET or HNM today and the next 2 days, the same 3 days the day advice and the week plan name (`WorkoutBlock.readinessTrend`, text "No gym or intervals for 3 days: your readiness has been below usual") |
 | Readiness **orange**, or last night 6 h or less (on the minutes shown, as readiness) | No HMET or HNM today (existing) |
 | Soreness item ≤ 2/5 (legs) | Treat as orange for leg classes (no HNM, no running HMET); bike/swim EASY allowed (D) |
-| FI ≥ light threshold (LOAD §3.6) | No HMET/HNM in the next 48 h; minutes × 0.8 (LOAD §3.7) |
+| FI ≥ light threshold (LOAD §3.6) | No HMET/HNM in the next 48 h; minutes × 0.8 (LOAD §3.7); on these days set-based strength and interval workouts lose one set per exercise, or one bout when it has one set (decided 4 Dec 2026, L14) |
 | FI ≥ recovery threshold | Today REC only; this week: no intervals, strength ≤ 1, conditioning −1 |
-| A7/U7 > 1.3 (`loadWellAbove`) | No *extra* hard session this week; minutes × 0.9 (LOAD §3.7). Strength 1/week kept as the maintenance dose [Rønnestad 2011; Spiering 2021] |
+| A7/U7 > 1.3 (`loadWellAbove`) | No *extra* hard session this week; minutes × 0.9 (LOAD §3.7). Strength 1/week kept as the maintenance dose [Rønnestad 2011; Spiering 2021]. Set-based strength and interval workouts that still fit lose one set per exercise or one bout (L14) |
 | A7/U7 < 0.7 for ≥ 14 days, no break/illness flag | Offer +1 conditioning slot (LOAD §3.7) |
 | Projected week would have ≥ 3 hard days in a row | Move or drop the hard extra (PLANNING R5.2). *Implemented:* today's hard extras are blocked from the player's own light streak limit (`TrainingMemory.limits.light`, 1–3, 2 by default), the same limit the day advice uses |
 | Same day as a team session | Strength allowed "after team training, or ≥ 6 h apart" (existing). HMET extras not on team days (D: the team session usually carries the intensity). If strength and conditioning fall on the same day, do strength first [Robineau 2016] |
@@ -818,7 +818,7 @@ The library card, the workout page and the watch's plan screen show one number: 
 - a sprint counted in metres: 15 s (its rest is a block of its own); a grouped warm-up item (one build-up run, one warm-up set): 1 min with its recovery;
 - 15 s to move on wherever one piece of work follows another without a rest (next exercise, other side).
 
-The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap or shorter-day scale cuts only the continuous parts (R1, R2, X2) and the page then says "Today N min"; set-based workouts keep their length on a shorter day.
+The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap or shorter-day scale cuts the continuous parts (R1, R2, X2) to the minutes. On a shorter day (× 0.8 light fatigue, × 0.9 the week well above usual) the set-based strength and interval workouts also lose one set per exercise, or one bout when an exercise has a single set (decided 4 Dec 2026, L14; `WorkoutPermit.trimsSets`, `WorkoutProgression.shorterDayStep`); recovery and easy workouts keep their sets. The page then says "Today N min".
 
 The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differently: every block has a time (repetitions at a set tempo), a 5-s rest switches sides or rounds and a 15-s rest moves to the next exercise, so their plan has no transitions left and its length is exactly the §3.1 formula of MOBILITY_YOGA.md. The library workouts above keep these rules.
 

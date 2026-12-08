@@ -125,16 +125,21 @@ public enum WorkoutProgression {
                                phase: phase, deloadWeek: isDeload)
     }
 
-    /// The main set for the next session: its level, the NHE maintenance dose, or R7-lite.
-    public static func mainSet(_ workout: Workout, progress: WorkoutProgress, variant: WorkoutVariant = .standard) -> [WorkoutStep] {
+    /// The main set for the next session: its level, the NHE maintenance dose, or R7-lite; on a shorter day one set or one
+    /// bout fewer per step (L14, `WorkoutPermit.trimsSets`).
+    public static func mainSet(_ workout: Workout, progress: WorkoutProgress, variant: WorkoutVariant = .standard,
+                               shorterDay: Bool = false) -> [WorkoutStep] {
+        let steps: [WorkoutStep]
         switch variant {
-        case .speedLite: return WorkoutCatalog.speedLite
-        case .maintenance where workout.id == .nordic: return WorkoutCatalog.nordicMaintenance
-        default: break
+        case .speedLite:
+            steps = WorkoutCatalog.speedLite
+        case .maintenance where workout.id == .nordic:
+            steps = WorkoutCatalog.nordicMaintenance
+        default:
+            let level = min(max(0, progress.level), workout.levels.count - 1)
+            steps = progress.deloadWeek ? workout.levels[level].map(deload) : workout.levels[level]
         }
-        let level = min(max(0, progress.level), workout.levels.count - 1)
-        let steps = workout.levels[level]
-        return progress.deloadWeek ? steps.map(deload) : steps
+        return shorterDay ? steps.map(shorterDayStep) : steps
     }
 
     /// The lighter week: fewer sets (or reps when there is one set), same intensity.
@@ -151,6 +156,22 @@ public enum WorkoutProgression {
             step.reps = cut(reps)
         } else if case .minutes(let minutes) = step.work, step.sets == nil {
             step.work = .minutes(cut(minutes))
+        }
+        return step
+    }
+
+    /// L14 (decided 4 Dec 2026): a shorter day's step: one set fewer; with a single set, one timed or distance bout fewer
+    /// (4 × 4 min → 3 × 4 min, 6 hill sprints → 5). A single strength set keeps its reps. Never below 1.
+    static func shorterDayStep(_ step: WorkoutStep) -> WorkoutStep {
+        var step = step
+        func oneFewer(_ range: ClosedRange<Int>) -> ClosedRange<Int> {
+            let high = max(1, range.upperBound - 1)
+            return min(max(1, range.lowerBound - 1), high)...high
+        }
+        if let sets = step.sets, sets.upperBound > 1 {
+            step.sets = oneFewer(sets)
+        } else if step.work != nil, let reps = step.reps, reps.upperBound > 1 {
+            step.reps = oneFewer(reps)
         }
         return step
     }

@@ -88,7 +88,7 @@ public struct WorkoutPermit: Sendable, Hashable {
     public var variant: WorkoutVariant = .standard
     /// Today at most this long (MD-1 mobility 15, MD-2 easy 30, MD+1 spin 25).
     public var minutesCap: Int?
-    /// LOAD.md 3.7: 0.8 after a light-fatigue day, 0.9 with the week well above usual.
+    /// LOAD.md 3.7: 0.8 after a light-fatigue day, 0.9 with the week well above usual: the shorter day (L14, `trimsSets`).
     public var minutesScale: Double = 1
     public var timing: WorkoutTiming?
     public var notes: [WorkoutNote] = []
@@ -104,6 +104,13 @@ public struct WorkoutPermit: Sendable, Hashable {
         if variant == .speedLite { return 20...25 }
         let low = adjust(workout.minutes.lowerBound), high = adjust(workout.minutes.upperBound)
         return min(low, high)...high
+    }
+
+    /// L14 (decided 4 Dec 2026): a shorter day (`minutesScale` below 1) also takes one set, or one bout, off each step of a
+    /// set-based strength or interval workout (`WorkoutProgression.shorterDayStep`). Recovery and easy workouts keep their
+    /// sets; their continuous parts are cut to the minutes (`GuidedPlan.fit`).
+    public func trimsSets(_ workout: Workout) -> Bool {
+        minutesScale < 1 && ![.recovery, .easy].contains(workout.workoutClass)
     }
 }
 

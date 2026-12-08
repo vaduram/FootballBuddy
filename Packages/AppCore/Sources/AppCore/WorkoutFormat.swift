@@ -253,7 +253,8 @@ public enum WorkoutFormat {
         let s = L10n.workouts(language)
         let text = s.workout(workout.id)
         let variant = permit?.variant ?? (progress.phase == .maintenance && workout.id == .nordic ? .maintenance : .standard)
-        let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant)
+        let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant,
+                                              shorterDay: permit?.trimsSets(workout) == true)
         let planned = WorkoutDuration.minutes(workout, progress: progress, permit: permit, anchors: anchors)
 
         var mainNotes: [String] = []
