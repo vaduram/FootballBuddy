@@ -57,7 +57,7 @@ The milestones "10/50/100 sessions" and "100/500 km" became levels; their saved 
 | Sleep 7 h+ | nights of 7 hours or more | 7, 30, 100, 200, 365, 500, +250 |
 | Mobility | days with mobility | 5, 10, 25, 50, 100, 200, +100 |
 | Recovery after matches | matches followed within 2 days by something light | 1, 5, 10, 25, 50, +25 |
-| Guided workouts | weeks with a completed guided workout (one a week is enough), dated by the week's first one | 1, 4, 10, 25, 50, +25 |
+| Guided workouts | weeks with a completed guided workout or a mobility or yoga set over 10 min (decided 4 Dec 2026, M13; short sets and breathing don't count), one a week is enough, dated by the week's first one | 1, 4, 10, 25, 50, +25 |
 | Fitness tests | fitness or camera tests at least 21 days apart (FITNESS.md: retest every 3–6 weeks); tests, never scores | 1, 3, 6, 10, 15, 20, +5 |
 | Friends (only while sharing) | accepted follows either way | 3, 5, 10, 20, 35, 50, +25 |
 

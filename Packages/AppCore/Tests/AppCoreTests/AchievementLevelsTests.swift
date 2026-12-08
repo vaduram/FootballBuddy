@@ -137,6 +137,26 @@ extension AchievementsTests {
         #expect(ladder.progressLine(L10n.motivation(.en)) == "2 of 4 weeks")
     }
 
+    /// M13 (decided 4 Dec 2026): a mobility or yoga set longer than 10 min makes a guided week; short sets, breathing and a
+    /// set stopped early don't.
+    @Test func longMobilitySetsCountAsGuidedWeeks() throws {
+        let yoga = MobilitySetKey(.yoga, .long), hips = MobilitySetKey(.hips, .short), breathing = MobilitySetKey(.breathing, .extended)
+        #expect(MobilityCatalog.set(yoga).countsTowardWeeklyLimit)
+        #expect(!MobilityCatalog.set(hips).countsTowardWeeklyLimit && !MobilityCatalog.set(breathing).countsTowardWeeklyLimit)
+        func set(_ key: MobilitySetKey, _ day: Int, partial: Bool? = nil) -> ActivityLogEntry {
+            ActivityLogEntry(day: date(2026, 11, day, hour: 19), kind: .mobility, done: true,
+                             minutes: MobilityCatalog.set(key).plannedMinutes, effort: 2, partial: partial, mobility: key)
+        }
+        // Weeks of Monday 2, 9, 16 and 23 November: long yoga; a short set and breathing; yoga stopped early; a 15/15.
+        let log = [set(yoga, 3), set(hips, 10), set(breathing, 11), set(yoga, 18, partial: true),
+                   ActivityLogEntry(day: date(2026, 11, 24, hour: 18), kind: .intervals, done: true, workout: .fifteenFifteen)]
+        let report = evaluate(AchievementInput(today: date(2026, 11, 27, hour: 12), activities: log))
+        let ladder = try #require(report.ladder(.guidedWeeks))
+        #expect(ladder.count == 2 && ladder.level == 1)
+        #expect(L10n.motivation(.en).ladderRule(.guidedWeeks)
+            == "Every week with a completed guided workout or a mobility or yoga set over 10 minutes. One a week is enough.")
+    }
+
     @Test func aGuidedWorkoutOnSundayIsCelebratedOnItsOwnDay() throws {
         let sunday = date(2026, 11, 22, hour: 18).addingTimeInterval(0.4)
         let log = [ActivityLogEntry(day: sunday, kind: .intervals, done: true, workout: .fifteenFifteen, minutes: 25, effort: 7)]
