@@ -35,6 +35,8 @@ public struct WeatherStrings: Sendable {
     /// Picker entry that goes back to the looked-up value: "Auto · 10 °C".
     public let automatic: @Sendable (String) -> String
     public let pending: String
+    /// The lookup gave up after `PendingWeatherQueue.maxAttempts` failures (Z22); the row shows Try again next to it.
+    public let failed: String
 
     public static func degrees(_ celsius: Double) -> String {
         "\(Int(celsius.rounded())) °C"
@@ -85,7 +87,8 @@ extension WeatherStrings {
         openMeteo: "Open-Meteo (weather data CC BY 4.0)",
         appleWeather: "Apple Weather",
         automatic: { "Auto · \($0)" },
-        pending: "Filled in from the weather once the iPhone is online."
+        pending: "Filled in from the weather once the iPhone is online.",
+        failed: "Couldn't get the weather."
     )
 
     static let cs = WeatherStrings(
@@ -100,7 +103,8 @@ extension WeatherStrings {
         openMeteo: "Open-Meteo (data o počasí CC BY 4.0)",
         appleWeather: "Apple Weather",
         automatic: { "Automaticky · \($0)" },
-        pending: "Doplní se z počasí, až bude iPhone online."
+        pending: "Doplní se z počasí, až bude iPhone online.",
+        failed: "Počasí se nepodařilo zjistit."
     )
 
     static let de = WeatherStrings(
@@ -115,7 +119,8 @@ extension WeatherStrings {
         openMeteo: "Open-Meteo (Wetterdaten CC BY 4.0)",
         appleWeather: "Apple Weather",
         automatic: { "Automatisch · \($0)" },
-        pending: "Wird aus dem Wetter ergänzt, sobald das iPhone online ist."
+        pending: "Wird aus dem Wetter ergänzt, sobald das iPhone online ist.",
+        failed: "Das Wetter konnte nicht abgerufen werden."
     )
 
     static let fr = WeatherStrings(
@@ -130,7 +135,8 @@ extension WeatherStrings {
         openMeteo: "Open-Meteo (données météo CC BY 4.0)",
         appleWeather: "Apple Weather",
         automatic: { "Auto · \($0)" },
-        pending: "Complétée d’après la météo dès que l’iPhone est en ligne."
+        pending: "Complétée d’après la météo dès que l’iPhone est en ligne.",
+        failed: "Impossible de récupérer la météo."
     )
 
     static let es = WeatherStrings(
@@ -145,7 +151,8 @@ extension WeatherStrings {
         openMeteo: "Open-Meteo (datos meteorológicos CC BY 4.0)",
         appleWeather: "Apple Weather",
         automatic: { "Automática · \($0)" },
-        pending: "Se completa con el tiempo cuando el iPhone tenga conexión."
+        pending: "Se completa con el tiempo cuando el iPhone tenga conexión.",
+        failed: "No se ha podido obtener el tiempo."
     )
 
     static let pl = WeatherStrings(
@@ -160,6 +167,7 @@ extension WeatherStrings {
         openMeteo: "Open-Meteo (dane pogodowe CC BY 4.0)",
         appleWeather: "Apple Weather",
         automatic: { "Automatycznie · \($0)" },
-        pending: "Uzupełni się z pogody, gdy iPhone będzie online."
+        pending: "Uzupełni się z pogody, gdy iPhone będzie online.",
+        failed: "Nie udało się pobrać pogody."
     )
 }

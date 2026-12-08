@@ -1338,6 +1338,7 @@ extension LocalizationAuditTests {
             "appleWeather": probe(s.appleWeather),
             "automatic": probe(s.automatic),
             "pending": probe(s.pending),
+            "failed": probe(s.failed),
         ]
     }
 }

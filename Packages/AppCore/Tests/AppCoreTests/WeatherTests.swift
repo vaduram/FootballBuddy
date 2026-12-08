@@ -346,6 +346,7 @@ struct PendingWeatherTests {
         #expect(PendingWeatherQueue.next(in: failed, now: now.addingTimeInterval(10), tried: [id]) == nil)
     }
 
+    /// Without `keepsGivenUp` (the pitch queue) a given-up session leaves the list.
     @Test func doneLeavesAndTooManyFailuresGiveUp() {
         var list = PendingWeatherQueue.adding(id, to: [], now: now)
         #expect(PendingWeatherQueue.after(.done, for: id, in: list, now: now).isEmpty)
@@ -355,5 +356,44 @@ struct PendingWeatherTests {
         #expect(list.isEmpty)
         let old = PendingWeatherQueue.adding(id, to: [], now: now)
         #expect(PendingWeatherQueue.pruned(old, now: now.addingTimeInterval(31 * 86_400)).isEmpty)
+    }
+
+    /// Z22: the weather queue keeps a session it gave up on, never due, so its row can offer Try again, until 30 days
+    /// after it was queued.
+    @Test func aGivenUpWeatherStaysForTryAgain() {
+        var list = PendingWeatherQueue.adding(id, to: [], now: now)
+        for _ in 0..<PendingWeatherQueue.maxAttempts {
+            list = PendingWeatherQueue.after(.retry, for: id, in: list, now: now, keepsGivenUp: true)
+        }
+        #expect(list.count == 1)
+        #expect(PendingWeatherQueue.wait(for: id, in: list, now: now) == PendingWeatherQueue.Wait.gaveUp)
+        #expect(!PendingWeatherQueue.isWaiting(id, in: list, now: now))
+        #expect(PendingWeatherQueue.due(list, now: now.addingTimeInterval(20 * 86_400)).isEmpty)
+        #expect(PendingWeatherQueue.pruned(list, now: now.addingTimeInterval(29 * 86_400), keepsGivenUp: true).count == 1)
+        #expect(PendingWeatherQueue.pruned(list, now: now.addingTimeInterval(31 * 86_400), keepsGivenUp: true).isEmpty)
+        #expect(PendingWeatherQueue.pruned(list, now: now).isEmpty)
+        let late = PendingWeatherQueue.wait(for: id, in: list, now: now.addingTimeInterval(31 * 86_400)) == nil
+        #expect(late)
+        let unknown = PendingWeatherQueue.wait(for: UUID(), in: list, now: now) == nil
+        #expect(unknown)
+    }
+
+    /// Z22: Try again asks once more right away; a failure gives up again at once, no connection keeps it waiting, a
+    /// weather that came leaves the queue.
+    @Test func tryAgainAsksOnceMore() {
+        var gaveUp = PendingWeatherQueue.adding(id, to: [], now: now)
+        for _ in 0..<PendingWeatherQueue.maxAttempts {
+            gaveUp = PendingWeatherQueue.after(.retry, for: id, in: gaveUp, now: now, keepsGivenUp: true)
+        }
+        let later = now.addingTimeInterval(40 * 86_400)
+        let retried = PendingWeatherQueue.retryingNow(id, in: gaveUp, now: later)
+        #expect(retried.count == 1)
+        #expect(PendingWeatherQueue.wait(for: id, in: retried, now: later) == PendingWeatherQueue.Wait.waiting)
+        #expect(PendingWeatherQueue.next(in: retried, now: later, tried: [])?.sessionID == id)
+        let failed = PendingWeatherQueue.after(.retry, for: id, in: retried, now: later, keepsGivenUp: true)
+        #expect(PendingWeatherQueue.wait(for: id, in: failed, now: later) == PendingWeatherQueue.Wait.gaveUp)
+        let offline = PendingWeatherQueue.after(.offline, for: id, in: retried, now: later, keepsGivenUp: true)
+        #expect(PendingWeatherQueue.wait(for: id, in: offline, now: later) == PendingWeatherQueue.Wait.waiting)
+        #expect(PendingWeatherQueue.after(.done, for: id, in: retried, now: later, keepsGivenUp: true).isEmpty)
     }
 }
