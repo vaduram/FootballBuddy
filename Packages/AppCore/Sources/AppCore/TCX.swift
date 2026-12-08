@@ -16,6 +16,7 @@ public enum TCX {
 
         var record = SessionRecord(kind: kind, startDate: start)
         record.details.name = kind.title
+        record.importedFrom = .tcx
         for track in reader.tracks {
             let timed = track.filter { $0.time != nil }
             guard let first = timed.first?.time, let last = timed.last?.time else { continue }

@@ -31,4 +31,11 @@ public struct SessionReport: Sendable, Hashable {
         )
         heartRate = HeartRateAnalyzer.summarize(played, zones: .heartRate(maxHeartRate: maxHeartRate), intervals: intervals)
     }
+
+    /// Share of the active time covered by usable GPS fixes, 0–1 (decision O8): `movement.trackedSeconds` is the time
+    /// between consecutive fixes inside the intervals that pass the track filter (accurate enough, at most
+    /// `TrackFilter.maxGap` apart). `nil` without active time.
+    public var gpsShare: Double? {
+        duration > 0 ? min(1, movement.trackedSeconds / duration) : nil
+    }
 }

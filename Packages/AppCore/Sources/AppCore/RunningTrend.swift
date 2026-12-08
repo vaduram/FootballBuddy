@@ -3,6 +3,7 @@ import Foundation
 /// Fast running and sprints across matches, judged against match-to-match noise
 /// (FITNESS.md §2.6–2.7): the mean of the last 4 matches against the 4 before, counted as a real
 /// change only beyond 2 · CV · √(2/4) [Hopkins 2004 2×-noise rule, adaptation inferred].
+/// The matches are `SeasonCalculator.qualifyingMatches`.
 public struct RunningTrend: Sendable, Hashable {
     public enum Metric: String, Sendable, CaseIterable {
         /// Metres at or above the high-speed entry, per 90 minutes.
@@ -16,7 +17,7 @@ public struct RunningTrend: Sendable, Hashable {
     public var metric: Metric
     /// The values come from the personal zones (all matches used the same ones); otherwise standard.
     public var personalZones: Bool
-    /// Qualifying matches (at least 30 minutes played).
+    /// Qualifying matches (`SeasonCalculator.qualifyingMatches`).
     public var matches: Int
     /// Mean per 90 of the last (up to) 4 qualifying matches.
     public var recentMean: Double
@@ -36,7 +37,6 @@ public struct RunningTrend: Sendable, Hashable {
 public enum RunningTrendCalculator {
     public static let window = 4
     public static let minimumMatches = 2 * window
-    public static let minimumMinutes = 30.0
     /// After this many matches the player's own coefficient of variation replaces the default.
     public static let ownVariationMatches = 6
     /// The own CV never goes below this, so a few near-identical matches do not turn every
@@ -54,8 +54,7 @@ public enum RunningTrendCalculator {
     static let sameZonesTolerance = 0.5
 
     public static func trend(_ metric: RunningTrend.Metric, summaries: [SessionSummary]) -> RunningTrend? {
-        let matches = summaries
-            .filter { $0.kind == .match && $0.meters > 0 && SeasonCalculator.playedMinutes(of: $0) >= minimumMinutes }
+        let matches = SeasonCalculator.qualifyingMatches(summaries)
             .sorted { $0.startDate > $1.startDate }
         guard !matches.isEmpty else { return nil }
 

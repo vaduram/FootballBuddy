@@ -91,8 +91,15 @@ public struct SeasonSummary: Hashable, Sendable {
     public var load: Double
     /// From matches only; `nil` below 90 minutes of appearances of at least 30 minutes.
     public var per90: Per90?
-    /// Matches under `SeasonCalculator.minimumAppearanceMinutes`, left out of the per-90 numbers.
+    /// Matches under `SeasonCalculator.minimumAppearanceMinutes` (`MatchExclusion.short`), left out of the per-90
+    /// numbers, the card and the trends.
     public var shortAppearances: Int
+    /// Matches with GPS for less than `SeasonCalculator.minimumGPSShare` of the time, left out of the per-90 numbers,
+    /// the card and the trends (decision O8).
+    public var partialGPSMatches: Int
+    /// Matches imported from another device, left out of the per-90 numbers, the card and the trends; the season
+    /// totals count them (decision O9).
+    public var importedMatches: Int
     public var wins: Int
     public var draws: Int
     public var losses: Int
@@ -106,6 +113,8 @@ public struct SeasonSummary: Hashable, Sendable {
         if per90 == nil, sessions > 0 { out.append(strings.noMatchYet) }
         if let per90, per90.showsRange { out.append(strings.fewMatches(per90.appearances)) }
         if shortAppearances > 0 { out.append(strings.shortAppearances(shortAppearances)) }
+        if partialGPSMatches > 0 { out.append(strings.partialGPSMatches(partialGPSMatches)) }
+        if importedMatches > 0 { out.append(strings.importedMatches(importedMatches)) }
         return out
     }
 }
@@ -119,10 +128,37 @@ public enum SeasonCalculator {
     /// Below this many appearances the per-90 numbers are shown as a range.
     public static let settledMatches = 5
 
-    /// Matches of at least `minimumAppearanceMinutes` with a GPS track: the only sessions per-90 numbers use.
-    /// A match recorded without distance (location off, no fix) has minutes but nothing to divide.
+    /// A match counts for the card, the per-90 numbers and the trends only with GPS for at least this share of its
+    /// played time (decision O8, 4 Dec 2026; FITNESS.md §2.7 "hide the value if > 25 % excluded" [Inferred]).
+    public static let minimumGPSShare = 0.75
+
+    /// Why a match stays out of the card, the per-90 numbers and the trends. Checked in this order, so each match
+    /// is named once; the season totals count every match.
+    public enum MatchExclusion: Sendable, Hashable {
+        /// Recorded without distance (location off, no fix): minutes but nothing to divide.
+        case noGPS
+        /// From another device's file (`SessionSummary.importedFrom`), which may record less often and include the
+        /// breaks (decision O9).
+        case imported
+        /// GPS for less than `minimumGPSShare` of the played time: part of the distance is missing (decision O8).
+        case partialGPS
+        /// Fewer than `minimumAppearanceMinutes` played: short spells inflate per-minute numbers.
+        case short
+    }
+
+    /// Why a match does not count; `nil` when it does. A summary from before analysis version 10 has no GPS share
+    /// and is not held back for that.
+    public static func exclusion(_ match: SessionSummary) -> MatchExclusion? {
+        if !(match.meters > 0) { return .noGPS }
+        if match.importedFrom != nil { return .imported }
+        if let share = match.gpsShare, share < minimumGPSShare { return .partialGPS }
+        if playedMinutes(of: match) < minimumAppearanceMinutes { return .short }
+        return nil
+    }
+
+    /// The matches the card, the per-90 numbers and the trends use: none of the `exclusion` reasons applies.
     public static func qualifyingMatches(_ summaries: [SessionSummary]) -> [SessionSummary] {
-        summaries.filter { $0.kind == .match && $0.meters > 0 && playedMinutes(of: $0) >= minimumAppearanceMinutes }
+        summaries.filter { $0.kind == .match && exclusion($0) == nil }
     }
 
     /// Minutes played as the player counts them: the diary's minutes for a match where entered.
@@ -143,6 +179,7 @@ public enum SeasonCalculator {
         let matches = inSeason.filter { $0.kind == .match }
         let matchMinutes = matches.reduce(0) { $0 + minutes(of: $1) }
         let basisSessions = qualifyingMatches(matches)
+        let exclusions = matches.compactMap { exclusion($0) }
 
         var wins = 0, draws = 0, losses = 0
         for match in matches {
@@ -187,7 +224,9 @@ public enum SeasonCalculator {
             topSpeed: inSeason.map(\.robustTopSpeed).max() ?? 0,
             load: inSeason.compactMap(\.load).reduce(0, +),
             per90: per90(basisSessions),
-            shortAppearances: matches.filter { $0.meters > 0 }.count - basisSessions.count,
+            shortAppearances: exclusions.filter { $0 == .short }.count,
+            partialGPSMatches: exclusions.filter { $0 == .partialGPS }.count,
+            importedMatches: exclusions.filter { $0 == .imported }.count,
             wins: wins, draws: draws, losses: losses,
             bestMatches: Array(best.prefix(3)),
             trend: trend

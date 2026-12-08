@@ -141,6 +141,11 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
   segment na dva intervaly · (2) nechat a v dialogu importu doporučit FIT. **Doporučení:** (1); Garmin
   „Smart recording“ zapisuje body nepravidelně, ale minutové mezery při hře čekám jen výjimečně (jistota nízká,
   ověřit na 2–3 skutečných exportech). **Dnes:** pauza uvnitř segmentu se počítá.
+- **Importované zápasy a karta hráče (rozhodnuto 4. 12. 2026, ROZHODNUTI.md O9).** Záznam z GPX, TCX nebo FIT nese
+  `SessionRecord.importedFrom` (formát souboru; hodinky ho nikdy nenastaví, starší záznamy ho nemají). Takový zápas se
+  nepočítá do karty hráče, čísel na 90 minut, trendů ani srovnání v soutěži, v součtech sezóny zůstává
+  (`SeasonCalculator.exclusion`). Obrazovka Sezóna to napíše. Záznamy naimportované před touto změnou značku nemají a
+  počítají se dál (mimo vývojové buildy žádné nejsou).
 
 **Parsery pro Swift:**
 

@@ -189,6 +189,9 @@ struct FITTests {
         let record = try ActivityFile.importSession(w.file, kind: .training)
 
         #expect(record.locations.count == 2)
+        let format = record.importedFrom
+        let fit: ActivityFileFormat? = .fit
+        #expect(format == fit)
     }
 
     @Test func fileWithoutPositionsOrHeaderIsRejected() {

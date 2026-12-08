@@ -64,6 +64,7 @@ public enum GPX {
 
         var record = SessionRecord(kind: kind, startDate: start)
         record.details.name = delegate.name ?? kind.title
+        record.importedFrom = .gpx
         for segment in delegate.segments {
             let timed = segment.filter { $0.time != nil }
             guard let first = timed.first?.time, let last = timed.last?.time else { continue }
