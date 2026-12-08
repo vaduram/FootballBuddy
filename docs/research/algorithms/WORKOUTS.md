@@ -235,7 +235,7 @@ Evaluate every row. The **most restrictive** result wins.
 | Max-speed or acceleration sprints (R6/R7) | 1–2 | 1 | 1 | Inferred; low volume, high quality (D) |
 | NHE maintenance | 1 | 1 | 1 | Petersen 2011 seasonal; Cuthbert 2020 |
 | Copenhagen maintenance | 1 | 1 | 1 | Harøy 2019 (1×/week in-season) |
-| Upper body / core | 1–2 | 1 | 1 | existing caps; WHO |
+| Upper body / core | 1–2 | 1 | 1 | existing caps; WHO. Upper body counts days: parts on one day are one session (decided 4 Dec 2026, G15) |
 | REC | ≤ 3 | ≤ 3 | ≤ 3 | existing mobility cap |
 
 *Implemented:* a workout's page says today's cap from this table ("Up to N× a week", `WorkoutPlanner.weeklyCap`), not the catalogue's `weeklyMax`; a cap of 0 shows no frequency. The goal a workout was picked under goes with it to its page, so "2 if strength goal" holds there and on the watch too. At T ≥ 3 with leg strength done, plyometrics name that reason (`WorkoutBlock.jumpsAfterStrength`).
@@ -793,7 +793,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 
 ### 4.2 Custom gym sets (GYM.md phase 1)
 
-Besides the cards above, the player can build a gym set by body part and variant (strength, power, isometric) and swap exercises. Its class is worked out from its exercises and it goes through the same decision table as a library workout: hard leg work is evaluated as S1 (or S3 when mostly jumps), leg isometrics as S1 by default, light leg work as B2, chest/back/shoulders as S8, core as C2; a Nordic or Copenhagen inside also counts as S4/S5. Weights follow the player's rating of each set (RIR → Epley). Details, defaults and open decisions: [GYM_IMPLEMENTED.md](GYM_IMPLEMENTED.md).
+Besides the cards above, the player can build a gym set by body part and variant (strength, power, isometric) and swap exercises. Its class is worked out from its exercises and it goes through the same decision table as a library workout: hard leg work is evaluated as S1 (or S3 when mostly jumps), leg isometrics as B2 light legs (MD-2 / MD+2, decided 4 Dec 2026, G2), light leg work as B2, chest/back/shoulders as S8, core as C2; a Nordic or Copenhagen inside also counts as S4/S5. Weights follow the player's rating of each set (RIR → Epley). Details, defaults and open decisions: [GYM_IMPLEMENTED.md](GYM_IMPLEMENTED.md).
 
 ---
 

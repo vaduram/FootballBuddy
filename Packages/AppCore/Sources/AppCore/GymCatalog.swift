@@ -280,9 +280,9 @@ public enum GymCatalog {
 /// The rest of the list (animation style, recording mode, open data, pain in the swap list, units) has no
 /// switch: phase 1 builds only the recommended option; docs/research/algorithms/GYM_IMPLEMENTED.md lists all twelve.
 public enum GymDefaults {
-    /// 2. Isometric-only leg sets: `false` keeps them hard on the legs (MD-3 / MD+3 like other leg work);
-    /// `true` would make them low leg cost (MD-2 / MD+2). The research leaves it open; the stricter option is the default.
-    public static let isometricLegsAsLowLeg = false
+    /// 2. Isometric-only leg sets (holds, low volume) are light legs: low leg cost, MD-2 / MD+2, evaluated as B2
+    /// (decided 4 Dec 2026, G2). Every other leg set stays hard on the legs (MD-3 / MD+3).
+    public static let isometricLegsAsLowLeg = true
     /// 3. The volume (hypertrophy) variant stays hidden; football studies favour high intensity [G4].
     public static let showsHypertrophy = false
     /// 4. Three rating buttons only; the "how many more?" follow-up after "easy" is off. Reps are always logged.

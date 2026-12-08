@@ -212,13 +212,18 @@ public struct WorkoutHistory: Sendable {
     public var lastDay: [ActivityLogEntry]
     /// The phase of the NHE and Copenhagen done on the day, which sets their class (§4.1).
     public var phases: [WorkoutID: WorkoutPhase]
+    /// G15 (decided 4 Dec 2026): days of the day's calendar week before the day itself with an upper-body session. Two
+    /// parts on one day are one session, and another part on a day that has one joins it. Set by `WorkoutPlanner.history`;
+    /// `nil` (a history built by hand) counts every logged upper-body session.
+    public var upperBodyDaysBefore: Int?
 
     public init(week: [ActivityLogEntry] = [], today: [ActivityLogEntry] = [], lastDay: [ActivityLogEntry] = [],
-                phases: [WorkoutID: WorkoutPhase] = [:]) {
+                phases: [WorkoutID: WorkoutPhase] = [:], upperBodyDaysBefore: Int? = nil) {
         self.week = week
         self.today = today
         self.lastDay = lastDay
         self.phases = phases
+        self.upperBodyDaysBefore = upperBodyDaysBefore
     }
 
     /// A logged entry's category: from its workout, a gym set's own, or from the old activity kinds.
@@ -309,6 +314,8 @@ public enum WorkoutRules {
         switch workout.category {
         case .core, .bodyArea, .easy, .topUp: history.count(workout.id)
         case .recovery: history.count(.recovery)
+        // G15: by day; a part on a day that already has an upper-body session joins it.
+        case .upperBody: history.upperBodyDaysBefore ?? history.count(WorkoutCategory.upperBody)
         default: history.count(workout.category)
         }
     }
@@ -555,11 +562,14 @@ public struct WorkoutPlanner: Sendable {
         for id in [WorkoutID.nordic, .copenhagen] where today.contains(where: { $0.counts(as: id) }) {
             phases[id] = progress(WorkoutCatalog.workout(id), offset: offset).phase
         }
+        let week = done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date && $0.countsTowardWeeklyLimits }
+        let upperBodyDays = Set(week.filter { WorkoutHistory.category($0) == .upperBody }.map { calendar.startOfDay(for: $0.day) })
         return WorkoutHistory(
-            week: done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date && $0.countsTowardWeeklyLimits },
+            week: week,
             today: today,
             lastDay: done.filter { calendar.isDate($0.day, inSameDayAs: date) || calendar.isDate($0.day, inSameDayAs: yesterday) },
-            phases: phases)
+            phases: phases,
+            upperBodyDaysBefore: upperBodyDays.filter { $0 < date }.count)
     }
 
     public func progress(_ workout: Workout, offset: Int = 0) -> WorkoutProgress {
