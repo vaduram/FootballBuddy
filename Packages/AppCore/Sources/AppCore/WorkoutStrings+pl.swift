@@ -203,6 +203,7 @@ extension WorkoutStrings {
         noteShortLever: "Kolano jest oznaczone jako obolałe: trzymaj krótką dźwignię (kolano na ławce).",
         noteConsiderBike: "Siła nóg w ostatnich 24 godzinach: wersja na rowerze mniej przeszkadza sile.",
         noteFirstSessions: "Nowe ćwiczenie: pierwsze dwa treningi zostają na poziomie 1.",
+        noteKeepUpWeek: "Twój plan nie ma w tym tygodniu interwałów ani sprintów, bo chcesz dotrzymać kroku swoim rozgrywkom. Ten trening możesz jednak zrobić.",
         minutesToday: { "Dziś \($0) min." },
 
         blockPainStop: "Dziennik bólu: dziś tylko lekka regeneracja. Jeśli to nie minie, skonsultuj się ze specjalistą.",
@@ -232,6 +233,8 @@ extension WorkoutStrings {
         blockWeeklyLimit: { "W tym tygodniu już \($0) \(slavicPlural($0, one: "taki trening", few: "takie treningi", many: "takich treningów")): na razie wystarczy." },
         blockNewExercise: "Nowe ćwiczenie: pierwsze dwa treningi wymagają 4 dni przed meczem.",
         blockAlreadyDone: "Dziś już zrobione.",
+        blockPlanComeback: "Twój plan nie ma w tym tygodniu interwałów ani sprintów: wracasz stopniowo.",
+        blockPlanRestWeek: "Twój plan przewiduje w tym tygodniu odpoczynek: nic wymagającego.",
 
         done: "Zrobione",
         howDidItGo: "Jak poszło?",

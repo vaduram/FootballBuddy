@@ -4,8 +4,9 @@ import Foundation
 // decision table is checked and the most restrictive one wins: the match calendar, then the state of
 // the player (readiness, residual fatigue and hard-day streak from LOAD.md 3.6 / PLANNING.md R3, the
 // weekly load), the sore-region gate and the in-season weekly caps. Thresholds without a study are app
-// defaults (evidence D in the research). Two product decisions: a low-volume speed session on MD-2,
-// and hard intervals after team training for players with one team session a week at most.
+// defaults (evidence D in the research). Product decisions: a low-volume speed session on MD-2, hard intervals after team
+// training for players with one team session a week at most, and (4 Dec 2026) the running plan's week (G16), mobility and
+// the recovery routines on MD+2 with team training (G18), upper-body sessions counted by day (G15).
 
 /// Why a workout does not fit; the first rule that applies.
 public enum WorkoutBlock: Sendable, Hashable {
@@ -47,6 +48,9 @@ public enum WorkoutBlock: Sendable, Hashable {
     case dayLimit(Int)
     case newExercise
     case alreadyDone
+    /// G16: the running plan's week leaves it out ("Your plan this week …"): a comeback week without intervals, a break's
+    /// rest week.
+    case planWeek(PlanLibraryLimit)
 
     /// A sore area is the reason: the screens give no "next possible" day for it.
     public var dependsOnSoreness: Bool {
@@ -60,7 +64,8 @@ public enum WorkoutBlock: Sendable, Hashable {
     public var isCalendar: Bool {
         switch self {
         case .matchDay, .matchTomorrow, .congested, .teamAfterMatch, .dayAfterMatch, .beforeMatch, .afterMatch,
-             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .jumpsAfterStrength, .dayLimit, .newExercise, .alreadyDone:
+             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .jumpsAfterStrength, .dayLimit, .newExercise, .alreadyDone,
+             .planWeek:
             true
         default:
             false
@@ -82,6 +87,8 @@ public enum WorkoutTiming: String, Sendable, Hashable {
 
 public enum WorkoutNote: String, Sendable, Hashable {
     case avoidBreaststrokeKick, shortLever, considerBike, firstSessions
+    /// G16: "keep up" and no intervals in this week's plan; the session stays open.
+    case keepUpWeek
 }
 
 public struct WorkoutPermit: Sendable, Hashable {
@@ -164,6 +171,8 @@ public struct WorkoutDayContext: Sendable, Hashable {
     public var ill = false
     /// The day falls in the three days without hard extras after a run of off mornings (PLANNING.md R13).
     public var readinessTrend = false
+    /// G16: what the running plan's week leaves out on this day (`WorkoutPlanner.planWeeks`), or `.keepUp` today.
+    public var planLimit: PlanLibraryLimit?
 
     public init(day: Date, offset: Int = 0, daysToMatch: Int?, daysSinceMatch: Int?, teamSession: Bool = false,
                 teamSessionsPerWeek: Int = 2, readiness: ReadinessLevel = .green, lastNightHours: Double? = nil,
@@ -414,6 +423,13 @@ public enum WorkoutRules {
             }
         }
 
+        // A2. G16: what the running plan's week leaves out (a comeback week without intervals, a break's rest week); keeping
+        // up, only a note.
+        if let limit = c.planLimit, limit.applies(to: workout, hard: cls.isHard || speedLite) {
+            guard limit == .keepUp else { return .blocked(.planWeek(limit)) }
+            permit.notes.append(.keepUpWeek)
+        }
+
         // B. State overlays (readiness and fatigue are known for today only).
         let hardLike = cls.isHard || speedLite
         if c.readiness == .red && cls != .recovery { return .blocked(.readinessRed) }
@@ -486,6 +502,11 @@ public struct WorkoutPlanner: Sendable {
     /// Hard extras stay out for this many days from today after a run of off mornings (`TrainingAdjustment.hardExtrasOffDays`),
     /// as the day advice and the week plan say.
     public var hardExtrasOffDays = 0
+    /// G16: the running plan's weeks that keep workouts out of the library (`PlanSnapshot.libraryWeeks`).
+    public var planWeeks: [PlanLibraryWeek] = []
+    /// G16: "keep up" and no intervals in this week's plan (`PlanLibraryLimit.keepUpWithoutIntervals`): today's interval and
+    /// sprint pages say so.
+    public var keepUpWithoutIntervals = false
 
     public init(today: Date, calendar: Calendar, matchDays: Set<Date>, schedule: WeeklySchedule,
                 readiness: ReadinessLevel = .unknown, lastNightHours: Double? = nil, soreness: Int? = nil,
@@ -553,6 +574,7 @@ public struct WorkoutPlanner: Sendable {
             lowLoadTwoWeeks: thisWeek && lowLoadTwoWeeks, shortAppearance: short, pain: pain)
         context.ill = offset == 0 && ill
         context.readinessTrend = offset < hardExtrasOffDays
+        context.planLimit = planWeeks.first { $0.contains(date) }?.limit ?? (offset == 0 && keepUpWithoutIntervals ? .keepUp : nil)
         return context
     }
 

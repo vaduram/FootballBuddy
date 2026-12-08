@@ -151,6 +151,7 @@ struct WorkoutRulesScenarioTests {
             case .weeklyLimit(let done): done >= 1
             case .dayLimit: to == 1 && w.id == .mobility
             case .newExercise: w.isNovelEccentric
+            case .planWeek(let limit): c.planLimit == limit
             case .alreadyDone: true
             }
             if !ok && failures.count < 12 { failures.append("\(w.id.code) blocked by \(block): \(Self.describe(c))") }

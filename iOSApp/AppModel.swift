@@ -685,6 +685,11 @@ final class AppModel {
         )
         planner.ill = state.ill
         planner.hardExtrasOffDays = history.hardExtrasOffDays
+        // G16: the running plan's week reaches the library.
+        let snapshot = planSnapshot
+        planner.planWeeks = snapshot?.libraryWeeks(calendar: Trends.weekCalendar()) ?? []
+        planner.keepUpWithoutIntervals = PlanLibraryLimit.keepUpWithoutIntervals(snapshot, ambition: settings.ambition,
+                                                                                 teamPerWeek: settings.schedule.perWeek)
         return planner
     }
 

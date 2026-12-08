@@ -204,6 +204,7 @@ extension WorkoutStrings {
         noteShortLever: "Dein Knie ist als schmerzend markiert: bleib beim kurzen Hebel (Knie auf der Bank).",
         noteConsiderBike: "Beinkraft in den letzten 24 Stunden: die Radversion stört die Kraft weniger.",
         noteFirstSessions: "Neue Übung: die ersten zwei Einheiten bleiben auf Stufe 1.",
+        noteKeepUpWeek: "Dein Plan hat diese Woche keine Intervalle oder Sprints, weil du mit deiner Liga mithalten willst. Diese Einheit kannst du trotzdem machen.",
         minutesToday: { "Heute \($0) Min." },
 
         blockPainStop: "Schmerztagebuch: heute nur leichte Erholung. Wenn es anhält, lass es von Fachleuten ansehen.",
@@ -233,6 +234,8 @@ extension WorkoutStrings {
         blockWeeklyLimit: { "Diese Woche schon \($0)-mal: das reicht fürs Erste." },
         blockNewExercise: "Neue Übung: die ersten zwei Einheiten brauchen 4 Tage bis zum Spiel.",
         blockAlreadyDone: "Heute schon erledigt.",
+        blockPlanComeback: "Dein Plan hat diese Woche keine Intervalle oder Sprints: du steigst schrittweise wieder ein.",
+        blockPlanRestWeek: "Dein Plan sieht diese Woche Erholung vor: nichts Hartes.",
 
         done: "Erledigt",
         howDidItGo: "Wie lief es?",

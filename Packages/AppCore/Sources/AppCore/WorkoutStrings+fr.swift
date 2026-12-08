@@ -204,6 +204,7 @@ extension WorkoutStrings {
         noteShortLever: "Ton genou est marqué comme douloureux : garde le bras de levier court (genou sur le banc).",
         noteConsiderBike: "Force des jambes dans les dernières 24 heures : la version à vélo gêne moins la force.",
         noteFirstSessions: "Nouvel exercice : les deux premières séances restent au niveau 1.",
+        noteKeepUpWeek: "Ton plan ne prévoit cette semaine ni fractionné ni sprints, car tu veux tenir le rythme de ton championnat. Tu peux quand même faire cette séance.",
         minutesToday: { "Aujourd’hui \($0) min." },
 
         blockPainStop: "Journal des douleurs : seulement de la récupération légère aujourd’hui. Si ça persiste, consulte un professionnel.",
@@ -233,6 +234,8 @@ extension WorkoutStrings {
         blockWeeklyLimit: { "Déjà \($0) fois cette semaine : ça suffit pour l’instant." },
         blockNewExercise: "Nouvel exercice : les deux premières séances demandent 4 jours avant un match.",
         blockAlreadyDone: "Déjà fait aujourd’hui.",
+        blockPlanComeback: "Ton plan ne prévoit cette semaine ni fractionné ni sprints : tu reprends progressivement.",
+        blockPlanRestWeek: "Ton plan prévoit du repos cette semaine : rien d’intense.",
 
         done: "Terminé",
         howDidItGo: "Comment ça s’est passé ?",

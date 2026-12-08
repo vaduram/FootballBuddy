@@ -203,6 +203,7 @@ extension WorkoutStrings {
         noteShortLever: "Your knee is marked as sore: keep the short lever (knee on the bench).",
         noteConsiderBike: "You did leg strength in the last 24 hours: the bike version gets in the way of strength less.",
         noteFirstSessions: "New exercise: the first two sessions stay at level 1.",
+        noteKeepUpWeek: "Your plan this week has no intervals or sprints because you chose to keep up with your competition. You can still do this one.",
         minutesToday: { "Today \($0) min." },
 
         blockPainStop: "Pain log: only easy recovery today. See a professional if it persists.",
@@ -232,6 +233,8 @@ extension WorkoutStrings {
         blockWeeklyLimit: { "Done \($0) \(simplePlural($0, "time", "times")) this week: that's enough for now." },
         blockNewExercise: "New exercise: the first two sessions need 4 days before a match.",
         blockAlreadyDone: "Already done today.",
+        blockPlanComeback: "Your plan this week has no intervals or sprints: you are coming back step by step.",
+        blockPlanRestWeek: "Your plan this week is a rest week: nothing hard.",
 
         done: "Done",
         howDidItGo: "How did it go?",

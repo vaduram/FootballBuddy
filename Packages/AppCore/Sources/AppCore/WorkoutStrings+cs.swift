@@ -203,6 +203,7 @@ extension WorkoutStrings {
         noteShortLever: "Koleno máš označené jako bolavé: drž krátkou páku (koleno na lavičce).",
         noteConsiderBike: "Za posledních 24 hodin jsi posiloval nohy: verze na kole se se silou tolik nepere.",
         noteFirstSessions: "Nový cvik: první dva tréninky zůstávají na úrovni 1.",
+        noteKeepUpWeek: "Tvůj plán tento týden nemá intervaly ani sprinty, protože chceš držet krok se soutěží. Tenhle trénink ale udělat můžeš.",
         minutesToday: { "Dnes \($0) min." },
 
         blockPainStop: "Deník bolesti: dnes jen lehké zotavení. Pokud to nepřejde, zajdi za odborníkem.",
@@ -232,6 +233,8 @@ extension WorkoutStrings {
         blockWeeklyLimit: { "Tento týden už máš \($0) \(czechPlural($0, one: "takový trénink", few: "takové tréninky", many: "takových tréninků")): zatím to stačí." },
         blockNewExercise: "Nový cvik: první dva tréninky potřebují 4 dny před zápasem.",
         blockAlreadyDone: "Dnes už hotovo.",
+        blockPlanComeback: "Tvůj plán tento týden nemá intervaly ani sprinty: vracíš se postupně.",
+        blockPlanRestWeek: "Tvůj plán je tento týden odpočinkový: nic náročného.",
 
         done: "Hotovo",
         howDidItGo: "Jak to šlo?",

@@ -199,6 +199,7 @@ public enum WorkoutFormat {
         case .dayLimit(let minutes): return L10n.mobility(language).blockDayLimit(minutes)
         case .newExercise: return s.blockNewExercise
         case .alreadyDone: return s.blockAlreadyDone
+        case .planWeek(let limit): return limit == .restWeek ? s.blockPlanRestWeek : s.blockPlanComeback
         }
     }
 
@@ -317,6 +318,7 @@ public enum WorkoutFormat {
                 case .shortLever: today.append(s.noteShortLever)
                 case .considerBike: today.append(s.noteConsiderBike)
                 case .firstSessions: today.append(s.noteFirstSessions)
+                case .keepUpWeek: today.append(s.noteKeepUpWeek)
                 }
             }
         }
