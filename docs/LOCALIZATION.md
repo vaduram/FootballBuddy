@@ -31,8 +31,8 @@ Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Martin roz
    velké jen na začátku textu nebo věty. Hlídá `LocalizationAuditTests.polishAddressesThePlayerInLowercase`.
 6. **de „min“ a „Min.“** byly obojí na jedné obrazovce hodinek. **Hotovo:** všude „Min.“ (i tři obrazovky iPhonu, které
    jednotku psaly mimo catalog). Hlídá `LocalizationAuditTests.germanWritesMinutesAsMin`.
-7. **de „Schnelle Läufe“** se nevejde do přepínače na obrazovce Úrovně („Schnelle Lä…“). **Doporučení:** kratší
-   název; zdroj žádný nenavrhuje.
+7. **de „Schnelle Läufe“** se nevešlo do přepínače na obrazovce Úrovně. **Hotovo:** „Tempoläufe“ (Martinovo slovo;
+   „Sprints“ by se opakovalo se segmentem sprintů).
 8. **es fáze „Build“ = „Carga“**, stejně jako zátěž. **Hotovo:** „Desarrollo“.
 9. **fr „Courses d'élan“** pro build-upy znamenalo rozběh ke skoku. **Hotovo:** „Montées en vitesse“.
 10. **Drobnosti.** **Hotovo:** cs Nordic všude „severské zakopávání“; cs vážení „před tréninkem a po něm“ místo

@@ -183,7 +183,7 @@ extension LevelStrings {
         title: "Spielklassen",
         openLevels: "Spielklassen vergleichen",
         shortDistance: "Distanz",
-        shortHighSpeed: "Schnelle Läufe",
+        shortHighSpeed: "Tempoläufe",
         shortSprints: "Sprints",
         shortTopSpeed: "Höchsttempo",
         demandHeader: "Wie fordernd ist deine Liga",
