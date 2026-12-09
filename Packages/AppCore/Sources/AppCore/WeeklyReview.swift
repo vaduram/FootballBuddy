@@ -159,7 +159,7 @@ public struct WeeklyReview: Sendable {
 
         let loads = (past.map(calibration.load) + WorkoutLoad.sessionLoads(input.extras).filter { $0.start < week.end })
             .sorted { $0.start < $1.start }
-        let load = ReadinessCalculator.loadTrend(loads: loads, activity: past.map(\.startDate) + input.extras.filter(\.done).map(\.day),
+        let load = ReadinessCalculator.loadTrend(loads: loads, activity: past.map(\.startDate) + input.extras.filter(\.done).map { $0.day(in: calendar) },
                                                  now: lastDay, calendar: calendar)
         let ledger = HardDays.ledger(loads, matchLoad: calibration.match.load, now: reference, calendar: calendar)
         let fatigue = ResidualFatigue.state(loads, at: ResidualFatigue.morning(of: week.end, calendar: calendar),
@@ -168,13 +168,13 @@ public struct WeeklyReview: Sendable {
 
         var readinessInput = input.readiness
         readinessInput.now = reference
-        let planStart = input.plan.map { max($0.start, week.end.addingTimeInterval(-Double(planReadinessDays) * 86_400)) }
+        let planStart = input.plan.map { max($0.startWeek(calendar), week.end.addingTimeInterval(-Double(planReadinessDays) * 86_400)) }
         let levels = ReadinessCalculator.levels(readinessInput, from: min(week.start, planStart ?? week.start), calendar: calendar)
 
         var review = WeeklyReview(
             week: week, load: load, hardDays: ledger.lastSevenDays, usualHardDays: ledger.usualPerWeek, fatigue: fatigue,
             sessions: inWeek, totals: totals(inWeek),
-            extrasDone: input.extras.filter { $0.done && $0.day >= week.start && $0.day < week.end }.count,
+            extrasDone: input.extras.filter { $0.done && $0.day(in: calendar) >= week.start && $0.day(in: calendar) < week.end }.count,
             readinessDays: readinessDays(levels, week: week),
             sleep: sleep(readinessInput, week: week, calendar: calendar),
             fitness: fitness(past, week: week, reference: reference, calendar: calendar),
@@ -183,8 +183,8 @@ public struct WeeklyReview: Sendable {
         if let plan = input.plan {
             let history = PlanHistory(
                 loads: loads, readiness: levels.filter { $0.key >= (planStart ?? week.start) },
-                matchDays: past.filter { $0.kind == .match }.map(\.startDate) + input.fixtures.map(\.kickoff)
-                    + [input.manualNextMatch].compactMap { $0 },
+                matchDays: past.filter { $0.kind == .match }.map(\.startDate) + input.fixtures.map { $0.kickoff(in: calendar) }
+                    + [input.manualNextMatch].compactMap { $0 }.map { MatchSchedule.manualDate($0, calendar: calendar) },
                 matchLoad: calibration.match.load,
                 fitnessNow: plan.anchor?.fitnessAtStart == nil ? nil
                     : HeartRateAtSpeedTrend.compute(summaries: past, now: reference)?.recentMean
@@ -222,7 +222,7 @@ public struct WeeklyReview: Sendable {
     }
 
     static func sleep(_ input: ReadinessInput, week: DateInterval, calendar: Calendar) -> Sleep {
-        let nights = input.sleep.filter { $0.countsAsNight && $0.day >= week.start && $0.day < week.end && $0.day <= input.now }
+        let nights = input.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= week.start && Days.noon($0.day) < week.end && calendar.storedDay($0.day) <= input.now }
         let average = nights.isEmpty ? nil : nights.reduce(0) { $0 + $1.hours } / Double(nights.count)
         let usual = ReadinessCalculator.sleepMedian(day: week.start, nights: input.sleep, context: input.context(calendar: calendar),
                                                     calendar: calendar)
@@ -249,11 +249,11 @@ public struct WeeklyReview: Sendable {
     /// The plan as the plan screens will show it on Monday: its gate judges the reviewed week.
     static func planReview(_ plan: TrainingPlan, history: PlanHistory, input: WeeklyReviewInput, week: DateInterval,
                            calendar: Calendar, language: AppLanguage) -> Plan? {
-        guard let weekAfter = calendar.date(byAdding: .day, value: 7, to: week.end), plan.start < weekAfter else { return nil }
+        guard let weekAfter = calendar.date(byAdding: .day, value: 7, to: week.end), plan.startWeek(calendar) < weekAfter else { return nil }
         let next = TrainingPlanner.snapshot(plan, today: week.end, teamPerWeek: input.schedule.perWeek, readiness: .unknown,
                                             loadWellAbove: false, log: input.extras, calendar: calendar, language: language,
                                             history: history, ambition: input.ambition)
-        let reviewed = plan.start < week.end ? next.weeks.first { $0.start == week.start } : nil
+        let reviewed = plan.startWeek(calendar) < week.end ? next.weeks.first { $0.start == week.start } : nil
         return Plan(week: reviewed, gate: reviewed == nil ? nil : next.gate, next: next)
     }
 
@@ -261,8 +261,8 @@ public struct WeeklyReview: Sendable {
     static func nextWeek(_ input: WeeklyReviewInput, after week: DateInterval, calendar: Calendar) -> [Day] {
         (0..<7).compactMap { offset -> Day? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: week.end) else { return nil }
-            let fixtures = input.fixtures.filter { calendar.isDate($0.kickoff, inSameDayAs: day) }.sorted { $0.kickoff < $1.kickoff }
-            let manual = fixtures.isEmpty && (input.manualNextMatch.map { calendar.isDate($0, inSameDayAs: day) } ?? false)
+            let fixtures = input.fixtures.filter { calendar.isDate($0.kickoff(in: calendar), inSameDayAs: day) }.sorted { $0.kickoff < $1.kickoff }
+            let manual = fixtures.isEmpty && (input.manualNextMatch.map { calendar.isDate(MatchSchedule.manualDate($0, calendar: calendar), inSameDayAs: day) } ?? false)
             let team = TrainingPlanner.pausesTeam(input.plan, today: day, calendar: calendar)
                 ? [] : input.schedule.sessions(on: day, calendar: calendar)
             return Day(day: day, fixtures: fixtures, manualMatch: manual, teamSessions: team)
@@ -293,14 +293,14 @@ public struct WeeklyReview: Sendable {
         }
         if run >= activeWeeksHighlight { list.append(.activeWeeks(run)) }
 
-        let checkIns = Set(input.readiness.wellness.filter { $0.day >= week.start && $0.day < week.end }
+        let checkIns = Set(input.readiness.wellness.filter { Days.noon($0.day) >= week.start && Days.noon($0.day) < week.end }
             .map { Days.stampDay($0.day, calendar) })
         if checkIns.count == 7 { list.append(.checkInEveryDay) }
 
         let warmUps = FIFA11Plus.completionsThisWeek(input.warmUps, now: week.start, calendar: calendar)
         if warmUps >= FIFA11Plus.sessionsPerWeek { list.append(.warmUps(warmUps)) }
 
-        let nights = input.readiness.sleep.filter { $0.countsAsNight && $0.day >= week.start && $0.day < week.end }
+        let nights = input.readiness.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= week.start && Days.noon($0.day) < week.end }
         if nights.count >= sleepHighlightNights, nights.allSatisfy({ $0.hours >= Achievements.sleepHours }) {
             list.append(.sleep(nights.count))
         }

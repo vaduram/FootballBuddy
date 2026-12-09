@@ -57,7 +57,8 @@ public enum HabitPatterns {
         let context = ReadinessContext(matches: matches, wellness: wellness, calendar: calendar)
         // Post-match mornings and ill days would mix the habit with match fatigue or illness.
         let entries = wellness.filter {
-            $0.day > start && $0.day <= today && $0.ill != true && context.daysAfterMatch($0.day, calendar: calendar) != 1
+            let day = calendar.storedDay($0.day)
+            return day > start && day <= today && $0.ill != true && context.daysAfterMatch(day, calendar: calendar) != 1
         }
         let outcomes = Outcomes(nights: nights, morningHRV: morningHRV, restingHeartRate: restingHeartRate,
                                 morningHeartRate: morningHeartRate, wellness: wellness, context: context, today: today, calendar: calendar)
@@ -83,10 +84,10 @@ public enum HabitPatterns {
         init(nights: [SleepNight], morningHRV: [DailyValue], restingHeartRate: [DailyValue], morningHeartRate: [DailyValue],
              wellness: [WellnessEntry], context: ReadinessContext, today: Date, calendar: Calendar) {
             let r = ReadinessCalculator.self
-            sleepByDay = Dictionary(nights.map { (calendar.startOfDay(for: $0.day), $0.hours) }, uniquingKeysWith: max)
+            sleepByDay = Dictionary(nights.map { (calendar.storedDay($0.day), $0.hours) }, uniquingKeysWith: max)
             var hrv: [Date: Double] = [:]
             for value in morningHRV {
-                let day = calendar.startOfDay(for: value.day)
+                let day = calendar.storedDay(value.day)
                 if let usual = r.hrvBaseline(r.hrvWindows(day: day, values: morningHRV, context: context, calendar: calendar).baseline,
                                              calendar: calendar) {
                     hrv[day] = (value.value - usual.mean) * 100
@@ -99,7 +100,7 @@ public enum HabitPatterns {
             let heart = morningHeartRate.isEmpty ? restingHeartRate : morningHeartRate
             var deltas: [Date: Double] = [:]
             for value in heart {
-                let day = calendar.startOfDay(for: value.day)
+                let day = calendar.storedDay(value.day)
                 let baseline = r.restingWindows(day: day, days: heart, context: context, calendar: calendar).baseline
                 if baseline.count >= r.restingBaselineMin, let median = Stats.median(baseline) {
                     deltas[day] = value.value - median
@@ -121,15 +122,15 @@ public enum HabitPatterns {
         var answered = entries.compactMap { entry in Self.group(kind, entry).map { (entry: entry, with: $0) } }
         var lines: [String] = []
         let withMornings = answered.filter(\.with)
-        let weekendWith = withMornings.filter { calendar.isDateInWeekend($0.entry.day) }.count
-        let weekendWithout = answered.filter { !$0.with && calendar.isDateInWeekend($0.entry.day) }.count
+        let weekendWith = withMornings.filter { calendar.isDateInWeekend(Days.noon($0.entry.day)) }.count
+        let weekendWithout = answered.filter { !$0.with && calendar.isDateInWeekend(Days.noon($0.entry.day)) }.count
         if !withMornings.isEmpty, Double(weekendWith) / Double(withMornings.count) >= weekendShare, weekendWithout >= minimumNights {
-            answered = answered.filter { calendar.isDateInWeekend($0.entry.day) }
+            answered = answered.filter { calendar.isDateInWeekend(Days.noon($0.entry.day)) }
             lines.append(r.habitWeekendOnly)
         }
         let with = answered.filter(\.with).map(\.entry)
         let without = answered.filter { !$0.with }.map(\.entry)
-        func day(_ e: WellnessEntry) -> Date { calendar.startOfDay(for: e.day) }
+        func day(_ e: WellnessEntry) -> Date { calendar.storedDay(e.day) }
 
         let metric: HabitPattern.Metric
         let valuesWith: [Double], valuesWithout: [Double]
@@ -204,7 +205,7 @@ public enum HabitPatterns {
                            calendar: Calendar, language: AppLanguage, heartRate: Bool = true) -> [String] {
         let r = L10n.readiness(language)
         func values(_ entries: [WellnessEntry], _ table: [Date: Double]) -> [Double] {
-            entries.compactMap { table[calendar.startOfDay(for: $0.day)] }
+            entries.compactMap { table[calendar.storedDay($0.day)] }
         }
         var lines: [String] = []
         let hrvWith = values(with, outcomes.hrvPercent), hrvWithout = values(without, outcomes.hrvPercent)

@@ -582,23 +582,23 @@ public struct WorkoutPlanner: Sendable {
         let date = day(offset)
         let done = log.filter(\.done)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: date) ?? date
-        let today = done.filter { calendar.isDate($0.day, inSameDayAs: date) }
+        let today = done.filter { calendar.isDate($0.day(in: calendar), inSameDayAs: date) }
         var phases: [WorkoutID: WorkoutPhase] = [:]
         for id in [WorkoutID.nordic, .copenhagen] where today.contains(where: { $0.counts(as: id) }) {
             phases[id] = progress(WorkoutCatalog.workout(id), offset: offset).phase
         }
-        let week = done.filter { sameWeek($0.day, date) && calendar.startOfDay(for: $0.day) <= date && $0.countsTowardWeeklyLimits }
-        let upperBodyDays = Set(week.filter { WorkoutHistory.category($0) == .upperBody }.map { calendar.startOfDay(for: $0.day) })
+        let week = done.filter { sameWeek($0.day(in: calendar), date) && calendar.startOfDay(for: $0.day(in: calendar)) <= date && $0.countsTowardWeeklyLimits }
+        let upperBodyDays = Set(week.filter { WorkoutHistory.category($0) == .upperBody }.map { calendar.startOfDay(for: $0.day(in: calendar)) })
         return WorkoutHistory(
             week: week,
             today: today,
-            lastDay: done.filter { calendar.isDate($0.day, inSameDayAs: date) || calendar.isDate($0.day, inSameDayAs: yesterday) },
+            lastDay: done.filter { calendar.isDate($0.day(in: calendar), inSameDayAs: date) || calendar.isDate($0.day(in: calendar), inSameDayAs: yesterday) },
             phases: phases,
             upperBodyDaysBefore: upperBodyDays.filter { $0 < date }.count)
     }
 
     public func progress(_ workout: Workout, offset: Int = 0) -> WorkoutProgress {
-        WorkoutProgression.progress(workout, log: log.filter { calendar.startOfDay(for: $0.day) < day(offset) || offset == 0 },
+        WorkoutProgression.progress(workout, log: log.filter { calendar.startOfDay(for: $0.day(in: calendar)) < day(offset) || offset == 0 },
                                     on: day(offset), pain: pain, redMornings: redMornings, calendar: calendar)
     }
 

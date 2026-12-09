@@ -259,7 +259,7 @@ struct FixtureRow: View {
             if typeSize.isAccessibilitySize {
                 // The date column and the badge beside the name would break words apart: stack them.
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(fixture.kickoff.formatted(.dateTime.day().month(.abbreviated)))
+                    Text(fixture.kickoff(in: .current).formatted(.dateTime.day().month(.abbreviated)))
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.secondary)
                     Text(fixture.opponent).font(.headline)
@@ -268,8 +268,8 @@ struct FixtureRow: View {
                 }
             } else {
                 VStack(spacing: 0) {
-                    Text(fixture.kickoff.formatted(.dateTime.day())).font(.title3.bold())
-                    Text(fixture.kickoff.formatted(.dateTime.month(.abbreviated)).uppercased())
+                    Text(fixture.kickoff(in: .current).formatted(.dateTime.day())).font(.title3.bold())
+                    Text(fixture.kickoff(in: .current).formatted(.dateTime.month(.abbreviated)).uppercased())
                         .font(.caption2)
                         .foregroundStyle(Theme.secondary)
                 }
@@ -292,8 +292,8 @@ struct FixtureRow: View {
 
     static func detail(_ fixture: Fixture) -> String {
         var parts = [fixture.hasKickoffTime
-            ? fixture.kickoff.formatted(.dateTime.weekday(.abbreviated).hour().minute())
-            : fixture.kickoff.formatted(.dateTime.weekday(.wide))]
+            ? fixture.kickoff(in: .current).formatted(.dateTime.weekday(.abbreviated).hour().minute())
+            : fixture.kickoff(in: .current).formatted(.dateTime.weekday(.wide))]
         if let competition = fixture.competition { parts.append(competition) }
         if let venue = fixture.venue { parts.append(venue) }
         return parts.joined(separator: " · ")

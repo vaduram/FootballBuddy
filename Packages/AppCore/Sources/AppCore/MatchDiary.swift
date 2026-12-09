@@ -60,7 +60,7 @@ public enum MatchDiaryPrefill {
         let timed = fixtures
             .filter { $0.hasKickoffTime && abs($0.kickoff.timeIntervalSince(start)) <= window }
             .min { abs($0.kickoff.timeIntervalSince(start)) < abs($1.kickoff.timeIntervalSince(start)) }
-        return timed ?? fixtures.first { !$0.hasKickoffTime && calendar.isDate($0.kickoff, inSameDayAs: start) }
+        return timed ?? fixtures.first { !$0.hasKickoffTime && calendar.isDate($0.kickoff(in: calendar), inSameDayAs: start) }
     }
 
     /// What the fixture itself says: the opponent and, once the calendar title carries it, the score.

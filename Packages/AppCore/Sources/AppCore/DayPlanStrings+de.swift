@@ -6,8 +6,6 @@ private func sessions(_ n: Int) -> String { n == 1 ? "1 Einheit" : "\(n) Einheit
 
 extension DayPlanStrings {
     static let de = DayPlanStrings(
-        clock: { hour, minute in "\(hour):\(minute < 10 ? "0" : "")\(minute)" },
-
         targetRange: { "Belastung heute \($0)–\($1)" },
         targetRest: { "Pause oder Belastung bis \($0)" },
         targetHint: { "zum Beispiel \($0) Min. mit Anstrengung \($1)–\($2)" },
@@ -21,10 +19,10 @@ extension DayPlanStrings {
         outcomeUnder: { "Belastung heute \($0): unter dem heutigen Ziel." },
         outcomeNeedsEffort: "Bewerte die Anstrengung von heute, um sie mit dem Ziel zu vergleichen.",
 
-        bedtimeHeadline: { "Bis \($0) Uhr im Bett" },
-        bedtimeDetail: { "\($0) Schlaf, bevor du um \($1) Uhr aufstehst" },
+        bedtimeHeadline: { "Bis \($0) im Bett" },
+        bedtimeDetail: { "\($0) Schlaf, bevor du um \($1) aufstehst" },
         bedtimeMatch: { opponent, kickoff in
-            "Morgen Spiel" + (kickoff.map { " um \($0) Uhr" } ?? "") + " gegen \(opponent): heute 30 Minuten früher."
+            "Morgen Spiel" + (kickoff.map { " um \($0)" } ?? "") + " gegen \(opponent): heute 30 Minuten früher."
         },
         wakeForKickoff: "Aufstehen 3 Stunden vor dem Anpfiff.",
         needGoodNights: { "Dein Schlafbedarf stammt aus \(nightsDative($0)), nach denen du deinen Schlaf mit 4 oder 5 bewertet hast." },
@@ -32,11 +30,11 @@ extension DayPlanStrings {
         needTypical: "8 Stunden Schlaf, bis die Uhr eine Woche deiner Nächte aufgezeichnet hat.",
         needFloor: "Nie unter 7 Stunden geplant: Laut Konsens zum Schlaf von Sportlern ist weniger zu wenig.",
         wakeUsual: { "Aufstehzeit aus deinen letzten \($0) gleichartigen Morgen." },
-        wakeTypical: "Aufstehen um 7:00 Uhr, bis die Uhr deine Morgen kennt.",
+        wakeTypical: { "Aufstehen um \($0), bis die Uhr deine Morgen kennt." },
         shortfall: { "In den letzten 3 Nächten fehlten dir \($0) zu deinem Bedarf: Ein früherer Abend hilft beim Aufholen." },
         reminderTitle: "Bald Schlafenszeit",
-        reminderBody: { "Bis \($0) Uhr im Bett für \($1) Schlaf." },
-        reminderMatchBody: { "Morgen Spiel: bis \($0) Uhr im Bett." },
+        reminderBody: { "Bis \($0) im Bett für \($1) Schlaf." },
+        reminderMatchBody: { "Morgen Spiel: bis \($0) im Bett." },
 
         statusHeadline: { "Letzte 4 Wochen: \($0)." },
         fragLoadRising: "Belastung steigt",

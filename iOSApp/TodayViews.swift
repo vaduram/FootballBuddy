@@ -278,7 +278,7 @@ struct TodayView: View {
                     TrailingRow {
                         Text("Next match").font(.headline)
                     } trailing: {
-                        Text(fixture.kickoff.formatted(.relative(presentation: .named)))
+                        Text(fixture.kickoff(in: .current).formatted(.relative(presentation: .named)))
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
@@ -293,7 +293,7 @@ struct TodayView: View {
                 }
             }
             .buttonStyle(.plain)
-            ImportantMatchToggle(day: fixture.kickoff)
+            ImportantMatchToggle(day: fixture.kickoff(in: .current))
         }
     }
 
@@ -303,7 +303,7 @@ struct TodayView: View {
                 Text("Next match").font(.headline).accessibilityAddTraits(.isHeader)
             } trailing: {
                 if let date = model.settings.nextMatchDate {
-                    DatePicker("Next match", selection: Binding(get: { date }, set: { model.setNextMatch($0) }),
+                    DatePicker("Next match", selection: Binding(get: { MatchSchedule.manualDate(date, calendar: .current) }, set: { model.setNextMatch($0) }),
                                in: Calendar.current.startOfDay(for: Date())..., displayedComponents: .date)
                         .labelsHidden()
                     Button {
@@ -320,7 +320,7 @@ struct TodayView: View {
             }
             Text("The suggestion plans your week around it.").font(.footnote).foregroundStyle(Theme.secondary)
             if let date = model.settings.nextMatchDate {
-                ImportantMatchToggle(day: date)
+                ImportantMatchToggle(day: MatchSchedule.manualDate(date, calendar: .current))
             }
             NavigationLink(value: Route.club) {
                 Label("Load your club's fixtures", systemImage: "calendar.badge.plus")

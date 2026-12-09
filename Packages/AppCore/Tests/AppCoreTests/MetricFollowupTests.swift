@@ -425,9 +425,9 @@ struct MetricFollowupTests {
             ReadinessCalculator.loadTrend(sessions, calibration: LoadCalibration(), extras: extras, now: now, calendar: calendar)
         }
         #expect(trend([]).pause == .onBreak(days: 13))
-        let gym = ActivityLogEntry(day: day(-2, hour: 18), kind: .gymStrength, done: true)
+        let gym = ActivityLogEntry(day: day(-2), kind: .gymStrength, done: true)
         #expect(trend([gym]).pause == .afterBreak(days: 10, daysLeft: 12))
-        let skipped = ActivityLogEntry(day: day(-2, hour: 18), kind: .gymStrength, done: false)
+        let skipped = ActivityLogEntry(day: day(-2), kind: .gymStrength, done: false)
         #expect(trend([skipped]).pause == .onBreak(days: 13))
         let ride = ActivityLogEntry(day: day(-2, hour: 18), kind: .cycling, done: true, minutes: 60, effort: 4)
         let rated = trend([ride])
@@ -509,7 +509,7 @@ struct MetricFollowupTests {
 
             // The day after a match would offer an easy swim or spin; ill, it offers nothing and says why.
             var context = ActivityPlanContext(today: now, schedule: WeeklySchedule(sessions: []), fixtures: [], recordedMatches: [day(-1, hour: 15)],
-                                              manualNextMatch: day(6, hour: 15), available: Set(ActivityKind.allCases), readiness: .red,
+                                              manualNextMatch: day(6), available: Set(ActivityKind.allCases), readiness: .red,
                                               lastNightHours: 8, loadWellAbove: false, log: [])
             context.ill = true
             let week = ActivitySuggester.week(context, calendar: calendar, language: language)

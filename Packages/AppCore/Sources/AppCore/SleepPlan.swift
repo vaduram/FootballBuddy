@@ -89,7 +89,7 @@ public struct BedtimePlan: Sendable, Equatable {
         }
         let wakeText = switch wakeBasis {
         case .usual(let n): s.wakeUsual(n)
-        case .typical: s.wakeTypical
+        case .typical: s.wakeTypical(ScheduleFormat.time(minutes: SleepPlanner.typicalWakeMinutes, language: language))
         }
         return (need.raisedToFloor ? [needText, s.needFloor, wakeText] : [needText, wakeText]).map(\.singleFullStops)
     }
@@ -132,13 +132,17 @@ public enum SleepPlanner {
         let day = calendar.startOfDay(for: today)
         let start = calendar.date(byAdding: .day, value: -windowDays, to: day) ?? day
         let atypical = atypicalNights(wellness: wellness, context: context, calendar: calendar)
+        let afterStart = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        let end = calendar.date(byAdding: .day, value: 1, to: day) ?? day
         let recent = nights.filter {
-            $0.day > start && $0.day <= day && $0.hours >= shortestCountedHours && !atypical.contains(calendar.startOfDay(for: $0.day))
+            let noon = Days.noon($0.day)
+            return noon >= afterStart && noon < end && $0.hours >= shortestCountedHours
+                && !atypical.contains(calendar.startOfDay(for: noon))
         }
         // Only check-ins next to the window can share a day with its nights: the rest of the year needs no calendar work.
         let near = start.addingTimeInterval(-2 * 86_400)...day.addingTimeInterval(2 * 86_400)
-        let goodDays = Set(wellness.filter { $0.sleepQuality >= 4 && near.contains($0.day) }.map { calendar.startOfDay(for: $0.day) })
-        let good = recent.filter { goodDays.contains(calendar.startOfDay(for: $0.day)) }
+        let goodDays = Set(wellness.filter { $0.sleepQuality >= 4 && near.contains($0.day) }.map { calendar.storedDay($0.day) })
+        let good = recent.filter { goodDays.contains(calendar.storedDay($0.day)) }
 
         let median: Double
         let basis: SleepNeed.Basis
@@ -163,7 +167,7 @@ public enum SleepPlanner {
     static func atypicalNights(wellness: [WellnessEntry], context: ReadinessContext, calendar: Calendar) -> Set<Date> {
         var days = context.illDays
         for entry in wellness where entry.ill == true || entry.alcohol == .threeOrMore {
-            days.insert(calendar.startOfDay(for: entry.day))
+            days.insert(calendar.storedDay(entry.day))
         }
         for match in context.eveningMatchDays {
             if let next = calendar.date(byAdding: .day, value: 1, to: match) { days.insert(next) }
@@ -181,7 +185,7 @@ public enum SleepPlanner {
         let (usualWake, wakeBasis) = usualWakeMinutes(nights: nights, before: today, tomorrow: tomorrow, calendar: calendar)
 
         func firstMatch(on date: Date) -> Fixture? {
-            fixtures.filter { calendar.isDate($0.kickoff, inSameDayAs: date) }.min { $0.kickoff < $1.kickoff }
+            fixtures.filter { calendar.isDate($0.kickoff(in: calendar), inSameDayAs: date) }.min { $0.kickoff < $1.kickoff }
         }
         let match = firstMatch(on: tomorrow)
         let matchInTwoDays = match == nil ? firstMatch(on: dayAfter) : nil
@@ -215,7 +219,7 @@ public enum SleepPlanner {
         func shortfall(nightsBack: Int) -> Double {
             (0..<nightsBack).compactMap { calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: today)) }
                 .reduce(0.0) { sum, day in
-                    guard let night = nights.first(where: { calendar.isSameDay($0.day, day) }) else { return sum }
+                    guard let night = nights.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else { return sum }
                     return sum + max(0, need.hours - night.hours)
                 }
         }
@@ -248,12 +252,15 @@ public enum SleepPlanner {
                                  calendar: Calendar) -> (Int, BedtimePlan.WakeBasis) {
         let day = calendar.startOfDay(for: today)
         let start = calendar.date(byAdding: .day, value: -wakeWindowDays, to: day) ?? day
+        let afterStart = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: day) ?? day
         let mornings = nights.compactMap { night -> (weekend: Bool, minutes: Double)? in
-            guard let end = night.endedAt, night.day > start, night.day <= day, night.hours >= shortestCountedHours else {
+            let noon = Days.noon(night.day)
+            guard let end = night.endedAt, noon >= afterStart, noon < dayEnd, night.hours >= shortestCountedHours else {
                 return nil
             }
             let time = calendar.dateComponents([.hour, .minute], from: end)
-            return (calendar.isDateInWeekend(night.day), Double((time.hour ?? 0) * 60 + (time.minute ?? 0)))
+            return (calendar.isDateInWeekend(noon), Double((time.hour ?? 0) * 60 + (time.minute ?? 0)))
         }
         let sameKind = mornings.filter { $0.weekend == calendar.isDateInWeekend(tomorrow) }
         let chosen = sameKind.count >= minimumMornings ? sameKind : mornings
@@ -299,6 +306,6 @@ public enum SleepPlanner {
 
     static func clock(_ date: Date, calendar: Calendar, language: AppLanguage) -> String {
         let time = calendar.dateComponents([.hour, .minute], from: date)
-        return L10n.plan(language).clock(time.hour ?? 0, time.minute ?? 0)
+        return ScheduleFormat.time(minutes: (time.hour ?? 0) * 60 + (time.minute ?? 0), language: language)
     }
 }

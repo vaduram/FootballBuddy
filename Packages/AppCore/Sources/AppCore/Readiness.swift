@@ -287,7 +287,7 @@ public enum ReadinessCalculator {
 
     /// The hours of the night that ended on `day`; `nil` when there is none or only a nap or fragment under 3 hours.
     public static func lastNightHours(_ nights: [SleepNight], on day: Date, calendar: Calendar) -> Double? {
-        nights.first { calendar.isSameDay($0.day, day) && $0.countsAsNight }?.hours
+        nights.first { calendar.isStoredDay($0.day, sameDayAs: day) && $0.countsAsNight }?.hours
     }
     /// App default; studies give no personal threshold.
     public static let personalSleepMarginHours = 1.0
@@ -357,11 +357,11 @@ public enum ReadinessCalculator {
         func component(_ status: ComponentStatus, _ detail: String, _ findings: [SignFinding] = []) -> ReadinessComponent {
             ReadinessComponent(id: "wellness", title: s.signCheckIn, status: status, detail: detail, findings: findings)
         }
-        guard let entry = entries.first(where: { calendar.isSameDay($0.day, day) }) else {
+        guard let entry = entries.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else {
             return component(.insufficientData, s.checkInMissing)
         }
         let baseline = wellnessBaselineEntries(day: day, entries: entries, context: context, calendar: calendar)
-        let span = spanDays(baseline.map(\.day), calendar: calendar)
+        let span = spanDays(baseline.map { Days.noon($0.day) }, calendar: calendar)
         guard baseline.count >= wellnessMinEntries, span >= wellnessMinSpanDays,
               let stats = Stats(baseline.map { Double($0.total) }) else {
             let detail = baseline.count < wellnessMinEntries
@@ -412,7 +412,7 @@ public enum ReadinessCalculator {
     /// changes with each launch's hash seed and would move the last digits of the mean and SD (PERFORMANCE.md V7).
     static func postMatchTotals(offset: Int, before day: Date, entries: [WellnessEntry], context: ReadinessContext,
                                 calendar: Calendar) -> [Double] {
-        let byDay = Dictionary(entries.map { (calendar.startOfDay(for: $0.day), $0) }, uniquingKeysWith: { a, _ in a })
+        let byDay = Dictionary(entries.map { (calendar.storedDay($0.day), $0) }, uniquingKeysWith: { a, _ in a })
         return context.matchDays.sorted().compactMap { match -> Double? in
             guard let morning = calendar.date(byAdding: .day, value: offset, to: match), morning < day,
                   let entry = byDay[morning], entry.ill != true else { return nil }
@@ -444,7 +444,7 @@ public enum ReadinessCalculator {
         let s = L10n.strings(language), r = L10n.readiness(language)
         let day = calendar.startOfDay(for: today)
         let nights = nights.filter(\.countsAsNight)
-        guard let night = nights.first(where: { calendar.isSameDay($0.day, day) }) else {
+        guard let night = nights.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else {
             return ReadinessComponent(id: "sleep", title: s.signSleep, status: .insufficientData, detail: s.sleepMissing)
         }
         let verdict = sleepVerdict(day: day, nights: nights, wellness: wellness, context: context, calendar: calendar)
@@ -485,7 +485,7 @@ public enum ReadinessCalculator {
     static func sleepVerdict(day: Date, nights: [SleepNight], wellness: [WellnessEntry], context: ReadinessContext,
                              calendar: Calendar) -> SleepVerdict {
         let nights = nights.filter(\.countsAsNight)
-        let byDay = Dictionary(nights.map { (calendar.startOfDay(for: $0.day), $0.hours) }, uniquingKeysWith: max)
+        let byDay = Dictionary(nights.map { (calendar.storedDay($0.day), $0.hours) }, uniquingKeysWith: max)
         let hours = byDay[day] ?? 0
         let median = sleepMedian(day: day, nights: nights, context: context, calendar: calendar)
         let need = SleepPlanner.need(nights: nights, wellness: wellness, today: day, calendar: calendar, context: context).hours
@@ -503,7 +503,7 @@ public enum ReadinessCalculator {
         }
         if context.followsEveningMatch(day, calendar: calendar) {
             let earlier = nights.filter {
-                let d = calendar.startOfDay(for: $0.day)
+                let d = calendar.storedDay($0.day)
                 return d < day && context.followsEveningMatch(d, calendar: calendar) && !context.illDays.contains(d)
             }.map(\.hours)
             if earlier.count >= eveningMatchMinNights, let stats = Stats(earlier) {
@@ -571,7 +571,7 @@ public enum ReadinessCalculator {
     static func appleRestingUsable(_ values: [DailyValue], now: Date, calendar: Calendar) -> [DailyValue] {
         guard calendar.component(.hour, from: now) < appleRestingTodayHour else { return values }
         let today = calendar.startOfDay(for: now)
-        return values.filter { calendar.startOfDay(for: $0.day) != today }
+        return values.filter { calendar.storedDay($0.day) != today }
     }
 
     static func restingSource(today: Date, apple: [DailyValue], strap: [DailyValue], context: ReadinessContext,
@@ -614,9 +614,9 @@ public enum ReadinessCalculator {
               let latest = windows.recent.max(by: { $0.day < $1.day }) else { return nil }
         let spread = Stats.robustSpread(windows.baseline)
         var verdict = RestingVerdict(mean: mean, median: median, spread: spread, latest: latest.value, acuteHits: 0, findings: [])
-        let end = calendar.startOfDay(for: latest.day)
+        let end = calendar.storedDay(latest.day)
         let acuteStart = calendar.date(byAdding: .day, value: -(restingAcuteDays - 1), to: end) ?? end
-        let acute = windows.recent.filter { $0.day >= acuteStart && $0.value > verdict.acuteLine }
+        let acute = windows.recent.filter { Days.noon($0.day) >= acuteStart && $0.value > verdict.acuteLine }
         verdict.acuteHits = acute.count
         verdict.acutePeak = acute.map(\.value).max()
         if verdict.acuteHits >= restingAcuteHits { verdict.findings.append(.acuteRise) }
@@ -642,7 +642,7 @@ public enum ReadinessCalculator {
         }
         let windows = hrvWindows(day: day, values: values, context: context, calendar: calendar)
         guard let usual = hrvBaseline(windows.baseline, calendar: calendar) else {
-            let span = spanDays(windows.baseline.map(\.day), calendar: calendar)
+            let span = spanDays(windows.baseline.map { Days.noon($0.day) }, calendar: calendar)
             let detail = windows.baseline.count >= hrvBaselineMin
                 ? r.hrvLearningSpan(span, hrvBaselineSpanDays)
                 : s.hrvLearning(windows.recent.count, hrvRecentMin, windows.baseline.count, hrvBaselineMin)
@@ -650,7 +650,7 @@ public enum ReadinessCalculator {
         }
         let ms = { (ln: Double) in Int(exp(ln).rounded()) }
         guard windows.recent.count >= hrvRecentMin, let now = Stats(windows.recent.map(\.value)) else {
-            let last = values.filter { calendar.startOfDay(for: $0.day) <= day }.max { $0.day < $1.day }
+            let last = values.filter { calendar.storedDay($0.day) <= day }.max { $0.day < $1.day }
             return component(.insufficientData, r.hrvNotEnoughThisWeek(windows.recent.count, hrvRecentMin, last.map { ms($0.value) }))
         }
         let verdict = hrvVerdict(day: day, mean: now.mean, recent: windows.recent, usual: usual, calendar: calendar)
@@ -687,7 +687,7 @@ public enum ReadinessCalculator {
 
     /// Mean and SD once there are 14 values spanning 21 days.
     static func hrvBaseline(_ values: [DailyValue], calendar: Calendar) -> HRVBaseline? {
-        guard values.count >= hrvBaselineMin, spanDays(values.map(\.day), calendar: calendar) >= hrvBaselineSpanDays,
+        guard values.count >= hrvBaselineMin, spanDays(values.map { Days.noon($0.day) }, calendar: calendar) >= hrvBaselineSpanDays,
               let stats = Stats(values.map(\.value)) else { return nil }
         return HRVBaseline(mean: stats.mean, sd: stats.sd)
     }
@@ -699,7 +699,7 @@ public enum ReadinessCalculator {
     }
 
     static func hrvVerdict(day: Date, mean: Double, recent: [DailyValue], usual: HRVBaseline, calendar: Calendar) -> HRVVerdict {
-        let byDay = Dictionary(recent.map { (calendar.startOfDay(for: $0.day), $0.value) }, uniquingKeysWith: { a, _ in a })
+        let byDay = Dictionary(recent.map { (calendar.storedDay($0.day), $0.value) }, uniquingKeysWith: { a, _ in a })
         let today = byDay[day]
         let yesterday = calendar.date(byAdding: .day, value: -1, to: day).flatMap { byDay[$0] }
         var findings: [SignFinding] = []
@@ -722,7 +722,8 @@ public enum ReadinessCalculator {
                                         calendar: Calendar) -> [WellnessEntry] {
         let windowStart = calendar.date(byAdding: .day, value: -wellnessWindowDays, to: day) ?? day
         return entries.filter {
-            $0.day >= windowStart && $0.day < day && $0.ill != true && context.daysAfterMatch($0.day, calendar: calendar) == nil
+            let noon = Days.noon($0.day)
+            return noon >= windowStart && noon < day && $0.ill != true && context.daysAfterMatch(noon, calendar: calendar) == nil
         }
     }
 
@@ -730,7 +731,8 @@ public enum ReadinessCalculator {
     static func sleepMedian(day: Date, nights: [SleepNight], context: ReadinessContext = .none, calendar: Calendar) -> Double? {
         let windowStart = calendar.date(byAdding: .day, value: -sleepWindowNights, to: day) ?? day
         let baseline = nights.filter {
-            $0.countsAsNight && $0.day >= windowStart && $0.day < day && !context.isIll($0.day, calendar: calendar)
+            let noon = Days.noon($0.day)
+            return $0.countsAsNight && noon >= windowStart && noon < day && !context.isIll(noon, calendar: calendar)
         }.map(\.hours)
         return baseline.count >= sleepMinNights ? Stats.median(baseline) : nil
     }
@@ -753,10 +755,15 @@ public enum ReadinessCalculator {
     private static func windows(day: Date, values: [DailyValue], recentDays: Int, baselineEnd: Int, baselineDays: Int,
                                 context: ReadinessContext, calendar: Calendar) -> (recent: [DailyValue], baseline: [DailyValue]) {
         guard let recentStart = calendar.date(byAdding: .day, value: -(recentDays - 1), to: day),
+              let end = calendar.date(byAdding: .day, value: 1, to: day),
               let last = calendar.date(byAdding: .day, value: -baselineEnd, to: day),
+              let lastEnd = calendar.date(byAdding: .day, value: 1, to: last),
               let first = calendar.date(byAdding: .day, value: -(baselineDays - 1), to: last) else { return ([], []) }
-        let recent = values.filter { $0.day >= recentStart && $0.day <= day }
-        let baseline = values.filter { $0.day >= first && $0.day <= last && !context.isIll($0.day, calendar: calendar) }
+        let recent = values.filter { Days.noon($0.day) >= recentStart && Days.noon($0.day) < end }
+        let baseline = values.filter {
+            let noon = Days.noon($0.day)
+            return noon >= first && noon < lastEnd && !context.isIll(noon, calendar: calendar)
+        }
         return (recent, baseline)
     }
 
@@ -824,7 +831,7 @@ public enum ReadinessCalculator {
                                  now: Date, calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
         let since = now.addingTimeInterval(-40 * 86_400)
         return loadTrend(loads: summaries.filter { $0.startDate >= since }.map(calibration.load) + WorkoutLoad.sessionLoads(extras),
-                         activity: summaries.map(\.startDate) + extras.filter(\.done).map(\.day), now: now, calendar: calendar)
+                         activity: summaries.map(\.startDate) + extras.filter(\.done).map { $0.day(in: calendar) }, now: now, calendar: calendar)
     }
 
     /// The typical calibration and no extras: for inputs without the app's calibration (the load insight built from

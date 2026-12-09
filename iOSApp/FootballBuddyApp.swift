@@ -8,6 +8,7 @@ struct FootballBuddyApp: App {
     @State private var model = AppModel()
 
     init() {
+        ClockStyle.followsDevice = true
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
     }
 

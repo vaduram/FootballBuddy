@@ -166,9 +166,9 @@ public enum FatigueCalibration {
     /// Check-ins on mornings after a day with a session, the last 180 days.
     static func mornings(loads: [SessionLoad], wellness: [WellnessEntry], now: Date, calendar: Calendar) -> [Morning] {
         let start = now.addingTimeInterval(-Double(lookbackDays) * 86_400)
-        return wellness.filter { $0.day >= start && $0.day <= now }.compactMap { entry in
-            let day = calendar.startOfDay(for: entry.day)
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: day),
+        return wellness.compactMap { entry in
+            let day = calendar.storedDay(entry.day)
+            guard day >= start, day <= now, let previous = calendar.date(byAdding: .day, value: -1, to: day),
                   loads.contains(where: { $0.start >= previous && $0.start < day }) else { return nil }
             return Morning(entry: entry, time: ResidualFatigue.morning(of: day, calendar: calendar))
         }
@@ -196,7 +196,7 @@ public enum FatigueCalibration {
         let fi = index(tau)
         var x: [Double] = [], deviation: [Double] = []
         for (i, morning) in mornings.enumerated() {
-            let baseline = ReadinessCalculator.wellnessBaseline(day: calendar.startOfDay(for: morning.entry.day), entries: wellness,
+            let baseline = ReadinessCalculator.wellnessBaseline(day: calendar.storedDay(morning.entry.day), entries: wellness,
                                                                 calendar: calendar)
             guard baseline.count >= ReadinessCalculator.wellnessMinEntries,
                   let d = signDeviation(total: Double(morning.entry.total), baseline: baseline) else { continue }

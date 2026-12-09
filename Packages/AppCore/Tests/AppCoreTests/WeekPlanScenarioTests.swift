@@ -34,7 +34,7 @@ struct WeekPlanScenarioTests {
         let past = w.matchOffsets.filter { $0 < 0 }.map { AdviceWorld.day($0, hour: 15) }
         let fixtures = w.matchOffsets.filter { $0 >= 0 }.map { AppCore.Fixture(kickoff: AdviceWorld.day($0, hour: 15), opponent: "FK Test", isHome: true) }
         let schedule = WeeklySchedule(sessions: w.teamWeekdays.map { TeamSession(weekday: $0, startMinutes: 18 * 60) })
-        let log = w.log.map { ActivityLogEntry(day: AdviceWorld.day($0.offset, hour: 12), kind: $0.kind, done: $0.done) }
+        let log = w.log.map { ActivityLogEntry(day: AdviceWorld.day($0.offset), kind: $0.kind, done: $0.done) }
         var c = ActivityPlanContext(today: now, schedule: schedule, fixtures: fixtures, recordedMatches: past, manualNextMatch: nil,
                                     available: w.available, readiness: w.readiness, lastNightHours: w.night, loadWellAbove: w.loadHigh,
                                     log: log, plan: w.plan)

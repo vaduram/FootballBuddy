@@ -85,7 +85,7 @@ extension ReadinessCalculator {
         let day = calendar.startOfDay(for: input.now)
         var result = readiness(components(input, at: input.now, context: context, calendar: calendar, language: language))
         let r = L10n.readiness(language)
-        let entry = input.wellness.first { calendar.isSameDay($0.day, day) }
+        let entry = input.wellness.first { calendar.isStoredDay($0.day, sameDayAs: day) }
         result.provisional = entry == nil
         result.ill = entry?.ill == true
 

@@ -218,10 +218,21 @@ public enum MatchSchedule {
     /// 2 × 45 min plus half-time and stoppages.
     public static let assumedMatchLength: TimeInterval = 2 * 3600
 
+    /// The manual next-match date for day arithmetic in `calendar`. The Today picker keeps only the day, stored as its local
+    /// midnight: read at noon (P9). A date saved with a clock time (before the picker kept only the day) is that moment.
+    public static func manualDate(_ manual: Date, calendar: Calendar) -> Date {
+        Days.isWholeQuarterHour(manual) ? calendar.storedDay(manual) : manual
+    }
+
+    /// Whether a manual next-match date carries a kickoff time rather than only its day.
+    public static func hasClockTime(_ manual: Date) -> Bool {
+        !Days.isWholeQuarterHour(manual)
+    }
+
     /// Over: past its assumed end, or on a day that has ended. A late kickoff runs past midnight, but the plans count by
     /// days: after midnight it is yesterday's match ("day after the match"), never the next one, "in −1 days".
     static func isOver(_ fixture: Fixture, now: Date, calendar: Calendar) -> Bool {
-        fixture.assumedEnd.map { $0 <= now } == true || fixture.kickoff < calendar.startOfDay(for: now)
+        fixture.assumedEnd.map { $0 <= now } == true || fixture.kickoff(in: calendar) < calendar.startOfDay(for: now)
     }
 
     public static func upcoming(_ fixtures: [Fixture], now: Date, calendar: Calendar = .current) -> [Fixture] {
@@ -238,8 +249,9 @@ public enum MatchSchedule {
 
     /// The next fixture, or the date the player set by hand when there are no upcoming fixtures.
     public static func nextMatch(fixtures: [Fixture], manual: Date?, now: Date, calendar: Calendar) -> Date? {
-        if let next = nextFixture(fixtures, now: now, calendar: calendar) { return next.kickoff }
-        guard let manual, calendar.startOfDay(for: manual) >= calendar.startOfDay(for: now) else { return nil }
+        if let next = nextFixture(fixtures, now: now, calendar: calendar) { return next.kickoff(in: calendar) }
+        guard let manual = manual.map({ manualDate($0, calendar: calendar) }),
+              calendar.startOfDay(for: manual) >= calendar.startOfDay(for: now) else { return nil }
         return manual
     }
 
@@ -247,12 +259,12 @@ public enum MatchSchedule {
     /// week plan read it. A date set before the club's fixtures were loaded stays in the settings, hidden behind the
     /// fixture card; it must not make a second match day.
     public static func manualMatch(_ manual: Date?, fixtures: [Fixture], now: Date, calendar: Calendar = .current) -> Date? {
-        nextFixture(fixtures, now: now, calendar: calendar) == nil ? manual : nil
+        nextFixture(fixtures, now: now, calendar: calendar) == nil ? manual.map { manualDate($0, calendar: calendar) } : nil
     }
 
     /// The latest match played: a recorded match session or a fixture that is over.
     public static func lastMatch(fixtures: [Fixture], recordedMatches: [Date], now: Date, calendar: Calendar = .current) -> Date? {
-        let fromFixtures = past(fixtures, now: now, calendar: calendar).first?.kickoff
+        let fromFixtures = past(fixtures, now: now, calendar: calendar).first?.kickoff(in: calendar)
         let recorded = recordedMatches.filter { $0 <= now }.max()
         return [fromFixtures, recorded].compactMap { $0 }.max()
     }

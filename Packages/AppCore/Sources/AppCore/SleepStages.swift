@@ -225,7 +225,7 @@ public enum SleepStages {
         let day = calendar.startOfDay(for: input.today)
         let matches = PlayedMatch.from(sessions: input.sessions, fixtures: input.fixtures, now: input.today, calendar: calendar)
         let context = ReadinessContext(matches: matches, wellness: input.wellness, calendar: calendar)
-        let latestStaged = input.sleep.filter { $0.stages != nil && $0.day <= input.today }.max { $0.day < $1.day }
+        let latestStaged = input.sleep.filter { $0.stages != nil && calendar.storedDay($0.day) <= input.today }.max { $0.day < $1.day }
         let source = latestStaged?.stagesFrom?.id
         let patterns = Self.patterns(input, source: source, context: context, calendar: calendar, language: language)
         /// Nights of 3 h or more with stages of the reference device from `first` to `last` days before today, without ill days.
@@ -233,8 +233,9 @@ public enum SleepStages {
             let start = calendar.date(byAdding: .day, value: -first, to: day) ?? day
             let end = calendar.date(byAdding: .day, value: -last, to: day) ?? day
             return input.sleep.filter {
-                $0.day >= start && calendar.startOfDay(for: $0.day) <= end && $0.stages.map(countsInStatistics) == true
-                    && $0.stagesFrom?.id == source && !context.isIll($0.day, calendar: calendar)
+                let noon = Days.noon($0.day)
+                return noon >= start && calendar.startOfDay(for: noon) <= end && $0.stages.map(countsInStatistics) == true
+                    && $0.stagesFrom?.id == source && !context.isIll(noon, calendar: calendar)
             }
         }
         let baseline = staged(from: windowNights, to: 1)
@@ -320,8 +321,9 @@ public enum SleepStages {
         let day = calendar.startOfDay(for: input.today)
         let lookback = calendar.date(byAdding: .day, value: -PersonalInsights.patternLookbackDays, to: day) ?? day
         var nights: [Date: SleepStageBreakdown] = [:]
-        for night in input.sleep where night.day >= lookback && night.day <= input.today {
-            let key = calendar.startOfDay(for: night.day)
+        for night in input.sleep {
+            let key = calendar.storedDay(night.day)
+            guard key >= lookback && key <= input.today else { continue }
             if let stages = night.stages, countsInStatistics(stages), night.stagesFrom?.id == source,
                !context.isIll(key, calendar: calendar) {
                 nights[key] = stages
@@ -329,7 +331,7 @@ public enum SleepStages {
         }
         guard !nights.isEmpty else { return [] }
         var entries: [Date: WellnessEntry] = [:]
-        for entry in input.wellness { entries[calendar.startOfDay(for: entry.day)] = entry }
+        for entry in input.wellness { entries[calendar.storedDay(entry.day)] = entry }
         let afterMatch = Set(nights.keys.filter { context.daysAfterMatch($0, calendar: calendar) == 1 })
 
         func compare(_ with: Set<Date>, _ without: Set<Date>, _ stage: SleepStage,

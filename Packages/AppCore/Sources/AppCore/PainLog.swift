@@ -486,7 +486,7 @@ public struct PainLog: Codable, Sendable, Equatable {
         let notSettled = morningChecks.filter { $0.region == entry.region && $0.answeredAt > entry.recordedAt }
             .max { $0.answeredAt < $1.answeredAt }.map { !$0.settled } ?? false
         let flags = entry.openFlags
-        let sinceDays = Self.days(from: entry.since, to: now, calendar) ?? 0
+        let sinceDays = Self.days(from: Days.noon(entry.since), to: now, calendar) ?? 0
 
         let rule: PainRule
         if flags.contains(where: \.isEmergency) {
@@ -511,7 +511,7 @@ public struct PainLog: Codable, Sendable, Equatable {
             guard let windowStart = calendar.date(byAdding: .day, value: -Self.episodeWindowDays, to: now) else { return false }
             let episodes = Set(history(entry.region)
                 .filter { $0.level > 0 && $0.recordedAt >= windowStart }
-                .map { calendar.startOfDay(for: $0.since) })
+                .map { calendar.storedDay($0.since) })
             return episodes.count >= Self.episodeCount
         }()
 

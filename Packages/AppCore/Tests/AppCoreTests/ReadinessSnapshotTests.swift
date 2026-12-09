@@ -143,7 +143,7 @@ struct ReadinessSnapshotTests {
         let next = AppCore.Fixture(kickoff: morning.addingTimeInterval(86_400), opponent: "FK Dubina", isHome: true)
         let later = AppCore.Fixture(kickoff: morning.addingTimeInterval(8 * 86_400), hasKickoffTime: false, opponent: "SK Lipová",
                                     isHome: nil)
-        let manual = morning.addingTimeInterval(2 * 86_400)
+        let manual = calendar.startOfDay(for: morning.addingTimeInterval(2 * 86_400))
         let fromFixtures = ReadinessSnapshot.matches(fixtures: [later, past, next], manual: manual, now: morning, calendar: calendar)
         let expectedNext: ReadinessSnapshot.NextMatch? = ReadinessSnapshot.NextMatch(next)
         let expectedFollowing: ReadinessSnapshot.NextMatch? = ReadinessSnapshot.NextMatch(later)

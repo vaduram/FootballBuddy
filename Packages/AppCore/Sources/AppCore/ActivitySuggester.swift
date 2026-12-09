@@ -217,13 +217,13 @@ public enum ActivitySuggester {
         var used: [Date: [ActivitySlot: Int]] = [:]
         // Short mobility sets and breathing stay out of the weekly counts (MOBILITY.md decision 4).
         for entry in c.log where entry.done && entry.countsTowardWeeklyLimits {
-            used[weekKey(entry.day), default: [:]][entry.kind.slot, default: 0] += 1
+            used[weekKey(entry.day(in: calendar)), default: [:]][entry.kind.slot, default: 0] += 1
         }
         func capLeft(_ kind: ActivityKind, _ day: Date) -> Bool {
             used[weekKey(day)]?[kind.slot, default: 0] ?? 0 < cap(kind.slot, day)
         }
         func logged(_ day: Date) -> [ActivityLogEntry] {
-            c.log.filter { calendar.isDate($0.day, inSameDayAs: day) }
+            c.log.filter { calendar.isDate($0.day(in: calendar), inSameDayAs: day) }
         }
         // L21 (PLANNING.md §6, decided 4 Dec 2026): a day whose extra was marked done (a short mobility set or breathing
         // aside) or turned down gets no other one.
@@ -234,7 +234,7 @@ public enum ActivitySuggester {
         let todayRed = c.readiness == .red
         let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map(ReadinessCalculator.isShortNight) ?? false)
         var assigned: [Int: ActivitySuggestion] = [:]
-        var strengthDays: [Date] = c.log.filter { $0.done && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day) }
+        var strengthDays: [Date] = c.log.filter { $0.done && $0.kind == .gymStrength }.map { calendar.startOfDay(for: $0.day(in: calendar)) }
 
         let restToday = c.restDay == .recovery
         let restText = c.painRecovery ? L10n.workouts(language).painStopMessage : L10n.load(language).extrasRestDay
@@ -353,7 +353,7 @@ public enum ActivitySuggester {
                     note = c.loadWellAbove ? s.reasonLoadHigh : s.noteRest
                 }
             }
-            let fixture = c.fixtures.first { calendar.isDate($0.kickoff, inSameDayAs: info.day) }
+            let fixture = c.fixtures.first { calendar.isDate($0.kickoff(in: calendar), inSameDayAs: info.day) }
             return PlannedDay(day: info.day, isMatchDay: info.isMatch, matchLabel: info.isMatch ? fixture?.label : nil,
                               matchDayCode: code(to: info.to, since: info.since),
                               teamSessions: info.team, suggestions: assigned[i].map { [$0] } ?? [],
@@ -363,10 +363,10 @@ public enum ActivitySuggester {
 
     /// Days with a match: fixtures, recorded matches and the manual next-match date.
     static func matchDays(_ c: ActivityPlanContext, calendar: Calendar) -> Set<Date> {
-        var days = Set(c.fixtures.map { calendar.startOfDay(for: $0.kickoff) })
+        var days = Set(c.fixtures.map { calendar.startOfDay(for: $0.kickoff(in: calendar)) })
         days.formUnion(c.recordedMatches.map { calendar.startOfDay(for: $0) })
         if let manual = c.manualNextMatch, MatchSchedule.nextFixture(c.fixtures, now: c.today, calendar: calendar) == nil {
-            days.insert(calendar.startOfDay(for: manual))
+            days.insert(calendar.startOfDay(for: MatchSchedule.manualDate(manual, calendar: calendar)))
         }
         return days
     }

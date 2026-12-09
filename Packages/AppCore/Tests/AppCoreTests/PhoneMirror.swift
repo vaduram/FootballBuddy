@@ -135,7 +135,7 @@ final class PhoneMirror {
     var loadTrend: LoadTrend {
         count("loadTrend")
         return ReadinessCalculator.loadTrend(loads: loadState.memory.loads,
-                                             activity: summaries.map(\.startDate) + activityLog.filter(\.done).map(\.day), now: now,
+                                             activity: summaries.map(\.startDate) + activityLog.filter(\.done).map { $0.day(in: calendar) }, now: now,
                                              calendar: weekCalendar)
     }
 
@@ -233,7 +233,7 @@ final class PhoneMirror {
             today: now, sessions: summaries, wellness: wellness, sleep: sleepNights, morningHRV: morningHRV,
             warmUps: warmUps, hasPitch: settings.pitches.contains { $0.source != .estimated },
             saved: settings.achievementDates, activities: activityLog,
-            videoTests: videoTests.jumps.map(\.date) + videoTests.sprints.map(\.date), fixtures: fixtures.map(\.kickoff),
+            videoTests: videoTests.jumps.map(\.date) + videoTests.sprints.map(\.date), fixtures: fixtures.map { $0.kickoff(in: calendar) },
             pain: settings.painLogConsent == nil ? [] : painLog.entries, plan: settings.trainingPlan,
             position: settings.position, extrasOn: settings.suggestExtraActivities, community: nil,
             ledger: settings.achievementLedger
@@ -271,7 +271,7 @@ final class PhoneMirror {
         let matches = ReadinessSnapshot.matches(fixtures: fixtures, manual: settings.nextMatchDate, now: now, calendar: calendar)
         let light = readiness
         return ReadinessSnapshot(readiness: light, advice: advice, nextMatch: matches.next, followingMatch: matches.following,
-                                 load: loadTrend, checkInDone: wellness.contains { calendar.isDate($0.day, inSameDayAs: now) },
+                                 load: loadTrend, checkInDone: wellness.contains { calendar.isStoredDay($0.day, sameDayAs: now) },
                                  now: now, score: ReadinessScoring.score(light, input: readinessInput, calendar: calendar))
     }
 
@@ -342,7 +342,7 @@ final class PhoneMirror {
                                         teamPerWeek: settings.teamPerWeek, calendar: weekCalendar)
     }
 
-    var matchDays: [Date] { summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map(\.kickoff) }
+    var matchDays: [Date] { summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map { $0.kickoff(in: calendar) } }
 
     func planHistory(_ plan: TrainingPlan) -> PlanHistory {
         let earliest = calendar.date(byAdding: .day, value: -63, to: now) ?? now
@@ -353,7 +353,7 @@ final class PhoneMirror {
                            matchDays: matchDays, matchLoad: state.calibration.match.load, fitnessNow: fitnessNow)
     }
 
-    var nextMatchDay: Date? { nextFixture?.kickoff ?? settings.nextMatchDate }
+    var nextMatchDay: Date? { nextFixture.map { $0.kickoff(in: calendar) } ?? settings.nextMatchDate.map { MatchSchedule.manualDate($0, calendar: calendar) } }
 
     var nextMatchImportant: Bool {
         MatchTaper.isImportant(nextMatchDay, important: settings.importantMatchDays, calendar: calendar)

@@ -67,6 +67,12 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         public var assumedEnd: Date? {
             hasKickoffTime ? date.addingTimeInterval(MatchSchedule.assumedMatchLength) : nil
         }
+
+        /// The match date for day arithmetic in `calendar`: a match without a kick-off time is a stored day, read at noon
+        /// (P10).
+        public func date(in calendar: Calendar) -> Date {
+            hasKickoffTime ? date : calendar.storedDay(date)
+        }
     }
 
     /// Key in the WatchConnectivity application context and in the shared defaults.
@@ -191,7 +197,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     public func upcomingMatch(now: Date, calendar: Calendar = .current) -> NextMatch? {
         [nextMatch, followingMatch].compactMap { $0 }.first { match in
             if let end = match.assumedEnd, end <= now { return false }
-            return calendar.startOfDay(for: match.date) >= calendar.startOfDay(for: now)
+            return calendar.startOfDay(for: match.date(in: calendar)) >= calendar.startOfDay(for: now)
         }
     }
 
@@ -199,7 +205,7 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
     public func daysToNextMatch(now: Date, calendar: Calendar = .current) -> Int? {
         guard let match = upcomingMatch(now: now, calendar: calendar) else { return nil }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
-                                           to: calendar.startOfDay(for: match.date)).day
+                                           to: calendar.startOfDay(for: match.date(in: calendar))).day
         guard let days, days >= 0 else { return nil }
         return days
     }

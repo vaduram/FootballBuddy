@@ -5,8 +5,6 @@ private func sessions(_ n: Int) -> String { n == 1 ? "1 séance" : "\(n) séance
 
 extension DayPlanStrings {
     static let fr = DayPlanStrings(
-        clock: { hour, minute in "\(hour) h \(minute < 10 ? "0" : "")\(minute)" },
-
         targetRange: { "Charge du jour \($0)–\($1)" },
         targetRest: { "Repos, ou charge jusqu’à \($0)" },
         targetHint: { "par exemple \($0) min à un effort de \($1)–\($2)" },
@@ -31,7 +29,7 @@ extension DayPlanStrings {
         needTypical: "8 heures de sommeil tant que la montre n’a pas enregistré une semaine de tes nuits.",
         needFloor: "Jamais moins de 7 heures : selon le consensus sur le sommeil des sportifs, moins est insuffisant.",
         wakeUsual: { "Réveil d’après tes \($0) derniers matins du même type." },
-        wakeTypical: "Réveil à 7 h 00 tant que la montre ne connaît pas tes matins.",
+        wakeTypical: { "Réveil à \($0) tant que la montre ne connaît pas tes matins." },
         shortfall: { "Les 3 dernières nuits, il t’a manqué \($0) par rapport à ton besoin : te coucher plus tôt aide à rattraper." },
         reminderTitle: "Bientôt l’heure de dormir",
         reminderBody: { "Au lit avant \($0) pour \($1) de sommeil." },
