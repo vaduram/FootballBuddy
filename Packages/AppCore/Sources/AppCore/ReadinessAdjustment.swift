@@ -138,7 +138,7 @@ public struct TrainingAdjustment: Sendable, Hashable {
                                  calendar: Calendar) -> TrainingAdjustment {
         guard addBack else { return self }
         let start = calendar.date(byAdding: .day, value: -(Self.underLoadDays - 1), to: calendar.startOfDay(for: now)) ?? now
-        let ill = wellness.contains { $0.ill == true && $0.day >= start && $0.day <= now }
+        let ill = wellness.contains { $0.ill == true && Days.noon($0.day) >= start && calendar.storedDay($0.day) <= now }
         var copy = self
         copy.addBack = !(ill || kind == .comeback || kind == .seasonBreak)
         return copy
@@ -258,7 +258,7 @@ extension ReadinessCalculator {
     static func level(_ input: ReadinessInput, on day: Date, today: Date, context: ReadinessContext,
                       calendar: Calendar) -> ReadinessLevel {
         let date = day == today ? input.now : calendar.clockTime(24 * 60 - 1, on: day) ?? day
-        let ill = input.wellness.contains { $0.ill == true && calendar.isSameDay($0.day, day) }
+        let ill = input.wellness.contains { $0.ill == true && calendar.isStoredDay($0.day, sameDayAs: day) }
         return ill ? .red : readiness(components(input, at: date, context: context, calendar: calendar)).level
     }
 }
@@ -282,7 +282,7 @@ extension WorkoutProgression {
     public static func redMornings(after log: [ActivityLogEntry], readiness input: ReadinessInput,
                                    calendar: Calendar) -> Set<Date> {
         let mornings = log.filter { $0.done && ($0.workout != nil || $0.gym != nil) }
-            .compactMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0.day)) }
+            .compactMap { calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: $0.day(in: calendar))) }
         return Set(ReadinessCalculator.levels(input, on: mornings, calendar: calendar).filter { $0.value == .red }.keys)
     }
 }

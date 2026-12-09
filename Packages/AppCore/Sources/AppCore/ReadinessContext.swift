@@ -19,7 +19,8 @@ public struct PlayedMatch: Sendable, Hashable {
     public static func from(sessions: [SessionSummary], fixtures: [Fixture], now: Date, calendar: Calendar) -> [PlayedMatch] {
         var byDay: [Date: PlayedMatch] = [:]
         for fixture in MatchSchedule.past(fixtures, now: now, calendar: calendar) {
-            byDay[calendar.startOfDay(for: fixture.kickoff)] = PlayedMatch(kickoff: fixture.kickoff, hasKickoffTime: fixture.hasKickoffTime)
+            let kickoff = fixture.kickoff(in: calendar)
+            byDay[calendar.startOfDay(for: kickoff)] = PlayedMatch(kickoff: kickoff, hasKickoffTime: fixture.hasKickoffTime)
         }
         for session in sessions where session.kind == .match && session.startDate <= now {
             byDay[calendar.startOfDay(for: session.startDate)] = PlayedMatch(kickoff: session.startDate)
@@ -50,7 +51,7 @@ public struct ReadinessContext: Sendable {
         eveningMatchDays = Set(matches.filter {
             $0.hasKickoffTime && calendar.component(.hour, from: $0.kickoff) >= Self.eveningKickoffHour
         }.map { calendar.startOfDay(for: $0.kickoff) })
-        illDays = Set(wellness.filter { $0.ill == true }.map { calendar.startOfDay(for: $0.day) })
+        illDays = Set(wellness.filter { $0.ill == true }.map { calendar.storedDay($0.day) })
     }
 
     func isIll(_ day: Date, calendar: Calendar) -> Bool {
