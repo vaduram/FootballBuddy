@@ -14,7 +14,7 @@ v ROZHODNUTI.md, kap. 9 (S1–S14). Nejde o právní posouzení.
 | **Apple Maps** (MapKit, satelitní mapa) | oblast zobrazená v editoru hřiště (dlaždice mapy) | jen když hráč otevře editor | akce hráče | AUTOMATION.md („editor nad Apple Maps“); `PitchMapEditor.swift` |
 | **Server s kalendářem klubu** (odkaz https/webcal, který hráč vložil) | GET na ten odkaz, IP, systémový User-Agent; nic o hráči | při otevření aplikace (nejvýš 1× za 30 min), stažením dolů, po změně odkazu | zdroj rozpisu „odkaz na kalendář“ | zde; `FixtureSync.download`, `AppModel.refreshFixtures` |
 | **Hodinky ↔ iPhone** (WatchConnectivity, přenos přes Apple) | tréninky (GPS, tep, pohyb), nahrávky opakování; hodinkám nastavení (max. tep, zápasy na 14 dní, uložená hřiště) a snímek připravenosti | průběžně | — | CLAUDE.md (tok dat) |
-| **Apple Zdraví** | hodinky ukládají tréninky a vedené tréninky s trasou GPS, iPhone k nim hodnocení úsilí; hodinky čtou jen tep (aktivní energii od S14, 4. 12. 2026, už nežádají; kalorie k tréninku ve Zdraví zapisuje systémový záznam tréninku, ověřit na hodinkách) | po tréninku, po hodnocení | systémové povolení; „Save workouts to Health“ řídí jen hodnocení z iPhonu (S11) | texty povolení (opravené 2. 12.); synchronizace Zdraví do iCloudu je systémové nastavení hráče |
+| **Apple Zdraví** | hodinky ukládají tréninky a vedené tréninky s trasou GPS, iPhone k nim hodnocení úsilí; hodinky čtou jen tep (aktivní energii od S14, 4. 12. 2026, už nežádají; kalorie k tréninku ve Zdraví zapisuje systémový záznam tréninku, ověřit na hodinkách) | po tréninku, po hodnocení | systémové povolení; přepínač „Save effort to Health“ (česky „Ukládat náročnost do Zdraví“) řídí jen hodnocení z iPhonu; hodinky trénink ukládají vždy a Nastavení to pod přepínačem říká (S11, 4. 12. 2026) | texty povolení (opravené 2. 12.); synchronizace Zdraví do iCloudu je systémové nastavení hráče |
 | **Sdílení** (share sheet) | záloha `.footballbuddy` (bez hesla, s deníkem bolesti), CSV tréninků, CSV deníku bolesti, nahrávky JSON (GPS a tep), GPX, obrázek karty | jen na pokyn hráče | u nahrávek souhlas | ICLOUD.md, PAIN_LOG.md, S2 |
 | **Fotky** | video testu | jen po „Save video to Photos“; se zapnutými Fotkami na iCloudu ho systém nahraje | povolení jen pro přidání | VIDEO_TESTS.md |
 | *Spící:* **komunita** (veřejná databáze CloudKit) | profil (přezdívka, země, soutěž, klub, pozice), týdenní součty (minuty, vzdálenost, rychlý běh, sprinty, top rychlost, zrychlení, počty), žádosti o sledování; žádný tep, poloha ani bolest | vypnuto (`CloudKitCommunityService.isEnabled = false`) | souhlas v záložce Komunita | COMMUNITY.md (i úprava manifestu, bod 9) |
@@ -89,8 +89,11 @@ a kód chyby (`ErrorLogText`). Overpass posílá polohu v těle POST, URL v chyb
 
 - Upozornění neobsahují zdravotní hodnoty ani nic z deníku bolesti: ranní dotazník, FIFA 11+, „Jak náročné to
   bylo?“, týdenní přehled, večerka (čas a potřeba spánku v hodinách), na hodinkách výzva k tréninku (čas, soupeř).
-- Widgety na zamčené obrazovce, ciferníku a ve Smart Stacku ukazují skóre a úroveň připravenosti, ikonu nemoci,
-  typ doporučení a počet signálů mimo normál, bez redakce (S12).
+- Widgety na zamčené obrazovce, ciferníku a ve Smart Stacku mají skóre a úroveň připravenosti, ukazatele
+  (stav, body, počet mimo normál) a den „Není mi dobře“ označené jako citlivé (`privacySensitive`, S12, 4. 12. 2026). Systém
+  je skryje, když to hráč v Nastavení iPhonu (Allow Access When Locked → Lock Screen Widgets) nebo hodinek zvolí; typ
+  doporučení, zápas a výzva k dotazníku zůstávají vidět. Skrytí je ověřené jen na zařízení; do té doby počítat s tím, že
+  se může ukazovat.
 - Siri a Zkratky s daty (plán dne, poslední trénink) vyžadují odemčení.
 
 ## 6. Texty, které po zapnutí iCloudu (P3, K2) přestanou platit

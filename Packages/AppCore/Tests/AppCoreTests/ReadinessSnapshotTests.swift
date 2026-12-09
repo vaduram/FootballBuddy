@@ -239,4 +239,77 @@ struct ReadinessSnapshotTests {
         #expect(en.level(.red) == "Easy day")
         #expect(en.sign("restingHR") == "Resting HR")
     }
+
+    /// H15: the iPhone widget rises in the morning after yesterday's snapshot and its tap opens the check-in; the watch's
+    /// stays at 5 and opens Today.
+    @Test func yesterdaysSnapshotRaisesTheIPhoneWidgetInTheMorning() {
+        let lastNight = snapshot(at: morning.addingTimeInterval(-11 * 3600))   // 29 Nov 20:00 UTC
+        #expect(lastNight.isFromYesterday(now: morning, calendar: calendar))
+        #expect(lastNight.relevance(now: morning, calendar: calendar, onPhone: true) == 80)
+        #expect(lastNight.relevance(now: morning, calendar: calendar) == 5)
+        #expect(ReadinessSnapshot.widgetOpensCheckIn(lastNight, now: morning, calendar: calendar, onPhone: true))
+        #expect(!ReadinessSnapshot.widgetOpensCheckIn(lastNight, now: morning, calendar: calendar, onPhone: false))
+    }
+
+    /// H15 holds from 05:00 to 10:59, as the existing morning rule.
+    @Test func theMorningAfterYesterdaysSnapshotRunsFromFiveToEleven() {
+        let lastNight = snapshot(at: morning.addingTimeInterval(-11 * 3600))
+        let beforeFive = morning.addingTimeInterval(-2 * 3600 - 60)    // 04:59
+        let five = morning.addingTimeInterval(-2 * 3600)               // 05:00
+        let beforeEleven = morning.addingTimeInterval(4 * 3600 - 60)   // 10:59
+        let eleven = morning.addingTimeInterval(4 * 3600)              // 11:00
+        #expect(lastNight.relevance(now: beforeFive, calendar: calendar, onPhone: true) == 5)
+        #expect(lastNight.relevance(now: five, calendar: calendar, onPhone: true) == 80)
+        #expect(lastNight.relevance(now: beforeEleven, calendar: calendar, onPhone: true) == 80)
+        #expect(lastNight.relevance(now: eleven, calendar: calendar, onPhone: true) == 5)
+        #expect(!ReadinessSnapshot.widgetOpensCheckIn(lastNight, now: eleven, calendar: calendar, onPhone: true))
+    }
+
+    /// Only yesterday's snapshot: one from two days ago stays at 5 and opens Today (decision text "ze včerejška").
+    @Test func anOlderSnapshotStaysLow() {
+        let twoDaysAgo = snapshot(at: morning.addingTimeInterval(-50 * 3600))   // 28 Nov 05:00 UTC
+        #expect(!twoDaysAgo.isFromYesterday(now: morning, calendar: calendar))
+        #expect(twoDaysAgo.relevance(now: morning, calendar: calendar, onPhone: true) == 5)
+        #expect(!ReadinessSnapshot.widgetOpensCheckIn(twoDaysAgo, now: morning, calendar: calendar, onPhone: true))
+    }
+
+    /// A fresh snapshot ranks and opens the same on the iPhone and the watch (the rule before H15).
+    @Test func aFreshSnapshotIsTheSameOnPhoneAndWatch() {
+        for s in [snapshot(), snapshot(checkInDone: false), snapshot(matchInDays: 0)] {
+            for hours in [0.0, 3, 8] {
+                let now = morning.addingTimeInterval(hours * 3600)
+                #expect(s.relevance(now: now, calendar: calendar, onPhone: true) == s.relevance(now: now, calendar: calendar))
+            }
+        }
+        #expect(ReadinessSnapshot.widgetOpensCheckIn(snapshot(checkInDone: false), now: morning, calendar: calendar, onPhone: true))
+        #expect(!ReadinessSnapshot.widgetOpensCheckIn(snapshot(), now: morning, calendar: calendar, onPhone: true))
+        #expect(!ReadinessSnapshot.widgetOpensCheckIn(nil, now: morning, calendar: calendar, onPhone: true))
+    }
+
+    /// "Yesterday" is the calendar day in the phone's zone, also on the night the clocks go forward (Prague, 29 Mar 2026):
+    /// a snapshot from 23:30 is yesterday's at 05:00, 4.5 hours later.
+    @Test func yesterdayIsTheCalendarDayAcrossTheClockChange() throws {
+        var prague = Calendar(identifier: .gregorian)
+        prague.timeZone = try #require(TimeZone(identifier: "Europe/Prague"))
+        let lateEvening = try #require(prague.date(from: DateComponents(year: 2026, month: 3, day: 28, hour: 23, minute: 30)))
+        let fiveAM = try #require(prague.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 5)))
+        let s = snapshot(at: lateEvening)
+        #expect(s.isFromYesterday(now: fiveAM, calendar: prague))
+        #expect(s.relevance(now: fiveAM, calendar: prague, onPhone: true) == 80)
+        #expect(ReadinessSnapshot.widgetOpensCheckIn(s, now: fiveAM, calendar: prague, onPhone: true))
+    }
+
+    /// U1: the number is the widget's: none without a score, none on a day marked ill.
+    @Test func theShownScoreIsTheWidgetsNumber() {
+        var s = snapshot()
+        let none: Int? = nil
+        #expect(s.shownScore == none)
+        s.score = 82
+        let shown: Int? = 82
+        #expect(s.shownScore == shown)
+        #expect(L10n.score(.en).headline(s, widget: WidgetStrings.strings(.en)) == "82 · Go easier")
+        s.ill = true
+        #expect(s.shownScore == none)
+        #expect(L10n.score(.en).headline(s, widget: WidgetStrings.strings(.en)) == "Rest today")
+    }
 }

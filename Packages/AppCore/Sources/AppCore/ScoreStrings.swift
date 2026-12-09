@@ -90,13 +90,13 @@ enum ScoreNumbers {
 extension ScoreStrings {
     /// The widgets' headline: "82 · Ready" with a number, otherwise the light's word (or rest on a day marked ill).
     public func headline(_ snapshot: ReadinessSnapshot, widget: WidgetStrings) -> String {
-        guard let score = snapshot.score, !snapshot.isIll else { return widget.title(snapshot) }
+        guard let score = snapshot.shownScore else { return widget.title(snapshot) }
         return withLevel(score, widget.title(snapshot))
     }
 
     /// VoiceOver for a widget with a number: "Football readiness 82 out of 100, Ready, based on 4 of 4 signs."
     public func widgetAccessibility(_ snapshot: ReadinessSnapshot, widget: WidgetStrings) -> String? {
-        guard let score = snapshot.score, !snapshot.isIll else { return nil }
+        guard let score = snapshot.shownScore else { return nil }
         return accessibility(score, widget.title(snapshot), snapshot.signsCounted, snapshot.signs.count)
     }
 }

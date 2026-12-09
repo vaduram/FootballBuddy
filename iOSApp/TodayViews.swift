@@ -13,6 +13,7 @@ struct TodayView: View {
                         Text(model.shownDay.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                             .font(.subheadline)
                             .foregroundStyle(Theme.secondary)
+                            .id("todayTop")
                         AdaptiveColumns {
                             adviceCard
                             TodayAfterTrainingCard()
@@ -62,6 +63,10 @@ struct TodayView: View {
                     model.scrollToReadiness = false
                     try? await Task.sleep(for: .milliseconds(400))
                     proxy.scrollTo("readinessCard", anchor: .top)
+                }
+                // U3: a widget tap shows Today from its top.
+                .onChange(of: model.todayTopRequests) {
+                    withAnimation { proxy.scrollTo("todayTop", anchor: .top) }
                 }
                 .sheet(isPresented: $model.showCheckIn) {
                     CheckInView()

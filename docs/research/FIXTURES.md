@@ -47,7 +47,7 @@ Značky jistoty: **ověřeno** = sám jsem otevřel stránku nebo stáhl data; *
   **Možnosti:** (1) po načtení ukázat týmy nalezené v kalendáři („Hochwolkersdorf“, „… Res“, „… U13“) a hráč
   jeden vybere; strana s jiným označením týmu se pak nepočítá · (2) hráč označení týmu dopíše do názvu klubu
   a platí stejné pravidlo · (3) nechat. **Doporučení:** (1), jedno klepnutí bez psaní. Jistota střední, že jiné
-  svazy a týmové aplikace dávají podobné klubové kalendáře (ověřený je jen tento). Bod 2 architektury níže s potvrzením týmu počítal, postavené není. **Dnes:** počítá se všechno.
+  svazy a týmové aplikace dávají podobné klubové kalendáře (ověřený je jen tento). **Rozhodnuto 4. 12. 2026 (L22): (1), hotovo.** Po načtení kalendáře aplikace najde týmy klubu v názvech zápasů (strana, která odpovídá klubu; stejná slova bez zkratek jako SC nebo TJ jsou jeden tým, označení „Res“, „B“, „U13“ týmy odliší; `ClubTeams`). Když jsou aspoň dva, Klub a zápasy nabídne „Tvůj tým“ (nejvíc zápasů první, a „Všechny týmy“) a obrazovka Zápasy ho ukazuje nahoře, dokud hráč nevybere. Po výběru se počítají jen názvy, kde je jednou stranou vybraný tým; názvy s jedním týmem a zápasy bez strany klubu pak ne. Když nový kalendář vybraný tým nemá, volba se zruší a počítají se zase všechny týmy klubu.
 
 ### Slovensko
 - `GET https://sutaze.api.sportnet.online/api/v2/public/issf_club_12264/teams?limit=3` vrátil týmy FK Senica pro sezónu 2026/2027 a `GET …/futbalnet/matches?teamIds=<id>` zápasy s `startDate`, `homeTeam`, `awayTeam`, `competition`, `round`. Bez klíče. **Ověřeno.** Endpoint jsem převzal z neoficiálního projektu klubového webu na GitHubu.
@@ -72,7 +72,7 @@ Značky jistoty: **ověřeno** = sám jsem otevřel stránku nebo stáhl data; *
 ## Doporučená architektura (bez serveru)
 
 1. **Model:** místo jednoho `nextMatchDate` seznam `Fixture` (začátek, soupeř, doma/venku, hřiště, soutěž, zdroj, UID). `DayPlanner` už pracuje s posledním a dalším zápasem; ze seznamu je vezme sám a navíc pozná nahuštěné týdny (dva zápasy ≤ 4 dny).
-2. **Zdroj A – kalendářový odkaz (první na řadě):** hráč vloží odkaz (nebo naskenuje QR, nebo sdílí .ics do aplikace). Aplikace stáhne ICS přes `URLSession`, parser v AppCore (podmnožina RFC 5545: `VEVENT`, `DTSTART`/`DTEND`/`DURATION`, `TZID`, `SUMMARY`, `LOCATION`, `UID`, zalamování řádků, rozbalené na bajtech, aby se nerozbil znak rozdělený uprostřed podle RFC 5545 3.1, a escapování) s testy na reálném rakouském souboru. Obnova při otevření aplikace a přes `BGAppRefreshTask`; deduplikace podle `UID`; zápasy rozezná podle tvaru `A : B` / `A - B` a jména klubu, hráč potvrdí, který tým je jeho.
+2. **Zdroj A – kalendářový odkaz (první na řadě):** hráč vloží odkaz (nebo naskenuje QR, nebo sdílí .ics do aplikace). Aplikace stáhne ICS přes `URLSession`, parser v AppCore (podmnožina RFC 5545: `VEVENT`, `DTSTART`/`DTEND`/`DURATION`, `TZID`, `SUMMARY`, `LOCATION`, `UID`, zalamování řádků, rozbalené na bajtech, aby se nerozbil znak rozdělený uprostřed podle RFC 5545 3.1, a escapování) s testy na reálném rakouském souboru. Obnova při otevření aplikace a přes `BGAppRefreshTask`; deduplikace podle `UID`; zápasy rozezná podle tvaru `A : B` / `A - B` a jména klubu, v kalendáři za celý klub hráč vybere svůj tým (L22, F1).
    **Kontrola kódu 2. 12. 2026:**
    - *Kódování.* Výchozí je UTF-8 a jiné musí v MIME přenosu říct parametr `charset` (RFC 5545 3.1.4). Aplikace hlavičku dřív nečetla, takže kalendář poslaný jako ISO-8859-1 nebo windows-1250 měl rozbité diakritiky v názvech týmů a klub se v nich nenašel. Teď čte ISO-8859-1/-2 a windows-1250/-1252 podle hlavičky, ostatní dál jako UTF-8. Že takové kalendáře existují, je odvozené; ověřený rakouský kalendář je v UTF-8.
    - *Přesunutý výskyt.* Výskyt série přesunutý nebo zrušený zvlášť (stejné `UID` s `RECURRENCE-ID`, RFC 5545 3.8.4.4) dřív přepsal celou sérii (deduplikace podle `UID`). Teď je to vlastní zápas s ID „UID|začátek“ a první výskyt série nahradí, jen když přesouvá nebo ruší právě ten.
@@ -86,7 +86,7 @@ Značky jistoty: **ověřeno** = sám jsem otevřel stránku nebo stáhl data; *
 
 ## Co by potřebovalo server nebo svolení
 
-- Výběr klubu ze seznamu pro Česko, Německo, Anglii a Polsko: data jsou za ochranou proti botům nebo podmínky strojové čtení zakazují; bez dohody se svazem (licence dat) to v aplikaci nedoporučuji.
+- Výběr klubu ze seznamu pro Česko, Německo, Anglii a Polsko: data jsou za ochranou proti botům nebo podmínky strojové čtení zakazují; bez dohody se svazem (licence dat) to v aplikaci nedoporučuji. **L18 (4. 12. 2026):** zůstáváme u odkazu ICS, kalendáře v iPhonu a ručního zadání; svazová data aplikace číst nebude.
 - football-data.org a TheSportsDB pro veřejnou aplikaci: klíč by nebyl tajný a limit by sdíleli všichni uživatelé → server s cache a placený plán nebo dohoda.
 - Slovenské API: souhlas SFZ/Sportnetu; jinak hrozí, že po zavedení placených klíčů přestane fungovat.
 

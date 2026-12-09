@@ -103,6 +103,10 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
 
     public var isIll: Bool { ill == true }
 
+    /// The number the widgets show: none without a score and none on a day marked ill (`ScoreStrings.headline`). Siri's
+    /// "Today's plan" says it exactly when the widget shows it (U1).
+    public var shownScore: Int? { isIll ? nil : score }
+
     public init(generatedAt: Date, level: Level, signs: [Sign], adviceType: String, nextMatch: NextMatch?,
                 loadThisWeek: Double, loadUsual: Double?, checkInDone: Bool, ill: Bool? = nil, score: Int? = nil,
                 points: [Points]? = nil, followingMatch: NextMatch? = nil) {
@@ -206,17 +210,46 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
         return days
     }
 
-    /// 0–100 for the watch Smart Stack: high on match day and in the morning until the check-in is
-    /// done or when a sign is off, low otherwise so the stack does not push it all day.
-    public func relevance(now: Date, calendar: Calendar = .current) -> Double {
-        if isStale(now: now, calendar: calendar) { return 5 }
+    /// The widgets' morning, 05:00 to 10:59 local time: the Smart Stack rule below and H15.
+    public static let morningHours = 5..<11
+
+    /// 0–100 for the Smart Stack: high on match day and in the morning until the check-in is done or when a sign is off,
+    /// low otherwise so the stack does not push it all day. A stale snapshot gets 5, except on the iPhone in the morning
+    /// after yesterday's snapshot (H15, `awaitsTodaysCheckIn`).
+    public func relevance(now: Date, calendar: Calendar = .current, onPhone: Bool = false) -> Double {
+        if isStale(now: now, calendar: calendar) {
+            return awaitsTodaysCheckIn(now: now, calendar: calendar, onPhone: onPhone) ? 80 : 5
+        }
         if daysToNextMatch(now: now, calendar: calendar) == 0 { return 90 }
-        let hour = calendar.component(.hour, from: now)
-        let morning = (5..<11).contains(hour)
+        let morning = Self.morningHours.contains(calendar.component(.hour, from: now))
         if morning && !checkInDone { return 80 }
         if morning && (level == .orange || level == .red) { return 70 }
         if morning { return 40 }
         return 10
+    }
+
+    /// Generated on the calendar day before `now`: the iPhone app has not run today, so today's check-in is not done yet.
+    public func isFromYesterday(now: Date, calendar: Calendar = .current) -> Bool {
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return false }
+        return calendar.isDate(generatedAt, inSameDayAs: yesterday)
+    }
+
+    /// H15: an iPhone widget in the morning with yesterday's snapshot goes up the Smart Stack and its tap opens the
+    /// check-in. Only on the iPhone: opening the iPhone app refreshes the snapshot, opening the watch app does not.
+    public func awaitsTodaysCheckIn(now: Date, calendar: Calendar = .current, onPhone: Bool) -> Bool {
+        onPhone && isFromYesterday(now: now, calendar: calendar)
+            && Self.morningHours.contains(calendar.component(.hour, from: now))
+    }
+
+    /// Whether a widget tap opens the check-in rather than Today: today's check-in is missing in a fresh snapshot, or, on
+    /// the iPhone, it is the morning after yesterday's snapshot (H15). No snapshot: Today.
+    public static func widgetOpensCheckIn(_ snapshot: ReadinessSnapshot?, now: Date, calendar: Calendar = .current,
+                                          onPhone: Bool) -> Bool {
+        guard let snapshot else { return false }
+        if snapshot.isStale(now: now, calendar: calendar) {
+            return snapshot.awaitsTodaysCheckIn(now: now, calendar: calendar, onPhone: onPhone)
+        }
+        return !snapshot.checkInDone
     }
 
     public func encoded() throws -> Data {
