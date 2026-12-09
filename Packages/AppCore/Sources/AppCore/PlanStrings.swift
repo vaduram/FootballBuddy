@@ -352,7 +352,7 @@ extension PlanStrings {
             .block: "Co tydzień trochę więcej: główny cel i minimum dla reszty.",
             .deload: "Mniej więcej o jedną trzecią krócej przy tej samej intensywności: blok się utrwala.",
             .bridge: "Ruch piłkarski: zmiany kierunku, sprinty i gry w małych grupach, zanim ruszy drużyna.",
-            .away: "Gdy Cię nie ma, nic nie jest zaplanowane i nic się nie nadrabia.",
+            .away: "Gdy cię nie ma, nic nie jest zaplanowane i nic się nie nadrabia.",
         ],
         slotTitles: [.strength: "Siła", .conditioning: "Bieganie i kardio", .upperCore: "Góra ciała i core", .mobility: "Mobilność"],
         weekOf: { "Tydzień \($0) z \($1)" },

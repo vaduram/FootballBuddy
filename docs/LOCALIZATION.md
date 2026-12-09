@@ -1,6 +1,6 @@
 # Překlady
 
-Aplikace mluví anglicky (základ), česky, německy, francouzsky, španělsky a polsky. Francouzština hráči tyká.
+Aplikace mluví anglicky (základ), česky, německy, francouzsky, španělsky a polsky. Francouzština hráči tyká, polština píše „ty/twój“ malým písmenem (velké jen na začátku textu nebo věty).
 Texty AppCore hlídá `LocalizationAuditTests`, catalogy iPhonu, widgetů a hodinek kontroluje CI exportem z Xcode.
 
 ## Zvolené termíny (kontrola překladů 2. 12. 2026, #372, #373)
@@ -9,6 +9,7 @@ Texty AppCore hlídá `LocalizationAuditTests`, catalogy iPhonu, widgetů a hodi
 - Celý trénink v posilovně: cs „trénink“ (ne „set“); série zůstává „série“.
 - Úrovně soutěže bez názvů skutečných lig: es a pl obecně „třetí úroveň“.
 - Mobilita a jóga, celá sestava cviků: cs „sestava“, de „Programm“, es „rutina“ (en „set“, fr „série“, pl „seria“ beze změny; výzkumné dokumenty dál píšou „set“).
+- Polsky oslovení malým písmenem („ty, cię, twój, twoja…“), velké jen na začátku textu nebo věty; hlídá to test.
 
 ## Rozhodnutí z kontroly překladů (rozhodnuto 4. 12. 2026, provedeno ve WP11)
 
@@ -22,8 +23,8 @@ Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Martin roz
    „Landes- und Bezirksligen“. Názvy se liší podle regionu.
 4. **pl „Wyżsi/Niżsi amatorzy“** znělo jako vyšší a menší postavou. **Hotovo:** „Amatorzy wyższych lig“ / „Amatorzy
    niższych lig“.
-5. **pl „Twój/Ty“ s velkým písmenem:** v AppCore 90× velké a 198× malé, v catalogu 47× a 18×. **Doporučení:** jeden
-   styl, v samostatné změně.
+5. **pl „Twój/Ty“ s velkým písmenem** (v AppCore 89×, v catalogu 55× uprostřed věty). **Hotovo:** všude malým písmenem;
+   velké jen na začátku textu nebo věty. Hlídá `LocalizationAuditTests.polishAddressesThePlayerInLowercase`.
 6. **de „min“ a „Min.“** jsou obojí na jedné obrazovce hodinek. **Doporučení:** jedna forma.
 7. **de „Schnelle Läufe“** se nevejde do přepínače na obrazovce Úrovně („Schnelle Lä…“). **Doporučení:** kratší
    název; zdroj žádný nenavrhuje.

@@ -196,6 +196,41 @@ extension LocalizationAuditTests {
     }
 }
 
+extension LocalizationAuditTests {
+    /// Decision J5 (4 Dec 2026): Polish addresses the player in lowercase ("twój", "cię"); a capital only starts a text
+    /// or a sentence.
+    static let polishAddress: Set<String> = ["Ty", "Ci", "Cię", "Ciebie", "Tobie", "Tobą", "Twój", "Twoja", "Twoje",
+                                             "Twojego", "Twojej", "Twojemu", "Twoim", "Twoją", "Twoich", "Twoimi"]
+
+    /// Every run of letters in a text, with the text before it.
+    static func letterRuns(_ text: String) -> [(word: String, before: Substring)] {
+        var runs: [(word: String, before: Substring)] = []
+        var start: String.Index?
+        for index in text.indices {
+            if text[index].isLetter {
+                if start == nil { start = index }
+            } else if let first = start {
+                runs.append((word: String(text[first..<index]), before: text[..<first]))
+                start = nil
+            }
+        }
+        if let first = start { runs.append((word: String(text[first...]), before: text[..<first])) }
+        return runs
+    }
+
+    @Test func polishAddressesThePlayerInLowercase() {
+        for table in Self.tables {
+            for (key, text) in Self.texts(table, .pl).sorted(by: { $0.key < $1.key }) {
+                for run in Self.letterRuns(text) where Self.polishAddress.contains(run.word) {
+                    let lead = run.before.trimmingCharacters(in: .whitespaces)
+                    let startsSentence = lead.isEmpty || [".", "!", "?", "…", "\n"].contains { lead.hasSuffix($0) }
+                    #expect(startsSentence, "\(table.name).\(key) in pl: \"\(run.word)\" inside a sentence: \(text)")
+                }
+            }
+        }
+    }
+}
+
 /// Arguments the closures get; numbers and names nobody writes by accident.
 enum Probe {
     static let ints = [7391, 8462, 9573, 6284]

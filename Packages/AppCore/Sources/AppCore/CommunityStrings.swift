@@ -271,7 +271,7 @@ extension CommunityStrings {
         improveStep: { "\(lowerFirst($0)) do \($1)" },
         improve: { "Podnieś \(list($0, "i")), aby wyprzedzić \($1)." },
         level: "ex aequo",
-        tooFewRanked: "Mniej niż 4 zawodników ma dość minut meczowych, więc tabeli jeszcze nie ma: oto Twoje własne liczby.",
+        tooFewRanked: "Mniej niż 4 zawodników ma dość minut meczowych, więc tabeli jeszcze nie ma: oto twoje własne liczby.",
         scoreNote: { "Mecze od 30 minut, ostatnie \($0) tygodni. Wynik to 50 plus 10 × średnia pięciu wartości mierzonych względem grupy (dystans, szybki bieg, sprinty i przyspieszenia na 90 minut oraz prędkość maksymalna); przy niewielu minutach każda wartość jest przyciągana do środka. Zawodnicy różniący się o mniej niż 3 punkty są ex aequo. To porównanie wydolności biegowej, nic więcej." },
         zClearlyAbove: { "Wyraźnie powyżej grupy (\($0) SD)" },
         zAbove: { "Powyżej grupy (\($0) SD)" },

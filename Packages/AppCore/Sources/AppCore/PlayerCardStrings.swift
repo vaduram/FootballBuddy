@@ -206,7 +206,7 @@ public struct PlayerCardStrings: Sendable {
         names: [.speed: "Szybkość", .sprints: "Sprinty", .fastRunning: "Szybki bieg", .bursts: "Przyspieszenia",
                 .stamina: "Wytrzymałość", .regularity: "Regularność"],
         explanations: [
-            .speed: "Twoja typowa najwyższa prędkość w meczu: średnia najlepszych 2-sekundowych prędkości z Twoich meczów.",
+            .speed: "Twoja typowa najwyższa prędkość w meczu: średnia najlepszych 2-sekundowych prędkości z twoich meczów.",
             .sprints: "Metry powyżej 25,2 km/h na 90 minut.",
             .fastRunning: "Metry przy 19,8–25,2 km/h na 90 minut.",
             .bursts: "Przyspieszenia na 90 minut. Żadne opublikowane dane amatorów nie pasują do zegarka, więc wartość jest pokazana, ale nie oceniana.",
@@ -217,15 +217,15 @@ public struct PlayerCardStrings: Sendable {
         provisionalUneven: "Wstępne: twoje mecze wciąż bardzo się różnią, więc niektóre liczby nie są jeszcze ustalone. Kolejne mecze je zawężą.",
         goalkeeperNote: "Bramkarze nie mają oceny ogólnej: zegarek mierzy bieganie, nie obrony.",
         notEnoughData: "Twoje liczby pojawią się po meczu trwającym co najmniej 30 minut, nagranym z GPS zegarka; liczby na 90 minut wymagają 90 minut takich meczów.",
-        scaleNote: "Każda liczba porównuje Cię z danymi z meczów amatorów: 72 to przeciętny amator na Twojej pozycji, a każde 12 punktów to jedno odchylenie standardowe (84 wyraźnie powyżej, 96 mniej więcej górne 2 %). Wynik T to to samo porównanie w zwykłej skali 50 ± 10. Badania używały kamizelek GPS 10 Hz; zegarek mierzy raz na sekundę i szybki bieg wychodzi trochę niżej. Nie istnieje żadna zwalidowana ocena z danych meczowych, więc karta to przejrzyste podsumowanie, a nie ocena skauta.",
+        scaleNote: "Każda liczba porównuje cię z danymi z meczów amatorów: 72 to przeciętny amator na twojej pozycji, a każde 12 punktów to jedno odchylenie standardowe (84 wyraźnie powyżej, 96 mniej więcej górne 2 %). Wynik T to to samo porównanie w zwykłej skali 50 ± 10. Badania używały kamizelek GPS 10 Hz; zegarek mierzy raz na sekundę i szybki bieg wychodzi trochę niżej. Nie istnieje żadna zwalidowana ocena z danych meczowych, więc karta to przejrzyste podsumowanie, a nie ocena skauta.",
         overallNote: "Ocena ogólna to zwykła średnia ocenianych liczb biegowych: szybkość, wytrzymałość, szybki bieg i sprinty. Bez wag, a regularność nigdy się nie liczy.",
-        referenceNote: { "Porównanie z amatorami na Twojej pozycji (\($0)) z badania Miguel et al. 2022: jedna portugalska drużyna regionalna, która trenuje trzy razy w tygodniu, mierzona GPS 10 Hz; szybkość z meczowymi szczytami amatorów 29,1 ± 2,1 km/h (Gordon et al.)." },
+        referenceNote: { "Porównanie z amatorami na twojej pozycji (\($0)) z badania Miguel et al. 2022: jedna portugalska drużyna regionalna, która trenuje trzy razy w tygodniu, mierzona GPS 10 Hz; szybkość z meczowymi szczytami amatorów 29,1 ± 2,1 km/h (Gordon et al.)." },
         referenceNoPosition: "Porównanie ze wszystkimi amatorami z pola z badania Miguel et al. 2022 (jedna portugalska drużyna regionalna, która trenuje trzy razy w tygodniu), dopóki nie wybierzesz pozycji w Ustawieniach; szybkość z meczowymi szczytami amatorów 29,1 ± 2,1 km/h (Gordon et al.).",
         referenceGoalkeeper: "Bramkarze są porównywani ze wszystkimi amatorami z pola z badania Miguel et al. 2022 (jedna portugalska drużyna regionalna, która trenuje trzy razy w tygodniu), bo karta mierzy bieganie; szybkość z meczowymi szczytami amatorów 29,1 ± 2,1 km/h (Gordon et al.).",
         tScore: { "Wynik T \($0)" },
         per90Unit: "/90",
         perWeekUnit: "/tydz.",
-        photoPrivacy: "Twoje zdjęcie zostaje na tym iPhonie i w Twoich kopiach zapasowych. Nigdy nie jest wysyłane ani pokazywane innym graczom, tylko na obrazach, które sam udostępnisz.",
+        photoPrivacy: "Twoje zdjęcie zostaje na tym iPhonie i w twoich kopiach zapasowych. Nigdy nie jest wysyłane ani pokazywane innym graczom, tylko na obrazach, które sam udostępnisz.",
         photoNoPerson: "Na zdjęciu nie znaleziono osoby, więc zostanie użyte w całości."
     )
 }
