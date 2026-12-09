@@ -334,24 +334,24 @@ extension MetricStrings {
         modeStandard: "Standardowe",
         modePersonal: "Osobiste",
         standardExplanation: "Progi używane przez większość piłkarskich systemów GPS: szybki bieg od 19,8 km/h, sprint od 25,2 km/h. Pochodzą z piłki zawodowej, więc amatorzy rzadziej wchodzą w górne strefy.",
-        personalExplanation: "Szybki bieg zaczyna się od Twojej prędkości tlenowej, a sprint od 80 % Twojej prędkości maksymalnej, więc strefy pasują do Twoich nóg. Każdy próg pozostaje standardowy, dopóki aplikacja go nie pozna.",
-        highSpeedFromTest: { k, v, d in "Szybki bieg od \(k): Twoja prędkość tlenowa z testu 30-15 z dnia \(d) (\(v) minus 2 km/h, około ±1,6 km/h)." },
+        personalExplanation: "Szybki bieg zaczyna się od twojej prędkości tlenowej, a sprint od 80 % twojej prędkości maksymalnej, więc strefy pasują do twoich nóg. Każdy próg pozostaje standardowy, dopóki aplikacja go nie pozna.",
+        highSpeedFromTest: { k, v, d in "Szybki bieg od \(k): twoja prędkość tlenowa z testu 30-15 z dnia \(d) (\(v) minus 2 km/h, około ±1,6 km/h)." },
         highSpeedNoTest: "Szybki bieg pozostaje na standardowych 19,8 km/h, dopóki nie zrobisz testu 30-15.",
-        highSpeedStaleTest: { d in "Twój ostatni test 30-15 (\(d)) ma ponad 12 tygodni: powtórz go, aby szybki bieg liczył się od Twojej prędkości tlenowej. Do tego czasu obowiązuje standardowe 19,8 km/h." },
-        sprintFromTopSpeed: { k, t in "Sprint od \(k): 80 % Twojej prędkości maksymalnej \(t) (druga najlepsza z ostatnich 12 miesięcy, utrzymana 2 s)." },
-        sprintFromReserve: { k, t in "Sprint od \(k): 80 % Twojej prędkości maksymalnej \(t) byłoby za blisko szybkiego biegu, więc zaczyna się w 30 % drogi od początku szybkiego biegu do prędkości maksymalnej." },
+        highSpeedStaleTest: { d in "Twój ostatni test 30-15 (\(d)) ma ponad 12 tygodni: powtórz go, aby szybki bieg liczył się od twojej prędkości tlenowej. Do tego czasu obowiązuje standardowe 19,8 km/h." },
+        sprintFromTopSpeed: { k, t in "Sprint od \(k): 80 % twojej prędkości maksymalnej \(t) (druga najlepsza z ostatnich 12 miesięcy, utrzymana 2 s)." },
+        sprintFromReserve: { k, t in "Sprint od \(k): 80 % twojej prędkości maksymalnej \(t) byłoby za blisko szybkiego biegu, więc zaczyna się w 30 % drogi od początku szybkiego biegu do prędkości maksymalnej." },
         sprintAboveFastRunning: { k, t, g in "Sprint od \(k): 80 % twojej prędkości maksymalnej \(t) byłoby za blisko szybkiego biegu, więc sprint zaczyna się \(g) powyżej początku szybkiego biegu." },
         sprintLearning: { have, need in
             let word = slavicPlural(need, one: "jednostka nie pokaże", few: "jednostki nie pokażą", many: "jednostek nie pokaże")
-            return "Sprint pozostaje na standardowych 25,2 km/h, dopóki \(need) \(word) Twojej prędkości maksymalnej (na razie \(have))."
+            return "Sprint pozostaje na standardowych 25,2 km/h, dopóki \(need) \(word) twojej prędkości maksymalnej (na razie \(have))."
         },
         standardComparison: "Porównania z innymi zawodnikami, karta zawodnika i wartości sezonu na 90 minut zawsze używają stref standardowych (19,8 / 25,2 km/h), takich jak w badaniach zawodowców.",
         thresholdsPersonal: { h, s in "Strefy osobiste: szybki bieg od \(h), sprint od \(s)." },
         thresholdsStandard: "Strefy standardowe: szybki bieg od 19,8 km/h, sprint od 25,2 km/h.",
         hrModeMaximum: "% maksimum",
         hrModeReserve: "% rezerwy",
-        hrMaximumNote: "Strefy jako część Twojego tętna maksymalnego, tak jak podają je badania piłkarskie.",
-        hrReserveNote: { r in "Strefy jako część Twojej rezerwy tętna (Karvonen), z tętnem spoczynkowym \(r) uderzeń/min z ostatnich 30 dni. W piłce nie jest wyraźnie lepsza od % maksimum; jest tu, jeśli wolisz." },
+        hrMaximumNote: "Strefy jako część twojego tętna maksymalnego, tak jak podają je badania piłkarskie.",
+        hrReserveNote: { r in "Strefy jako część twojej rezerwy tętna (Karvonen), z tętnem spoczynkowym \(r) uderzeń/min z ostatnich 30 dni. W piłce nie jest wyraźnie lepsza od % maksimum; jest tu, jeśli wolisz." },
         hrReserveMissing: { have, need in "Rezerwa tętna wymaga tętna spoczynkowego z \(need) poranków w ostatnich 30 dniach (na razie \(have)). Do tego czasu strefy używają % maksimum." },
         maxEstimated: { e in "Szacunek z wieku: granice stref mogą się różnić o około ±\(e) uderzeń/min." },
         maxEstimateRises: "Szacunek wzrośnie do zmierzonego maksimum, gdy dwie sesje z ostatnich 12 miesięcy zmierzą więcej, różniąc się najwyżej o 3 uderzenia/min.",
@@ -363,7 +363,7 @@ extension MetricStrings {
         trendLearning: { have, need in
             "Trend wymaga \(need) \(slavicPlural(need, one: "meczu", few: "meczów", many: "meczów")) po co najmniej 30 minut (na razie \(have))."
         },
-        trendSteady: { m, l, h, t in "Ostatnie 4 mecze: \(m) na 90 minut (\(l)–\(h)), w Twoim zwykłym zakresie. Zmiany poniżej \(t) % to zwykłe wahania między meczami." },
+        trendSteady: { m, l, h, t in "Ostatnie 4 mecze: \(m) na 90 minut (\(l)–\(h)), w twoim zwykłym zakresie. Zmiany poniżej \(t) % to zwykłe wahania między meczami." },
         trendUp: { m, c, t in "Ostatnie 4 mecze: \(m) na 90 minut, o \(c) % więcej niż 4 poprzednie, ponad zwykłe wahania (\(t) %)." },
         trendDown: { m, c, t in "Ostatnie 4 mecze: \(m) na 90 minut, o \(c) % mniej niż 4 poprzednie, ponad zwykłe wahania (\(t) %). Pozycja, taktyka i wynik mocno zmieniają tę wartość." },
         trendZonesPersonal: "strefy osobiste",

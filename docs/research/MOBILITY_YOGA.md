@@ -574,7 +574,7 @@ Návrh:
 
 ### 5.4 Obrazovky
 
-1. **Přidat trénink:** nová sekce „Mobilita a jóga“ (vedle „Body areas“) se dvěma řádky: „Podle partie“ a „Celé sety“. Každý řádek setu ukáže „4 / 10 min“ (krátká / dlouhá) a dnešní dostupnost (např. „Zítra zápas: jen dynamický“).
+1. **Přidat trénink:** nová sekce „Mobilita a jóga“ (vedle „Body areas“) se dvěma řádky: „Podle partie“ a „Celé sestavy“. Každý řádek setu ukáže „4 / 10 min“ (krátká / dlouhá) a dnešní dostupnost (např. „Zítra zápas: jen dynamický“).
 2. **Detail setu:** přepínač Krátká / Dlouhá s minutami, seznam cviků s dávkou a stranami, pomůcky, „Proč“ (důkazy podle §1, text bez slibů), tlačítka „Spustit na hodinkách“ a „Zapsat jako hotové“.
 3. **Detail cviku:** název, partie, Jak, častá chyba, upozornění. Obrázek je otevřené rozhodnutí 7.
 4. **Nastavení → Připomínky → Mobilita:** zapnout, režimy, dny a čas, set, týdenní cíl, tichý čas, náhled „Příští: čt 21:00“.

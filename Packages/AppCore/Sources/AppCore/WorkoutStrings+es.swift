@@ -117,7 +117,7 @@ extension WorkoutStrings {
             case .bike: "Una bici o rodillo"
             case .pool: "Una piscina"
             case .partnerOrAnchor: "Un compañero, o algo bajo lo que enganchar los talones"
-            case .hillOrSled: "Una cuesta (5–10 %), o un trineo o goma"
+            case .hillOrSled: "Una cuesta (5–10 %), o un trineo o banda elástica"
             case .bench: "Un banco, sofá o compañero"
             case .group: "Un grupo para jugar"
             }

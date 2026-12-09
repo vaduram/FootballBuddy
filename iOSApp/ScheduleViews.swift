@@ -240,7 +240,7 @@ struct TeamSessionEditor: View {
                 Section {
                     DatePicker("Start", selection: $start, displayedComponents: .hourAndMinute)
                     Stepper(value: $duration, in: 30...180, step: 15) {
-                        LabeledContent("Duration", value: "\(duration) min")
+                        LabeledContent("Duration", value: String(localized: "\(duration) min"))
                     }
                     TextField("Name (optional)", text: $name)
                 }

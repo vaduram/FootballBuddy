@@ -450,7 +450,7 @@ extension BreakStrings {
         daysValue: { "\($0) \(simplePlural($0, "Tag", "Tage")) pro Woche" },
         weekdaysHint: "Wähle deine Tage oder überlass es der App.",
         minutesQuestion: "Wie lang darf eine Einheit sein?",
-        minutesValue: { $0 >= 60 ? "\($0)+ min" : "\($0) min" },
+        minutesValue: { $0 >= 60 ? "\($0)+ Min." : "\($0) Min." },
         placesQuestion: "Wo kannst du trainieren?",
         placeTitle: { place in
             switch place {
@@ -727,7 +727,7 @@ extension BreakStrings {
         goalTitle: { goal in
             switch goal {
             case .maintain: "Descansar y mantenerme en forma"
-            case .improve: "Trabajar en mí"
+            case .improve: "Mejorar"
             }
         },
         goalDetail: { goal in
@@ -769,7 +769,7 @@ extension BreakStrings {
             case .hill: "Cuesta o escaleras"
             case .pool: "Piscina"
             case .bike: "Bici o rodillo"
-            case .home: "En casa (goma, mancuernas, esterilla)"
+            case .home: "En casa (banda elástica, mancuernas, esterilla)"
             case .ballWall: "Balón y una pared"
             case .partner: "Un compañero de entrenamiento"
             }
@@ -873,7 +873,7 @@ extension BreakStrings {
         next: "Dalej",
         back: "Wstecz",
         start: "Zacznij plan",
-        datesQuestion: "Kiedy zaczyna się i kończy Twoja przerwa?",
+        datesQuestion: "Kiedy zaczyna się i kończy twoja przerwa?",
         lastMatch: "Ostatni mecz sezonu",
         teamStart: "Pierwszy trening drużyny",
         firstMatch: "Pierwszy mecz ligowy",
@@ -943,7 +943,7 @@ extension BreakStrings {
         },
         sportPerWeek: { "\($0)× w tygodniu" },
         sportFooter: "Futsal, hokej i squash liczą się jako ciężki dzień, więc plan za każdy zabiera jeden swój krótki mocny trening; inne sporty zastępują lekki.",
-        awayQuestion: "Czy w niektóre tygodnie Cię nie będzie?",
+        awayQuestion: "Czy w niektóre tygodnie cię nie będzie?",
         awayFooter: "Plan pominie te tygodnie i przesunie resztę; nic się nie nadrabia.",
         testQuestion: "Krótki test po odpoczynku?",
         testTitle: { test in
@@ -973,7 +973,7 @@ extension BreakStrings {
             case .deload: "Lżejszy tydzień bloku: mniej więcej o jedną trzecią krócej przy tej samej intensywności."
             case .maintain: "Utrzymaj to, co zbudowałeś: ten sam tydzień, nic więcej."
             case .bridge: "Pomost do okresu przygotowawczego: zmiany kierunku, sprinty i gry w małych grupach, żeby pierwszy tydzień z drużyną nie był skokiem."
-            case .away: "W tym tygodniu Cię nie ma: nic nie jest zaplanowane, nic do nadrabiania."
+            case .away: "W tym tygodniu cię nie ma: nic nie jest zaplanowane, nic do nadrabiania."
             }
         },
         weeksCount: { "\($0) \(slavicPlural($0, one: "tydzień", few: "tygodnie", many: "tygodni"))" },
@@ -995,7 +995,7 @@ extension BreakStrings {
         testThisWeek: { "Test w tym tygodniu: \($0)." },
         editAnswers: "Zmień odpowiedzi",
         planIt: "Zaplanuj przerwę",
-        offerLighter: "Dwa tygodnie z rzędu poniżej połowy planu: mniej dni, krótsze treningi albo samo utrzymanie formy może lepiej pasować do Twojej przerwy. Odpowiedzi możesz zmienić w każdej chwili.",
+        offerLighter: "Dwa tygodnie z rzędu poniżej połowy planu: mniej dni, krótsze treningi albo samo utrzymanie formy może lepiej pasować do twojej przerwy. Odpowiedzi możesz zmienić w każdej chwili.",
         weekGoesOn: { "W zeszłym tygodniu zrobiłeś \($0) % planu. Nic się nie nadrabia: ten tydzień idzie zgodnie z planem." },
         reason: { slot in
             switch slot {

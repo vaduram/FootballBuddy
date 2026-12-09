@@ -37,7 +37,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy odczytuje Twoje treningi, tętno, tętno spoczynkowe, HRV, sen i datę urodzenia, aby ocenić trening i regenerację oraz oszacować Twoje strefy tętna. Jeśli włączysz pomiary ciała, odczytuje też masę ciała z Twojej wagi, a z osobnym przełącznikiem także tkankę tłuszczową i masę beztłuszczową."
+            "value": "Football Buddy odczytuje twoje treningi, tętno, tętno spoczynkowe, HRV, sen i datę urodzenia, aby ocenić trening i regenerację oraz oszacować twoje strefy tętna. Jeśli włączysz pomiary ciała, odczytuje też masę ciała z twojej wagi, a z osobnym przełącznikiem także tkankę tłuszczową i masę beztłuszczową."
           }
         }
       }
@@ -78,7 +78,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy dodaje Twoją ocenę wysiłku do odpowiedniego treningu w aplikacji Zdrowie."
+            "value": "Football Buddy dodaje twoją ocenę wysiłku do odpowiedniego treningu w aplikacji Zdrowie."
           }
         }
       }
@@ -160,7 +160,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy przegląda Twoje kalendarze, aby znaleźć ten z meczami Twojej drużyny i zaplanować pod nie trening. Nic nie opuszcza Twojego iPhone'a."
+            "value": "Football Buddy przegląda twoje kalendarze, aby znaleźć ten z meczami twojej drużyny i zaplanować pod nie trening. Nic nie opuszcza twojego iPhone'a."
           }
         }
       }
@@ -201,7 +201,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Football Buddy nagrywa Twoje testy skoku i sprintu w zwolnionym tempie. Wideo jest analizowane na tym iPhonie, a potem usuwane, chyba że zapiszesz je w Zdjęciach."
+            "value": "Football Buddy nagrywa twoje testy skoku i sprintu w zwolnionym tempie. Wideo jest analizowane na tym iPhonie, a potem usuwane, chyba że zapiszesz je w Zdjęciach."
           }
         }
       }

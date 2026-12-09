@@ -14,7 +14,7 @@ extension GymStrings {
         part: { part in
             switch part {
             case .legs: "Nogi"
-            case .core: "Korpus"
+            case .core: "Core"
             case .chest: "Klatka piersiowa"
             case .back: "Plecy"
             case .shoulders: "Barki"
@@ -63,7 +63,7 @@ extension GymStrings {
             case .isometricLegs: "Izometria nóg"
             case .lightLegs: "Lekka praca nóg"
             case .upperBody: "Górna część ciała"
-            case .core: "Korpus"
+            case .core: "Core"
             }
         },
         window: { "Co najmniej \(dni($0)) przed meczem i \(dni($1)) po meczu." },

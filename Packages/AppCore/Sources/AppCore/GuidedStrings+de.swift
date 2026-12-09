@@ -17,7 +17,7 @@ extension GuidedStrings {
         plansOnWatch: "Einheiten auf der Uhr",
         updateWatchApp: "Aktualisiere Football Buddy auf dieser Uhr, um den Plan vom iPhone zu öffnen.",
         emptyList: "Wähle auf dem iPhone eine Einheit und tippe auf „Auf der Watch starten“. Die letzten fünf bleiben hier, auch ohne iPhone.",
-        aboutMinutes: { "etwa \($0) min" },
+        aboutMinutes: { "etwa \($0) Min." },
         start: "Starten",
         getReady: "Mach dich bereit",
 

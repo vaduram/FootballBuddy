@@ -123,11 +123,11 @@ public struct GymStrings: Sendable {
     public let sessionsCount: @Sendable (Int) -> String
 }
 
-/// "90 s", "3 min", "2 min 30 s": the same units in all six languages.
-func gymRestTime(_ seconds: Int) -> String {
+/// "90 s", "3 min", "2 min 30 s"; German passes "Min." (J6).
+func gymRestTime(_ seconds: Int, minutes unit: String = "min") -> String {
     guard seconds >= 120 else { return "\(seconds) s" }
     let minutes = seconds / 60, rest = seconds % 60
-    return rest == 0 ? "\(minutes) min" : "\(minutes) min \(rest) s"
+    return rest == 0 ? "\(minutes) \(unit)" : "\(minutes) \(unit) \(rest) s"
 }
 
 extension GymStrings {

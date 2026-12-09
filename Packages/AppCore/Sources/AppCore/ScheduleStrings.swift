@@ -104,7 +104,7 @@ extension ScheduleStrings {
         activityTitles: [.gymStrength: "Posilovna: síla", .gymUpperCore: "Posilovna: horní polovina a střed těla", .swimming: "Plavání",
                          .cycling: "Kolo", .mobility: "Mobilita / jóga", .easyRun: "Lehký běh", .intervals: "Intervaly"],
         activityHowTos: [
-            .gymStrength: "Dřepy nebo výpady, rumunský mrtvý tah, nordické zakopávání, výpony: 2–3 série, skonči 2 opakování před selháním.",
+            .gymStrength: "Dřepy nebo výpady, rumunský mrtvý tah, severské zakopávání, výpony: 2–3 série, skonči 2 opakování před selháním.",
             .gymUpperCore: "Kliky nebo tlaky, přítahy, plank a boční plank: nohy si odpočinou.",
             .swimming: "Volné tempo, celou dobu se dá mluvit.",
             .cycling: "Volné tempo, lehký převod.",
@@ -153,7 +153,7 @@ extension ScheduleStrings {
             .cycling: "Lockeres Tempo, leichter Gang.",
             .mobility: "Hüfte, Oberschenkelrückseite, Waden und Rücken; langsam und locker.",
             .easyRun: "Plaudertempo, wenn möglich auf weichem Boden.",
-            .intervals: "Zum Beispiel 4 × 4 min zügig mit 3 min lockerem Traben dazwischen, nach gutem Aufwärmen.",
+            .intervals: "Zum Beispiel 4 × 4 Min. zügig mit 3 Min. lockerem Traben dazwischen, nach gutem Aufwärmen.",
         ],
         reasonStrengthSlot: { "\($0) Tage vor dem Spiel: der übliche Platz für Krafttraining im Fußball." },
         reasonStrengthNoMatch: "In den nächsten Tagen kein Spiel: Platz für Krafttraining.",

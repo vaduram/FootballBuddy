@@ -3,10 +3,10 @@ import Foundation
 extension MobilityStrings {
     static let es = MobilityStrings(
         sectionTitle: "Movilidad y yoga",
-        sectionFooter: "Series que eliges tú, cada una con su duración exacta. Antes de entrenar y el día antes de un partido, solo ejercicios en movimiento.",
+        sectionFooter: "Rutinas que eliges tú, cada una con su duración exacta. Antes de entrenar y el día antes de un partido, solo ejercicios en movimiento.",
         byArea: "Por zona del cuerpo",
-        byAreaDetail: "Una serie corta y una larga para cada una de las 9 zonas",
-        wholeSets: "Series completas",
+        byAreaDetail: "Una rutina corta y una larga para cada una de las 9 zonas",
+        wholeSets: "Rutinas completas",
         wholeSetsDetail: "Antes de entrenar, después de un partido, noche, mañana, yoga, respiración",
         areasFooter: "Corta: una vuelta para ponerte en movimiento. Larga: dos vueltas o contraer–relajar. La amplitud de movimiento crece si haces la versión larga al menos 5 días por semana durante 2–4 semanas; después, 2–3 veces por semana la mantienen.",
         wholeSetsFooter: "La duración cuenta cada posición mantenida, cada cambio de lado (5 s) y cada paso al siguiente ejercicio (15 s), igual que lo hace el reloj.",
@@ -71,11 +71,11 @@ extension MobilityStrings {
         setWhy: { id in
             switch id {
             case .preTraining:
-                "Los estiramientos en movimiento justo antes de la actividad no bajan el rendimiento y pueden ayudar un poco. Mantener un estiramiento estático 60 s o más por músculo baja la fuerza y la potencia unos pocos puntos porcentuales, así que esta serie no tiene ninguno. Antes del entrenamiento de equipo, FIFA 11+ sigue siendo el calentamiento."
+                "Los estiramientos en movimiento justo antes de la actividad no bajan el rendimiento y pueden ayudar un poco. Mantener un estiramiento estático 60 s o más por músculo baja la fuerza y la potencia unos pocos puntos porcentuales, así que esta rutina no tiene ninguno. Antes del entrenamiento de equipo, FIFA 11+ sigue siendo el calentamiento."
             case .recovery:
                 "Por sensación y movimiento. En los estudios, estirar después del ejercicio no devolvió la fuerza más rápido ni redujo las agujetas de los 3 días siguientes."
             case .morning:
-                "Moverte en todo tu rango lo mantiene. Las recomendaciones consideran mejor estirar a diario, y cuentan los estiramientos mantenidos de 10–30 s. Las series cortas diarias se suman en la semana."
+                "Moverte en todo tu rango lo mantiene. Las recomendaciones consideran mejor estirar a diario, y cuentan los estiramientos mantenidos de 10–30 s. Las rutinas cortas diarias se suman en la semana."
             case .evening:
                 "Las posiciones tranquilas en el suelo y una espiración larga ayudan a calmarte. En un estudio pequeño, 15 min de respiración lenta antes de dormir durante 30 días mejoraron cómo valoraba la gente su sueño. Ayuda a desconectar y a algunos a dormirse, pero no garantiza el sueño."
             case .yoga:
@@ -124,12 +124,12 @@ extension MobilityStrings {
 
         blockNothingToday: "Registro de dolor: hoy sin sugerencias de entrenamiento.",
         blockMatchDay: "Día de partido: solo respiración o la versión corta de la calma nocturna.",
-        blockDynamicOnly: "Partido mañana: hoy solo series en movimiento y respiración, sin posiciones estáticas.",
+        blockDynamicOnly: "Partido mañana: hoy solo rutinas en movimiento y respiración, sin posiciones estáticas.",
         blockDayLimit: { "Partido mañana: hoy como mucho \($0) min de movilidad." },
         blockTooSoon: "Es pronto tras el partido para esta versión: la corta sí encaja.",
-        blockGentleOnly: "Hoy solo recuperación: solo series suaves (después del partido, noche, respiración, series cortas por zona).",
+        blockGentleOnly: "Hoy solo recuperación: solo rutinas suaves (después del partido, noche, respiración, rutinas cortas por zona).",
         noteAfterTeam: "Día de entrenamiento de equipo: hazla después de la sesión. Antes de entrenar, la app se queda con ejercicios en movimiento.",
-        noteTeamWarmUp: "Antes del entrenamiento de equipo, FIFA 11+ sigue siendo tu calentamiento. Esta serie es para tu propio entrenamiento o antes de salir de casa.",
+        noteTeamWarmUp: "Antes del entrenamiento de equipo, FIFA 11+ sigue siendo tu calentamiento. Esta rutina es para tu propio entrenamiento o antes de salir de casa.",
         noteNotTraining: "Para calmarte, no es entrenamiento: vale en día de partido.",
         noteDayLimit: { "Partido mañana: hoy como mucho \($0) min de movilidad en total." },
 
@@ -217,7 +217,7 @@ private func spanishMobilityExercise(_ id: MobilityExerciseID) -> MobilityExerci
                  "Redondear la espalda en vez de inclinarte desde la cadera.")
     case .frog:
         return T("Rana",
-                 "Sobre antebrazos y rodillas, rodillas muy separadas, espinillas paralelas. Lleva despacio la pelvis hacia atrás. Posición intensa: nunca como primer ejercicio de una serie.",
+                 "Sobre antebrazos y rodillas, rodillas muy separadas, espinillas paralelas. Lleva despacio la pelvis hacia atrás. Posición intensa: nunca como primer ejercicio de una rutina.",
                  "La pelvis se hunde y la espalda se arquea.")
     case .inchworm:
         return T("Gusano",

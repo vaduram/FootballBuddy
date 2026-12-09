@@ -3,10 +3,10 @@ import Foundation
 extension MobilityStrings {
     static let cs = MobilityStrings(
         sectionTitle: "Mobilita a jóga",
-        sectionFooter: "Sety si vybíráš sám, u každého je přesná délka. Před tréninkem a den před zápasem jen cviky v pohybu.",
+        sectionFooter: "Sestavy si vybíráš sám, u každé je přesná délka. Před tréninkem a den před zápasem jen cviky v pohybu.",
         byArea: "Podle partie",
-        byAreaDetail: "Krátký a dlouhý set pro každou z 9 partií",
-        wholeSets: "Celé sety",
+        byAreaDetail: "Krátká a dlouhá sestava pro každou z 9 partií",
+        wholeSets: "Celé sestavy",
         wholeSetsDetail: "Před tréninkem, po zápase, večer, ráno, jóga, dýchání",
         areasFooter: "Krátká verze: jedno kolo, aby ses rozhýbal. Dlouhá: dvě kola nebo stah–povolení. Rozsah pohybu roste, když dlouhou verzi děláš aspoň 5 dní v týdnu 2–4 týdny; potom ho udrží 2–3× týdně.",
         wholeSetsFooter: "Délka počítá každou výdrž, výměnu strany (5 s) i přechod na další cvik (15 s), přesně jak to běží na hodinkách.",
@@ -75,7 +75,7 @@ extension MobilityStrings {
             case .recovery:
                 "Pro pocit a pohyb. Ve studiích strečink po zátěži nevrátil sílu rychleji a nezmenšil bolest svalů v dalších 3 dnech."
             case .morning:
-                "Pohyb v celém rozsahu rozsah udržuje. Doporučení označují denní protahování za nejlepší a počítají se i výdrže 10–30 s. Krátké denní sety se za týden sečtou."
+                "Pohyb v celém rozsahu rozsah udržuje. Doporučení označují denní protahování za nejlepší a počítají se i výdrže 10–30 s. Krátké denní sestavy se za týden sečtou."
             case .evening:
                 "Klidné polohy na zemi a dlouhý výdech pomáhají se zklidnit. V malé studii 15 min pomalého dýchání před spaním po 30 dní zlepšilo, jak lidé hodnotili spánek. Pomáhá se zklidnit, u někoho i usnout, spánek ale nezaručí."
             case .yoga:
@@ -124,12 +124,12 @@ extension MobilityStrings {
 
         blockNothingToday: "Deník bolesti: dnes žádné návrhy tréninku.",
         blockMatchDay: "Den zápasu: jen dýchání nebo krátké večerní zklidnění.",
-        blockDynamicOnly: "Zítra zápas: dnes jen sety v pohybu a dýchání, žádné statické výdrže.",
+        blockDynamicOnly: "Zítra zápas: dnes jen sestavy v pohybu a dýchání, žádné statické výdrže.",
         blockDayLimit: { "Zítra zápas: dnes nejvýš \($0) min mobility." },
         blockTooSoon: "Na tuhle verzi je po zápase brzy: krátká se hodí.",
-        blockGentleOnly: "Dnes jen zotavení: jen jemné sety (po zápase, večer, dýchání, krátké partie).",
+        blockGentleOnly: "Dnes jen zotavení: jen jemné sestavy (po zápase, večer, dýchání, krátké partie).",
         noteAfterTeam: "Den s týmovým tréninkem: zacvič si až po něm. Před tréninkem drží aplikace jen cviky v pohybu.",
-        noteTeamWarmUp: "Před týmovým tréninkem zůstává rozcvičkou FIFA 11+. Tenhle set je na vlastní trénink nebo doma před cestou.",
+        noteTeamWarmUp: "Před týmovým tréninkem zůstává rozcvičkou FIFA 11+. Tahle sestava je na vlastní trénink nebo doma před cestou.",
         noteNotTraining: "Zklidnění, ne trénink: v den zápasu v pořádku.",
         noteDayLimit: { "Zítra zápas: dnes celkem nejvýš \($0) min mobility." },
 
@@ -217,7 +217,7 @@ private func czechMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercise
                  "Kulatá záda místo předklonu z kyčlí.")
     case .frog:
         return T("Žába",
-                 "Na předloktích a kolenou, kolena daleko od sebe, holeně souběžně. Pomalu posouvej pánev dozadu. Náročná poloha, nikdy jako první cvik setu.",
+                 "Na předloktích a kolenou, kolena daleko od sebe, holeně souběžně. Pomalu posouvej pánev dozadu. Náročná poloha, nikdy jako první cvik sestavy.",
                  "Pánev padá do prohnutí.")
     case .inchworm:
         return T("Píďalka",

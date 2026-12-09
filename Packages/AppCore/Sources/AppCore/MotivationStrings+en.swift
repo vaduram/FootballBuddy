@@ -217,6 +217,6 @@ extension MotivationStrings {
 
         earnedTotal: { "Earned: \($0)" },
         principle: "Badges, endless levels and monthly challenges reward the basics: turning up, sleep, check-ins, warm-ups and recovery. None of them asks you to train harder.",
-        streakPauseNote: "Days you mark ill or log pain never break a streak: they are skipped."
+        streakPauseNote: "Days you mark ill, log pain or spend on a break never end a streak: they are skipped."
     )
 }

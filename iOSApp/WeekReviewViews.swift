@@ -152,7 +152,7 @@ struct WeekReviewView: View {
                           spacing: 10) {
                     ReviewTile(label: w.matches, value: "\(t.matches)")
                     ReviewTile(label: w.trainings, value: "\(t.trainings)")
-                    ReviewTile(label: w.minutes, value: "\(Int(t.minutes.rounded()))", unit: "min")
+                    ReviewTile(label: w.minutes, value: "\(Int(t.minutes.rounded()))", unit: String(localized: "min"))
                     ReviewTile(label: w.distance, value: Fmt.km(t.meters), unit: "km", spoken: Spoken.km(t.meters))
                     ReviewTile(label: w.sprints, value: "\(t.sprints)")
                     ReviewTile(label: w.topSpeed, value: t.topSpeed.map(Fmt.kmh) ?? "--", unit: "km/h",
@@ -170,7 +170,7 @@ struct WeekReviewView: View {
                             KindChip(kind: session.kind)
                             Text(verbatim: session.name).font(.subheadline).lineLimit(1)
                             Spacer(minLength: 4)
-                            Text(verbatim: "\(Int((session.activeSeconds / 60).rounded())) min")
+                            Text("\(Int((session.activeSeconds / 60).rounded())) min")
                                 .font(.footnote)
                                 .foregroundStyle(Theme.secondary)
                                 .monospacedDigit()

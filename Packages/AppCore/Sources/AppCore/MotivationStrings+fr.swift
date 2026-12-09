@@ -217,6 +217,6 @@ extension MotivationStrings {
 
         earnedTotal: { "Obtenus : \($0)" },
         principle: "Succès, niveaux sans fin et défis du mois récompensent l’essentiel : être là, le sommeil, les check-ins, l’échauffement et la récupération. Aucun ne te demande de t’entraîner plus dur.",
-        streakPauseNote: "Les jours où tu es malade ou notes une douleur ne cassent jamais une série : ils sont sautés."
+        streakPauseNote: "Les jours où tu es malade, notes une douleur ou es en pause ne cassent jamais une série : ils sont sautés."
     )
 }

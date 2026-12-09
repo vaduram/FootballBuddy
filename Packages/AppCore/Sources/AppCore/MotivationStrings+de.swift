@@ -132,7 +132,7 @@ extension MotivationStrings {
                 : "\(percent) % deiner Zeit warst du \(zone), \(lean)."
         },
         zonesEstimated: "Der Platz ist aus deiner Spur geschätzt, die Zonen sind daher nur ungefähr.",
-        zonesOutside: { "\($0) min außerhalb des Platzes nicht gezählt." },
+        zonesOutside: { "\($0) Min. außerhalb des Platzes nicht gezählt." },
 
         ladderTitle: { kind in
             switch kind {
@@ -173,7 +173,7 @@ extension MotivationStrings {
             case .goodNights: "Jede Nacht mit 7 Stunden Schlaf oder mehr."
             case .mobility: "Jeder Tag mit Mobilität."
             case .recoveryAfterMatches: "Jedes Spiel, nach dem innerhalb von 2 Tagen etwas Leichtes kommt: Mobilität, lockeres Laufen, Schwimmen oder Radfahren."
-            case .guidedWeeks: "Jede Woche mit einer abgeschlossenen geführten Einheit oder einem Mobilitäts- oder Yoga-Set über 10 Minuten. Eine pro Woche reicht."
+            case .guidedWeeks: "Jede Woche mit einer abgeschlossenen geführten Einheit oder einem Mobilitäts- oder Yoga-Programm über 10 Minuten. Eine pro Woche reicht."
             case .fitnessTests: "Jeder Fitness- oder Kameratest mindestens 3 Wochen nach dem vorigen. Es zählen Tests, keine Ergebnisse."
             case .friends: "Jeder Freund, dem du folgst oder der dir folgt."
             }
@@ -239,6 +239,6 @@ extension MotivationStrings {
 
         earnedTotal: { "Erreicht: \($0)" },
         principle: "Erfolge, endlose Stufen und Monats-Challenges belohnen die Grundlagen: dabei sein, Schlaf, Check-ins, Aufwärmen und Erholung. Keiner verlangt, dass du härter trainierst.",
-        streakPauseNote: "Tage, an denen du krank bist oder Schmerzen einträgst, unterbrechen keine Serie: Sie werden übersprungen."
+        streakPauseNote: "Tage, an denen du krank bist, Schmerzen einträgst oder in der Pause bist, unterbrechen keine Serie: Sie werden übersprungen."
     )
 }

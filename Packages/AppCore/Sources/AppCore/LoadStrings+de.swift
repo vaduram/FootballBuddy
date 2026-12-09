@@ -50,7 +50,7 @@ extension LoadStrings {
         freshnessTypical: "Nach typischen Erholungszeiten, bis die App deine aus den Morgen-Check-ins gelernt hat.",
         freshnessPersonal: { "Erholungszeiten aus deinen \($0) Check-ins nach Trainingstagen." },
 
-        sessionRated: { "Belastung \($0): Anstrengung \($1) × \($2) min." },
+        sessionRated: { "Belastung \($0): Anstrengung \($1) × \($2) Min." },
         sessionFromHeartRate: { "Belastung etwa \($0), aus der Herzfrequenz geschätzt: Bewerte die Anstrengung, dann wird es genauer." },
         sessionFromDuration: { "Belastung etwa \($0), aus der Dauer geschätzt: Bewerte die Anstrengung, dann wird es genauer." },
         sessionHardMinutes: { "\($0) harte Minuten machten \($1) % der Herzfrequenz-Belastung aus." },
