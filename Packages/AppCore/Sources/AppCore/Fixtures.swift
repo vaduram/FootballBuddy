@@ -108,14 +108,24 @@ public enum FixtureTitle {
     /// `nil` when the title is not a match (e.g. "Training").
     public static func parse(_ title: String, club: String) -> (opponent: String, isHome: Bool?)? {
         if let teams = teams(title) {
-            let homeScore = similarity(teams.home, club), awayScore = similarity(teams.away, club)
-            if homeScore >= 0.5 && homeScore > awayScore { return (teams.away, true) }
-            if awayScore >= 0.5 && awayScore > homeScore { return (teams.home, false) }
-            return ("\(teams.home) – \(teams.away)", nil)
+            switch clubIsHome(teams, club: club) {
+            case true?: return (teams.away, true)
+            case false?: return (teams.home, false)
+            case nil: return ("\(teams.home) – \(teams.away)", nil)
+            }
         }
         let tokens = Set(normalizedTokens(title))
         guard !tokens.isDisjoint(with: matchWords) else { return nil }
         return (title.trimmingCharacters(in: .whitespaces), nil)
+    }
+
+    /// Which side of a two-team title is the club's: `true` home, `false` away, `nil` when neither side matches the club or
+    /// both match alike (a derby of two of the club's teams). The one rule for `parse` and `ClubTeams`.
+    static func clubIsHome(_ teams: (home: String, away: String), club: String) -> Bool? {
+        let homeScore = similarity(teams.home, club), awayScore = similarity(teams.away, club)
+        if homeScore >= 0.5 && homeScore > awayScore { return true }
+        if awayScore >= 0.5 && awayScore > homeScore { return false }
+        return nil
     }
 
     /// How well a team name matches the club, 0...1: the shared significant words as a share of
@@ -153,11 +163,14 @@ public enum Fixtures {
                      end: now.addingTimeInterval(Double(deviceCalendarDaysAhead) * 86_400))
     }
 
-    /// Calendar entries that are matches, as fixtures of `club`. Entries without a UID get a stable id
-    /// from their title and start, so a refresh does not duplicate them.
-    public static func fixtures(from events: [CalendarEvent], club: String, competition: String?, source: FixtureSource) -> [Fixture] {
+    /// Calendar entries that are matches, as fixtures of `club`. With a `team` (L22, `ClubTeams`) only titles with that team
+    /// on one side count. Entries without a UID get a stable id from their title and start, so a refresh does not duplicate
+    /// them.
+    public static func fixtures(from events: [CalendarEvent], club: String, team: String? = nil, competition: String?,
+                                source: FixtureSource) -> [Fixture] {
         var byID: [String: Fixture] = [:]
         for event in events {
+            if let team, !ClubTeams.isMatch(of: team, title: event.summary, club: club) { continue }
             guard let parsed = FixtureTitle.parse(event.summary, club: club) else { continue }
             let id = event.uid ?? "\(event.summary)|\(Int(event.start.timeIntervalSince1970))"
             byID[id] = Fixture(id: id, kickoff: event.start, hasKickoffTime: !event.allDay, opponent: parsed.opponent,

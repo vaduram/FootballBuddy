@@ -100,6 +100,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var fixtureCalendarURL: String?
     /// EventKit calendar identifier, for `.deviceCalendar`.
     public var fixtureCalendarID: String?
+    /// The player's team in a club-wide calendar (L22, `ClubTeams`): only its matches count. `nil` counts every team of the
+    /// club, as before the choice existed.
+    public var fixtureTeam: String?
     /// When each achievement was earned (personal bests: the latest record), by `AchievementKind`
     /// raw value. Kept because check-ins, HRV and Health sleep are trimmed to a window; `nil` until
     /// the first evaluation, which saves what the history already shows without celebrating it.
@@ -207,6 +210,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureSource = try? c.decodeIfPresent(FixtureSource.self, forKey: .fixtureSource)
         fixtureCalendarURL = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarURL)
         fixtureCalendarID = try c.decodeIfPresent(String.self, forKey: .fixtureCalendarID)
+        fixtureTeam = try? c.decodeIfPresent(String.self, forKey: .fixtureTeam)
         achievementDates = try c.decodeIfPresent([String: Date].self, forKey: .achievementDates)
         achievementLedger = try? c.decodeIfPresent(AchievementLedger.self, forKey: .achievementLedger)
         teamSessions = try c.decodeIfPresent([TeamSession].self, forKey: .teamSessions) ?? d.teamSessions
