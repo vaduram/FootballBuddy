@@ -15,6 +15,9 @@ public struct IntentStrings: Sendable {
     /// `WidgetStrings.matchLine`: "vs FK Dubina, home, in 3 days".
     public let nextMatch: @Sendable (String) -> String
     public let checkInOpen: String
+    /// U1: the widget's headline as Siri's first sentence: the number and the level's word, already lower-cased for the
+    /// middle of a sentence ("Readiness 82, ready.").
+    public let readiness: @Sendable (_ score: Int, _ level: String) -> String
     public let noSessions: String
     /// Name, when ("yesterday"), minutes played, distance, sprints, top speed.
     public let lastSession: @Sendable (_ name: String, _ when: String, _ minutes: Int, _ distance: String, _ sprints: Int,
@@ -47,6 +50,7 @@ extension IntentStrings {
         plan: { "Today: \($0). \($1)" },
         nextMatch: { "Next match: \($0)." },
         checkInOpen: "Your morning check-in is still open.",
+        readiness: { "Readiness \($0), \($1)." },
         noSessions: "No sessions yet.",
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Last session: \(name), \(when). \(minutes) \(simplePlural(minutes, "minute", "minutes")), \(distance), "
@@ -67,6 +71,7 @@ extension IntentStrings {
         plan: { "Dnes: \($0). \($1)" },
         nextMatch: { "Další zápas: \($0)." },
         checkInOpen: "Ranní dotazník ještě nemáš vyplněný.",
+        readiness: { "Připravenost \($0), \($1)." },
         noSessions: "Zatím žádný trénink.",
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Naposledy: \(name), \(when). \(minutes) \(czechPlural(minutes, one: "minuta", few: "minuty", many: "minut")), "
@@ -89,6 +94,7 @@ extension IntentStrings {
         plan: { "Heute: \($0). \($1)" },
         nextMatch: { "Nächstes Spiel: \($0)." },
         checkInOpen: "Dein Morgen-Check-in ist noch offen.",
+        readiness: { "Bereitschaft \($0), \($1)." },
         noSessions: "Noch keine Einheiten.",
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Zuletzt: \(name), \(when). \(minutes) \(simplePlural(minutes, "Minute", "Minuten")), \(distance), "
@@ -109,6 +115,7 @@ extension IntentStrings {
         plan: { "Aujourd’hui : \($0). \($1)" },
         nextMatch: { "Prochain match : \($0)." },
         checkInOpen: "Ton check-in du matin n’est pas encore fait.",
+        readiness: { "Forme du jour : \($0), \($1)." },
         noSessions: "Aucune séance pour l’instant.",
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Dernière séance : \(name), \(when). \(minutes) \(minutes <= 1 ? "minute" : "minutes"), \(distance), "
@@ -129,6 +136,7 @@ extension IntentStrings {
         plan: { "Hoy: \($0). \($1)" },
         nextMatch: { "Próximo partido: \($0)." },
         checkInOpen: "Tu check-in matutino sigue pendiente.",
+        readiness: { "Preparación \($0), \($1)." },
         noSessions: "Todavía no hay sesiones.",
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Última sesión: \(name), \(when). \(minutes) \(simplePlural(minutes, "minuto", "minutos")), \(distance), "
@@ -149,6 +157,7 @@ extension IntentStrings {
         plan: { "Dziś: \($0). \($1)" },
         nextMatch: { "Następny mecz: \($0)." },
         checkInOpen: "Poranna ankieta czeka na wypełnienie.",
+        readiness: { "Gotowość \($0), \($1)." },
         noSessions: "Jeszcze nie ma treningów.",
         lastSession: { name, when, minutes, distance, sprints, topSpeed in
             "Ostatnio: \(name), \(when). \(minutes) \(slavicPlural(minutes, one: "minuta", few: "minuty", many: "minut")), "

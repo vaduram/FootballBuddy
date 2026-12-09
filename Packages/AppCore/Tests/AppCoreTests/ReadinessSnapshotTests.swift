@@ -239,4 +239,18 @@ struct ReadinessSnapshotTests {
         #expect(en.level(.red) == "Easy day")
         #expect(en.sign("restingHR") == "Resting HR")
     }
+
+    /// U1: the number is the widget's: none without a score, none on a day marked ill.
+    @Test func theShownScoreIsTheWidgetsNumber() {
+        var s = snapshot()
+        let none: Int? = nil
+        #expect(s.shownScore == none)
+        s.score = 82
+        let shown: Int? = 82
+        #expect(s.shownScore == shown)
+        #expect(L10n.score(.en).headline(s, widget: WidgetStrings.strings(.en)) == "82 · Go easier")
+        s.ill = true
+        #expect(s.shownScore == none)
+        #expect(L10n.score(.en).headline(s, widget: WidgetStrings.strings(.en)) == "Rest today")
+    }
 }

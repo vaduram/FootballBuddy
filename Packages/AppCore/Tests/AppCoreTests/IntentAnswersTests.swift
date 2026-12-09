@@ -77,10 +77,10 @@ struct TodayPlanAnswerTests {
                                              opponent: "FK Dubina", isHome: true)
 
     func snapshot(_ type: TrainingType = .light, level: ReadinessSnapshot.Level = .green, match: ReadinessSnapshot.NextMatch?,
-                  checkInDone: Bool = true, at date: Date = morning) -> ReadinessSnapshot {
+                  checkInDone: Bool = true, at date: Date = morning, score: Int? = nil, ill: Bool? = nil) -> ReadinessSnapshot {
         let signs = ["wellness", "sleep", "restingHR", "hrv"].map { ReadinessSnapshot.Sign(id: $0, status: .deviation) }
         return ReadinessSnapshot(generatedAt: date, level: level, signs: signs, adviceType: type.rawValue, nextMatch: match,
-                                 loadThisWeek: 1500, loadUsual: 1000, checkInDone: checkInDone)
+                                 loadThisWeek: 1500, loadUsual: 1000, checkInDone: checkInDone, ill: ill, score: score)
     }
 
     @Test func saysTheSuggestionTheNextMatchAndAnOpenCheckIn() {
@@ -101,7 +101,8 @@ struct TodayPlanAnswerTests {
         #expect(!IntentAnswers.todayPlan(snapshot(match: played), now: morning, calendar: utc, language: .en).contains("Dubina"))
     }
 
-    /// Only the headline of Today: the signs, the readiness level and the load never reach Siri.
+    /// Only the headline of Today and the widget: the signs and the load never reach Siri; the level only with the number,
+    /// as the widget's headline (U1).
     @Test func keepsTheReadinessSignsAndLoadInTheApp() {
         for language in AppLanguage.allCases {
             let w = WidgetStrings.strings(language)
@@ -109,7 +110,56 @@ struct TodayPlanAnswerTests {
             for word in [w.signSleep, w.signRestingHR, w.signHRV, w.levelEasyDay, w.readiness, w.loadOfUsual(150)] {
                 #expect(!text.localizedCaseInsensitiveContains(word), "\(language): \(text)")
             }
+            let scored = IntentAnswers.todayPlan(snapshot(level: .red, match: dubina, score: 40), now: morning, calendar: utc,
+                                                 language: language)
+            for word in [w.signSleep, w.signRestingHR, w.signHRV, w.loadOfUsual(150)] {
+                #expect(!scored.localizedCaseInsensitiveContains(word), "\(language): \(scored)")
+            }
         }
+    }
+
+    /// U1: the widget's headline comes first, exactly when the widget shows the number.
+    @Test func startsWithTheWidgetsHeadlineWhenItShowsTheNumber() {
+        let leads: [AppLanguage: String] = [
+            .en: "Readiness 82, ready. ", .cs: "Připravenost 82, připraven. ", .de: "Bereitschaft 82, bereit. ",
+            .fr: "Forme du jour : 82, prêt. ", .es: "Preparación 82, listo. ", .pl: "Gotowość 82, gotowy. ",
+        ]
+        for language in AppLanguage.allCases {
+            let plain = IntentAnswers.todayPlan(snapshot(match: dubina, checkInDone: false), now: morning, calendar: utc,
+                                                language: language)
+            let withNumber = IntentAnswers.todayPlan(snapshot(match: dubina, checkInDone: false, score: 82), now: morning,
+                                                     calendar: utc, language: language)
+            #expect(withNumber == (leads[language] ?? "?") + plain, "\(language): \(withNumber)")
+        }
+    }
+
+    /// No number on the widget (none yet, or a day marked ill): no lead.
+    @Test func noLeadWithoutTheNumberOrOnAnIllDay() {
+        let plain = IntentAnswers.todayPlan(snapshot(match: dubina), now: morning, calendar: utc, language: .en)
+        let ill = IntentAnswers.todayPlan(snapshot(match: dubina, score: 60, ill: true), now: morning, calendar: utc, language: .en)
+        #expect(ill == plain)
+        #expect(plain.hasPrefix("Today: "))
+    }
+
+    /// Each level word reads in the middle of a sentence, German nouns kept.
+    @Test func theLevelWordReadsInsideASentence() {
+        for language in AppLanguage.allCases {
+            let w = WidgetStrings.strings(language)
+            for level in [ReadinessSnapshot.Level.green, .orange, .red, .unknown] {
+                let word = IntentAnswers.inSentence(w.level(level))
+                let lower = word.first.map(\.isLowercase) ?? false
+                #expect(lower, "\(language) \(level): \(word)")
+            }
+        }
+        #expect(IntentAnswers.inSentence(WidgetStrings.strings(.de).level(.red)) == "lockerer Tag")
+        #expect(IntentAnswers.inSentence("") == "")
+    }
+
+    /// WP5's watch action says the same lead.
+    @Test func theWatchSaysTheSameLead() {
+        let fresh = snapshot(match: dubina, score: 82)
+        #expect(IntentAnswers.todayPlan(fresh, now: morning, calendar: utc, language: .en, onWatch: true)
+            == IntentAnswers.todayPlan(fresh, now: morning, calendar: utc, language: .en))
     }
 
     @Test func aStaleOrMissingSnapshotAsksToOpenTheApp() {
@@ -229,6 +279,7 @@ extension LocalizationAuditTests {
             "watchBusy": [s.watchBusy], "watchGuidedOpen": [s.watchGuidedOpen], "watchFitnessTestOpen": [s.watchFitnessTestOpen],
             "watchBatteryLow": [s.watchBatteryLow], "openApp": [s.openApp], "openPhoneApp": [s.openPhoneApp],
             "plan": [s.plan(s1, s2)], "nextMatch": [s.nextMatch(s1)], "checkInOpen": [s.checkInOpen],
+            "readiness": [s.readiness(i1, s1)],
             "noSessions": [s.noSessions],
             "lastSession": [s.lastSession(s1, s2, i1, s3, i2, s4)] + Probe.counts.map { s.lastSession(s1, s2, $0, s3, $0, s4) },
             "lastSessionWithoutGPS": [s.lastSessionWithoutGPS(s1, s2, i1)] + Probe.counts.map { s.lastSessionWithoutGPS(s1, s2, $0) },

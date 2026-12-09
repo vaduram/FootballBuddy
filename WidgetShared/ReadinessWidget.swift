@@ -204,7 +204,7 @@ struct ReadinessWidgetView: View {
 
     @ViewBuilder
     private var circular: some View {
-        if let s = current, let score = s.score, !s.isIll {
+        if let s = current, let score = s.shownScore {
             Gauge(value: Double(score), in: 0...100) {
                 Image(systemName: symbol(s))
             } currentValueLabel: {
@@ -284,7 +284,7 @@ struct ReadinessWidgetView: View {
     #if os(watchOS)
     @ViewBuilder
     private var corner: some View {
-        if let s = current, let score = s.score, !s.isIll {
+        if let s = current, let score = s.shownScore {
             Text(String(score))
                 .font(.title3.weight(.bold))
                 .monospacedDigit()

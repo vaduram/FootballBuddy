@@ -97,6 +97,10 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
 
     public var isIll: Bool { ill == true }
 
+    /// The number the widgets show: none without a score and none on a day marked ill (`ScoreStrings.headline`). Siri's
+    /// "Today's plan" says it exactly when the widget shows it (U1).
+    public var shownScore: Int? { isIll ? nil : score }
+
     public init(generatedAt: Date, level: Level, signs: [Sign], adviceType: String, nextMatch: NextMatch?,
                 loadThisWeek: Double, loadUsual: Double?, checkInDone: Bool, ill: Bool? = nil, score: Int? = nil,
                 points: [Points]? = nil, followingMatch: NextMatch? = nil) {
