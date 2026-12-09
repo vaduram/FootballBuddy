@@ -230,7 +230,7 @@ final class AppModel {
             let now = Date()
             // Every demo screen but the two that show the S1 question runs as answered, so the tabs show.
             if !["lookupstep", "lookupask"].contains(screen) { settings.lookupConsentAnswered = now }
-            settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: now)
+            settings.nextMatchDate = Calendar.current.date(byAdding: .day, value: 4, to: Calendar.current.startOfDay(for: now))
             settings.country = "CZ"
             settings.competition = DemoData.competition
             settings.club = DemoData.club
@@ -282,7 +282,7 @@ final class AppModel {
                 }
                 if Self.videoDemoScreens.contains(screen ?? "") { videoTests = DemoData.videoTests(now: now) }
                 if Self.gymDemoScreens.contains(screen ?? "") { gymLog = DemoData.gymLog(now: now) }
-                wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isDateInToday($0.day) }
+                wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
@@ -343,12 +343,12 @@ final class AppModel {
     }
 
     var todayCheckIn: WellnessEntry? {
-        wellness.first { Calendar.current.isDateInToday($0.day) }
+        wellness.first { Calendar.current.isStoredDay($0.day, sameDayAs: Date()) }
     }
 
     func saveCheckIn(_ entry: WellnessEntry) {
         let calendar = Calendar.current
-        wellness.removeAll { calendar.isDate($0.day, inSameDayAs: entry.day) }
+        wellness.removeAll { calendar.isStoredDay($0.day, sameDayAs: entry.day) }
         wellness.append(entry)
         // A year of check-ins is plenty for any baseline.
         if let cutoff = calendar.date(byAdding: .day, value: -365, to: Date()) {
@@ -545,7 +545,7 @@ final class AppModel {
         let reminders = settings.warmUpReminder
             ? FIFA11Plus.warmUpReminders(now: now, schedule: settings.schedule,
                                          defaultHour: Self.warmUpReminderHour, completions: warmUps,
-                                         matchDays: fixtures.map(\.kickoff), teamDays: settings.teamWarmUpDays,
+                                         matchDays: fixtures.map { $0.kickoff(in: .current) }, teamDays: settings.teamWarmUpDays,
                                          plan: settings.trainingPlan, restDays: restToday ? [now] : [])
             : []
         Reminders.scheduleWarmUps(reminders)
@@ -553,9 +553,9 @@ final class AppModel {
 
     func saveMorningHRV(lnRMSSD: Double, heartRate: Double) {
         let today = Calendar.current.startOfDay(for: Date())
-        morningHRV.removeAll { $0.day == today }
+        morningHRV.removeAll { Calendar.current.isStoredDay($0.day, sameDayAs: today) }
         morningHRV.append(DailyValue(day: today, value: lnRMSSD))
-        morningHeartRate.removeAll { $0.day == today }
+        morningHeartRate.removeAll { Calendar.current.isStoredDay($0.day, sameDayAs: today) }
         morningHeartRate.append(DailyValue(day: today, value: heartRate))
         if let cutoff = Calendar.current.date(byAdding: .day, value: -365, to: today) {
             morningHRV.removeAll { $0.day < cutoff }
@@ -569,7 +569,7 @@ final class AppModel {
 
     var loadTrend: LoadTrend {
         ReadinessCalculator.loadTrend(loads: trainingMemory.loads,
-                                      activity: summaries.map(\.startDate) + activityLog.filter(\.done).map(\.day), now: Date())
+                                      activity: summaries.map(\.startDate) + activityLog.filter(\.done).map { $0.day(in: .current) }, now: Date())
     }
 
     /// The day planner's advice before the pain log; the pain screens read its type (S8, `painKeptDay`).
@@ -672,7 +672,7 @@ final class AppModel {
     }
 
     func markActivity(_ suggestion: ActivitySuggestion, done: Bool) {
-        activityLog.removeAll { $0.kind == suggestion.kind && Calendar.current.isDate($0.day, inSameDayAs: suggestion.day) }
+        activityLog.removeAll { $0.kind == suggestion.kind && Calendar.current.isDate($0.day(in: .current), inSameDayAs: suggestion.day) }
         activityLog.append(ActivityLogEntry(day: suggestion.day, kind: suggestion.kind, done: done, workout: suggestion.workout))
         saveActivityLog()
     }
@@ -696,7 +696,7 @@ final class AppModel {
             today: now, calendar: calendar, matchDays: WorkoutPlanner.matchDays(context, calendar: calendar),
             schedule: schedule, readiness: state.level,
             lastNightHours: ReadinessCalculator.lastNightHours(sleepNights, on: now, calendar: calendar),
-            soreness: wellness.first { calendar.isDateInToday($0.day) }?.soreness,
+            soreness: wellness.first { calendar.isStoredDay($0.day, sameDayAs: now) }?.soreness,
             restCeiling: RestDayCall.decide(memory, readiness: state)?.ceiling, fatigueLevel: memory.fatigue.level,
             hardDayStreak: memory.hardDays.streak, hardStreakLimit: memory.limits.light, loadRatio: loadTrend.ratio,
             lowLoadTwoWeeks: history.lowLoadTwoWeeks, lastMatch: memory.lastMatch, pain: currentPainLevels, log: activityLog,
@@ -868,7 +868,7 @@ final class AppModel {
         var matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
             .map { WatchMatch($0) }
         if matches.isEmpty, let manual = settings.nextMatchDate, manual > now, manual < horizon,
-           Calendar.current.component(.hour, from: manual) != 0 {
+           MatchSchedule.hasClockTime(manual) {
             matches = [WatchMatch(kickoff: manual, label: nil)]
         }
         let analysis = loaded.map { library.context(now: now, settings: settings, summaries: $0) }
@@ -915,7 +915,7 @@ final class AppModel {
             today: Date(), sessions: summaries, wellness: wellness, sleep: sleepNights, morningHRV: morningHRV,
             warmUps: warmUps, hasPitch: settings.pitches.contains { $0.source != .estimated },
             saved: settings.achievementDates, activities: activityLog,
-            videoTests: videoTests.jumps.map(\.date) + videoTests.sprints.map(\.date), fixtures: fixtures.map(\.kickoff),
+            videoTests: videoTests.jumps.map(\.date) + videoTests.sprints.map(\.date), fixtures: fixtures.map { $0.kickoff(in: .current) },
             pain: settings.painLogConsent == nil ? [] : painLog.entries, plan: settings.trainingPlan,
             position: settings.position, extrasOn: settings.suggestExtraActivities,
             community: communityProgress, ledger: settings.achievementLedger

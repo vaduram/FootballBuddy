@@ -12,7 +12,7 @@ extension AppModel {
         let now = Date()
         if demoScreen == "breakquiz" { return AppModel.demoBreakSetup(now: now) }
         let recorded = summaries.filter { $0.kind == .match }.map(\.startDate)
-        let played = fixtures.map(\.kickoff).filter { $0 < now }
+        let played = fixtures.map { $0.kickoff(in: .current) }.filter { $0 < now }
         return BreakPlanner.draft(current: settings.trainingPlan, today: now, lastMatch: (recorded + played).filter { $0 < now }.max(),
                                   nextMatch: nextMatchDay, places: BreakPlace.defaults(for: settings.extraActivities))
     }

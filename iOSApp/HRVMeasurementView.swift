@@ -186,8 +186,8 @@ struct HRVMeasurementView: View {
                 if model.demoScreen == "hrvauto" {
                     measurement.showDemoCountdown()
                 } else {
-                    measurement.wokeAt = model.sleepNights.first { Calendar.current.isDateInToday($0.day) }?.endedAt
-                    measurement.begin(measuredToday: model.morningHRV.contains { Calendar.current.isDateInToday($0.day) })
+                    measurement.wokeAt = model.sleepNights.first { Calendar.current.isStoredDay($0.day, sameDayAs: Date()) }?.endedAt
+                    measurement.begin(measuredToday: model.morningHRV.contains { Calendar.current.isStoredDay($0.day, sameDayAs: Date()) })
                 }
             }
             .onDisappear { measurement.end() }

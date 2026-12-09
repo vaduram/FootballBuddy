@@ -234,7 +234,7 @@ struct PlansView: View {
                         // VoiceOver skips a label's icon, which is the only thing that shows done or not.
                         .accessibilityValue(entry.done ? Text("Done") : Text("Missed"))
                 } trailing: {
-                    Text(entry.day.formatted(.dateTime.weekday(.abbreviated)))
+                    Text(entry.day(in: .current).formatted(.dateTime.weekday(.abbreviated)))
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                     if entry.awaitsEffort {

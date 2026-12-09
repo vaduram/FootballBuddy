@@ -6,7 +6,7 @@ import SwiftUI
 
 extension AppModel {
     var matchDays: [Date] {
-        summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map(\.kickoff)
+        summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map { $0.kickoff(in: .current) }
     }
 
     /// `advice` is the day advice the card already shows; working it out again here doubled its cost on every Today
@@ -49,7 +49,7 @@ extension AppModel {
 
     var habitMornings: Int {
         let start = Calendar.current.date(byAdding: .day, value: -HabitPatterns.windowDays, to: Date()) ?? Date()
-        return wellness.filter { $0.day > start && ($0.alcohol != nil || $0.lateCaffeine != nil || $0.outsideStress != nil) }.count
+        return wellness.filter { Calendar.current.storedDay($0.day) > start && ($0.alcohol != nil || $0.lateCaffeine != nil || $0.outsideStress != nil) }.count
     }
 
     /// "1:30 pm": coffee after this would be within 9 hours of yesterday's usual bedtime (Gardiner 2023), not of

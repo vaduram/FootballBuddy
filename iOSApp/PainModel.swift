@@ -46,7 +46,7 @@ extension AppModel {
 
     /// Areas the morning check asks about after the player trained with pain yesterday.
     var painMorningChecksDue: [BodyRegion] {
-        let trained = summaries.map(\.startDate) + activityLog.filter(\.done).map(\.day) + warmUps
+        let trained = summaries.map(\.startDate) + activityLog.filter(\.done).map { $0.day(in: .current) } + warmUps
         return painLog.morningChecksDue(trainedOn: trained, now: Date(), calendar: .current)
     }
 
