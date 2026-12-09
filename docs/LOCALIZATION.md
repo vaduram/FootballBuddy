@@ -11,6 +11,9 @@ Texty AppCore hlídá `LocalizationAuditTests`, catalogy iPhonu, widgetů a hodi
 - Mobilita a jóga, celá sestava cviků: cs „sestava“, de „Programm“, es „rutina“ (en „set“, fr „série“, pl „seria“ beze změny; výzkumné dokumenty dál píšou „set“).
 - Polsky oslovení malým písmenem („ty, cię, twój, twoja…“), velké jen na začátku textu nebo věty; hlídá to test.
 - Německy minuty vždy „Min.“; vypsané „Minuten“ ve větě a složené jednotky („ml/kg/min“) zůstávají.
+- Cvik Nordic česky „severské zakopávání“ (v názvech cviků „Severské zakopávání (Nordic)“), i v textech FIFA 11+.
+- Vážení před tréninkem a po něm: cs „trénink“; časové řádky („Další jednotka…“) dál „jednotka“. pl „jednostka“ beze změny.
+- Partie core: pl „Core“ (ne „Korpus“). Odporová guma: es „banda elástica“.
 
 ## Rozhodnutí z kontroly překladů (rozhodnuto 4. 12. 2026, provedeno ve WP11)
 
@@ -32,7 +35,8 @@ Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Martin roz
    název; zdroj žádný nenavrhuje.
 8. **es fáze „Build“ = „Carga“**, stejně jako zátěž. **Hotovo:** „Desarrollo“.
 9. **fr „Courses d'élan“** pro build-upy znamenalo rozběh ke skoku. **Hotovo:** „Montées en vitesse“.
-10. **Drobnosti:** dva názvy pro Nordic v češtině, „jednotka/jednostka“ pro trénink v cs/pl, pl „Korpus“ i „Core“,
-    es „goma“ i „banda“, es „Trabajar en mí“ (doporučení „Mejorar“). **Doporučení:** sjednotit.
+10. **Drobnosti.** **Hotovo:** cs Nordic všude „severské zakopávání“; cs vážení „před tréninkem a po něm“ místo
+    „jednotky“; pl „Core“; es „banda elástica“ místo „goma“; es „Mejorar“ místo „Trabajar en mí“. pl „jednostka“ zůstává
+    (doporučení: nechat).
 
 Podklady: `D:/OSOBNI/FootballBuddy-work/l10n/review/fixes-{cs,de,fr,es,pl}.json` (mimo repo).

@@ -104,7 +104,7 @@ extension ScheduleStrings {
         activityTitles: [.gymStrength: "Posilovna: síla", .gymUpperCore: "Posilovna: horní polovina a střed těla", .swimming: "Plavání",
                          .cycling: "Kolo", .mobility: "Mobilita / jóga", .easyRun: "Lehký běh", .intervals: "Intervaly"],
         activityHowTos: [
-            .gymStrength: "Dřepy nebo výpady, rumunský mrtvý tah, nordické zakopávání, výpony: 2–3 série, skonči 2 opakování před selháním.",
+            .gymStrength: "Dřepy nebo výpady, rumunský mrtvý tah, severské zakopávání, výpony: 2–3 série, skonči 2 opakování před selháním.",
             .gymUpperCore: "Kliky nebo tlaky, přítahy, plank a boční plank: nohy si odpočinou.",
             .swimming: "Volné tempo, celou dobu se dá mluvit.",
             .cycling: "Volné tempo, lehký převod.",

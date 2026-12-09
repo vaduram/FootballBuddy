@@ -727,7 +727,7 @@ extension BreakStrings {
         goalTitle: { goal in
             switch goal {
             case .maintain: "Descansar y mantenerme en forma"
-            case .improve: "Trabajar en mí"
+            case .improve: "Mejorar"
             }
         },
         goalDetail: { goal in
@@ -769,7 +769,7 @@ extension BreakStrings {
             case .hill: "Cuesta o escaleras"
             case .pool: "Piscina"
             case .bike: "Bici o rodillo"
-            case .home: "En casa (goma, mancuernas, esterilla)"
+            case .home: "En casa (banda elástica, mancuernas, esterilla)"
             case .ballWall: "Balón y una pared"
             case .partner: "Un compañero de entrenamiento"
             }
