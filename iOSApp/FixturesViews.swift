@@ -130,11 +130,52 @@ struct ClubSettingsView: View {
                     Text("Matches plan your week: recovery after a match, the hardest session three to four days before the next one, a short activation the day before.")
                 }
             }
+            FixtureTeamSection()
         }
         .scrollContentBackground(.hidden)
         .readableWidth()
         .background(Theme.background)
         .navigationTitle("Club & fixtures")
+    }
+}
+
+/// L22: the club's teams found in the calendar loaded last; the player picks theirs ("All teams" = no choice). In Club &
+/// fixtures while there is a choice or a chosen team; on the Fixtures screen only until a team is chosen.
+struct FixtureTeamSection: View {
+    @Environment(AppModel.self) private var model
+    var onlyUntilChosen = false
+
+    var body: some View {
+        if shown {
+            Section {
+                Picker("Your team", selection: Binding(
+                    get: { model.settings.fixtureTeam },
+                    set: { model.chooseFixtureTeam($0) }
+                )) {
+                    Text("All teams").tag(String?.none)
+                    ForEach(options, id: \.self) { Text(verbatim: $0).tag(String?.some($0)) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } header: {
+                Text("Your team")
+            } footer: {
+                Text("The calendar has matches of several teams of your club. Choose yours, and only its matches plan your week.")
+            }
+        }
+    }
+
+    private var shown: Bool {
+        let offers = ClubTeams.offersChoice(model.fixtureTeams)
+        let chosen = model.settings.fixtureTeam != nil
+        return onlyUntilChosen ? offers && !chosen : offers || chosen
+    }
+
+    /// The teams of the calendar loaded last, plus the chosen one while this launch has not loaded the calendar yet.
+    private var options: [String] {
+        let names = model.fixtureTeams.map(\.name)
+        guard let chosen = model.settings.fixtureTeam, !names.contains(chosen) else { return names }
+        return names + [chosen]
     }
 }
 
@@ -153,6 +194,7 @@ struct FixturesView: View {
                     Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Theme.heart)
                 }
             }
+            FixtureTeamSection(onlyUntilChosen: true)
             if model.fixtures.isEmpty {
                 Section {
                     Text("No fixtures yet. Load your club's calendar in Club & fixtures, or add a match with +.")

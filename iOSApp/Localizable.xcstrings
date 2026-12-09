@@ -6181,6 +6181,108 @@
         }
       }
     },
+    "Your team": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvůj tým"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Mannschaft"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton équipe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu equipo"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja drużyna"
+          }
+        }
+      }
+    },
+    "All teams": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny týmy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Mannschaften"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les équipes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los equipos"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie drużyny"
+          }
+        }
+      }
+    },
+    "The calendar has matches of several teams of your club. Choose yours, and only its matches plan your week.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendář má zápasy několika týmů tvého klubu. Vyber ten svůj a týden se bude plánovat jen podle jeho zápasů."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kalender enthält Spiele mehrerer Mannschaften deines Vereins. Wähle deine aus, dann plant nur ihr Spielplan deine Woche."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le calendrier contient des matchs de plusieurs équipes de ton club. Choisis la tienne : seuls ses matchs organiseront ta semaine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El calendario tiene partidos de varios equipos de tu club. Elige el tuyo y solo sus partidos organizarán tu semana."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalendarz zawiera mecze kilku drużyn twojego klubu. Wybierz swoją, a tydzień będzie planowany tylko według jej meczów."
+          }
+        }
+      }
+    },
     "Load your club's fixtures": {
       "localizations": {
         "cs": {

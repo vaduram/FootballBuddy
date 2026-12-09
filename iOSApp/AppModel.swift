@@ -91,6 +91,10 @@ final class AppModel {
     /// Why the last fixture refresh found nothing or failed; `nil` when it went fine.
     private(set) var fixtureMessage: String?
     @ObservationIgnored private var lastFixtureRefresh: Date?
+    /// L22: the club's teams in the calendar loaded last (`ClubTeams`), for the "Your team" choice.
+    private(set) var fixtureTeams: [ClubTeam] = []
+    /// The calendar loaded last, so a team choice applies without loading it again (L22).
+    @ObservationIgnored private var loadedFixtureEvents: (source: FixtureSource, events: [CalendarEvent])?
     /// A calendar on the iPhone that looks like the player's match schedule, offered in Club & fixtures.
     private(set) var calendarSuggestion: FixtureCalendarSuggestion?
     @ObservationIgnored private var lastCalendarScan: Date?
@@ -968,6 +972,7 @@ final class AppModel {
         change(&next)
         guard next != settings else { return }
         let sourceChanged = next.fixtureSource != settings.fixtureSource || next.fixtureCalendarID != settings.fixtureCalendarID
+        let calendarChanged = sourceChanged || next.fixtureCalendarURL != settings.fixtureCalendarURL || next.club != settings.club
         let planChanged = next.trainingPlan != settings.trainingPlan
         if planChanged, let ledger = next.achievementLedger {
             // O2: the days the outgoing break plan paused stay paused after it is stopped or replaced.
@@ -978,6 +983,11 @@ final class AppModel {
         community.settingsChanged(next)
         if sourceChanged {
             Task { await findFixtureCalendar(force: true) }
+        }
+        if calendarChanged {
+            // L22: the teams belong to the calendar and the club loaded last.
+            fixtureTeams = []
+            loadedFixtureEvents = nil
         }
         if planChanged {
             // A break plan pauses the team: the Sunday reminder, the warm-up reminders and the watch's training-time
@@ -1042,6 +1052,7 @@ final class AppModel {
         guard source != .manual else {
             saveFixtures(kept)
             fixtureMessage = nil
+            fixtureTeams = []
             return
         }
         do {
@@ -1065,16 +1076,44 @@ final class AppModel {
             if settings.club?.isEmpty ?? true, let club = FixtureCalendarDetector.club(in: events.map(\.summary)) {
                 updateClub { $0.club = club }
             }
-            let incoming = Fixtures.fixtures(from: events, club: settings.club ?? "", competition: settings.competition, source: source)
-            // Taken again after the download: a match the player added meanwhile must stay.
-            let current = fixtures.filter { $0.source == .manual || $0.source == source }
-            saveFixtures(Fixtures.replacing(source, in: current, with: incoming))
-            lastFixtureRefresh = Date()
-            fixtureMessage = incoming.isEmpty
-                ? String(localized: "No matches found in this calendar. Football Buddy looks for titles with both teams, like \"Home - Away\".")
-                : nil
+            loadedFixtureEvents = (source, events)
+            applyFixtureEvents(events, source: source)
         } catch {
             fixtureMessage = String(localized: "The calendar could not be loaded. Check the link and your connection.")
+        }
+    }
+
+    /// Turns the loaded calendar into fixtures. L22: finds the club's teams in it for the "Your team" choice, keeps the
+    /// chosen team only while the calendar has it (spelled as the calendar spells it now), and counts that team's matches,
+    /// or every team's without a choice.
+    private func applyFixtureEvents(_ events: [CalendarEvent], source: FixtureSource) {
+        let club = settings.club ?? ""
+        let teams = ClubTeams.teams(in: events, club: club)
+        fixtureTeams = teams
+        if let chosen = settings.fixtureTeam {
+            let found = teams.first { ClubTeams.sameTeam($0.name, chosen) }?.name
+            if found != chosen { updateClub { $0.fixtureTeam = found } }
+        }
+        let incoming = Fixtures.fixtures(from: events, club: club, team: settings.fixtureTeam,
+                                         competition: settings.competition, source: source)
+        // Taken again after the download: a match the player added meanwhile must stay.
+        let current = fixtures.filter { $0.source == .manual || $0.source == source }
+        saveFixtures(Fixtures.replacing(source, in: current, with: incoming))
+        lastFixtureRefresh = Date()
+        fixtureMessage = incoming.isEmpty
+            ? String(localized: "No matches found in this calendar. Football Buddy looks for titles with both teams, like \"Home - Away\".")
+            : nil
+    }
+
+    /// L22: the player's team in a club-wide calendar; `nil` ("All teams") counts every team of the club. Applied at once
+    /// to the calendar loaded last, else with a fresh load.
+    func chooseFixtureTeam(_ team: String?) {
+        guard team != settings.fixtureTeam else { return }
+        updateClub { $0.fixtureTeam = team }
+        if let loaded = loadedFixtureEvents, loaded.source == settings.fixtureSource {
+            applyFixtureEvents(loaded.events, source: loaded.source)
+        } else {
+            Task { await refreshFixtures(force: true) }
         }
     }
 
@@ -2040,6 +2079,12 @@ final class AppModel {
             }
         case "fixtures": tab = .settings; settingsPath = [.fixtures]
         case "club": tab = .settings; settingsPath = [.club]
+        case "fixtureteams":
+            // L22: a club calendar with three teams of the club, before the player chose one.
+            tab = .settings
+            settingsPath = [.fixtures]
+            fixtureTeams = [ClubTeam(name: "TJ Sokol Lipová", matches: 26), ClubTeam(name: "TJ Sokol Lipová B", matches: 24),
+                            ClubTeam(name: "TJ Sokol Lipová U19", matches: 22)]
         case "healthsave": tab = .settings; settingsScrollTarget = "data"
         case "notificationsoff":
             tab = .settings
