@@ -79,7 +79,7 @@ private let frenchShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .easyJogOrBike: "Footing ou vélo"
     case .dynamicDrills: "Gammes dynamiques"
     case .progressiveRuns: "Courses progressives"
-    case .buildUps: "Courses d’élan"
+    case .buildUps: "Montées en vitesse"
     case .warmUpSets: "Séries légères"
     case .submaxJumps: "Sauts d’essai"
     case .armShoulderWarmUp: "Échauffement bras"

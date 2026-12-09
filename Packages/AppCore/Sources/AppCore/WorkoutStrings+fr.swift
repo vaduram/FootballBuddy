@@ -382,7 +382,7 @@ private let frenchExercise: @Sendable (Exercise) -> String = { exercise in
     case .easyJogOrBike: "Footing ou vélo facile"
     case .dynamicDrills: "Gammes dynamiques : skippings, fentes avec rotation, balancés de jambes, montées de genoux"
     case .progressiveRuns: "Accélérations progressives à environ 60, 75 et 90 % de ton effort"
-    case .buildUps: "Courses d’élan"
+    case .buildUps: "Montées en vitesse"
     case .warmUpSets: "Séries d’échauffement avec une charge plus légère"
     case .submaxJumps: "Sauts d’essai faciles"
     case .armShoulderWarmUp: "Échauffement des bras et des épaules"

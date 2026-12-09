@@ -30,8 +30,8 @@ Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Martin roz
    jednotku psaly mimo catalog). Hlídá `LocalizationAuditTests.germanWritesMinutesAsMin`.
 7. **de „Schnelle Läufe“** se nevejde do přepínače na obrazovce Úrovně („Schnelle Lä…“). **Doporučení:** kratší
    název; zdroj žádný nenavrhuje.
-8. **es fáze „Build“ = „Carga“**, stejně jako zátěž. **Doporučení:** „Desarrollo“.
-9. **fr „Courses d'élan“** pro build-upy znamená rozběh ke skoku. **Doporučení:** „Montées en vitesse“.
+8. **es fáze „Build“ = „Carga“**, stejně jako zátěž. **Hotovo:** „Desarrollo“.
+9. **fr „Courses d'élan“** pro build-upy znamenalo rozběh ke skoku. **Hotovo:** „Montées en vitesse“.
 10. **Drobnosti:** dva názvy pro Nordic v češtině, „jednotka/jednostka“ pro trénink v cs/pl, pl „Korpus“ i „Core“,
     es „goma“ i „banda“, es „Trabajar en mí“ (doporučení „Mejorar“). **Doporučení:** sjednotit.
 

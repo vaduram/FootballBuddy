@@ -283,7 +283,7 @@ extension PlanStrings {
             .seasonBreak: "Un parón sin entrenar cuesta forma aeróbica, salto y sprints repetidos (Clemente 2021). Mantener la intensidad reduciendo el volumen conserva la forma durante semanas (Spiering 2021).",
             .comeback: "Tras los confinamientos de 2020, los expertos aconsejaban 3–5 semanas de intensidad moderada a alta (Mohr 2020); dos semanas parado exigieron dos semanas de entrenamiento intenso para recuperar el nivel (Joo 2018).",
         ],
-        focusTitles: [.base: "Base", .build: "Carga", .sharpen: "Puesta a punto", .maintain: "Mantenimiento", .recharge: "Recarga",
+        focusTitles: [.base: "Base", .build: "Desarrollo", .sharpen: "Puesta a punto", .maintain: "Mantenimiento", .recharge: "Recarga",
                       .keepFit: "Mantener la forma", .easeIn: "Vuelta suave", .rebuild: "Reconstrucción", .backToNormal: "Vuelta a la normalidad",
                       .block: "Bloque", .deload: "Semana más ligera", .bridge: "Puente a la pretemporada", .away: "Fuera"],
         focusDetails: [
