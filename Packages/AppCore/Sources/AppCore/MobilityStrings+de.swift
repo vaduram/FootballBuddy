@@ -77,13 +77,13 @@ extension MobilityStrings {
             case .morning:
                 "Bewegung durch den ganzen Bewegungsumfang erhält ihn. Laut Empfehlungen ist tägliches Dehnen am besten, und auch Halten von 10–30 s zählt. Kurze tägliche Programme summieren sich über die Woche."
             case .evening:
-                "Ruhige Positionen am Boden und langes Ausatmen helfen, zur Ruhe zu kommen. In einer kleinen Studie verbesserten 15 min langsames Atmen vor dem Schlafen über 30 Tage, wie die Leute ihren Schlaf bewerteten. Es hilft beim Runterkommen, manchen auch beim Einschlafen, garantiert aber keinen Schlaf."
+                "Ruhige Positionen am Boden und langes Ausatmen helfen, zur Ruhe zu kommen. In einer kleinen Studie verbesserten 15 Min. langsames Atmen vor dem Schlafen über 30 Tage, wie die Leute ihren Schlaf bewerteten. Es hilft beim Runterkommen, manchen auch beim Einschlafen, garantiert aber keinen Schlaf."
             case .yoga:
                 "In einer kleinen Studie mit College-Sportlern verbesserten 10 Wochen Yoga 2-mal pro Woche Beweglichkeit und Gleichgewicht. Bei Profifußballern machten 12 Wochen zusätzliches Yoga Sprints und Richtungswechsel nicht langsamer (Kongress-Abstract). In Studien war Yoga so sicher wie übliches Training."
             case .breathing:
-                "Atmen mit etwa 6 Atemzügen pro Minute erhöht die Herzfrequenzvariabilität währenddessen und kurz danach. In einer Studie verbesserten 15 min vor dem Schlafen über 30 Tage den bewerteten Schlaf. Nach harten Intervallen beschleunigte es die Erholung nicht, deshalb bietet die App es zum Runterkommen an, nicht zur Erholung."
+                "Atmen mit etwa 6 Atemzügen pro Minute erhöht die Herzfrequenzvariabilität währenddessen und kurz danach. In einer Studie verbesserten 15 Min. vor dem Schlafen über 30 Tage den bewerteten Schlaf. Nach harten Intervallen beschleunigte es die Erholung nicht, deshalb bietet die App es zum Runterkommen an, nicht zur Erholung."
             default:
-                "Jedes Dehnen bringt direkt danach mehr Bewegungsumfang. Über Wochen wächst er, wenn du mindestens 2 Wochen regelmäßig dehnst; statisches Halten und Anspannen–Entspannen mehr als Schwingen. In Studien wirkten etwa 5 min pro Woche und Muskel an mindestens 5 Tagen. Mehr zeigen Studien nicht, also verspricht die App nicht mehr."
+                "Jedes Dehnen bringt direkt danach mehr Bewegungsumfang. Über Wochen wächst er, wenn du mindestens 2 Wochen regelmäßig dehnst; statisches Halten und Anspannen–Entspannen mehr als Schwingen. In Studien wirkten etwa 5 Min. pro Woche und Muskel an mindestens 5 Tagen. Mehr zeigen Studien nicht, also verspricht die App nicht mehr."
             }
         },
         kind: { kind in
@@ -125,13 +125,13 @@ extension MobilityStrings {
         blockNothingToday: "Schmerztagebuch: heute keine Trainingsvorschläge.",
         blockMatchDay: "Spieltag: nur Atmung oder das kurze Abendprogramm.",
         blockDynamicOnly: "Morgen Spiel: heute nur Programme in Bewegung und Atmung, kein statisches Halten.",
-        blockDayLimit: { "Morgen Spiel: heute höchstens \($0) min Mobilität." },
+        blockDayLimit: { "Morgen Spiel: heute höchstens \($0) Min. Mobilität." },
         blockTooSoon: "Für diese Version ist es nach dem Spiel zu früh: Die kurze passt.",
         blockGentleOnly: "Heute nur Erholung: nur sanfte Programme (nach dem Spiel, abends, Atmung, kurze Bereichsprogramme).",
         noteAfterTeam: "Tag mit Mannschaftstraining: Mach es nach dem Training. Vor dem Training bleibt die App bei Übungen in Bewegung.",
         noteTeamWarmUp: "Vor dem Mannschaftstraining bleibt FIFA 11+ dein Aufwärmen. Dieses Programm ist für dein eigenes Training oder bevor du von zu Hause losgehst.",
         noteNotTraining: "Zur Ruhe kommen, kein Training: am Spieltag in Ordnung.",
-        noteDayLimit: { "Morgen Spiel: heute insgesamt höchstens \($0) min Mobilität." },
+        noteDayLimit: { "Morgen Spiel: heute insgesamt höchstens \($0) Min. Mobilität." },
 
         sideLeft: "Linke Seite",
         sideRight: "Rechte Seite",

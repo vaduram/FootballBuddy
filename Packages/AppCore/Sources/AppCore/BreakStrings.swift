@@ -450,7 +450,7 @@ extension BreakStrings {
         daysValue: { "\($0) \(simplePlural($0, "Tag", "Tage")) pro Woche" },
         weekdaysHint: "Wähle deine Tage oder überlass es der App.",
         minutesQuestion: "Wie lang darf eine Einheit sein?",
-        minutesValue: { $0 >= 60 ? "\($0)+ min" : "\($0) min" },
+        minutesValue: { $0 >= 60 ? "\($0)+ Min." : "\($0) Min." },
         placesQuestion: "Wo kannst du trainieren?",
         placeTitle: { place in
             switch place {

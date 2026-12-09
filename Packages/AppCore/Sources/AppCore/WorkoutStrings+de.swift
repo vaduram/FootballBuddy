@@ -94,7 +94,7 @@ extension WorkoutStrings {
             case .swimRecovery: "Lockeres Schwimmen ohne Stöße."
             case .swimFitness: "Schwimmintervalle: ohne Stöße, wenig Übertrag aufs Laufen."
             case .bikeRecovery: "Lockeres Radeln."
-            case .bikeIntervals: "4 × 4 min auf dem Rad."
+            case .bikeIntervals: "4 × 4 Min. auf dem Rad."
             case .bikeShortHard: "30-Sekunden-Sprints auf dem Rad, wenn die Zeit knapp ist."
             case .bikeTopUp: "Wenn du im letzten Spiel unter 45 Minuten gespielt hast."
             case .mobility: "Beweglichkeit und ein lockeres Gefühl."
@@ -259,9 +259,9 @@ private let germanWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Sehr locker, langsamer als es sich natürlich anfühlt, auf weichem, flachem Boden.",
         "Für alle, die sich lieber bewegen als ruhen. Dass leichte Bewegung dich am nächsten Tag frischer macht als Ruhe, zeigen Studien nicht.")
     case .fourByFour: WorkoutText(
-        "Intervalle 4 × 4 min", "VO2max und Laufkapazität fürs Spiel.",
+        "Intervalle 4 × 4 Min.", "VO2max und Laufkapazität fürs Spiel.",
         "Der Puls steigt in den ersten 1–2 Minuten jedes Abschnitts; die letzten 2 Minuten liegen bei 90–95 % der max. HF. Am Ende jedes Abschnitts bist du fast leer.",
-        "Bei Elite-Junioren hoben 4 × 4 min bei 90–95 % der max. HF zweimal pro Woche die VO2max um etwa 6 ml/kg/min und die Laufstrecke im Spiel um 20 %. Bei mäßig trainierten Männern schlugen sie lockeres Laufen.")
+        "Bei Elite-Junioren hoben 4 × 4 Min. bei 90–95 % der max. HF zweimal pro Woche die VO2max um etwa 6 ml/kg/min und die Laufstrecke im Spiel um 20 %. Bei mäßig trainierten Männern schlugen sie lockeres Laufen.")
     case .fifteenFifteen: WorkoutText(
         "15/15-Läufe", "Aerobe Leistung und Laufen im Wechsel wie im Spiel.",
         "Hart, aber kontrolliert: schnell und locker, kein Sprint. Anstrengung 8–9 am Ende einer Serie. Der Puls hinkt hinterher, richte dich nach den Hütchen.",
@@ -295,7 +295,7 @@ private let germanWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Schwer, aber sauber: beende jeden Satz mit 1–2 guten Wiederholungen in Reserve. Hoch so schnell wie möglich, kontrolliert absenken. In den ersten zwei Wochen 3 Wiederholungen in Reserve.",
         "Schwere halbe Kniebeugen zweimal pro Woche über 8 Wochen steigerten die Maximalkraft um 52 % und verbesserten 10-m-Sprint und Sprunghöhe. Leg 2,5–5 kg drauf, wenn alle Sätze mit 2 Wiederholungen in Reserve gehen.")
     case .minimalLegs: WorkoutText(
-        "Kurze Beinkraft (20 min)", "Kraft in der Saison halten, mit wenig Ermüdung.",
+        "Kurze Beinkraft (20 Min.)", "Kraft in der Saison halten, mit wenig Ermüdung.",
         "Dieselbe schwere Last wie vorher, nur weniger Sätze. 2 Wiederholungen in Reserve.",
         "Eine Einheit pro Woche hielt Kraft, Sprint und Sprung 12 Wochen lang, eine alle zwei Wochen nicht. Ein Satz pro Übung kann reichen, solange die Last schwer bleibt.")
     case .plyometrics: WorkoutText(
@@ -339,7 +339,7 @@ private let germanWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Wenig Widerstand, schnelle Trittfrequenz, Anstrengung 2–3.",
         "Radfahren minderte, anders als Laufen, die Kraftzuwächse bei gleichzeitigem Krafttraining nicht. Dass leichte Bewegung frischer macht, ist nicht belegt.")
     case .bikeFourByFour: WorkoutText(
-        "Rad 4 × 4 min", "VO2max ohne die Stöße des Laufens.",
+        "Rad 4 × 4 Min.", "VO2max ohne die Stöße des Laufens.",
         "Die letzten 2 Minuten jedes Abschnitts bei 90–95 % der max. HF, oder die höchste Leistung, die du 4 Minuten hältst.",
         "Der 4 × 4-Reiz hebt die VO2max, und Radfahren stört die Kraft weniger als Laufen. Die Ausdauer vom Rad überträgt sich nur teilweise aufs Laufen.")
     case .bikeSprints: WorkoutText(

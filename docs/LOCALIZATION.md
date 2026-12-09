@@ -10,6 +10,7 @@ Texty AppCore hlídá `LocalizationAuditTests`, catalogy iPhonu, widgetů a hodi
 - Úrovně soutěže bez názvů skutečných lig: es a pl obecně „třetí úroveň“.
 - Mobilita a jóga, celá sestava cviků: cs „sestava“, de „Programm“, es „rutina“ (en „set“, fr „série“, pl „seria“ beze změny; výzkumné dokumenty dál píšou „set“).
 - Polsky oslovení malým písmenem („ty, cię, twój, twoja…“), velké jen na začátku textu nebo věty; hlídá to test.
+- Německy minuty vždy „Min.“; vypsané „Minuten“ ve větě a složené jednotky („ml/kg/min“) zůstávají.
 
 ## Rozhodnutí z kontroly překladů (rozhodnuto 4. 12. 2026, provedeno ve WP11)
 
@@ -25,7 +26,8 @@ Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Martin roz
    niższych lig“.
 5. **pl „Twój/Ty“ s velkým písmenem** (v AppCore 89×, v catalogu 55× uprostřed věty). **Hotovo:** všude malým písmenem;
    velké jen na začátku textu nebo věty. Hlídá `LocalizationAuditTests.polishAddressesThePlayerInLowercase`.
-6. **de „min“ a „Min.“** jsou obojí na jedné obrazovce hodinek. **Doporučení:** jedna forma.
+6. **de „min“ a „Min.“** byly obojí na jedné obrazovce hodinek. **Hotovo:** všude „Min.“ (i tři obrazovky iPhonu, které
+   jednotku psaly mimo catalog). Hlídá `LocalizationAuditTests.germanWritesMinutesAsMin`.
 7. **de „Schnelle Läufe“** se nevejde do přepínače na obrazovce Úrovně („Schnelle Lä…“). **Doporučení:** kratší
    název; zdroj žádný nenavrhuje.
 8. **es fáze „Build“ = „Carga“**, stejně jako zátěž. **Doporučení:** „Desarrollo“.

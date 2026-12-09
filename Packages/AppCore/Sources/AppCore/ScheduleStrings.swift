@@ -153,7 +153,7 @@ extension ScheduleStrings {
             .cycling: "Lockeres Tempo, leichter Gang.",
             .mobility: "Hüfte, Oberschenkelrückseite, Waden und Rücken; langsam und locker.",
             .easyRun: "Plaudertempo, wenn möglich auf weichem Boden.",
-            .intervals: "Zum Beispiel 4 × 4 min zügig mit 3 min lockerem Traben dazwischen, nach gutem Aufwärmen.",
+            .intervals: "Zum Beispiel 4 × 4 Min. zügig mit 3 Min. lockerem Traben dazwischen, nach gutem Aufwärmen.",
         ],
         reasonStrengthSlot: { "\($0) Tage vor dem Spiel: der übliche Platz für Krafttraining im Fußball." },
         reasonStrengthNoMatch: "In den nächsten Tagen kein Spiel: Platz für Krafttraining.",

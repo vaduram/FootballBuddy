@@ -229,6 +229,17 @@ extension LocalizationAuditTests {
             }
         }
     }
+
+    /// Decision J6 (4 Dec 2026): German writes minutes as "Min."; "min" stays only inside a compound unit ("ml/kg/min").
+    @Test func germanWritesMinutesAsMin() {
+        for table in Self.tables {
+            for (key, text) in Self.texts(table, .de).sorted(by: { $0.key < $1.key }) {
+                for run in Self.letterRuns(text) where run.word == "min" {
+                    #expect(run.before.hasSuffix("/"), "\(table.name).\(key) in de writes \"min\": \(text)")
+                }
+            }
+        }
+    }
 }
 
 /// Arguments the closures get; numbers and names nobody writes by accident.

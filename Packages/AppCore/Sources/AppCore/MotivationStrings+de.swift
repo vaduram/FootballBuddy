@@ -132,7 +132,7 @@ extension MotivationStrings {
                 : "\(percent) % deiner Zeit warst du \(zone), \(lean)."
         },
         zonesEstimated: "Der Platz ist aus deiner Spur geschätzt, die Zonen sind daher nur ungefähr.",
-        zonesOutside: { "\($0) min außerhalb des Platzes nicht gezählt." },
+        zonesOutside: { "\($0) Min. außerhalb des Platzes nicht gezählt." },
 
         ladderTitle: { kind in
             switch kind {

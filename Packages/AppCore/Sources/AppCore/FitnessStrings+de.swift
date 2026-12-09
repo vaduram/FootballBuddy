@@ -4,7 +4,7 @@ extension FitnessStrings {
     static let de = FitnessStrings(
         title: "Fitnesstest",
         submaxName: "Submaximaler Lauf",
-        submaxSubtitle: "3 × 3 min bei 10, 11, 12 km/h",
+        submaxSubtitle: "3 × 3 Min. bei 10, 11, 12 km/h",
         iftName: "30-15 IFT",
         iftSubtitle: "Maximaler Pendeltest mit Signaltönen",
 
