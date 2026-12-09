@@ -74,6 +74,11 @@ struct ReadinessProvider: TimelineProvider {
 struct ReadinessWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: ReadinessEntry
+    /// S12: the system redacts the views marked `privacySensitive` (score, level, signs, illness) where the player chose
+    /// that; colours that tell the level go neutral then too.
+    @Environment(\.redactionReasons) private var redactionReasons
+
+    private var hidesPrivate: Bool { redactionReasons.contains(.privacy) }
 
     private var strings: WidgetStrings { .current }
     private var scoreStrings: ScoreStrings { L10n.score }
@@ -132,7 +137,8 @@ struct ReadinessWidgetView: View {
     // MARK: Shared pieces
 
     private func levelColor(_ level: ReadinessSnapshot.Level) -> Color {
-        switch level {
+        if hidesPrivate { return Theme.secondary }
+        return switch level {
         case .green: Theme.accentFill
         case .orange: Theme.warningFill
         case .red: Theme.heartFill
@@ -163,7 +169,8 @@ struct ReadinessWidgetView: View {
     }
 
     private func statusColor(_ status: ReadinessSnapshot.SignStatus) -> Color {
-        switch status {
+        if hidesPrivate { return Theme.secondary }
+        return switch status {
         case .normal: Theme.accent
         case .deviation: Theme.warningFill
         case .insufficientData: Theme.secondary
@@ -221,6 +228,7 @@ struct ReadinessWidgetView: View {
             .tint(levelColor(s.level))
             .widgetAccentable()
             .accessibilityLabel(spokenScore(s) ?? spokenState(s))
+            .privacySensitive()
         } else {
             levelCircle
         }
@@ -239,6 +247,7 @@ struct ReadinessWidgetView: View {
                         Text("\(s.signsOff)/\(s.signsCounted)").font(.caption2).monospacedDigit()
                     }
                 }
+                .privacySensitive()
             } else {
                 Image(systemName: "soccerball").font(.title3)
             }
@@ -259,6 +268,7 @@ struct ReadinessWidgetView: View {
                         Text(headline(s)).font(.headline).lineLimit(1)
                             .accessibilityLabel(Text(verbatim: spokenScore(s) ?? "\(strings.readiness): \(strings.title(s))"))
                     }
+                    .privacySensitive()
                     ViewThatFits(in: .horizontal) {
                         Text(s.adviceTitle)
                         Text(strings.shortAdviceTitle(s))
@@ -274,14 +284,21 @@ struct ReadinessWidgetView: View {
         }
     }
 
+    /// One line of text: a hidden score would hide the suggestion too, so when redacted (S12) the line is the short
+    /// suggestion alone.
     @ViewBuilder
     private var inline: some View {
         if let s = current {
             let short = strings.shortAdviceTitle(s)
-            ViewThatFits {
-                Label("\(headline(s)) · \(s.adviceTitle)", systemImage: symbol(s))
-                Label("\(headline(s)) · \(short)", systemImage: symbol(s))
-                Label(short, systemImage: symbol(s))
+            if hidesPrivate {
+                Label(short, systemImage: "soccerball")
+            } else {
+                ViewThatFits {
+                    Label("\(headline(s)) · \(s.adviceTitle)", systemImage: symbol(s))
+                    Label("\(headline(s)) · \(short)", systemImage: symbol(s))
+                    Label(short, systemImage: symbol(s))
+                }
+                .privacySensitive()
             }
         } else {
             Label(strings.openToUpdate, systemImage: "soccerball")
@@ -297,6 +314,7 @@ struct ReadinessWidgetView: View {
                 .monospacedDigit()
                 .foregroundStyle(levelColor(s.level))
                 .widgetAccentable()
+                .privacySensitive()
                 .widgetLabel(strings.shortAdviceTitle(s))
                 .accessibilityLabel(spokenScore(s) ?? spokenState(s))
         } else {
@@ -304,6 +322,7 @@ struct ReadinessWidgetView: View {
                 .font(.title3.weight(.bold))
                 .foregroundStyle(current.map { levelColor($0.level) } ?? Theme.accent)
                 .widgetAccentable()
+                .privacySensitive(current != nil)
                 .widgetLabel(current.map { strings.shortAdviceTitle($0) } ?? strings.readiness)
                 .accessibilityLabel(current.map { spokenState($0) } ?? "\(strings.readiness): \(strings.openToUpdate)")
         }
@@ -324,6 +343,7 @@ struct ReadinessWidgetView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .accessibilityLabel(Text(verbatim: spokenScore(snapshot) ?? "\(strings.readiness): \(strings.title(snapshot))"))
+            .privacySensitive()
     }
 
     private var small: some View {
@@ -336,6 +356,7 @@ struct ReadinessWidgetView: View {
                     Text(s.adviceTitle).font(.headline).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.8)
                     Text(s.checkInDone ? strings.signsLine(s) : strings.checkInPrompt)
                         .font(.caption).foregroundStyle(s.checkInDone ? Theme.secondary : Theme.accent).lineLimit(2)
+                        .privacySensitive(s.checkInDone)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
@@ -376,6 +397,7 @@ struct ReadinessWidgetView: View {
                             .accessibilityLabel(Text(strings.sign(sign.id)))
                             .accessibilityValue(s.points(of: sign.id).map { statusName(sign.status) + Text(verbatim: ", \(ReadinessScoring.signed($0))") }
                                                 ?? statusName(sign.status))
+                            .privacySensitive()
                         }
                         if let ratio = s.loadRatio {
                             Text(strings.loadOfUsual(Int((ratio * 100).rounded())))

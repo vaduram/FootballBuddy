@@ -89,8 +89,11 @@ a kód chyby (`ErrorLogText`). Overpass posílá polohu v těle POST, URL v chyb
 
 - Upozornění neobsahují zdravotní hodnoty ani nic z deníku bolesti: ranní dotazník, FIFA 11+, „Jak náročné to
   bylo?“, týdenní přehled, večerka (čas a potřeba spánku v hodinách), na hodinkách výzva k tréninku (čas, soupeř).
-- Widgety na zamčené obrazovce, ciferníku a ve Smart Stacku ukazují skóre a úroveň připravenosti, ikonu nemoci,
-  typ doporučení a počet signálů mimo normál, bez redakce (S12).
+- Widgety na zamčené obrazovce, ciferníku a ve Smart Stacku mají skóre a úroveň připravenosti, ukazatele
+  (stav, body, počet mimo normál) a den „Není mi dobře“ označené jako citlivé (`privacySensitive`, S12, 4. 12. 2026). Systém
+  je skryje, když to hráč v Nastavení iPhonu (Allow Access When Locked → Lock Screen Widgets) nebo hodinek zvolí; typ
+  doporučení, zápas a výzva k dotazníku zůstávají vidět. Skrytí je ověřené jen na zařízení; do té doby počítat s tím, že
+  se může ukazovat.
 - Siri a Zkratky s daty (plán dne, poslední trénink) vyžadují odemčení.
 
 ## 6. Texty, které po zapnutí iCloudu (P3, K2) přestanou platit
