@@ -239,6 +239,6 @@ extension MotivationStrings {
 
         earnedTotal: { "Erreicht: \($0)" },
         principle: "Erfolge, endlose Stufen und Monats-Challenges belohnen die Grundlagen: dabei sein, Schlaf, Check-ins, Aufwärmen und Erholung. Keiner verlangt, dass du härter trainierst.",
-        streakPauseNote: "Tage, an denen du krank bist oder Schmerzen einträgst, unterbrechen keine Serie: Sie werden übersprungen."
+        streakPauseNote: "Tage, an denen du krank bist, Schmerzen einträgst oder in der Pause bist, unterbrechen keine Serie: Sie werden übersprungen."
     )
 }

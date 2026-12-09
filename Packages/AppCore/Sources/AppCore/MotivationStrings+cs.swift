@@ -245,6 +245,6 @@ extension MotivationStrings {
 
         earnedTotal: { "Získáno: \($0)" },
         principle: "Odznaky, nekonečné úrovně a měsíční výzvy odměňují základy: docházku, spánek, ranní dotazník, rozcvičku a regeneraci. Nic z toho po tobě nechce tvrdší trénink.",
-        streakPauseNote: "Dny s nemocí nebo zapsanou bolestí sérii nepřeruší: přeskočí se."
+        streakPauseNote: "Dny s nemocí, zapsanou bolestí nebo pauzou sérii nepřeruší: přeskočí se."
     )
 }

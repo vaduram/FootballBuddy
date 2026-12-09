@@ -233,6 +233,6 @@ extension MotivationStrings {
 
         earnedTotal: { "Zdobyte: \($0)" },
         principle: "Odznaki, niekończące się poziomy i wyzwania miesięczne nagradzają podstawy: obecność, sen, ankietę, rozgrzewkę i regenerację. Żadne nie wymaga cięższego treningu.",
-        streakPauseNote: "Dni choroby lub zapisanego bólu nigdy nie przerywają serii: są pomijane."
+        streakPauseNote: "Dni choroby, zapisanego bólu lub przerwy nigdy nie przerywają serii: są pomijane."
     )
 }

@@ -217,6 +217,6 @@ extension MotivationStrings {
 
         earnedTotal: { "Conseguidos: \($0)" },
         principle: "Logros, niveles sin fin y retos mensuales premian lo básico: estar, dormir, el check-in, el calentamiento y la recuperación. Ninguno te pide entrenar más duro.",
-        streakPauseNote: "Los días con enfermedad o dolor anotado nunca rompen una racha: se saltan."
+        streakPauseNote: "Los días con enfermedad, dolor anotado o parón nunca rompen una racha: se saltan."
     )
 }

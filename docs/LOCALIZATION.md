@@ -39,4 +39,7 @@ Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Martin roz
     „jednotky“; pl „Core“; es „banda elástica“ místo „goma“; es „Mejorar“ místo „Trabajar en mí“. pl „jednostka“ zůstává
     (doporučení: nechat).
 
+Věta o sériích (odznaky) nově jmenuje i pauzu: „Dny s nemocí, zapsanou bolestí nebo pauzou sérii nepřeruší: přeskočí
+se.“ (6 jazyků, poznámka k WP11 z 4. 12. 2026).
+
 Podklady: `D:/OSOBNI/FootballBuddy-work/l10n/review/fixes-{cs,de,fr,es,pl}.json` (mimo repo).
