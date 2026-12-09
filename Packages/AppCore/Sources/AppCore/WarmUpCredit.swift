@@ -54,7 +54,7 @@ extension FIFA11Plus {
     public static func teamLedWeekdays(schedule: WeeklySchedule, teamDays: [Date], matchDays: [Date] = [], now: Date,
                                        calendar: Calendar) -> Set<Int> {
         let today = calendar.startOfDay(for: now)
-        let led = Set(teamDays.map { calendar.startOfDay(for: $0) })
+        let led = Set(teamDays.map { calendar.storedDay($0) })
         let matches = Set(matchDays.map { calendar.startOfDay(for: $0) })
         return Set(schedule.weekdays.filter { weekday in
             var occasions: [Date] = []

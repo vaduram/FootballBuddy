@@ -258,7 +258,7 @@ struct WeeklyReviewTests {
     }
 
     @Test func theManualMatchDateCountsWithoutFixtures() {
-        let r = review(week(0), manual: day(11, hour: 17))
+        let r = review(week(0), manual: day(11))
         #expect(r.nextWeek[4].manualMatch)
         #expect(r.nextWeek.filter(\.manualMatch).count == 1)
     }

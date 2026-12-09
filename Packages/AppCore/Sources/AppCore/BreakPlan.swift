@@ -312,7 +312,7 @@ public enum BreakPlanner {
     /// The stored break while it runs or has yet to start; `nil` for a finished break or another plan.
     public static func running(_ plan: TrainingPlan?, today: Date, calendar: Calendar = Trends.weekCalendar()) -> TrainingPlan? {
         guard let plan, plan.kind == .seasonBreak, plan.breakSetup != nil else { return nil }
-        let index = TrainingPlanner.weeksBetween(TrainingPlanner.weekStart(plan.start, calendar), TrainingPlanner.weekStart(today, calendar),
+        let index = TrainingPlanner.weeksBetween(plan.startWeek(calendar), TrainingPlanner.weekStart(today, calendar),
                                                  calendar)
         return plan.weeks.map { index < $0 } ?? true ? plan : nil
     }
@@ -390,7 +390,7 @@ public enum BreakPlanner {
     /// The plan's phases from its setup and calendar.
     public static func phases(_ plan: TrainingPlan, setup: BreakPlanSetup, count: Int = 0,
                               calendar: Calendar = Trends.weekCalendar()) -> [BreakPhaseWeek] {
-        let start = TrainingPlanner.weekStart(plan.start, calendar)
+        let start = plan.startWeek(calendar)
         let seasonEnd = setup.lastMatch.flatMap { calendar.date(byAdding: .day, value: 7, to: TrainingPlanner.weekStart($0, calendar)) } ?? start
         let restDone = max(0, TrainingPlanner.weeksBetween(seasonEnd, start, calendar))
         let n = plan.weeks ?? max(count, 1)
@@ -683,7 +683,7 @@ public enum BreakPlanner {
     /// open-ended plan shows `count` weeks.
     public static func timeline(_ plan: TrainingPlan, setup: BreakPlanSetup, count: Int = 8,
                                 calendar: Calendar = Trends.weekCalendar()) -> [BreakWeekPlan] {
-        let start = TrainingPlanner.weekStart(plan.start, calendar)
+        let start = plan.startWeek(calendar)
         let planPhases = Self.phases(plan, setup: setup, count: count, calendar: calendar)
         let planTests = Self.tests(planPhases, setup: setup)
         return planPhases.enumerated().map { i, week in
@@ -708,7 +708,7 @@ extension TrainingPlanner {
     static func breakSnapshot(_ plan: TrainingPlan, setup: BreakPlanSetup, today: Date, readiness: ReadinessLevel,
                               loadWellAbove: Bool, log: [ActivityLogEntry], calendar: Calendar, language: AppLanguage,
                               history: PlanHistory?, adjustment: TrainingAdjustment?, teamPerWeek: Int) -> PlanSnapshot {
-        let start = weekStart(plan.start, calendar)
+        let start = plan.startWeek(calendar)
         let offset = weeksBetween(start, weekStart(today, calendar), calendar)
         // Planned before the season's last match: the break has not begun, so this week stays the team's.
         let startsLater = offset < 0
@@ -725,7 +725,7 @@ extension TrainingPlanner {
                                                calendar: calendar)
         }
         func counts(_ goal: PlanWeekTarget, _ i: Int) -> (done: Int, skipped: Int) {
-            let entries = log.filter { weekStart($0.day, calendar) == weekDate(i) }
+            let entries = log.filter { weekStart($0.day(in: calendar), calendar) == weekDate(i) }
             var done = 0
             for slot in ActivitySlot.allCases {
                 done += min(goal.count(slot), entries.filter { $0.done && $0.kind.slot == slot }.count)

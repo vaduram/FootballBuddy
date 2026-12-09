@@ -294,7 +294,7 @@ struct AchievementData {
         let byRegion = Dictionary(grouping: input.pain, by: \.region).values.map { $0.sorted { $0.recordedAt < $1.recordedAt } }
         for entries in byRegion {
             for (i, entry) in entries.enumerated() where entry.level >= PainLog.recoveryLevel || !entry.flags.isEmpty {
-                let start = Days.day(entry.since, calendar), recorded = Days.day(entry.recordedAt, calendar)
+                let start = Days.stampDay(entry.since, calendar), recorded = Days.day(entry.recordedAt, calendar)
                 var end = min(today, recorded + PainLog.staleAfterDays - 1)
                 if i + 1 < entries.count { end = min(end, max(recorded, Days.day(entries[i + 1].recordedAt, calendar) - 1)) }
                 if let cleared = entry.clearedAt { end = min(end, Days.day(cleared, calendar) - 1) }

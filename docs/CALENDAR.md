@@ -3,7 +3,7 @@
 Kontrola 2.–3. 12. 2026 (#380). Jak aplikace počítá dny, týdny a roky, a co zůstává otevřené.
 
 ## Pravidla v kódu
-- **Pondělní týdny** všude: `Trends.weekCalendar` nebo pondělní počítání v `Days` (Achievements.swift).
+- **Pondělní týdny** všude: `Trends.weekCalendar` nebo pondělní počítání v `Days` (Days.swift).
 - **Roky, měsíce a čísla dní jsou gregoriánské**, i když iPhone běží v jiném kalendáři (japonský: 2026 = rok 8,
   buddhistický: 2569, hebrejský): `Calendar.gregorian` v PhoneCalendar.swift. Časové pásmo zůstává z kalendáře telefonu.
 - **Celodenní zápas** z rozpisu trvá celý svůj den, i v den změny času, který má 23 nebo 25 hodin (`MatchSchedule.isOver`).
@@ -11,16 +11,20 @@ Kontrola 2.–3. 12. 2026 (#380). Jak aplikace počítá dny, týdny a roky, a c
 - **Výzva hodinek před zápasem** chodí 20 min před výkopem i v jiném časovém pásmu (pevný okamžik). Výzva k tréninku
   se řídí místními hodinami.
 - „Dnes“ je den v časovém pásmu telefonu.
+- **Uložené dny se čtou v poledne** (P9, P10, rozhodnuto 4. 12. 2026): check-in, noc, HRV a ranní tep, klidový tep,
+  důležitý zápas, týmová rozcvička, ruční datum zápasu, „Hotovo“ u navrženého dne, den „od kdy“ v deníku bolesti a
+  celodenní zápas z rozpisu jsou půlnoc v pásmu, kde vznikly. Celé AppCore i aplikace je čtou o 12 hodin později
+  (`Days.noon`, `Calendar.storedDay`, `Calendar.isStoredDay`, `ActivityLogEntry.day(in:)`, `Fixture.kickoff(in:)`,
+  `MatchSchedule.manualDate` v Days.swift a Fixtures.swift), takže den vydrží přelet až o 11 hodin na východ a 12 na
+  západ (Praha ↔ Londýn, Praha ↔ New York) i dny změny času. Uložená data se nepřepisují. Začátek plánu se po přeletu čte
+  po týdnech (`TrainingPlan.startWeek`).
 
 ## K rozhodnutí
-1. **Uložené dny po přeletu.** Check-in, spánek, HRV, důležitý zápas, týmová rozcvička, ruční datum zápasu a „Hotovo“
-   se ukládají jako půlnoc v pásmu, kde vznikly. Úspěchy je čtou v poledne (vydrží posun až o 11 h), ostatní místa
-   porovnávají `isDate(inSameDayAs:)`. Příklad: hráč z Prahy v Londýně. Dnešní check-in je půlnoc v Praze, tedy 23:00
-   předchozího dne v Londýně. Dnes ho proto chce znovu a důležitý zápas přijde o taper. Týdenní přehled si odporuje:
-   check-iny filtruje podle okamžiku, ale počítá je po dnech. Doporučení kontroly: jedno pravidlo pro celé AppCore,
-   uložené dny číst v poledne, jako to dělá `Days.stampDay`.
-2. **Celodenní zápasy z rozpisu** se ukládají jako půlnoc v pásmu telefonu v době stažení. Po přeletu jsou o den vedle,
-   dokud se rozpis neobnoví. Doporučení: stejné pravidlo jako v bodě 1.
+1. **Uložené dny po přeletu.** Hotovo (P9, rozhodnuto 4. 12. 2026): jedno pravidlo pro celé AppCore i aplikaci, uložené
+   dny se čtou v poledne (viz Pravidla v kódu). Hráč z Prahy v Londýně nebo v New Yorku má dnešní check-in pořád dnešní,
+   důležitý zápas si taper nechá a týdenní přehled check-iny filtruje i počítá po dnech.
+2. **Celodenní zápasy z rozpisu.** Hotovo (P10, rozhodnuto 4. 12. 2026): stejné pravidlo, zápas zůstane na svém dni i
+   před obnovením rozpisu.
 3. **Co je „dnes“ po přeletu.** Doporučení: pásmo telefonu jako teď. Uložené dny číst podle bodu 1.
 4. **Měsíce výzev uložené před #380** u hráče s japonským nebo buddhistickým kalendářem mají rok éry (8 nebo 2569).
    V historii výzev se ukážou se špatným rokem. Velmi vzácné. Doporučení: nechat bez převodu.

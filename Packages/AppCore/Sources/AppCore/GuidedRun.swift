@@ -364,7 +364,7 @@ extension ActivityLogEntry {
     }
 
     private func isSameDone(as logged: ActivityLogEntry, calendar: Calendar) -> Bool {
-        logged.done && calendar.isDate(logged.day, inSameDayAs: day)
+        logged.done && calendar.isDate(logged.day(in: calendar), inSameDayAs: day)
             && (mobility.map { logged.mobility?.set == $0.set } ?? (logged.workout == workout))
     }
 }

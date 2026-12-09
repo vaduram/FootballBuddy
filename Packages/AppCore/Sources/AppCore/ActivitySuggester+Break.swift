@@ -28,15 +28,15 @@ extension ActivitySuggester {
         }
         var used: [Date: [ActivitySlot: Int]] = [:]
         for entry in c.log where entry.done && entry.countsTowardWeeklyLimits {
-            used[weekKey(entry.day), default: [:]][entry.kind.slot, default: 0] += 1
+            used[weekKey(entry.day(in: calendar)), default: [:]][entry.kind.slot, default: 0] += 1
         }
         let todayRed = c.readiness == .red
         let todayEasyOnly = c.readiness == .orange || (c.lastNightHours.map(ReadinessCalculator.isShortNight) ?? false)
         let restToday = c.restDay == .recovery
 
         return dates.enumerated().map { i, day in
-            let logged = c.log.filter { calendar.isDate($0.day, inSameDayAs: day) }
-            let fixture = c.fixtures.first { calendar.isDate($0.kickoff, inSameDayAs: day) }
+            let logged = c.log.filter { calendar.isDate($0.day(in: calendar), inSameDayAs: day) }
+            let fixture = c.fixtures.first { calendar.isDate($0.kickoff(in: calendar), inSameDayAs: day) }
             if matches.contains(day) {
                 return PlannedDay(day: day, isMatchDay: true, matchLabel: fixture?.label, matchDayCode: "MD", teamSessions: [],
                                   suggestions: [], logged: logged, note: s.noteMatchDay)
