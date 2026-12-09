@@ -2040,6 +2040,7 @@ final class AppModel {
             }
         case "fixtures": tab = .settings; settingsPath = [.fixtures]
         case "club": tab = .settings; settingsPath = [.club]
+        case "healthsave": tab = .settings; settingsScrollTarget = "data"
         case "notificationsoff":
             tab = .settings
             notificationsDenied = true

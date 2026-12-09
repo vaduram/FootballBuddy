@@ -94,10 +94,18 @@ struct SettingsView: View {
                     }
 
                     Section("Data") {
-                        Toggle("Save workouts to Health", isOn: Binding(
+                        Toggle(isOn: Binding(
                             get: { model.settings.saveToHealth },
                             set: { value in model.update { $0.saveToHealth = value } }
-                        ))
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Save effort to Health")
+                                Text("Apple Watch always saves the workout itself to Health.")
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.secondary)
+                            }
+                        }
+                        .id("data")
                         Toggle(isOn: Binding(
                             get: { model.settings.automaticWeather },
                             set: { value in model.setAutomaticWeather(value) }

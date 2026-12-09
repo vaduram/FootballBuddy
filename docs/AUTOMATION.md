@@ -91,7 +91,7 @@ Legenda: náročnost **S** = do dne, **M** = pár dní, **L** = týden a víc. P
 - **Sběr dat pro kopy** – stojí baterii a místo, má zůstat volbou.
 - **Mazání dat, obnova ze zálohy, převzetí nastavení ze zálohy** – nevratné kroky, vždy s potvrzením.
 
-**Otevřené rozhodnutí D1 (kontrola povrchů, 2. 12. 2026):** přepínač Nastavení → Data → „Ukládat tréninky do Zdraví“ (`AppSettings.saveToHealth`) řídí jen zápis náročnosti z iPhonu (`HealthWriter.saveEffort`). Hodinky trénink do Zdraví uloží vždy (`HKLiveWorkoutBuilder.finishWorkout`, vedené tréninky taky), volba se k nim vůbec neposílá. Hráč, který přepínač vypne, čeká, že ve Zdraví nic nebude. **Doporučení:** přejmenovat na „Ukládat náročnost do Zdraví“ s poznámkou, že hodinky trénink ukládají vždy (bez uloženého tréninku nejsou kruhy aktivity). Druhá možnost: poslat volbu hodinkám a při vypnutí trénink zahodit (`discardWorkout`), za cenu ztráty kruhů. **Dnes:** přepínač tréninky z hodinek neovlivní.
+**Rozhodnutí D1 (S11, 4. 12. 2026), hotovo:** přepínač Nastavení → Data se jmenuje „Ukládat náročnost do Zdraví“ (`AppSettings.saveToHealth`, beze změny chování: řídí jen zápis náročnosti z iPhonu, `HealthWriter.saveEffort`) a pod ním stojí „Samotný trénink do Zdraví ukládají hodinky vždy.“ Hodinky trénink ukládají dál vždy (`HKLiveWorkoutBuilder.finishWorkout`, i vedené tréninky), takže hráč nepřijde o kruhy aktivity.
 
 ## 3a. Výhled: sdílená databáze hřišť (zatím nic neodesíláme)
 
