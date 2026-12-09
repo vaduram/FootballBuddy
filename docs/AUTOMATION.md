@@ -219,7 +219,7 @@ Hodinky mají vlastní limit: výzvy `prompt-…` ke startu tréninku a zápasu,
 
 **Otevření zvenku**
 - Klepnutí na připomínku: viz tabulka. Delegát se nastaví hned při startu aplikace, takže klepnutí, které aplikaci spustilo, počká na model. Dřív otevíral obrazovku jen nedělní přehled, ostatní nechaly aplikaci tam, kde byla.
-- Widgety: `footballbuddy://today` a `footballbuddy://checkin` (dotazník jen když dnes chybí), viz `docs/WIDGETS.md`. Siri, Zkratky a ovládací prvky: §5.
+- Widgety: `footballbuddy://today` a `footballbuddy://checkin` (dotazník, když dnes chybí; na iPhonu ráno 5–11 h i se snímkem ze včerejška, H15), viz `docs/WIDGETS.md`. Klepnutí vrátí Dnes na začátek (zavře podstránky a odroluje nahoru), kromě rozběhnuté posilovny (U3, 4. 12. 2026). Siri, Zkratky a ovládací prvky: §5.
 - Soubor zálohy `.footballbuddy` z Files, Mailu nebo AirDropu otevře potvrzení obnovy, i během úvodního nastavení (nový telefon).
 - Během úvodního nastavení klepnutí na připomínku, odkaz z widgetu, Siri ani ovládací prvek nic neotevřou (dřív by dotazník nebo Přidat trénink vyskočily až po jeho konci).
 - Spotlight a Handoff aplikace nepoužívá, kromě akcí App Shortcuts ze §5.
@@ -227,5 +227,5 @@ Hodinky mají vlastní limit: výzvy `prompt-…` ke startu tréninku a zápasu,
 **Otevřená rozhodnutí**
 - **NT1 (U1), rozhodnuto 4. 12. 2026, hotovo:** Siri u „Dnešní plán“ začne hlavičkou widgetu („Připravenost 82, připraven.“), jen když widget číslo ukazuje (číslo je a den není „Není mi dobře“); ukazatele dál neříká. Akce na hodinkách (H18) říká totéž.
 - **NT2. Upozornění vypnutá v Nastavení iOS, přepínač připomínky zapnutý.** Přepínač vypadá zapnutý a nic nechodí. **Doporučení:** v Nastavení → Připomínky v tom případě jeden řádek „Upozornění pro Football Buddy jsou v Nastavení iOS vypnutá“ s tlačítkem do nastavení aplikace (`UIApplication.openNotificationSettingsURLString`). **Dnes:** nic.
-- **NT3. Klepnutí na widget, když je v záložce Dnes otevřená podstránka** (Přidat trénink, Dnes večer…): aplikace přepne na Dnes, ale podstránka zůstane, takže hráč nevidí připravenost, na kterou klepl. **Doporučení:** vrátit Dnes na začátek, kromě rozběhnuté posilovny. **Dnes:** podstránka zůstane.
+- **NT3 (U3), rozhodnuto 4. 12. 2026, hotovo:** viz „Otevření zvenku“ výše.
 - **NT4. Čas do postele v noci změny času.** **Doporučení:** nechat skutečné hodiny spánku (jarní noc o hodinu dřív podle hodin), protože jde o potřebu spánku před ranním vstáváním. Druhá možnost: držet obvyklý čas podle hodin a hodinu spánku přiznat. **Dnes:** skutečné hodiny.

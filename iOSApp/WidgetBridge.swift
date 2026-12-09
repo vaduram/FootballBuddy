@@ -23,12 +23,17 @@ extension AppModel {
         receiver.readinessSnapshot = data
     }
 
-    /// `footballbuddy://today` and `footballbuddy://checkin` from the widgets.
+    /// `footballbuddy://today` and `footballbuddy://checkin` from the widgets. Today opens from its top, the readiness the
+    /// player tapped in view, unless a gym session is running there (U3).
     func openDeepLink(_ url: URL) -> Bool {
         guard url.scheme == "footballbuddy" else { return false }
         // During the onboarding the link only opens the app; the check-in would pop up once it ends.
         guard settings.onboardingDone else { return true }
         tab = .today
+        if gymSession == nil {
+            todayPath = []
+            todayTopRequests += 1
+        }
         if url.host == "checkin" && todayCheckIn == nil {
             showCheckIn = true
         }

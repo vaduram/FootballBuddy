@@ -11,7 +11,7 @@ Widget „Připravenost“ ukazuje dnešní semafor s číslem připravenosti 0�
 | iPhone, zamčená obrazovka | kruh, obdélník, řádek | kruh: číslo v ukazateli 0–100 (bez čísla semafor); obdélník: „82 · Připraven“, trénink, zápas/dotazník; řádek: „54 · Ubrat · Lehký trénink“ |
 | Apple Watch | obdélník (i Smart Stack), kruh, roh, řádek | totéž jako zamčená obrazovka; roh: číslo (bez čísla semafor) a zahnutý popisek s krátkým názvem tréninku „Nalehko“ |
 
-Klepnutí otevře záložku Dnes; když dnes chybí dotazník, rovnou ho otevře (`footballbuddy://checkin`); na iPhonu ráno (5–11 h) i se snímkem ze včerejška, protože ten znamená, že dnešní dotazník ještě není (H15). Během úvodního nastavení jen otevře aplikaci, dotazník by jinak vyskočil až po jeho konci (docs/AUTOMATION.md §6).
+Klepnutí otevře záložku Dnes od začátku: zavře otevřené podstránky a odroluje nahoru, kromě rozběhnuté posilovny (U3). Když dnes chybí dotazník, rovnou ho otevře (`footballbuddy://checkin`); na iPhonu ráno (5–11 h) i se snímkem ze včerejška, protože ten znamená, že dnešní dotazník ještě není (H15). Během úvodního nastavení jen otevře aplikaci, dotazník by jinak vyskočil až po jeho konci (docs/AUTOMATION.md §6).
 
 **Dlouhé názvy tréninku.** Nejdelší plný název má v každém jazyce 14–27 znaků (en „Main training day“ 17, cs „Hlavní tréninkový den“ 21, de „Mittleres Training“ 18, fr „Séance modérée“ 14, es „Día de entrenamiento fuerte“ 27, pl „Główny dzień treningowy“ 23). Proto má každý typ ještě krátký název (`WidgetStrings.shortAdvice`, např. „Hlavní den“, „Haupttag“, „Día fuerte“) s nejvýš 12 znaky; hlídá to test `shortAdviceTitlesFitTheWatchCorner`. Limit 12 je rozhodnutí aplikace, ne číslo od Applu: [HIG Complications](https://developer.apple.com/design/human-interface-guidelines/complications) udává pro roh jen výchozí velikost písma, délku textu ne. 12 znaků mají jednoslovné názvy regenerace v němčině, francouzštině a španělštině, kratší být nemůžou. Roh ukazuje vždy krátký název, protože popisek v rohu je jediný text, ukazatel nebo průběh a z několika pohledů si vybere systém sám ([`widgetLabel(label:)`](https://developer.apple.com/documentation/swiftui/view/widgetlabel(label:))), takže `ViewThatFits` tam nejde. Řádek zkouší přes `ViewThatFits` (Apple ho pro různé velikosti doporučuje v [Migrating ClockKit complications to WidgetKit](https://developer.apple.com/documentation/widgetkit/converting-a-clockkit-app)) postupně „54 · Ubrat · Lehký trénink“, „54 · Ubrat · Nalehko“ a „Nalehko“; obdélník plný název, a když se nevejde, krátký. Jak dlouhý text se do rohu a řádku na skutečných hodinkách vejde, je potřeba ověřit na zařízení (CI widgety nefotí).
 
@@ -46,6 +46,7 @@ Rozšíření widgetů na iPhonu (`iOSWidgets`) nese od iOS 18 ovládací prvky 
 - iOS 17: widget připravenosti funguje dál a ovládací prvky se nenabízejí.
 - H15: ráno bez otevření aplikace od včerejška je widget na iPhonu ve Smart Stacku nahoře a klepnutí otevře dotazník; na hodinkách widget nahoru nejde.
 - S12: s vypnutými widgety na zamčené obrazovce (Allow Access When Locked) zamčený iPhone skryje číslo, úroveň a ukazatele, doporučení a zápas zůstanou; na hodinkách totéž ve sníženém jasu. Když ne: nahlásit (WP10 §10).
+- U3: s otevřenou podstránkou na Dnes ukáže klepnutí na widget Dnes nahoře; s rozběhnutou posilovnou zůstane posilovna.
 
 ## Rozhodnutí
 

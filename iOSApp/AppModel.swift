@@ -122,6 +122,8 @@ final class AppModel {
     var scrollToHeartRate = false
     /// Set by the `score` demo screen: Today scrolls down to the readiness card once.
     var scrollToReadiness = false
+    /// U3: a widget tap scrolls Today back to its top; each tap counts one up (`TodayView` watches it).
+    var todayTopRequests = 0
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
     /// When each workout last went to the watch; the watch logs it when the player finishes it there.
@@ -1968,7 +1970,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) {
             tab = .sessions
         }
@@ -2034,6 +2036,18 @@ final class AppModel {
             }
         case "fixtures": tab = .settings; settingsPath = [.fixtures]
         case "club": tab = .settings; settingsPath = [.club]
+        case "widgettap", "widgettapgym":
+            // U3: a page open on Today (a running gym session for the second), then a widget tap.
+            if screen == "widgettapgym" {
+                openGymDemo("gymsession")
+            } else {
+                todayPath = [.bedtime]
+                scrollToReadiness = true
+            }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(1500))
+                if let url = URL(string: "footballbuddy://today") { _ = self?.openDeepLink(url) }
+            }
         case "calendarsuggest":
             tab = .settings
             settingsPath = [.club]
