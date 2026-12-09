@@ -6,6 +6,12 @@ import WidgetKit
 /// and on Apple Watch (watch face and Smart Stack). The phone app computes the snapshot.
 struct ReadinessWidget: Widget {
     static let kind = "FootballBuddyReadiness"
+    /// H15 applies to the iPhone's widget only: opening the watch app does not refresh the snapshot.
+    #if os(iOS)
+    static let onPhone = true
+    #else
+    static let onPhone = false
+    #endif
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: ReadinessProvider()) { entry in
@@ -58,7 +64,7 @@ struct ReadinessProvider: TimelineProvider {
         }
         let entries = dates.sorted().map { date in
             ReadinessEntry(date: date, snapshot: snapshot, relevance: snapshot.map {
-                TimelineEntryRelevance(score: Float($0.relevance(now: date, calendar: calendar)), duration: 0)
+                TimelineEntryRelevance(score: Float($0.relevance(now: date, calendar: calendar, onPhone: ReadinessWidget.onPhone)), duration: 0)
             })
         }
         completion(Timeline(entries: entries, policy: .atEnd))
@@ -90,7 +96,8 @@ struct ReadinessWidgetView: View {
 
     var body: some View {
         content
-            .widgetURL(URL(string: (current?.checkInDone ?? true) ? "footballbuddy://today" : "footballbuddy://checkin"))
+            .widgetURL(URL(string: ReadinessSnapshot.widgetOpensCheckIn(entry.snapshot, now: entry.date, onPhone: ReadinessWidget.onPhone)
+                           ? "footballbuddy://checkin" : "footballbuddy://today"))
             .containerBackground(for: .widget) { background }
     }
 
