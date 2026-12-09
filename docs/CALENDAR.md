@@ -18,6 +18,9 @@ Kontrola 2.–3. 12. 2026 (#380). Jak aplikace počítá dny, týdny a roky, a c
   `MatchSchedule.manualDate` v Days.swift a Fixtures.swift), takže den vydrží přelet až o 11 hodin na východ a 12 na
   západ (Praha ↔ Londýn, Praha ↔ New York) i dny změny času. Uložená data se nepřepisují. Začátek plánu se po přeletu čte
   po týdnech (`TrainingPlan.startWeek`).
+- **Časy** (trénink, připomínky, vstávání, spánek, výkop ve spánkovém plánu) píše `ScheduleFormat.time` podle nastavení
+  iPhonu: region a přepínač 24 h rozhodnou o 12- nebo 24hodinovém čase, slova (dop./odp., AM/PM) jsou v jazyce aplikace
+  (P8, rozhodnuto 4. 12. 2026). Testy AppCore dostávají pevný styl jazyka (`ClockStyle.language`).
 
 ## K rozhodnutí
 1. **Uložené dny po přeletu.** Hotovo (P9, rozhodnuto 4. 12. 2026): jedno pravidlo pro celé AppCore i aplikaci, uložené

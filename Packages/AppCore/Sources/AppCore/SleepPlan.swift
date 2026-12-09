@@ -89,7 +89,7 @@ public struct BedtimePlan: Sendable, Equatable {
         }
         let wakeText = switch wakeBasis {
         case .usual(let n): s.wakeUsual(n)
-        case .typical: s.wakeTypical
+        case .typical: s.wakeTypical(ScheduleFormat.time(minutes: SleepPlanner.typicalWakeMinutes, language: language))
         }
         return (need.raisedToFloor ? [needText, s.needFloor, wakeText] : [needText, wakeText]).map(\.singleFullStops)
     }
@@ -306,6 +306,6 @@ public enum SleepPlanner {
 
     static func clock(_ date: Date, calendar: Calendar, language: AppLanguage) -> String {
         let time = calendar.dateComponents([.hour, .minute], from: date)
-        return L10n.plan(language).clock(time.hour ?? 0, time.minute ?? 0)
+        return ScheduleFormat.time(minutes: (time.hour ?? 0) * 60 + (time.minute ?? 0), language: language)
     }
 }

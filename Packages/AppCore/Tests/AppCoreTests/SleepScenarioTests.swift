@@ -217,7 +217,7 @@ struct SleepPlanSweepTests {
             let clock = (wake.hour ?? -1) * 60 + (wake.minute ?? -1)
             #expect(clock == 7 * 60, "\(month)/\(day): wake \(clock / 60):\(clock % 60)")
             #expect(plan.wake.timeIntervalSince(plan.bedtime) == (8 * 60 + 15) * 60)
-            #expect(plan.lines(calendar: prague, language: .en).first == "8 h 0 min of sleep before you wake at 7:00 am")
+            #expect(plan.lines(calendar: prague, language: .en).first == "8 h 0 min of sleep before you wake at " + ScheduleFormat.time(minutes: 7 * 60, language: .en))
         }
     }
 
@@ -270,13 +270,16 @@ struct SleepPlanSweepTests {
         }
     }
 
-    /// The typical wake-up is written as the plan writes every clock time: "7:00 am" in English, not "7:00".
-    @Test func theTypicalWakeUpUsesTheLanguagesClock() {
-        let wake = SleepPlanner.typicalWakeMinutes
+    /// The typical wake-up is written as every clock time: "7:00 AM" in English, "7:00" in Czech.
+    @Test func theTypicalWakeUpUsesTheLanguagesClock() throws {
+        let calendar = S.utc
+        let evening = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 20)))
+        let plan = try #require(SleepPlanner.plan(night: evening, nights: [], wellness: [], fixtures: [], today: evening,
+                                                  calendar: calendar))
         for language in AppLanguage.allCases {
-            let s = L10n.plan(language)
-            let clock = s.clock(wake / 60, wake % 60)
-            #expect(s.wakeTypical.contains(clock), "\(language): \(s.wakeTypical) does not show \(clock)")
+            let clock = ScheduleFormat.time(minutes: SleepPlanner.typicalWakeMinutes, language: language)
+            let lines = plan.basisLines(language: language)
+            #expect(lines.contains { $0.contains(clock) }, "\(language): \(lines)")
         }
     }
 }

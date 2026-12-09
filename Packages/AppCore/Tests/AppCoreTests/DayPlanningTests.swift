@@ -179,10 +179,10 @@ struct DayPlanningTests {
         #expect(plan.wake == day(1, hour: 7))
         #expect(plan.bedtime == day(0, hour: 22, minute: 45))
         #expect(plan.wakeBasis == .typical)
-        #expect(plan.headline(calendar: calendar, language: .en) == "In bed by 10:45 pm")
+        #expect(plan.headline(calendar: calendar, language: .en) == "In bed by " + ScheduleFormat.time(minutes: 22 * 60 + 45, language: .en))
         #expect(plan.headline(calendar: calendar, language: .cs) == "V posteli do 22:45")
-        #expect(plan.headline(calendar: calendar, language: .fr) == "Au lit avant 22 h 45")
-        #expect(plan.lines(calendar: calendar, language: .en) == ["8 h 0 min of sleep before you wake at 7:00 am"])
+        #expect(plan.headline(calendar: calendar, language: .fr) == "Au lit avant 22:45")
+        #expect(plan.lines(calendar: calendar, language: .en) == ["8 h 0 min of sleep before you wake at " + ScheduleFormat.time(minutes: 7 * 60, language: .en)])
     }
 
     @Test func matchTomorrowMeansHalfAnHourEarlier() throws {
@@ -190,8 +190,8 @@ struct DayPlanningTests {
         let plan = try bedtime(fixtures: [afternoon])
         #expect(plan.bedtime == day(0, hour: 22, minute: 15))
         #expect(!plan.wakeFromKickoff)
-        #expect(plan.lines(calendar: calendar, language: .en).contains("Match tomorrow at 3:00 pm against FK Dubina: 30 minutes earlier tonight."))
-        #expect(plan.reminderBody(calendar: calendar, language: .en) == "Match tomorrow: in bed by 10:15 pm.")
+        #expect(plan.lines(calendar: calendar, language: .en).contains("Match tomorrow at " + ScheduleFormat.time(minutes: 15 * 60, language: .en) + " against FK Dubina: 30 minutes earlier tonight."))
+        #expect(plan.reminderBody(calendar: calendar, language: .en) == "Match tomorrow: in bed by " + ScheduleFormat.time(minutes: 22 * 60 + 15, language: .en) + ".")
     }
 
     @Test func earlyKickoffMovesTheWakeUp() throws {

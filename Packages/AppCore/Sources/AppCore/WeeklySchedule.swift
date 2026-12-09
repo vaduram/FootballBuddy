@@ -21,7 +21,7 @@ public struct TeamSession: Codable, Sendable, Hashable, Identifiable {
         self.name = name
     }
 
-    /// "18:00" (or "6:00 PM") in the given language; `nil` without a start time.
+    /// "18:00" or "6:00 PM", as the iPhone writes times (ClockStyle.current), in the given language; `nil` without a start time.
     public func timeText(in language: AppLanguage = .current) -> String? {
         startMinutes.map { ScheduleFormat.time(minutes: $0, language: language) }
     }
@@ -182,14 +182,48 @@ extension FIFA11Plus {
     }
 }
 
+/// How clock times are written (P8): the iPhone's region and its 24-Hour Time switch decide the pattern; the words (AM/PM)
+/// come from the app language.
+public struct ClockStyle: Sendable, Hashable {
+    /// ISO 3166 region code, e.g. "GB"; `nil` uses the app language's own region (`AppLanguage.clockRegion`).
+    public var region: String?
+    /// `true` 24-hour, `false` 12-hour; `nil` uses the app language's usual clock (12-hour in English, 24-hour otherwise).
+    public var uses24Hour: Bool?
+
+    public init(region: String? = nil, uses24Hour: Bool? = nil) {
+        self.region = region
+        self.uses24Hour = uses24Hour
+    }
+
+    /// The style `locale` writes times in: its region, and 24-hour when its hour pattern counts 0–23. On an iPhone the
+    /// current locale carries the 24-Hour Time switch.
+    public init(locale: Locale) {
+        let hours = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
+        self.init(region: locale.region?.identifier, uses24Hour: hours.contains("H") || hours.contains("k"))
+    }
+
+    /// Each language's own clock, the style before P8: English 12-hour with US conventions, the others 24-hour.
+    public static let language = ClockStyle()
+
+    /// The iPhone's settings now.
+    public static var device: ClockStyle { ClockStyle(locale: .autoupdatingCurrent) }
+
+    /// The apps set it at launch, so their texts follow the iPhone. AppCore tests leave it off: their texts never depend on
+    /// the machine's locale.
+    nonisolated(unsafe) public static var followsDevice = false
+
+    /// The style a text is written in when its caller gives none.
+    public static var current: ClockStyle { followsDevice ? device : language }
+}
+
 public enum ScheduleFormat {
-    /// Clock time in the language's usual style, independent of the device time zone.
-    public static func time(minutes: Int, language: AppLanguage) -> String {
+    /// Clock time `minutes` after midnight in `clock`'s style with `language`'s words, independent of the device time zone.
+    public static func time(minutes: Int, language: AppLanguage, clock: ClockStyle = .current) -> String {
+        let twentyFourHour = clock.uses24Hour ?? (language != .en)
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: language.clockLocaleIdentifier)
+        formatter.locale = Locale(identifier: language.clockLocaleIdentifier(region: clock.region))
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateStyle = .none
-        formatter.timeStyle = .short
+        formatter.setLocalizedDateFormatFromTemplate(twentyFourHour ? "Hmm" : "hmma")
         return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(minutes * 60)))
     }
 
@@ -204,14 +238,25 @@ public enum ScheduleFormat {
 }
 
 extension AppLanguage {
-    var clockLocaleIdentifier: String {
+    /// The region a language's clock and dates follow when the iPhone's region is not used.
+    var clockRegion: String {
         switch self {
-        case .en: "en_US"
-        case .cs: "cs_CZ"
-        case .de: "de_DE"
-        case .fr: "fr_FR"
-        case .es: "es_ES"
-        case .pl: "pl_PL"
+        case .en: "US"
+        case .cs: "CZ"
+        case .de: "DE"
+        case .fr: "FR"
+        case .es: "ES"
+        case .pl: "PL"
         }
+    }
+
+    /// "en_US": the language with its own region, for dates (`ScheduleFormat.dayMonth`, WP4's `WorkoutFormat.testDay`).
+    var clockLocaleIdentifier: String {
+        clockLocaleIdentifier(region: nil)
+    }
+
+    /// "en_GB": the language's words with `region`'s conventions; the language's own region when `region` is `nil`.
+    func clockLocaleIdentifier(region: String?) -> String {
+        "\(rawValue)_\(region ?? clockRegion)"
     }
 }

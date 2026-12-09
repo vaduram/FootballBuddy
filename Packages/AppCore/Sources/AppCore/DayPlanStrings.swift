@@ -19,9 +19,6 @@ extension L10n {
 /// Every text TargetLoad, SleepPlanner, TrainingStatus and HabitPatterns write; a separate table so
 /// the day-planning work stays in its own files. Adding a field forces every language to fill it in.
 public struct DayPlanStrings: Sendable {
-    /// Time of day from hour and minute: "10:30 pm", "22:30", "22 h 30".
-    public let clock: @Sendable (Int, Int) -> String
-
     // Target load
     public let targetRange: @Sendable (Int, Int) -> String
     public let targetRest: @Sendable (Int) -> String
@@ -49,7 +46,8 @@ public struct DayPlanStrings: Sendable {
     public let needTypical: String
     public let needFloor: String
     public let wakeUsual: @Sendable (Int) -> String
-    public let wakeTypical: String
+    /// The typical wake-up before the watch knows the player's mornings; the time comes formatted (`ScheduleFormat.time`).
+    public let wakeTypical: @Sendable (String) -> String
     public let shortfall: @Sendable (String) -> String
     public let reminderTitle: String
     /// Bedtime, sleep need.

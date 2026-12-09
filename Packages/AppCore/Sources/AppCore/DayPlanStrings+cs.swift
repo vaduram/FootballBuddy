@@ -6,8 +6,6 @@ private func sessions(_ n: Int) -> String { "\(n) \(czechPlural(n, one: "jednotk
 
 extension DayPlanStrings {
     static let cs = DayPlanStrings(
-        clock: { hour, minute in "\(hour):\(minute < 10 ? "0" : "")\(minute)" },
-
         targetRange: { "Zátěž dnes \($0)–\($1)" },
         targetRest: { "Volno, nebo zátěž do \($0)" },
         targetHint: { "třeba \($0) min při námaze \($1)–\($2)" },
@@ -32,7 +30,7 @@ extension DayPlanStrings {
         needTypical: "8 hodin spánku, dokud hodinky nezaznamenají aspoň týden tvých nocí.",
         needFloor: "Nikdy méně než 7 hodin: podle konsenzu o spánku sportovců je méně nedostatečné.",
         wakeUsual: { "Vstávání podle tvých posledních \($0) podobných rán." },
-        wakeTypical: "Vstávání v 7:00, dokud hodinky neznají tvá rána.",
+        wakeTypical: { "Vstávání v \($0), dokud hodinky neznají tvá rána." },
         shortfall: { "Poslední 3 noci ti do tvé potřeby chybělo \($0): dřívější večer pomůže dohnat." },
         reminderTitle: "Brzy čas jít spát",
         reminderBody: { "V posteli do \($0), ať se vyspíš \($1)." },
