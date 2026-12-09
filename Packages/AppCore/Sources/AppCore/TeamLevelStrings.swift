@@ -191,8 +191,8 @@ extension TeamLevelStrings {
             case .professional: "Die zwei höchsten Ligen, fast täglich Training"
             case .semiProfessional: "Dritte Liga, viele Spieler arbeiten nebenher"
             case .upperAmateur: "Vierte Liga, drei bis vier Trainings pro Woche"
-            case .regionalAmateur: "Obere Regionalligen, zwei bis drei Trainings pro Woche"
-            case .amateur: "Untere Regionalligen, ein bis zwei Trainings pro Woche"
+            case .regionalAmateur: "Ober- und Verbandsligen, zwei bis drei Trainings pro Woche"
+            case .amateur: "Landes- und Bezirksligen, ein bis zwei Trainings pro Woche"
             case .lowerAmateur: "Kreisligen, etwa ein Training pro Woche"
             case .recreational: "Alte Herren, Betriebs- und Hallenligen"
             }
@@ -359,10 +359,10 @@ extension TeamLevelStrings {
             switch level {
             case .professional: "Zawodowcy"
             case .semiProfessional: "Półzawodowcy"
-            case .upperAmateur: "Wyżsi amatorzy"
+            case .upperAmateur: "Amatorzy wyższych lig"
             case .regionalAmateur: "Amatorzy regionalni"
             case .amateur: "Amatorzy"
-            case .lowerAmateur: "Niżsi amatorzy"
+            case .lowerAmateur: "Amatorzy niższych lig"
             case .recreational: "Piłka rekreacyjna"
             }
         },

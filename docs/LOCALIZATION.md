@@ -16,11 +16,12 @@ Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Martin roz
 
 1. **Mobilita: „set“ = celá sestava cviků** (cs set, de Set, es serie) se pletl se sérií v posilovně. **Hotovo:** cs
    „sestava“, de „Programm“, es „rutina“.
-2. **Hodnocení série „Right“:** fr „Juste“ a es „Justo“ jde číst jako „tak tak“. **Doporučení:** fr „Bien“,
-   es „En su punto“.
-3. **de „Obere/Untere Regionalligen“:** Regionalliga je v Německu 4. liga, takže název klame. **Doporučení:**
-   „Ober- und Verbandsligen“ / „Landes- und Bezirksligen“. Názvy se liší podle regionu.
-4. **pl „Wyżsi/Niżsi amatorzy“** zní jako vyšší a menší postavou. **Doporučení:** „Amatorzy wyższych/niższych lig“.
+2. **Hodnocení série „Right“:** fr „Juste“ a es „Justo“ šlo číst jako „tak tak“. **Hotovo:** fr „Bien“ („la dernière
+   série était bien dosée“), es „En su punto“ („la última serie estuvo en su punto“).
+3. **de „Obere/Untere Regionalligen“:** Regionalliga je v Německu 4. liga. **Hotovo:** „Ober- und Verbandsligen“ /
+   „Landes- und Bezirksligen“. Názvy se liší podle regionu.
+4. **pl „Wyżsi/Niżsi amatorzy“** znělo jako vyšší a menší postavou. **Hotovo:** „Amatorzy wyższych lig“ / „Amatorzy
+   niższych lig“.
 5. **pl „Twój/Ty“ s velkým písmenem:** v AppCore 90× velké a 198× malé, v catalogu 47× a 18×. **Doporučení:** jeden
    styl, v samostatné změně.
 6. **de „min“ a „Min.“** jsou obojí na jedné obrazovce hodinek. **Doporučení:** jedna forma.

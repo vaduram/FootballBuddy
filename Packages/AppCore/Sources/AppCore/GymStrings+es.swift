@@ -126,7 +126,7 @@ extension GymStrings {
         rating: { rating in
             switch rating {
             case .easy: "Fácil"
-            case .right: "Justo"
+            case .right: "En su punto"
             case .hard: "Duro"
             }
         },
@@ -139,7 +139,7 @@ extension GymStrings {
         },
         afterEasy: { "\($0) kg: la última serie fue fácil." },
         afterHard: { "\($0) kg: la última serie fue dura." },
-        afterRight: "Mismo peso: la última serie fue justa.",
+        afterRight: "Mismo peso: la última serie estuvo en su punto.",
         calibration: "Primera vez: empieza ligero y valora cada serie. Puedes cambiar el peso cuando quieras.",
         fromEstimate: { "Según la última vez (máximo estimado: unos \($0) kg)." },
         topOfRange: "La última vez todas las series llegaron a lo alto del rango: un escalón más.",
