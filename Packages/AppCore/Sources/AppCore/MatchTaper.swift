@@ -41,7 +41,7 @@ public enum MatchTaper {
 
     public static func isImportant(_ match: Date?, important: [Date], calendar: Calendar) -> Bool {
         guard let match else { return false }
-        return important.contains { calendar.isDate($0, inSameDayAs: match) }
+        return important.contains { calendar.isStoredDay($0, sameDayAs: match) }
     }
 
     /// The week plan's extras before an important match: one conditioning session and the upper-body session

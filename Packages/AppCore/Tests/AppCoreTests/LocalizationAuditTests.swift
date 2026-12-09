@@ -690,7 +690,6 @@ extension LocalizationAuditTests {
 
     static func fields(of s: DayPlanStrings) -> [String: [String]] {
         [
-            "clock": probe(s.clock),
             "targetRange": probe(s.targetRange),
             "targetRest": probe(s.targetRest),
             "targetHint": probe(s.targetHint),

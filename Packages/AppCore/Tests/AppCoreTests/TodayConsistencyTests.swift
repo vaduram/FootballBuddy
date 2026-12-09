@@ -303,8 +303,8 @@ struct TodayConsistencyTests {
         let sunday = AppCore.Fixture(kickoff: day(4, hour: 15), opponent: "FK Dubina", isHome: true)
         let staleSaturday = day(3)
         let friday = day(2)
-        #expect(MatchSchedule.manualMatch(staleSaturday, fixtures: [sunday], now: friday) == nil)
-        #expect(MatchSchedule.manualMatch(staleSaturday, fixtures: [], now: friday) == staleSaturday)
+        #expect(MatchSchedule.manualMatch(staleSaturday, fixtures: [sunday], now: friday, calendar: calendar) == nil)
+        #expect(MatchSchedule.manualMatch(staleSaturday, fixtures: [], now: friday, calendar: calendar) == staleSaturday)
 
         let context = ActivityPlanContext(today: friday, schedule: WeeklySchedule(sessions: []), fixtures: [sunday], recordedMatches: [],
                                           manualNextMatch: staleSaturday, available: [], readiness: .green, lastNightHours: 8,
@@ -320,7 +320,7 @@ struct TodayConsistencyTests {
                                       readings: [], settings: settings, bedtime: nil, now: day(2, hour: 20), calendar: calendar)
         }
         #expect(card(staleSaturday).matchTomorrow)
-        let fixed = card(MatchSchedule.manualMatch(staleSaturday, fixtures: [sunday], now: day(2, hour: 20)))
+        let fixed = card(MatchSchedule.manualMatch(staleSaturday, fixtures: [sunday], now: day(2, hour: 20), calendar: calendar))
         #expect(!fixed.matchTomorrow && fixed.matchInTwoDays)
     }
 

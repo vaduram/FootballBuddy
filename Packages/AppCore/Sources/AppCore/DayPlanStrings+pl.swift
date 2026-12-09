@@ -6,8 +6,6 @@ private func sessions(_ n: Int) -> String { "\(n) \(slavicPlural(n, one: "trenin
 
 extension DayPlanStrings {
     static let pl = DayPlanStrings(
-        clock: { hour, minute in "\(hour):\(minute < 10 ? "0" : "")\(minute)" },
-
         targetRange: { "Obciążenie dziś \($0)–\($1)" },
         targetRest: { "Odpoczynek albo obciążenie do \($0)" },
         targetHint: { "na przykład \($0) min przy wysiłku \($1)–\($2)" },
@@ -32,7 +30,7 @@ extension DayPlanStrings {
         needTypical: "8 godzin snu, dopóki zegarek nie zapisze tygodnia Twoich nocy.",
         needFloor: "Nigdy mniej niż 7 godzin: według konsensusu o śnie sportowców mniej to za mało.",
         wakeUsual: { "Pobudka według Twoich ostatnich \($0) podobnych poranków." },
-        wakeTypical: "Pobudka o 7:00, dopóki zegarek nie pozna Twoich poranków.",
+        wakeTypical: { "Pobudka o \($0), dopóki zegarek nie pozna twoich poranków." },
         shortfall: { "Przez ostatnie 3 noce do Twojej potrzeby brakowało \($0): wcześniejszy wieczór pomoże nadrobić." },
         reminderTitle: "Wkrótce pora spać",
         reminderBody: { "W łóżku do \($0), żeby przespać \($1)." },

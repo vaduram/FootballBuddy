@@ -408,7 +408,7 @@ struct TrainingPlanScenarioTests {
             var log: [ActivityLogEntry] = []
             for day in 0..<todayOffset {
                 if rng.int(0...2) == 0 { loads.append(Self.load(day, rng.double(100...800), effort: rng.pick([nil, 4, 5, 6, 7, 8]))) }
-                if rng.int(0...3) == 0 { log.append(ActivityLogEntry(day: AdviceWorld.day(day, hour: 12, from: start), kind: rng.pick(ActivityKind.allCases), done: rng.int(0...3) > 0)) }
+                if rng.int(0...3) == 0 { log.append(ActivityLogEntry(day: AdviceWorld.day(day, from: start), kind: rng.pick(ActivityKind.allCases), done: rng.int(0...3) > 0)) }
                 readiness[AdviceWorld.day(day, from: start)] = rng.pick([.green, .green, .green, .orange, .red])
             }
             let plan = TrainingPlanner.anchored(TrainingPlan(kind: kind, start: start, weeks: total), loads: loads, extras: log, usualWeek: 1400,

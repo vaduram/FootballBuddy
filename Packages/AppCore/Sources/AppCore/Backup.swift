@@ -344,9 +344,9 @@ public enum BackupMerge {
         let duplicates = backup.sessions.count - newSessions.count
 
         func byDay<T>(_ phone: [T], _ restored: [T], day: (T) -> Date) -> [T] {
-            var days = Set(phone.map { calendar.startOfDay(for: day($0)) })
+            var days = Set(phone.map { calendar.storedDay(day($0)) })
             var merged = phone
-            for item in restored where days.insert(calendar.startOfDay(for: day(item))).inserted {
+            for item in restored where days.insert(calendar.storedDay(day(item))).inserted {
                 merged.append(item)
             }
             return merged.sorted { day($0) < day($1) }
@@ -428,7 +428,7 @@ public enum BackupMerge {
             let gym: UUID?
         }
         func key(_ entry: ActivityLogEntry) -> Key {
-            Key(day: calendar.startOfDay(for: entry.day), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set,
+            Key(day: calendar.startOfDay(for: entry.day(in: calendar)), kind: entry.kind, workout: entry.workout, mobility: entry.mobility?.set,
                 gym: entry.gym?.session)
         }
         var seen = Set(phone.map(key))

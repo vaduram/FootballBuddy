@@ -244,7 +244,7 @@ struct BreakPlanTests {
                                  calendar: calendar, language: .en, history: history)
     }
 
-    func done(_ offset: Int, _ kind: ActivityKind) -> ActivityLogEntry { ActivityLogEntry(day: day(offset, hour: 18), kind: kind, done: true) }
+    func done(_ offset: Int, _ kind: ActivityKind) -> ActivityLogEntry { ActivityLogEntry(day: day(offset), kind: kind, done: true) }
 
     @Test func aWeekUnder70PercentRepeatsAndNothingIsMadeUp() {
         let plan = BreakPlanner.plan(winter, today: day(-21), calendar: calendar)
@@ -517,7 +517,7 @@ struct BreakPlanTests {
         var log: [ActivityLogEntry] = []
         for planned in first.target.layout ?? [] {
             for kind in Set(planned.sessions.compactMap { $0.workout?.workout.logKind }) {
-                log.append(ActivityLogEntry(day: day(-7 + BreakPlanner.mondayFirst(planned.weekday), hour: 18), kind: kind, done: true))
+                log.append(ActivityLogEntry(day: day(-7 + BreakPlanner.mondayFirst(planned.weekday)), kind: kind, done: true))
             }
         }
         #expect(log.count == first.target.total)

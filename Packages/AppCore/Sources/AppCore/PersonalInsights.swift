@@ -230,12 +230,12 @@ struct Engine {
     }
 
     private func opponent(on matchDay: Date) -> String? {
-        input.fixtures.first { calendar.isDate($0.kickoff, inSameDayAs: matchDay) }?.opponent
+        input.fixtures.first { calendar.isDate($0.kickoff(in: calendar), inSameDayAs: matchDay) }?.opponent
     }
 
     var nextFixture: Fixture? { MatchSchedule.nextFixture(input.fixtures, now: input.today, calendar: calendar) }
 
-    var daysToNextMatch: Int? { nextFixture.map { daysBetween(day, $0.kickoff) } }
+    var daysToNextMatch: Int? { nextFixture.map { daysBetween(day, $0.kickoff(in: calendar)) } }
 
     /// The gap between two matches when they are at most `DayPlanner.congestedMatchDays` apart around today.
     var congestedGap: Int? {
@@ -354,7 +354,7 @@ struct Engine {
     // MARK: Check-in
 
     var todayEntry: WellnessEntry? {
-        input.wellness.first { calendar.isSameDay($0.day, day) }
+        input.wellness.first { calendar.isStoredDay($0.day, sameDayAs: day) }
     }
 
     private func wellnessItems(_ e: WellnessEntry) -> [(name: String, value: Int)] {
@@ -384,12 +384,12 @@ struct Engine {
     }
 
     private func entry(on date: Date) -> WellnessEntry? {
-        input.wellness.first { calendar.isSameDay($0.day, date) }
+        input.wellness.first { calendar.isStoredDay($0.day, sameDayAs: date) }
     }
 
     /// The readiness check-in sign's own rule, so the insight and the sign never disagree.
     private func isLow(_ entry: WellnessEntry) -> Bool {
-        component("wellness", on: entry.day)?.status == .deviation
+        component("wellness", on: Days.noon(entry.day))?.status == .deviation
     }
 
     func checkIn() -> PersonalInsight {
@@ -506,7 +506,7 @@ struct Engine {
                                            sampleSize: dips.count))
         }
         let windowStart = dayOffset(-27, from: day)
-        let lowDays = input.wellness.filter { $0.day >= windowStart && $0.day <= input.today && isLow($0) }.map(\.day)
+        let lowDays = input.wellness.filter { Days.noon($0.day) >= windowStart && calendar.storedDay($0.day) <= input.today && isLow($0) }.map { calendar.storedDay($0.day) }
         if lowDays.count >= PersonalInsights.minimumPatternSample {
             let afterMatch = lowDays.filter { low in
                 matchDays.contains { let d = daysBetween($0, low); return d >= 0 && d <= 2 }
@@ -577,7 +577,7 @@ struct Engine {
 
     private func lastNights(_ count: Int) -> [SleepNight] {
         let start = dayOffset(-(count - 1), from: day)
-        return input.sleep.filter { $0.countsAsNight && $0.day >= start && $0.day <= input.today }
+        return input.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= start && calendar.storedDay($0.day) <= input.today }
     }
 
     /// The trend message that replaced the daily flag for habitual sleep under 7 hours.
@@ -610,7 +610,7 @@ struct Engine {
             } else if off || verdict.status == .expected {
                 headline = verdict.detail; tone = off ? .caution : .neutral
             } else if median == nil {
-                let nights = input.sleep.filter { $0.day < day && $0.day >= dayOffset(-ReadinessCalculator.sleepWindowNights, from: day) }.count
+                let nights = input.sleep.filter { Days.noon($0.day) < day && Days.noon($0.day) >= dayOffset(-ReadinessCalculator.sleepWindowNights, from: day) }.count
                 headline = t.slLearning(max(1, ReadinessCalculator.sleepMinNights - nights)); tone = .learning
             } else {
                 headline = t.slOK(hoursText(last)); tone = .good
@@ -643,9 +643,9 @@ struct Engine {
         var patterns: [InsightPattern] = []
         let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
         let matchSet = context.matchDays
-        let recent = input.sleep.filter { $0.day >= lookback && $0.day <= input.today && !context.isIll($0.day, calendar: calendar) }
-        let before = recent.filter { matchSet.contains(calendar.startOfDay(for: $0.day)) }.map(\.hours)
-        let others = recent.filter { !matchSet.contains(calendar.startOfDay(for: $0.day)) }.map(\.hours)
+        let recent = input.sleep.filter { Days.noon($0.day) >= lookback && calendar.storedDay($0.day) <= input.today && !context.isIll(Days.noon($0.day), calendar: calendar) }
+        let before = recent.filter { matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
+        let others = recent.filter { !matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
         if before.count >= PersonalInsights.minimumSleepPatternNights, others.count >= PersonalInsights.minimumSleepPatternNights,
            let a = Stats(before)?.mean, let b = Stats(others)?.mean {
             if let result = PatternTest.compare(before, others, swc: PatternTest.sleepSWCHours) {
@@ -670,7 +670,7 @@ struct Engine {
     /// Mean of the last three values minus mean of the first three in the 7-day window.
     func restingChange() -> Int? {
         let start = dayOffset(-6, from: day)
-        let values = restingSeries.values.filter { $0.day >= start && $0.day <= input.today }.sorted { $0.day < $1.day }.map(\.value)
+        let values = restingSeries.values.filter { Days.noon($0.day) >= start && calendar.storedDay($0.day) <= input.today }.sorted { $0.day < $1.day }.map(\.value)
         guard values.count >= 6 else { return nil }
         let first = values.prefix(3).reduce(0, +) / 3
         let last = values.suffix(3).reduce(0, +) / 3
@@ -708,7 +708,7 @@ struct Engine {
             meaning.append(below ? t.rhMeaningLow : t.rhMeaningOK)
         }
         let monthAgoStart = dayOffset(-37, from: day), monthAgoEnd = dayOffset(-30, from: day)
-        let monthAgo = series.values.filter { $0.day >= monthAgoStart && $0.day <= monthAgoEnd }.map(\.value)
+        let monthAgo = series.values.filter { Days.noon($0.day) >= monthAgoStart && calendar.storedDay($0.day) <= monthAgoEnd }.map(\.value)
         if monthAgo.count >= 4, let past = Stats(monthAgo) {
             let drop = Int((past.mean - verdict.mean).rounded())
             if drop >= Int(PatternTest.restingSWC) { meaning.append(t.rhFalling(drop)) }
@@ -719,7 +719,7 @@ struct Engine {
 
         var patterns: [InsightPattern] = []
         let curve = recoveryCurve { date, matchDay in
-            guard let value = series.values.first(where: { calendar.isSameDay($0.day, date) })?.value,
+            guard let value = series.values.first(where: { calendar.isStoredDay($0.day, sameDayAs: date) })?.value,
                   let median = Stats.median(ReadinessCalculator.restingWindows(day: matchDay, days: series.values, context: context,
                                                                                calendar: calendar).baseline) else { return nil }
             return value - median
@@ -754,7 +754,7 @@ struct Engine {
         let findings = verdict?.findings ?? []
         let high = !low && findings.contains(.aboveUsual)
         // Off for two very low mornings while the week is in range: the headline quotes this morning.
-        let today = input.morningHRV.first { calendar.isSameDay($0.day, day) }?.value
+        let today = input.morningHRV.first { calendar.isStoredDay($0.day, sameDayAs: day) }?.value
         let sharpOnly = findings.contains(.sharpDrop) && !findings.contains(.belowUsual)
         let quoted = ReadinessCalculator.quote([exp(sharpOnly ? today ?? now.mean : now.mean)],
                                                against: exp(usual.band.lowerBound)...exp(usual.band.upperBound), language: language)
@@ -774,7 +774,7 @@ struct Engine {
         var patterns: [InsightPattern] = []
         let swc = PatternTest.hrvSWC(baselineSD: usual.sd) * 100
         let curve = recoveryCurve { date, matchDay in
-            guard let value = input.morningHRV.first(where: { calendar.isSameDay($0.day, date) })?.value,
+            guard let value = input.morningHRV.first(where: { calendar.isStoredDay($0.day, sameDayAs: date) })?.value,
                   let before = ReadinessCalculator.hrvBaseline(
                     ReadinessCalculator.hrvWindows(day: matchDay, values: input.morningHRV, context: context, calendar: calendar).baseline,
                     calendar: calendar) else { return nil }

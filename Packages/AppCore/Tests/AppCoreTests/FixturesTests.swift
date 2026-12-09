@@ -349,7 +349,7 @@ struct MatchScheduleTests {
 
     @Test func nextFixtureWinsOverTheManualDate() throws {
         let fixtures = [fixture(daysFromNow: -4), fixture(daysFromNow: 3, opponent: "SK Olšany")]
-        let manual = now.addingTimeInterval(86_400)
+        let manual = calendar.startOfDay(for: now).addingTimeInterval(86_400)
 
         let next = try #require(MatchSchedule.nextMatch(fixtures: fixtures, manual: manual, now: now, calendar: calendar))
         let expected = fixtures[1].kickoff

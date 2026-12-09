@@ -41,7 +41,7 @@ struct WorkoutLibraryTests {
     }
 
     func done(_ id: WorkoutID, _ offset: Int, effort: Int? = nil, minutes: Int? = nil) -> ActivityLogEntry {
-        ActivityLogEntry(day: day(offset, hour: 18), kind: w(id).logKind, done: true, workout: id, minutes: minutes,
+        ActivityLogEntry(day: day(offset, hour: minutes == nil ? 0 : 18), kind: w(id).logKind, done: true, workout: id, minutes: minutes,
                          effort: effort ?? w(id).targetEffort.upperBound)
     }
 

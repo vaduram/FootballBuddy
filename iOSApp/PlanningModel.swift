@@ -119,7 +119,7 @@ extension AppModel {
 
     /// The next match day: the next fixture, or the date the player set.
     var nextMatchDay: Date? {
-        nextFixture?.kickoff ?? settings.nextMatchDate
+        nextFixture.map { $0.kickoff(in: .current) } ?? settings.nextMatchDate.map { MatchSchedule.manualDate($0, calendar: .current) }
     }
 
     var nextMatchImportant: Bool {
@@ -135,7 +135,7 @@ extension AppModel {
         let start = calendar.startOfDay(for: day)
         let today = calendar.startOfDay(for: Date())
         updateWithoutReindex { settings in
-            settings.importantMatchDays.removeAll { calendar.isDate($0, inSameDayAs: start) || $0 < today }
+            settings.importantMatchDays.removeAll { calendar.isStoredDay($0, sameDayAs: start) || calendar.storedDay($0) < today }
             if important { settings.importantMatchDays.append(start) }
         }
     }
@@ -174,7 +174,7 @@ extension AppModel {
     // MARK: FIFA 11+ (R12)
 
     var teamWarmUpToday: Bool {
-        settings.teamWarmUpDays.contains { Calendar.current.isDateInToday($0) }
+        settings.teamWarmUpDays.contains { Calendar.current.isStoredDay($0, sameDayAs: Date()) }
     }
 
     var hasTeamTrainingToday: Bool {
@@ -221,7 +221,7 @@ extension AppModel {
     var teamLedWarmUpDays: String? {
         let calendar = Calendar.current
         let days = FIFA11Plus.teamLedWeekdays(schedule: settings.schedule, teamDays: settings.teamWarmUpDays,
-                                              matchDays: fixtures.map(\.kickoff), now: Date(), calendar: calendar)
+                                              matchDays: fixtures.map { $0.kickoff(in: calendar) }, now: Date(), calendar: calendar)
         guard !days.isEmpty else { return nil }
         let names = L10n.load.weekdays
         return days.sorted { ($0 + 5) % 7 < ($1 + 5) % 7 }.map { names[$0 - 1] }.joined(separator: ", ")

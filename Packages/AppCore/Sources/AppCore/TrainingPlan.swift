@@ -397,7 +397,7 @@ public enum TrainingPlanner {
             return breakSnapshot(plan, setup: setup, today: today, readiness: readiness, loadWellAbove: loadWellAbove, log: log,
                                  calendar: calendar, language: language, history: history, adjustment: adjustment, teamPerWeek: teamPerWeek)
         }
-        let start = weekStart(plan.start, calendar)
+        let start = plan.startWeek(calendar)
         let index = max(0, weeksBetween(start, weekStart(today, calendar), calendar))
         func weekDate(_ i: Int) -> Date { calendar.date(byAdding: .weekOfYear, value: i, to: start) ?? start }
         let anchor: PlanAnchor? = history.map { h in
@@ -420,7 +420,7 @@ public enum TrainingPlanner {
             }
         }
         func counts(_ goal: PlanWeekTarget, _ i: Int) -> (done: Int, skipped: Int) {
-            let entries = log.filter { weekStart($0.day, calendar) == weekDate(i) }
+            let entries = log.filter { weekStart($0.day(in: calendar), calendar) == weekDate(i) }
             var done = 0
             for slot in ActivitySlot.allCases {
                 done += min(goal.count(slot), entries.filter { $0.done && $0.kind.slot == slot }.count)
@@ -541,7 +541,7 @@ public enum TrainingPlanner {
     /// check for the day advice, the extras library, the load target and the after-training card, which read it often.
     public static func pausesTeam(_ plan: TrainingPlan?, today: Date, calendar: Calendar = Trends.weekCalendar()) -> Bool {
         guard let plan, plan.kind == .seasonBreak else { return false }
-        let index = weeksBetween(weekStart(plan.start, calendar), weekStart(today, calendar), calendar)
+        let index = weeksBetween(plan.startWeek(calendar), weekStart(today, calendar), calendar)
         // A plain break template counts its first week as running even before it starts; a planned break waits for it.
         if index < 0 && plan.breakSetup != nil { return false }
         return plan.weeks.map { max(0, index) < $0 } ?? true
@@ -693,7 +693,7 @@ public enum TrainingPlanner {
                                language: AppLanguage = .current) -> PlanSuggestion? {
         let s = L10n.plans(language)
         let day = calendar.startOfDay(for: today)
-        let matchDays = Set(fixtures.map { calendar.startOfDay(for: $0.kickoff) } + recordedMatches.map { calendar.startOfDay(for: $0) })
+        let matchDays = Set(fixtures.map { calendar.startOfDay(for: $0.kickoff(in: calendar)) } + recordedMatches.map { calendar.startOfDay(for: $0) })
         let next = matchDays.filter { $0 >= day }.min()
         let last = matchDays.filter { $0 < day }.max()
         let toNext = next.map { days(day, $0, calendar) }
@@ -747,7 +747,7 @@ public enum TrainingPlanner {
         }
 
         if let current {
-            let index = weeksBetween(weekStart(current.start, calendar), thisWeek, calendar)
+            let index = weeksBetween(current.startWeek(calendar), thisWeek, calendar)
             let running = current.weeks.map { index < $0 } ?? true
             if current.kind == plan.kind && running { return nil }
             // A finite plan runs to its end; only open-ended ones give way to the next phase.

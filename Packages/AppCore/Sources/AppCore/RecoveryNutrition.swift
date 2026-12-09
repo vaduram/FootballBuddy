@@ -579,8 +579,8 @@ extension RecoveryNutrition {
         for fixture in fixtures {
             if fixture.hasKickoffTime {
                 if fixture.kickoff > end { candidates.append(UpcomingSession(date: fixture.kickoff, timeKnown: true, isMatch: true)) }
-            } else if calendar.startOfDay(for: fixture.kickoff) > firstDay {
-                candidates.append(UpcomingSession(date: calendar.startOfDay(for: fixture.kickoff), timeKnown: false, isMatch: true))
+            } else if fixture.kickoff(in: calendar) > firstDay {
+                candidates.append(UpcomingSession(date: fixture.kickoff(in: calendar), timeKnown: false, isMatch: true))
             }
         }
         if let manualMatch {
@@ -612,7 +612,7 @@ extension RecoveryNutrition {
         let inTwoDays = calendar.date(byAdding: .day, value: 2, to: day) ?? day
         func sameDay(_ a: Date, _ b: Date) -> Bool { calendar.isDate(a, inSameDayAs: b) }
         func minutes(_ match: SessionSummary) -> Int { match.diary?.minutesPlayed ?? Int((match.activeSeconds / 60).rounded()) }
-        let matchDates = fixtures.map(\.kickoff) + [manualNextMatch].compactMap { $0 }
+        let matchDates = fixtures.map { $0.kickoff(in: calendar) } + [manualNextMatch].compactMap { $0 }
             + sessions.filter { $0.kind == .match }.map(\.startDate)
 
         let recordedToday = sessions.filter { sameDay($0.startDate, day) && $0.id != window.id }
@@ -621,7 +621,7 @@ extension RecoveryNutrition {
             + fixtures.filter { $0.hasKickoffTime && sameDay($0.kickoff, day) && $0.kickoff > end }.count
         let recordedTomorrow = sessions.filter { sameDay($0.startDate, tomorrow) }.count
         let plannedTomorrow = schedule.sessions(on: tomorrow, calendar: calendar).count
-            + fixtures.filter { sameDay($0.kickoff, tomorrow) }.count
+            + fixtures.filter { sameDay($0.kickoff(in: calendar), tomorrow) }.count
 
         var matchMinutes: Int?
         if kind == .match {

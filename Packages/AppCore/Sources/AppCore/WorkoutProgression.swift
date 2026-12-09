@@ -62,7 +62,7 @@ public enum WorkoutProgression {
                                 redMornings: Set<Date> = [], calendar: Calendar) -> WorkoutProgress {
         let today = calendar.startOfDay(for: day)
         let mornings = Set(redMornings.map { calendar.startOfDay(for: $0) })
-        let done = log.filter { $0.done && $0.counts(as: workout.id) && calendar.startOfDay(for: $0.day) <= today }
+        let done = log.filter { $0.done && $0.counts(as: workout.id) && calendar.startOfDay(for: $0.day(in: calendar)) <= today }
             .sorted { $0.day < $1.day }
         let top = max(0, workout.levels.count - 1)
         func days(_ a: Date, _ b: Date) -> Int {
@@ -74,7 +74,7 @@ public enum WorkoutProgression {
         var runStart: Date?, last: Date?
         var advancedLast = false
         for entry in done {
-            let date = calendar.startOfDay(for: entry.day)
+            let date = calendar.startOfDay(for: entry.day(in: calendar))
             if let last, days(last, date) >= restartGapDays {
                 level = lower(level)
                 streak = 0

@@ -183,7 +183,7 @@ public enum PlanProgress {
         let end = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
         let counted = Set(loads.map(\.id))
         return loads.filter { $0.start >= weekStart && $0.start < end }.reduce(0) { $0 + $1.load }
-            + extras.filter { $0.day >= weekStart && $0.day < end && !counted.contains(WorkoutLoad.id($0)) }
+            + extras.filter { $0.day(in: calendar) >= weekStart && $0.day(in: calendar) < end && !counted.contains(WorkoutLoad.id($0)) }
                 .reduce(0) { $0 + extraLoad($1) }
     }
 
@@ -230,7 +230,7 @@ public enum PlanProgress {
     /// Longest run of empty days in the 28 days before `start`.
     static func longestGap(before start: Date, loads: [SessionLoad], extras: [ActivityLogEntry], calendar: Calendar) -> Int {
         let day0 = calendar.startOfDay(for: start)
-        let active = Set(loads.map { calendar.startOfDay(for: $0.start) } + extras.filter(\.done).map { calendar.startOfDay(for: $0.day) })
+        let active = Set(loads.map { calendar.startOfDay(for: $0.start) } + extras.filter(\.done).map { calendar.startOfDay(for: $0.day(in: calendar)) })
         var longest = 0, run = 0
         for back in (1...28).reversed() {
             guard let day = calendar.date(byAdding: .day, value: -back, to: day0) else { continue }

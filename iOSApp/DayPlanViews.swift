@@ -6,7 +6,7 @@ import SwiftUI
 
 extension AppModel {
     var matchDays: [Date] {
-        summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map(\.kickoff)
+        summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map { $0.kickoff(in: .current) }
     }
 
     /// `advice` is the day advice the card already shows; working it out again here doubled its cost on every Today
@@ -49,15 +49,15 @@ extension AppModel {
 
     var habitMornings: Int {
         let start = Calendar.current.date(byAdding: .day, value: -HabitPatterns.windowDays, to: Date()) ?? Date()
-        return wellness.filter { $0.day > start && ($0.alcohol != nil || $0.lateCaffeine != nil || $0.outsideStress != nil) }.count
+        return wellness.filter { Calendar.current.storedDay($0.day) > start && ($0.alcohol != nil || $0.lateCaffeine != nil || $0.outsideStress != nil) }.count
     }
 
-    /// "1:30 pm": coffee after this would be within 9 hours of yesterday's usual bedtime (Gardiner 2023), not of
+    /// "1:30 PM" or "13:30": coffee after this would be within 9 hours of yesterday's usual bedtime (Gardiner 2023), not of
     /// tonight's plan, which moves earlier before a match.
     var caffeineCutoffText: String? {
         guard let cutoff = SleepPlanner.caffeineCutoff(nights: sleepNights, wellness: wellness, today: Date(), calendar: .current,
                                                        context: readinessContext) else { return nil }
-        return L10n.plan.clock(cutoff.hour, cutoff.minute)
+        return ScheduleFormat.time(minutes: cutoff.hour * 60 + cutoff.minute, language: .current)
     }
 
     func rescheduleBedtimeReminders() {
