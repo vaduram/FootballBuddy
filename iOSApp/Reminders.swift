@@ -172,6 +172,16 @@ extension AppModel {
         Reminders.scheduleCheckIn(hour: settings.checkInReminderHour, ask: ask)
     }
 
+    /// U2: whether iOS Settings has notifications for the app turned off. Read each time the app becomes active, so the row
+    /// in Settings goes when the player comes back with notifications allowed (and appears after a refused prompt).
+    func refreshNotificationStatus() {
+        guard !demo else { return }
+        Task { @MainActor [weak self] in
+            let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            self?.notificationsDenied = status == .denied
+        }
+    }
+
     /// A tapped reminder opens its screen. Before the onboarding is done nothing opens, as for Siri and the controls.
     func openNotification(_ identifier: String) {
         guard settings.onboardingDone, let reminder = PhoneReminder(identifier: identifier) else { return }

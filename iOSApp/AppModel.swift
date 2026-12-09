@@ -124,6 +124,10 @@ final class AppModel {
     var scrollToReadiness = false
     /// U3: a widget tap scrolls Today back to its top; each tap counts one up (`TodayView` watches it).
     var todayTopRequests = 0
+    /// Set by the `healthsave` and `notificationsoff` demo screens: Settings scrolls to that row once.
+    var settingsScrollTarget: String?
+    /// U2: notifications for Football Buddy are turned off in iOS Settings (`refreshNotificationStatus`).
+    var notificationsDenied = false
     /// Extra activities the player marked done or dismissed.
     private(set) var activityLog: [ActivityLogEntry] = []
     /// When each workout last went to the watch; the watch logs it when the player finishes it there.
@@ -2036,6 +2040,10 @@ final class AppModel {
             }
         case "fixtures": tab = .settings; settingsPath = [.fixtures]
         case "club": tab = .settings; settingsPath = [.club]
+        case "notificationsoff":
+            tab = .settings
+            notificationsDenied = true
+            settingsScrollTarget = "reminders"
         case "widgettap", "widgettapgym":
             // U3: a page open on Today (a running gym session for the second), then a widget tap.
             if screen == "widgettapgym" {
