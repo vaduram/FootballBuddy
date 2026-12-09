@@ -81,7 +81,7 @@ extension GymStrings {
         setsMeters: { "\($0) × \($1) m" },
         kg: { "\($0) kg" },
         bodyweight: "Körpergewicht",
-        rest: { "Pause \(gymRestTime($0))" },
+        rest: { "Pause \(gymRestTime($0, minutes: "Min."))" },
         tempo: { tempo in
             switch tempo {
             case .controlled: "In etwa 2 s runter, schnell hoch"
