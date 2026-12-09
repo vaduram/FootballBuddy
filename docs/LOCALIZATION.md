@@ -8,13 +8,14 @@ Texty AppCore hlídá `LocalizationAuditTests`, catalogy iPhonu, widgetů a hodi
 - Týmový trénink: de „Mannschaftstraining“ (dřív i „Teamtraining“).
 - Celý trénink v posilovně: cs „trénink“ (ne „set“); série zůstává „série“.
 - Úrovně soutěže bez názvů skutečných lig: es a pl obecně „třetí úroveň“.
+- Mobilita a jóga, celá sestava cviků: cs „sestava“, de „Programm“, es „rutina“ (en „set“, fr „série“, pl „seria“ beze změny; výzkumné dokumenty dál píšou „set“).
 
-## Otevřená rozhodnutí (kontrola překladů 2. 12. 2026)
+## Rozhodnutí z kontroly překladů (rozhodnuto 4. 12. 2026, provedeno ve WP11)
 
-Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Tyhle body jsou volba slov, kód je zatím nemění.
+Kontrola prošla 1 310 textů přidaných nebo změněných od 1. 12. Martin rozhodl 4. 12. podle doporučení (ROZHODNUTI.md §11, J1–J10).
 
-1. **Mobilita: „set“ = celá sestava cviků** (cs set, de Set, es serie) se plete se sérií v posilovně.
-   **Doporučení:** cs „sestava“, de „Programm“, es „rutina“.
+1. **Mobilita: „set“ = celá sestava cviků** (cs set, de Set, es serie) se pletl se sérií v posilovně. **Hotovo:** cs
+   „sestava“, de „Programm“, es „rutina“.
 2. **Hodnocení série „Right“:** fr „Juste“ a es „Justo“ jde číst jako „tak tak“. **Doporučení:** fr „Bien“,
    es „En su punto“.
 3. **de „Obere/Untere Regionalligen“:** Regionalliga je v Německu 4. liga, takže název klame. **Doporučení:**

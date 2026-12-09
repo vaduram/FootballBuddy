@@ -179,7 +179,7 @@ extension MotivationStrings {
             case .goodNights: "Každá noc se 7 a více hodinami spánku."
             case .mobility: "Každý den s mobilitou."
             case .recoveryAfterMatches: "Každý zápas, po kterém do 2 dnů přijde něco lehkého: mobilita, volný běh, plavání nebo kolo."
-            case .guidedWeeks: "Každý týden s dokončeným vedeným tréninkem nebo setem mobility či jógy delším než 10 minut. Stačí jeden týdně."
+            case .guidedWeeks: "Každý týden s dokončeným vedeným tréninkem nebo sestavou mobility či jógy delší než 10 minut. Stačí jeden týdně."
             case .fitnessTests: "Každý kondiční nebo kamerový test aspoň 3 týdny po předchozím. Počítají se testy, ne výsledky."
             case .friends: "Každý kamarád, kterého sleduješ nebo který sleduje tebe."
             }

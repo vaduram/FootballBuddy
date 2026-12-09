@@ -3,10 +3,10 @@ import Foundation
 extension MobilityStrings {
     static let de = MobilityStrings(
         sectionTitle: "Mobilität und Yoga",
-        sectionFooter: "Sets, die du selbst auswählst, jedes mit seiner genauen Dauer. Vor dem Training und am Tag vor dem Spiel nur Übungen in Bewegung.",
+        sectionFooter: "Programme, die du selbst auswählst, jedes mit seiner genauen Dauer. Vor dem Training und am Tag vor dem Spiel nur Übungen in Bewegung.",
         byArea: "Nach Körperbereich",
-        byAreaDetail: "Ein kurzes und ein langes Set für jeden der 9 Bereiche",
-        wholeSets: "Ganze Sets",
+        byAreaDetail: "Ein kurzes und ein langes Programm für jeden der 9 Bereiche",
+        wholeSets: "Ganze Programme",
         wholeSetsDetail: "Vor dem Training, nach dem Spiel, abends, morgens, Yoga, Atmung",
         areasFooter: "Kurz: eine Runde, um in Bewegung zu kommen. Lang: zwei Runden oder Anspannen–Entspannen. Die Beweglichkeit wächst, wenn du die lange Version an mindestens 5 Tagen pro Woche 2–4 Wochen lang machst; danach reicht 2–3-mal pro Woche, um sie zu halten.",
         wholeSetsFooter: "Die Dauer zählt jedes Halten, jeden Seitenwechsel (5 s) und jeden Wechsel zur nächsten Übung (15 s), genau wie die Uhr es abspielt.",
@@ -75,7 +75,7 @@ extension MobilityStrings {
             case .recovery:
                 "Für Körpergefühl und Bewegung. In Studien brachte Dehnen nach der Belastung die Kraft nicht schneller zurück und verringerte den Muskelkater in den 3 Tagen danach nicht."
             case .morning:
-                "Bewegung durch den ganzen Bewegungsumfang erhält ihn. Laut Empfehlungen ist tägliches Dehnen am besten, und auch Halten von 10–30 s zählt. Kurze tägliche Sets summieren sich über die Woche."
+                "Bewegung durch den ganzen Bewegungsumfang erhält ihn. Laut Empfehlungen ist tägliches Dehnen am besten, und auch Halten von 10–30 s zählt. Kurze tägliche Programme summieren sich über die Woche."
             case .evening:
                 "Ruhige Positionen am Boden und langes Ausatmen helfen, zur Ruhe zu kommen. In einer kleinen Studie verbesserten 15 min langsames Atmen vor dem Schlafen über 30 Tage, wie die Leute ihren Schlaf bewerteten. Es hilft beim Runterkommen, manchen auch beim Einschlafen, garantiert aber keinen Schlaf."
             case .yoga:
@@ -124,12 +124,12 @@ extension MobilityStrings {
 
         blockNothingToday: "Schmerztagebuch: heute keine Trainingsvorschläge.",
         blockMatchDay: "Spieltag: nur Atmung oder das kurze Abendprogramm.",
-        blockDynamicOnly: "Morgen Spiel: heute nur Sets in Bewegung und Atmung, kein statisches Halten.",
+        blockDynamicOnly: "Morgen Spiel: heute nur Programme in Bewegung und Atmung, kein statisches Halten.",
         blockDayLimit: { "Morgen Spiel: heute höchstens \($0) min Mobilität." },
         blockTooSoon: "Für diese Version ist es nach dem Spiel zu früh: Die kurze passt.",
-        blockGentleOnly: "Heute nur Erholung: nur sanfte Sets (nach dem Spiel, abends, Atmung, kurze Bereichssets).",
+        blockGentleOnly: "Heute nur Erholung: nur sanfte Programme (nach dem Spiel, abends, Atmung, kurze Bereichsprogramme).",
         noteAfterTeam: "Tag mit Mannschaftstraining: Mach es nach dem Training. Vor dem Training bleibt die App bei Übungen in Bewegung.",
-        noteTeamWarmUp: "Vor dem Mannschaftstraining bleibt FIFA 11+ dein Aufwärmen. Dieses Set ist für dein eigenes Training oder bevor du von zu Hause losgehst.",
+        noteTeamWarmUp: "Vor dem Mannschaftstraining bleibt FIFA 11+ dein Aufwärmen. Dieses Programm ist für dein eigenes Training oder bevor du von zu Hause losgehst.",
         noteNotTraining: "Zur Ruhe kommen, kein Training: am Spieltag in Ordnung.",
         noteDayLimit: { "Morgen Spiel: heute insgesamt höchstens \($0) min Mobilität." },
 
@@ -217,7 +217,7 @@ private func germanMobilityExercise(_ id: MobilityExerciseID) -> MobilityExercis
                  "Runder Rücken statt Vorlehnen aus der Hüfte.")
     case .frog:
         return T("Frosch",
-                 "Auf Unterarmen und Knien, Knie weit auseinander, Schienbeine parallel. Schieb das Becken langsam nach hinten. Eine intensive Position: nie die erste Übung eines Sets.",
+                 "Auf Unterarmen und Knien, Knie weit auseinander, Schienbeine parallel. Schieb das Becken langsam nach hinten. Eine intensive Position: nie die erste Übung eines Programms.",
                  "Becken sackt ins Hohlkreuz.")
     case .inchworm:
         return T("Raupe",
