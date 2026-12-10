@@ -485,6 +485,15 @@ struct GuidedWorkoutTests {
         let bout: Double? = 120
         #expect(GuidedGuide.settleSeconds(blockSeconds: 240) == bout)
         #expect(GuidedGuide.settleSeconds(blockSeconds: 179) == nil)
+        // A bout of 3-10 min is judged in its last 2 min, whatever its length.
+        let sixMinutes: Double? = 240
+        #expect(GuidedGuide.settleSeconds(blockSeconds: 360) == sixMinutes)
+        let threeMinutes: Double? = 60
+        #expect(GuidedGuide.settleSeconds(blockSeconds: 180) == threeMinutes)
+        let justUnderTen: Double? = 479
+        #expect(GuidedGuide.settleSeconds(blockSeconds: 599) == justUnderTen)
+        let tenMinutes: Double? = 180
+        #expect(GuidedGuide.settleSeconds(blockSeconds: 600) == tenMinutes)
     }
 
     @Test func paceAndDistanceFromTheTrack() throws {

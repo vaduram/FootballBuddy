@@ -96,6 +96,7 @@ struct FitnessIntroView: View {
 
 struct SubmaxRunView: View {
     @Environment(FitnessTestController.self) private var test
+    @State private var confirmStop = false
 
     var body: some View {
         let s = test.strings
@@ -131,7 +132,13 @@ struct SubmaxRunView: View {
                         ProgressView()
                     }
                 }
-                StopButton(title: s.stop) { test.stop() }
+                StopButton(title: s.stop) {
+                    if test.stopNeedsConfirmation { confirmStop = true } else { test.discard() }
+                }
+                    .confirmationDialog(Text(verbatim: s.endQuestion), isPresented: $confirmStop) {
+                        Button { test.stop() } label: { Text(verbatim: s.endAndSave) }
+                        Button(role: .destructive) { test.discard() } label: { Text(verbatim: s.discard) }
+                    }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
@@ -141,6 +148,7 @@ struct SubmaxRunView: View {
 
 struct IFTRunView: View {
     @Environment(FitnessTestController.self) private var test
+    @State private var confirmStop = false
 
     var body: some View {
         let s = test.strings
@@ -165,7 +173,13 @@ struct IFTRunView: View {
                     }
                 }
                 HeartRow(bpm: test.heartRate, note: nil)
-                StopButton(title: s.stop) { test.stop() }
+                StopButton(title: s.stop) {
+                    if test.stopNeedsConfirmation { confirmStop = true } else { test.discard() }
+                }
+                    .confirmationDialog(Text(verbatim: s.endQuestion), isPresented: $confirmStop) {
+                        Button { test.stop() } label: { Text(verbatim: s.endAndSave) }
+                        Button(role: .destructive) { test.discard() } label: { Text(verbatim: s.discard) }
+                    }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)

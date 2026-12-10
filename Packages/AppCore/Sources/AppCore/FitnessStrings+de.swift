@@ -24,6 +24,9 @@ extension FitnessStrings {
         start: "Starten",
         stop: "Test beenden",
         done: "Fertig",
+        endQuestion: "Test beenden?",
+        endAndSave: "Beenden und sichern",
+        discard: "Verwerfen",
 
         stageOf: { "Stufe \($0) von \($1)" },
         target: { "Ziel \($0)" },

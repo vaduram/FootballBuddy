@@ -24,6 +24,9 @@ extension FitnessStrings {
         start: "Začít",
         stop: "Ukončit test",
         done: "Hotovo",
+        endQuestion: "Ukončit test?",
+        endAndSave: "Ukončit a uložit",
+        discard: "Zahodit",
 
         stageOf: { "Úsek \($0) z \($1)" },
         target: { "Cíl \($0)" },

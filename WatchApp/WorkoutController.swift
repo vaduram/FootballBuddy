@@ -136,6 +136,7 @@ final class WorkoutController {
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
+        health.onSessionLost = { [weak self] in self?.healthSessionLost() }
         locations.onLocations = { [weak self] fixes in
             Task { @MainActor in self?.addLocations(fixes) }
         }
@@ -168,6 +169,20 @@ final class WorkoutController {
     func receivePhoneData() async {
         guard !demo else { return }
         await sync.receivePending()
+    }
+
+    /// A transfer that failed stays in the outbox; it is queued again whenever the app comes to the front.
+    func resendPendingTransfers() {
+        guard !demo else { return }
+        sync.resendPending()
+    }
+
+    /// Health ended the workout under the recording (another workout app, a system fault). The recording goes on with the
+    /// GPS; the player is told with a tap and on the result screen.
+    private func healthSessionLost() {
+        guard screen == .workout || screen == .halftime else { return }
+        WKInterfaceDevice.current().play(.failure)
+        errorMessage = String(localized: "Health stopped the workout during the session. Heart rate from the watch and the route in Health may have gaps.")
     }
 
     private func startMotionIfWanted() {
@@ -321,6 +336,7 @@ final class WorkoutController {
             guard let recorder = self.recorder else { return }
             switch InterruptedSession.recovery(of: recorder, now: time(at: Date()), workoutAlive: alive) {
             case .carryOn:
+                restoreRoute(of: recorder.record)
                 startMotionIfWanted()
             case .end(let end):
                 // The watch was off (battery dead): end where the record stops, not hours later.
@@ -330,6 +346,17 @@ final class WorkoutController {
             }
         }
         startFlushing()
+    }
+
+    /// The recovered workout has a new route builder: the track recorded so far goes into it again, so the route in Health
+    /// does not start only at the restart.
+    private func restoreRoute(of record: SessionRecord) {
+        let fixes = record.locations.map {
+            CLLocation(coordinate: CLLocationCoordinate2D(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude),
+                       altitude: 0, horizontalAccuracy: $0.horizontalAccuracy ?? RouteFixFilter.maxAccuracyMeters, verticalAccuracy: -1,
+                       timestamp: record.startDate.addingTimeInterval($0.time))
+        }
+        health.addRoute(fixes, since: record.startDate)
     }
 
     /// H13: the app restarted mid-session but HealthKit's workout did not survive. A new one from now brings back the wrist
@@ -566,6 +593,7 @@ final class WorkoutController {
         if isPaused {
             recorder?.resume(at: now)
             health.resume()
+            startMotionIfWanted()
             log(buffer.drain(then: .resume, at: now))
         } else {
             recorder?.pause(at: now)
@@ -591,6 +619,7 @@ final class WorkoutController {
         recorder?.startNextPeriod(at: now)
         log(buffer.drain(then: .startNextPeriod, at: now))
         health.resume()
+        startMotionIfWanted()
         page = .metrics
         screen = .workout
     }
@@ -776,7 +805,7 @@ final class WorkoutController {
             recorder?.add(location: sample)
             buffer.add(location: sample)
         }
-        health.addRoute(fixes)
+        health.addRoute(fixes, since: startDate)
     }
 
     // MARK: Demo mode for the simulator and CI screenshots
