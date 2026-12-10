@@ -100,7 +100,7 @@ extension ReadinessScoring {
         let delta = today.value - yesterday.value
         guard delta != 0, abs(delta) >= changeSentencePoints || today.level != yesterday.level else { return nil }
         let points = { (score: ReadinessScore, id: String) in score.contributions.first { $0.id == id }?.points }
-        let moved = ["wellness", "sleep", "restingHR", "hrv"].compactMap { id -> (String, Int)? in
+        let moved = ReadinessSign.allCases.map(\.rawValue).compactMap { id -> (String, Int)? in
             guard let now = points(today, id), let before = points(yesterday, id) else { return nil }
             return (id, (now - before) * delta.signum())
         }

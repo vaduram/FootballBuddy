@@ -58,9 +58,9 @@ public enum ReadinessScoring {
     /// ... for at most this many signs (the light is red from 2).
     public static let maxPenalisedSigns = 2
     /// Decision 3: check-in, sleep and the heart one third each; resting HR and HRV split the heart's third.
-    public static let weights: [String: Double] = ["wellness": 1.0 / 3, "sleep": 1.0 / 3, "restingHR": 1.0 / 6, "hrv": 1.0 / 6]
+    public static let weights: [String: Double] = Dictionary(uniqueKeysWithValues: ReadinessSign.allCases.map { ($0.rawValue, $0.weight) })
     /// Signs that share one weight: without an HRV result resting HR carries the whole third, and the other way round.
-    static let heartSigns = ["restingHR", "hrv"]
+    static let heartSigns = [ReadinessSign.restingHR.rawValue, ReadinessSign.hrv.rawValue]
     /// Decision 4: the day after a match (and the night after an evening match) sits against the usual day, so an
     /// expected dip still takes points while the light stays green. `false`: against the player's post-match range.
     public static let afterMatchAgainstUsualDay = true
@@ -175,7 +175,7 @@ public enum ReadinessScoring {
 
     /// Signs off first, then the largest share, then the card's order.
     static func ordered(_ contributions: [ScoreContribution]) -> [ScoreContribution] {
-        let order = ["wellness", "sleep", "restingHR", "hrv", "ill"]
+        let order = ReadinessSign.allCases.map(\.rawValue) + ["ill"]
         let rank = { (c: ScoreContribution) in order.firstIndex(of: c.id) ?? order.count }
         return contributions.sorted {
             if $0.off != $1.off { return $0.off }

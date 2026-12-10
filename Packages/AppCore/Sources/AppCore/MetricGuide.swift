@@ -173,13 +173,7 @@ public enum MetricGuide {
 
     /// The explanation for a `ReadinessComponent.id`.
     public static func explanation(forComponent id: String, language: AppLanguage = .current) -> MetricExplanation? {
-        let key: String? = switch id {
-        case "wellness": "checkIn"
-        case "sleep": "sleep"
-        case "restingHR": "restingHeartRate"
-        case "hrv": "hrv"
-        default: nil
-        }
+        let key = ReadinessSign(rawValue: id)?.insightID
         return key.flatMap { key in all(in: language).first { $0.id == key } }
     }
 }
