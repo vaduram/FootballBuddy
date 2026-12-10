@@ -112,7 +112,7 @@ extension Strings {
         recordMostHighSpeed: "Le plus de course rapide",
         recordLongestSprint: "Plus long sprint",
         recordHighestWeeklyLoad: "Plus grosse charge hebdomadaire",
-        sessionsCount: { $0 == 1 ? "1 séance" : "\($0) séances" },
+        sessionsCount: { frenchPlural($0, "\($0) séance", "\($0) séances") },
         compareDistance: "Distance",
         compareHighSpeed: "Course rapide et sprint",
         compareSprints: "Sprints",

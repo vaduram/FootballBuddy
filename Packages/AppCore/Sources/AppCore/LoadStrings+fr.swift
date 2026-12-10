@@ -1,6 +1,6 @@
 import Foundation
 
-private func hardDays(_ n: Int) -> String { "\(n) \(simplePlural(n, "jour dur", "jours durs"))" }
+private func hardDays(_ n: Int) -> String { "\(n) \(frenchPlural(n, "jour dur", "jours durs"))" }
 
 extension LoadStrings {
     static let fr = LoadStrings(
@@ -21,7 +21,7 @@ extension LoadStrings {
         reasonFreeDay: "Pas d’entraînement d’équipe aujourd’hui : une séance facultative à effort modéré, ou du repos.",
         reasonNoPlanKnown: "Aucun match ni planning d’entraînement connu, donc aujourd’hui est une journée modérée. Ajoute-les pour un plan plus précis.",
         reasonUsualHardWeekday: "Ce jour de la semaine est d’habitude ton entraînement le plus dur.",
-        reasonMatchInDaysPlain: { "Match dans \($0) \(simplePlural($0, "jour", "jours"))\($1)." },
+        reasonMatchInDaysPlain: { "Match dans \($0) \(frenchPlural($0, "jour", "jours"))\($1)." },
         reasonTeamOwnEffort: { "À l’entraînement d’équipe, garde ton effort autour de \($0)–\($1) sur 10 : saute l’exercice ou le jeu le plus dur, pas de séance en plus aujourd’hui, et préviens ton entraîneur." },
         reasonTeamRecovery: "Si tu vas à l’entraînement d’équipe, fais l’échauffement et le reste très tranquillement ; pas de séance en plus aujourd’hui.",
         weekdays: ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"],

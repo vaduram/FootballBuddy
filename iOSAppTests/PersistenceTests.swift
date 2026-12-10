@@ -300,6 +300,64 @@ struct PersistenceTests {
         #expect(state.loadSettings() == settings)
     }
 
+    private func store(_ context: ModelContext, key: String, json: String) {
+        let row = SettingsEntity(key: key)
+        row.payload = Data(json.utf8)
+        row.updatedAt = Date()
+        context.insert(row)
+        try? context.save()
+    }
+
+    private func unreadableCopy(_ context: ModelContext, key: String) -> String? {
+        let copyKey = key + SwiftDataStateStore.unreadableSuffix
+        let rows = (try? context.fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == copyKey }))) ?? []
+        return rows.first?.payload.flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    @Test func anActivityLogEntryThisVersionCannotReadCostsOnlyThatEntry() throws {
+        let context = try context()
+        let good = ActivityLogEntry(day: now, kind: .swimming, done: true)
+        var payload = try JSONSerialization.jsonObject(with: JSONEncoder().encode([good, good])) as? [[String: Any]] ?? []
+        payload[1]["kind"] = "aKindFromTheFuture"
+        let json = String(data: try JSONSerialization.data(withJSONObject: payload), encoding: .utf8) ?? ""
+        store(context, key: SwiftDataStateStore.activityLogKey, json: json)
+
+        let state = SwiftDataStateStore(context: context)
+
+        #expect(state.loadActivityLog() == [good])
+        #expect(unreadableCopy(context, key: SwiftDataStateStore.activityLogKey) == json)
+        state.saveActivityLog([good])
+        #expect(unreadableCopy(context, key: SwiftDataStateStore.activityLogKey) == json)
+    }
+
+    @Test func aPayloadThatDoesNotReadAtAllIsKeptBeforeTheDefaultOverwritesIt() throws {
+        let context = try context()
+        store(context, key: SwiftDataStateStore.activityLogKey, json: "{\"newShape\": true}")
+        store(context, key: SwiftDataStateStore.gymLogKey, json: "[1, 2]")
+        let state = SwiftDataStateStore(context: context)
+
+        #expect(state.loadActivityLog().isEmpty)
+        #expect(state.loadGymLog().isEmpty)
+        #expect(unreadableCopy(context, key: SwiftDataStateStore.activityLogKey) == "{\"newShape\": true}")
+        #expect(unreadableCopy(context, key: SwiftDataStateStore.gymLogKey) == "[1, 2]")
+    }
+
+    @Test func settingsWithAnUnknownZoneModeStillCarryTheOnboardingAndTheClub() throws {
+        let context = try context()
+        var settings = AppSettings()
+        settings.onboardingDone = true
+        settings.club = "TJ Sokol Lipová"
+        var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any] ?? [:]
+        object["speedZoneMode"] = "aZoneModeFromTheFuture"
+        store(context, key: SwiftDataStateStore.settingsKey,
+              json: String(data: try JSONSerialization.data(withJSONObject: object), encoding: .utf8) ?? "")
+
+        let loaded = SwiftDataStateStore(context: context).loadSettings()
+
+        #expect(loaded?.onboardingDone == true)
+        #expect(loaded?.club == "TJ Sokol Lipová")
+    }
+
     @Test func listsMoveFromUserDefaultsOnce() throws {
         let context = try context()
         let defaults = freshDefaults()

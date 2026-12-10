@@ -140,7 +140,7 @@ public struct SessionAnalysis: Sendable {
 
         load = record.details.effort.map { Double($0) * record.activeSeconds / 60 }
         highSpeedMeters = report.movement.zones
-            .filter { $0.band.id == "hsr" || $0.band.id == "sprint" }
+            .filter { $0.band.id == ZoneBand.highSpeedID || $0.band.id == ZoneBand.sprintID }
             .reduce(0) { $0 + $1.meters }
 
         let standard = thresholds.isStandard && settings.sprintMinDuration == Self.standardSprintMinDuration
@@ -151,9 +151,9 @@ public struct SessionAnalysis: Sendable {
                                                             minDuration: Self.standardSprintMinDuration),
                                          speedChange: speedChange)
         standardHighSpeedMeters = standard.zones
-            .filter { $0.band.id == "hsr" || $0.band.id == "sprint" }
+            .filter { $0.band.id == ZoneBand.highSpeedID || $0.band.id == ZoneBand.sprintID }
             .reduce(0) { $0 + $1.meters }
-        standardSprintMeters = standard.zones.filter { $0.band.id == "sprint" }.reduce(0) { $0 + $1.meters }
+        standardSprintMeters = standard.zones.filter { $0.band.id == ZoneBand.sprintID }.reduce(0) { $0 + $1.meters }
         standardSprints = standard.sprints.filter { $0.duration >= Self.standardSprintMinDuration }.count
 
         if playedHeartRates.isEmpty {

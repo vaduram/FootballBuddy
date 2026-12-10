@@ -275,7 +275,7 @@ public struct WorkoutHistory: Sendable {
 
 public enum WorkoutRules {
     /// WORKOUTS.md §3.3: any region at 4/10 or more stops everything but recovery.
-    public static let painStopLevel = 4
+    public static let painStopLevel = PainGuard.stopAbove + 1
     /// Easy extras on MD-2 stay at 30 minutes or less (§3.2 A).
     public static let matchMinus2EasyMinutes = 30
     public static let matchMinus1MobilityMinutes = 15

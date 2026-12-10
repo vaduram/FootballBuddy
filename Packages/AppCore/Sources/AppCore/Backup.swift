@@ -226,10 +226,12 @@ public enum BackupArchive {
             return values
         }
         func section<T: Decodable>(_ type: T.Type, _ payload: Data) -> T? {
-            guard let value = try? decodeJSON(type, payload) else {
+            let counter = DroppedCounter()
+            guard let value = try? decodeJSON(type, payload, counter: counter) else {
                 skippedEntries += 1
                 return nil
             }
+            skippedEntries += counter.count
             return value
         }
         while !r.isAtEnd {
@@ -269,16 +271,6 @@ public enum BackupArchive {
         return Reading(contents: contents, skippedSessions: skipped, skippedEntries: skippedEntries)
     }
 
-    /// One list element; `nil` when it does not decode, so the rest of the list still does. Decoded through the
-    /// container, so a bare `Date` still gets the decoder's date strategy.
-    private struct Lenient<Value: Decodable>: Decodable {
-        let value: Value?
-
-        init(from decoder: Decoder) throws {
-            value = try? decoder.singleValueContainer().decode(Value.self)
-        }
-    }
-
     static func summary(of contents: BackupContents) -> BackupSummary {
         let starts = contents.sessions.map(\.startDate)
         return BackupSummary(
@@ -309,8 +301,13 @@ public enum BackupArchive {
     }
 
     private static func decodeJSON<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
+        try decodeJSON(type, data, counter: nil)
+    }
+
+    private static func decodeJSON<T: Decodable>(_ type: T.Type, _ data: Data, counter: DroppedCounter?) throws -> T {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
+        if let counter { decoder.userInfo[.droppedCounter] = counter }
         return try decoder.decode(type, from: data)
     }
 }

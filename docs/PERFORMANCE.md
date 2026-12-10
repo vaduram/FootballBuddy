@@ -10,7 +10,8 @@ V6, V7 a V8 jsou v části „Následné opravy“. Přepočet na pozadí (T1, T
   rok ranních dotazníků a ranního HRV, 60 nocí a 70 dní klidového tepu ze Zdraví (tolik aplikace čte), 60 dní deníku
   doplňků, posilovna, rozpis sezóny, 12 záznamů bolesti. Seznamy jsou od nejstaršího, jak je načítá úložiště.
 - **Co se měří:** `PhoneMirror` dělá totéž co `AppModel.reload()` a karty obrazovky Dnes, se stejnými voláními AppCore,
-  a počítá, kolikrát se která hodnota spočítá. `PerfTable` vypíše tabulku.
+  a počítá, kolikrát se která hodnota spočítá. Radu dne, týdenní plán, krok tréninku, cíl zátěže, dny zápasů a nastavení
+  hodinek skládá `PhoneDay` z AppCore, který volá i aplikace; v `PhoneMirror` zůstává jen cache kolem nich. `PerfTable` vypíše tabulku.
 - **Jak spustit:** `FB_PERF=1 swift test --filter PerfBenchmark` (debug; `FB_PERF_OUT=<soubor>` tabulku i uloží).
   Release testy na Windows nejdou (test target se s optimalizací překládal 39 minut a `swift test` pak žádné testy
   nenašel), proto čísla níže jsou z malého spustitelného balíčku mimo repo, který bere `PerfData.swift`,

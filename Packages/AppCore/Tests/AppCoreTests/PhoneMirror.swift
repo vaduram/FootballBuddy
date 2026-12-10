@@ -1,9 +1,11 @@
 import Foundation
 @testable import AppCore
 
-/// The iPhone `AppModel`'s derived values with the same AppCore calls, for measuring what `reload()` and a Today
-/// redraw cost (iOSApp/AppModel.swift, PlanningModel.swift, PlanViews.swift, DayPlanViews.swift, WidgetBridge.swift).
-/// `Date()` and `Calendar.current` there are `now` and `calendar` here. The app's caches are kept with their keys:
+/// The iPhone `AppModel`'s derived values, for measuring what `reload()` and a Today redraw cost
+/// (iOSApp/AppModel.swift, PlanningModel.swift, PlanViews.swift, DayPlanViews.swift, WidgetBridge.swift).
+/// The day advice, the week plan, the training step, the load target, the match days and the watch settings come from
+/// `PhoneDay`, which the app calls too; what stays here is the caching around them.
+/// `Date()` and `Calendar.current` in the app are `now` and `calendar` here. The app's caches are kept with their keys:
 /// `loadState` (learned once, the key hashed on every read), `readiness`, `recoveryTrends`, `trainingAdjustment` and
 /// `planSnapshot` (PERFORMANCE.md V3, V4, V8: the key built and compared on every read), and the past mornings' levels
 /// (V8). `plannerHistory` is not mirrored. `counts` says how often each value was worked out, and for the cached ones
@@ -27,10 +29,6 @@ final class PhoneMirror {
     /// defaults themselves would follow the machine running the tests.
     var weekCalendar: Calendar { Trends.weekCalendar(timeZone: calendar.timeZone) }
     var counts: [String: Int] = [:]
-    /// The two Today changes of review wave 8 in the iPhone code: the readiness row hints without the day advice and
-    /// the training memory (AppModel.personalHint), and the load target from the advice the card already has
-    /// (`loadTarget(for:)`). Off, the mirror does what the app did before.
-    var phoneFixes = false
     private var loadCache: (key: Int, calibration: LoadCalibration, memory: TrainingMemory)?
     private var readinessCache: (key: ReadinessInput.Key, readiness: Readiness)?
     private var recoveryCache: (key: ReadinessInput.Key, series: [RecoverySeries])?
@@ -95,6 +93,12 @@ final class PhoneMirror {
 
     private var year: Int { calendar.component(.year, from: now) }
 
+    /// What the app builds `PhoneDay` from, at `now`.
+    var day: PhoneDay {
+        PhoneDay(now: now, calendar: calendar, settings: settings, summaries: summaries, fixtures: fixtures,
+                 sleepNights: sleepNights, activityLog: activityLog, painLog: painLog)
+    }
+
     // MARK: AppModel.swift
 
     var playedMatches: [PlayedMatch] {
@@ -152,6 +156,7 @@ final class PhoneMirror {
         hasher.combine(summaries)
         hasher.combine(activityLog)
         hasher.combine(wellness)
+        hasher.combine(fixtures)
         hasher.combine(restingHeartRate)
         hasher.combine(currentMaxHeartRate)
         hasher.combine(settings.position)
@@ -167,67 +172,33 @@ final class PhoneMirror {
         count("loadState")
         let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
                                                 maxHeartRate: currentMaxHeartRate, position: settings.position,
-                                                wellness: wellness, now: now, calendar: calendar)
+                                                wellness: wellness, fixtures: fixtures, now: now, calendar: calendar)
         let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar,
                                           extras: WorkoutLoad.sessionLoads(activityLog))
         loadCache = (key, calibration, memory)
         return (calibration, memory)
     }
 
+    var plannedAdvice: TrainingAdvice {
+        day.plannedAdvice(readiness: readiness, load: loadTrend, memory: loadState.memory, teamPaused: teamPaused,
+                          adjustment: dayAdjustment, plan: planSnapshot)
+    }
+
     var advice: TrainingAdvice {
         count("advice")
-        let lastNight = ReadinessCalculator.lastNightHours(sleepNights, on: now, calendar: calendar)
-        var context = DayContext(
-            today: now, fixtures: fixtures,
-            recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
-            manualNextMatch: settings.nextMatchDate,
-            readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
-            schedule: settings.schedule, teamPaused: teamPaused
-        ).with(memory: loadState.memory)
-        context.nextMatchImportant = nextMatchImportant
-        context.adjustment = dayAdjustment
-        context.breakDay = planSnapshot?.breakDay(today: now, calendar: calendar)
-        let planned = DayPlanner.advise(context, calendar: calendar)
-        return painLog.adjust(planned, now: now, calendar: calendar)
+        return day.advice(planned: plannedAdvice)
     }
 
     var weekPlan: [PlannedDay] {
         count("weekPlan")
-        let lastNight = ReadinessCalculator.lastNightHours(sleepNights, on: now, calendar: calendar)
-        var context = ActivityPlanContext(
-            today: now, schedule: settings.schedule, fixtures: fixtures,
-            recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
-            manualNextMatch: settings.nextMatchDate,
-            available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
-            readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
-            log: activityLog, plan: weekPlanTarget
-        )
-        context.restDay = RestDayCall.decide(loadState.memory, readiness: readiness)?.ceiling
-        context.ill = readiness.ill
-        let pain = painLog.dayEffect(now: now, calendar: calendar)
-        if let ceiling = pain.ceiling {
-            context.restDay = ceiling
-            context.painRecovery = true
-        }
-        context.painFilter = painLog.areaFilter(now: now, calendar: calendar)
-        let adjustment = trainingAdjustment
-        let week = ReadinessTrend.withoutHardExtras(
-            unplannedReasons(ActivitySuggester.week(context, calendar: calendar), adjustment: adjustment),
-            days: adjustment.hardExtrasOffDays, note: L10n.planning().extrasTrend)
-        return painLog.gate(week, now: now, calendar: calendar)
+        return day.weekPlan(readiness: readiness, load: loadTrend, memory: loadState.memory, plan: planSnapshot,
+                            adjustment: trainingAdjustment)
     }
 
     /// `currentWatchSettings` from `reload()`: the anchors from the summaries it just read (`summaries`).
     func watchSettings(library: SessionLibrary) -> WatchSettings {
-        let horizon = now.addingTimeInterval(14 * 86_400)
-        let matches = MatchSchedule.upcoming(fixtures, now: now, calendar: calendar).filter { $0.hasKickoffTime && $0.kickoff < horizon }
-            .map { WatchMatch($0) }
-        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
-                                  calendar: weekCalendar, analysis: library.context(now: now, settings: settings, summaries: summaries))
-        watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
-        watch.matchDays = MatchSchedule.untimedMatchDays(fixtures, manual: settings.nextMatchDate, now: now, horizon: horizon,
-                                                         calendar: calendar)
-        return watch
+        day.watchSettings(maxHeartRate: currentMaxHeartRate,
+                          analysis: library.context(now: now, settings: settings, summaries: summaries), weekCalendar: weekCalendar)
     }
 
     var achievementInput: AchievementInput {
@@ -249,9 +220,8 @@ final class PhoneMirror {
 
     var nextFixture: AppCore.Fixture? { MatchSchedule.nextFixture(fixtures, now: now, calendar: calendar) }
 
-    /// `AppModel.personalHint`: after review wave 8 without the advice and the memory, which the row hints never read.
+    /// `AppModel.personalHint`: the row hints never read the advice or the memory.
     func personalHint(_ id: String) -> String? {
-        guard phoneFixes else { return PersonalInsights.rowHint(component: id, insightInput, calendar: calendar) }
         let input = PersonalInsightInput(today: now, wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
                                          morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
                                          warmUpReminder: settings.warmUpReminder, morningHeartRate: morningHeartRate)
@@ -310,25 +280,13 @@ final class PhoneMirror {
 
     private var freshTrainingAdjustment: TrainingAdjustment {
         count("trainingAdjustment")
-        let start = calendar.date(byAdding: .day, value: -(ReadinessTrend.offMorningsWindow - 1), to: now) ?? now
-        let trend = ReadinessTrend.from(readinessLevels(from: start), today: now, calendar: calendar)
-        let trendLoad = loadTrend
-        let underLoaded = TrainingAdjustment.underLoaded(loadState.memory.loads, trend: trendLoad, now: now, calendar: calendar)
-        let toImportantMatch = nextMatchImportant ? nextMatchDay.flatMap {
-            calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: $0)).day
-        } : nil
-        return TrainingAdjustment.decide(readiness: readiness.level, trend: trend, loadWellAbove: trendLoad.isWellAbove,
-                                         underLoaded: underLoaded)
-            .respectingBreaks(running: nil, wellness: wellness, now: now, calendar: calendar)
-            .respectingTaper(daysToImportantMatch: toImportantMatch)
+        return day.trainingAdjustment(readiness: readiness, load: loadTrend, memory: loadState.memory, wellness: wellness,
+                                      levels: { readinessLevels(from: $0) })
     }
 
     var dayAdjustment: TrainingAdjustment {
         count("dayAdjustment")
-        let adjustment = trainingAdjustment
-        guard adjustment.addBack, let kind = settings.trainingPlan?.kind, kind == .comeback || kind == .seasonBreak,
-              planSnapshot?.isRunning == true else { return adjustment }
-        return adjustment.respectingBreaks(running: kind, wellness: wellness, now: now, calendar: calendar)
+        return day.dayAdjustment(trainingAdjustment, plan: planSnapshot, wellness: wellness)
     }
 
     var teamPaused: Bool { TrainingPlanner.pausesTeam(settings.trainingPlan, today: now, calendar: weekCalendar) }
@@ -344,7 +302,7 @@ final class PhoneMirror {
                                         teamPerWeek: settings.teamPerWeek, calendar: weekCalendar)
     }
 
-    var matchDays: [Date] { summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map { $0.kickoff(in: calendar) } }
+    var matchDays: [Date] { day.matchDays }
 
     func planHistory(_ plan: TrainingPlan) -> PlanHistory {
         let earliest = calendar.date(byAdding: .day, value: -63, to: now) ?? now
@@ -355,37 +313,13 @@ final class PhoneMirror {
                            matchDays: matchDays, matchLoad: state.calibration.match.load, fitnessNow: fitnessNow)
     }
 
-    var nextMatchDay: Date? { nextFixture.map { $0.kickoff(in: calendar) } ?? settings.nextMatchDate.map { MatchSchedule.manualDate($0, calendar: calendar) } }
+    var nextMatchDay: Date? { day.nextMatchDay }
 
-    var nextMatchImportant: Bool {
-        MatchTaper.isImportant(nextMatchDay, important: settings.importantMatchDays, calendar: calendar)
-    }
+    var nextMatchImportant: Bool { day.nextMatchImportant }
 
     var weekPlanTarget: PlanWeekTarget? {
         count("weekPlanTarget")
-        let taper = nextMatchImportant && (nextMatchDay.flatMap {
-            calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: $0)).day
-        }.map { (1...MatchTaper.windowDays).contains($0) } ?? false)
-        if let plan = activePlanTarget { return taper ? MatchTaper.ease(plan) : plan }
-        let adjustment = trainingAdjustment
-        guard adjustment.step != .none || adjustment.addBack || taper || settings.ambition == .keepUp else { return nil }
-        let eased = adjustment.apply(.unplanned(teamPerWeek: settings.schedule.perWeek, ambition: settings.ambition))
-        return taper ? MatchTaper.ease(eased) : eased
-    }
-
-    func unplannedReasons(_ days: [PlannedDay], adjustment: TrainingAdjustment) -> [PlannedDay] {
-        guard activePlanTarget == nil else { return days }
-        let planReason = L10n.plans().reasonIntervals
-        let reason = adjustment.addBack ? L10n.planning().extrasAddBack : L10n.schedule().reasonIntervals
-        return days.map { day in
-            var copy = day
-            copy.suggestions = day.suggestions.map { suggestion in
-                var fixed = suggestion
-                if fixed.reason == planReason { fixed.reason = reason }
-                return fixed
-            }
-            return copy
-        }
+        return day.weekPlanTarget(plan: planSnapshot, adjustment: trainingAdjustment)
     }
 
     // MARK: PlanViews.swift
@@ -419,39 +353,16 @@ final class PhoneMirror {
         return snapshot
     }
 
-    var activePlanTarget: PlanWeekTarget? { planSnapshot.flatMap { $0.isRunning ? $0.target : nil } }
+    var activePlanTarget: PlanWeekTarget? { PhoneDay.activePlanTarget(planSnapshot) }
 
     // MARK: DayPlanViews.swift
 
     var painBlocksSuggestions: Bool { painLog.dayEffect(now: now, calendar: calendar).blocksAllSuggestions }
 
-    /// The iPhone after review wave 8 (DayPlanViews.swift).
     func loadTarget(for advice: TrainingAdvice) -> LoadTarget? {
         count("loadTarget")
-        let snapshot = planSnapshot.flatMap { $0.isRunning ? $0 : nil }
-        let readiness = self.readiness
-        var context = TargetContext(memory: loadState.memory, readiness: readiness, schedule: teamSchedule,
-                                    usualWeek: loadTrend.comparableUsual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
-        context.weekLimit = snapshot?.load?.high
-        context.importantMatches = settings.importantMatchDays
-        context.noTraining = painBlocksSuggestions
-        let manual = [MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: now, calendar: calendar)].compactMap { $0 }
-        return TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays + manual,
-                               now: now, calendar: calendar, context: context)
-    }
-
-    /// The iPhone before review wave 8.
-    var loadTarget: LoadTarget? {
-        count("loadTarget")
-        let snapshot = planSnapshot.flatMap { $0.isRunning ? $0 : nil }
-        var context = TargetContext(memory: loadState.memory, readiness: readiness, schedule: teamSchedule,
-                                    usualWeek: loadTrend.comparableUsual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
-        context.weekLimit = snapshot?.load?.high
-        context.importantMatches = settings.importantMatchDays
-        context.noTraining = painBlocksSuggestions
-        let manual = [MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: now, calendar: calendar)].compactMap { $0 }
-        return TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays + manual,
-                               now: now, calendar: calendar, context: context)
+        return day.loadTarget(for: advice, readiness: readiness, load: loadTrend, memory: loadState.memory, plan: planSnapshot,
+                              teamPaused: teamPaused)
     }
 
     var bedtimePlan: BedtimePlan? {
