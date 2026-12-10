@@ -382,7 +382,7 @@ Všechna čísla v této kapitole jsou **naše volba**. Pro amatérské fotbalis
 ### 6.1 Co ukazovat
 
 - **Za noc:** minuty v core, hlubokém spánku, REM a bdění a jejich podíl ze spánku, stejně jako to ukazuje Apple [S13]. Primární jsou minuty, procenta jsou doplněk. Volitelně jednoduchý časový průběh noci.
-- **Jen z jednoho zdroje za noc:** přednost mají vzorky s fázemi, při více zdrojích Apple Watch. Je to v souladu s dnešní preferencí `HealthReader` (DEVICE_INTEGRATIONS.md). Minuty fází z různých zdrojů se nikdy nemíchají (1.3).
+- **Jen z jednoho zdroje za noc:** přednost mají vzorky s fázemi, Noc vybírá `HealthSourceSelector`: zvolený zdroj, jinak nejdelší hlavní spánek, Apple Watch při rozdílu do 10 min; fáze podle Z10 ze zařízení, které je měří (DEVICE_INTEGRATIONS.md §1.1). Minuty fází z různých zdrojů se nikdy nemíchají (1.3).
 - **Noc s fázemi** = aspoň jeden vzorek `asleepCore`, `asleepDeep` nebo `asleepREM`. Noci kratší než 3 h spánku a krátké spánky přes den se do statistik fází nepočítají (Apple je stejně píše bez fází [S15]).
 - **Pozdní usínání po zápase** ukázat u délky spánku, ne jako „málo REM“.
 
