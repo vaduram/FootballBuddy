@@ -71,6 +71,31 @@ struct PerfGuardTests {
         #expect(saved.context == expected)
     }
 
+    /// A backup restore saves every new session through `saveAll`: one read of the summaries for the batch, and the
+    /// summaries a loop of `save` calls gives.
+    @Test func restoreSavesASessionBatchWithOneSummaryRead() throws {
+        let settings = PerfData.settings
+        var records: [SessionRecord] = []
+        for index in 0..<6 {
+            let kind: SessionKind = index % 3 == 2 ? .match : .training
+            let start = PerfData.now.addingTimeInterval(-Double(6 - index) * 2 * 86_400)
+            records.append(PerfData.session(kind: kind, startDate: start, minutes: 4, seed: UInt64(800 + index)))
+        }
+        let (reference, _) = try Self.outdatedLibrary()
+        for record in records { try reference.save(record, settings: settings, now: PerfData.now) }
+        let (library, store) = try Self.outdatedLibrary()
+        let before = store.summaryReads
+        let result = try library.saveAll(records, settings: settings, now: PerfData.now)
+        #expect(result.saved == 6)
+        #expect(result.failed == 0)
+        #expect(store.summaryReads - before == 1)
+        // By id: sessions on the same day come back in either order.
+        let actual = Dictionary(uniqueKeysWithValues: try library.summaries().map { ($0.id, $0) })
+        let expected = Dictionary(uniqueKeysWithValues: try reference.summaries().map { ($0.id, $0) })
+        #expect(actual == expected)
+        #expect(try library.summaries().count == 15)
+    }
+
     /// Today's rows under the readiness signs read neither the day advice nor the training memory, so the phone
     /// builds their input without both (`AppModel.personalHint`): each would cost a whole advice per row.
     @Test func rowHintsIgnoreAdviceAndMemory() {

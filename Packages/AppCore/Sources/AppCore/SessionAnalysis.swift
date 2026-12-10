@@ -125,11 +125,12 @@ public struct SessionAnalysis: Sendable {
         }
 
         let pitch = record.details.pitch(in: settings)
+        let played = record.playedLocations
         let projector = pitch.flatMap { PitchProjector(calibration: $0) }
-            ?? PitchProjector(fitting: record.locations)
+            ?? PitchProjector(fitting: played)
         if let projector {
             let flipped = record.details.attackingDirectionFlipped == true
-            heatmap = Heatmap.build(samples: record.locations, projector: projector) { record.isPitchMirrored(at: $0) }
+            heatmap = Heatmap.build(samples: played, projector: projector) { record.isPitchMirrored(at: $0) }
             let estimated = pitch == nil || pitch?.source == .estimated
             pitchZones = PitchZones.build(record: record, projector: projector, estimatedPitch: estimated, flipped: flipped)
         } else {
@@ -237,7 +238,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 8: every summary keeps the anchors it was analysed with (`context`).
     /// 9: the personal sprint entry rises smoothly from its guard to 80 % of the MSS (decision Z1).
     /// 10: every summary keeps its GPS share and the file an imported session came from (decisions O8, O9).
-    public static let currentAnalysisVersion = 10
+    /// 11: a segment the sprint gates reject (accuracy over 10 m, a speed jump over 6 m/s per s) no longer adds metres to
+    ///     the sprint or high-speed bands; it counts at its slower neighbour's speed.
+    public static let currentAnalysisVersion = 11
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?

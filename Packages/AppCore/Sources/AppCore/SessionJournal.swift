@@ -16,8 +16,8 @@ public enum CompactSessionCodec {
         var w = ByteWriter()
         magic.forEach { w.byte($0) }
         w.bytes(try SessionCodec.encode(meta))
-        SampleColumns.write(record.locations, to: &w)
-        SampleColumns.write(record.heartRates, to: &w)
+        try SampleColumns.write(record.locations, to: &w)
+        try SampleColumns.write(record.heartRates, to: &w)
         return w.data
     }
 
@@ -70,10 +70,10 @@ public enum SessionJournal {
             payload.signed(Int64((time * 100).rounded()))
         case .locations(let samples):
             tag = .locations
-            SampleColumns.write(samples, to: &payload)
+            try SampleColumns.write(samples, to: &payload)
         case .heartRates(let samples):
             tag = .heartRates
-            SampleColumns.write(samples, to: &payload)
+            try SampleColumns.write(samples, to: &payload)
         case .mark(let mark):
             tag = .mark
             payload.signed(Int64((mark.time * 100).rounded()))

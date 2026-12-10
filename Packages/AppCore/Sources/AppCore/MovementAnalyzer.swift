@@ -155,9 +155,9 @@ public enum MovementAnalyzer {
 
         for (index, segment) in segments.enumerated() {
             let kmh = segment.speed * 3.6
-            if let index = zones.bandIndex(for: kmh) {
-                zoneSeconds[index] += segment.duration
-                zoneMeters[index] += segment.meters
+            if let band = zones.bandIndex(for: zoneSpeed(segments, index, usable: usable[index], sprint: sprint)) {
+                zoneSeconds[band] += segment.duration
+                zoneMeters[band] += segment.meters
             }
 
             guard kmh >= sprint.thresholdKmh, usable[index] else {
@@ -194,6 +194,19 @@ public enum MovementAnalyzer {
             accelerations: changes.accelerations,
             decelerations: changes.decelerations
         )
+    }
+
+    /// The speed (km/h) a segment counts at in the zones. A segment the sprint gates reject (inaccurate fixes,
+    /// a speed that jumps from its neighbours) counts at the slower touching neighbour's speed, and never in
+    /// the sprint band, so a jumped fix cannot add sprint or high-speed metres.
+    private static func zoneSpeed(_ segments: [TrackSegment], _ index: Int, usable: Bool, sprint: SprintRule) -> Double {
+        let segment = segments[index]
+        let kmh = segment.speed * 3.6
+        guard !usable, kmh >= sprint.thresholdKmh else { return kmh }
+        var speed = kmh
+        if index > 0, segments[index - 1].end == segment.start { speed = min(speed, segments[index - 1].speed * 3.6) }
+        if index + 1 < segments.count, segments[index + 1].start == segment.end { speed = min(speed, segments[index + 1].speed * 3.6) }
+        return min(speed, sprint.thresholdKmh.nextDown)
     }
 
     /// Per segment, whether a sprint may use it: its fixes are reported accurate enough, and its speed

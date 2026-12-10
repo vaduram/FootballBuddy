@@ -49,13 +49,20 @@ private struct FITWriter {
         }
     }
 
-    var file: Data {
+    /// With the header and file CRCs the protocol asks for; `crc: false` leaves both 0 (not written).
+    func file(crc: Bool = true) -> Data {
         let size = UInt32(records.count)
         var header: [UInt8] = [14, 0x20, 0x08, 0x08]
         header += (0..<4).map { UInt8(truncatingIfNeeded: size >> (8 * UInt32($0))) }
-        header += Array(".FIT".utf8) + [0, 0]
-        return Data(header + records + [0, 0])
+        header += Array(".FIT".utf8)
+        let headerCRC = crc ? FIT.crc16(header[...]) : 0
+        header += [UInt8(headerCRC & 0xFF), UInt8(headerCRC >> 8)]
+        let body = header + records
+        let fileCRC = crc ? FIT.crc16(body[...]) : 0
+        return Data(body + [UInt8(fileCRC & 0xFF), UInt8(fileCRC >> 8)])
     }
+
+    var file: Data { file() }
 
     static func semicircles(_ degrees: Double) -> UInt64 {
         UInt64(UInt32(bitPattern: Int32((degrees * 2_147_483_648 / 180).rounded())))
@@ -205,5 +212,75 @@ struct FITTests {
 
         let truncated = w.file.prefix(20)
         #expect(throws: GPX.ImportError.unreadable) { try FIT.importSession(truncated, kind: .training) }
+    }
+
+    @Test func crcMatchesTheKnownCheckValue() {
+        #expect(FIT.crc16(Array("123456789".utf8)[...]) == 0xBB3D)
+    }
+
+    @Test func aFileWithAWrongCRCIsRejectedAndOneWithoutCRCIsRead() throws {
+        var w = recordWriter()
+        point(&w, second: 0, lat: 50, hr: 120)
+        point(&w, second: 1, lat: 50.00003, hr: 122)
+
+        #expect(try FIT.importSession(w.file(crc: false), kind: .training).locations.count == 2)
+
+        var data = w.file
+        data[data.count - 5] ^= 0x01
+        #expect(throws: GPX.ImportError.unreadable) { try FIT.importSession(data, kind: .training) }
+
+        var header = w.file
+        header[4] ^= 0x01
+        #expect(throws: GPX.ImportError.unreadable) { try FIT.importSession(header, kind: .training) }
+    }
+
+    /// A point on the device's own clock (a time below 0x10000000) once moved the start to 1989 and made one
+    /// interval of 37 years.
+    @Test func pointsOnTheDevicesOwnClockAreIgnored() throws {
+        var w = recordWriter()
+        w.data(local: 0, values: [(5, 4), (FITWriter.semicircles(50), 4), (FITWriter.semicircles(15), 4), (100, 1)])
+        point(&w, second: 0, lat: 50, hr: 120)
+        point(&w, second: 1, lat: 50.00003, hr: 122)
+
+        let record = try FIT.importSession(w.file, kind: .training)
+
+        #expect(record.startDate == Date(timeIntervalSince1970: 1_795_860_000))
+        #expect(record.locations.count == 2)
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 1)])
+    }
+
+    @Test func compressedTimestampBeforeTheFirstFullOneIsIgnored() throws {
+        var w = FITWriter()
+        w.define(local: 0, global: 20, fields: [FITWriter.timestamp, FITWriter.lat, FITWriter.lon])
+        w.define(local: 1, global: 20, fields: [FITWriter.lat, FITWriter.lon])
+        w.compressed(local: 1, offset: 3, values: [(FITWriter.semicircles(50), 4), (FITWriter.semicircles(15), 4)])
+        w.data(local: 0, values: [(t0, 4), (FITWriter.semicircles(50), 4), (FITWriter.semicircles(15), 4)])
+        w.data(local: 0, values: [(t0 + 1, 4), (FITWriter.semicircles(50.00003), 4), (FITWriter.semicircles(15), 4)])
+
+        let record = try FIT.importSession(w.file, kind: .training)
+
+        #expect(record.locations.count == 2)
+        #expect(record.startDate == Date(timeIntervalSince1970: 1_795_860_000))
+    }
+
+    @Test func pointsWithoutTimerEventsSplitAtLongGaps() throws {
+        var w = recordWriter()
+        for second: UInt64 in [0, 1, 2, 600, 601] { point(&w, second: second, lat: 50, hr: 120) }
+
+        let record = try FIT.importSession(w.file, kind: .training)
+
+        #expect(record.intervals == [ActiveInterval(period: 0, start: 0, end: 2), ActiveInterval(period: 0, start: 600, end: 601)])
+    }
+
+    @Test func aSessionLongerThanADayIsRefused() throws {
+        var w = recordWriter()
+        point(&w, second: 0, lat: 50, hr: 120)
+        point(&w, second: 25 * 3600, lat: 50.00003, hr: 122)
+        #expect(throws: GPX.ImportError.implausibleLength) { try FIT.importSession(w.file, kind: .training) }
+
+        var ok = recordWriter()
+        point(&ok, second: 0, lat: 50, hr: 120)
+        point(&ok, second: 23 * 3600, lat: 50.00003, hr: 122)
+        #expect(try FIT.importSession(ok.file, kind: .training).locations.count == 2)
     }
 }

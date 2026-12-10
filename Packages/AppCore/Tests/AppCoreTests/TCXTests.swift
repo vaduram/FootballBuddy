@@ -36,6 +36,15 @@ struct TCXTests {
         #expect(record.heartRates.map(\.bpm) == [118, 119, 121, 130])
     }
 
+    /// The analysis counts 25...250 bpm; anything else (a dropout, 1e20) is not imported.
+    @Test func heartRatesOutsideTheAnalysisRangeAreDropped() throws {
+        let odd = sample.replacingOccurrences(of: "<Value>118</Value>", with: "<Value>1e20</Value>")
+            .replacingOccurrences(of: "<Value>119</Value>", with: "<Value>251</Value>")
+            .replacingOccurrences(of: "<Value>121</Value>", with: "<Value>24</Value>")
+        let record = try TCX.importSession(Data(odd.utf8), kind: .match)
+        #expect(record.heartRates.map(\.bpm) == [130])
+    }
+
     /// TCX times are xsd:dateTime like GPX; one without a zone is read as UTC.
     @Test func timesWithoutAZoneAreUTC() throws {
         let record = try TCX.importSession(Data(sample.replacingOccurrences(of: "Z</Time>", with: "</Time>").utf8), kind: .match)

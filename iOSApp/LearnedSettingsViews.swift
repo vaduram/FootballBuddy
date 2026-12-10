@@ -65,7 +65,9 @@ struct RecordingConsentSheet: View {
                         ConsentItem(symbol: "calendar", text: "Date, time and type of each session, with halves and breaks")
                         ConsentItem(symbol: "location.fill", text: "The GPS track, a position every second: it shows where you played")
                         ConsentItem(symbol: "heart.fill", text: "Your heart rate during the session")
-                        ConsentItem(symbol: "pencil", text: "What you entered: name, opponent, score, effort, notes and the pitch outline")
+                        ConsentItem(symbol: "pencil", text: "What you entered: name, opponent, score, effort, notes, the pitch outline and the fixture it matched (home or away, competition)")
+                        ConsentItem(symbol: "soccerball", text: "Your match diary: minutes played, position, goals, assists, your own rating and home or away")
+                        ConsentItem(symbol: "thermometer.medium", text: "Weather and temperature, the litres you drank and the result of a fitness test, if they were saved with the session")
                         ConsentItem(symbol: "applewatch", text: "Which sensors your watch has, and wrist-motion bursts if kick data collection is on")
                         ConsentItem(symbol: "dumbbell", text: "The wrist motion of counted strength sets and your rep numbers, if Help improve rep counting is on")
                     }

@@ -29,6 +29,8 @@ public struct StoredRecord: Sendable {
 /// Where the phone keeps sessions: full records plus a summary index for fast lists.
 public protocol SessionStore: AnyObject {
     func summaries() throws -> [SessionSummary]
+    /// The id of every stored session, those whose summary no longer decodes included (a backup must not leave them out).
+    func storedIDs() throws -> [UUID]
     func record(_ id: UUID) throws -> SessionRecord
     /// The record's bytes, read now and decoded later wherever the caller decides.
     func storedRecord(_ id: UUID) throws -> StoredRecord
@@ -39,6 +41,10 @@ public protocol SessionStore: AnyObject {
 }
 
 extension SessionStore {
+    public func storedIDs() throws -> [UUID] {
+        try summaries().map(\.id)
+    }
+
     public func storedRecord(_ id: UUID) throws -> StoredRecord {
         StoredRecord(try record(id))
     }
@@ -228,11 +234,40 @@ public final class SessionLibrary {
     /// The resting heart rate is always today's: it only places the reserve zones on the session screen, no
     /// stored number uses it, and Health often delivers it after a session was analysed.
     public func analyze(_ record: SessionRecord, settings: AppSettings, now: Date) throws -> SessionAnalysis {
-        let summaries = try store.summaries()
+        try analyze(record, settings: settings, now: now, summaries: try store.summaries())
+    }
+
+    private func analyze(_ record: SessionRecord, settings: AppSettings, now: Date,
+                         summaries: [SessionSummary]) -> SessionAnalysis {
         var stored = summaries.first { $0.id == record.id }?.context
         stored?.restingHeartRate = restingHeartRate
         return SessionAnalysis(record: record, settings: settings,
                                context: stored ?? context(now: now, settings: settings, others: summaries.filter { $0.id != record.id }))
+    }
+
+    /// Saves records one after another, as `save` would for each, but reads the stored summaries once: the summaries
+    /// of the records saved so far join the ones the next record's anchors come from, so every summary is the one a
+    /// loop of `save` calls gives (docs/PERFORMANCE.md, backup restore). A record whose save fails is counted in
+    /// `failed`; the others are saved. Throws only when the summaries cannot be read.
+    public func saveAll(_ records: [SessionRecord], settings: AppSettings, now: Date) throws -> (saved: Int, failed: Int) {
+        defer { revision &+= 1 }
+        var summaries = try store.summaries()
+        var saved = 0
+        var failed = 0
+        for record in records {
+            do {
+                let summary = SessionSummary(record: record, analysis: analyze(record, settings: settings, now: now,
+                                                                              summaries: summaries))
+                try store.save(record, summary: summary)
+                summaries.removeAll { $0.id == record.id }
+                summaries.append(summary)
+                summaries.sort { $0.startDate > $1.startDate }
+                saved += 1
+            } catch {
+                failed += 1
+            }
+        }
+        return (saved, failed)
     }
 
     public func open(_ id: UUID, settings: AppSettings, now: Date) throws -> (SessionRecord, SessionAnalysis) {
