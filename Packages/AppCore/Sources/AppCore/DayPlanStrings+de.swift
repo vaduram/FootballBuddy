@@ -50,7 +50,6 @@ extension DayPlanStrings {
         statusNote: "Eine Beschreibung deiner letzten Wochen, keine Warnung und keine Vorhersage.",
 
         habitTitleAlcohol: "Alkohol",
-        habitTitleCaffeine: "Koffein nach 14 Uhr",
         habitTitleStress: "Stress außerhalb des Fußballs",
         condAlcohol: "nach Alkohol",
         condNoAlcohol: "ohne",

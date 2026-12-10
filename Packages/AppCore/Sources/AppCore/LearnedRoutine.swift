@@ -68,11 +68,11 @@ public enum RoutineLearner {
     public static let checkInHours = 5...11
 
     /// The hour for the morning check-in reminder: the median wake-up of the last two weeks plus
-    /// a quarter of an hour, rounded to the hour. Wake-ups outside 03:00–13:00 (night shifts,
+    /// a quarter of an hour, rounded up to the hour, so it never comes before the usual wake-up. Wake-ups outside 03:00–13:00 (night shifts,
     /// a long sleep after a late match) are ignored; `nil` with fewer than five usable mornings.
     public static func checkInHour(wakeTimes: [Date], now: Date, calendar: Calendar) -> Int? {
         guard let wake = usualWakeMinutes(wakeTimes: wakeTimes, now: now, calendar: calendar) else { return nil }
-        let hour = Int((Double(wake + checkInDelayMinutes) / 60).rounded())
+        let hour = Int((Double(wake + checkInDelayMinutes) / 60).rounded(.up))
         return min(checkInHours.upperBound, max(checkInHours.lowerBound, hour))
     }
 

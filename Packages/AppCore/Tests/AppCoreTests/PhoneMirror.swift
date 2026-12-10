@@ -225,6 +225,8 @@ final class PhoneMirror {
         var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
                                   calendar: weekCalendar, analysis: library.context(now: now, settings: settings, summaries: summaries))
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
+        watch.matchDays = MatchSchedule.untimedMatchDays(fixtures, manual: settings.nextMatchDate, now: now, horizon: horizon,
+                                                         calendar: calendar)
         return watch
     }
 
