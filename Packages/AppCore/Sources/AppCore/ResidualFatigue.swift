@@ -174,8 +174,9 @@ public enum FatigueCalibration {
         }
     }
 
+    /// `context` carries the played matches, so the two days after a match stay out of the baseline as in the check-in sign.
     public static func fit(loads: [SessionLoad], wellness: [WellnessEntry], matchLoad: Double, now: Date,
-                           calendar: Calendar) -> FatigueParameters {
+                           calendar: Calendar, context: ReadinessContext? = nil) -> FatigueParameters {
         let mornings = mornings(loads: loads, wellness: wellness, now: now, calendar: calendar)
         guard mornings.count >= minimumCheckIns else { return .typical }
         let items = mornings.map { Double($0.entry.fatigue + $0.entry.soreness) }
@@ -194,11 +195,14 @@ public enum FatigueCalibration {
 
         // Check-ins against the same 28-day baseline as the check-in sign, in units of its own line.
         let fi = index(tau)
+        let baselineContext = context ?? ReadinessContext(wellness: wellness, calendar: calendar)
         var x: [Double] = [], deviation: [Double] = []
         for (i, morning) in mornings.enumerated() {
-            let baseline = ReadinessCalculator.wellnessBaseline(day: calendar.storedDay(morning.entry.day), entries: wellness,
-                                                                calendar: calendar)
-            guard baseline.count >= ReadinessCalculator.wellnessMinEntries,
+            let entries = ReadinessCalculator.wellnessBaselineEntries(day: calendar.storedDay(morning.entry.day), entries: wellness,
+                                                                      context: baselineContext, calendar: calendar)
+            let span = ReadinessCalculator.spanDays(entries.map { Days.noon($0.day) }, calendar: calendar)
+            let baseline = entries.map { Double($0.total) }
+            guard baseline.count >= ReadinessCalculator.wellnessMinEntries, span >= ReadinessCalculator.wellnessMinSpanDays,
                   let d = signDeviation(total: Double(morning.entry.total), baseline: baseline) else { continue }
             x.append(fi[i])
             deviation.append(d)
