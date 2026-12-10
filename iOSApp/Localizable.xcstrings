@@ -122,6 +122,40 @@
         }
       }
     },
+    "Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z tohoto iPhonu se smažou: tréninky, ranní dotazníky, ranní HRV a tep, rozcvičky, záznam doplňkových aktivit, deník posilovny, testy z kamery, nahrávky počítání opakování, deník bolesti, měření těla i s jeho nastavením, přibližná hmotnost, odznaky a fotka na kartě. Zůstanou: ostatní nastavení, hřiště a rozpis zápasů. Nedotkne se to uložených záloh ani tréninků v aplikaci Zdraví (smazat je můžeš přímo tam). Trénink, který hodinky ještě neposlaly, se do iPhonu dál přenese."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von diesem iPhone werden gelöscht: Einheiten, Morgen-Check-ins, morgendliche HRV und Herzfrequenz, Aufwärmprogramme, das Protokoll der Zusatzeinheiten, das Krafttagebuch, Kameratests, Aufnahmen der Wiederholungszählung, das Schmerztagebuch, Körpermessungen samt Einstellungen, dein ungefähres Körpergewicht, Erfolge und dein Kartenfoto. Bleiben: deine übrigen Einstellungen, Plätze und der Spielplan. Nicht betroffen: gespeicherte Backups und Trainings in Apple Health (lösche sie in der Health-App). Eine Einheit, die die Uhr noch nicht gesendet hat, kommt trotzdem an."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sont supprimés de cet iPhone : les séances, les check-ins du matin, la VFC et la fréquence cardiaque du matin, les échauffements, le journal des activités supplémentaires, le journal de musculation, les tests par caméra, les enregistrements du comptage de répétitions, le journal des douleurs, les mesures corporelles avec leurs réglages, ton poids approximatif, les succès et la photo de ta carte. Restent : tes autres réglages, les terrains et le calendrier. Pas touchés : tes sauvegardes et les séances enregistrées dans Santé (supprime-les dans l'app Santé). Une séance que la montre n'a pas encore envoyée arrivera quand même."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminan de este iPhone: las sesiones, los check-ins matutinos, la VFC y la frecuencia cardiaca matutinas, los calentamientos, el registro de actividades extra, el registro de fuerza, las pruebas con la cámara, las grabaciones del conteo de repeticiones, el registro de dolor, las mediciones corporales con sus ajustes, tu peso aproximado, los logros y la foto de tu tarjeta. Se quedan: tus demás ajustes, los campos y el calendario. No se tocan: las copias de seguridad guardadas y los entrenamientos de Salud (bórralos en la app Salud). Una sesión que el reloj aún no ha enviado llegará igualmente."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z tego iPhone'a zostaną usunięte: treningi, poranne ankiety, poranne HRV i tętno, rozgrzewki, dziennik dodatkowych aktywności, dziennik siłowni, testy z kamery, nagrania liczenia powtórzeń, dziennik bólu, pomiary ciała wraz z ustawieniami, przybliżona masa ciała, odznaki i zdjęcie z karty. Zostaną: pozostałe ustawienia, boiska i terminarz. Nietknięte: zapisane kopie zapasowe oraz treningi w aplikacji Zdrowie (usuń je w tej aplikacji). Trening, którego zegarek jeszcze nie wysłał, i tak dotrze."
+          }
+        }
+      }
+    },
     "Opens the values day by day": {
       "localizations": {
         "cs": {
@@ -2217,6 +2251,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "W prowadzonych seriach siłowych zegarek liczy powtórzenia niektórych ćwiczeń z ruchu nadgarstka, a ty po każdej serii potwierdzasz lub poprawiasz liczbę. Gdy to jest włączone, zegarek zapisuje też ruch każdej policzonej serii z twoją liczbą (ok. 40 kB na serię), żeby dostroić liczenie. Zostaje na zegarku i iPhonie i opuszcza je tylko wtedy, gdy sam udostępnisz swoje nagrania."
+          }
+        }
+      }
+    },
+    "The measurement was interrupted because the app was in the background. Try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měření se přerušilo, protože aplikace byla na pozadí. Zkus to znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Messung wurde unterbrochen, weil die App im Hintergrund war. Versuch es erneut."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mesure a été interrompue parce que l'app était en arrière-plan. Réessaie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La medición se interrumpió porque la app estaba en segundo plano. Inténtalo de nuevo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomiar został przerwany, bo aplikacja była w tle. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "The strap disconnected during the measurement. Put it on, wet it and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pás se během měření odpojil. Nasaď ho, navlhči ho a zkus to znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Gurt hat sich während der Messung getrennt. Leg ihn an, befeuchte ihn und versuch es erneut."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ceinture s'est déconnectée pendant la mesure. Mets-la, humidifie-la et réessaie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La banda se desconectó durante la medición. Póntela, humedécela e inténtalo de nuevo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas rozłączył się podczas pomiaru. Załóż go, zwilż i spróbuj ponownie."
           }
         }
       }
@@ -6109,6 +6211,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wczytaj terminarz teraz"
+          }
+        }
+      }
+    },
+    "Weather and temperature, the litres you drank and the result of a fitness test, if they were saved with the session": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počasí a teplota, kolik jsi vypil litrů a výsledek fitness testu, pokud byly k tréninku uloženy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wetter und Temperatur, die getrunkenen Liter und das Ergebnis eines Fitnesstests, falls sie zur Einheit gespeichert wurden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La météo et la température, les litres bus et le résultat d'un test de forme, s'ils ont été enregistrés avec la séance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tiempo y la temperatura, los litros que bebiste y el resultado de una prueba de forma, si se guardaron con la sesión"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pogoda i temperatura, wypite litry oraz wynik testu sprawnościowego, jeśli zapisano je przy treningu"
+          }
+        }
+      }
+    },
+    "What you entered: name, opponent, score, effort, notes, the pitch outline and the fixture it matched (home or away, competition)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co jsi zadal: název, soupeř, skóre, náročnost, poznámky, obrys hřiště a zápas z rozpisu, který k tréninku patří (doma nebo venku, soutěž)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du eingegeben hast: Name, Gegner, Ergebnis, Anstrengung, Notizen, den Platzumriss und das zugeordnete Spiel aus dem Spielplan (Heim oder Auswärts, Wettbewerb)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que tu as saisi : nom, adversaire, score, effort, notes, contour du terrain et match du calendrier associé (domicile ou extérieur, compétition)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que introdujiste: nombre, rival, resultado, esfuerzo, notas, el contorno del campo y el partido del calendario asociado (local o visitante, competición)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To, co wpisałeś: nazwa, przeciwnik, wynik, wysiłek, notatki, obrys boiska i przypisany mecz z terminarza (u siebie lub na wyjeździe, rozgrywki)"
+          }
+        }
+      }
+    },
+    "Your match diary: minutes played, position, goals, assists, your own rating and home or away": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvůj deník zápasu: odehrané minuty, pozice, góly, asistence, tvoje vlastní hodnocení a doma nebo venku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Spieltagebuch: gespielte Minuten, Position, Tore, Vorlagen, deine eigene Bewertung und Heim oder Auswärts"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton journal de match : minutes jouées, poste, buts, passes décisives, ta propre note et domicile ou extérieur"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu diario de partido: minutos jugados, posición, goles, asistencias, tu propia valoración y local o visitante"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój dziennik meczu: rozegrane minuty, pozycja, gole, asysty, twoja własna ocena i u siebie lub na wyjeździe"
           }
         }
       }
@@ -21789,40 +21993,6 @@
         }
       }
     },
-    "What you entered: name, opponent, score, effort, notes and the pitch outline": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Co jsi zadal: název, soupeř, skóre, náročnost, poznámky a obrys hřiště"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was du eingegeben hast: Name, Gegner, Ergebnis, Anstrengung, Notizen und den Platzumriss"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce que tu as saisi : nom, adversaire, score, effort, notes et contour du terrain"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que introdujiste: nombre, rival, resultado, esfuerzo, notas y el contorno del campo"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To, co wpisałeś: nazwa, przeciwnik, wynik, wysiłek, notatki i obrys boiska"
-          }
-        }
-      }
-    },
     "Which sensors your watch has, and wrist-motion bursts if kick data collection is on": {
       "localizations": {
         "cs": {
@@ -24427,40 +24597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usunąć wszystkie twoje dane?"
-          }
-        }
-      }
-    },
-    "Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched. Workouts saved in Apple Health stay there; you can delete them in the Health app.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, deník bolesti, ranní HRV, rozcvičky, odznaky a fotka na kartě. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne. Tréninky uložené v aplikaci Zdraví v ní zůstanou; smazat je můžeš přímo tam."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einheiten, Morgen-Check-ins, das Schmerztagebuch, morgendliche HRV, Aufwärmprogramme, Erfolge und dein Kartenfoto werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen. In Health gesicherte Trainings bleiben dort; du kannst sie in der Health-App löschen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements, les succès et la photo de ta carte sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées. Les séances enregistrées dans Santé y restent ; tu peux les supprimer dans l'app Santé."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, el registro de dolor, la VFC matutina, los calentamientos, los logros y la foto de tu tarjeta. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan. Los entrenamientos guardados en Salud se quedan allí; puedes borrarlos en la app Salud."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, dziennik bólu, poranne HRV, rozgrzewki, odznaki i zdjęcie z karty. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte. Treningi zapisane w aplikacji Zdrowie tam zostaną; możesz je usunąć w aplikacji Zdrowie."
           }
         }
       }

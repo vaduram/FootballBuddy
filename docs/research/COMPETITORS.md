@@ -81,7 +81,7 @@ Ano, spánek a další data z prstenu umíme načíst, pokud je zařízení zapi
 | Whoop | ano | ano | ne (počítá RMSSD, Zdraví čeká SDNN) | [H1] |
 | Ultrahuman | ano (i fáze) | neověřeno | podle zdrojů třetích stran ano | [H2] |
 
-**Jak to dnes dělá aplikace:** `HealthReader` bere spánek přednostně z Apple Watch a jen když chybí, použije jiné zdroje (prsten). Klidový tep bere z libovolného zdroje. HRV ze Zdraví nečte (měří ho s pásem). **Doporučení:** volba zdroje spánku v nastavení (Hodinky / Prsten / Automaticky), protože prsten měří spánek často lépe než hodinky a hráč nemusí nosit hodinky v noci.
+**Jak to dnes dělá aplikace:** spánek i klidový tep se berou z jednoho zdroje (`HealthSourceSelector`): zvolený v Nastavení, jinak u spánku zdroj s nejdelší nocí (Apple Watch při rozdílu do 10 min), u klidového tepu Apple Watch nebo zdroj s nejvíc dny. HRV ze Zdraví nečte (měří ho s pásem). Volba zdroje v nastavení už existuje, takže prsten lze použít bez nošení hodinek v noci.
 
 ---
 

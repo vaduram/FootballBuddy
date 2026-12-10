@@ -222,6 +222,10 @@ výpočet (141 / 206 ms).
   levnější, ale ostatní by si nechaly staré kotvy (MSS, max. tep) — změna chování. Opraveno 2. 12.: už uložené
   hřiště, které aplikace po tréninku najde na mapě znovu, seznam nemění (dřív posunulo `savedAt` a přepočítalo vše
   po každém tréninku na takovém hřišti), a přepínač „Find pitches automatically“ nepřepočítává.
+  Od 10. 12. 2026 to platí pro každé nastavení, které analýza nečte (datum příštího zápasu, minuty poločasu, ukládání do Zdraví,
+  připomínky, sběr dat z hodinek, zdroj spánku): `AppModel.update` přepočítá záznamy jen když
+  `AppSettings.changesAnalysis` řekne, že se změnil vstup analýzy. Nové nastavení se bere jako vstup analýzy, dokud ho někdo
+  výslovně nepřidá do seznamu nesouvisejících polí; test hlídá, že souhrn záznamu se jejich změnou nezmění.
 - **V3. Dnes počítá semafor 10× a krok úpravy 3× za vykreslení.** Hotovo, viz Následné opravy.
 - **V4. Grafy Zotavení na každém vykreslení Trendů.** Hotovo, viz Následné opravy.
 - **V5. Záloha do iCloudu čte všechny záznamy na hlavním vlákně.** Hotovo 4. 12., viz „Přepočet na pozadí“.

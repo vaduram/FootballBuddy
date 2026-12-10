@@ -1717,12 +1717,16 @@ final class AppModel {
         if !settings.onboardingDone && next.onboardingDone {
             _ = ControlRequestStore.take()
         }
+        let previous = settings
         settings = next
         state.saveSettings(next)
         community.settingsChanged(next)
         // Every summary again with the new settings, in the background (T2); the lists show the old ones meanwhile.
-        startReindex(.all)
-        cache.removeAll()
+        // Only when the analysis reads what changed (AppSettings.changesAnalysis).
+        if AppSettings.changesAnalysis(from: previous, to: next) {
+            startReindex(.all)
+            cache.removeAll()
+        }
         reload()
         receiver.watchSettings = currentWatchSettings(next)
     }
@@ -1851,9 +1855,7 @@ final class AppModel {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         var read: Set<HKObjectType> = [
             HKObjectType.workoutType(),
-            HKQuantityType(.heartRate),
             HKQuantityType(.restingHeartRate),
-            HKQuantityType(.heartRateVariabilitySDNN),
             HKCategoryType(.sleepAnalysis),
             HKCharacteristicType(.dateOfBirth),
         ]

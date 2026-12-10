@@ -120,7 +120,7 @@ struct SettingsView: View {
                         NavigationLink {
                             HealthSourcesView()
                         } label: {
-                            LabeledContent("Health data sources", value: model.settings.sleepSource == .automatic ? String(localized: "Automatic") : String(localized: "Chosen"))
+                            LabeledContent("Health data sources", value: model.settings.sleepSource == .automatic && model.settings.restingHeartRateSource == .automatic ? String(localized: "Automatic") : String(localized: "Chosen"))
                         }
                         ShareLink(item: model.csvExport(), preview: SharePreview("Football Buddy sessions.csv")) {
                             Text("Export sessions (CSV)")
@@ -150,7 +150,7 @@ struct SettingsView: View {
                                     consentFiles = []
                                 }
                             } message: {
-                                Text("Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched. Workouts saved in Apple Health stay there; you can delete them in the Health app.")
+                                Text("Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.")
                             }
                     }
 
@@ -410,7 +410,7 @@ struct HeartRateSettingsView: View {
                             .onSubmit(saveBirthYear)
                     }
                 }
-                option(title: "Custom", detail: String(localized: "From a lab or field test"), source: .custom(Double(custom) ?? maxHR))
+                option(title: "Custom", detail: String(localized: "From a lab or field test"), source: MaxHeartRateSource.custom(typed: custom) ?? .custom(maxHR))
                 if case .custom = model.settings.maxHeartRateSource {
                     LabeledContent("Maximum heart rate") {
                         TextField("bpm", text: $custom)
@@ -458,6 +458,8 @@ struct HeartRateSettingsView: View {
             birthYear = model.settings.birthYear.map(String.init) ?? ""
             if case .custom(let value) = model.settings.maxHeartRateSource { custom = "\(Int(value))" }
         }
+        .onChange(of: birthYear) { saveBirthYear() }
+        .onChange(of: custom) { saveCustom() }
         .onDisappear {
             saveBirthYear()
             saveCustom()
@@ -511,8 +513,8 @@ struct HeartRateSettingsView: View {
     }
 
     private func saveCustom() {
-        guard case .custom = model.settings.maxHeartRateSource, let value = Double(custom), (120...230).contains(value) else { return }
-        model.update { $0.maxHeartRateSource = .custom(value) }
+        guard case .custom = model.settings.maxHeartRateSource, let source = MaxHeartRateSource.custom(typed: custom) else { return }
+        model.update { $0.maxHeartRateSource = source }
     }
 }
 

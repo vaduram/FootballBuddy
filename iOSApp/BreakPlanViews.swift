@@ -207,7 +207,7 @@ struct BreakQuestionnaireView: View {
                     set: { on in
                         setup.weekdays.removeAll { $0 == weekday }
                         if on { setup.weekdays.append(weekday) }
-                        if BreakPlanSetup.days.contains(setup.weekdays.count) { setup.daysPerWeek = setup.weekdays.count }
+                        if !setup.weekdays.isEmpty { setup.daysPerWeek = BreakPlanner.weekdays(setup).count }
                     }
                 ))
             }
