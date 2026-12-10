@@ -114,6 +114,24 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
+      # App Store Connect reads the version from the built bundles: a repeated build number is refused, and the
+      # extensions and the watch app must carry the iPhone app's version (docs/TESTFLIGHT.md).
+      - name: Check bundle versions
+        run: |
+          want_version=$(awk -F'"' '/^    MARKETING_VERSION:/ {print $2; exit}' project.yml)
+          want_build=$(awk -F'"' '/^    CURRENT_PROJECT_VERSION:/ {print $2; exit}' project.yml)
+          ios=build/Build/Products/Debug-iphonesimulator/iOSApp.app
+          watch=build/Build/Products/Debug-watchsimulator/WatchApp.app
+          rc=0
+          for bundle in "$ios" "$ios/PlugIns/iOSWidgets.appex" "$watch" "$watch/PlugIns/WatchComplication.appex"; do
+            version=$(plutil -extract CFBundleShortVersionString raw "$bundle/Info.plist")
+            build=$(plutil -extract CFBundleVersion raw "$bundle/Info.plist")
+            echo "$bundle: $version ($build)"
+            if [ "$version" != "$want_version" ] || [ "$build" != "$want_build" ]; then rc=1; fi
+          done
+          if [ $rc -ne 0 ]; then echo "::error::bundle versions differ from project.yml ($want_version, build $want_build)"; fi
+          exit $rc
+
       # ---- feature/swiftdata: iPhone persistence tests (input tests=yes; ~4 min, the full core run hit 19 min) ----
       - name: Test iPhone persistence
         if: env.TESTS == 'yes'

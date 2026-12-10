@@ -37,6 +37,7 @@ Shared/                         # SwiftUI kód pro obě aplikace (barvy z design
 docs/research/                  # rešerše sportovní vědy pro budoucí funkce (únava, připravenost, spánek)
 scripts/sim-screenshot.sh       # spuštění v simulátoru + screenshot
 scripts/ci.sh                   # spuštění CI, čekání, logy a screenshoty bez gh
+scripts/bump-build.sh           # číslo buildu před nahráním do TestFlightu (docs/TESTFLIGHT.md)
 .github/workflows/ci-core.yml   # Linux: swift test na AppCore (levné)
 .github/workflows/ci-apple.yml  # macOS: build + simulátor + screenshoty (drahé)
 ```
@@ -106,10 +107,10 @@ Pravidla:
 
 ## Přechod na Mac (později)
 
-Až bude Mac k dispozici:
+Postup krok za krokem je v `docs/MAC_SETUP.md`, TestFlight v `docs/TESTFLIGHT.md`. Ve zkratce:
 
 1. Na Macu zapnout Vzdálené přihlášení (SSH) a Sdílení obrazovky a vypnout uspávání.
-2. Nainstalovat Xcode, Node.js, XcodeGen a Claude Code a pak: `claude mcp add XcodeBuildMCP -- npx -y xcodebuildmcp@latest mcp`
+2. Nainstalovat Xcode, Node.js, XcodeGen a Claude Code a pak: `claude mcp add MobileBuildMCP -- npx -y mobilebuildmcp@latest mcp` (dřív XcodeBuildMCP)
 3. Claude Code poběží na Macu. Martin ho ovládá z Windows přes VS Code Remote-SSH nebo ssh + tmux.
 4. Podepisování pro fyzická zařízení je potřeba jednou ručně nastavit v Xcode. Při buildu přes SSH může být potřeba spustit `security unlock-keychain`.
 5. Smyčka B se přesune z CI na lokální simulátor. `ci-apple.yml` zůstává jako kontrola.
