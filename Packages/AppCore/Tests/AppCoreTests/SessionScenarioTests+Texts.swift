@@ -73,41 +73,74 @@ struct SessionTextScenarioTests {
     /// "You ran 104 m/min. Amateur midfielders in one study ran 92–120 m/min." quotes metres per
     /// minute played, rounded, and shows nothing for short appearances, goalkeepers or no position.
     @Test func matchContextQuotesMetresPerMinutePlayed() {
+        let published: [PlayingPosition: String] = [.defender: "91–111 m/min", .midfielder: "92–120 m/min", .forward: "102–120 m/min"]
         var random = Sim.Random(seed: 12)
+        var shown = 0
         for _ in 0..<150 {
             let meters = random.chance(0.1) ? 0 : random.uniform(0...14_000)
             let seconds = random.uniform(0...7200)
             let position = random.chance(0.15) ? nil : PlayingPosition.allCases[random.int(0...3)]
-            let shows = seconds >= 30 * 60 && meters > 0 && position != nil && position != .goalkeeper
+            let shows = seconds >= 30 * 60 && meters > 0 && position.flatMap { published[$0] } != nil
             for language in AppLanguage.allCases {
                 let line = LiteratureBenchmarks.matchContext(position: position, meters: meters, activeSeconds: seconds, language: language)
                 #expect((line != nil) == shows, "\(language) \(meters) m in \(seconds) s as \(String(describing: position))")
-                guard let line, let position,
-                      let range = LiteratureBenchmarks.range(position: position, metric: .metersPerMinute) else { continue }
+                guard let line, let position, let range = published[position] else { continue }
+                shown += 1
                 #expect(line.contains("\(Int((meters / (seconds / 60)).rounded())) m/min"), "\(language): \(line)")
-                #expect(line.contains("\(Int(range.low))–\(Int(range.high)) m/min"), "\(language): \(line)")
+                #expect(line.contains(range), "\(language): \(line)")
             }
         }
+        #expect(shown > 100)
     }
 
-    /// The season line pools matches of 30+ minutes: total metres over total minutes.
+    /// Three players with hand-worked numbers: 9 900 m in 90 min is 110 m/min, and so on.
+    @Test func matchContextForKnownPlayers() throws {
+        let midfielder = try #require(LiteratureBenchmarks.matchContext(position: .midfielder, meters: 9900, activeSeconds: 90 * 60, language: .en))
+        #expect(midfielder.contains("110 m/min") && midfielder.contains("92–120 m/min"), "\(midfielder)")
+        let defender = try #require(LiteratureBenchmarks.matchContext(position: .defender, meters: 6000, activeSeconds: 60 * 60, language: .en))
+        #expect(defender.contains("100 m/min") && defender.contains("91–111 m/min"), "\(defender)")
+        let forward = try #require(LiteratureBenchmarks.matchContext(position: .forward, meters: 3030, activeSeconds: 30 * 60, language: .en))
+        #expect(forward.contains("101 m/min") && forward.contains("102–120 m/min"), "\(forward)")
+        #expect(LiteratureBenchmarks.matchContext(position: .midfielder, meters: 3000, activeSeconds: 29 * 60 + 59, language: .en) == nil)
+        #expect(LiteratureBenchmarks.matchContext(position: .goalkeeper, meters: 5000, activeSeconds: 90 * 60, language: .en) == nil)
+        #expect(LiteratureBenchmarks.matchContext(position: nil, meters: 9900, activeSeconds: 90 * 60, language: .en) == nil)
+    }
+
+    /// The season line pools matches of 30+ minutes: total metres over total minutes. Which sessions count is set when
+    /// the session is built, not recomputed from its numbers.
     @Test func seasonContextPoolsOnlyRealAppearances() throws {
         var random = Sim.Random(seed: 13)
+        var withLine = 0
         for _ in 0..<40 {
+            var counted: [SessionSummary] = []
             let matches = (0..<random.int(1...8)).map { i -> SessionSummary in
-                var s = Self.session(Self.date(2026, 9, 1 + i), kind: random.chance(0.8) ? .match : .training,
-                                     meters: random.uniform(1000...12_000))
-                s.activeSeconds = random.uniform(10...95) * 60
+                let isMatch = random.chance(0.8), isShort = random.chance(0.3)
+                var s = Self.session(Self.date(2026, 9, 1 + i), kind: isMatch ? .match : .training, meters: random.uniform(1000...12_000))
+                s.activeSeconds = (isShort ? random.uniform(10...29) : random.uniform(30...95)) * 60
+                if isMatch && !isShort { counted.append(s) }
                 return s
             }
-            let counted = matches.filter { $0.kind == .match && $0.activeSeconds >= 1800 }
             let line = LiteratureBenchmarks.seasonContext(position: .defender, matches: matches, language: .cs)
             #expect((line != nil) == !counted.isEmpty)
             guard let line else { continue }
+            withLine += 1
             let pace = counted.reduce(0) { $0 + $1.meters } / (counted.reduce(0) { $0 + $1.activeSeconds } / 60)
             #expect(line.contains("\(Int(pace.rounded())) m/min"), "\(line)")
             #expect(line.contains("\(counted.count) "), "\(line)")
         }
+        #expect(withLine > 10)
+    }
+
+    @Test func seasonContextForKnownMatches() throws {
+        func match(_ day: Int, kind: SessionKind, meters: Double, minutes: Double) -> SessionSummary {
+            var s = Self.session(Self.date(2026, 9, day), kind: kind, meters: meters)
+            s.activeSeconds = minutes * 60
+            return s
+        }
+        let matches = [match(1, kind: .match, meters: 9900, minutes: 90), match(8, kind: .match, meters: 10_800, minutes: 90),
+                       match(15, kind: .match, meters: 3000, minutes: 20), match(16, kind: .training, meters: 8000, minutes: 60)]
+        let line = try #require(LiteratureBenchmarks.seasonContext(position: .defender, matches: matches, language: .en))
+        #expect(line.contains("115 m/min") && line.contains("91–111 m/min") && line.contains("2 "), "\(line)")
     }
 
     // MARK: Zone thresholds
@@ -186,10 +219,11 @@ struct SessionTextScenarioTests {
             }
             let (best, counted, record) = personalBest(sessions)
             let reviewed = personalBest(sessions.filter { $0.startDate < week.end })
-            let report = Achievements.evaluate(AchievementInput(today: today, sessions: sessions.shuffled()), calendar: Self.prague)
+            var generator = SeededGenerator(seed: UInt64(career) + 1)
+            let report = Achievements.evaluate(AchievementInput(today: today, sessions: sessions.shuffled(using: &generator)), calendar: Self.prague)
             let achievement = try #require(report.achievement(.topSpeed))
-            #expect(achievement.earnedOn == record, "career \(career)")
-            #expect(achievement.best == best, "career \(career)")
+            #expect(achievement.earnedOn == record, "career \(career), shuffle seed \(career + 1)")
+            #expect(achievement.best == best, "career \(career), shuffle seed \(career + 1)")
             for language in AppLanguage.allCases {
                 let status = achievement.status(L10n.motivation(language), language: language)
                 if let best, counted >= Achievements.personalBestHistory {

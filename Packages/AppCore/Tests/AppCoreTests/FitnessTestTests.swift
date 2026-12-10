@@ -315,12 +315,14 @@ struct FitnessTestTests {
     @Test func threeTestsOverFourWeeksUseARobustLine() throws {
         // One bad test (140) in the middle barely moves the line.
         let tests = [dated(0, bpm11: 160), dated(14, bpm11: 158), dated(28, bpm11: 140), dated(42, bpm11: 152)]
-        let comparison = try #require(FitnessTestTrend.trend(tests.shuffled(), calendar: utc))
-        #expect(comparison.robustLine)
-        #expect(comparison.tests == 4)
-        #expect(abs(comparison.earlierBpm - 160.2) < 0.5)
-        #expect(abs(comparison.laterBpm - 151.8) < 0.5)
-        #expect(comparison.verdict == .fitter)
+        for order in TestOrders.of(tests) {
+            let comparison = try #require(FitnessTestTrend.trend(order.items, calendar: utc), "\(order.label)")
+            #expect(comparison.robustLine, "\(order.label)")
+            #expect(comparison.tests == 4, "\(order.label)")
+            #expect(abs(comparison.earlierBpm - 160.2) < 0.5, "\(order.label)")
+            #expect(abs(comparison.laterBpm - 151.8) < 0.5, "\(order.label)")
+            #expect(comparison.verdict == .fitter, "\(order.label)")
+        }
     }
 
     @Test func testsNeedTwoWeeksBetweenThem() {
