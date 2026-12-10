@@ -107,7 +107,8 @@ public enum SleepPlanner {
     public static let floorHours = 7.0
     public static let typicalNeedHours = 8.0
     static let ceilingHours = 10.0
-    /// Nights shorter than this are treated as a broken recording, not as sleep.
+    /// Nights shorter than this are treated as a broken recording, not as sleep. Ask `SleepNight.countsAsNight`, the one
+    /// rule for what counts as a night in the plan, the habits, the patterns and the readiness sign.
     static let shortestCountedHours = 3.0
     public static let windowDays = 60
     public static let minimumGoodNights = 5
@@ -136,7 +137,7 @@ public enum SleepPlanner {
         let end = calendar.date(byAdding: .day, value: 1, to: day) ?? day
         let recent = nights.filter {
             let noon = Days.noon($0.day)
-            return noon >= afterStart && noon < end && $0.hours >= shortestCountedHours
+            return noon >= afterStart && noon < end && $0.countsAsNight
                 && !atypical.contains(calendar.startOfDay(for: noon))
         }
         // Only check-ins next to the window can share a day with its nights: the rest of the year needs no calendar work.
@@ -178,6 +179,7 @@ public enum SleepPlanner {
     /// The evening of `day`: bed in time to sleep the need before tomorrow's wake-up.
     public static func plan(night day: Date, nights: [SleepNight], wellness: [WellnessEntry], fixtures: [Fixture],
                             today: Date, calendar: Calendar, context: ReadinessContext = .none) -> BedtimePlan? {
+        let nights = nights.filter(\.countsAsNight)
         let evening = calendar.startOfDay(for: day)
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: evening),
               let dayAfter = calendar.date(byAdding: .day, value: 2, to: evening) else { return nil }
@@ -216,8 +218,10 @@ public enum SleepPlanner {
         let raw = wake.addingTimeInterval(-Double(before) * 60)
         let bedtime = raw.addingTimeInterval(-raw.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 300))
 
+        // After midnight the card still plans the evening that has begun: the night ending today has not happened yet.
+        let lastNight = min(calendar.startOfDay(for: today), evening)
         func shortfall(nightsBack: Int) -> Double {
-            (0..<nightsBack).compactMap { calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: today)) }
+            (0..<nightsBack).compactMap { calendar.date(byAdding: .day, value: -$0, to: lastNight) }
                 .reduce(0.0) { sum, day in
                     guard let night = nights.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else { return sum }
                     return sum + max(0, need.hours - night.hours)
@@ -256,7 +260,7 @@ public enum SleepPlanner {
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: day) ?? day
         let mornings = nights.compactMap { night -> (weekend: Bool, minutes: Double)? in
             let noon = Days.noon(night.day)
-            guard let end = night.endedAt, noon >= afterStart, noon < dayEnd, night.hours >= shortestCountedHours else {
+            guard let end = night.endedAt, noon >= afterStart, noon < dayEnd, night.countsAsNight else {
                 return nil
             }
             let time = calendar.dateComponents([.hour, .minute], from: end)

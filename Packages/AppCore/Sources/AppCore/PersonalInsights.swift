@@ -643,7 +643,7 @@ struct Engine {
         var patterns: [InsightPattern] = []
         let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
         let matchSet = context.matchDays
-        let recent = input.sleep.filter { Days.noon($0.day) >= lookback && calendar.storedDay($0.day) <= input.today && !context.isIll(Days.noon($0.day), calendar: calendar) }
+        let recent = input.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= lookback && calendar.storedDay($0.day) <= input.today && !context.isIll(Days.noon($0.day), calendar: calendar) }
         let before = recent.filter { matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
         let others = recent.filter { !matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
         if before.count >= PersonalInsights.minimumSleepPatternNights, others.count >= PersonalInsights.minimumSleepPatternNights,
