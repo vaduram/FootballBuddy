@@ -295,6 +295,18 @@ public enum MatchSchedule {
         nextFixture(fixtures, now: now, calendar: calendar) == nil ? manual.map { manualDate($0, calendar: calendar) } : nil
     }
 
+    /// Every day that holds a match for the plans: recorded match sessions, all fixtures, and the date set by hand while it
+    /// counts (`manualMatch`) and is not in the past. One answer for the warm-up reminders, the week and the target load.
+    public static func matchDays(fixtures: [Fixture], recordedMatches: [Date], manual: Date?, now: Date,
+                                 calendar: Calendar = .current) -> [Date] {
+        var days = recordedMatches + fixtures.map { $0.kickoff(in: calendar) }
+        if let byHand = manualMatch(manual, fixtures: fixtures, now: now, calendar: calendar),
+           calendar.startOfDay(for: byHand) >= calendar.startOfDay(for: now) {
+            days.append(byHand)
+        }
+        return days
+    }
+
     /// The latest match played: a recorded match session or a fixture that is over.
     public static func lastMatch(fixtures: [Fixture], recordedMatches: [Date], now: Date, calendar: Calendar = .current) -> Date? {
         let fromFixtures = past(fixtures, now: now, calendar: calendar).first?.kickoff(in: calendar)
