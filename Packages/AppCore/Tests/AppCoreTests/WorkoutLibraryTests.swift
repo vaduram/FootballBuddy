@@ -84,7 +84,7 @@ struct WorkoutLibraryTests {
         #expect(WorkoutGoal.acceleration.workouts.first == .acceleration)
     }
 
-    /// X6 lists MD-2/MD+2 as its own window; the class row of the table still keeps it 3 days away. R7-lite and
+    /// X6 is a hard class, so it keeps 3 days away like the others. R7-lite and
     /// NHE maintenance (low leg cost) are the two exceptions, tested with MD-2.
     @Test func hardWorkoutsKeepThreeDaysFromBothMatches() {
         for workout in WorkoutCatalog.all where workout.workoutClass.isHard && ![.acceleration, .nordic].contains(workout.id) {
@@ -132,7 +132,38 @@ struct WorkoutLibraryTests {
         #expect(permit(.acceleration, context(to: 2, since: 4))?.variant == .speedLite)
         #expect(block(.acceleration, context(to: 2, since: nil, readiness: .orange)) == .speedLiteNeedsGreen)
         #expect(block(.acceleration, context(to: 2, since: nil, readiness: .unknown)) == .speedLiteNeedsGreen)
+        // A later MD-2 has no readiness yet: it fits if that morning turns out green; the search for the nearest day sees it.
+        let later = context(to: 2, since: nil, readiness: .unknown, offset: 1)
+        #expect(permit(.acceleration, later)?.variant == .speedLite)
+        #expect(block(.acceleration, context(to: 2, since: nil, readiness: .orange, offset: 1)) == .speedLiteNeedsGreen)
         #expect(block(.maxSpeed, c) == .beforeMatch(needed: 3))
+    }
+
+    /// The page names the class of the phase: NHE maintenance is no longer "hard on the legs".
+    @Test func theClassLabelFollowsThePhase() {
+        func label(_ phase: WorkoutPhase) -> String {
+            let progress = WorkoutProgress(level: 0, levels: 4, exposures: 5, lastDone: day(-3), step: .repeatLevel, phase: phase,
+                                           deloadWeek: false)
+            return WorkoutFormat.detail(w(.nordic), permit: nil, progress: progress, anchors: WorkoutAnchors(maxHeartRate: 190),
+                                        language: .en).classLabel
+        }
+        #expect(label(.buildUp) == L10n.workouts(.en).workoutClass(.hardNeuromuscular))
+        #expect(label(.maintenance) == L10n.workouts(.en).workoutClass(.lowLeg))
+    }
+
+    /// The window X6 declares is the one the rules apply (a hard class keeps 3 days from both matches).
+    @Test func swimIntervalsDeclareTheWindowTheRulesApply() {
+        #expect(w(.swimIntervals).window == MatchWindow(before: 3, after: 3))
+        #expect(block(.swimIntervals, context(to: 2, since: nil)) == .beforeMatch(needed: 3))
+        #expect(block(.swimIntervals, context(to: 6, since: 2)) == .afterMatch(needed: 3))
+    }
+
+    /// R7 protocol: 10–12 sprints in all on every level.
+    @Test func accelerationLevelsHaveTenToTwelveSprints() {
+        for level in w(.acceleration).levels {
+            let sprints = level.compactMap(\.reps?.upperBound).reduce(0, +)
+            #expect((10...12).contains(sprints))
+        }
     }
 
     @Test func speedLiteIsShortAndSaysItIsInferred() {
@@ -266,6 +297,11 @@ struct WorkoutLibraryTests {
         week.fatigueRecoveryThisWeek = true
         #expect(block(.fourByFour, week) == .restDay(.recovery))
         #expect(permit(.heavyLegs, week) != nil)
+        // The week keeps one strength session; the second, jumps and sprints wait.
+        let strength = WorkoutHistory(week: [done(.heavyLegs, -1)])
+        #expect(block(.heavyLegs, week, history: strength) == .restDay(.recovery))
+        #expect(block(.plyometrics, week) == .restDay(.recovery))
+        #expect(block(.repeatedSprints, week) == .restDay(.recovery))
 
         var streak = context(to: 6, since: nil)
         streak.hardDayStreak = 2
@@ -645,6 +681,16 @@ struct WorkoutLibraryTests {
     func progress(_ id: WorkoutID, _ log: [ActivityLogEntry], pain: [BodyRegion: Int] = [:],
                   red: Set<Date> = []) -> WorkoutProgress {
         WorkoutProgression.progress(w(id), log: log, on: day(0, hour: 9), pain: pain, redMornings: red, calendar: calendar)
+    }
+
+    /// Sessions without a rating (a watch result nobody rated) neither move the level up nor take the streak away.
+    @Test func unratedSessionsDoNotAdvanceTheLevel() {
+        func unrated(_ offset: Int) -> ActivityLogEntry {
+            ActivityLogEntry(day: day(offset), kind: w(.thirtyThirty).logKind, done: true, workout: .thirtyThirty)
+        }
+        #expect(progress(.thirtyThirty, [unrated(-10), unrated(-3)]).level == 0)
+        #expect(progress(.thirtyThirty, [done(.thirtyThirty, -10), unrated(-6), done(.thirtyThirty, -3)]).level == 1)
+        #expect(progress(.thirtyThirty, [done(.thirtyThirty, -10), done(.thirtyThirty, -3)]).level == 1)
     }
 
     /// S3: start at 40–60 foot contacts and add about 10 % a step, up to 80–100 a session, single-leg last.

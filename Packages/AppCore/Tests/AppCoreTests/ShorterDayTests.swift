@@ -55,7 +55,7 @@ struct ShorterDayTests {
         let fifteenFull: [[Int]] = [[2, 12]], fifteenShort: [[Int]] = [[1, 12]]
         #expect(dose(.fifteenFifteen, permit: nil) == fifteenFull)
         #expect(dose(.fifteenFifteen, permit: shorter) == fifteenShort)
-        let accFull: [[Int]] = [[1, 6], [1, 3]], accShort: [[Int]] = [[1, 5], [1, 2]]
+        let accFull: [[Int]] = [[1, 6], [1, 4]], accShort: [[Int]] = [[1, 5], [1, 3]]
         #expect(dose(.acceleration, permit: nil) == accFull)
         #expect(dose(.acceleration, permit: shorter) == accShort)
         let rsFull: [[Int]] = [[2, 6]], rsShort: [[Int]] = [[1, 6]]

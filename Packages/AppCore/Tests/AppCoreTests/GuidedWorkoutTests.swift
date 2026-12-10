@@ -111,8 +111,8 @@ struct GuidedWorkoutTests {
         #expect(GuidedFormat.manualDose(blocks[0], in: plan, language: .en) == "30 m")
         // Hill sprints then free sprints: a full rest between the two exercises too.
         let acceleration = mainBlocks(self.plan(.acceleration))
-        #expect(acceleration.filter { $0.kind == .work }.count == 9)
-        #expect(acceleration.filter { $0.kind == .rest }.count == 8)
+        #expect(acceleration.filter { $0.kind == .work }.count == 10)
+        #expect(acceleration.filter { $0.kind == .rest }.count == 9)
     }
 
     @Test func repeatedSprintsRunOnTheClock() throws {
@@ -212,6 +212,19 @@ struct GuidedWorkoutTests {
         // 0.8 of the card's 59 min: the run is cut so the whole plan fits 47 min.
         #expect(scaled.plannedMinutes == 47)
         #expect(run.plannedMinutes == 59)
+    }
+
+    /// A shorter day takes its share of today's plan at the player's level, not of the card's largest length.
+    @Test func shorterDayScalesTheLevelsPlanNotTheCardMaximum() {
+        for (id, level, scale) in [(WorkoutID.easyRun, 0, 0.8), (.easyRun, 1, 0.9), (.easySpin, 0, 0.8), (.easySpin, 0, 0.9)] {
+            let full = plan(id, level: level)
+            var permit = WorkoutPermit()
+            permit.minutesScale = scale
+            let shorter = plan(id, level: level, permit: permit)
+            let target = Int((Double(full.plannedMinutes) * scale).rounded())
+            #expect(shorter.plannedMinutes < full.plannedMinutes)
+            #expect(shorter.plannedMinutes <= target)
+        }
     }
 
     /// Last night's findings: R4's top levels took about 58 min against a 30–40 min card, Copenhagen 1 × 5 per side

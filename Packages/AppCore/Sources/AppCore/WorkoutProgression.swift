@@ -84,9 +84,17 @@ public enum WorkoutProgression {
             runStart = runStart ?? date
             exposures += 1
             let nextMorning = calendar.date(byAdding: .day, value: 1, to: date) ?? date
-            let withinTarget = entry.effort.map { $0 <= workout.targetEffort.upperBound } ?? true
+            // The effort of a gym set is the whole set's, not the Nordic's or Copenhagen's inside it (decision G11).
+            let inside = entry.gym.map { $0.template != workout.id && $0.includes.contains(workout.id) } ?? false
+            let withinTarget = inside || (entry.effort.map { $0 <= workout.targetEffort.upperBound } ?? true)
+            let unrated = !inside && entry.effort == nil
             let completed = entry.partial != true
-            streak = withinTarget && completed && !mornings.contains(nextMorning) ? streak + 1 : 0
+            if !withinTarget || !completed || mornings.contains(nextMorning) {
+                streak = 0
+            } else if !unrated {
+                // A session without a rating is neither a step up nor a failed one (WORKOUTS.md §3.6).
+                streak += 1
+            }
             advancedLast = false
             if streak >= sessionsToAdvance && level < top {
                 level += 1

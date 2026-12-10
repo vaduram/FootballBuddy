@@ -360,7 +360,7 @@ public enum WorkoutFormat {
         let cap = weeklyCap ?? workout.weeklyMax
         return WorkoutDetail(
             title: text.title, code: workout.id.code, purpose: text.purpose, minutes: s.duration(range(planned)),
-            frequency: cap > 0 ? s.perWeek(cap) : nil, classLabel: s.workoutClass(workout.workoutClass),
+            frequency: cap > 0 ? s.perWeek(cap) : nil, classLabel: s.workoutClass(WorkoutRules.effective(workout, phase: progress.phase).0),
             equipment: WorkoutEquipment.allCases.filter(workout.equipment.contains).map(s.equipment),
             warmUp: lines(warmUp, anchors: anchors, language: language),
             main: lines(main, anchors: anchors, language: language), mainNotes: mainNotes,
