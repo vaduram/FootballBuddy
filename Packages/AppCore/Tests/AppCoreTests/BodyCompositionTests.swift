@@ -492,9 +492,10 @@ struct BodyCompositionTests {
         #expect(merged.map(\.value) == [80.4, 80, 79.8])
     }
 
-    @Test func demoDataShowsEverything() throws {
-        let now = Date()
-        let calendar = Trends.weekCalendar()
+    @Test(arguments: TestClocks.days)
+    func demoDataShowsEverything(_ clock: ClockCase) throws {
+        let now = clock.now
+        let calendar = clock.calendar
         let readings = DemoData.bodyReadings(now: now, calendar: calendar)
         let sessions = DemoData.library(now: now, calendar: calendar).map(\.bodySessionWindow)
 

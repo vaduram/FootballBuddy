@@ -149,28 +149,30 @@ struct AchievementsTests {
         let start = date(2026, 9, 1, hour: 18)
         var sessions = (0..<12).map { session(prague.date(byAdding: .day, value: 3 * $0, to: start)!, meters: 9000) }
         sessions[4].kind = .match
-        let report = evaluate(AchievementInput(
-            today: date(2026, 11, 1, hour: 12), sessions: sessions.shuffled(),
-            morningHRV: [DailyValue(day: date(2026, 10, 2), value: 4), DailyValue(day: date(2026, 9, 20), value: 4.1)],
-            hasPitch: true
-        ))
+        for order in TestOrders.of(sessions) {
+            let report = evaluate(AchievementInput(
+                today: date(2026, 11, 1, hour: 12), sessions: order.items,
+                morningHRV: [DailyValue(day: date(2026, 10, 2), value: 4), DailyValue(day: date(2026, 9, 20), value: 4.1)],
+                hasPitch: true
+            ))
 
-        let firstMatch = try #require(report.achievement(.firstMatch))
-        let count = try #require(report.ladder(.sessions))
-        let distance = try #require(report.ladder(.distance))
-        let hrv = try #require(report.achievement(.firstHRV))
-        let pitch = try #require(report.achievement(.firstPitch))
-        #expect(firstMatch.earnedOn == sessions[4].startDate)
-        #expect(count.level == 1)
-        #expect(count.earnedOn == sessions[9].startDate)
-        #expect(count.progressLine(L10n.motivation(.de)) == "12 von 25 Einheiten")
-        // 9 km a session: the 6th session passes 50 km, the 12th reaches 108 km.
-        #expect(distance.level == 2)
-        #expect(report.saved["distance@50"] == sessions[5].startDate)
-        #expect(distance.earnedOn == sessions[11].startDate)
-        #expect(distance.progressLine(L10n.motivation(.pl)) == "108 z 250 km")
-        #expect(hrv.earnedOn == date(2026, 9, 20))
-        #expect(pitch.earnedOn == date(2026, 11, 1, hour: 12))
+            let firstMatch = try #require(report.achievement(.firstMatch))
+            let count = try #require(report.ladder(.sessions))
+            let distance = try #require(report.ladder(.distance))
+            let hrv = try #require(report.achievement(.firstHRV))
+            let pitch = try #require(report.achievement(.firstPitch))
+            #expect(firstMatch.earnedOn == sessions[4].startDate, "\(order.label)")
+            #expect(count.level == 1, "\(order.label)")
+            #expect(count.earnedOn == sessions[9].startDate, "\(order.label)")
+            #expect(count.progressLine(L10n.motivation(.de)) == "12 von 25 Einheiten", "\(order.label)")
+            // 9 km a session: the 6th session passes 50 km, the 12th reaches 108 km.
+            #expect(distance.level == 2, "\(order.label)")
+            #expect(report.saved["distance@50"] == sessions[5].startDate, "\(order.label)")
+            #expect(distance.earnedOn == sessions[11].startDate, "\(order.label)")
+            #expect(distance.progressLine(L10n.motivation(.pl)) == "108 z 250 km", "\(order.label)")
+            #expect(hrv.earnedOn == date(2026, 9, 20), "\(order.label)")
+            #expect(pitch.earnedOn == date(2026, 11, 1, hour: 12), "\(order.label)")
+        }
     }
 
     // MARK: Saving and celebrating

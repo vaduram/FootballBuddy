@@ -80,12 +80,14 @@ struct RecoveryTrendsTests {
     }
 
     /// The drawn band has to say the same as the rule: a point is off exactly when it is outside it.
-    @Test func bandsAgreeWithTheVerdictOnDemoData() {
-        let now = Date()
-        let local = Calendar(identifier: .gregorian)
+    @Test(arguments: TestClocks.days)
+    func bandsAgreeWithTheVerdictOnDemoData(_ clock: ClockCase) {
+        let now = clock.now
+        let local = clock.calendar
         let all = RecoveryTrends.all(
-            today: now, entries: DemoData.wellness(now: now), nights: DemoData.sleepNights(now: now),
-            restingHeartRate: DemoData.restingHeartRate(now: now), hrv: DemoData.morningHRV(now: now), calendar: local
+            today: now, entries: DemoData.wellness(now: now, calendar: local), nights: DemoData.sleepNights(now: now, calendar: local),
+            restingHeartRate: DemoData.restingHeartRate(now: now, calendar: local), hrv: DemoData.morningHRV(now: now, calendar: local),
+            calendar: local
         )
 
         #expect(all.map(\.id) == ["wellness", "sleep", "restingHR", "hrv"])
@@ -98,7 +100,7 @@ struct RecoveryTrendsTests {
                 switch series.id {
                 case "wellness":
                     // Off below the band, or for one very low answer (the focal-item rule).
-                    let items = DemoData.wellness(now: now).first { local.isDate($0.day, inSameDayAs: point.day) }.map {
+                    let items = DemoData.wellness(now: now, calendar: local).first { local.isDate($0.day, inSameDayAs: point.day) }.map {
                         [$0.fatigue, $0.sleepQuality, $0.soreness, $0.stress, $0.mood]
                     } ?? []
                     if deviation { #expect(point.value <= usual.lowerBound + 1e-9 || items.contains { $0 <= 2 }, "\(point.day)") }
@@ -214,12 +216,14 @@ struct RecoveryTrendsTests {
     }
 
     /// Every day carries a note, and an off day never reads as inside the range.
-    @Test func everyDayOfTheDemoIsExplained() {
-        let now = Date()
-        let local = Calendar(identifier: .gregorian)
+    @Test(arguments: TestClocks.days)
+    func everyDayOfTheDemoIsExplained(_ clock: ClockCase) {
+        let now = clock.now
+        let local = clock.calendar
         let all = RecoveryTrends.all(
-            today: now, entries: DemoData.wellness(now: now), nights: DemoData.sleepNights(now: now),
-            restingHeartRate: DemoData.restingHeartRate(now: now), hrv: DemoData.morningHRV(now: now), calendar: local
+            today: now, entries: DemoData.wellness(now: now, calendar: local), nights: DemoData.sleepNights(now: now, calendar: local),
+            restingHeartRate: DemoData.restingHeartRate(now: now, calendar: local), hrv: DemoData.morningHRV(now: now, calendar: local),
+            calendar: local
         )
         let quiet: Set<String?> = [L10n.readiness(.current).recoveryDayInside, L10n.s.recoveryRestingNormal, L10n.s.recoveryHRVNormal,
                                    L10n.readiness(.current).recoveryDayLearning]
@@ -289,12 +293,14 @@ struct RecoveryTrendsTests {
     }
 
     /// Printed numbers sit on the same side of the printed range as the exact ones, on every day of the demo.
-    @Test func quotedNumbersAgreeWithTheBandOnDemoData() {
-        let now = Date()
-        let local = Calendar(identifier: .gregorian)
+    @Test(arguments: TestClocks.days)
+    func quotedNumbersAgreeWithTheBandOnDemoData(_ clock: ClockCase) {
+        let now = clock.now
+        let local = clock.calendar
         let all = RecoveryTrends.all(
-            today: now, entries: DemoData.wellness(now: now), nights: DemoData.sleepNights(now: now),
-            restingHeartRate: DemoData.restingHeartRate(now: now), hrv: DemoData.morningHRV(now: now), calendar: local
+            today: now, entries: DemoData.wellness(now: now, calendar: local), nights: DemoData.sleepNights(now: now, calendar: local),
+            restingHeartRate: DemoData.restingHeartRate(now: now, calendar: local), hrv: DemoData.morningHRV(now: now, calendar: local),
+            calendar: local
         )
 
         for series in all {

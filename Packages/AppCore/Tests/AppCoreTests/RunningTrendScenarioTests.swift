@@ -78,10 +78,11 @@ struct RunningTrendScenarioTests {
             for index in 0..<values.int(0...16) {
                 let daysAgo = Double(index) * 6 + values.double(0...5)
                 let kind: SessionKind = values.int(0...5) == 0 ? .training : .match
-                let minutes = values.int(0...5) == 0 ? values.double(5...29.9) : values.double(30...95)
+                let shortAppearance = values.int(0...5) == 0
+                let minutes = shortAppearance ? values.double(5...29.9) : values.double(30...95)
                 let hsr = values.double(0...900)
                 summaries.append(match(daysAgo, hsrPer90: hsr, minutes: minutes, kind: kind))
-                if kind == .match && minutes >= 30 { qualifying.append((daysAgo, hsr)) }
+                if kind == .match && !shortAppearance { qualifying.append((daysAgo, hsr)) }
             }
             let trend = RunningTrendCalculator.trend(.highSpeed, summaries: summaries)
             guard !qualifying.isEmpty else {
@@ -284,6 +285,7 @@ struct RunningTrendScenarioTests {
             case nil: -1
             }
         }
+        var compared = 0
         for seed in 0..<80 {
             var previous: Int?
             for shift in stride(from: 20.0, through: -20, by: -2) {
@@ -291,10 +293,14 @@ struct RunningTrendScenarioTests {
                 let summaries = randomSummaries(&values, recentShift: shift)
                 let trend = HeartRateAtSpeedTrend.compute(summaries: summaries, now: now)
                 let now = rank(trend?.direction)
-                if let previous, now >= 0, previous >= 0 { #expect(now <= previous, "seed \(seed) shift \(shift)") }
+                if let previous, now >= 0, previous >= 0 {
+                    compared += 1
+                    #expect(now <= previous, "seed \(seed) shift \(shift)")
+                }
                 previous = now
             }
         }
+        #expect(compared > 200, "the generator no longer gives comparable verdicts")
     }
 
     @Test func steadyRunSentenceQuotesItsNumbersInEveryLanguage() throws {

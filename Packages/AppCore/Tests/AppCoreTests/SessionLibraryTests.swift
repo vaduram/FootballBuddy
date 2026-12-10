@@ -154,10 +154,15 @@ struct SessionLibraryTests {
         oneOfEach.locations = [LocationSample(time: 1, coordinate: Fixture.north(0), horizontalAccuracy: 5)]
         oneOfEach.heartRates = [HeartRateSample(time: 1, bpm: 120)]
 
-        for record in [SessionRecord(kind: .training, startDate: now), zeroLength, noSamples, oneOfEach] {
+        let records = [SessionRecord(kind: .training, startDate: now), zeroLength, noSamples, oneOfEach]
+        for record in records {
             let library = SessionLibrary(store: InMemorySessionStore())
             let summary = try library.ingest(SessionCodec.encodeForTransfer(record), settings: settings, now: now)
-            _ = try JSONEncoder().encode(summary)
+            let json = try JSONEncoder().encode(summary)
+            #expect(!json.isEmpty)
+            #expect(summary.id == record.id)
+            #expect(try library.summaries().map(\.id) == [record.id])
+            #expect(try JSONDecoder().decode(SessionSummary.self, from: json).id == record.id)
         }
     }
 

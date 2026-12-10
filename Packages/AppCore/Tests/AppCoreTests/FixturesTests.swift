@@ -376,13 +376,13 @@ struct MatchScheduleTests {
 
     @Test func matchInProgressIsStillNextAndThenCountsAsPlayed() throws {
         let today = fixture(daysFromNow: 0, hour: 11)
-        let next = try #require(MatchSchedule.nextFixture([today], now: now))
+        let next = try #require(MatchSchedule.nextFixture([today], now: now, calendar: calendar))
         #expect(next.id == today.id)
 
         let evening = now.addingTimeInterval(6 * 3600)
-        let stillNext = MatchSchedule.nextFixture([today], now: evening) != nil
+        let stillNext = MatchSchedule.nextFixture([today], now: evening, calendar: calendar) != nil
         #expect(!stillNext)
-        let last = MatchSchedule.lastMatch(fixtures: [today], recordedMatches: [], now: evening)
+        let last = MatchSchedule.lastMatch(fixtures: [today], recordedMatches: [], now: evening, calendar: calendar)
         let expected = today.kickoff
         #expect(last == expected)
     }
@@ -472,7 +472,7 @@ struct FixtureSettingsTests {
         let pastDays = Set(fixtures.filter { $0.kickoff <= now }.map { calendar.startOfDay(for: $0.kickoff) })
 
         #expect(matchDays.isSubset(of: pastDays))
-        let next = MatchSchedule.nextFixture(fixtures, now: now.addingTimeInterval(3 * 3600))
+        let next = MatchSchedule.nextFixture(fixtures, now: now.addingTimeInterval(3 * 3600), calendar: calendar)
         let nextOpponent = next?.opponent ?? ""
         #expect(nextOpponent == "TJ Družstevník Podhradí")
     }
