@@ -46,7 +46,7 @@ How to read this:
 | Day type / rest day | `DayPlanner.swift` | Fixture distance (MD±n), congestion (≤ 4 days between matches), readiness orange/red, night < 6 h, `isWellAbove` → cap at moderate. | **No rest-day logic from accumulated training:** 3 hard team sessions in a row change nothing unless a calendar-week ratio crosses 1.3. |
 | Extras and plan easing | `ActivitySuggester.swift`, `TrainingPlan.swift` (`ease`) | `loadWellAbove` (calendar ratio > 1.3) → conditioning −1, strength ≤ 1, no intervals, minutes × 0.85; readiness red/orange rules. | Inherits the calendar-week ratio's flaws. Binary on/off easing. Never adds load back when the player is chronically under-loaded. |
 
-*Phase (a), 29 Nov 2026: weekly load / usual is now a rolling 7 days against the mean 7-day load of days 8–35 back; unrated sessions count on neither side and their number is shown. The load trend card, `DayPlanner`, `ActivitySuggester` and plan easing read it. The other rows are unchanged.*
+*Phase (a), 29 Nov 2026: weekly load / usual is now a rolling 7 days against the mean 7-day load of days 8–35 back; unrated sessions counted on neither side and their number was shown (since decision Z6, 4 Dec 2026, estimated sessions count on both sides and the card marks them: "Including estimates…"). The load trend card, `DayPlanner`, `ActivitySuggester` and plan easing read it. The other rows are unchanged.*
 
 ---
 
@@ -280,7 +280,7 @@ fallback ref_HSR before 3 matches: 500 m
 
 **Current:** calendar-week sRPE sum vs the mean of 4 previous calendar weeks; unrated sessions = 0.
 
-*Phase (a), 29 Nov 2026: `LoadTrend` is now the last 7 days (today included) against the mean 7-day load of days 8–35 back, without EWMA. Unrated sessions count on neither side and their number in the last 7 days is shown. The 1.3 / 0.7 bands stay, judged on the whole percent shown (above 130 %, below 70 %). Estimates for unrated sessions and the rest of this proposal are open.*
+*Phase (a), 29 Nov 2026: `LoadTrend` is now the last 7 days (today included) against the mean 7-day load of days 8–35 back, without EWMA. Unrated sessions counted on neither side and their number in the last 7 days was shown; since decision Z6 (4 Dec 2026) estimated sessions (`LoadCalibration.load`) and logged extras count on both sides and the card marks them. The 1.3 / 0.7 bands stay, judged on the whole percent shown (above 130 %, below 70 %). The rest of this proposal is open.*
 
 *Decided 4 Dec 2026 (Z6):* estimated sessions count on both sides (`LoadCalibration.load`: heart rate, else duration) and logged extras with an effort too, each on the day it started; the card, the weekly review and the load insight add "Including estimates for sessions without an effort rating." The card and every rule that compares with the usual week (budget, load-well-above step, under-load, library, widget) read the same loads as `TrainingMemory`. The completeness gate stays as `unratedUsual` (every load of days 8–35 an estimate). EWMA and the duration-share gate remain open.
 **Weakness:** Monday reset, missing ratings, an ambiguous zero.

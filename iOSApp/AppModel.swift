@@ -614,6 +614,7 @@ final class AppModel {
         hasher.combine(summaries)
         hasher.combine(activityLog)
         hasher.combine(wellness)
+        hasher.combine(fixtures)
         hasher.combine(restingHeartRate)
         hasher.combine(currentMaxHeartRate)
         hasher.combine(settings.position)
@@ -623,7 +624,7 @@ final class AppModel {
         if let loadCache, loadCache.key == key { return (loadCache.calibration, loadCache.memory) }
         let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
                                                 maxHeartRate: currentMaxHeartRate, position: settings.position,
-                                                wellness: wellness, now: now, calendar: calendar)
+                                                wellness: wellness, fixtures: fixtures, now: now, calendar: calendar)
         let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar,
                                           extras: WorkoutLoad.sessionLoads(activityLog))
         loadCache = (key, calibration, memory)
@@ -1165,7 +1166,7 @@ final class AppModel {
             }
             guard record.details != original,
                   (try? library.updateDetails(id, details: record.details, settings: settings, now: Date())) != nil else { continue }
-            cache[id] = nil
+            invalidate(id)
             changed = true
         }
         return changed
@@ -1302,7 +1303,7 @@ final class AppModel {
             } else {
                 summary = try library.updateDetails(id, details: details, settings: settings, now: Date())
             }
-            cache[id] = nil
+            invalidate(id)
             if newKind == .match {
                 _ = fillFromFixtures([id])
             }
@@ -1392,6 +1393,12 @@ final class AppModel {
         UserDefaults.standard.set(data, forKey: Self.pendingEffortsKey)
     }
 
+    /// Forgets what was worked out for a session, so the next read sees its current kind and data.
+    private func invalidate(_ id: UUID) {
+        cache[id] = nil
+        halfTimeSplits[id] = nil
+    }
+
     /// A match planned in halves but recorded as one, with a long stillness in the middle.
     func halfTimeSplit(_ id: UUID) -> HalfTimeSplit? {
         guard !dismissedSplits.contains(id.uuidString) else { return nil }
@@ -1405,8 +1412,7 @@ final class AppModel {
         guard let record = session(id)?.record else { return }
         do {
             try library.save(HalfTimeFinder.apply(split, to: record), settings: settings, now: Date())
-            cache[id] = nil
-            halfTimeSplits[id] = nil
+            invalidate(id)
             reload()
         } catch {
             errorMessage = String(localized: "The details could not be saved.")
@@ -1423,7 +1429,7 @@ final class AppModel {
         EffortReminder.cancel(id)
         pendingEfforts = PendingEfforts.removing(id, from: pendingEfforts)
         savePendingEfforts()
-        cache[id] = nil
+        invalidate(id)
         closeScreens(of: id)
         reload()
     }

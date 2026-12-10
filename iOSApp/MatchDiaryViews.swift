@@ -14,6 +14,8 @@ struct MatchDiarySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: SessionDetails?
+    /// The score the fixture list filled in when the sheet opened; the note under the score shows only while it stands.
+    @State private var fixtureScore: [Int]?
 
     var body: some View {
         NavigationStack {
@@ -40,7 +42,13 @@ struct MatchDiarySheet: View {
                 }
             }
             .onAppear {
-                if draft == nil { draft = model.diaryDraft(id) }
+                if draft == nil {
+                    draft = model.diaryDraft(id)
+                    if let saved = model.session(id)?.record.details, saved.goalsFor == nil, saved.goalsAgainst == nil,
+                       let filled = draft?.enteredScore {
+                        fixtureScore = [filled.goalsFor, filled.goalsAgainst]
+                    }
+                }
             }
         }
     }
@@ -69,15 +77,9 @@ struct MatchDiarySheet: View {
                     TrailingRow {
                         Text("Result").font(.subheadline.weight(.semibold))
                     } trailing: {
-                        Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
-                            get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
-                        ), in: 0...30).fixedSize()
-                        Text(":").foregroundStyle(Theme.secondary)
-                        Stepper("\(details.wrappedValue.goalsAgainst ?? 0)", value: Binding(
-                            get: { details.wrappedValue.goalsAgainst ?? 0 }, set: { details.wrappedValue.goalsAgainst = $0 }
-                        ), in: 0...30).fixedSize()
+                        ScoreSteppers(details: details)
                     }
-                    if saved.goalsFor == nil, saved.goalsAgainst == nil, details.wrappedValue.goalsFor != nil {
+                    if let fixtureScore, let now = details.wrappedValue.enteredScore, fixtureScore == [now.goalsFor, now.goalsAgainst] {
                         Text("Opponent and result from the fixture list.").font(.footnote).foregroundStyle(Theme.secondary)
                     }
                 }

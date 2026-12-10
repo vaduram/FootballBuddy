@@ -9,6 +9,8 @@ struct FrameScrubber: View {
     /// Video seconds of frame 0.
     let firstTime: Double
     let frameCount: Int
+    /// The frames' own video times; with them the picture is the frame the detection found even after a dropped frame.
+    var times: [Double]?
     @Binding var frame: Int
     @State private var image: UIImage?
 
@@ -42,7 +44,8 @@ struct FrameScrubber: View {
         .task(id: frame) {
             // Asked for the middle of the frame: at its exact start, rounding the time to the image
             // generator's 1/600 s can land in the frame before (a 240 fps frame is 2.5/600 s).
-            image = await VideoPoseReader.image(url, at: firstTime + (Double(frame) + 0.5) / max(1, fps))
+            let start = times.flatMap { $0.indices.contains(frame) ? $0[frame] : nil } ?? firstTime + Double(frame) / max(1, fps)
+            image = await VideoPoseReader.image(url, at: start + 0.5 / max(1, fps))
         }
     }
 }

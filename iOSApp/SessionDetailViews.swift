@@ -179,19 +179,7 @@ struct DetailsView: View {
                     AdaptiveStack {
                         Text("Score").font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        HStack {
-                            Stepper("\(details.wrappedValue.goalsFor ?? 0)", value: Binding(
-                                get: { details.wrappedValue.goalsFor ?? 0 }, set: { details.wrappedValue.goalsFor = $0 }
-                            ), in: 0...30).fixedSize()
-                                .accessibilityLabel(Text("Your team's goals"))
-                                .accessibilityValue(Text(verbatim: "\(details.wrappedValue.goalsFor ?? 0)"))
-                            Text(":").foregroundStyle(Theme.secondary).accessibilityHidden(true)
-                            Stepper("\(details.wrappedValue.goalsAgainst ?? 0)", value: Binding(
-                                get: { details.wrappedValue.goalsAgainst ?? 0 }, set: { details.wrappedValue.goalsAgainst = $0 }
-                            ), in: 0...30).fixedSize()
-                                .accessibilityLabel(Text("Opponent's goals"))
-                                .accessibilityValue(Text(verbatim: "\(details.wrappedValue.goalsAgainst ?? 0)"))
-                        }
+                        ScoreSteppers(details: details)
                     }
                 }
 

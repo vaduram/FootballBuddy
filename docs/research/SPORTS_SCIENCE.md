@@ -286,7 +286,7 @@ Vstupy: dny od posledního zápasu (MD+n), dny do dalšího zápasu (MD−n, zad
 | MD-2 | Střední, kratší objem | [R61] |
 | MD-1 | Krátká aktivace, krátké rychlé úseky, nízký objem | [R62] |
 | Semafor oranžový | O stupeň níž (intenzivní → střední, střední → lehký) | [R16, R24] |
-| Semafor červený nebo noc < 6 h | Lehký pohyb nebo volno | [R54, R55] |
+| Semafor červený nebo noc ≤ 6 h | Lehký pohyb nebo volno | [R54, R55] |
 | Týdenní zátěž výrazně nad 4týdenním průměrem | Nepřidávat další intenzivní jednotku; hlášení je informace, ne riziko | [R29, R30, R32] |
 | Dva zápasy za ≤ 4 dny | Mezi nimi jen regenerace a aktivace | [R30] |
 | Vždy | Rozcvičení FIFA 11+; nordické hamstringy podle programu | [R40, R41] |

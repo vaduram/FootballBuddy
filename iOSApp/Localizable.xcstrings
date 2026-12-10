@@ -5,40 +5,6 @@
     "  %@": {
       "shouldTranslate": false
     },
-    "% of maximum": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "% maxima"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "% des Maximums"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "% du maximum"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "% del máximo"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "% maksimum"
-          }
-        }
-      }
-    },
     "%@": {
       "shouldTranslate": false
     },
@@ -2732,6 +2698,108 @@
         }
       }
     },
+    "Clear score": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat skóre"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnis löschen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer le score"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar marcador"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń wynik"
+          }
+        }
+      }
+    },
+    "The corners cross or line up. Drag them so A, B, C and D go around the pitch in order, or tap Square up.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rohy se kříží nebo leží v jedné přímce. Přetáhni je tak, aby A, B, C a D šly kolem hřiště za sebou, nebo ťukni na Narovnat."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ecken kreuzen sich oder liegen auf einer Linie. Zieh sie so, dass A, B, C und D der Reihe nach um den Platz laufen, oder tippe auf Begradigen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les coins se croisent ou sont alignés. Déplace-les pour que A, B, C et D fassent le tour du terrain dans l'ordre, ou touche Redresser."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las esquinas se cruzan o quedan en línea. Arrástralas para que A, B, C y D rodeen el campo en orden, o toca Enderezar."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rogi się krzyżują lub leżą w jednej linii. Przeciągnij je tak, aby A, B, C i D szły wokół boiska po kolei, albo dotknij Wyprostuj."
+          }
+        }
+      }
+    },
+    "This outline is not the size of a football pitch.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento obrys nemá velikost fotbalového hřiště."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Fläche hat nicht die Größe eines Fußballplatzes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce tracé n'a pas la taille d'un terrain de football."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este contorno no tiene el tamaño de un campo de fútbol."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten obrys nie ma rozmiaru boiska piłkarskiego."
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "cs": {
@@ -3140,40 +3208,6 @@
         }
       }
     },
-    "Counted from watch GPS once a second. Compare your own sessions; football GPS vests count differently.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Počítáno z GPS hodinek jednou za sekundu. Porovnávej své vlastní tréninky; fotbalové GPS vesty počítají jinak."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus dem GPS der Watch einmal pro Sekunde gezählt. Vergleiche deine eigenen Einheiten; GPS-Westen im Fußball zählen anders."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compté à partir du GPS de la montre une fois par seconde. Compare tes propres séances ; les gilets GPS du football comptent différemment."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contado con el GPS del reloj una vez por segundo. Compara tus propias sesiones; los chalecos GPS de fútbol cuentan de otra forma."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liczone z GPS zegarka raz na sekundę. Porównuj własne treningi; piłkarskie kamizelki GPS liczą inaczej."
-          }
-        }
-      }
-    },
     "Country": {
       "localizations": {
         "cs": {
@@ -3375,40 +3409,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dzień"
-          }
-        }
-      }
-    },
-    "Decelerations": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zpomalení"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abbremsungen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Décélérations"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deceleraciones"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hamowania"
           }
         }
       }
@@ -4399,40 +4399,6 @@
         }
       }
     },
-    "Fixed": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pevné"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fest"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fixes"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fijas"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stałe"
-          }
-        }
-      }
-    },
     "Fixtures": {
       "localizations": {
         "cs": {
@@ -5361,40 +5327,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tętno"
-          }
-        }
-      }
-    },
-    "Heart rate at %lld km/h": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tep při %lld km/h"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Herzfrequenz bei %lld km/h"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FC à %lld km/h"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FC a %lld km/h"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tętno przy %lld km/h"
           }
         }
       }
@@ -6419,40 +6351,6 @@
         }
       }
     },
-    "Lower at the same speed usually means fitter. Learned from your sessions, so it is noisy: watch the trend, not one value.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nižší tep při stejné rychlosti obvykle znamená lepší kondici. Učí se z tvých tréninků, takže kolísá: sleduj trend, ne jednu hodnotu."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Niedriger bei gleichem Tempo heißt meist fitter. Aus deinen Einheiten gelernt, daher schwankend: Achte auf den Trend, nicht auf einen Wert."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus bas à la même vitesse signifie souvent plus en forme. Appris de tes séances, donc bruité : regarde la tendance, pas une valeur."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más baja a la misma velocidad suele indicar mejor forma. Se aprende de tus sesiones, así que varía: fíjate en la tendencia, no en un valor."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Niższe przy tej samej prędkości zwykle oznacza lepszą formę. Uczone z twoich treningów, więc wartość waha się: patrz na trend, nie na pojedynczy wynik."
-          }
-        }
-      }
-    },
     "Marked moments": {
       "localizations": {
         "cs": {
@@ -6993,40 +6891,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nazwa"
-          }
-        }
-      }
-    },
-    "Needs three sessions with enough running.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potřebuje tři tréninky s dostatkem běhu."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Braucht drei Einheiten mit genug Laufanteil."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nécessite trois séances avec assez de course."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Necesita tres sesiones con suficiente carrera."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potrzeba trzech treningów z wystarczającą ilością biegania."
           }
         }
       }
@@ -8834,40 +8698,6 @@
         }
       }
     },
-    "Save workouts to Health": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ukládat tréninky do Zdraví"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trainings in Health sichern"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer les séances dans Santé"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardar entrenamientos en Salud"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zapisuj treningi w Zdrowiu"
-          }
-        }
-      }
-    },
     "Save effort to Health": {
       "localizations": {
         "cs": {
@@ -10240,40 +10070,6 @@
         }
       }
     },
-    "The thresholds most football GPS systems use. They come from professional football, so amateurs reach the top zones less often.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hranice, které používá většina fotbalových GPS systémů. Pocházejí z profesionálního fotbalu, takže amatéři se do nejvyšších zón dostanou méně často."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Schwellen der meisten GPS-Systeme im Fußball. Sie stammen aus dem Profifußball, daher erreichen Amateure die obersten Zonen seltener."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les seuils utilisés par la plupart des systèmes GPS du football. Ils viennent du football professionnel, donc les amateurs atteignent moins souvent les zones hautes."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los umbrales que usan la mayoría de sistemas GPS de fútbol. Vienen del fútbol profesional, así que los aficionados llegan menos a las zonas altas."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Progi używane przez większość piłkarskich systemów GPS. Pochodzą z piłki zawodowej, więc amatorzy rzadziej osiągają najwyższe strefy."
-          }
-        }
-      }
-    },
     "The watch's recording replaced the imported session from the same time. What you entered on it stays.": {
       "localizations": {
         "cs": {
@@ -10372,40 +10168,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ten trening"
-          }
-        }
-      }
-    },
-    "This week's load": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zátěž tohoto týdne"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belastung diese Woche"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Charge de la semaine"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carga de esta semana"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obciążenie w tym tygodniu"
           }
         }
       }
@@ -12212,74 +11974,6 @@
         }
       }
     },
-    "Zones scale with your top speed of %@ km/h. The shares are app defaults, not a research standard.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zóny se řídí tvou maximální rychlostí %@ km/h. Podíly jsou výchozí hodnoty aplikace, ne vědecký standard."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Zonen richten sich nach deinem Höchsttempo von %@ km/h. Die Anteile sind App-Standards, kein Forschungsstandard."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les zones suivent ta vitesse max de %@ km/h. Les proportions sont des valeurs par défaut de l'app, pas une norme scientifique."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las zonas se ajustan a tu velocidad máxima de %@ km/h. Los porcentajes son valores de la app, no un estándar científico."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strefy zależą od twojej prędkości maks. %@ km/h. Udziały to ustawienia domyślne aplikacji, nie standard naukowy."
-          }
-        }
-      }
-    },
-    "Zones scale with your top speed. Record a session first; until then the fixed zones apply.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zóny se řídí tvou maximální rychlostí. Nejdřív nahraj trénink; do té doby platí pevné zóny."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Zonen richten sich nach deinem Höchsttempo. Zeichne zuerst eine Einheit auf; bis dahin gelten die festen Zonen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les zones suivent ta vitesse max. Enregistre d'abord une séance ; d'ici là, les zones fixes s'appliquent."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las zonas se ajustan a tu velocidad máxima. Graba primero una sesión; hasta entonces se usan las zonas fijas."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strefy zależą od twojej prędkości maks. Najpierw nagraj trening; do tego czasu obowiązują strefy stałe."
-          }
-        }
-      }
-    },
     "avg %@ km": {
       "localizations": {
         "cs": {
@@ -12685,40 +12379,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "powyżej %@ m/s²"
-          }
-        }
-      }
-    },
-    "over %lld %% of top speed": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nad %lld %% maximální rychlosti"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "über %lld %% des Höchsttempos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "plus de %lld %% de la vitesse max"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "más del %lld %% de la velocidad máxima"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "powyżej %lld %% prędkości maks."
           }
         }
       }
@@ -14749,40 +14409,6 @@
         }
       }
     },
-    "Also save as a pitch for later": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uložit i jako hřiště na příště"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auch als Platz für später speichern"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer aussi comme terrain"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardar también como campo"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zapisz też jako boisko na później"
-          }
-        }
-      }
-    },
     "Pitch name": {
       "localizations": {
         "cs": {
@@ -15085,40 +14711,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu nie ma zmapowanego boiska, to obrys oszacowany z twojej trasy."
-          }
-        }
-      }
-    },
-    "Pitch from the map": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hřiště z mapy"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Platz aus der Karte"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terrain de la carte"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Campo del mapa"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Boisko z mapy"
           }
         }
       }
@@ -15837,40 +15429,6 @@
         }
       }
     },
-    "After a session the app looks the pitch up on OpenStreetMap. Only the area around the session is sent, nothing about you. Pitch outlines © OpenStreetMap contributors (ODbL).": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Po tréninku aplikace vyhledá hřiště na OpenStreetMap. Odesílá se jen oblast kolem tréninku, nic o tobě. Obrysy hřišť © přispěvatelé OpenStreetMap (ODbL)."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nach einer Einheit sucht die App den Platz auf OpenStreetMap. Gesendet wird nur die Gegend um die Einheit, nichts über dich. Platzumrisse © OpenStreetMap-Mitwirkende (ODbL)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Après une séance, l’app recherche le terrain sur OpenStreetMap. Seule la zone autour de la séance est envoyée, rien sur toi. Contours des terrains © contributeurs d’OpenStreetMap (ODbL)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Después de una sesión, la app busca el campo en OpenStreetMap. Solo se envía la zona alrededor de la sesión, nada sobre ti. Contornos de campos © colaboradores de OpenStreetMap (ODbL)."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Po treningu aplikacja wyszukuje boisko w OpenStreetMap. Wysyłany jest tylko obszar wokół treningu, nic o tobie. Obrysy boisk © współtwórcy OpenStreetMap (ODbL)."
-          }
-        }
-      }
-    },
     "No saved pitches yet. After a session the app finds the pitch on its own; you can also add one on the map.": {
       "localizations": {
         "cs": {
@@ -15935,40 +15493,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj boisko na mapie"
-          }
-        }
-      }
-    },
-    "Tap a pitch to adjust it on the map. You can also mark the corners on the watch with Mark a pitch.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klepnutím na hřiště ho upravíš na mapě. Rohy můžeš označit i na hodinkách přes Označit hřiště."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tippe auf einen Platz, um ihn auf der Karte anzupassen. Die Ecken kannst du auch auf der Uhr mit „Platz markieren“ setzen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touche un terrain pour l’ajuster sur la carte. Tu peux aussi marquer les coins sur la montre avec « Marquer un terrain »."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca un campo para ajustarlo en el mapa. También puedes marcar las esquinas en el reloj con «Marcar campo»."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stuknij boisko, aby dopasować je na mapie. Narożniki możesz też zaznaczyć na zegarku przez „Oznacz boisko”."
           }
         }
       }
@@ -16721,6 +16245,40 @@
         }
       }
     },
+    "Add score": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat skóre"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnis eintragen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter le score"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir marcador"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj wynik"
+          }
+        }
+      }
+    },
     "Minutes": {
       "localizations": {
         "cs": {
@@ -16993,40 +16551,6 @@
         }
       }
     },
-    "from all sessions": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ze všech záznamů"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "aus allen Einheiten"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "de toutes les séances"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "de todas las sesiones"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ze wszystkich sesji"
-          }
-        }
-      }
-    },
     "High-speed running": {
       "localizations": {
         "cs": {
@@ -17057,74 +16581,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bieg z dużą prędkością"
-          }
-        }
-      }
-    },
-    "Needs at least 90 minutes of football this season.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potřebuje aspoň 90 minut fotbalu v této sezóně."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Braucht mindestens 90 Minuten Fußball in dieser Saison."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il faut au moins 90 minutes de football cette saison."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hacen falta al menos 90 minutos de fútbol esta temporada."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potrzeba co najmniej 90 minut gry w tym sezonie."
-          }
-        }
-      }
-    },
-    "Season totals divided by the minutes played, times 90. A match counts the minutes from its diary, otherwise the recorded time.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Součty za sezónu vydělené odehranými minutami, krát 90. Zápas počítá minuty ze zápasového deníku, jinak zaznamenaný čas."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saisonsummen geteilt durch die gespielten Minuten, mal 90. Ein Spiel zählt die Minuten aus seinem Tagebuch, sonst die aufgezeichnete Zeit."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Totaux de la saison divisés par les minutes jouées, multipliés par 90. Un match compte les minutes de son journal, sinon le temps enregistré."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Totales de la temporada divididos entre los minutos jugados, por 90. Un partido cuenta los minutos de su diario; si no, el tiempo registrado."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sumy z sezonu podzielone przez rozegrane minuty, razy 90. Mecz liczy minuty z dziennika, a w przeciwnym razie zarejestrowany czas."
           }
         }
       }
@@ -17329,77 +16785,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Najpierw według twojej oceny, potem według dystansu na minutę."
-          }
-        }
-      }
-    },
-    "km / 90": {
-      "shouldTranslate": false
-    },
-    "sprints / 90": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sprinty / 90"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprints / 90"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sprints / 90"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sprints / 90"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sprinty / 90"
-          }
-        }
-      }
-    },
-    "fast m / 90": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "rychlé m / 90"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "schnelle m / 90"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "m rapides / 90"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "m rápidos / 90"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "szybkie m / 90"
           }
         }
       }
@@ -20862,40 +20247,6 @@
         }
       }
     },
-    "The score is the average of five percentiles against comparable players: distance, high-speed running, sprints and accelerations per 90 minutes, and top speed. A comparison of running output, not of health or fitness.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skóre je průměr pěti percentilů proti srovnatelným hráčům: vzdálenost, rychlý běh, sprinty a zrychlení na 90 minut a nejvyšší rychlost. Srovnává běžecký výkon, ne zdraví ani kondici."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Score ist der Mittelwert von fünf Perzentilen gegenüber vergleichbaren Spielern: Distanz, schnelle Läufe, Sprints und Beschleunigungen pro 90 Minuten sowie Höchstgeschwindigkeit. Ein Vergleich der Laufleistung, nicht von Gesundheit oder Fitness."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le score est la moyenne de cinq centiles face à des joueurs comparables : distance, course à haute intensité, sprints et accélérations par 90 minutes, et vitesse max. Une comparaison du volume de course, pas de la santé ni de la condition physique."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La puntuación es la media de cinco percentiles frente a jugadores comparables: distancia, carrera a alta velocidad, sprints y aceleraciones por 90 minutos, y velocidad máxima. Compara el rendimiento de carrera, no la salud ni la forma física."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wynik to średnia pięciu percentyli względem porównywalnych zawodników: dystans, bieg z dużą prędkością, sprinty i przyspieszenia na 90 minut oraz prędkość maks. Porównanie biegania, nie zdrowia ani formy."
-          }
-        }
-      }
-    },
     "Not ranked": {
       "localizations": {
         "cs": {
@@ -21028,40 +20379,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metryki"
-          }
-        }
-      }
-    },
-    "Better than %lld %% of comparable players": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lepší než %lld %% srovnatelných hráčů"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Besser als %lld %% der vergleichbaren Spieler"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meilleur que %lld %% des joueurs comparables"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mejor que el %lld %% de los jugadores comparables"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lepiej niż %lld %% porównywalnych zawodników"
           }
         }
       }
@@ -22910,74 +22227,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dopasowuje się do tego, kiedy zwykle wstajesz (%@). Zmień godzinę, aby ustawić ją samodzielnie."
-          }
-        }
-      }
-    },
-    "%lld bpm measured in a session, above the age estimate of %lld bpm": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld tepů/min naměřeno při tréninku, víc než odhad podle věku %2$lld tepů/min"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld bpm in einer Einheit gemessen, über der Altersschätzung von %2$lld bpm"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld bpm mesurés lors d’une séance, au-dessus de l’estimation selon l’âge de %2$lld bpm"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld ppm medidas en una sesión, por encima de la estimación por edad de %2$lld ppm"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld bpm zmierzone podczas sesji, powyżej szacunku dla wieku %2$lld bpm"
-          }
-        }
-      }
-    },
-    "Age estimate of %lld bpm, raised when a session measures more": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odhad podle věku %lld tepů/min, zvýší se, když trénink naměří víc"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Altersschätzung von %lld bpm, steigt, wenn eine Einheit mehr misst"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimation selon l’âge de %lld bpm, relevée si une séance mesure plus"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimación por edad de %lld ppm, sube si una sesión mide más"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Szacunek dla wieku %lld bpm, rośnie, gdy sesja zmierzy więcej"
           }
         }
       }
@@ -25862,40 +25111,6 @@
         }
       }
     },
-    "The score is the average of five percentiles against comparable players: distance, high-speed running, sprints and accelerations per 90 match minutes, and top speed. A comparison of running output, not of health or fitness.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skóre je průměr pěti percentilů proti srovnatelným hráčům: vzdálenost, rychlý běh, sprinty a zrychlení na 90 minut v zápasech a nejvyšší rychlost. Srovnává běžecký výkon, ne zdraví ani kondici."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Score ist der Mittelwert von fünf Perzentilen gegenüber vergleichbaren Spielern: Distanz, schnelle Läufe, Sprints und Beschleunigungen pro 90 Spielminuten sowie Höchstgeschwindigkeit. Ein Vergleich der Laufleistung, nicht von Gesundheit oder Fitness."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le score est la moyenne de cinq centiles face à des joueurs comparables : distance, course à haute intensité, sprints et accélérations par 90 minutes de match, et vitesse max. Une comparaison du volume de course, pas de la santé ni de la condition physique."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La puntuación es la media de cinco percentiles frente a jugadores comparables: distancia, carrera a alta velocidad, sprints y aceleraciones por 90 minutos de partido, y velocidad máxima. Compara el rendimiento de carrera, no la salud ni la forma física."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wynik to średnia pięciu percentyli względem porównywalnych zawodników: dystans, bieg z dużą prędkością, sprinty i przyspieszenia na 90 minut meczowych oraz prędkość maks. Porównanie biegania, nie zdrowia ani formy."
-          }
-        }
-      }
-    },
     "Load, last 7 days": {
       "localizations": {
         "cs": {
@@ -25926,154 +25141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obciążenie z ostatnich 7 dni"
-          }
-        }
-      }
-    },
-    "%lld sessions without effort not counted": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "new",
-                  "value": "%lld session without effort not counted"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "new",
-                  "value": "%lld sessions without effort not counted"
-                }
-              }
-            }
-          }
-        },
-        "cs": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld jednotka bez hodnocení námahy se nepočítá"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld jednotky bez hodnocení námahy se nepočítají"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld jednotky bez hodnocení námahy se nepočítá"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld jednotek bez hodnocení námahy se nepočítá"
-                }
-              }
-            }
-          }
-        },
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Einheit ohne Belastungsbewertung nicht gezählt"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Einheiten ohne Belastungsbewertung nicht gezählt"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld séance sans note d’effort non comptée"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld séances sans note d’effort non comptées"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld séances sans note d’effort non comptées"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld sesión sin valoración de esfuerzo no cuenta"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld sesiones sin valoración de esfuerzo no cuentan"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld sesiones sin valoración de esfuerzo no cuentan"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Pominięto %lld trening bez oceny wysiłku"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Pominięto %lld treningi bez oceny wysiłku"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Pominięto %lld treningów bez oceny wysiłku"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Pominięto %lld treningu bez oceny wysiłku"
-                }
-              }
-            }
           }
         }
       }
@@ -26588,74 +25655,6 @@
         }
       }
     },
-    "Sends the session's rounded position and time to Open-Meteo, nothing about you.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Posílá Open-Meteo jen zaokrouhlenou polohu a čas tréninku, nic o tobě."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sendet nur die gerundete Position und Zeit der Einheit an Open-Meteo, nichts über dich."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envoie à Open-Meteo la position arrondie et l’heure de la séance, rien sur toi."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envía a Open-Meteo la posición redondeada y la hora de la sesión, nada sobre ti."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wysyła do Open-Meteo zaokrągloną pozycję i czas treningu, nic o tobie."
-          }
-        }
-      }
-    },
-    "Sessions, check-ins, morning HRV, warm-ups and badges are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, ranní HRV, rozcvičky a odznaky. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einheiten, Morgen-Check-ins, morgendliche HRV, Aufwärmprogramme und Erfolge werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les séances, les check-ins du matin, la VFC du matin, les échauffements et les succès sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, la VFC matutina, los calentamientos y los logros. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, poranne HRV, rozgrzewki i odznaki. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte."
-          }
-        }
-      }
-    },
     "Don't remember this pitch": {
       "localizations": {
         "cs": {
@@ -27162,142 +26161,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · ostatnio %2$@"
-          }
-        }
-      }
-    },
-    "After a session the app looks the pitch up on OpenStreetMap and names a new pitch after its street from Apple Maps. Only the place of the pitch is sent, nothing about you. Pitch outlines © OpenStreetMap contributors (ODbL).": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Po tréninku aplikace vyhledá hřiště na OpenStreetMap a nové hřiště pojmenuje podle ulice z map Apple. Odesílá se jen místo hřiště, nic o tobě. Obrysy hřišť © přispěvatelé OpenStreetMap (ODbL)."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nach einer Einheit sucht die App den Platz auf OpenStreetMap und benennt einen neuen Platz nach seiner Straße aus Apple Karten. Gesendet wird nur der Ort des Platzes, nichts über dich. Platzumrisse © OpenStreetMap-Mitwirkende (ODbL)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Après une séance, l’app recherche le terrain sur OpenStreetMap et nomme un nouveau terrain d’après sa rue dans Plans d’Apple. Seul l’emplacement du terrain est envoyé, rien sur toi. Contours des terrains © contributeurs d’OpenStreetMap (ODbL)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Después de una sesión, la app busca el campo en OpenStreetMap y nombra un campo nuevo según su calle en Mapas de Apple. Solo se envía la ubicación del campo, nada sobre ti. Contornos de campos © colaboradores de OpenStreetMap (ODbL)."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Po treningu aplikacja wyszukuje boisko w OpenStreetMap i nazywa nowe boisko według ulicy z Map Apple. Wysyłane jest tylko miejsce boiska, nic o tobie. Obrysy boisk © współtwórcy OpenStreetMap (ODbL)."
-          }
-        }
-      }
-    },
-    "Before a match · %lld min": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Před zápasem · %lld min"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vor dem Spiel · %lld Min."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avant un match · %lld min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Antes de un partido · %lld min"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przed meczem · %lld min"
-          }
-        }
-      }
-    },
-    "FIFA 11+ cut injuries in amateur football in randomised trials. Twice a week for training; before a match only the running parts. The FIFA 11+ manual shows how to do each exercise.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FIFA 11+ v randomizovaných studiích snížil počet zranění v amatérském fotbale. Dvakrát týdně při tréninku; před zápasem jen běžecké části. Jak cvičit, ukazuje manuál FIFA 11+."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FIFA 11+ hat in randomisierten Studien Verletzungen im Amateurfußball reduziert. Zweimal pro Woche im Training; vor dem Spiel nur die Laufteile. Das FIFA-11+-Handbuch zeigt jede Übung."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le FIFA 11+ a réduit les blessures dans le football amateur lors d'essais randomisés. Deux fois par semaine à l'entraînement ; avant un match, seulement les parties de course. Le manuel FIFA 11+ montre chaque exercice."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El FIFA 11+ redujo las lesiones en el fútbol amateur en ensayos aleatorizados. Dos veces por semana en el entrenamiento; antes de un partido, solo las partes de carrera. El manual FIFA 11+ muestra cada ejercicio."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FIFA 11+ w badaniach z randomizacją zmniejszył liczbę kontuzji w piłce amatorskiej. Dwa razy w tygodniu na treningu; przed meczem tylko części biegowe. Każde ćwiczenie pokazuje podręcznik FIFA 11+."
-          }
-        }
-      }
-    },
-    "Training · %lld min": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trénink · %lld min"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Training · %lld Min."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entraînement · %lld min"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entrenamiento · %lld min"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trening · %lld min"
           }
         }
       }

@@ -1,6 +1,6 @@
 # Load, fatigue and planning: what phase B implemented
 
-State: 29 Nov 2026, branch `feature/metrics-phase-b`. Companion to [LOAD.md](LOAD.md) and [PLANNING.md](PLANNING.md): what the code now does, with which defaults, where each default comes from, and what is still inferred or missing. Phase A (rolling 7-day weekly load in `Readiness.swift`, unrated sessions, top speed, sprints, check-in SD, naps, max HR) is a separate branch and is not described here.
+State: 29 Nov 2026, branch `feature/metrics-phase-b`. Companion to [LOAD.md](LOAD.md) and [PLANNING.md](PLANNING.md): what the code now does, with which defaults, where each default comes from, and what is still inferred or missing. Phase A (rolling 7-day weekly load in `Readiness.swift`, unrated sessions, top speed, sprints, check-in SD, naps, max HR) is merged; it is described in IMPLEMENTED_READINESS.md and only its load trend is touched here.
 
 Decision by the product owner: effort × minutes (sRPE) stays the headline load number. Heart rate and mechanical load are added channels.
 
@@ -55,7 +55,7 @@ FI = max(R_int/R_int_ref, R_mech/R_mech_ref), read at 07:00 local
 
 **Personal calibration** (`FatigueCalibration.fit`), only with ≥ **30** morning check-ins in the last 180 days whose previous day had a session:
 1. τ_hard from the grid {1.0, 1.5, 2.0, 2.5, 3.0} d (easy/moderate scale with it): the strongest negative Spearman ρ between the morning FI and that morning's fatigue + soreness items. Adopted only if ρ ≤ −0.3 and it beats the default's ρ by ≥ 0.05; else 2.0 stays.
-2. Recovery threshold: least-squares line of the check-in deviation on FI, the deviation in units of the check-in sign's line, (T − M) / max(SD, 2 points), over the same 28-day baseline (≥ 10 entries); the FI where the predicted deviation reaches −1 becomes the threshold, clamped to [0.9, 1.6]; only with a negative slope and ≥ 30 pairs. Light = 0.75 × that. *Decided 4 Dec 2026 (Z5).*
+2. Recovery threshold: least-squares line of the check-in deviation on FI, the deviation in units of the check-in sign's line, (T − M) / max(SD, 2 points), over the same 28-day baseline as the check-in sign (the last 28 days without the two days after a match and without ill days; `LoadCalibration.learn` passes the played matches; ≥ 10 entries over ≥ 14 days); the FI where the predicted deviation reaches −1 becomes the threshold, clamped to [0.9, 1.6]; only with a negative slope and ≥ 30 pairs. Light = 0.75 × that. *Decided 4 Dec 2026 (Z5).*
 3. Not implemented: lnRMSSD instead of wellness (LOAD.md 3.6 step 3).
 Tests: a synthetic quick recoverer (τ = 1 d) is found; random check-ins keep the defaults; fewer than 30 check-ins keep the defaults.
 

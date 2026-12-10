@@ -199,6 +199,32 @@ struct PersonalInsightsTests {
         #expect(readiness.numbers.count == 4)
     }
 
+    /// A recording under 3 hours is no night, so it neither joins the before-a-match group nor drags its average.
+    @Test func aFragmentIsNoNightForTheSleepBeforeAMatchPattern() {
+        let matchDays = [-36, -29, -22, -15, -8, -1]
+        let sessions = matchDays.map { session($0, kind: .match, effort: 8, minutes: 90, hour: 15) }
+        func pattern(_ hours: @escaping (Int) -> Double) -> InsightPattern? {
+            let input = PersonalInsightInput(today: now, wellness: wellness(), sleep: nights(hours: hours), sessions: sessions)
+            return insight("sleep", input).patterns.first { $0.text.hasPrefix("Before matches you sleep") }
+        }
+        let whole = pattern { $0 == -8 ? 6.0 : 7.8 }
+        let withFragment = pattern { $0 == -8 ? 1.5 : 7.8 }
+        #expect(whole?.sampleSize == 6)
+        #expect(withFragment?.sampleSize == 5)
+    }
+
+    /// Rated matches and unrated trainings: the match share counts the trainings' estimates, as the load above it does.
+    @Test func matchShareOfLoadCountsEstimatedSessions() {
+        let matches = [-3, -10, -17, -24].map { session($0, kind: .match, effort: 7, minutes: 90, hour: 15) }
+        let trainings = [-1, -5, -7, -8, -12, -14, -19, -22].map { session($0, kind: .training, effort: nil, minutes: 75) }
+        let sessions = matches + trainings
+        let memory = TrainingMemory.build(sessions: sessions, calibration: LoadCalibration(maxHeartRate: 190), now: now, calendar: calendar)
+        let input = PersonalInsightInput(today: now, wellness: wellness(), sleep: nights(), sessions: sessions, memory: memory)
+        let share = insight("load", input).patterns.first { $0.text.contains("of your load") }
+        #expect(share != nil)
+        #expect(share?.text.contains("100 %") == false)
+    }
+
     @Test func everyLanguageProducesEveryInsightWithoutForbiddenClaims() {
         let inputs = [postMatchInput, PersonalInsightInput(today: now, sleep: nights { $0 > -5 ? 6.2 : 7.8 }),
                       PersonalInsightInput(today: now)]

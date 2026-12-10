@@ -259,11 +259,11 @@ struct SprintTrendCard: View {
             Text(verbatim: s.trendTitle).font(.headline)
             if let comparison = SprintTrend.compare(tests, calendar: .current) {
                 if let verdict = comparison.timeVerdict, let change = comparison.timeChangePercent {
-                    Text(verbatim: s.timeTrend + ": " + s.verdict(verdict) + " · " + VideoTestStrings.signedPercent(change))
+                    Text(verbatim: s.timeTrend.labelled(s.verdict(verdict) + " · " + VideoTestStrings.signedPercent(change)))
                         .font(.subheadline.weight(.semibold))
                 }
                 if let verdict = comparison.speedVerdict, let change = comparison.speedChangePercent {
-                    Text(verbatim: s.speedTrend + ": " + s.verdict(verdict) + " · " + VideoTestStrings.signedPercent(change))
+                    Text(verbatim: s.speedTrend.labelled(s.verdict(verdict) + " · " + VideoTestStrings.signedPercent(change)))
                         .font(.subheadline.weight(.semibold))
                 }
                 Text(verbatim: s.baselineNote(comparison.baselineTests)).font(.footnote).foregroundStyle(Theme.secondary)
