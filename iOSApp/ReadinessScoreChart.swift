@@ -19,10 +19,14 @@ struct ReadinessScoreTrendCard: View {
                     .padding(.leading, -8)
             } trailing: {
                 if let latest = trend.points.last {
-                    Text(strings.outOf100(latest.value))
+                    // A day without a number (ill, too few signs) leaves the last point older than today: it carries its day.
+                    let today = Calendar.current.isDateInToday(latest.day)
+                    Text(today ? strings.outOf100(latest.value)
+                         : "\(latest.day.formatted(.dateTime.weekday(.abbreviated))) \(strings.outOf100(latest.value))")
                         .font(.headline)
                         .monospacedDigit()
-                        .accessibilityLabel(Text("\(latest.value) out of 100"))
+                        .accessibilityLabel(today ? Text("\(latest.value) out of 100")
+                                            : Text(verbatim: "\(latest.day.formatted(.dateTime.weekday(.wide))), ") + Text("\(latest.value) out of 100"))
                 }
             }
             Text(strings.trendNote)
