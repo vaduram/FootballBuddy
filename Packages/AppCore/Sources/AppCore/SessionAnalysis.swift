@@ -238,7 +238,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 8: every summary keeps the anchors it was analysed with (`context`).
     /// 9: the personal sprint entry rises smoothly from its guard to 80 % of the MSS (decision Z1).
     /// 10: every summary keeps its GPS share and the file an imported session came from (decisions O8, O9).
-    /// 11: a segment the sprint gates reject (accuracy over 10 m, a speed jump over 6 m/s²) no longer adds metres to
+    /// 11: a segment the sprint gates reject (accuracy over 10 m, a speed jump over 6 m/s per s) no longer adds metres to
     ///     the sprint or high-speed bands; it counts at its slower neighbour's speed.
     public static let currentAnalysisVersion = 11
 
