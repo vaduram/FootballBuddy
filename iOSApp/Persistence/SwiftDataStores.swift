@@ -168,8 +168,15 @@ final class SwiftDataStateStore: AppStateStore {
 
     private func loadPayload<T: Decodable>(_ type: T.Type, key: String) -> T? {
         guard let raw = rawPayload(key: key) else { return nil }
-        let value = PayloadCoding.decode(type, from: raw)
+        let decoder = JSONDecoder()
+        let dropped = DroppedCounter()
+        decoder.userInfo[.droppedCounter] = dropped
+        let value = try? decoder.decode(type, from: raw)
         if value == nil { keepUnreadable(raw, key: key) }
+        if dropped.count > 0 {
+            Persistence.log.error("\(key, privacy: .public): \(dropped.count) entries left out, this version cannot read them")
+            keepUnreadable(raw, key: key)
+        }
         return value
     }
 
@@ -203,7 +210,10 @@ final class SwiftDataStateStore: AppStateStore {
             keepUnreadable(raw, key: Self.activityLogKey)
             return []
         }
-        if read.dropped > 0 { keepUnreadable(raw, key: Self.activityLogKey) }
+        if read.dropped > 0 {
+            Persistence.log.error("activityLog: \(read.dropped) entries left out, this version cannot read them")
+            keepUnreadable(raw, key: Self.activityLogKey)
+        }
         return read.values
     }
     func saveActivityLog(_ entries: [ActivityLogEntry]) { savePayload(entries, key: Self.activityLogKey) }

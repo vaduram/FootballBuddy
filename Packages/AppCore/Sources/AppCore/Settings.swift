@@ -173,18 +173,18 @@ public struct AppSettings: Codable, Sendable, Hashable {
         let d = AppSettings()
         onboardingDone = try c.decodeIfPresent(Bool.self, forKey: .onboardingDone) ?? d.onboardingDone
         birthYear = try c.decodeIfPresent(Int.self, forKey: .birthYear)
-        position = (try? c.decodeIfPresent(PlayingPosition.self, forKey: .position)) ?? nil
-        foot = (try? c.decodeIfPresent(Foot.self, forKey: .foot)) ?? nil
+        position = decoder.tolerant(PlayingPosition.self, c, .position)
+        foot = decoder.tolerant(Foot.self, c, .foot)
         // Settings saved before `automatic` existed used the estimate unless the player chose otherwise.
-        maxHeartRateSource = ((try? c.decodeIfPresent(MaxHeartRateSource.self, forKey: .maxHeartRateSource)) ?? nil) ?? .estimate
-        speedZoneMode = (try? c.decodeIfPresent(SpeedZoneMode.self, forKey: .speedZoneMode)) ?? d.speedZoneMode
+        maxHeartRateSource = decoder.tolerant(MaxHeartRateSource.self, c, .maxHeartRateSource) ?? .estimate
+        speedZoneMode = decoder.tolerant(SpeedZoneMode.self, c, .speedZoneMode) ?? d.speedZoneMode
         heartRateZoneMode = (try? c.decodeIfPresent(HeartRateZoneMode.self, forKey: .heartRateZoneMode)) ?? d.heartRateZoneMode
         // Older versions allowed one-fix sprints (1 s), which a single GPS jump could make.
         sprintMinDuration = max(SprintRule.minimumDuration,
                                 try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration)
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
-        pitches = c.contains(.pitches) ? c.decodeLenientList(PitchCalibration.self, forKey: .pitches) : d.pitches
+        pitches = c.contains(.pitches) ? c.decodeLenientList(PitchCalibration.self, forKey: .pitches, in: decoder) : d.pitches
         deletedPitches = (try? c.decodeIfPresent([DeletedPitch].self, forKey: .deletedPitches)) ?? d.deletedPitches
         automaticPitchLookup = try c.decodeIfPresent(Bool.self, forKey: .automaticPitchLookup) ?? d.automaticPitchLookup
         automaticWeather = try c.decodeIfPresent(Bool.self, forKey: .automaticWeather) ?? d.automaticWeather
@@ -213,7 +213,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         fixtureTeam = try? c.decodeIfPresent(String.self, forKey: .fixtureTeam)
         achievementDates = try c.decodeIfPresent([String: Date].self, forKey: .achievementDates)
         achievementLedger = try? c.decodeIfPresent(AchievementLedger.self, forKey: .achievementLedger)
-        teamSessions = c.contains(.teamSessions) ? c.decodeLenientList(TeamSession.self, forKey: .teamSessions) : d.teamSessions
+        teamSessions = c.contains(.teamSessions) ? c.decodeLenientList(TeamSession.self, forKey: .teamSessions, in: decoder) : d.teamSessions
         suggestExtraActivities = try c.decodeIfPresent(Bool.self, forKey: .suggestExtraActivities) ?? d.suggestExtraActivities
         extraActivities = Set((try? c.decodeIfPresent([String].self, forKey: .extraActivities))?.compactMap(ActivityKind.init(rawValue:)) ?? [])
         sleepSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .sleepSource)) ?? d.sleepSource

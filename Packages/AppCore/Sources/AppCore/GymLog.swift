@@ -46,7 +46,7 @@ public struct GymSessionLog: Codable, Sendable, Hashable, Identifiable {
         id = try c.decode(UUID.self, forKey: .id)
         date = try c.decode(Date.self, forKey: .date)
         request = try c.decode(GymSetRequest.self, forKey: .request)
-        exercises = c.decodeLenientList(GymExerciseLog.self, forKey: .exercises)
+        exercises = c.decodeLenientList(GymExerciseLog.self, forKey: .exercises, in: decoder)
         minutes = try? c.decodeIfPresent(Int.self, forKey: .minutes)
         effort = try? c.decodeIfPresent(Int.self, forKey: .effort)
     }
@@ -84,8 +84,8 @@ public struct GymLog: Codable, Sendable, Hashable {
     /// A session or an exercise this version cannot read is left out; the rest of the diary stays.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        sessions = c.decodeLenientList(GymSessionLog.self, forKey: .sessions)
-        disliked = c.decodeLenientList(Exercise.self, forKey: .disliked)
+        sessions = c.decodeLenientList(GymSessionLog.self, forKey: .sessions, in: decoder)
+        disliked = c.decodeLenientList(Exercise.self, forKey: .disliked, in: decoder)
         place = (try? c.decodeIfPresent(GymPlace.self, forKey: .place)) ?? .gym
     }
 
