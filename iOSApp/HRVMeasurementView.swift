@@ -1,6 +1,7 @@
 import AppCore
 import Observation
 import SwiftUI
+import UIKit
 
 /// Morning HRV with a chest strap: settle for 30 s, then record beat-to-beat intervals for
 /// 2 minutes lying down. AppCore's HRVRecording analyses the last 90 s and keeps lnRMSSD and the
@@ -77,6 +78,7 @@ final class HRVMeasurement {
         countdown?.cancel()
         strap.stop()
         begun = false
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     /// The demo `hrvauto` screen: a connected strap, a few seconds before the automatic start.
@@ -95,6 +97,46 @@ final class HRVMeasurement {
             countdown?.cancel()
             autoStart.strapLost()
             phase = .idle
+        } else if isMeasuring {
+            fail(String(localized: "The strap disconnected during the measurement. Put it on, wet it and try again."))
+        }
+    }
+
+    private var isMeasuring: Bool {
+        switch phase {
+        case .settling, .recording: true
+        default: false
+        }
+    }
+
+    /// The app left the screen mid-measurement; the readings after that would not be a lying-down morning value.
+    func interrupt() {
+        guard isMeasuring else { return }
+        fail(String(localized: "The measurement was interrupted because the app was in the background. Try again."))
+    }
+
+    private func fail(_ message: String) {
+        timer?.cancel()
+        UIApplication.shared.isIdleTimerDisabled = false
+        phase = .failed(message)
+    }
+
+    /// Counts `seconds` by the clock, not by iterations. False when cancelled, or when the app was suspended
+    /// (a locked screen) for longer than a tick, in which case the measurement has failed.
+    private func run(_ seconds: Int, _ phase: (Int) -> Phase) async -> Bool {
+        let clock = ContinuousClock()
+        let end = clock.now + .seconds(seconds)
+        while true {
+            let left = Int(((end - clock.now) / .seconds(1)).rounded(.up))
+            if left <= 0 { return true }
+            self.phase = phase(left)
+            let before = clock.now
+            try? await Task.sleep(for: .seconds(1))
+            if Task.isCancelled { return false }
+            if clock.now - before > .seconds(3) {
+                fail(String(localized: "The measurement was interrupted because the app was in the background. Try again."))
+                return false
+            }
         }
     }
 
@@ -119,18 +161,11 @@ final class HRVMeasurement {
         autoStart.cancel()
         intervals = []
         timer?.cancel()
+        UIApplication.shared.isIdleTimerDisabled = true
         timer = Task { [weak self] in
-            for remaining in stride(from: Self.settleSeconds, to: 0, by: -1) {
-                self?.phase = .settling(remaining: remaining)
-                try? await Task.sleep(for: .seconds(1))
-                if Task.isCancelled { return }
-            }
+            guard await self?.run(Self.settleSeconds, { .settling(remaining: $0) }) == true else { return }
             self?.intervals = []
-            for remaining in stride(from: Self.recordSeconds, to: 0, by: -1) {
-                self?.phase = .recording(remaining: remaining)
-                try? await Task.sleep(for: .seconds(1))
-                if Task.isCancelled { return }
-            }
+            guard await self?.run(Self.recordSeconds, { .recording(remaining: $0) }) == true else { return }
             self?.finish()
         }
     }
@@ -139,6 +174,7 @@ final class HRVMeasurement {
         timer?.cancel()
         countdown?.cancel()
         autoStart.cancel()
+        UIApplication.shared.isIdleTimerDisabled = false
         phase = .idle
     }
 
@@ -150,6 +186,7 @@ final class HRVMeasurement {
     }
 
     private func finish() {
+        UIApplication.shared.isIdleTimerDisabled = false
         switch HRVRecording.analyse(intervals) {
         case .ok(let measurement):
             phase = .done(rmssd: measurement.rmssd, heartRate: measurement.heartRate,
@@ -165,6 +202,7 @@ final class HRVMeasurement {
 struct HRVMeasurementView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var measurement = HRVMeasurement()
 
     var body: some View {
@@ -191,6 +229,9 @@ struct HRVMeasurementView: View {
                 }
             }
             .onDisappear { measurement.end() }
+            .onChange(of: scenePhase) { _, new in
+                if new == .background { measurement.interrupt() }
+            }
             .sensoryFeedback(trigger: measurement.phase) { old, new -> SensoryFeedback? in
                 switch (old, new) {
                 case (.idle, .countdown): return .impact(weight: .medium)

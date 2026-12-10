@@ -220,7 +220,8 @@ struct PlansView: View {
         let calendar = Trends.weekCalendar()
         let week = calendar.dateInterval(of: .weekOfYear, for: Date())
         let upcoming = model.weekPlan.filter { week?.contains($0.day) ?? false }.flatMap(\.suggestions)
-        let logged = model.activityLog.filter { week?.contains($0.day) ?? false }.sorted { $0.day < $1.day }
+        let logged = model.activityLog.filter { week?.contains($0.day(in: calendar)) ?? false }
+            .sorted { $0.day(in: calendar) < $1.day(in: calendar) }
         return Section {
             if upcoming.isEmpty && logged.isEmpty {
                 Text("Nothing left this week. The week plan shows the next days.")
@@ -234,7 +235,7 @@ struct PlansView: View {
                         // VoiceOver skips a label's icon, which is the only thing that shows done or not.
                         .accessibilityValue(entry.done ? Text("Done") : Text("Missed"))
                 } trailing: {
-                    Text(entry.day(in: .current).formatted(.dateTime.weekday(.abbreviated)))
+                    Text(entry.day(in: calendar).formatted(.dateTime.weekday(.abbreviated)))
                         .font(.footnote)
                         .foregroundStyle(Theme.secondary)
                     if entry.awaitsEffort {

@@ -76,7 +76,12 @@ public enum RunningTrendCalculator {
 
         var variation = defaultVariation(metric)
         var own = false
-        if values.count >= ownVariationMatches, let cv = withinWindowVariation(Array(values.prefix(variationMatches))) {
+        // Personal values of older matches may come from other zones, so the own CV reads only the recent
+        // matches that share the zones of the compared ones.
+        let variationValues = personal
+            ? Array(zip(matches, values).prefix(variationMatches).prefix { sharesZones($0.0, with: compared[0]) }.map(\.1))
+            : Array(values.prefix(variationMatches))
+        if variationValues.count >= ownVariationMatches, let cv = withinWindowVariation(variationValues) {
             variation = max(cv, minimumVariation)
             own = true
         }
@@ -115,6 +120,12 @@ public enum RunningTrendCalculator {
         let mean = values.reduce(0, +) / Double(max(values.count, 1))
         guard freedom > 0, mean > 0 else { return nil }
         return (squares / Double(freedom)).squareRoot() / mean
+    }
+
+    private static func sharesZones(_ match: SessionSummary, with reference: SessionSummary) -> Bool {
+        guard let t = match.speedThresholds, let first = reference.speedThresholds else { return false }
+        return abs(t.highSpeedKmh - first.highSpeedKmh) < sameZonesTolerance
+            && abs(t.sprintKmh - first.sprintKmh) < sameZonesTolerance
     }
 
     /// True when every match carries personal thresholds and they agree; then the personal values

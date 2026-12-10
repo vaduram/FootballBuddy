@@ -75,7 +75,7 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
 
 - Pro **analýzu zápasu** (vzdálenost, sprinty, heatmapa) z HealthKitu použitelné prakticky jen Oura (a to hlavně tep, ne pohyb po hřišti) a data, která tam dostane most typu Health Sync. Garmin a Polar posílají bez trasy, Garmin navíc bez průběhu tepu. *Jistota: vysoká.*
 - Pro **připravenost** (klidový tep, spánek) je HealthKit levná cesta pro Garmin, Polar, COROS, Oura, Google Health. HRV od cizích výrobců v HealthKitu nebude. *Jistota: vysoká pro výčet, střední pro COROS.*
-- Současný `HealthReader` preferuje u spánku vzorky z Apple Watch (`productType` začíná na „Watch“) a klidový tep bere z jakéhokoli zdroje. Pro uživatele bez Apple Watch funguje i dnes; pro uživatele s Apple Watch i prstenem by bylo potřeba pravidlo „kterému zdroji věřit“. *Ověřeno v kódu.*
+- `HealthReader` jen načte vzorky s názvem a typem zdroje (`isAppleWatch` = `productType` začíná na „Watch“); zdroj vybírá `HealthSourceSelector` (AppCore). **Spánek:** jedna noc na den od jednoho zdroje. Je to zdroj zvolený v Nastavení (Zdroje dat ze Zdraví), když tu noc má, jinak zdroj s nejdelším hlavním spánkem; Apple Watch vyhrají, když je rozdíl do 10 min (`tieMargin`). Fáze spánku bere výběr ze zařízení, které je měří (Z10), a to může být jiné než zdroj noci. **Klidový tep:** jedna hodnota na den, poslední vzorek jednoho zdroje: zvolený zdroj, jinak Apple Watch, jinak zdroj s nejvíc dny. Zdroje se nikdy nesčítají. *Ověřeno v kódu (`HealthSources.swift`).*
 
 **Most přes cizí aplikaci (ověřeno jen z App Store popisu).** Aplikace *Health Sync by appyhapps* synchronizuje z Garmin Connect, Polar Flow, Suunto, COROS, Oura, Stravy a Google Health do Apple Health a uvádí „Activity GPS data is synced to Apple Health when the phone screen is unlocked“; běží „a few times per hour“, doživotní licence 3,99 USD, z Polar Flow neumí historii [D13]. Kvalitu (rozlišení tepu, přesnost trasy) jsem neověřil. *Jistota: střední (tvrzení výrobce aplikace).* HealthFit podle svého popisu FIT do Apple Health neimportuje, jen exportuje [D14].
 
@@ -137,10 +137,17 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
   než 2 min (`ActivityFile.pauseGap` = 120 s, volba aplikace) rozdělí `<trkseg>` GPX i `<Track>` TCX na dva aktivní
   intervaly, takže poločas, který je v souboru jen mezerou v časech bodů, se nepočítá jako hraný čas (dřív 90 + 15 min,
   minuty i zátěž asi o 17 % výš). Mezera přesně 2 min interval nedělí. U TCX se počítají i body bez polohy (jen tep):
-  zařízení dál nahrávalo. FIT se nemění, pauzy zná z událostí časovače. Že Garmin Connect a Strava dávají celý zápas
+  zařízení dál nahrávalo. FIT zná pauzy z událostí časovače; bez nich se body dělí po stejné mezeře (kontrola #435, 10. 12. 2026). Že Garmin Connect a Strava dávají celý zápas
   do jednoho segmentu, je odvozené; Garmin „Smart recording“ zapisuje body nepravidelně, ale minutové mezery při hře
   čekám jen výjimečně. **Jistota nízká: ověřit na 2–3 skutečných exportech z Garmin Connect a Stravy**; kdyby dělení
   trhalo i hru, upravit konstantu.
+- **Vstupní kontroly importu (kontrola #434, #435, 10. 12. 2026).** GPX a TCX berou tep jen v rozsahu, který počítá
+  analýza (`HeartRateProfile.validBpm`, 25–250; mez je volba aplikace); jinak ho zahodí a bod zůstane bez tepu.
+  FIT: kontroluje se CRC hlavičky a souboru (nenulové a různé = soubor se odmítne; nulové = nezapsané, volba aplikace
+  kvůli zařízením, která CRC nepíšou; neověřeno na skutečných souborech), body s časem pod 0x10000000 (čas zařízení
+  od zapnutí, ne od epochy 1989, [Garmin FIT SDK, Date and Time](https://developer.garmin.com/fit/articles/cookbook/datetime.html))
+  a komprimované časy před první plnou značkou se ignorují a záznam delší než 24 h se odmítne (24 h je volba
+  aplikace, ne zdroj). Nic z toho nemění analýzu uložených záznamů, verze analýzy se nezvedá.
 - **Importované zápasy a karta hráče (rozhodnuto 4. 12. 2026, ROZHODNUTI.md O9).** Záznam z GPX, TCX nebo FIT nese
   `SessionRecord.importedFrom` (formát souboru; hodinky ho nikdy nenastaví, starší záznamy ho nemají). Takový zápas se
   nepočítá do karty hráče, čísel na 90 minut, trendů ani srovnání v soutěži, v součtech sezóny zůstává

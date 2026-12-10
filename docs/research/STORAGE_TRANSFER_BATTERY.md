@@ -248,6 +248,19 @@ Závěry (*odvozeno*, jistota střední až vysoká):
 1. **Obnova po pádu, když HealthKit workout nepřežil a od posledních dat uběhlo méně než 5 minut.** Dnes záznam pokračuje bez workout session: bez tepu z hodinek a aplikace se se spuštěnou rukou uspí, takže GPS stojí. Možnosti: (a) spustit nový workout od chvíle obnovy (ve Zdraví budou dva workouty, do telefonu jde jeden trénink), (b) trénink ukončit tam, kde data končí, (c) nechat. **Doporučuji (a).** Kdy přesně HealthKit session nepřežije (vynucené ukončení, restart), jsem neověřil. **Rozhodnuto 4. 12. 2026 (H13): (a).** Když HealthKit workout po obnově chybí a od posledních dat uběhlo méně než 5 min, hodinky spustí nový workout od chvíle obnovy (`InterruptedSession.recovery` → `.newWorkout`); v pauze nebo o poločase ho hned pozastaví. Ověřit na hodinkách (vynucené ukončení, restart).
 2. **Strop pro okna pohybu (sběr pro detekci kopů, jen Series 8+ a jen se zapnutým sběrem).** Okno má 2 s při 800 Hz, podle mého odhadu 5–10 KB; práh 3 g s odstupem 1 s dovolí až asi jedno okno za sekundu, tedy desítky MB za zápas v paměti hodinek i v přenosu. Jak často práh při běhu spouští, nevím (neověřeno). **Doporučuji strop 500 oken na trénink (asi 5 MB, volba návrhu) a změřit počet oken na zařízení.** **Rozhodnuto 4. 12. 2026 (H14):** strop 500 oken na záznam (`SessionRecorder.maxMotionWindows`); další okna se zahodí a 800Hz proud se zastaví. Velikost okna a počet oken za zápas změřit na hodinkách Series 8+.
 
+3. **Kód se ve čtyřech bodech odchyluje od doporučení kap. 1.5 a 2.7, rozhodnutí o tom není zapsané (kontrola 10. 12. 2026, #437).** Nejde o chybu: formát funguje a má testy. Jde o to, že doporučení výzkumu a kód se rozcházejí bez důvodu na papíře.
+
+   | Doporučení výzkumu | Kód (`Binary.swift`, `SessionJournal.swift`, `WorkoutServices.swift`) |
+   |---|---|
+   | souřadnice v 1e-6° (kap. 1.2, 1.5 bod 3) | 1e-7° |
+   | čas v ms od startu (bod 3) | 0,01 s od startu |
+   | rámec žurnálu končí CRC32 (bod 2); po pádu se čte, dokud CRC sedí | část žurnálu = značka + délka + data, bez kontrolního součtu; po pádu se uřízne roztržený konec podle délek (`validLength`) |
+   | SHA-256 a `formatVersion` v `metadata` přenosu (kap. 2.7 bod 2, 4) | `metadata` nese jen `type` a `id` |
+
+   Co z toho plyne (odvozeno z kódu, na zařízení neměřeno): 1e-7° stojí podle tabulky v kap. 5 asi o pětinu víc bajtů GPS než 1e-6°; čas po 10 ms posune rychlost z kroků po 1 s až o ~1 % (odhad z revize, neměřeno; test v `JournalTests` to sám přiznává); bez CRC se poškozený bajt uprostřed žurnálu nepozná (chybná délka ukončí čtení a zbytek záznamu se ztratí, chybná data uvnitř části dají skok polohy nebo tepu). Poškození uprostřed žurnálu je podle mého odhadu vzácné, ale jak vzácné, jsem neověřil. Že by ECC flash kontrolní součet nahradila, tvrdit nemohu: zdroj to neříká.
+
+   **Zdroj nedoporučuje (CRC32 i 1e-6° doporučuje). Můj návrh:** (a) nechat 1e-7° a 0,01 s (jednodušší kód, větší soubory o desítky KB na zápas) a zapsat to jako rozhodnutí; (b) CRC32 přidat aspoň k částem žurnálu, protože stojí 4 B na část a zachrání zbytek záznamu při poškození, to bude změna formátu žurnálu (nová magie, čtení obou verzí); (c) SHA-256 v `metadata` až s prvním důkazem poškozeného přenosu, protože `transferFile` už souborový přenos hlídá sám (neověřeno u Apple, viz kap. 6). **Čeká na rozhodnutí Martina.** Do `docs/ROZHODNUTI.md` to zapíše Claude.
+
 ---
 
 ## 4. Baterie

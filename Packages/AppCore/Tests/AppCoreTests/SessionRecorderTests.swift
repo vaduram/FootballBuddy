@@ -124,6 +124,63 @@ struct SessionRecorderTests {
         #expect(analysed.sprints.count == 2)
     }
 
+    /// Records the fixes live and returns the live count next to the analysis's, for the same fixes.
+    func liveAndAnalysed(_ fixes: [LocationSample]) -> (live: Int, analysed: Int) {
+        var r = recorder(kind: .training)
+        r.start(at: 0)
+        for fix in fixes { r.add(location: fix) }
+        let record = r.finish(at: (fixes.last?.time ?? 0) + 1)!
+        let analysed = MovementAnalyzer.summarize(MovementAnalyzer.segments(record.locations, within: record.intervals)).sprints.count
+        return (r.metrics(at: 0).sprints, analysed)
+    }
+
+    @Test func liveSprintCountDropsAFixThatJumpsOutAndBack() {
+        // 3 m/s north; the fix at 4 s lands 8 m to the side: two segments of about 8.5 m/s, which the analysis drops.
+        let fixes = (0...9).map { t -> LocationSample in
+            let x = t == 4 ? 8.0 : 0
+            return LocationSample(time: Double(t), coordinate: PitchZonesTests.at(x, 3 * Double(t)), horizontalAccuracy: 5)
+        }
+        let pair = liveAndAnalysed(fixes)
+
+        #expect(pair.analysed == 0)
+        #expect(pair.live == 0)
+    }
+
+    @Test func liveSprintCountIgnoresFixesWithPoorAccuracy() {
+        let pair = liveAndAnalysed(Fixture.run(speeds: [3, 8, 8, 8, 3, 3], accuracy: 15))
+
+        #expect(pair.analysed == 0)
+        #expect(pair.live == 0)
+    }
+
+    @Test func liveSprintCountMatchesAnalysisOnALongTrack() {
+        var speeds: [Double] = []
+        for round in 0..<40 {
+            speeds += Array(repeating: 3, count: 20 + round % 7)
+            speeds += [5, 7.5, 8, 8, 7.8, 5, 3]
+            if round % 5 == 0 { speeds += [3, 8, 3] }
+            if round % 7 == 0 { speeds += [3, 7.5, 7.5, 3] }
+        }
+        let pair = liveAndAnalysed(Fixture.run(speeds: speeds))
+
+        #expect(pair.analysed >= 40)
+        #expect(pair.live == pair.analysed)
+    }
+
+    @Test func liveSprintCountCountsASprintOnceItQualifies() {
+        var r = recorder(kind: .training)
+        r.start(at: 0)
+        var counts: [Int] = []
+        for fix in Fixture.run(speeds: [3, 3, 8, 8, 8, 8, 3, 3, 3, 3]) {
+            r.add(location: fix)
+            counts.append(r.metrics(at: fix.time).sprints)
+        }
+
+        #expect(counts.first == 0)
+        #expect(counts.last == 1)
+        #expect(counts.max() == 1)
+    }
+
     @Test func secondHalfMinutesStartAtHalfLength() {
         var r = recorder()
         r.start(at: 0)

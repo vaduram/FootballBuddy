@@ -51,6 +51,8 @@ public enum GPX {
     public enum ImportError: Error, Equatable {
         case unreadable
         case noTrackPoints
+        /// A FIT session longer than `FIT.maxSessionSeconds`.
+        case implausibleLength
     }
 
     /// A GPX track from another device as a session. Each track segment becomes an active interval, split
@@ -160,8 +162,8 @@ private final class GPXReader: NSObject, XMLParserDelegate {
         case "time":
             current?.time = times.date(value)
         case "hr":
-            // Some devices write 0 while the sensor has no contact.
-            current?.heartRate = Double(value).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+            // Some devices write 0 while the sensor has no contact; values the analysis ignores are dropped too.
+            current?.heartRate = Double(value).flatMap { HeartRateProfile.validBpm.contains($0) ? $0 : nil }
         case "name":
             if inTrack && name == nil && !value.isEmpty { name = value }
         case "trkpt":

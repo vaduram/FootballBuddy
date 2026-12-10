@@ -427,16 +427,37 @@ public enum BreakPlanner {
         }
     }
 
-    /// The days the plan uses: the player's when they picked 2–5, otherwise spread over the week.
+    /// The days the plan uses, always among the player's own picks and never fewer than 2 or more than 5: 2-5 picked days
+    /// are used as they are, 6 or 7 are thinned evenly to 5, and a single day gets a second one from the spread layout.
+    /// Nothing picked lets the app spread the days over the week.
     public static func weekdays(_ setup: BreakPlanSetup) -> [Int] {
         let chosen = Array(Set(setup.weekdays.filter { (1...7).contains($0) })).sorted { mondayFirst($0) < mondayFirst($1) }
-        if BreakPlanSetup.days.contains(chosen.count) { return chosen }
-        switch min(max(setup.daysPerWeek, BreakPlanSetup.days.lowerBound), BreakPlanSetup.days.upperBound) {
+        let limit = BreakPlanSetup.days
+        if limit.contains(chosen.count) { return chosen }
+        if chosen.count > limit.upperBound {
+            let last = Double(chosen.count - 1)
+            let step = last / Double(limit.upperBound - 1)
+            return (0..<limit.upperBound).map { chosen[Int((Double($0) * step).rounded())] }
+        }
+        let spread = spreadWeekdays(setup.daysPerWeek)
+        if chosen.isEmpty { return spread }
+        let extra = spread.filter { !chosen.contains($0) }
+        let added = extra.max { distance($0, from: chosen) < distance($1, from: chosen) }
+        return ((chosen + [added].compactMap { $0 })).sorted { mondayFirst($0) < mondayFirst($1) }
+    }
+
+    private static func spreadWeekdays(_ daysPerWeek: Int) -> [Int] {
+        switch min(max(daysPerWeek, BreakPlanSetup.days.lowerBound), BreakPlanSetup.days.upperBound) {
         case 2: return [3, 7]
         case 3: return [2, 4, 6]
         case 4: return [2, 3, 5, 7]
         default: return [2, 3, 5, 6, 1]
         }
+    }
+
+    /// Days from the nearest picked day, around the week.
+    private static func distance(_ weekday: Int, from chosen: [Int]) -> Int {
+        chosen.map { let d = abs(mondayFirst($0) - mondayFirst(weekday)); return min(d, 7 - d) }.min() ?? 0
     }
 
     static func mondayFirst(_ weekday: Int) -> Int { (weekday + 5) % 7 }

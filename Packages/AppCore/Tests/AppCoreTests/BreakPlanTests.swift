@@ -91,6 +91,29 @@ struct BreakPlanTests {
         #expect(BreakPlanner.layout(nil, days: 9) == BreakPlanner.layout(nil, days: 5))
     }
 
+    @Test func pickedDaysAreAlwaysTheOnesUsed() {
+        func weekdays(_ picked: [Int], daysPerWeek: Int = 3) -> [Int] {
+            var setup = BreakPlanSetup()
+            setup.weekdays = picked
+            setup.daysPerWeek = daysPerWeek
+            return BreakPlanner.weekdays(setup)
+        }
+        // Monday to Saturday: five of those six, never the Sunday the player left out.
+        let six = weekdays([2, 3, 4, 5, 6, 7], daysPerWeek: 5)
+        #expect(six.count == 5)
+        #expect(Set(six).isSubset(of: [2, 3, 4, 5, 6, 7]))
+        let seven = weekdays([1, 2, 3, 4, 5, 6, 7], daysPerWeek: 5)
+        #expect(seven.count == 5)
+        #expect(Set(seven).isSubset(of: [1, 2, 3, 4, 5, 6, 7]))
+        // One day: it stays, a second one is added.
+        let one = weekdays([4])
+        #expect(one.count == 2 && one.contains(4))
+        // Two to five days are used as picked; nothing picked is spread.
+        #expect(weekdays([7, 2]) == [2, 7])
+        #expect(weekdays([]) == [2, 4, 6])
+        #expect(weekdays([], daysPerWeek: 9) == [2, 3, 5, 6, 1])
+    }
+
     @Test func noThreeHardDaysInARowAndStrengthDaysApart() {
         let foci: [BreakFocus?] = [nil] + BreakFocus.allCases.map { Optional($0) }
         for focus in foci {
