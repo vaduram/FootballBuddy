@@ -89,10 +89,26 @@ struct ICalendarTests {
     }
 
     @Test func unknownTimeZoneNameFallsBackToTheDefault() throws {
-        let text = "BEGIN:VEVENT\nDTSTART;TZID=Central Europe Standard Time:20261205T143000\nSUMMARY:A - B\nEND:VEVENT"
+        let text = "BEGIN:VEVENT\nDTSTART;TZID=Nowhere Standard Time:20261205T143000\nSUMMARY:A - B\nEND:VEVENT"
         let event = try #require(ICalendar.events(text, defaultTimeZone: prague).first)
         let expected = Date(timeIntervalSince1970: 1_796_477_400)
         #expect(event.start == expected)
+    }
+
+    /// Outlook and Exchange write Windows zone names; read on a phone in London they used to shift every kick-off.
+    @Test func aWindowsTimeZoneNameIsReadInThatZone() throws {
+        let london = TimeZone(identifier: "Europe/London")!
+        let text = "BEGIN:VEVENT\nDTSTART;TZID=Central Europe Standard Time:20261205T143000\nSUMMARY:A - B\nEND:VEVENT\n"
+            + "BEGIN:VEVENT\nDTSTART;TZID=GMT Standard Time:20260705T143000\nSUMMARY:C - D\nEND:VEVENT"
+        let events = ICalendar.events(text, defaultTimeZone: london)
+
+        #expect(events.first?.start == Date(timeIntervalSince1970: 1_796_477_400))
+        #expect(events.last?.start == Date(timeIntervalSince1970: 1_783_258_200))
+    }
+
+    @Test func aFeedOverTheLimitIsRefused() {
+        let big = Data(repeating: 0x41, count: ICalendar.maxFeedBytes + 1)
+        #expect(ICalendar.events(big, defaultTimeZone: prague).isEmpty)
     }
 
     /// A weekly series as Google Calendar exports it, one Saturday moved to Sunday (same UID, RECURRENCE-ID).
