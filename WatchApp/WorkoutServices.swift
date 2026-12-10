@@ -6,12 +6,17 @@ import WatchConnectivity
 import WatchKit
 
 /// The HealthKit workout: keeps the app running in the background, collects heart rate
-/// and saves the workout with its route to Health.
+/// and saves the workout with its route to Health. Main-actor state: its async methods resume on the main actor, so
+/// `session`, `builder` and `routeBuilder` are never written while the controllers read them.
+@MainActor
 final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
     let store = HKHealthStore()
-    var onHeartRate: ((Double, Date) -> Void)?
+    nonisolated(unsafe) var onHeartRate: ((Double, Date) -> Void)?
+    /// The session ended or failed without this class asking for it (another workout app took over, a system fault).
+    var onSessionLost: (() -> Void)?
 
     private var session: HKWorkoutSession?
+    private var endRequested = false
     private var builder: HKLiveWorkoutBuilder?
     private var routeBuilder: HKWorkoutRouteBuilder?
 
@@ -43,6 +48,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
     /// Ends a prepared session that never started; nothing reaches Health.
     func cancelPrepared() {
         guard let session, session.state == .prepared || session.state == .notStarted else { return }
+        endRequested = true
         session.end()
         self.session = nil
         builder = nil
@@ -67,6 +73,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         builder.delegate = self
         self.session = session
         self.builder = builder
+        endRequested = false
         routeBuilder = HKWorkoutRouteBuilder(healthStore: store, device: nil)
         session.startActivity(with: date)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -92,6 +99,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         builder.delegate = self
         self.session = session
         self.builder = builder
+        endRequested = false
         routeBuilder = HKWorkoutRouteBuilder(healthStore: store, device: nil)
         return true
     }
@@ -99,14 +107,20 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
     func pause() { session?.pause() }
     func resume() { session?.resume() }
 
-    func addRoute(_ locations: [CLLocation]) {
-        guard let routeBuilder, !locations.isEmpty else { return }
-        routeBuilder.insertRouteData(locations) { _, _ in }
+    /// Only the fixes the recording keeps go to Health (`RouteFixFilter`); `since` is the session start.
+    func addRoute(_ locations: [CLLocation], since start: Date) {
+        guard let routeBuilder else { return }
+        let usable = locations.filter {
+            RouteFixFilter.keeps(horizontalAccuracy: $0.horizontalAccuracy, secondsSinceStart: $0.timestamp.timeIntervalSince(start))
+        }
+        guard !usable.isEmpty else { return }
+        routeBuilder.insertRouteData(usable) { _, _ in }
     }
 
     func finish(at date: Date) async {
         guard let session, let builder else { return }
         let routeBuilder = self.routeBuilder
+        endRequested = true
         session.end()
         let workout: HKWorkout? = await withCheckedContinuation { continuation in
             builder.endCollection(withEnd: date) { _, _ in
@@ -129,6 +143,7 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
     /// Ends the session without saving a workout to Health.
     func discard() async {
         guard let session, let builder else { return }
+        endRequested = true
         session.end()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             builder.endCollection(withEnd: Date()) { _, _ in
@@ -147,14 +162,27 @@ final class HealthWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuil
         routeBuilder = nil
     }
 
-    func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
-                        from fromState: HKWorkoutSessionState, date: Date) {}
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,
+                                    from fromState: HKWorkoutSessionState, date: Date) {
+        guard toState == .ended else { return }
+        let id = ObjectIdentifier(workoutSession)
+        Task { @MainActor in self.lose(id) }
+    }
 
-    func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {}
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
+        let id = ObjectIdentifier(workoutSession)
+        Task { @MainActor in self.lose(id) }
+    }
 
-    func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
+    private func lose(_ lost: ObjectIdentifier) {
+        guard let session, ObjectIdentifier(session) == lost, !endRequested else { return }
+        endRequested = true
+        onSessionLost?()
+    }
 
-    func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
+    nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
+
+    nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
         let heartRateType = HKQuantityType(.heartRate)
         guard collectedTypes.contains(heartRateType),
               let statistics = workoutBuilder.statistics(for: heartRateType),
@@ -292,7 +320,10 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         let session = WCSession.default
         let deadline = ContinuousClock.now.advanced(by: limit)
         while !Task.isCancelled, ContinuousClock.now < deadline {
-            if session.activationState == .activated, !session.hasContentPending, followUps.isIdle { return }
+            if session.activationState == .activated, !session.hasContentPending, followUps.isIdle {
+                resendPending()
+                return
+            }
             try? await Task.sleep(for: .milliseconds(100))
         }
     }

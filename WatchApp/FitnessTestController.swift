@@ -102,6 +102,11 @@ final class FitnessTestController {
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
+        health.onSessionLost = { [weak self] in
+            guard let self, self.screen == .running else { return }
+            self.play(.failure)
+            self.errorMessage = String(localized: "Health stopped the workout during the session. Heart rate from the watch and the route in Health may have gaps.")
+        }
         locationFeed.onLocations = { [weak self] fixes in
             Task { @MainActor in self?.addLocations(fixes) }
         }
@@ -236,11 +241,20 @@ final class FitnessTestController {
     private func startTicker() {
         ticker = Task { [weak self] in
             while !Task.isCancelled {
-                self?.tick()
-                try? await Task.sleep(for: .milliseconds(200))
+                guard let self else { return }
+                self.tick()
+                try? await Task.sleep(for: .seconds(self.secondsToNextTick()))
             }
         }
     }
+
+    /// The tick interval, shortened so that the next 30-15 IFT beep is played on its own moment, not at the next tick.
+    private func secondsToNextTick() -> Double {
+        guard kind == .ift3015, let toCue = IFT3015.secondsToNextCue(after: elapsed) else { return Self.tickSeconds }
+        return min(Self.tickSeconds, max(0.005, toCue))
+    }
+
+    static let tickSeconds = 0.2
 
     /// Session seconds at which the first stage starts.
     private var testStart: Double { Self.countdownSeconds }
@@ -542,7 +556,7 @@ final class FitnessTestController {
                 horizontalAccuracy: fix.horizontalAccuracy
             ))
         }
-        health.addRoute(fixes)
+        health.addRoute(fixes, since: sessionStart)
     }
 
     // MARK: Demo mode for the simulator and CI screenshots
