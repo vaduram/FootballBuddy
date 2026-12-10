@@ -69,7 +69,7 @@ z obnovené zálohy a nastavení měření těla, přibližnou hmotnost, odznaky
 hodnocení. Widgety a hodinky dostanou nový snímek a nastavení.
 
 **Nesmaže:**
-- nastavení, hřiště (i mezipaměť Overpass) a rozpis; text potvrzení to říká;
+- ostatní nastavení, hřiště (i mezipaměť Overpass) a rozpis (nastavení měření těla a přibližná hmotnost se smažou, viz výše); text potvrzení od 10. 12. 2026 vyjmenovává všechno, co se smaže, i co zůstane, a hlídá ho s tímto seznamem člověk (jeden společný seznam v kódu není);
 - zálohy uložené mimo aplikaci;
 - Apple Zdraví: tréninky z hodinek s trasou a hodnocení úsilí. Aplikace smí mazat jen objekty, které sama uložila
   („Your app can delete only those objects that it has previously saved“, dokumentace `HKHealthStore.delete`,

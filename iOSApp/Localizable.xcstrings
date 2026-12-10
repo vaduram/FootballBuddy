@@ -122,6 +122,40 @@
         }
       }
     },
+    "Deleted from this iPhone: sessions, morning check-ins, morning HRV and heart rate, warm-ups, the extra-workout log, the strength log, camera tests, rep-counting recordings, the pain log, body measurements with their settings, your approximate body weight, badges and your card photo. Kept: your other settings, pitches and fixtures. Not touched: backups you saved, and workouts in Apple Health (delete them in the Health app). A session the watch has not sent yet will still arrive.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z tohoto iPhonu se smažou: tréninky, ranní dotazníky, ranní HRV a tep, rozcvičky, záznam doplňkových aktivit, deník posilovny, testy z kamery, nahrávky počítání opakování, deník bolesti, měření těla i s jeho nastavením, přibližná hmotnost, odznaky a fotka na kartě. Zůstanou: ostatní nastavení, hřiště a rozpis zápasů. Nedotkne se to uložených záloh ani tréninků v aplikaci Zdraví (smazat je můžeš přímo tam). Trénink, který hodinky ještě neposlaly, se do iPhonu dál přenese."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von diesem iPhone werden gelöscht: Einheiten, Morgen-Check-ins, morgendliche HRV und Herzfrequenz, Aufwärmprogramme, das Protokoll der Zusatzeinheiten, das Krafttagebuch, Kameratests, Aufnahmen der Wiederholungszählung, das Schmerztagebuch, Körpermessungen samt Einstellungen, dein ungefähres Körpergewicht, Erfolge und dein Kartenfoto. Bleiben: deine übrigen Einstellungen, Plätze und der Spielplan. Nicht betroffen: gespeicherte Backups und Trainings in Apple Health (lösche sie in der Health-App). Eine Einheit, die die Uhr noch nicht gesendet hat, kommt trotzdem an."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sont supprimés de cet iPhone : les séances, les check-ins du matin, la VFC et la fréquence cardiaque du matin, les échauffements, le journal des activités supplémentaires, le journal de musculation, les tests par caméra, les enregistrements du comptage de répétitions, le journal des douleurs, les mesures corporelles avec leurs réglages, ton poids approximatif, les succès et la photo de ta carte. Restent : tes autres réglages, les terrains et le calendrier. Pas touchés : tes sauvegardes et les séances enregistrées dans Santé (supprime-les dans l'app Santé). Une séance que la montre n'a pas encore envoyée arrivera quand même."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminan de este iPhone: las sesiones, los check-ins matutinos, la VFC y la frecuencia cardiaca matutinas, los calentamientos, el registro de actividades extra, el registro de fuerza, las pruebas con la cámara, las grabaciones del conteo de repeticiones, el registro de dolor, las mediciones corporales con sus ajustes, tu peso aproximado, los logros y la foto de tu tarjeta. Se quedan: tus demás ajustes, los campos y el calendario. No se tocan: las copias de seguridad guardadas y los entrenamientos de Salud (bórralos en la app Salud). Una sesión que el reloj aún no ha enviado llegará igualmente."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z tego iPhone'a zostaną usunięte: treningi, poranne ankiety, poranne HRV i tętno, rozgrzewki, dziennik dodatkowych aktywności, dziennik siłowni, testy z kamery, nagrania liczenia powtórzeń, dziennik bólu, pomiary ciała wraz z ustawieniami, przybliżona masa ciała, odznaki i zdjęcie z karty. Zostaną: pozostałe ustawienia, boiska i terminarz. Nietknięte: zapisane kopie zapasowe oraz treningi w aplikacji Zdrowie (usuń je w tej aplikacji). Trening, którego zegarek jeszcze nie wysłał, i tak dotrze."
+          }
+        }
+      }
+    },
     "Opens the values day by day": {
       "localizations": {
         "cs": {
@@ -24495,40 +24529,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usunąć wszystkie twoje dane?"
-          }
-        }
-      }
-    },
-    "Sessions, check-ins, the pain log, morning HRV, warm-ups, badges and your card photo are deleted from this iPhone. Settings, pitches and fixtures stay, and backups you saved are not touched. Workouts saved in Apple Health stay there; you can delete them in the Health app.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Z tohoto iPhonu se smažou tréninky, ranní dotazníky, deník bolesti, ranní HRV, rozcvičky, odznaky a fotka na kartě. Nastavení, hřiště a rozpis zápasů zůstanou a uložených záloh se to nedotkne. Tréninky uložené v aplikaci Zdraví v ní zůstanou; smazat je můžeš přímo tam."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einheiten, Morgen-Check-ins, das Schmerztagebuch, morgendliche HRV, Aufwärmprogramme, Erfolge und dein Kartenfoto werden von diesem iPhone gelöscht. Einstellungen, Plätze und Spielplan bleiben, gespeicherte Backups sind nicht betroffen. In Health gesicherte Trainings bleiben dort; du kannst sie in der Health-App löschen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les séances, les check-ins du matin, le journal des douleurs, la VFC du matin, les échauffements, les succès et la photo de ta carte sont supprimés de cet iPhone. Les réglages, les terrains et le calendrier restent, et tes sauvegardes ne sont pas touchées. Les séances enregistrées dans Santé y restent ; tu peux les supprimer dans l'app Santé."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se eliminan de este iPhone las sesiones, los check-ins matutinos, el registro de dolor, la VFC matutina, los calentamientos, los logros y la foto de tu tarjeta. Los ajustes, los campos y el calendario se mantienen, y las copias de seguridad guardadas no se tocan. Los entrenamientos guardados en Salud se quedan allí; puedes borrarlos en la app Salud."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Z tego iPhone'a zostaną usunięte treningi, poranne ankiety, dziennik bólu, poranne HRV, rozgrzewki, odznaki i zdjęcie z karty. Ustawienia, boiska i terminarz zostaną, a zapisane kopie zapasowe pozostaną nietknięte. Treningi zapisane w aplikacji Zdrowie tam zostaną; możesz je usunąć w aplikacji Zdrowie."
           }
         }
       }
