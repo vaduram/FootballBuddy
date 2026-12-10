@@ -353,7 +353,7 @@ final class WorkoutController {
     private func restoreRoute(of record: SessionRecord) {
         let fixes = record.locations.map {
             CLLocation(coordinate: CLLocationCoordinate2D(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude),
-                       altitude: 0, horizontalAccuracy: $0.horizontalAccuracy, verticalAccuracy: -1,
+                       altitude: 0, horizontalAccuracy: $0.horizontalAccuracy ?? RouteFixFilter.maxAccuracyMeters, verticalAccuracy: -1,
                        timestamp: record.startDate.addingTimeInterval($0.time))
         }
         health.addRoute(fixes, since: record.startDate)
