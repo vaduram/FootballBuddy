@@ -187,12 +187,30 @@ struct SeasonTests {
         #expect(fixture.isHome == true)
     }
 
+    /// An all-day fixture (kickoff time unknown) belongs to the match recorded on its day, in whatever zone the calendar is.
+    @Test(arguments: ["Europe/Prague", "UTC", "America/Los_Angeles", "Pacific/Kiritimati"])
+    func aFixtureWithoutKickoffTimeMatchesTheRecordingOfItsDay(_ zone: String) throws {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = TimeZone(identifier: zone)!
+        let midnight = local.date(from: DateComponents(year: 2026, month: 9, day: 5))!
+        let allDay = AppCore.Fixture(kickoff: midnight, hasKickoffTime: false, opponent: "FK Dubina", isHome: true)
+        func recorded(_ day: Int, _ hour: Int) -> Date { local.date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour))! }
+
+        #expect(MatchDiaryPrefill.fixture(for: recorded(5, 15), in: [allDay], calendar: local)?.opponent == "FK Dubina")
+        #expect(MatchDiaryPrefill.fixture(for: recorded(5, 1), in: [allDay], calendar: local)?.opponent == "FK Dubina")
+        #expect(MatchDiaryPrefill.fixture(for: recorded(5, 23), in: [allDay], calendar: local)?.opponent == "FK Dubina")
+        #expect(MatchDiaryPrefill.fixture(for: recorded(6, 15), in: [allDay], calendar: local) == nil)
+        #expect(MatchDiaryPrefill.fixture(for: recorded(4, 15), in: [allDay], calendar: local) == nil)
+        let timed = AppCore.Fixture(kickoff: recorded(5, 13), opponent: "SK Olšany", isHome: false)
+        #expect(MatchDiaryPrefill.fixture(for: recorded(5, 15), in: [allDay, timed], calendar: local)?.opponent == "SK Olšany")
+    }
+
     @Test func prefillFromRecordingAndFixtureKeepsWhatThePlayerEntered() throws {
         let fixture = AppCore.Fixture(kickoff: date(2026, 9, 5, 15), opponent: "FK Dubina", isHome: false,
                                       score: FixtureScore(home: 3, away: 1))
-        let found = MatchDiaryPrefill.fixture(for: date(2026, 9, 5, 16), in: [fixture])
+        let found = MatchDiaryPrefill.fixture(for: date(2026, 9, 5, 16), in: [fixture], calendar: calendar)
         #expect(found?.opponent == "FK Dubina")
-        #expect(MatchDiaryPrefill.fixture(for: date(2026, 9, 5, 20), in: [fixture]) == nil)
+        #expect(MatchDiaryPrefill.fixture(for: date(2026, 9, 5, 20), in: [fixture], calendar: calendar) == nil)
 
         let filled = MatchDiaryPrefill.prefill(SessionDetails(name: "Match"), activeSeconds: 88 * 60,
                                                fixture: fixture, position: .midfielder)
@@ -260,7 +278,7 @@ struct SeasonTests {
         let latest = try #require(summaries.first { $0.kind == .match })
         let details = try library.store.record(latest.id).details
         #expect(MatchDiaryPrefill.needsEntry(details, kind: .match))
-        let fixture = MatchDiaryPrefill.fixture(for: latest.startDate, in: DemoData.fixtures(now: now))
+        let fixture = MatchDiaryPrefill.fixture(for: latest.startDate, in: DemoData.fixtures(now: now, calendar: calendar), calendar: calendar)
         #expect(fixture?.opponent == "FC Viktorie Brod")
         #expect(SeasonStrings.strings(.cs).fewMatches(2) == "Zatím jen 2 zápasy: do 5 zápasů ukazuje každé číslo na 90 minut i pravděpodobné rozpětí (±).")
     }
