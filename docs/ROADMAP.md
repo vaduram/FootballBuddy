@@ -39,38 +39,9 @@ Všechno je v GitHub Issues se štítkem `needs decision`. Nejdůležitější:
 6. **Další:** týmový režim pro trenéra (#128), výzvy s kamarády (#127), sdílená databáze hřišť (#205), odhad hřiště ze zbloudilých bodů (#148), cviky k deníku bolesti (#192, doporučuji ne kvůli MDR), rozpisy ze svazových dat (#41), top 15 z rozboru konkurence (#130).
 7. **Oura:** spánek a tep už jdou přes Apple Zdraví. Noční HRV by potřebovalo API v2 a registraci aplikace u Oury (client ID, token na 30 dní bez obnovy).
 
-## Kontrolní seznam pro první test na zařízení (po příchodu Macu, asi 17. 12.)
+## Kontrola na zařízení
 
-Hodinky musí mít watchOS 10 nebo novější (Series 3 nestačí). Ovládání potřebuje watchOS 26 na hodinkách a iOS 18 na iPhonu.
-
-**Hodinky**
-- [ ] GPS chodí se spuštěnou rukou a zhasnutým displejem celý zápas; baterie za 90 minut (rešerše: 8–21 %).
-- [ ] Tep z HealthKitu asi každých 5 s, s pásem každou sekundu; po odpojení pásu převezmou hodinky.
-- [ ] Vynucené ukončení uprostřed zápasu: záznam pokračuje ze žurnálu, workout se obnoví a tep z hodinek chodí dál.
-- [ ] Konec bez telefonu v dosahu: trénink počká v odchozí složce a po návratu se přenese.
-- [ ] Always On překresluje jen po 15 s; označení hřiště sedí na několik metrů.
-- [ ] Vedený trénink: „Spustit na hodinkách“ hodinky opravdu otevře (`startWatchApp`), připravená session se nespustí dvakrát, haptika při tepu mimo pásmo neotravuje.
-- [ ] Tempo běhu (H2): zrychlující a zpomalující rytmus jdou při běhu rozlišit; hodinky přehrají 5 cvaknutí s nejkratší mezerou 0,3 s bez slití a vynechání (jinak upravit `PaceHaptics.speedUpGaps`); cvaknutí je při běhu cítit (jinak `PaceHaptics.atom = .strong`); jak dlouho rytmus přeruší tep ze zápěstí; při stálém tempu na dráze žádné falešné ťuknutí, při zpomalení o 15 % ťuknutí do 2 minut; tunel nebo les nic nespustí; na pásu bez GPS po minutě ťukání podle tepu (H8).
-- [ ] Vynucené ukončení, když workout v HealthKitu nepřežije (H13): do 5 min začne nový workout, tep a GPS se spuštěnou rukou jdou dál; ve Zdraví jsou dva workouty.
-- [ ] Sběr kopů (Series 8+, H14): velikost okna (odhad 5–10 KB) a počet oken za zápas; strop 500.
-- [ ] Trénink ve Zdraví má kalorie i bez čtení aktivní energie (S14).
-- [ ] Siri na hodinkách: „What's my plan today in Football Buddy“ odpoví ze snímku (H18); gesto pauzy na Ultra pozastaví vedený trénink (H12); hotová obrazovka vedeného tréninku nebo testu nebrání startu (H4).
-- [ ] IFT: Ještě běžím po falešném automatickém konci vrátí pípání (Z14).
-- [ ] Pauza podle tepu: po sprintu začne úsek až po plánované pauze, u sérií 15/15 dřív, když tep klesne; bez tepu podle času.
-- [ ] Počítání opakování (beta): 50 Hz pohybu i se zhasnutým displejem, znaménko zrychlení (dno dřepu, vrchol tlaku), přesnost po cvicích ±1 v ≥ 90 % sérií, korunka a dvojí klepnutí, baterie. Celý seznam je v `docs/research/GYM.md` §4.7.
-- [ ] Ovládání (watchOS 26): oba prvky jsou v Ovládacím centru a ve Smart Stacku, klepnutí otevře aplikaci a záznam začne i ze zavřené aplikace.
-- [ ] Siri a Action button při otevřeném vedeném tréninku nic nespustí; hotová obrazovka se zavře a záznam začne (H4).
-- [ ] Komplikace ve všech čtyřech rodinách a ve Smart Stacku.
-
-**iPhone**
-- [ ] Zdraví: spánek, fáze spánku a klidový tep se načtou (HRV a tep iPhone ve Zdraví nežádá ani nečte); RPE se zapíše k workoutu.
-- [ ] Ranní HRV s pásem dá rozumnou hodnotu (desítky ms).
-- [ ] Ranní HRV: telefon se během měření (30 s usazení + 2 min záznam) sám nezamkne; zamknutí tlačítkem, odchod z aplikace nebo odpojení pásu měření přeruší s hláškou, ne se zkresleným výsledkem.
-- [ ] Kamera: výskok a sprint na 30 m dají rozumné hodnoty při 240 fps.
-- [ ] Ovládání (iOS 18): ranní dotazník a přidání tréninku z Ovládacího centra a zamčené obrazovky, i když aplikace neběží.
-- [ ] Zápasy: ICS odkaz se stáhne, kalendář iPhonu se načte.
-- [ ] Import FIT z Garminu/Corosu: trasa, tep a pauzy sedí.
-- [ ] Připomínky (dotazník, FIFA 11+, trénink) přijdou ve správný čas.
+Co ověřit na skutečném iPhonu a hodinkách (Series 4+), po sezeních, je v [`docs/DEVICE_CHECKLIST.md`](DEVICE_CHECKLIST.md).
 
 ## Co aplikace nesmí tvrdit
 

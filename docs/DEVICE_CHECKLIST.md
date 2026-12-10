@@ -1,0 +1,142 @@
+# Kontrolní seznam pro první test na zařízení
+
+Až bude mít Martin Mac (asi 17.–18. 12. 2026). Položky jsou seskupené podle sezení. V každé skupině jsou nahoře riziková místa (⚠): ztráta dat, špatně uložená data, pády. U položky je v závorce zdroj (číslo PR nebo ID rozhodnutí).
+
+## Co je potřeba
+
+- Apple Watch Series 4 nebo novější s watchOS 10+. Ovládací prvky (Control Center) potřebují watchOS 26.
+- iPhone s iOS 17+. Ovládací prvky potřebují iOS 18.
+- Hrudní pás pro ranní HRV, pokud je k dispozici.
+- Vlastní hodinky Series 3 aplikaci spustit nemůžou (watchOS 10 je minimum).
+- Bezplatný Apple účet stačí jen pro vlastní zařízení (build platí 7 dní). Skupina 8 potřebuje placený účet (#84).
+
+## 1. První instalace a oprávnění
+
+- [ ] ⚠ Nová instalace: na listu Zdraví (Health) není HRV ani tep iPhonu. Čtou se spánek, fáze spánku a klidový tep (#525, WP2).
+- [ ] ⚠ Podpis s bezplatným účtem: projde App Group (sdílení dat s widgety a hodinkami)? (WP10, docs/WIDGETS.md)
+- [ ] Spárování hodinek a instalace aplikace na hodinky: iPhone pošle kontext hned, hodinky nečekají na další změnu (docs/AUTOMATION.md).
+- [ ] Souhlas „Počasí a hledání hřiště“ v úvodním průvodci; po „Nepovolit“ se fronta vyprázdní (S1).
+- [ ] Oznámení: povolit; tlačítko v aplikaci otevře nastavení oznámení v iOS (WP10, U2).
+- [ ] Souhlas k deníku bolesti: „Souhlasím“ / „Teď ne“; v Nastavení je vidět „zapnuto od“; po „Teď ne“ se aplikace znovu zeptá po 2 dnech (WP7, S6).
+- [ ] Souhlas komunity (CloudKit je zatím vypnutý): texty souhlasu se ve všech 6 jazycích vejdou a čtou dobře (#527).
+
+## 2. iPhone doma
+
+- [ ] ⚠ Záloha: obnovení na plném disku ukáže hlášku a nic nesmaže (#518).
+- [ ] ⚠ Obnovení zálohy s asi 300 tréninky: jak dlouho trvá a zda aplikace zůstane použitelná (#526).
+- [ ] ⚠ Záloha nad limitem pro rozbalení na iPhonu: odmítne se se srozumitelnou hláškou (#526).
+- [ ] ⚠ Po aktualizaci na novou verzi se načte starý deník aktivit a nastavení (#529, #530, pokud sloučeno).
+- [ ] ⚠ Import skutečných FIT souborů z Garminu a Corosu: trasa, tep a pauzy sedí. Kontrola CRC může odmítnout zařízení, které píše špatné CRC (#526; ROADMAP).
+- [ ] ⚠ Import GPX/TCX z Garminu a Stravy: mezera 120 s mezi body neznehodnotí záznam (chytré nahrávání je riziko) (WP8, Z15).
+- [ ] Importy z doby před WP8 nemají `importedFrom`; zkontrolovat, že se zobrazí (WP8).
+- [ ] Karta hráče po importu skutečného zápasu: podíl GPS (gpsShare) je ≥ 0,9 (WP8).
+- [ ] Karta hráče: Detaily a Trendy při velkém písmu (WP8, O10 jako záložní řešení).
+- [ ] Zápasy: ICS ze skutečného klubového kalendáře se stáhne (stream, strop 10 MB) a kalendář iPhonu se načte (#519; ROADMAP).
+- [ ] Kalendář z Outlooku/Exchange s názvy časových pásem Windows se přečte správně (#519).
+- [ ] Skutečné názvy týmů z klubového kalendáře; po novém načtení kalendáře zůstane vybraný tým (WP10, L22).
+- [ ] Přepočet „Recalculating sessions…“ se nespustí při posunu připomínky dotazníku ani data zápasu; spustí se při změně max. tepu nebo zón (#525).
+- [ ] Vlastní max. tep 250 se odmítne; 205 se uloží hned po napsání (#525).
+- [ ] Rozbor dotazníku přerušení (Po–So) dá plán bez neděle (#525).
+- [ ] Dialog „Smazat všechna data“ je čitelný v ostatních jazycích (#525).
+- [ ] Widgety: objeví se v galerii (plocha, zamčená obrazovka, hodinky) v jazyce telefonu; po vyplnění dotazníku se do pár sekund změní (docs/WIDGETS.md).
+- [ ] Widget druhý den ráno bez otevření aplikace ukáže „Otevři Football Buddy pro aktualizaci“ (docs/WIDGETS.md).
+- [ ] Ráno bez otevření aplikace je widget na iPhonu nahoře ve Smart Stacku a klepnutí otevře dotazník (WP10, H15).
+- [ ] Zamčený iPhone, StandBy a hodinky ve sníženém jasu: při vypnutém „Allow Access When Locked“ se skryje číslo, úroveň a ukazatele; doporučení a zápas zůstanou. Zkusit i VoiceOver (WP10, S12).
+- [ ] S otevřenou podstránkou na Dnes klepnutí na widget Dnes ukáže Dnes nahoře; s rozběhnutou posilovnou zůstane posilovna (WP10, U3).
+- [ ] Ovládací prvky (iOS 18): ranní dotazník a Přidat trénink z Ovládacího centra a zamčené obrazovky, i když aplikace předtím neběžela; na iOS 17 se nenabízejí (docs/WIDGETS.md; ROADMAP).
+- [ ] Siri na iPhonu: „What's my plan today in Football Buddy“ odpoví; zamčený iPhone si řekne o odemčení (WP10, U1).
+- [ ] Jazyky a oblasti: en iPhone s 24 h zapnutým („07:00“); cs jazyk s oblastí USA („6:00 odp.“); en s oblastí UK. Viditelný text: en „PM“, fr „22:45“, de bez „Uhr“ (WP9).
+- [ ] Překlady: fr/es zadání hodnocení (J2), es „Desarrollo“ (J8), de/pl úrovně (J3, J4), cs/es (J10), mobilita cs/de/es (J1), poznámka k sérii ve všech jazycích, iPhone „Min.“ (Dauer 90 Min., týdenní přehled, Pause 2 Min. 30 s) (WP11, J6).
+- [ ] Zalamování textů v ostatních jazycích u deníku bolesti a plánu týdne (WP7).
+- [ ] VoiceOver: kroky skóre (steppery) čtou hodnotu; „Přidat skóre“ umožní zadat 0:0 (#521).
+- [ ] Známý neopravený problém: popisek obrázku techniky VoiceOver čte dvakrát; mluvený text tepového pásma „140–155 bpm“ na hodinkách a oříznuté „Schnel…“ při AX3 (přijato).
+- [ ] Kamera: výskok a sprint na 30 m dají rozumné hodnoty při 240 fps (ROADMAP).
+- [ ] Kamera: zrušení během nahrávání i odpočtu (sprint, výskok) a během ukládání do Fotek (#521).
+- [ ] Výskok: doba letu s vynechaným snímkem je rozumná (#521).
+- [ ] Editor hřiště: úchyty se nezablokují při „Find“ (#521).
+- [ ] Večerka před půlnocí a po půlnoci se chová stejně (#522).
+- [ ] Zdraví: RPE se zapíše k workoutu; změna hodnocení během zápisu nezpůsobí chybu (#518, ROADMAP).
+- [ ] V4: klipy Martina a spoluhráčů se souhlasem, hodnocení trenérem nebo fyzioterapeutem (PLAN, V4).
+
+## 3. Trénink s hodinkami
+
+- [ ] ⚠ Vynucené ukončení aplikace uprostřed zápasu: záznam pokračuje ze žurnálu, workout se obnoví, tep a GPS jdou dál (ROADMAP, H13).
+- [ ] ⚠ Obnova po pádu: trasa ve Zdraví bez zdvojených bodů (#523).
+- [ ] ⚠ Když workout v HealthKitu nepřežije: do 5 min začne nový, ve Zdraví jsou dva workouty (H13).
+- [ ] ⚠ Konec bez telefonu: trénink počká v odchozí složce a po návratu se přenese; čekající přenosy se pošlou, když aplikace přijde do popředí (#523; ROADMAP).
+- [ ] ⚠ Smazat trénink hned po přenosu a pak otevřít hodinky se starým kontextem: smazaný trénink se nevrátí (#518).
+- [ ] ⚠ iPhone s `-demo` a nepotvrzený trénink v odchozí složce hodinek: demo ho nesmí převzít; po restartu bez `-demo` dorazí (#518).
+- [ ] ⚠ Test kondice, dialog Stop (oba testy, i při odpočtu): zahození nic neodešle (#523).
+- [ ] ⚠ Zdraví ukončí workout zvenku (jiná aplikace s workoutem): hodinky zavibrují a ukážou hlášku (#523).
+- [ ] Workout při startu, pauze, konci a obnově nepadá (#523).
+- [ ] GPS jde se spuštěnou rukou a zhasnutým displejem celý zápas; baterie za 90 minut (rešerše: 8–21 %) (ROADMAP).
+- [ ] Tep z HealthKitu asi každých 5 s, s pásem každou sekundu; po odpojení pásu převezmou hodinky (ROADMAP).
+- [ ] Živý tep ukáže „--“ po 15 s bez vzorků (#523).
+- [ ] Always On překresluje jen po 15 s; označení hřiště sedí na několik metrů (ROADMAP).
+- [ ] Pauza a poločas: živý počet sprintů na hodinkách se shoduje s obrazovkou poločasu ve skutečném zápase (#524).
+- [ ] Pauza podle tepu: po sprintu začne úsek až po plánované pauze, u sérií 15/15 dřív, když tep klesne; bez tepu podle času (ROADMAP).
+- [ ] Vedený trénink: „Spustit na hodinkách“ hodinky otevře (`startWatchApp`), připravená session se nespustí dvakrát, haptika při tepu mimo pásmo neotravuje (ROADMAP).
+- [ ] Siri a Action button při otevřeném vedeném tréninku nic nespustí; hotová obrazovka se zavře a záznam začne (H4).
+- [ ] Siri na hodinkách „What's my plan today in Football Buddy“ odpoví ze snímku (H18). Gesto pauzy na Ultra pozastaví vedený trénink (H12) (ROADMAP).
+- [ ] Ovládání (watchOS 26): oba prvky v Ovládacím centru a Smart Stacku; klepnutí otevře aplikaci a záznam začne i ze zavřené aplikace (ROADMAP).
+- [ ] Komplikace ve všech čtyřech rodinách a ve Smart Stacku; dlouhé názvy se vejdou do rohu a řádku (ROADMAP, docs/WIDGETS.md).
+- [ ] Tempo běhu (H2): nejkratší spolehlivá mezera mezi ťuknutími (nyní 0,3 s, jinak upravit `PaceHaptics.speedUpGaps`); „zrychli“ a „zpomal“ jdou při běhu rozlišit; ťuknutí je cítit (jinak `PaceHaptics.atom = .strong`); jak dlouho rytmus přeruší tep ze zápěstí (ROADMAP, PLAN).
+- [ ] Tempo běhu: při stálém tempu žádné falešné ťuknutí, při zpomalení o 15 % ťuknutí do 2 minut; tunel nebo les nic nespustí; na pásu bez GPS po minutě ťukání podle tepu (H8).
+- [ ] IFT: pípání na čáře; konec ve chvíli Stop; po „Ještě běžím“ se GPS znovu spustí a pípání se vrátí po falešném automatickém konci (#523, Z14).
+- [ ] Test kondice: tep z bodovaných minut (Z13) (WP2).
+- [ ] Kalorie ve Zdraví: trénink je má i bez čtení aktivní energie (S14).
+- [ ] Sběr kopů (Series 8+, H14): velikost okna (odhad 5–10 KB), počet oken za zápas, strop 500; velikost záznamu s 500 okny (ROADMAP, PLAN).
+- [ ] Počítání opakování (beta, G10): 50 Hz pohybu i se zhasnutým displejem, přesnost po cvicích ±1 v ≥ 90 % sérií, korunka a dvojí klepnutí, baterie. Zapnout nahrávání sérií a nasbírat data. Celý seznam je v `docs/research/GYM.md` §4.7 (ROADMAP, PLAN).
+- [ ] Nový hráč v posilovně: noha dostane ležící addukci (úroveň 1), ne Copenhagen; RDL doma začíná z tabulky činky (20 kg) a je použitelný (#520).
+- [ ] Přenos na telefon: trénink dorazí, trasa, tep a pauzy sedí (ROADMAP).
+
+## 4. Zápas
+
+- [ ] ⚠ Celý zápas se spuštěnou rukou a zhasnutým displejem: záznam nepřeruší (viz skupina 3, GPS a baterie) (ROADMAP).
+- [ ] Hodinky v den zápasu bez zadaného výkopu: nenabídnou trénink (#519).
+- [ ] Žádná připomínka rozcvičky v den ručně zadaného zápasu (#529, #530, pokud sloučeno).
+- [ ] Dnes a dotazník v den zápasu a den před ním: řádky se zobrazí správně (WP7).
+- [ ] Po zápase: sprinty a HSR metry na kartě hráče po přepočtu (analysis 11) dávají smysl; u starých tréninků s GPS skoky mohou klesnout (#524).
+- [ ] Po zápase: podíl GPS ≥ 0,9 (viz skupina 2) (WP8).
+- [ ] Zápas: zadání skóre „Přidat skóre“ včetně 0:0 (#521).
+- [ ] Počasí a hřiště se doplní automaticky po tréninku s aspoň 10 body GPS (docs/PRIVACY.md).
+
+## 5. Ranní rutina
+
+- [ ] ⚠ Ranní HRV s pásem: rozumná hodnota (desítky ms) (ROADMAP).
+- [ ] ⚠ Během měření (30 s usazení + 2 min záznam) se telefon sám nezamkne. Zamknutí tlačítkem, odchod z aplikace nebo odpojení pásu měření přeruší s hláškou, ne se zkresleným výsledkem (#525; ROADMAP).
+- [ ] Po vyplnění dotazníku se widget do pár sekund změní (docs/WIDGETS.md).
+- [ ] Ráno z Ovládacího centra otevřít dotazník (viz skupina 2) (ROADMAP).
+- [ ] Zdraví: spánek, fáze spánku a klidový tep se načtou (ROADMAP).
+- [ ] Připomínka dotazníku přijde ve správný čas; posunuje se nahoru, nikdy před obvyklé vstávání (#519).
+
+## 6. Další dny
+
+- [ ] ⚠ Přepočet (reindex) na iPhonu na pozadí: doba (T1) a aplikace zůstane použitelná; po změně max. tepu nebo zón se spustí (PLAN, #525).
+- [ ] Plán týdne s bolestí: koleno 5/10 všech 7 dní, kotník 2/10 jen dnes (WP7).
+- [ ] Deník bolesti: S6 znovu zeptání po 2 dnech (WP7).
+- [ ] Připomínky (dotazník, FIFA 11+, trénink) přijdou ve správný čas (ROADMAP).
+- [ ] Večerní karta spánku (večerka) se chová stejně před půlnocí i po ní (#522).
+
+## 7. Cesty a časová pásma
+
+- [ ] ⚠ Skutečný let Praha → Londýn nebo New York: plán, připomínky a čas zápasu se nerozjedou (WP9).
+- [ ] Výzva k zápasu na hodinkách (výkop − 20 min) při zápase v jiném pásmu; hodinky ji přestaví až s novým nastavením z telefonu (docs/AUTOMATION.md).
+- [ ] Připomínky se přestaví při otevření aplikace; zkontrolovat, že přišly v pravý čas (docs/AUTOMATION.md).
+- [ ] Týden kamaráda se správným datem ve více časových pásmech (#527).
+- [ ] Zápasy z kalendáře s názvy časových pásem Windows (viz skupina 2) (#519).
+
+## 8. Co potřebuje placený účet
+
+- [ ] ⚠ CloudKit: uložení do veřejné databáze s `skippingForeign` a `permissionFailure` (#527).
+- [ ] ⚠ Mazání dat při odesílání komunity: žádné odeslání profilu ani týdne, běží druhý průchod mazání (#527, #444).
+- [ ] TestFlight: první interní build, nový identifikátor aplikace (#90, P2).
+- [ ] Záloha v iCloud Drive: po novém tréninku vznikne `Football Buddy/Latest.footballbuddy`; na druhém iPhonu se stejným Apple ID nabídne úvodní obrazovka „Restore from iCloud backup“ (docs/ICLOUD.md; #56).
+- [ ] Komunita: ve CloudKit Console vytvořit typy záznamů a indexy a ověřit první dotaz (docs/COMMUNITY.md; #136).
+- [ ] Po zapnutí iCloudu upravit texty, které slibují, že data iPhone neopustí (docs/PRIVACY.md kap. 6).
+
+## Co dělat při chybě
+
+- Aplikace loguje jen na iPhonu přes `os.Logger`, subsystém `com.martin.footballbuddy`, kategorie sync, backup, persistence, pitch, weather a reindex. Hodinky a widgety nelogují. Při chybě na hodinkách se tedy dívej do logu iPhonu a do Zdraví (docs/PRIVACY.md kap. 4).
+- Log se čte v Xcode (konzole při běhu z Xcode) nebo v aplikaci Console na Macu s připojeným iPhonem.
+- Pošli Claudovi snímek obrazovky a přesný čas, kdy se to stalo. Podle času se dá chyba najít v logu.
