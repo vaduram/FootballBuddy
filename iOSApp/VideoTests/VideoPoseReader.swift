@@ -199,6 +199,8 @@ enum VideoPoseReader {
 
     /// Only when the player asks: copies the movie into Photos (add-only access).
     static func saveToPhotos(_ url: URL) async -> Bool {
+        copies.begin(url)
+        defer { if copies.end(url) { try? FileManager.default.removeItem(at: url) } }
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else { return false }
         do {
@@ -211,8 +213,36 @@ enum VideoPoseReader {
         }
     }
 
+    /// A delete that arrives while Photos still copies the movie waits until the copy ends.
     static func delete(_ url: URL?) {
-        guard let url else { return }
+        guard let url, !copies.deferDelete(url) else { return }
         try? FileManager.default.removeItem(at: url)
+    }
+
+    private static let copies = PhotoCopies()
+}
+
+private final class PhotoCopies: @unchecked Sendable {
+    private let lock = NSLock()
+    private var copying: Set<URL> = []
+    private var deleteAfter: Set<URL> = []
+
+    func begin(_ url: URL) {
+        lock.lock(); defer { lock.unlock() }
+        copying.insert(url)
+    }
+
+    /// True when a delete was asked for while the copy ran.
+    func end(_ url: URL) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        copying.remove(url)
+        return deleteAfter.remove(url) != nil
+    }
+
+    func deferDelete(_ url: URL) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard copying.contains(url) else { return false }
+        deleteAfter.insert(url)
+        return true
     }
 }
