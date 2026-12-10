@@ -111,8 +111,8 @@ struct GuidedWorkoutTests {
         #expect(GuidedFormat.manualDose(blocks[0], in: plan, language: .en) == "30 m")
         // Hill sprints then free sprints: a full rest between the two exercises too.
         let acceleration = mainBlocks(self.plan(.acceleration))
-        #expect(acceleration.filter { $0.kind == .work }.count == 9)
-        #expect(acceleration.filter { $0.kind == .rest }.count == 8)
+        #expect(acceleration.filter { $0.kind == .work }.count == 10)
+        #expect(acceleration.filter { $0.kind == .rest }.count == 9)
     }
 
     @Test func repeatedSprintsRunOnTheClock() throws {

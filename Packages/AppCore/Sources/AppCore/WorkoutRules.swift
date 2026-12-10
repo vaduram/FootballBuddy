@@ -396,7 +396,9 @@ public enum WorkoutRules {
         var speedLite = false
         if to == 2 {
             if workout.id == .acceleration {
-                guard c.readiness == .green, (since ?? 99) >= 3 else { return .blocked(.speedLiteNeedsGreen) }
+                // A later day's readiness is not known yet: it fits if that morning turns out green.
+                let morningOK = c.offset == 0 ? c.readiness == .green : ![.orange, .red].contains(c.readiness)
+                guard morningOK, (since ?? 99) >= 3 else { return .blocked(.speedLiteNeedsGreen) }
                 speedLite = true
                 permit.variant = .speedLite
             } else if cls.isHard {

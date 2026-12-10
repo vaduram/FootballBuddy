@@ -84,7 +84,7 @@ struct WorkoutLibraryTests {
         #expect(WorkoutGoal.acceleration.workouts.first == .acceleration)
     }
 
-    /// X6 lists MD-2/MD+2 as its own window; the class row of the table still keeps it 3 days away. R7-lite and
+    /// X6 is a hard class, so it keeps 3 days away like the others. R7-lite and
     /// NHE maintenance (low leg cost) are the two exceptions, tested with MD-2.
     @Test func hardWorkoutsKeepThreeDaysFromBothMatches() {
         for workout in WorkoutCatalog.all where workout.workoutClass.isHard && ![.acceleration, .nordic].contains(workout.id) {
@@ -132,7 +132,38 @@ struct WorkoutLibraryTests {
         #expect(permit(.acceleration, context(to: 2, since: 4))?.variant == .speedLite)
         #expect(block(.acceleration, context(to: 2, since: nil, readiness: .orange)) == .speedLiteNeedsGreen)
         #expect(block(.acceleration, context(to: 2, since: nil, readiness: .unknown)) == .speedLiteNeedsGreen)
+        // A later MD-2 has no readiness yet: it fits if that morning turns out green; the search for the nearest day sees it.
+        let later = context(to: 2, since: nil, readiness: .unknown, offset: 1)
+        #expect(permit(.acceleration, later)?.variant == .speedLite)
+        #expect(block(.acceleration, context(to: 2, since: nil, readiness: .orange, offset: 1)) == .speedLiteNeedsGreen)
         #expect(block(.maxSpeed, c) == .beforeMatch(needed: 3))
+    }
+
+    /// The page names the class of the phase: NHE maintenance is no longer "hard on the legs".
+    @Test func theClassLabelFollowsThePhase() {
+        func label(_ phase: WorkoutPhase) -> String {
+            let progress = WorkoutProgress(level: 0, levels: 4, exposures: 5, lastDone: day(-3), step: .repeatLevel, phase: phase,
+                                           deloadWeek: false)
+            return WorkoutFormat.detail(w(.nordic), permit: nil, progress: progress, anchors: WorkoutAnchors(maxHeartRate: 190),
+                                        language: .en).classLabel
+        }
+        #expect(label(.buildUp) == L10n.workouts(.en).workoutClass(.hardNeuromuscular))
+        #expect(label(.maintenance) == L10n.workouts(.en).workoutClass(.lowLeg))
+    }
+
+    /// The window X6 declares is the one the rules apply (a hard class keeps 3 days from both matches).
+    @Test func swimIntervalsDeclareTheWindowTheRulesApply() {
+        #expect(w(.swimIntervals).window == MatchWindow(before: 3, after: 3))
+        #expect(block(.swimIntervals, context(to: 2, since: nil)) == .beforeMatch(needed: 3))
+        #expect(block(.swimIntervals, context(to: 6, since: 2)) == .afterMatch(needed: 3))
+    }
+
+    /// R7 protocol: 10–12 sprints in all on every level.
+    @Test func accelerationLevelsHaveTenToTwelveSprints() {
+        for level in w(.acceleration).levels {
+            let sprints = level.compactMap(\.reps?.upperBound).reduce(0, +)
+            #expect((10...12).contains(sprints))
+        }
     }
 
     @Test func speedLiteIsShortAndSaysItIsInferred() {

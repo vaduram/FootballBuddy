@@ -444,7 +444,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Duration:** 34–39 min (§5.1).
 - **Anchors:** maximal intent, full recovery between reps.
 - **Frequency:** 1×/week; pair with S1 or S3 in the same week.
-- **MD window:** ≥ MD-3 and ≥ MD+3. **R7-lite** (≤ 6 × 10–20 m flat, full rest, no resistance) also on MD-2 if green and since ≥ 3. This is a PO decision; evidence D.
+- **MD window:** ≥ MD-3 and ≥ MD+3. **R7-lite** (≤ 6 × 10–20 m flat, full rest, no resistance) also on MD-2 if green and since ≥ 3 (for a later day, whose readiness is not known yet, if that morning is not orange or red). This is a PO decision; evidence D. Levels: 6 + 4, 7 + 3 and 8 + 4 sprints.
 - **Progression:** sets 6 → 8 resisted; distance 10 → 20 m.
 - **Contraindications:** hamstring/groin/calf pain.
 - **Why:** in football-code athletes, free sprinting alone did not improve 0–20 m. Resisted sprints (SMD ≈ 0.5–0.75), strength/plyometrics (≈ 0.4–0.64) and combined training (≈ 0.56–0.92) did [Nicholson 2021].
@@ -713,7 +713,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Duration:** 30–35 min.
 - **Anchors:** RPE 7–8.
 - **Frequency:** ≤ 1×/week as the HMET slot (low-impact weeks only).
-- **MD window:** ≥ MD-2 and ≥ MD+2 (D: no impact, but still hard).
+- **MD window:** ≥ MD-3 and ≥ MD+3, like every hard class (D: it is low impact, but the intervals are hard; the earlier MD-2/MD+2 contradicted §3.2 A).
 - **Progression:** 8 → 12 reps.
 - **Contraindications:** shoulder flag.
 - **Why:** swim interval training raised swimming VO2max but not running VO2max [Magel 1975]. Transfer from swimming is minimal [Tanaka 1994]. Tell the player it keeps general fitness but does not replace running intervals.
@@ -801,7 +801,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 | S5 Copenhagen first 2 weeks / maintenance | LOWLEG | MD-3 / MD-2 | MD+3 / MD+2 | yes |
 | S8, C1, C2 | LOWLEG | MD-2 (C1 also MD-1 inside mobility) | MD+1 (light) | yes |
 | X1, X2 | REC | MD-2 | MD+1 | no |
-| X6 swim intervals | HMET (low impact) | MD-2 | MD+2 | no |
+| X6 swim intervals | HMET (low impact) | MD-3 | MD+3 | no |
 | X3, X4 | HMET | MD-3 | MD+3 | no |
 | X5 top-up | moderate | MD-4 | MD+1 | no |
 | M1 | REC | MD-1 (≤ 15 min) | MD+1 | yes |
