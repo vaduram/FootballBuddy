@@ -434,7 +434,14 @@ public enum GuidedPlanner {
             plan.oldTestDate = anchors.viftDate
         }
         if let permit, permit.minutesCap != nil || permit.minutesScale < 1 {
-            plan.fit(minutes: permit.minutes(for: workout).upperBound)
+            var limit = variant == .speedLite ? permit.minutes(for: workout).upperBound : Int.max
+            if let cap = permit.minutesCap { limit = min(limit, cap) }
+            if permit.minutesScale < 1 {
+                // Set-based workouts already lost a set (L14); the continuous parts of recovery and easy ones take the scale.
+                limit = min(limit, permit.trimsSets(workout) ? permit.minutes(for: workout).upperBound
+                            : Int((Double(plan.plannedMinutes) * permit.minutesScale).rounded()))
+            }
+            plan.fit(minutes: limit)
         }
         return plan
     }

@@ -70,7 +70,7 @@ struct GymTests {
         let set = plan(.legs)
         let patterns = set.exercises.compactMap { $0.info?.pattern }
         #expect(patterns == [.hinge, .singleLeg, .kneeFlexion, .adduction, .calf])
-        #expect(set.exercises.map(\.exercise) == [.trapBarDeadlift, .splitSquatRearFoot, .nordic, .copenhagenShort, .standingCalfRaise])
+        #expect(set.exercises.map(\.exercise) == [.trapBarDeadlift, .splitSquatRearFoot, .nordic, .sideLyingAdduction, .standingCalfRaise])
         let first = try #require(set.exercises.first)
         #expect(first.prescription.role == .primary)
         #expect(set.exercises.filter { $0.prescription.role == .primary }.count == 1)
@@ -86,7 +86,8 @@ struct GymTests {
         let isolation = plan(.legs, .strength, .isolation)
         #expect(isolation.exercises.allSatisfy { $0.info?.mechanics == .isolation })
         #expect(isolation.exercises.contains { $0.exercise == .nordic })
-        #expect(isolation.exercises.contains { $0.exercise == .copenhagenShort })
+        // A new player starts on the card's level 1: side-lying adduction, as in the library.
+        #expect(isolation.exercises.contains { $0.exercise == .sideLyingAdduction })
         #expect(isolation.exercises.contains { $0.exercise == .legExtension })
         // Core is all compound: the choice changes nothing.
         #expect(plan(.core, .strength, .isolation) == GymSetPlan(request: GymSetRequest(part: .core, mechanics: .isolation),
@@ -636,6 +637,56 @@ struct GymTests {
         let nordic = p.progress(WorkoutCatalog.workout(.nordic))
         #expect(nordic.exposures == 1)
         #expect(WorkoutProgression.redMornings(after: [entry], readiness: ReadinessInput(now: day(0, hour: 9)), calendar: calendar).isEmpty)
+    }
+
+    /// Copenhagen in a leg set takes the library card's dose at the player's level (side-lying on level 1, the short lever's
+    /// 2 × 8 above level 2, the catalogue has no long lever).
+    @Test func copenhagenInTheLegSetFollowsTheCardLevel() throws {
+        func progress(_ level: Int) -> [WorkoutID: WorkoutProgress] {
+            [.copenhagen: WorkoutProgress(level: level, levels: 5, exposures: 3, lastDone: nil, step: .repeatLevel, phase: .buildUp,
+                                          deloadWeek: false)]
+        }
+        let expected: [(Int, Exercise, Int, Int)] = [(0, .sideLyingAdduction, 2, 8), (1, .copenhagenShort, 1, 5),
+                                                     (2, .copenhagenShort, 2, 8), (3, .copenhagenShort, 2, 8),
+                                                     (4, .copenhagenShort, 2, 8)]
+        for (level, exercise, sets, reps) in expected {
+            let legs = GymGenerator.generate(GymSetRequest(part: .legs, variant: .strength, place: .gym),
+                                             progress: progress(level))
+            let item = try #require(legs.exercises.first { $0.slot == 3 })
+            #expect(item.exercise == exercise, "level \(level + 1)")
+            #expect(item.prescription.sets == sets && item.prescription.reps == reps && item.prescription.perSide, "level \(level + 1)")
+        }
+    }
+
+    /// GYM.md §2.5 rows with two equipment items stay available at home with the dumbbells and the band.
+    @Test func exercisesWithTwoEquipmentItemsAreAvailableAtHome() throws {
+        for exercise in [Exercise.romanianDeadlift, .pallofPress, .pallofHold, .facePull, .cableWoodchop] {
+            let info = try #require(GymCatalog.info(exercise))
+            #expect(info.available(at: .homeDumbbells), "\(exercise)")
+            #expect(!info.available(at: .noEquipment), "\(exercise)")
+        }
+        let band = try #require(GymCatalog.info(.pallofPress))
+        #expect(band.effectiveLoad(at: .homeDumbbells) == .bodyweight)
+        #expect(band.effectiveLoad(at: .gym) == .external)
+        let rdl = try #require(GymCatalog.info(.romanianDeadlift))
+        #expect(rdl.effectiveLoad(at: .homeDumbbells) == .external)
+        let core = GymGenerator.generate(GymSetRequest(part: .core, variant: .strength, place: .homeDumbbells))
+        #expect(core.exercises.contains { $0.info?.pattern == .antiRotation })
+    }
+
+    /// The whole set's effort (7 for heavy legs) is no gate for the Nordic inside it: two sets move it up a level.
+    @Test func nordicInsideTheLegSetProgresses() {
+        let set = plan(.legs)
+        let entries = [-9, -1].map { GymRules.logEntry(doneSession(set, date: day($0, hour: 18)), plan: set) }
+        #expect(entries.allSatisfy { $0.effort == 7 && $0.gym?.includes.contains(.nordic) == true })
+        let p = planner(matches: [6], log: entries)
+        let nordic = p.progress(WorkoutCatalog.workout(.nordic))
+        #expect(nordic.level == 1)
+        #expect(nordic.exposures == 2)
+        #expect(nordic.step == .advance)
+        // The sets still count toward the cap (decision G11).
+        let once = planner(matches: [6], log: [entries[1]])
+        #expect(once.history(0).count(WorkoutCategory.nordic) == 1)
     }
 
     /// Class and programmes come from what was done: a skipped Nordic is no Nordic session.

@@ -101,8 +101,13 @@ public enum GymGenerator {
         var usedPrimary = false
         for (index, slot) in slots(request).enumerated() {
             let taken = Set(chosen.map(\.exercise))
-            guard let exercise = candidates(slot, request: request, excluding: taken, disliked: disliked, recent: recent).first,
-                  let info = GymCatalog.info(exercise) else { continue }
+            guard var exercise = candidates(slot, request: request, excluding: taken, disliked: disliked, recent: recent).first
+            else { continue }
+            if slot.preferred.contains(.copenhagenShort) {
+                let atLevel = GymPrescription.copenhagenExercise(exercise, progress: progress)
+                if !taken.contains(atLevel), !disliked.contains(atLevel), GymCatalog.info(atLevel)?.available(at: request.place) == true { exercise = atLevel }
+            }
+            guard let info = GymCatalog.info(exercise) else { continue }
             let isPrimary = slot.primary && !usedPrimary && info.mechanics == .compound
             usedPrimary = usedPrimary || isPrimary
             chosen.append(GymPlannedExercise(exercise: exercise, slot: index, variant: slot.variant,

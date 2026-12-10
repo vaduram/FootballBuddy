@@ -304,6 +304,12 @@ public enum WorkoutRules {
         }
     }
 
+    /// The whole watch plan of the workout, in minutes (M1 on MD-1).
+    static func mobilityPlanMinutes(_ workout: Workout, progress: WorkoutProgress) -> Int {
+        GuidedPlanner.plan(workout, progress: progress, permit: nil, anchors: WorkoutAnchors(maxHeartRate: nil),
+                           id: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!, created: .distantPast).plannedMinutes
+    }
+
     /// WORKOUTS.md §3.2 D, in-season, with T team sessions a week.
     public static func weeklyCap(_ workout: Workout, teamSessions t: Int, goal: WorkoutGoal?, phase: WorkoutPhase,
                                  lowLoadTwoWeeks: Bool, history: WorkoutHistory) -> Int {
@@ -361,7 +367,10 @@ public enum WorkoutRules {
         if to == 1 {
             guard workout.id == .mobility else { return .blocked(.matchTomorrow) }
             let left = matchMinus1MobilityMinutes - history.mobilitySetMinutesToday
-            guard left >= shortestCappedMinutes else { return .blocked(.dayLimit(matchMinus1MobilityMinutes)) }
+            // The plan has no continuous part to cut (`GuidedPlan.fit`), so M1 runs whole or waits.
+            guard left >= mobilityPlanMinutes(workout, progress: progress) else {
+                return .blocked(.dayLimit(matchMinus1MobilityMinutes))
+            }
             permit.minutesCap = left
         }
         if let to, let since, to + since <= DayPlanner.congestedMatchDays, ![.recovery, .lowLeg].contains(cls) {
@@ -387,7 +396,9 @@ public enum WorkoutRules {
         var speedLite = false
         if to == 2 {
             if workout.id == .acceleration {
-                guard c.readiness == .green, (since ?? 99) >= 3 else { return .blocked(.speedLiteNeedsGreen) }
+                // A later day's readiness is not known yet: it fits if that morning turns out green.
+                let morningOK = c.offset == 0 ? c.readiness == .green : ![.orange, .red].contains(c.readiness)
+                guard morningOK, (since ?? 99) >= 3 else { return .blocked(.speedLiteNeedsGreen) }
                 speedLite = true
                 permit.variant = .speedLite
             } else if cls.isHard {
@@ -444,11 +455,12 @@ public enum WorkoutRules {
             if hardLike { return .blocked(.restDay(.light)) }
             permit.minutesScale = min(permit.minutesScale, lightFatigueScale)
         }
-        if c.fatigueRecoveryThisWeek && cls == .hardMetabolic { return .blocked(.restDay(.recovery)) }
+        // This week (§3.2 B): no intervals, strength at most once, no jumps or sprints; the one strength session stays.
+        let maintenanceStrength = workout.category == .lowerStrength && history.count(.lowerStrength) == 0
+        if c.fatigueRecoveryThisWeek && hardLike && !maintenanceStrength { return .blocked(.restDay(.recovery)) }
         if c.offset == 0 && hardLike && c.hardDayStreak >= c.hardStreakLimit { return .blocked(.hardStreak(c.hardDayStreak)) }
         if LoadTrend.isWellAbove(ratio: c.loadRatio) {
             // The weekly strength session stays: one a week is the maintenance dose (Rønnestad 2011).
-            let maintenanceStrength = workout.category == .lowerStrength && history.count(.lowerStrength) == 0
             if hardLike && !maintenanceStrength { return .blocked(.loadHigh) }
             permit.minutesScale = min(permit.minutesScale, highLoadScale)
         }

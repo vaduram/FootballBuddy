@@ -153,6 +153,15 @@ extension GymPrescription {
         return dose
     }
 
+    /// The Copenhagen exercise of the adduction slot at the player's level: side-lying on level 1, the short lever above
+    /// (the gym catalogue has no long lever; levels 4 and 5 take the short lever's highest dose).
+    static func copenhagenExercise(_ chosen: Exercise, progress: [WorkoutID: WorkoutProgress]) -> Exercise {
+        let current = progress[.copenhagen] ?? .fresh
+        let workout = WorkoutCatalog.workout(.copenhagen)
+        let first = WorkoutProgression.mainSet(workout, progress: current).first?.exercise
+        return first == .sideLyingAdduction ? .sideLyingAdduction : chosen
+    }
+
     /// S4 and S5 at the player's level: Nordic sets × reps (maintenance 2 × 5), Copenhagen per side.
     static func cardDose(_ exercise: Exercise, progress: [WorkoutID: WorkoutProgress]) -> GymPrescription? {
         guard let id = GymCatalog.programme(of: exercise), exercise != .copenhagenHold else { return nil }
@@ -160,7 +169,10 @@ extension GymPrescription {
         let current = progress[id] ?? .fresh
         let steps = current.phase == .maintenance && id == .nordic ? WorkoutCatalog.nordicMaintenance
             : WorkoutProgression.mainSet(workout, progress: current)
+        // Not at the player's level (a swapped-in exercise): the nearest level below that has it, else the lowest above.
+        let top = min(max(0, current.level), workout.levels.count - 1)
         let step = steps.first { $0.exercise == exercise }
+            ?? workout.levels[...top].reversed().lazy.compactMap { $0.first { $0.exercise == exercise } }.first
             ?? workout.levels.lazy.compactMap { $0.first { $0.exercise == exercise } }.first
         guard let step else { return nil }
         return GymPrescription(role: .card, sets: step.sets?.lowerBound ?? 2, reps: step.reps?.lowerBound, repsLow: nil, repsHigh: nil,

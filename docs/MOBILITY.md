@@ -30,7 +30,7 @@ Status: built on `feature/mobility-yoga`, 2026-11-30, for story #298. Research, 
 | Day | What fits | Source |
 |---|---|---|
 | Match day (MD) | breathing, evening short | decision 3 (default below) |
-| MD-1 | dynamic sets (before training, upper back short) and breathing; at most 15 min of mobility in the day, M1 included: M1 gets what the sets left, at least 5 min (`WorkoutRules.shortestCappedMinutes`), otherwise it waits | P1, WEEK_PLANNING |
+| MD-1 | dynamic sets (before training, upper back short) and breathing; at most 15 min of mobility in the day, M1 included: M1 runs only when what the sets left covers its whole plan (it has no part to cut), otherwise it waits | P1, WEEK_PLANNING |
 | MD+1 | after match, evening, breathing, every short version, yoga 20 | §5.1 |
 | MD+2 | all but the long area sets and yoga 30 | §5.1 |
 | Team-training day | all; sets with static holds say "after the session"; the dynamic set says FIFA 11+ stays the team warm-up | P1, decision 9 |
