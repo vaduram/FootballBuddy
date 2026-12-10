@@ -282,7 +282,7 @@ struct SleepSignSweepTests {
             let debt = counted.filter { $0.day > S.day(-3) }.reduce(0.0) { $0 + max(0, need - $1.hours) }
             // The 6-hour rule is judged on the minutes the sentence shows (READINESS.md 3.3).
             let short = S.minutes(last) <= 360
-            let below = median.map { last < 7 && last < $0 - 1 } ?? false
+            let below = median.map { S.minutes(last) < 420 && S.minutes(last) < S.minutes($0) - 60 } ?? false
             let inDebt = debt >= 3 - 1e-9
             #expect(c.status == (short || below || inDebt ? .deviation : .normal), "run \(run): \(lastText), usual \(median ?? 0): \(c.detail)")
             #expect(c.findings.contains(.shortNight) == short, "run \(run): \(lastText): \(c.findings)")
