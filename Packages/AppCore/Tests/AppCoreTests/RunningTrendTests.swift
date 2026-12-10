@@ -95,6 +95,20 @@ struct RunningTrendTests {
         #expect(czech.contains("o 100 % víc"))
     }
 
+    /// Matches 9-20 from before a test moved the zones must not feed the player's own variation.
+    @Test func ownVariationIgnoresOlderMatchesFromOtherZones() throws {
+        let zones = SpeedThresholds.personal(mssKmh: 28, masKmh: 16)
+        let hsr: [Double] = [1500, 1600, 1450, 1550, 1500, 1580, 1470, 1520, 1510, 1490]
+        let recent = hsr.enumerated().map { match(Double($0.offset + 1) * 7, hsr: $0.element, personal: zones) }
+        let older = (11...20).map { match(Double($0) * 7, hsr: 500, personal: nil) }
+
+        let alone = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: recent))
+        let mixed = try #require(RunningTrendCalculator.trend(.highSpeed, summaries: recent + older))
+
+        #expect(mixed.personalZones)
+        #expect(isClose(mixed.thresholdPercent, alone.thresholdPercent))
+    }
+
     @Test func personalValuesOnlyWhenEveryMatchUsedTheSameZones() throws {
         let zones = SpeedThresholds.personal(mssKmh: 28, masKmh: 16)
         let same = (1...3).map { match(Double($0), hsr: 600, sprints: 6, personal: zones) }

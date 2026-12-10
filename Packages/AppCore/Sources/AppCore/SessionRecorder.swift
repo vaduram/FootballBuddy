@@ -38,12 +38,9 @@ public struct SessionRecorder: Sendable {
     public private(set) var record: SessionRecord
 
     private var segmenter: TrackSegmenter
-    private let sprintRule: SprintRule
     private var openIntervalStart: Double?
     private var meters = 0.0
-    private var closedSprints = 0
-    private var sprintStart: Double?
-    private var sprintEnd: Double?
+    private var sprints: LiveSprintCounter
     private var lastSpeed: Double?
 
     public init(
@@ -61,7 +58,7 @@ public struct SessionRecorder: Sendable {
             plannedPeriodMinutes: plannedPeriodMinutes, capabilities: capabilities
         )
         segmenter = TrackSegmenter(filter: filter)
-        self.sprintRule = sprintRule
+        sprints = LiveSprintCounter(rule: sprintRule, filter: filter)
     }
 
     public var isRecording: Bool {
@@ -134,7 +131,6 @@ public struct SessionRecorder: Sendable {
         case .paused, .betweenPeriods:
             break
         }
-        closeSprint()
         state = .finished
         return record
     }
@@ -144,20 +140,10 @@ public struct SessionRecorder: Sendable {
     public mutating func add(location: LocationSample) {
         guard isRecording else { return }
         record.locations.append(location)
+        sprints.add(location)
         guard let segment = segmenter.add(location) else { return }
         meters += segment.meters
         lastSpeed = segment.speed
-        if segment.speed * 3.6 >= sprintRule.thresholdKmh {
-            if let end = sprintEnd, end == segment.start {
-                sprintEnd = segment.end
-            } else {
-                closeSprint()
-                sprintStart = segment.start
-                sprintEnd = segment.end
-            }
-        } else {
-            closeSprint()
-        }
     }
 
     public mutating func add(heartRate: HeartRateSample) {
@@ -195,16 +181,12 @@ public struct SessionRecorder: Sendable {
         let period = currentPeriod
         let closed = record.intervals(inPeriod: period).reduce(0) { $0 + $1.duration }
         let open = openIntervalStart.map { max(0, time - $0) } ?? 0
-        var sprints = closedSprints
-        if let start = sprintStart, let end = sprintEnd, end - start >= sprintRule.minDuration {
-            sprints += 1
-        }
         return LiveMetrics(
             period: period,
             periodSeconds: closed + open,
             totalSeconds: record.activeSeconds + open,
             meters: meters,
-            sprints: sprints,
+            sprints: sprints.count,
             heartRate: isRecording ? record.heartRates.last.flatMap { time - $0.time <= Self.heartRateStaleSeconds ? $0.bpm : nil } : nil,
             speed: isRecording ? lastSpeed : nil
         )
@@ -223,14 +205,6 @@ public struct SessionRecorder: Sendable {
         guard let start = openIntervalStart, case .running(let period) = state else { return }
         record.intervals.append(ActiveInterval(period: period, start: start, end: max(start, time)))
         openIntervalStart = nil
-        closeSprint()
-    }
-
-    private mutating func closeSprint() {
-        if let start = sprintStart, let end = sprintEnd, end - start >= sprintRule.minDuration {
-            closedSprints += 1
-        }
-        sprintStart = nil
-        sprintEnd = nil
+        sprints.endInterval()
     }
 }

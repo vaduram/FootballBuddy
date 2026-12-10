@@ -158,4 +158,24 @@ struct AccelerationTests {
         let old = summary(1, .match, 90, version: nil)
         #expect(AccelerationHistory.usual(before: latest, in: Array(matches.prefix(4)) + [old]) == nil)
     }
+
+    /// The start and target of an effort are shares of the MSS, so counts made with another MSS do not compare (#410).
+    @Test func theUsualCountSkipsSessionsAnalysedWithAnotherTopSpeed() {
+        let base = Date(timeIntervalSince1970: 1_795_000_000)
+        func summary(_ day: Int, _ count: Int, mss: Double?) -> SessionSummary {
+            var record = SessionRecord(kind: .match, startDate: base.addingTimeInterval(Double(day) * 86_400))
+            record.intervals = [ActiveInterval(period: 0, start: 0, end: 3600)]
+            var summary = SessionSummary(record: record, analysis: SessionAnalysis(
+                record: record, settings: AppSettings(), context: AnalysisContext(currentYear: 2026, personalTopSpeedKmh: mss)))
+            summary.accelerations = count
+            return summary
+        }
+        let standard = (0..<5).map { summary($0 * 7, 22, mss: nil) }
+        let own = (5..<10).map { summary($0 * 7, 14, mss: 31) }
+        let latest = summary(80, 15, mss: 31.4)
+
+        #expect(AccelerationHistory.usual(before: latest, in: standard + own + [latest]) == 14)
+        #expect(AccelerationHistory.usual(before: latest, in: standard + Array(own.prefix(3)) + [latest]) == nil)
+        #expect(AccelerationHistory.usual(before: summary(80, 20, mss: nil), in: standard + own) == 22)
+    }
 }
