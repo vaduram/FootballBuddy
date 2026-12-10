@@ -208,3 +208,22 @@ struct VideoJumpTests {
         #expect(single == nil)
     }
 }
+
+struct JumpFrameTimeTests {
+    @Test func flightTimeFollowsFrameTimesWhenAFrameWasDropped() {
+        let byIndex = JumpTrial(takeOffFrame: 10, landingFrame: 130, fps: 240, source: .automatic)
+        #expect(abs(byIndex.flightTime - 0.5) < 1e-9)
+        // One frame was dropped inside the flight: the same 120 indices span 0.5 s + one period of real time.
+        let timed = JumpTrial(takeOffFrame: 10, landingFrame: 130, fps: 240, source: .automatic,
+                              takeOffTime: 1.0, landingTime: 1.0 + 0.5 + 1.0 / 240)
+        #expect(abs(timed.flightTime - (0.5 + 1.0 / 240)) < 1e-9)
+        #expect(timed.heightCm > byIndex.heightCm)
+    }
+
+    @Test func olderTrialWithoutTimesStillDecodes() throws {
+        let json = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","takeOffFrame":5,"landingFrame":65,"fps":240,"source":"automatic"}"#
+        let trial = try JSONDecoder().decode(JumpTrial.self, from: Data(json.utf8))
+        #expect(trial.takeOffTime == nil)
+        #expect(abs(trial.flightTime - 0.25) < 1e-9)
+    }
+}

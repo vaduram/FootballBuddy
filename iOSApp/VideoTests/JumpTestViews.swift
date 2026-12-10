@@ -258,6 +258,8 @@ struct JumpClip {
     var firstTime: Double
     var frameCount: Int
     var detection: JumpDetection?
+    /// The frames' own video times; `nil` when the clip could not be read.
+    var times: [Double]?
 }
 
 /// Three jumps: countdown, 4 s of slow motion, analysis on the phone, check the frames, next jump.
@@ -271,6 +273,8 @@ struct JumpCaptureFlow: View {
     @State private var clip: JumpClip?
     /// The test is saved; Finish stays on screen while the cover slides away and must not save it again.
     @State private var saved = false
+    /// The countdown or the analysis still running; Cancel stops it.
+    @State private var pending: Task<Void, Never>?
 
     var body: some View {
         let s = L10n.video
@@ -305,7 +309,10 @@ struct JumpCaptureFlow: View {
         .task {
             if !model.demo { await camera.prepare(widestView: false) }
         }
-        .onDisappear { camera.shutDown() }
+        .onDisappear {
+            pending?.cancel()
+            camera.shutDown()
+        }
     }
 
     private var cameraScreen: some View {
@@ -346,11 +353,12 @@ struct JumpCaptureFlow: View {
 
     /// Five seconds to walk into place, a beep, then four seconds of recording.
     private func record() {
-        Task {
+        pending = Task {
             for left in stride(from: 5, through: 1, by: -1) {
                 countdown = left
                 TestBeep.tick()
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if Task.isCancelled { return }
             }
             countdown = 0
             TestBeep.go()
@@ -363,7 +371,7 @@ struct JumpCaptureFlow: View {
 
     private func analyze(_ url: URL) {
         analyzing = true
-        Task {
+        pending = Task {
             var result = JumpClip(url: url, fps: max(1, camera.fps), firstTime: 0, frameCount: max(2, Int(4 * camera.fps)), detection: nil)
             if let info = try? await VideoPoseReader.info(url), let frames = try? await VideoPoseReader.poses(url, info: info), frames.count > 2 {
                 let span = (frames.last?.time ?? 0) - (frames.first?.time ?? 0)
@@ -380,7 +388,12 @@ struct JumpCaptureFlow: View {
                 let hips = people.map { $0?.hips }
                 let series = JumpSeries.heights(ankles: ankles, hips: hips)
                 let detection = series.flatMap { JumpFlightDetector.detect(heights: $0.heights, fps: fps, legLength: $0.legLength) }
-                result = JumpClip(url: url, fps: fps, firstTime: frames.first?.time ?? 0, frameCount: frames.count, detection: detection)
+                result = JumpClip(url: url, fps: fps, firstTime: frames.first?.time ?? 0, frameCount: frames.count, detection: detection,
+                                  times: frames.map(\.time))
+            }
+            if Task.isCancelled {
+                VideoPoseReader.delete(url)
+                return
             }
             clip = result
             analyzing = false
@@ -407,6 +420,7 @@ struct JumpCaptureFlow: View {
     }
 
     private func close() {
+        pending?.cancel()
         VideoPoseReader.delete(clip?.url)
         dismiss()
     }
@@ -436,7 +450,10 @@ struct JumpReviewView: View {
 
     var body: some View {
         let s = L10n.video
-        let trial = JumpTrial(takeOffFrame: takeOff, landingFrame: landing, fps: clip.fps, source: moved ? .adjusted : .automatic)
+        let times = clip.times
+        let trial = JumpTrial(takeOffFrame: takeOff, landingFrame: landing, fps: clip.fps, source: moved ? .adjusted : .automatic,
+                              takeOffTime: times.flatMap { $0.indices.contains(takeOff) ? $0[takeOff] : nil },
+                              landingTime: times.flatMap { $0.indices.contains(landing) ? $0[landing] : nil })
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -467,7 +484,7 @@ struct JumpReviewView: View {
                 }
                 .pickerStyle(.segmented)
                 FrameScrubber(url: clip.url, fps: clip.fps, firstTime: clip.firstTime, frameCount: clip.frameCount,
-                              frame: editing == .takeOff ? $takeOff : $landing)
+                              times: clip.times, frame: editing == .takeOff ? $takeOff : $landing)
                 Text(verbatim: s.adjustHint).font(.footnote).foregroundStyle(Theme.secondary)
                 SaveClipButton(url: clip.url, busy: $busy)
                 HStack(spacing: 12) {

@@ -24,16 +24,24 @@ public struct JumpTrial: Codable, Sendable, Hashable, Identifiable {
     public var landingFrame: Int
     public var fps: Double
     public var source: MarkSource
+    /// Video seconds of the two frames, from the frames' own presentation times. With them a frame the
+    /// camera dropped inside the flight does not shorten it; `nil` in older trials (index ÷ rate).
+    public var takeOffTime: Double?
+    public var landingTime: Double?
 
-    public init(id: UUID = UUID(), takeOffFrame: Int, landingFrame: Int, fps: Double, source: MarkSource) {
+    public init(id: UUID = UUID(), takeOffFrame: Int, landingFrame: Int, fps: Double, source: MarkSource,
+                takeOffTime: Double? = nil, landingTime: Double? = nil) {
         self.id = id
         self.takeOffFrame = takeOffFrame
         self.landingFrame = landingFrame
         self.fps = fps
         self.source = source
+        self.takeOffTime = takeOffTime
+        self.landingTime = landingTime
     }
 
     public var flightTime: Double {
+        if let takeOffTime, let landingTime, landingFrame >= takeOffFrame { return max(0, landingTime - takeOffTime) }
         guard fps > 0 else { return 0 }
         return Double(max(0, landingFrame - takeOffFrame)) / fps
     }
