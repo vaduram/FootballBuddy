@@ -3,10 +3,35 @@ import Foundation
 /// Activity files in Garmin's FIT format (Garmin, Coros, Wahoo, Suunto and others).
 /// Our own reader written from the published protocol description, not the FIT SDK (whose
 /// licence restricts redistribution). Reads record messages (time, position, heart rate) and
-/// timer events; skips every other message and does not check the CRC.
+/// timer events; skips every other message. A file whose stored CRC does not match is rejected; a CRC of 0
+/// counts as not written (the FIT protocol allows it in the header; for the end of the file it is a design choice).
 public enum FIT {
     /// 1989-12-31T00:00:00Z, where FIT timestamps start.
     static let epoch = Date(timeIntervalSince1970: 631_065_600)
+
+    /// FIT `date_time` values below this are the device's own clock (time since power-up), not seconds since the
+    /// epoch above (Garmin FIT SDK, https://developer.garmin.com/fit/articles/cookbook/datetime.html).
+    static let minUTCTime: UInt32 = 0x1000_0000
+
+    /// A session longer than this is refused. A design choice, not from a source: a football session or training
+    /// does not last a day, and a longer one is a damaged clock.
+    static let maxSessionSeconds: TimeInterval = 24 * 3600
+
+    /// CRC-16 as the FIT protocol defines it (the nibble-table form from the protocol description).
+    static func crc16(_ bytes: ArraySlice<UInt8>) -> UInt16 {
+        let table: [UInt16] = [0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401,
+                               0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400]
+        var crc: UInt16 = 0
+        for byte in bytes {
+            var tmp = table[Int(crc & 0xF)]
+            crc = (crc >> 4) & 0x0FFF
+            crc = crc ^ tmp ^ table[Int(byte & 0xF)]
+            tmp = table[Int(crc & 0xF)]
+            crc = (crc >> 4) & 0x0FFF
+            crc = crc ^ tmp ^ table[Int((byte >> 4) & 0xF)]
+        }
+        return crc
+    }
 
     public static func isFIT(_ data: Data) -> Bool {
         data.count >= 12 && data.dropFirst(8).prefix(4).elementsEqual(Array(".FIT".utf8))
@@ -19,6 +44,7 @@ public enum FIT {
         try reader.read()
         let points = reader.points.sorted { $0.time < $1.time }
         guard let first = points.first?.time, let last = points.last?.time else { throw GPX.ImportError.noTrackPoints }
+        guard TimeInterval(last - first) <= maxSessionSeconds else { throw GPX.ImportError.implausibleLength }
 
         let start = epoch.addingTimeInterval(TimeInterval(first))
         var record = SessionRecord(kind: kind, startDate: start)
@@ -35,11 +61,14 @@ public enum FIT {
         }
         guard !record.locations.isEmpty else { throw GPX.ImportError.noTrackPoints }
 
-        record.intervals = intervals(reader.timer, first: first, last: last)
+        record.intervals = intervals(reader.timer, points: points.map { TimeInterval($0.time - first) }, first: first, last: last)
         return record
     }
 
-    static func intervals(_ timer: [FITReader.TimerEvent], first: UInt32, last: UInt32) -> [ActiveInterval] {
+    /// Without timer events the points are split where they stop for longer than `ActivityFile.pauseGap`, as GPX and
+    /// TCX are.
+    static func intervals(_ timer: [FITReader.TimerEvent], points: [TimeInterval], first: UInt32,
+                          last: UInt32) -> [ActiveInterval] {
         var result: [ActiveInterval] = []
         var runningSince: UInt32?
         for event in timer.sorted(by: { $0.time < $1.time }) {
@@ -54,7 +83,7 @@ public enum FIT {
             append(&result, from: since, to: last, first: first, last: last)
         }
         if result.isEmpty {
-            result.append(ActiveInterval(period: 0, start: 0, end: TimeInterval(last - first)))
+            result = ActivityFile.intervals(points)
         }
         return result
     }
@@ -124,11 +153,24 @@ struct FITReader {
             let dataSize = Int(unsigned(at: offset + 4, size: 4, bigEndian: false))
             let start = offset + headerSize
             let end = min(start + dataSize, bytes.count)
+            try checkCRCs(fileStart: offset, headerSize: headerSize, dataEnd: end, complete: start + dataSize + 2 <= bytes.count)
             try readRecords(from: start, to: end)
             files += 1
             offset = end + 2
         }
         guard files > 0 else { throw GPX.ImportError.unreadable }
+    }
+
+    /// The header CRC (bytes 12-13 of a 14-byte header) and the file CRC (the two bytes after the data); 0 = not written.
+    /// A file cut short has no CRC to check.
+    private func checkCRCs(fileStart: Int, headerSize: Int, dataEnd: Int, complete: Bool) throws {
+        if headerSize >= 14 {
+            let stored = UInt16(unsigned(at: fileStart + 12, size: 2, bigEndian: false))
+            if stored != 0, stored != FIT.crc16(bytes[fileStart..<(fileStart + 12)]) { throw GPX.ImportError.unreadable }
+        }
+        guard complete else { return }
+        let stored = UInt16(unsigned(at: dataEnd, size: 2, bigEndian: false))
+        if stored != 0, stored != FIT.crc16(bytes[fileStart..<dataEnd]) { throw GPX.ImportError.unreadable }
     }
 
     private mutating func readRecords(from start: Int, to end: Int) throws {
@@ -195,7 +237,7 @@ struct FITReader {
             lastTimestamp = UInt32(raw)
             time = UInt32(raw)
         }
-        guard let time else { return i }
+        guard let time, time >= FIT.minUTCTime else { return i }
 
         switch definition.global {
         case Message.record:

@@ -85,18 +85,26 @@ public enum BinaryFormatError: Error, Equatable {
 /// Sample columns as fixed-point deltas. Precision: time 0.01 s, coordinates 1e-7°
 /// (about 1 cm, far below GPS error), accuracy 0.1 m, heart rate 0.1 bpm.
 enum SampleColumns {
-    static func write(_ samples: [LocationSample], to w: inout ByteWriter) {
+    /// `value * scale` rounded as an `Int64`. A value that is not finite or too big for a delta throws instead of
+    /// stopping the program (Swift traps on an out-of-range `Int64(Double)`); 4e18 keeps a difference of two in range.
+    static func fixed(_ value: Double, scale: Double) throws -> Int64 {
+        let scaled = (value * scale).rounded()
+        guard scaled.isFinite, abs(scaled) < 4e18 else { throw BinaryFormatError.malformed }
+        return Int64(scaled)
+    }
+
+    static func write(_ samples: [LocationSample], to w: inout ByteWriter) throws {
         w.varint(UInt64(samples.count))
         var time: Int64 = 0, lat: Int64 = 0, lon: Int64 = 0
         for s in samples {
-            let t = Int64((s.time * 100).rounded())
-            let la = Int64((s.coordinate.latitude * 1e7).rounded())
-            let lo = Int64((s.coordinate.longitude * 1e7).rounded())
+            let t = try fixed(s.time, scale: 100)
+            let la = try fixed(s.coordinate.latitude, scale: 1e7)
+            let lo = try fixed(s.coordinate.longitude, scale: 1e7)
             w.signed(t - time)
             w.signed(la - lat)
             w.signed(lo - lon)
             // 0 means unknown accuracy
-            w.varint(s.horizontalAccuracy.map { UInt64(max(0, ($0 * 10).rounded())) + 1 } ?? 0)
+            w.varint(try s.horizontalAccuracy.map { UInt64(max(0, try fixed($0, scale: 10))) + 1 } ?? 0)
             (time, lat, lon) = (t, la, lo)
         }
     }
@@ -120,12 +128,12 @@ enum SampleColumns {
         return result
     }
 
-    static func write(_ samples: [HeartRateSample], to w: inout ByteWriter) {
+    static func write(_ samples: [HeartRateSample], to w: inout ByteWriter) throws {
         w.varint(UInt64(samples.count))
         var time: Int64 = 0, bpm: Int64 = 0
         for s in samples {
-            let t = Int64((s.time * 100).rounded())
-            let b = Int64((s.bpm * 10).rounded())
+            let t = try fixed(s.time, scale: 100)
+            let b = try fixed(s.bpm, scale: 10)
             w.signed(t - time)
             w.signed(b - bpm)
             (time, bpm) = (t, b)

@@ -15,6 +15,10 @@ public enum HeartRateSensor: String, Codable, Sendable, Hashable {
 /// Seconds spent at each heart rate (1-bpm bins) during the active time. Stored in the session index
 /// instead of a TRIMP, so the load can be recomputed when resting or maximum heart rate is learned later.
 public struct HeartRateProfile: Codable, Sendable, Hashable {
+    /// The beats per minute the analysis counts; the GPX and TCX imports keep only these (a design choice: a wider
+    /// band would hold sensor dropouts and artefacts the analysis drops anyway).
+    public static let validBpm: ClosedRange<Double> = 25...250
+
     public var firstBpm: Int
     /// Seconds per bpm, starting at `firstBpm`.
     public var seconds: [Int]
@@ -42,7 +46,7 @@ public struct HeartRateProfile: Codable, Sendable, Hashable {
     /// Per-second walk over the active intervals; `nil` without heart rate.
     public static func build(samples: [HeartRateSample], intervals: [ActiveInterval],
                              sensor known: HeartRateSensor? = nil) -> HeartRateProfile? {
-        let sorted = samples.filter { $0.bpm >= 25 && $0.bpm <= 250 }.sorted { $0.time < $1.time }
+        let sorted = samples.filter { Self.validBpm.contains($0.bpm) }.sorted { $0.time < $1.time }
         guard let first = sorted.first, let last = sorted.last else { return nil }
         let spans: [(Double, Double)] = intervals.isEmpty
             ? [(first.time, last.time)]

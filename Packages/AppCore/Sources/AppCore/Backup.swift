@@ -186,7 +186,7 @@ public enum BackupArchive {
         public var contents: BackupContents
         /// Sessions that no longer decode.
         public var skippedSessions: Int
-        /// List entries, and sections that are not lists (settings, pain log, gym diary, camera tests, photo), this
+        /// List entries, sessions with a newer schema or a value this version does not know, and sections that are not lists (settings, pain log, gym diary, camera tests, photo), this
         /// version cannot read: usually written by a newer app. Restoring again after an update adds them, because
         /// a restore only adds what the phone lacks.
         public var skippedEntries: Int
@@ -195,6 +195,16 @@ public enum BackupArchive {
     public static func decode(_ data: Data) throws -> (contents: BackupContents, skippedSessions: Int) {
         let reading = try read(data)
         return (reading.contents, reading.skippedSessions)
+    }
+
+    /// A session written by a newer version: a schema above this one, or a value of an enum this version lacks (a decode
+    /// error although the metadata is valid JSON). Broken bytes or broken JSON are damage.
+    static func isFromNewerVersion(_ error: Error, payload: Data) -> Bool {
+        if case SessionCodecError.unsupportedSchema = error { return true }
+        guard error is DecodingError else { return false }
+        var r = ByteReader(payload.dropFirst(CompactSessionCodec.magic.count))
+        guard let meta = try? r.bytes() else { return false }
+        return (try? JSONSerialization.jsonObject(with: meta)) != nil
     }
 
     /// A session that no longer decodes is skipped and counted, so one damaged recording does not cost the player
@@ -228,9 +238,11 @@ public enum BackupArchive {
             switch Tag(rawValue: tag) {
             case .header: header = try decodeJSON(BackupSummary.self, payload)
             case .session:
-                if let record = try? CompactSessionCodec.decode(payload) {
-                    contents.sessions.append(record)
-                } else {
+                do {
+                    contents.sessions.append(try CompactSessionCodec.decode(payload))
+                } catch where isFromNewerVersion(error, payload: payload) {
+                    skippedEntries += 1
+                } catch {
                     skipped += 1
                 }
             case .settings: contents.settings = section(AppSettings.self, payload)

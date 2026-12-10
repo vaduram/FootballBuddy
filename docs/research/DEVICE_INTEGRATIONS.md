@@ -137,10 +137,17 @@ Odhady pracnosti jsou moje (viz kapitola 4), v člověkodnech, bez čekání na 
   než 2 min (`ActivityFile.pauseGap` = 120 s, volba aplikace) rozdělí `<trkseg>` GPX i `<Track>` TCX na dva aktivní
   intervaly, takže poločas, který je v souboru jen mezerou v časech bodů, se nepočítá jako hraný čas (dřív 90 + 15 min,
   minuty i zátěž asi o 17 % výš). Mezera přesně 2 min interval nedělí. U TCX se počítají i body bez polohy (jen tep):
-  zařízení dál nahrávalo. FIT se nemění, pauzy zná z událostí časovače. Že Garmin Connect a Strava dávají celý zápas
+  zařízení dál nahrávalo. FIT zná pauzy z událostí časovače; bez nich se body dělí po stejné mezeře (kontrola #435, 10. 12. 2026). Že Garmin Connect a Strava dávají celý zápas
   do jednoho segmentu, je odvozené; Garmin „Smart recording“ zapisuje body nepravidelně, ale minutové mezery při hře
   čekám jen výjimečně. **Jistota nízká: ověřit na 2–3 skutečných exportech z Garmin Connect a Stravy**; kdyby dělení
   trhalo i hru, upravit konstantu.
+- **Vstupní kontroly importu (kontrola #434, #435, 10. 12. 2026).** GPX a TCX berou tep jen v rozsahu, který počítá
+  analýza (`HeartRateProfile.validBpm`, 25–250; mez je volba aplikace); jinak ho zahodí a bod zůstane bez tepu.
+  FIT: kontroluje se CRC hlavičky a souboru (nenulové a různé = soubor se odmítne; nulové = nezapsané, volba aplikace
+  kvůli zařízením, která CRC nepíšou; neověřeno na skutečných souborech), body s časem pod 0x10000000 (čas zařízení
+  od zapnutí, ne od epochy 1989, [Garmin FIT SDK, Date and Time](https://developer.garmin.com/fit/articles/cookbook/datetime.html))
+  a komprimované časy před první plnou značkou se ignorují a záznam delší než 24 h se odmítne (24 h je volba
+  aplikace, ne zdroj). Nic z toho nemění analýzu uložených záznamů, verze analýzy se nezvedá.
 - **Importované zápasy a karta hráče (rozhodnuto 4. 12. 2026, ROZHODNUTI.md O9).** Záznam z GPX, TCX nebo FIT nese
   `SessionRecord.importedFrom` (formát souboru; hodinky ho nikdy nenastaví, starší záznamy ho nemají). Takový zápas se
   nepočítá do karty hráče, čísel na 90 minut, trendů ani srovnání v soutěži, v součtech sezóny zůstává
