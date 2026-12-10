@@ -303,7 +303,7 @@ struct WorkoutDetailView: View {
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondary)
                     if !detail.equipment.isEmpty {
-                        Text(verbatim: s.youNeed + ": " + detail.equipment.joined(separator: ", "))
+                        Text(verbatim: s.youNeed.labelled(detail.equipment.joined(separator: ", ")))
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                     }

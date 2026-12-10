@@ -15,7 +15,8 @@ Camera tests, and the workout library's *Top speed* and *Acceleration* goals. De
 ## Privacy
 
 Everything runs on the phone (Vision body pose, `VNDetectHumanBodyPoseRequest`). The movie is a temporary file,
-deleted after the analysis, on retake and on cancel; a movie a killed test left behind goes at the next launch
+deleted after the analysis, on retake and on cancel (also when the player cancels while it is still recording, counting
+down or analysing, and the copy to Photos finishes first); a movie a killed test left behind goes at the next launch
 (`TemporaryExports`). It is copied to Photos only when the player taps "Save video to Photos" (add-only access); with
 iCloud Photos on, Photos then uploads it like any other video (a system setting the app does not control). No audio is recorded, so no microphone permission. Only numbers are
 stored: frames, crossing times, start, clap time, body mass and height.
@@ -32,6 +33,9 @@ stored: frames, crossing times, start, clap time, body mass and height.
 
 **Height:** h = g·t²/8 from the flight time (My Jump; Balsalobre-Fernández et al. 2015: ICC 0.997, bias
 1.1 ± 0.5 cm vs force plate). One frame changes h by g·t/(4·fps), about 0.5 cm at 240 fps.
+The flight time is the difference of the two frames' own presentation times (`JumpTrial.takeOffTime`/`landingTime`), so a
+frame the camera dropped inside the flight does not shorten it; the frame scrubber shows the frame at that time. Trials
+saved without the times (older ones) use index ÷ nominal rate.
 
 **Detection** [Inferred]: ankle midpoint height along the body's up axis (ankles → hips), so the phone may be held
 either way. A parabola through the clearly airborne part gives the flight velocity line (and the image scale, since

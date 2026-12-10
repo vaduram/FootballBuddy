@@ -96,6 +96,7 @@ public enum MatchDiaryPrefill {
         out.opponent = entry.opponent
         out.goalsFor = entry.goalsFor
         out.goalsAgainst = entry.goalsAgainst
+        out = out.completingScore()
         out.diary = entry.diary
         out.notes = entry.notes
         return out

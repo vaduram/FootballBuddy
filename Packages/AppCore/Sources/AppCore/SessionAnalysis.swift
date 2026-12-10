@@ -128,11 +128,8 @@ public struct SessionAnalysis: Sendable {
         let projector = pitch.flatMap { PitchProjector(calibration: $0) }
             ?? PitchProjector(fitting: record.locations)
         if let projector {
-            let swapsEnds = record.kind == .match
             let flipped = record.details.attackingDirectionFlipped == true
-            heatmap = Heatmap.build(samples: record.locations, projector: projector) { time in
-                (swapsEnds && (record.period(at: time) ?? 0) % 2 == 1) != flipped
-            }
+            heatmap = Heatmap.build(samples: record.locations, projector: projector) { record.isPitchMirrored(at: $0) }
             let estimated = pitch == nil || pitch?.source == .estimated
             pitchZones = PitchZones.build(record: record, projector: projector, estimatedPitch: estimated, flipped: flipped)
         } else {
