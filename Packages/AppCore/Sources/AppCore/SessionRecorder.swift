@@ -187,6 +187,10 @@ public struct SessionRecorder: Sendable {
         record.marks.append(SessionMark(time: time, kind: kind))
     }
 
+    /// The live screen shows "--" when the last heart-rate sample is older than this (SENSORS_AND_SAMPLING.md 6.1): an old
+    /// number with its zone colour reads as a live one.
+    public static let heartRateStaleSeconds = 15.0
+
     public func metrics(at time: Double) -> LiveMetrics {
         let period = currentPeriod
         let closed = record.intervals(inPeriod: period).reduce(0) { $0 + $1.duration }
@@ -201,7 +205,7 @@ public struct SessionRecorder: Sendable {
             totalSeconds: record.activeSeconds + open,
             meters: meters,
             sprints: sprints,
-            heartRate: isRecording ? record.heartRates.last?.bpm : nil,
+            heartRate: isRecording ? record.heartRates.last.flatMap { time - $0.time <= Self.heartRateStaleSeconds ? $0.bpm : nil } : nil,
             speed: isRecording ? lastSpeed : nil
         )
     }
