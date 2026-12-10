@@ -55,14 +55,6 @@ public struct SeasonStrings: Sendable {
         }
     }
 
-    /// Czech and Slovak-style forms: 1, 2–4, 5+.
-    static func slavic(_ n: Int, one: String, few: String, many: String) -> String {
-        let mod10 = n % 10, mod100 = n % 100
-        if n == 1 { return one }
-        if (2...4).contains(mod10) && !(12...14).contains(mod100) { return few }
-        return many
-    }
-
     static let en = SeasonStrings(
         noMatchYet: "No per-90 numbers yet: they need 90 minutes of matches of at least 30 minutes each, recorded with GPS. Training does not count.",
         fewMatches: { n in "Only \(n) \(n == 1 ? "match" : "matches") so far: each per-90 number shows its likely range (±) until 5 matches." },
@@ -79,11 +71,11 @@ public struct SeasonStrings: Sendable {
     static let cs = SeasonStrings(
         noMatchYet: "Zatím žádná čísla na 90 minut: potřebují 90 minut zápasů, každý aspoň 30 minut a nahraný s GPS. Tréninky se nepočítají.",
         fewMatches: { n in
-            let word = slavic(n, one: "zápas", few: "zápasy", many: "zápasů")
+            let word = czechPlural(n, one: "zápas", few: "zápasy", many: "zápasů")
             return "Zatím jen \(n) \(word): do 5 zápasů ukazuje každé číslo na 90 minut i pravděpodobné rozpětí (±)."
         },
         shortAppearances: { n in
-            let word = slavic(n, one: "zápas kratší", few: "zápasy kratší", many: "zápasů kratších")
+            let word = czechPlural(n, one: "zápas kratší", few: "zápasy kratší", many: "zápasů kratších")
             return "Vynecháno: \(n) \(word) než 30 minut. Krátké starty nafukují čísla na minutu."
         },
         partialGPSMatches: { n in "Vynecháno: \(n) \(czechPlural(n, one: "zápas", few: "zápasy", many: "zápasů")) s GPS méně než \(gpsPercent) % času. Část vzdálenosti chybí." },
@@ -137,11 +129,11 @@ public struct SeasonStrings: Sendable {
     static let pl = SeasonStrings(
         noMatchYet: "Brak jeszcze wartości na 90 minut: potrzeba 90 minut meczów, każdy co najmniej 30-minutowy i nagrany z GPS. Treningi się nie liczą.",
         fewMatches: { n in
-            let word = n == 1 ? "mecz" : slavic(n, one: "mecz", few: "mecze", many: "meczów")
+            let word = n == 1 ? "mecz" : slavicPlural(n, one: "mecz", few: "mecze", many: "meczów")
             return "Na razie tylko \(n) \(word): do 5 meczów każda wartość na 90 minut pokazuje prawdopodobny zakres (±)."
         },
         shortAppearances: { n in
-            let word = slavic(n, one: "mecz krótszy", few: "mecze krótsze", many: "meczów krótszych")
+            let word = slavicPlural(n, one: "mecz krótszy", few: "mecze krótsze", many: "meczów krótszych")
             return "Pominięto \(n) \(word) niż 30 minut: krótkie wejścia zawyżają wartości na minutę."
         },
         partialGPSMatches: { n in "Pominięto \(n) \(slavicPlural(n, one: "mecz", few: "mecze", many: "meczów")) z GPS przez mniej niż \(gpsPercent) % czasu: brakuje części dystansu." },
