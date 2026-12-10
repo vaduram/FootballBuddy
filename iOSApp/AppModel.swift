@@ -614,6 +614,7 @@ final class AppModel {
         hasher.combine(summaries)
         hasher.combine(activityLog)
         hasher.combine(wellness)
+        hasher.combine(fixtures)
         hasher.combine(restingHeartRate)
         hasher.combine(currentMaxHeartRate)
         hasher.combine(settings.position)
@@ -623,7 +624,7 @@ final class AppModel {
         if let loadCache, loadCache.key == key { return (loadCache.calibration, loadCache.memory) }
         let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
                                                 maxHeartRate: currentMaxHeartRate, position: settings.position,
-                                                wellness: wellness, now: now, calendar: calendar)
+                                                wellness: wellness, fixtures: fixtures, now: now, calendar: calendar)
         let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar,
                                           extras: WorkoutLoad.sessionLoads(activityLog))
         loadCache = (key, calibration, memory)

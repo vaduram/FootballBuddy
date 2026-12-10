@@ -84,7 +84,7 @@ public enum HabitPatterns {
         init(nights: [SleepNight], morningHRV: [DailyValue], restingHeartRate: [DailyValue], morningHeartRate: [DailyValue],
              wellness: [WellnessEntry], context: ReadinessContext, today: Date, calendar: Calendar) {
             let r = ReadinessCalculator.self
-            sleepByDay = Dictionary(nights.map { (calendar.storedDay($0.day), $0.hours) }, uniquingKeysWith: max)
+            sleepByDay = Dictionary(nights.filter(\.countsAsNight).map { (calendar.storedDay($0.day), $0.hours) }, uniquingKeysWith: max)
             var hrv: [Date: Double] = [:]
             for value in morningHRV {
                 let day = calendar.storedDay(value.day)

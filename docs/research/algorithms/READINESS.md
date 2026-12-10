@@ -306,7 +306,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 
 ### 3.5 Readiness traffic light
 
-**Current:** count of deviating signs among those with data (check-in, sleep, resting HR, HRV): 0 = green, 1 = orange, ≥ 2 = red. DayPlanner drops the day type one step on orange and caps it at light on red; a night < 6 h caps it at light.
+**Current (before phase A):** count of deviating signs among those with data (check-in, sleep, resting HR, HRV): 0 = green, 1 = orange, ≥ 2 = red. DayPlanner drops the day type one step on orange and caps it at light on red; a night ≤ 6.0 h (on the minutes the sentence shows, see 3.3 and IMPLEMENTED_READINESS.md 2) caps it at light.
 
 **Weaknesses:**
 - Most false reds come from the signs (expected MD+1 dip + one < 7 h night = red), not from the counting.

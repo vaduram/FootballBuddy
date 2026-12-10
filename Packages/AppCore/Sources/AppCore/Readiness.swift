@@ -285,6 +285,13 @@ public enum ReadinessCalculator {
         hours >= SleepPlanner.shortestCountedHours && (hours * 60).rounded() <= acuteShortNightHours * 60
     }
 
+    /// "Below usual": under 7 h and more than an hour under the median, both on the minutes the sentence shows, so a night
+    /// shown as "7 h 0 min" is never called under 7 hours.
+    public static func isBelowUsualNight(_ hours: Double, median: Double) -> Bool {
+        let minutes = (hours * 60).rounded()
+        return minutes < shortNightHours * 60 && minutes < (median * 60).rounded() - personalSleepMarginHours * 60
+    }
+
     /// The hours of the night that ended on `day`; `nil` when there is none or only a nap or fragment under 3 hours.
     public static func lastNightHours(_ nights: [SleepNight], on day: Date, calendar: Calendar) -> Double? {
         nights.first { calendar.isStoredDay($0.day, sameDayAs: day) && $0.countsAsNight }?.hours
@@ -496,7 +503,7 @@ public enum ReadinessCalculator {
         var findings: [SignFinding] = []
         // On the minutes the sentence shows: a night shown as "6 h 0 min" is 6 hours or less.
         if isShortNight(hours) { findings.append(.shortNight) }
-        if let median, hours < shortNightHours, hours < median - personalSleepMarginHours { findings.append(.belowUsual) }
+        if let median, isBelowUsualNight(hours, median: median) { findings.append(.belowUsual) }
         if debt >= debtHours - 1e-9 { findings.append(.sleepDebt) }
         guard !findings.isEmpty else {
             return SleepVerdict(status: .normal, findings: [], median: median, need: need, debt: debt)
