@@ -114,8 +114,8 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 
-      # App Store Connect reads the version from the built bundles, and an extension or watch app whose version
-      # differs from the iPhone app is refused on upload.
+      # App Store Connect reads the version from the built bundles: a repeated build number is refused, and the
+      # extensions and the watch app must carry the iPhone app's version (docs/TESTFLIGHT.md).
       - name: Check bundle versions
         run: |
           want_version=$(awk -F'"' '/^    MARKETING_VERSION:/ {print $2; exit}' project.yml)
