@@ -43,6 +43,10 @@ public struct PlayerShareProfile: Codable, Sendable, Hashable, Identifiable {
 
     public var shortID: String { CommunityHandle.shortID(id) }
 
+    /// The player is in a comparison: they appear in their competition's, and have a competition. Without one the
+    /// group is never loaded, so nobody is compared with anybody.
+    public var isInCompetitionComparison: Bool { sharing.appearInCompetition && groupKey != nil }
+
     /// The competition key players are grouped by: country + competition name, case- and diacritics-insensitive.
     public var groupKey: String? {
         guard let competition, !competition.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
