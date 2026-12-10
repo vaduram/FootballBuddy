@@ -22,6 +22,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     /// The weeks a break plan pauses the team (`TrainingPlanner.teamPause`): no start prompt at team training time in them.
     /// Optional: older phones do not send it, and their watch keeps prompting.
     public var teamPause: DateInterval?
+    /// Days with a match that has no kick-off time (`MatchSchedule.untimedMatchDays`): no team-training prompt on them.
+    /// Optional: older phones do not send it, and their watch keeps prompting.
+    public var matchDays: [Date]?
     /// What the half-time and end screens need to count sprints the way the phone will: the zone mode, the
     /// sprint duration and the anchors a new session gets (`SessionLibrary.context`). Optional: older phones
     /// do not send them, and their watch keeps the standard zones and 2 s.
@@ -52,6 +55,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         upcomingMatches = try? c.decodeIfPresent([WatchMatch].self, forKey: .upcomingMatches)
         pitches = try? c.decodeIfPresent([WatchPitch].self, forKey: .pitches)
         teamPause = try? c.decodeIfPresent(DateInterval.self, forKey: .teamPause)
+        matchDays = try? c.decodeIfPresent([Date].self, forKey: .matchDays)
         speedZoneMode = try? c.decodeIfPresent(SpeedZoneMode.self, forKey: .speedZoneMode)
         sprintMinDuration = try? c.decodeIfPresent(Double.self, forKey: .sprintMinDuration)
         personalTopSpeedKmh = try? c.decodeIfPresent(Double.self, forKey: .personalTopSpeedKmh)

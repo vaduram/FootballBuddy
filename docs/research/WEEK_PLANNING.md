@@ -52,6 +52,7 @@ Vše je **opt-in** (hráč zapne a vybere, k čemu má přístup) a každý náv
   jeden úsek (`WatchSettings.teamPause` z `TrainingPlanner.teamPause`), nejvýš 26 týdnů dopředu (volba návrhu: hodinky
   plánují výzvy na 7 dní a iPhone pošle nový úsek při každém spuštění aplikace i návratu do ní a při změně plánu). Starší iPhone pole
   neposílá a hodinky vyzývají jako dřív.
+- **Den zápasu bez času výkopu (10. 12. 2026):** zápas z rozpisu celodenní nebo ručně zadaný den hodinky nedostanou jako zápas (nemají co připomínat před výkopem), ale iPhone je pošle jako dny (`WatchSettings.matchDays`, poledne, `MatchSchedule.untimedMatchDays`) a hodinky v ten den nevyzvou k týmovému tréninku, stejně jako iPhone (zápas nahrazuje trénink dne).
 
 ## 6. Tréninkové plány podle fáze sezóny (`TrainingPlan`, #115)
 

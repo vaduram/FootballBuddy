@@ -886,6 +886,7 @@ final class AppModel {
         var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
                                   analysis: analysis)
         watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
+        watch.matchDays = MatchSchedule.untimedMatchDays(fixtures, manual: settings.nextMatchDate, now: now, horizon: horizon)
         return watch
     }
 

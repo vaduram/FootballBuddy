@@ -243,6 +243,20 @@ public enum MatchSchedule {
         Days.isWholeQuarterHour(manual) ? calendar.storedDay(manual) : manual
     }
 
+    /// The days with an upcoming match that has no kick-off time (an all-day fixture, a manual date), for the watch: its
+    /// team-training prompt is skipped on them like on any match day. Noon of each day (P9), so any time zone reads it
+    /// as that day.
+    public static func untimedMatchDays(_ fixtures: [Fixture], manual: Date?, now: Date, horizon: Date,
+                                        calendar: Calendar = .current) -> [Date] {
+        let coming = upcoming(fixtures, now: now, calendar: calendar)
+        var days = coming.filter { !$0.hasKickoffTime && $0.kickoff(in: calendar) < horizon }.map { $0.kickoff(in: calendar) }
+        if coming.isEmpty, let manual, !hasClockTime(manual) {
+            let day = manualDate(manual, calendar: calendar)
+            if calendar.startOfDay(for: day) >= calendar.startOfDay(for: now), day < horizon { days.append(day) }
+        }
+        return days
+    }
+
     /// Whether a manual next-match date carries a kickoff time rather than only its day.
     public static func hasClockTime(_ manual: Date) -> Bool {
         !Days.isWholeQuarterHour(manual)
