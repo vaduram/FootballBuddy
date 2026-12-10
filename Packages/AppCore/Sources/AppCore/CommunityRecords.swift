@@ -13,16 +13,66 @@ public enum CommunityRecords {
 
     /// Weeks created by the account behind the player they name, and only physically possible ones:
     /// anyone signed in can create a record with another player's ID or made-up numbers, and nothing
-    /// on a backend without our own server checks them.
+    /// on a backend without our own server checks them. A week shared twice (see `canonicalWeekStart`) counts once.
     public static func verifiedWeeks(_ weeks: [OwnedRecord<SharedWeekStats>], players: [OwnedRecord<PlayerShareProfile>]) -> [SharedWeekStats] {
         var owners: [UUID: String] = [:]
         for record in players {
             if let creator = record.creator { owners[record.value.id] = creator }
         }
-        return weeks.compactMap { record in
-            guard let creator = record.creator, owners[record.value.playerID] == creator, isPlausible(record.value) else { return nil }
-            return record.value
+        var kept: [WeekKey: (week: SharedWeekStats, current: Bool)] = [:]
+        var order: [WeekKey] = []
+        for record in weeks {
+            guard let creator = record.creator, owners[record.value.playerID] == creator, isPlausible(record.value) else { continue }
+            var week = record.value
+            let key = WeekKey(player: week.playerID, start: canonicalWeekStart(week.weekStart))
+            let current = week.weekStart == key.start
+            week.weekStart = key.start
+            if let existing = kept[key] {
+                // The record under the time-zone-free name is the live one; of two older ones the fuller week is later.
+                guard (current && !existing.current) || (current == existing.current && week.minutes > existing.week.minutes) else { continue }
+            } else {
+                order.append(key)
+            }
+            kept[key] = (week, current)
         }
+        return order.compactMap { kept[$0]?.week }
+    }
+
+    private struct WeekKey: Hashable {
+        var player: UUID
+        var start: Date
+    }
+
+    private static let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+
+    /// The Monday of a shared week as 00:00 UTC, the same instant for every player and reader. Weeks used to be
+    /// stored as Monday 00:00 in the player's own time zone, so after a trip the same week had two records. An older
+    /// value lies between Sunday 10:00 and Monday 12:00 UTC (UTC+14 to UTC-12), and maps to that Monday.
+    public static func canonicalWeekStart(_ weekStart: Date) -> Date {
+        var day = utc.startOfDay(for: weekStart.addingTimeInterval(12 * 3600))
+        if utc.component(.weekday, from: day) == 1 { day = utc.date(byAdding: .day, value: 1, to: day) ?? day }
+        return day
+    }
+
+    /// The same, for the Monday the player's calendar starts the week on (`Trends.weekCalendar`): its date there.
+    public static func canonicalWeekStart(of monday: Date, in calendar: Calendar) -> Date {
+        let day = calendar.dateComponents([.year, .month, .day], from: monday)
+        return utc.date(from: day) ?? canonicalWeekStart(monday)
+    }
+
+    /// The name of the week's record: the player and the canonical week, so one week is one record in every time zone.
+    public static func recordName(_ week: SharedWeekStats) -> String {
+        "\(week.playerID.uuidString)-\(Int(canonicalWeekStart(week.weekStart).timeIntervalSince1970))"
+    }
+
+    /// Queries ask for weeks from this far before the window, so records still in the old time-zone-bound form are
+    /// read; `verifiedWeeks` then moves them to their canonical week.
+    public static func queryStart(for since: Date) -> Date {
+        since.addingTimeInterval(-86_400)
     }
 
     /// Bounds only what cannot happen; made-up numbers inside them need checks on a server.

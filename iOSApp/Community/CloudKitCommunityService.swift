@@ -55,7 +55,7 @@ final class CloudKitCommunityService: CommunityService {
     }
 
     func publish(_ weeks: [SharedWeekStats], for profile: PlayerShareProfile) async throws {
-        try await cloud { db in try await self.save(weeks.map { Self.record($0, groupKey: profile.groupKey) }, in: db) }
+        try await cloud { db in try await self.save(weeks.map { Self.record($0, groupKey: profile.groupKey) }, in: db, skippingForeign: true) }
     }
 
     func send(_ request: FollowRequest) async throws {
@@ -94,7 +94,7 @@ final class CloudKitCommunityService: CommunityService {
             let playerRecords = try await self.records(RecordType.player,
                                                        NSPredicate(format: "groupKey == %@ AND inCompetition == 1", groupKey), in: db)
             let weekRecords = try await self.records(RecordType.week,
-                                                     NSPredicate(format: "groupKey == %@ AND weekStart >= %@", groupKey, since as NSDate), in: db)
+                                                     NSPredicate(format: "groupKey == %@ AND weekStart >= %@", groupKey, CommunityRecords.queryStart(for: since) as NSDate), in: db)
             let players = Self.owned(playerRecords, Self.readProfile)
             return CompetitionPlayers(profiles: players.map(\.value).sorted { $0.handle < $1.handle },
                                       weeks: CommunityRecords.verifiedWeeks(Self.owned(weekRecords, Self.readWeek), players: players))
@@ -107,7 +107,7 @@ final class CloudKitCommunityService: CommunityService {
         try await cloud { db in
             let playerRecords = try await self.records(RecordType.player, NSPredicate(format: "inCompetition == 1"), in: db)
             let weekRecords = try await self.records(RecordType.week,
-                                                     NSPredicate(format: "weekStart >= %@ AND groupKey != %@", since as NSDate, ""), in: db)
+                                                     NSPredicate(format: "weekStart >= %@ AND groupKey != %@", CommunityRecords.queryStart(for: since) as NSDate, ""), in: db)
             let players = Self.owned(playerRecords, Self.readProfile)
             return LeagueLevels.competitions(profiles: players.map(\.value),
                                              weeks: CommunityRecords.verifiedWeeks(Self.owned(weekRecords, Self.readWeek), players: players),
@@ -136,7 +136,7 @@ final class CloudKitCommunityService: CommunityService {
         try await cloud { db in
             var weekRecords: [CKRecord] = []
             for chunk in players.chunked(Self.inLimit) {
-                let predicate = NSPredicate(format: "playerID IN %@ AND weekStart >= %@", argumentArray: [chunk.map(\.uuidString), since])
+                let predicate = NSPredicate(format: "playerID IN %@ AND weekStart >= %@", argumentArray: [chunk.map(\.uuidString), CommunityRecords.queryStart(for: since)])
                 weekRecords += try await self.records(RecordType.week, predicate, in: db)
             }
             let owners = Self.owned(try await self.fetch(players.map { CKRecord.ID(recordName: $0.uuidString) }, in: db), Self.readProfile)
@@ -192,12 +192,19 @@ final class CloudKitCommunityService: CommunityService {
         return found
     }
 
-    /// The public database reports each record's result on its own, so every one is checked.
-    private func save(_ records: [CKRecord], in db: CKDatabase) async throws {
+    /// The public database reports each record's result on its own, so every one is checked. `skippingForeign`: a record
+    /// that someone else created first (`permissionFailure`) is left, and the others are still saved; any other failure
+    /// is thrown after all chunks were tried.
+    private func save(_ records: [CKRecord], in db: CKDatabase, skippingForeign: Bool = false) async throws {
+        var failure: Error?
         for chunk in records.chunked(Self.batchLimit) {
             let results = try await db.modifyRecords(saving: chunk, deleting: [], savePolicy: .allKeys, atomically: false)
-            for case .failure(let error) in results.saveResults.values { throw error }
+            for case .failure(let error) in results.saveResults.values {
+                if skippingForeign, (error as? CKError)?.code == .permissionFailure { continue }
+                failure = failure ?? error
+            }
         }
+        if let failure { throw failure }
     }
 
     private func delete(_ ids: [CKRecord.ID], in db: CKDatabase) async throws {
@@ -241,8 +248,7 @@ final class CloudKitCommunityService: CommunityService {
     }
 
     static func record(_ week: SharedWeekStats, groupKey: String?) -> CKRecord {
-        let name = "\(week.playerID.uuidString)-\(Int(week.weekStart.timeIntervalSince1970))"
-        let record = CKRecord(recordType: RecordType.week, recordID: CKRecord.ID(recordName: name))
+        let record = CKRecord(recordType: RecordType.week, recordID: CKRecord.ID(recordName: CommunityRecords.recordName(week)))
         // `.allKeys` saves only the keys a record sets, so a field without a value is set to nil to clear it
         // (`SharedWeekStats.recordFields`).
         for field in week.recordFields(groupKey: groupKey) {

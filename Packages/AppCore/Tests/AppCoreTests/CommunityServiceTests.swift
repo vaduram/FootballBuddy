@@ -69,9 +69,9 @@ struct CommunityServiceTests {
         var taken = bara.profile
         taken.id = anna.id
         await #expect(throws: CommunityError.notOwner) { try await bara.service.publish(taken) }
-        await #expect(throws: CommunityError.notOwner) {
-            try await bara.service.publish([week(anna.id, start: now, distance: 12_000)], for: anna.profile)
-        }
+        try await bara.service.publish([week(anna.id, start: now, distance: 12_000)], for: anna.profile)
+        let kept = try await anna.service.weeks(of: [anna.id], since: .distantPast)
+        #expect(kept.map(\.distanceMeters) == [9_500])
         try await bara.service.deleteAll(for: anna.id)
         let left = await store.count(createdBy: "account#Anna")
         #expect(left == 2)
@@ -89,7 +89,7 @@ struct CommunityServiceTests {
 
         let key = try #require(anna.profile.groupKey)
         let weeks = try await bara.service.competition(key, since: earlier).weeks
-        #expect(weeks.map(\.weekStart) == [now])
+        #expect(weeks.map(\.weekStart) == [CommunityRecords.canonicalWeekStart(now)])
         let incoming = try await bara.service.follows(of: bara.id, blocking: []).graph.incoming(bara.id)
         #expect(incoming.isEmpty)
     }
@@ -327,5 +327,120 @@ struct CommunityServiceTests {
             #expect(offline == s.communityUnreachable, "\(language)")
             #expect(CommunityError.message(for: CommunityError.notConfigured, language: language) == s.sharingNeedsICloud)
         }
+    }
+
+    // MARK: One record per week, in every time zone
+
+    private func zone(_ id: String) -> Calendar { Trends.weekCalendar(timeZone: TimeZone(identifier: id)!) }
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private func utcDate(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0) -> Date {
+        utc.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    private func match(at start: Date) -> SessionSummary {
+        let record = DemoData.session(kind: .match, startDate: start, effort: 7, seed: 3)
+        return SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                        context: AnalysisContext(currentYear: 2026)))
+    }
+
+    /// Monday 30 Nov 2026 is the Monday of the week of the match on Wed 2 Dec.
+    @Test func aWeekIsTheSameMondayInEveryTimeZone() {
+        let monday = utcDate(2026, 11, 30)
+        let summaries = [match(at: utcDate(2026, 12, 2, 12))]
+        let now = utcDate(2026, 12, 3, 12)
+        for id in ["Europe/Prague", "Europe/Athens", "Europe/Lisbon", "America/Los_Angeles", "Pacific/Auckland", "Pacific/Kiritimati",
+                   "Pacific/Pago_Pago"] {
+            let weeks = SharedWeekStats.recentWeeks(summaries, playerID: CommunityDemo.meID, now: now, count: 3, calendar: zone(id))
+            #expect(weeks.map(\.weekStart) == [monday.addingTimeInterval(-14 * 86_400), monday.addingTimeInterval(-7 * 86_400), monday], "\(id)")
+            #expect(weeks.last?.matches == 1, "\(id)")
+        }
+    }
+
+    @Test func oldRecordsMapToTheirMondayWhateverTheZone() {
+        let monday = utcDate(2026, 11, 30)
+        for id in ["Europe/Prague", "Europe/Athens", "Europe/Lisbon", "America/Los_Angeles", "Pacific/Auckland", "Pacific/Kiritimati",
+                   "Pacific/Pago_Pago", "Pacific/Honolulu"] {
+            let oldStart = zone(id).date(from: DateComponents(year: 2026, month: 11, day: 30))!
+            #expect(CommunityRecords.canonicalWeekStart(oldStart) == monday, "\(id)")
+            #expect(CommunityRecords.canonicalWeekStart(of: oldStart, in: zone(id)) == monday, "\(id)")
+        }
+        #expect(CommunityRecords.canonicalWeekStart(monday) == monday)
+    }
+
+    /// The same sessions sent from Prague and from Athens write the same records, so a trip does not add weeks.
+    @Test func aTripDoesNotDoubleTheWeeks() async throws {
+        let store = InMemoryCommunityStore()
+        let anna = try await client("#Anna", on: store)
+        let summaries = [match(at: utcDate(2026, 12, 2, 12)), match(at: utcDate(2026, 11, 25, 12))]
+        let today = utcDate(2026, 12, 3, 12)
+        for id in ["Europe/Prague", "Europe/Athens", "Europe/Lisbon"] {
+            let weeks = SharedWeekStats.recentWeeks(summaries, playerID: anna.id, now: today, count: 6, calendar: zone(id))
+            try await anna.service.publish(weeks, for: anna.profile)
+        }
+        let records = await store.count(createdBy: "account#Anna")
+        #expect(records == 1 + 6)
+        let read = try await anna.service.weeks(of: [anna.id], since: utcDate(2026, 10, 26))
+        #expect(read.count == 6)
+        #expect(read.reduce(0) { $0 + $1.matches } == 2)
+    }
+
+    /// Records written before the name was zone-free: Monday 00:00 in the writer's zone, under a name of its own.
+    @Test func oldRecordsOfOneWeekCountOnce() throws {
+        let anna = PlayerShareProfile(handle: "#Anna", country: "CZ", competition: "A", consentedAt: now)
+        let owner = [OwnedRecord(anna, creator: "annaAccount")]
+        let monday = utcDate(2026, 11, 30)
+        let prague = zone("Europe/Prague").date(from: DateComponents(year: 2026, month: 11, day: 30))!
+        let athens = zone("Europe/Athens").date(from: DateComponents(year: 2026, month: 11, day: 30))!
+        func record(_ start: Date, minutes: Double) -> OwnedRecord<SharedWeekStats> {
+            var w = week(anna.id, start: start)
+            w.minutes = minutes
+            return OwnedRecord(w, creator: "annaAccount")
+        }
+        let read = CommunityRecords.verifiedWeeks([record(prague, minutes: 60), record(monday, minutes: 90), record(athens, minutes: 75)],
+                                                  players: owner)
+        #expect(read.count == 1)
+        #expect(read.first?.weekStart == monday)
+        #expect(read.first?.minutes == 90)
+
+        let onlyOld = CommunityRecords.verifiedWeeks([record(prague, minutes: 60), record(athens, minutes: 75)], players: owner)
+        #expect(onlyOld.map(\.minutes) == [75])
+        #expect(onlyOld.map(\.weekStart) == [monday])
+    }
+
+    @Test func aReaderInAnotherZoneKeepsTheWeekAtTheEdgeOfTheWindow() async throws {
+        let store = InMemoryCommunityStore()
+        let anna = try await client("#Anna", on: store)
+        let monday = utcDate(2026, 11, 30)
+        try await anna.service.publish([week(anna.id, start: monday)], for: anna.profile)
+        for id in ["Europe/Prague", "America/Los_Angeles", "Pacific/Kiritimati"] {
+            let calendar = zone(id)
+            let since = CommunityRecords.canonicalWeekStart(of: calendar.date(from: DateComponents(year: 2026, month: 11, day: 30))!, in: calendar)
+            let weeks = try await anna.service.weeks(of: [anna.id], since: since)
+            #expect(weeks.count == 1, "\(id)")
+        }
+    }
+
+    // MARK: A foreign record does not stop the rest
+
+    @Test func aWeekSomeoneElseCreatedFirstIsSkippedAndTheOthersAreSaved() async throws {
+        let store = InMemoryCommunityStore()
+        let anna = try await client("#Anna", on: store)
+        let bara = try await client("#Bara", on: store)
+        let weeks = (0..<4).map { week(anna.id, start: utcDate(2026, 11, 9).addingTimeInterval(Double($0) * 7 * 86_400)) }
+        try await bara.service.publish([weeks[1]], for: anna.profile)
+
+        try await anna.service.publish(weeks, for: anna.profile)
+        let read = try await anna.service.weeks(of: [anna.id], since: .distantPast)
+        #expect(read.map(\.weekStart) == [weeks[0], weeks[2], weeks[3]].map(\.weekStart))
+        let key = try #require(anna.profile.groupKey)
+        let group = try await anna.service.competition(key, since: .distantPast)
+        #expect(group.profiles.map(\.handle) == ["#Anna", "#Bara"])
+        #expect(group.weeks.count == 3)
     }
 }

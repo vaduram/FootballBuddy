@@ -531,7 +531,7 @@ struct FriendDetailView: View {
                 }
                 ForEach(weeks, id: \.weekStart) { week in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(week.weekStart.formatted(.dateTime.day().month(.abbreviated)))
+                        Text(CommunityRecords.canonicalWeekStart(week.weekStart).formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC") ?? .gmt).day().month(.abbreviated)))
                             .font(.subheadline.weight(.semibold))
                         Text("\(Format.kilometers(week.distanceMeters)) · \(week.sprints) sprints · \(Format.speedKmh(week.topSpeed)) · \(Int(week.minutes.rounded())) min")
                             .font(.footnote)

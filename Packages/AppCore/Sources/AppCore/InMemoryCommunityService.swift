@@ -43,7 +43,7 @@ public actor InMemoryCommunityStore {
     }
 
     static func key(_ week: SharedWeekStats) -> String {
-        "\(week.playerID.uuidString)-\(Int(week.weekStart.timeIntervalSince1970))"
+        CommunityRecords.recordName(week)
     }
 
     private static func put<Key: Hashable, Value: Sendable>(_ value: Value, at key: Key, by account: String,
@@ -63,9 +63,11 @@ public actor InMemoryCommunityStore {
         try Self.put(profile, at: profile.id, by: account, in: &players)
     }
 
-    func saveWeeks(_ list: [SharedWeekStats], groupKey: String?, by account: String) throws {
+    /// A week that another account created first stays theirs and is skipped, as CloudKit's `permissionFailure` for one
+    /// record of a batch: the player's other weeks are still saved.
+    func saveWeeks(_ list: [SharedWeekStats], groupKey: String?, by account: String) {
         for week in list {
-            try Self.put(StoredWeek(week: week, groupKey: groupKey), at: Self.key(week), by: account, in: &weeks)
+            try? Self.put(StoredWeek(week: week, groupKey: groupKey), at: Self.key(week), by: account, in: &weeks)
         }
     }
 
@@ -165,13 +167,13 @@ public final class InMemoryCommunityService: CommunityService {
 
     public func publish(_ weeks: [SharedWeekStats], for profile: PlayerShareProfile) async throws {
         try ready()
-        try await store.saveWeeks(weeks, groupKey: profile.groupKey, by: account)
+        await store.saveWeeks(weeks, groupKey: profile.groupKey, by: account)
     }
 
     public func competition(_ groupKey: String, since: Date) async throws -> CompetitionPlayers {
         try ready()
         let players = await store.players { $0.groupKey == groupKey && $0.sharing.appearInCompetition }
-        let weeks = await store.weeks { $0.groupKey == groupKey && $0.week.weekStart >= since }
+        let weeks = await store.weeks { $0.groupKey == groupKey && $0.week.weekStart >= CommunityRecords.queryStart(for: since) }
         return CompetitionPlayers(profiles: players.map(\.value).sorted { $0.handle < $1.handle },
                                   weeks: CommunityRecords.verifiedWeeks(weeks, players: players))
     }
@@ -179,7 +181,7 @@ public final class InMemoryCommunityService: CommunityService {
     public func competitionMedians(since: Date) async throws -> [CompetitionMedians] {
         try ready()
         let players = await store.players { $0.groupKey != nil && $0.sharing.appearInCompetition }
-        let weeks = await store.weeks { $0.groupKey != nil && $0.week.weekStart >= since }
+        let weeks = await store.weeks { $0.groupKey != nil && $0.week.weekStart >= CommunityRecords.queryStart(for: since) }
         return LeagueLevels.competitions(profiles: players.map(\.value), weeks: CommunityRecords.verifiedWeeks(weeks, players: players),
                                          since: since)
     }
@@ -199,7 +201,7 @@ public final class InMemoryCommunityService: CommunityService {
         try ready()
         let wanted = Set(players)
         let owners = await store.players(players)
-        let weeks = await store.weeks { wanted.contains($0.week.playerID) && $0.week.weekStart >= since }
+        let weeks = await store.weeks { wanted.contains($0.week.playerID) && $0.week.weekStart >= CommunityRecords.queryStart(for: since) }
         return CommunityRecords.verifiedWeeks(weeks, players: owners).sorted { $0.weekStart < $1.weekStart }
     }
 
