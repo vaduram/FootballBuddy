@@ -2221,6 +2221,74 @@
         }
       }
     },
+    "The measurement was interrupted because the app was in the background. Try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měření se přerušilo, protože aplikace byla na pozadí. Zkus to znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Messung wurde unterbrochen, weil die App im Hintergrund war. Versuch es erneut."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mesure a été interrompue parce que l'app était en arrière-plan. Réessaie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La medición se interrumpió porque la app estaba en segundo plano. Inténtalo de nuevo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomiar został przerwany, bo aplikacja była w tle. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "The strap disconnected during the measurement. Put it on, wet it and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pás se během měření odpojil. Nasaď ho, navlhči ho a zkus to znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Gurt hat sich während der Messung getrennt. Leg ihn an, befeuchte ihn und versuch es erneut."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ceinture s'est déconnectée pendant la mesure. Mets-la, humidifie-la et réessaie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La banda se desconectó durante la medición. Póntela, humedécela e inténtalo de nuevo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas rozłączył się podczas pomiaru. Załóż go, zwilż i spróbuj ponownie."
+          }
+        }
+      }
+    },
     "The wrist motion of counted strength sets and your rep numbers, if Help improve rep counting is on": {
       "localizations": {
         "cs": {
