@@ -177,4 +177,21 @@ struct MatchExclusionTests {
         #expect(stored.importedFrom == gpx)
         #expect(before.importedFrom == nil)
     }
+
+    @Test func distanceTrendLeavesOutNoGPSPartialAndImportedMatches() {
+        let good = (1...3).map { match(date(2026, 9, 10 - $0), km: 9) }
+        let all = [match(date(2026, 9, 12), km: 0), match(date(2026, 9, 11), gpsShare: 0.5),
+                   match(date(2026, 9, 10), importedFrom: .gpx)] + good
+        let shown = SeasonCalculator.recentDistanceMatches(all)
+        #expect(shown.count == 3)
+        #expect(shown.allSatisfy { $0.meters == 9000 })
+        #expect(shown.first!.startDate < shown.last!.startDate)
+    }
+
+    @Test func distanceTrendKeepsTheLatestEight() {
+        let all = (1...10).map { match(date(2026, 9, 20 - $0)) }
+        let shown = SeasonCalculator.recentDistanceMatches(all)
+        #expect(shown.count == 8)
+        #expect(shown.last?.startDate == all.first?.startDate)
+    }
 }

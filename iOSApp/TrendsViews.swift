@@ -197,7 +197,7 @@ struct TrendsView: View {
     }
 
     private var matchDistanceCard: some View {
-        let matches = Array(model.summaries.filter { $0.kind == .match }.prefix(8).reversed())
+        let matches = SeasonCalculator.recentDistanceMatches(model.summaries)
         let average = matches.isEmpty ? 0 : matches.reduce(0) { $0 + $1.meters } / Double(matches.count) / 1000
         return Card {
             CardHeader(title: "Distance per match", trailing: matches.isEmpty ? nil : "avg \(Fmt.number(average, digits: 2)) km",
@@ -207,11 +207,20 @@ struct TrendsView: View {
             } else {
                 Chart {
                     ForEach(Array(matches.enumerated()), id: \.offset) { index, summary in
-                        BarMark(x: .value("Match", Fmt.day(summary.startDate)), y: .value("km", summary.meters / 1000))
+                        BarMark(x: .value("Match", index), y: .value("km", summary.meters / 1000))
                             .foregroundStyle(index == matches.count - 1 ? Theme.speedZones[4] : Theme.speedZones[1])
                             .cornerRadius(3)
                             .accessibilityLabel(Text(verbatim: "\(Fmt.day(summary.startDate)), \(summary.name)"))
                             .accessibilityValue(Text(verbatim: Spoken.km(summary.meters)))
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: Array(matches.indices)) { value in
+                        AxisValueLabel {
+                            if let index = value.as(Int.self), matches.indices.contains(index) {
+                                Text(Fmt.day(matches[index].startDate))
+                            }
+                        }
                     }
                 }
                 .frame(height: 140)
