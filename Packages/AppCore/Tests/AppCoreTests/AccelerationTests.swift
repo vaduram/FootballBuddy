@@ -158,4 +158,66 @@ struct AccelerationTests {
         let old = summary(1, .match, 90, version: nil)
         #expect(AccelerationHistory.usual(before: latest, in: Array(matches.prefix(4)) + [old]) == nil)
     }
+
+    // MARK: Thresholds, one step either side (FITNESS.md §2.8: at least 9 km/h = 2.5 m/s within 3 s, 60 % of the top speed)
+
+    /// One-second segments at exact speeds, so a threshold is hit exactly and not through GPS positions.
+    private func segments(_ speeds: [Double]) -> [TrackSegment] {
+        speeds.enumerated().map { TrackSegment(start: Double($0.offset), end: Double($0.offset + 1), meters: $0.element) }
+    }
+
+    /// Eight slow seconds at `start`, then a rise of `gain` m/s over `seconds` seconds in equal steps, held for six seconds.
+    private func rise(from start: Double = 0.5, gain: Double, seconds: Int = 3) -> [Double] {
+        Array(repeating: start, count: 8) + (1...seconds).map { $0 == seconds ? start + gain : start + gain * Double($0) / Double(seconds) }
+            + Array(repeating: start + gain, count: 6)
+    }
+
+    /// A top speed of 9 km/h (2.5 m/s) puts the reach (1.5 m/s) and the start (1.25 m/s) far from a 0.5 → 3 m/s rise: only the gain counts.
+    private let gainOnly = SpeedChangeRule(topSpeedKmh: 9)
+
+    @Test func theGainThresholdIsTwoAndAHalfMetresPerSecond() {
+        for (gain, expected) in [(2.49, 0), (2.5, 1), (2.51, 1), (1.0, 0)] {
+            let found = AccelerationAnalyzer.changes(segments(rise(gain: gain)), rule: gainOnly).accelerations.count
+            #expect(found == expected, "gain \(gain) m/s in 3 s")
+        }
+    }
+
+    @Test func theGainMustComeWithinThreeSeconds() {
+        // 2.8 m/s in 4 s: 2.1 m/s after 3 s, so nothing; the same 2.8 m/s in 3 s counts.
+        #expect(AccelerationAnalyzer.changes(segments(rise(gain: 2.8, seconds: 4)), rule: gainOnly).accelerations.isEmpty)
+        #expect(AccelerationAnalyzer.changes(segments(rise(gain: 2.8, seconds: 3)), rule: gainOnly).accelerations.count == 1)
+        // 2.6 m/s in 3 s on the second step of the ramp (a faster start, slower finish) still counts.
+        #expect(AccelerationAnalyzer.changes(segments(rise(gain: 2.6, seconds: 2)), rule: gainOnly).accelerations.count == 1)
+    }
+
+    /// Top speed 5 m/s (18 km/h): the target is 60 % of it (3.0 m/s), and the effort starts below 50 % of it (2.5 m/s).
+    @Test func theTargetIsSixtyPercentOfTheTopSpeed() {
+        let rule = SpeedChangeRule(topSpeedKmh: 18)
+        for (target, expected) in [(2.99, 0), (3.0, 1), (3.01, 1)] {
+            let found = AccelerationAnalyzer.changes(segments(rise(from: 0.2, gain: target - 0.2)), rule: rule).accelerations.count
+            #expect(found == expected, "reaches \(target) m/s of a 5 m/s top speed")
+        }
+    }
+
+    @Test func theEffortMustStartBelowHalfTheTopSpeed() {
+        let rule = SpeedChangeRule(topSpeedKmh: 18)
+        for (start, expected) in [(2.45, 1), (2.55, 0)] {
+            let found = AccelerationAnalyzer.changes(segments(rise(from: start, gain: 2.6)), rule: rule).accelerations.count
+            #expect(found == expected, "starts at \(start) m/s of a 5 m/s top speed")
+        }
+    }
+
+    /// The same rise counts for a player whose own top speed is 18 km/h and not for the 27 km/h default, so the usual count
+    /// of one session cannot be compared with another player's.
+    @Test func thePersonalTopSpeedMovesTheBarInTheSessionAnalysis() {
+        let speeds = perSecond(40) { t in t < 10 ? 0.5 : t < 12 ? 0.5 + 1.5 * (t - 10) : 3.5 }
+        var record = SessionRecord(kind: .training, startDate: Date(timeIntervalSince1970: 1_795_000_000))
+        record.intervals = [ActiveInterval(period: 0, start: 0, end: 40)]
+        record.locations = Fixture.run(speeds: speeds)
+        let byDefault = SessionAnalysis(record: record, settings: AppSettings(), context: AnalysisContext(currentYear: 2026))
+        let personal = SessionAnalysis(record: record, settings: AppSettings(),
+                                       context: AnalysisContext(currentYear: 2026, personalTopSpeedKmh: 18))
+        #expect(byDefault.report.movement.accelerations.isEmpty)
+        #expect(personal.report.movement.accelerations.count == 1)
+    }
 }
