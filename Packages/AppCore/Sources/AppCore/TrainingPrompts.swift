@@ -59,15 +59,16 @@ public enum TrainingPrompts {
 
     /// Prompts for team trainings with a start time and matches with a kick-off time within `horizonDays`.
     /// A day with a match gets only the match prompt; a team training in `teamPause` (a break plan pauses the team,
-    /// `WatchSettings.teamPause`) gets none.
+    /// `WatchSettings.teamPause`) gets none. `matchDays`: days with a match that has no kick-off time, which also get no
+    /// team training prompt.
     public static func plan(now: Date, sessions: [TeamSession], matches: [WatchMatch], teamPause: DateInterval? = nil,
-                            calendar: Calendar, horizonDays: Int = 7, language: AppLanguage = .current) -> [TrainingPrompt] {
+                            matchDays untimedMatchDays: [Date] = [], calendar: Calendar, horizonDays: Int = 7, language: AppLanguage = .current) -> [TrainingPrompt] {
         let s = L10n.schedule(language)
         let today = calendar.startOfDay(for: now)
         guard let end = calendar.date(byAdding: .day, value: horizonDays, to: today) else { return [] }
         let schedule = WeeklySchedule(sessions: sessions)
         var prompts: [TrainingPrompt] = []
-        let matchDays = Set(matches.map { calendar.startOfDay(for: $0.kickoff) })
+        let matchDays = Set((matches.map(\.kickoff) + untimedMatchDays).map { calendar.startOfDay(for: $0) })
 
         for match in matches where match.kickoff < end {
             let fire = match.kickoff.addingTimeInterval(-matchLead)

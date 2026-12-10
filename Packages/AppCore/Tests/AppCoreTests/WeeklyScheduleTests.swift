@@ -226,6 +226,30 @@ struct WeeklyScheduleTests {
         #expect(prompts.map(\.kind) == [.match])
     }
 
+    @Test func aMatchDayWithoutKickOffTimeHasNoTrainingPrompt() throws {
+        let saturdayTraining = [TeamSession(weekday: 7, startMinutes: 10 * 60)]
+        let allDay = AppCore.Fixture(id: "m", kickoff: day(5, hour: 0), hasKickoffTime: false, opponent: "FK Dubina", isHome: true,
+                             competition: nil, venue: nil, source: .calendarLink, score: nil)
+        let now = day(0, hour: 8), horizon = day(14, hour: 0)
+
+        let days = MatchSchedule.untimedMatchDays([allDay], manual: nil, now: now, horizon: horizon, calendar: calendar)
+        let prompts = TrainingPrompts.plan(now: now, sessions: saturdayTraining, matches: [], matchDays: days,
+                                           calendar: calendar, language: .en)
+        let withoutDays = TrainingPrompts.plan(now: now, sessions: saturdayTraining, matches: [], calendar: calendar, language: .en)
+
+        #expect(days.count == 1 && calendar.isDate(days[0], inSameDayAs: day(5, hour: 15)))
+        #expect(prompts.isEmpty)
+        #expect(withoutDays.count == 1)
+
+        let manual = MatchSchedule.untimedMatchDays([], manual: calendar.startOfDay(for: day(5, hour: 0)), now: now,
+                                                    horizon: horizon, calendar: calendar)
+        #expect(manual.count == 1 && calendar.isDate(manual[0], inSameDayAs: day(5, hour: 15)))
+        var settings = WatchSettings(settings: AppSettings(), maxHeartRate: 190)
+        settings.matchDays = days
+        let received = try #require(WatchSettings(context: try settings.context()))
+        #expect(received.matchDays == days)
+    }
+
     @Test func watchSettingsCarryTheScheduleAndStayCompatible() throws {
         var settings = AppSettings()
         settings.schedule = tueThu

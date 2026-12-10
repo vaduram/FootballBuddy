@@ -31,7 +31,7 @@ Legenda: náročnost **S** = do dne, **M** = pár dní, **L** = týden a víc. P
 | **FIFA 11+ „hotovo“** | ruční klepnutí | zeptat se jedním klepnutím na konci tréninku („Dal jsi FIFA 11+?“) | – | S | – | 3 |
 | **Klub, soutěž, zdroj rozpisu** (onboarding, nastavení) | ruční text + výběr zdroje | země z `Locale.current.region`; když hráč povolí kalendář, najít kalendář se zápasy (události typu „A – B“) a navrhnout ho i s názvem klubu (nejčastější tým v názvech) | EventKit, `FixtureTitle` | M | čtení celého kalendáře – až po souhlasu, zpracování jen v telefonu | 2 |
 | **Tréninkové dny** (nastavení připomínky FIFA 11+) | ruční výběr dnů | odvodit z historie (den v týdnu s tréninkem ve ≥ 50 % z posledních 6 týdnů) a nabídnout k potvrzení | historie tréninků | S | žádné | 2 |
-| **Čas připomínky dotazníku** | ruční krokování hodin | obvyklý čas probuzení + 15 min | spánek ze Zdraví | S | – | 3 |
+| **Čas připomínky dotazníku** | ruční krokování hodin | obvyklý čas probuzení + 15 min, zaokrouhleno nahoru na celou hodinu (nikdy před probuzením) | spánek ze Zdraví | S | – | 3 |
 | **Zóny, délka sprintu** | výchozí, lze měnit | nechat výchozí, osobní zóny zapnout samy po naučení top rychlosti (s oznámením) | `PlayerProfile` | S | – | 4 |
 | **Jednotky, jazyk, vzhled** | jazyk a vzhled podle systému | jednotky z `Locale.measurementSystem` | Foundation | S | – | 4 |
 | **Sběr dat pro kopy (beta)** | ruční přepínač | nechat jako volbu (baterie, ~1 MB/zápas) | – | – | – | – |

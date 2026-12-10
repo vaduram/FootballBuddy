@@ -50,7 +50,6 @@ extension DayPlanStrings {
         statusNote: "Popis tvých posledních týdnů, ne varování ani předpověď.",
 
         habitTitleAlcohol: "Alkohol",
-        habitTitleCaffeine: "Kofein po 14:00",
         habitTitleStress: "Stres mimo fotbal",
         condAlcohol: "po alkoholu",
         condNoAlcohol: "bez něj",

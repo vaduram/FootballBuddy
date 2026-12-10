@@ -24,10 +24,15 @@ public struct CalendarEvent: Sendable, Hashable {
 /// calendar repeats mostly its trainings, and a title like "Training - pitch B" reads as a match, so
 /// expanding would put a match into every week.
 public enum ICalendar {
+    /// A fixtures feed of a season has hundreds of kB; a larger download is not one (a video, a backup) and is refused
+    /// before it is decoded.
+    public static let maxFeedBytes = 10_000_000
+
     /// A downloaded feed in the charset its HTTP header names; without one, or with one the app does not know,
     /// UTF-8, the iCalendar default (RFC 5545 3.1.4). Lines are unfolded on the bytes, before decoding:
     /// RFC 5545 3.1 warns that simple writers fold in the middle of a multi-byte UTF-8 character.
     public static func events(_ data: Data, charset: String? = nil, defaultTimeZone: TimeZone = .current) -> [CalendarEvent] {
+        guard data.count <= maxFeedBytes else { return [] }
         let bytes = unfold(data)
         let text = encoding(charset).flatMap { String(bytes: bytes, encoding: $0) } ?? String(decoding: bytes, as: UTF8.self)
         return events(text, defaultTimeZone: defaultTimeZone)
@@ -185,11 +190,33 @@ public enum ICalendar {
         return (date, isDate)
     }
 
-    /// Olson names, also the "/Europe/Prague" form some feeds use. Other names (Windows) fall back to the default.
+    /// Olson names, also the "/Europe/Prague" form some feeds use, and the Windows names Outlook and Exchange write. A name in
+    /// neither form falls back to the default.
     private static func timeZone(_ id: String) -> TimeZone? {
         let trimmed = id.trimmingCharacters(in: CharacterSet(charactersIn: "\"/ "))
-        return TimeZone(identifier: trimmed)
+        return TimeZone(identifier: trimmed) ?? windowsZones[trimmed.lowercased()].flatMap { TimeZone(identifier: $0) }
     }
+
+    /// Windows zone names to the IANA zone Unicode CLDR (windowsZones.xml) gives for the world territory: the European ones
+    /// and the common North American ones. Keys are lowercase.
+    static let windowsZones: [String: String] = [
+        "w. europe standard time": "Europe/Berlin",
+        "central europe standard time": "Europe/Budapest",
+        "central european standard time": "Europe/Warsaw",
+        "romance standard time": "Europe/Paris",
+        "gmt standard time": "Europe/London",
+        "greenwich standard time": "Atlantic/Reykjavik",
+        "gtb standard time": "Europe/Bucharest",
+        "fle standard time": "Europe/Kiev",
+        "e. europe standard time": "Europe/Chisinau",
+        "turkey standard time": "Europe/Istanbul",
+        "russian standard time": "Europe/Moscow",
+        "utc": "UTC",
+        "eastern standard time": "America/New_York",
+        "central standard time": "America/Chicago",
+        "mountain standard time": "America/Denver",
+        "pacific standard time": "America/Los_Angeles",
+    ]
 
     struct Property {
         let name: String

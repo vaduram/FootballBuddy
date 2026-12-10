@@ -312,7 +312,7 @@ Jen pro kontrolu věrohodnosti dat, **ne jako cíl pro hráče** (kapitola 5). P
 ### 4.2 Poznámky k jednotlivým faktorům
 
 - **Alkohol a definice „standardního nápoje“:** převod na nápoje (≤ 0,50 g/kg ≈ 2, ≥ 0,85 g/kg ≈ 5) je od autorů [S58]. V různých zemích se standardní nápoj liší. *Odvozeno:* kategorie „3 a víc“ z deníku návyků (DAY_PLANNING.md, kapitola 4) leží nad dávkou, kde už metaanalýza vidí úbytek REM.
-- **Kofein a hranice „po 14:00“:** DAY_PLANNING.md používá hranici 14:00. Při usínání ve 22:45 je to 8,75 h, tedy zhruba odpovídá 8,8 h z [S59] pro kávu. Pro předtréninkové nápoje (13,2 h) by hranice musela být dřív. *Odvozeno.* O vlivu kofeinu na REM abstrakt [S59] nic neříká, takže to nevím.
+- **Kofein a hranice „po 14:00“:** DAY_PLANNING.md původně používal hranici 14:00; kód dnes bere osobní čas (obvyklé usínání − 9 h, 14:00 jen bez dat). Při usínání ve 22:45 je to 8,75 h, tedy zhruba odpovídá 8,8 h z [S59] pro kávu. Pro předtréninkové nápoje (13,2 h) by hranice musela být dřív. *Odvozeno.* O vlivu kofeinu na REM abstrakt [S59] nic neříká, takže to nevím.
 - **Večerní zápasy ve fotbale:**
   - Nédélec 2019: po zápasech s výkopem po 18:00 klesl čas v posteli o 1:39 h a celkový spánek o 1:32 h proti tréninkovým dnům. 90 % hráčů hlásilo horší spánek [S54]. Měřeno **jen aktigrafií, bez fází**.
   - Fullagar 2016: 20 vysoce trénovaných amatérů, výkop ve 20:45. Bez zvláštní spánkové hygieny měli v noci po zápase kratší spánek než obvykle. Krátká spánková hygiena spánek prodloužila, ale fyzickou regeneraci nezlepšila [S55]. Spánek se měřil objektivně, metodu abstrakt neuvádí, fáze ne.
@@ -404,7 +404,7 @@ Všechna čísla v této kapitole jsou **naše volba**. Pro amatérské fotbalis
 
 ### 6.4 Vzorce podle chování (deník návyků a kalendář zápasů)
 
-- **Podmínky:** aspoň **5 nocí v každé skupině** za posledních 90 dní, vždy s uvedením počtu nocí. DAY_PLANNING.md má pro délku spánku 4 noci. Pro fáze volíme víc, protože jsou zatíženy větší chybou.
+- **Podmínky:** aspoň **5 nocí v každé skupině** za posledních 90 dní, vždy s uvedením počtu nocí. Deník návyků (kapitola 4 DAY_PLANNING.md) bere stejných 5 nocí; fáze mají stejný práh, i když jsou zatíženy větší chybou.
 - **Metrika:** medián minut dané fáze v obou skupinách. Rozdíl pod 10 min se označí „zatím žádný jasný rozdíl“.
 - **Zobrazit se vždy, ať vyjde rozdíl jakýmkoli směrem.** Pod tím je jedna věta, co v průměru ukazují studie, se štítkem zdroje. Neukazovat jen výsledky, které odpovídají literatuře.
 
@@ -412,7 +412,7 @@ Všechna čísla v této kapitole jsou **naše volba**. Pro amatérské fotbalis
 |---|---|---|---|
 | Alkohol | „3 a víc“ proti „žádný“ (1–2 nápoje se nepočítají) | REM | „Alkohol v průměru zkracuje REM, už od asi 2 nápojů (Gardiner 2025, metaanalýza).“ |
 | Večerní zápas | noc po zápase s výkopem od 18:00 proti nocím po dnech bez zápasu | délka spánku, hluboký spánek, REM | „Po večerních zápasech hráči v průměru spí kratší dobu (Nédélec 2019, aktigrafie). Večerní cvičení samo spánek obecně nezhoršuje (Stutz 2019, metaanalýza).“ |
-| Pozdní kofein | „po 14:00 ano“ proti „ne“ | hluboký spánek, délka spánku | „Kofein v průměru zkracuje hluboký i celkový spánek (Gardiner 2023, metaanalýza).“ |
+| Pozdní kofein | „po osobním čase kofeinu ano“ proti „ne“ (stejný návyk jako v deníku) | hluboký spánek, délka spánku | „Kofein v průměru zkracuje hluboký i celkový spánek (Gardiner 2023, metaanalýza).“ |
 | Volitelně: trénink těsně před spaním | konec tréninku méně než 1 h před usnutím proti ostatním tréninkovým dnům | délka spánku, REM | „Intenzivní trénink těsně před spaním může zhoršit usínání (Stutz 2019); 0,5–4 h před spaním v průměru mírně ubírá REM (Frimpong 2021, metaanalýza).“ |
 
 - **Vzor textu:** „U tebe po 3 a více nápojích: REM medián 72 min (6 nocí), bez alkoholu 95 min (21 nocí).“ Pod kartou je poznámka: vzorec, ne důkaz příčiny, a fáze z hodinek jsou odhad.

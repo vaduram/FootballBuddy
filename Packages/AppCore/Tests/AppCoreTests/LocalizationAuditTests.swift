@@ -775,7 +775,6 @@ extension LocalizationAuditTests {
             "detailLoadNoHistory": probe(s.detailLoadNoHistory),
             "statusNote": probe(s.statusNote),
             "habitTitleAlcohol": probe(s.habitTitleAlcohol),
-            "habitTitleCaffeine": probe(s.habitTitleCaffeine),
             "habitTitleStress": probe(s.habitTitleStress),
             "condAlcohol": probe(s.condAlcohol),
             "condNoAlcohol": probe(s.condNoAlcohol),
