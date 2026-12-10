@@ -141,6 +141,62 @@ extension LocalizationAuditTests {
         ("IntentStrings", "lastSessionWithoutGPS"),
     ]
 
+    /// Plural-sensitive fields found on 10 Dec 2026 that are not in `counted` and were not checked one by one: some are counts
+    /// that are never 1 ("Match in # days"), some only repeat a number ("#× a week"). Triage them into `counted` or delete them here;
+    /// `everyPluralSensitiveFieldIsListed` fails for any new field that is in neither list.
+    static let untriaged: Set<String> = [
+        "Strings.reasonCongested",
+        "Strings.reasonMatchInDays",
+        "Strings.recoveryCheckInLearning",
+        "Strings.recoveryHRVLearning",
+        "Strings.recoverySleepLearning",
+        "InsightStrings.ciOK",
+        "InsightStrings.ciPatternDip",
+        "InsightStrings.ciPatternReturn",
+        "InsightStrings.ciStreak",
+        "InsightStrings.hvStreak",
+        "InsightStrings.ldCongested",
+        "InsightStrings.slPatternSame",
+        "InsightStrings.slStreak",
+        "InsightStrings.wuMeaning",
+        "ScheduleStrings.reasonStrengthSlot",
+        "CommunityStrings.scopeEveryone",
+        "CommunityStrings.scoreNote",
+        "DayPlanStrings.needGoodNights",
+        "DayPlanStrings.targetRestHint",
+        "PlanStrings.reasonBreakUntil",
+        "PlanStrings.reasonPreseason",
+        "BreakStrings.sportPerWeek",
+        "ReadinessStrings.checkInLowestItem",
+        "ReadinessStrings.planAfterEveningMatch",
+        "LoadStrings.reasonMatchAfterStreak",
+        "LoadStrings.reasonMatchInDaysPlain",
+        "LoadStrings.reasonStreakLight",
+        "LoadStrings.reasonStreakRecovery",
+        "BodyStrings.aboutTheSame",
+        "BodyStrings.down",
+        "BodyStrings.needsMore",
+        "BodyStrings.up",
+        "NutritionStrings.breakfast",
+        "NutritionStrings.firstMeal",
+        "NutritionStrings.typicalSweat",
+        "WorkoutStrings.blockJumpsAfterStrength",
+        "WorkoutStrings.maxHREstimated",
+        "PainStrings.level",
+        "PainStrings.settingsEntries",
+        "PlanningStrings.driftStart",
+        "PlanningStrings.hardSessions",
+        "PlanningStrings.postTrainingThisWeek",
+        "PlanningStrings.reasonOffMornings",
+        "PlanningStrings.reasonTaper",
+        "LevelStrings.demandIndex",
+        "GuidedStrings.effortValue",
+        "VideoTestStrings.lowFrameRate",
+        "TechniqueStrings.lowFrameRate",
+        "IntentStrings.lastSession",
+        "ScoreStrings.outOf100",
+    ]
+
     /// Words that do not change with the count in that language ("2×", "2 fois", Czech "měření").
     static let invariant: Set<String> = [
         "hvTipRegular en", "hvTipRegular de", "hvTipRegular fr", "hvTipRegular cs", "hvLearning cs",
@@ -160,11 +216,12 @@ extension LocalizationAuditTests {
         "reasonTopUp pl",
     ]
 
-    /// The text for `n` with the number itself blanked, so only the words are compared.
+    /// The text for `n` with every number blanked (the count, but also "90 minutes" or "75 %"), so only the words are compared.
     static func words(_ table: String, _ field: String, _ language: AppLanguage, _ n: Int) -> String {
         let fields = tables.first { $0.name == table }!.fields(language)
-        let index = 1 + Probe.counts.firstIndex(of: n)!
-        return fields[field]![index].replacingOccurrences(of: "\(n)", with: "#")
+        let texts = fields[field]!
+        let index = texts.count - Probe.counts.count + Probe.counts.firstIndex(of: n)!
+        return texts[index].replacingOccurrences(of: "[0-9]+", with: "#", options: .regularExpression)
     }
 
     @Test func oneHasItsOwnFormWhereTheLanguageHasOne() {
@@ -184,6 +241,104 @@ extension LocalizationAuditTests {
                         "\(table).\(field) in \(language): \(Self.words(table, field, language, 2))")
             }
         }
+    }
+
+    /// Fields shaped like a count: the probe array is the sample first and then one text per count, and each text shows its count.
+    static func countShaped(_ table: Table) -> [String] {
+        let fields = table.fields(.en)
+        return fields.filter { _, texts in
+            texts.count == 1 + Probe.counts.count && zip(Probe.counts, texts.dropFirst()).allSatisfy { texts[0] != $1 && $1.contains("\($0)") }
+        }.keys.sorted()
+    }
+
+    /// Count-shaped fields whose words change with the count in some language: they are plural-sensitive.
+    static func pluralSensitive(_ table: Table) -> [String] {
+        func blanked(_ texts: [String], _ n: Int) -> String {
+            texts[1 + Probe.counts.firstIndex(of: n)!].replacingOccurrences(of: "\(n)", with: "#")
+        }
+        return countShaped(table).filter { field in
+            AppLanguage.allCases.contains { language in
+                guard let texts = table.fields(language)[field] else { return false }
+                return blanked(texts, 1) != blanked(texts, 2) || blanked(texts, 2) != blanked(texts, 5)
+            }
+        }
+    }
+
+    @Test func everyPluralSensitiveFieldIsListed() {
+        var checked = 0
+        for table in Self.tables {
+            let known = Set(Self.counted.filter { $0.table == table.name }.map(\.field))
+            for field in Self.pluralSensitive(table) {
+                checked += 1
+                #expect(known.contains(field) || Self.untriaged.contains("\(table.name).\(field)"),
+                        "\(table.name).\(field) changes its words with the count: add it to `counted`")
+            }
+        }
+        #expect(checked > 100)
+    }
+
+    /// The CLDR plural classes of the counts the probe takes (0, 1, 2, 5, 12, 22): counts in one class use the same words.
+    /// French treats 0 like 1 (CLDR `one` is 0 and 1; `frenchTreatsZeroLikeOne` has it); Czech has no form for 22 other than the one for 5; Polish takes 22 like 2 and 12 like 5.
+    static let pluralClasses: [AppLanguage: [[Int]]] = [
+        .en: [[1], [0, 2, 5, 12, 22]], .de: [[1], [0, 2, 5, 12, 22]], .es: [[1], [0, 2, 5, 12, 22]],
+        .fr: [[2, 5, 12, 22]],
+        .cs: [[1], [2], [0, 5, 12, 22]],
+        .pl: [[1], [2, 22], [0, 5, 12]],
+    ]
+
+    /// Czech fields that write 22 like 2–4 ("22 zápasy"), while `czechPlural` and CLDR write it like 5 ("22 zápasů"). Which one is
+    /// right for a compound numeral is a product call; the other fields follow `czechPlural`.
+    static let czechTwentyTwo: Set<String> = ["SeasonStrings.fewMatches", "SeasonStrings.shortAppearances"]
+
+    @Test func czechFieldsAgreeWithCzechPluralOn22() {
+        withKnownIssue("Czech 22 in SeasonStrings: few form where czechPlural gives the many form") {
+            for name in Self.czechTwentyTwo.sorted() {
+                let parts = name.split(separator: ".").map(String.init)
+                #expect(Self.words(parts[0], parts[1], .cs, 22) == Self.words(parts[0], parts[1], .cs, 5), "\(name)")
+            }
+        }
+    }
+
+    @Test func everyCountOfAClassUsesTheSameWords() {
+        var checked = 0
+        for (table, field) in Self.counted {
+            for language in AppLanguage.allCases where !Self.invariant.contains("\(field) \(language)") {
+                for group in Self.pluralClasses[language] ?? [] {
+                    let reference = Self.words(table, field, language, group[0])
+                    for n in group.dropFirst() where !(language == .cs && n == 22 && Self.czechTwentyTwo.contains("\(table).\(field)")) {
+                        checked += 1
+                        #expect(Self.words(table, field, language, n) == reference,
+                                "\(table).\(field) in \(language): \(group[0]) reads \"\(reference)\", \(n) reads \"\(Self.words(table, field, language, n))\"")
+                    }
+                }
+            }
+        }
+        #expect(checked > 500)
+    }
+
+    /// CLDR: French `one` covers 0 and 1, so "0 jour dur", not "0 jours durs" (#496 is one of them).
+    @Test func frenchTreatsZeroLikeOne() {
+        withKnownIssue("#496: French fields written with the plural for 0") {
+            for (table, field) in Self.counted where !Self.invariant.contains("\(field) fr") {
+                #expect(Self.words(table, field, .fr, 0) == Self.words(table, field, .fr, 1), "\(table).\(field): 0 reads \"\(Self.words(table, field, .fr, 0))\"")
+            }
+        }
+    }
+
+    /// The first count of each class has its own words where the language has the class (so a text that ignores the count fails).
+    @Test func neighbouringClassesUseDifferentWords() {
+        var checked = 0
+        for (table, field) in Self.counted {
+            for language in AppLanguage.allCases where !Self.invariant.contains("\(field) \(language)") {
+                let classes = Self.pluralClasses[language] ?? []
+                for (a, b) in zip(classes, classes.dropFirst()) {
+                    checked += 1
+                    #expect(Self.words(table, field, language, a[0]) != Self.words(table, field, language, b[0]),
+                            "\(table).\(field) in \(language): \(a[0]) and \(b[0]) read the same: \(Self.words(table, field, language, b[0]))")
+                }
+            }
+        }
+        #expect(checked > 300)
     }
 
     @Test func pluralRules() {
@@ -247,7 +402,7 @@ enum Probe {
     static let ints = [7391, 8462, 9573, 6284]
     static let texts = ["qxa", "qxb", "qxc", "qxd"]
     /// Counts that pick every plural form in the six languages.
-    static let counts = [0, 1, 2, 5, 22]
+    static let counts = [0, 1, 2, 5, 22, 12]
 }
 
 private let (i1, i2, i3, i4) = (Probe.ints[0], Probe.ints[1], Probe.ints[2], Probe.ints[3])
