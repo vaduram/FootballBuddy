@@ -72,9 +72,12 @@ enum BackupFile {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// A file over `TransferCompression.maxFileBytes` is not read: empty data, which `prepareRestore` reports as not a backup.
     static func read(_ url: URL) -> Data? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        if size > TransferCompression.maxFileBytes { return Data() }
         return try? Data(contentsOf: url)
     }
 }

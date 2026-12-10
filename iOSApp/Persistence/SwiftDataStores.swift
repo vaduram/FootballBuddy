@@ -79,6 +79,14 @@ final class SwiftDataSessionStore: SessionStore {
             .sorted { $0.startDate > $1.startDate }
     }
 
+    func storedIDs() throws -> [UUID] {
+        let all = try context.fetch(FetchDescriptor<SessionEntity>())
+        let ids = newestPerKey(all, key: \.uuid, updated: \.updatedAt).keep
+        let unreadable = ids.values.filter { PayloadCoding.decode(SessionSummary.self, from: $0.summaryData) == nil }.count
+        if unreadable > 0 { Persistence.log.error("\(unreadable) stored sessions have a summary this version cannot read") }
+        return Array(ids.keys)
+    }
+
     func record(_ id: UUID) throws -> SessionRecord {
         try storedRecord(id).decode()
     }
