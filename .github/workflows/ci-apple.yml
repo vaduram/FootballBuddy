@@ -56,6 +56,8 @@ concurrency:
 
 env:
   XCODEGEN_VERSION: "2.46.0"
+  # SHA-256 of xcodegen.zip of the release above (equals the digest GitHub shows for the asset); update both together.
+  XCODEGEN_SHA256: "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
   # iPhone Duo needs the iOS 27.1 SDK and simulator, which only the xcode-27 image has.
   DEVELOPER_DIR: ${{ inputs.device == 'duo' && '/Applications/Xcode_27.1.app/Contents/Developer' || '/Applications/Xcode_26.6.app/Contents/Developer' }}
   DEVICE: ${{ inputs.device || 'iphone' }}
@@ -76,7 +78,7 @@ jobs:
     # The full set (all) took 45 min on a slow runner; the iPhone set alone (ios, ~72 screens) reached 45.6 min.
     timeout-minutes: ${{ (inputs.device == 'duo' || inputs.screens == 'all' || inputs.screens == 'ios') && 90 || 45 }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # A cold simulator boot takes minutes and `simctl boot` blocks until it is done,
       # so boot in the background; the screenshot step waits with `bootstatus`.
@@ -89,6 +91,7 @@ jobs:
         run: |
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-dist"
           echo "$RUNNER_TEMP/xcodegen-dist/xcodegen/bin" >> "$GITHUB_PATH"
 
@@ -129,7 +132,7 @@ jobs:
             -exportLanguage en -exportLanguage cs CODE_SIGNING_ALLOWED=NO > l10n-export.log 2>&1 || { tail -40 l10n-export.log; exit 1; }
           tail -5 l10n-export.log
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: ${{ inputs.export_l10n }}
         with:
           name: l10n
@@ -178,14 +181,17 @@ jobs:
           # iPhone Duo: display 1 is the outer screen, 3 the inner one (black while the simulator is folded).
           if [ "$DEVICE" = "duo" ]; then export SIM_DISPLAYS="1 3"; fi
           if [ "$DEVICE" != "iphone" ]; then WATCH_SCREENS=""; fi
+          # Run both apps even when the first reports a crash, so the artifact has every screenshot; fail at the end.
+          rc=0
           if [ -n "$IOS_SCREENS" ]; then
-            bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "$PHONE_SIM" shots/ios $IOS_SCREENS
+            bash scripts/sim-screenshot.sh "$IOS_APP" "$IOS_BUNDLE_ID" "$PHONE_SIM" shots/ios $IOS_SCREENS || rc=1
           fi
           if [ -n "$WATCH_SCREENS" ]; then
-            bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch $WATCH_SCREENS
+            bash scripts/sim-screenshot.sh "$WATCH_APP" "$IOS_BUNDLE_ID.watchkitapp" "Apple Watch" shots/watch $WATCH_SCREENS || rc=1
           fi
+          exit $rc
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: screenshots

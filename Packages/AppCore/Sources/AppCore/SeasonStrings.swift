@@ -71,11 +71,11 @@ public struct SeasonStrings: Sendable {
     static let cs = SeasonStrings(
         noMatchYet: "Zatím žádná čísla na 90 minut: potřebují 90 minut zápasů, každý aspoň 30 minut a nahraný s GPS. Tréninky se nepočítají.",
         fewMatches: { n in
-            let word = slavicPlural(n, one: "zápas", few: "zápasy", many: "zápasů")
+            let word = czechPlural(n, one: "zápas", few: "zápasy", many: "zápasů")
             return "Zatím jen \(n) \(word): do 5 zápasů ukazuje každé číslo na 90 minut i pravděpodobné rozpětí (±)."
         },
         shortAppearances: { n in
-            let word = slavicPlural(n, one: "zápas kratší", few: "zápasy kratší", many: "zápasů kratších")
+            let word = czechPlural(n, one: "zápas kratší", few: "zápasy kratší", many: "zápasů kratších")
             return "Vynecháno: \(n) \(word) než 30 minut. Krátké starty nafukují čísla na minutu."
         },
         partialGPSMatches: { n in "Vynecháno: \(n) \(czechPlural(n, one: "zápas", few: "zápasy", many: "zápasů")) s GPS méně než \(gpsPercent) % času. Část vzdálenosti chybí." },

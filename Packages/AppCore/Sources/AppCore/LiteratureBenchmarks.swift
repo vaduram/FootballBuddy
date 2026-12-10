@@ -73,10 +73,18 @@ public enum LiteratureBenchmarks {
         return strings.benchmarkMatchLine(yours, strings.positionPlural(position), Int(range.low), Int(range.high))
     }
 
+    /// The context line for one saved match; `nil` for a match the card leaves out (imported, GPS for too little of
+    /// the time, too short) so the line never quotes a number the season rows ignore.
+    public static func matchContext(position: PlayingPosition?, summary: SessionSummary,
+                                    language: AppLanguage = .current) -> String? {
+        guard summary.kind == .match, SeasonCalculator.exclusion(summary) == nil else { return nil }
+        return matchContext(position: position, meters: summary.meters, activeSeconds: summary.activeSeconds, language: language)
+    }
+
     /// Season context: the player's average m/min over matches against the published range.
     public static func seasonContext(position: PlayingPosition?, matches: [SessionSummary],
                                      language: AppLanguage = .current) -> String? {
-        let counted = matches.filter { $0.kind == .match && $0.activeSeconds >= minMatchMinutes * 60 && $0.meters > 0 }
+        let counted = SeasonCalculator.qualifyingMatches(matches)
         guard !counted.isEmpty, let range = range(position: position, metric: .metersPerMinute), let position else { return nil }
         let meters = counted.reduce(0) { $0 + $1.meters }
         let minutes = counted.reduce(0) { $0 + $1.activeSeconds } / 60

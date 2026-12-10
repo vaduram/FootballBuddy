@@ -399,7 +399,7 @@ struct PlayerCardEditor: View {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let value: String? = trimmed.isEmpty ? nil : String(trimmed.prefix(24))
         if value != model.settings.cardName {
-            model.update { $0.cardName = value }
+            model.updateWithoutReindex { $0.cardName = value }
         }
     }
 }

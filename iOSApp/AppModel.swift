@@ -907,7 +907,7 @@ final class AppModel {
             let other = request.from == profile.id ? request.to : request.from
             friends[other] = min(friends[other] ?? request.date, request.date)
         }
-        return CommunityProgress(joinedOn: joined, competitionSince: community.sharesInCompetition ? joined : nil,
+        return CommunityProgress(joinedOn: joined, competitionSince: profile.isInCompetitionComparison ? joined : nil,
                                  friendsSince: Array(friends.values))
     }
 

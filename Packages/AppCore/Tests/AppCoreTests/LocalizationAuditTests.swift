@@ -186,6 +186,20 @@ extension LocalizationAuditTests {
         }
     }
 
+    /// Czech takes the few form only for 2-4 (22 is "many"); Polish takes it for 22 as well. Digits are blanked, so
+    /// the figures a text carries besides the count (5 matches, 75 %) don't count as words.
+    @Test func czechAndPolishFollowTheirOwnRule() {
+        func shape(_ table: String, _ field: String, _ language: AppLanguage, _ n: Int) -> String {
+            let text = Self.tables.first { $0.name == table }!.fields(language)[field]![1 + Probe.counts.firstIndex(of: n)!]
+            return text.replacingOccurrences(of: "[0-9]+", with: "#", options: .regularExpression)
+        }
+        // Its probe has two leading entries, so the index above reads the wrong count.
+        for (table, field) in Self.counted where field != "steadyTrend" {
+            #expect(shape(table, field, .cs, 22) == shape(table, field, .cs, 5), "\(table).\(field) in cs: \(shape(table, field, .cs, 22))")
+            #expect(shape(table, field, .pl, 22) == shape(table, field, .pl, 2), "\(table).\(field) in pl: \(shape(table, field, .pl, 22))")
+        }
+    }
+
     @Test func pluralRules() {
         let czech = [1, 2, 4, 5, 12, 22, 104].map { czechPlural($0, one: "one", few: "few", many: "many") }
         let polish = [1, 2, 4, 5, 12, 22, 112, 104].map { slavicPlural($0, one: "one", few: "few", many: "many") }
