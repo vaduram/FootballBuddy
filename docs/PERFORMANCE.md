@@ -201,11 +201,21 @@ výpočet (141 / 206 ms).
   dekódování záznamů, kódování zálohy a zápis běží mimo něj.
 - **Neověřeno:** doba přepočtu na iPhonu a chování na zařízení (kontrolní seznam na zařízení, T1).
 
+- **Obnova zálohy (#433, 10. 12. 2026):** dřív každý nový záznam šel přes `library.save`, tedy N× čtení všech souhrnů
+  (u 294 záznamů 295× čtení). `SessionLibrary.saveAll` čte souhrny jednou a kotvy dalšího záznamu bere i ze souhrnů už
+  uložených v dávce, takže souhrny vyjdou stejné jako po smyčce `save`. Analýza záznamů pořád běží na hlavním vlákně
+  (jeden záznam ~172 ms podle tabulky výš, na iPhonu neměřeno): z hlavního vlákna ji dostane až krokový tvar jako u
+  přepočtu. Řádek v tabulce zatím není, protože čas obnovy jsem na žádném stroji neměřil.
+- **Kontrola mezí (#436):** zálohu větší než 64 MiB aplikace nepřečte a rozbalený proud přes 256 MiB zastaví
+  (`TransferCompression`). Obojí je volba návrhu: záloha dvou sezón měří 13 MB (tabulka výš), meze jsou 5× a 20× tolik.
+  Záloha se rozbaluje jednou, pro náhled, krok se souhlasem i obnovu.
+
 ## Hlídání
 
 - `PerfGuardTests`: přeindexování čte souhrny jednou, nový záznam jednou. Přeindexování nezapisuje záznamy, jen souhrny. Jsou to počty, ne časy, takže na rychlosti
   CI nezávisí. K tomu shoda se starým přeindexováním, shoda `isSameDay` s kalendářem a test, že nápovědy pod
   ukazateli nezávisí na radě dne ani na paměti zátěže (kdyby začaly, iPhone by jim je musel zase předávat).
+- `PerfGuardTests.restoreSavesASessionBatchWithOneSummaryRead` (#433): dávka čte souhrny jednou a dá souhrny smyčky `save`.
 - `PerfCacheTests` (V3, V4, V6, V7, V8, viz výše): klíč cache pokrývá vstupy, cache a paměť minulých rán dávají totéž
   co výpočet bez nich, nastavení hodinek z načtených souhrnů nic nečte, pásmo po zápase nezávisí na pořadí.
 - `ReindexTests` (T1, T2): přepočet přerušený uprostřed pokračuje a dá stejné souhrny jako přepočet v kuse, i po

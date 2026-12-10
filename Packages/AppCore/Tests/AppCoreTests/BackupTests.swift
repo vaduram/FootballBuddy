@@ -172,6 +172,68 @@ struct BackupTests {
         #expect(restored.sessions.count == contents().sessions.count)
     }
 
+    private func backup(withPayload payload: Data) throws -> Data {
+        var data = try BackupArchive.encode(contents())
+        var w = ByteWriter()
+        w.varint(2)
+        w.bytes(payload)
+        data.append(w.data)
+        return data
+    }
+
+    private func replacing(_ old: String, with new: String, in data: Data) throws -> Data {
+        let range = try #require(data.range(of: Data(old.utf8)))
+        var result = data
+        result.replaceSubrange(range, with: Data(new.utf8))
+        return result
+    }
+
+    /// A session from a newer app (a schema above this one, an enum value this version lacks) is left out as "update
+    /// the app", not reported as damaged; broken JSON stays damage.
+    @Test func sessionsOfANewerVersionAreNotCountedAsDamaged() throws {
+        var record = try #require(contents().sessions.first)
+        record.marks = [SessionMark(time: 1, kind: .goal)]
+        let compact = try CompactSessionCodec.encode(record)
+        let schema = "\"schemaVersion\":\(SessionRecord.currentSchemaVersion)"
+        let newerSchema = try replacing(schema, with: "\"schemaVersion\":\(SessionRecord.currentSchemaVersion + 1)", in: compact)
+        let newerMark = try replacing("\"kind\":\"goal\"", with: "\"kind\":\"gxal\"", in: compact)
+        let brokenJSON = try replacing(schema, with: "\"schemaVersion\";1", in: compact)
+
+        let reading = try BackupArchive.read(backup(withPayload: newerSchema))
+        #expect(reading.skippedEntries == 1)
+        #expect(reading.skippedSessions == 0)
+        let markReading = try BackupArchive.read(backup(withPayload: newerMark))
+        #expect(markReading.skippedEntries == 1)
+        #expect(markReading.skippedSessions == 0)
+        let damaged = try BackupArchive.read(backup(withPayload: brokenJSON))
+        #expect(damaged.skippedEntries == 0)
+        #expect(damaged.skippedSessions == 1)
+    }
+
+    /// An imported heart rate no analysis counts must not reach the compact codec, where it once stopped the program.
+    @Test func backupOfASessionWithAnImportedAbsurdHeartRateEncodes() throws {
+        let gpx = """
+        <gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ns3="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"><trk><trkseg>
+        <trkpt lat="50" lon="15"><time>2026-11-28T10:00:00Z</time><extensions><ns3:TrackPointExtension><ns3:hr>1e20</ns3:hr></ns3:TrackPointExtension></extensions></trkpt>
+        <trkpt lat="50.00003" lon="15"><time>2026-11-28T10:00:01Z</time><extensions><ns3:TrackPointExtension><ns3:hr>130</ns3:hr></ns3:TrackPointExtension></extensions></trkpt>
+        </trkseg></trk></gpx>
+        """
+        let record = try GPX.importSession(Data(gpx.utf8), kind: .training)
+        #expect(record.heartRates.map(\.bpm) == [130])
+        var backup = contents()
+        backup.sessions = [record]
+        #expect(try BackupArchive.read(BackupArchive.encode(backup)).contents.sessions.count == 1)
+    }
+
+    /// A record that did get an absurd value (an older import) fails the encoding with an error instead of trapping.
+    @Test func compactEncodingRejectsValuesOutsideTheFixedPointRange() throws {
+        var record = try #require(contents().sessions.first)
+        record.heartRates = [HeartRateSample(time: 0, bpm: 1e20)]
+        #expect(throws: BinaryFormatError.malformed) { try CompactSessionCodec.encode(record) }
+        record.heartRates = [HeartRateSample(time: 0, bpm: .nan)]
+        #expect(throws: BinaryFormatError.malformed) { try CompactSessionCodec.encode(record) }
+    }
+
     @Test func restoreAddsOnlyWhatThePhoneLacks() throws {
         let backup = contents()
         let onPhone = try #require(backup.sessions.first)

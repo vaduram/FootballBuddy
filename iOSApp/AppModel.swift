@@ -1881,7 +1881,7 @@ final class AppModel {
 
     /// The manual backup and the `backup` demo screen: the sessions read on the main actor, as before.
     func backupContents() -> BackupContents {
-        backupContents(sessions: summaries.compactMap { try? library.store.record($0.id) })
+        backupContents(sessions: storedSessionIDs().compactMap { try? library.store.record($0) })
     }
 
     /// Everything the backup holds, taken from the state the app shows rather than from storage,
@@ -1899,6 +1899,11 @@ final class AppModel {
         return contents
     }
 
+    /// Every stored session, also one whose summary this version cannot read, so a backup never leaves it out.
+    private func storedSessionIDs() -> [UUID] {
+        (try? library.store.storedIDs()) ?? summaries.map(\.id)
+    }
+
     func noteBackup(at date: Date = Date()) {
         lastBackupDate = date
         // Device-local note, not part of the synced data.
@@ -1907,7 +1912,10 @@ final class AppModel {
 
     func prepareRestore(_ data: Data) {
         do {
-            pendingRestore = PendingRestore(data: data, summary: try BackupFile.summary(data))
+            guard data.count <= TransferCompression.maxFileBytes else { throw TransferCompression.DecompressionError.tooLarge }
+            // Unpacked once: the preview, the pain-log step and the restore all read this.
+            let archive = try TransferCompression.decompress(data)
+            pendingRestore = PendingRestore(data: archive, summary: try BackupArchive.summary(archive))
         } catch BackupError.newerVersion {
             backupMessage = String(localized: "This backup comes from a newer version of Football Buddy. Update the app, then try again.")
         } catch {
@@ -1964,14 +1972,11 @@ final class AppModel {
     /// The number of restored sessions that could not be saved.
     private func apply(_ result: BackupMerge.Result) -> Int {
         let now = Date()
-        var failed = 0
-        for record in result.newSessions {
-            do {
-                try library.save(record, settings: result.settings, now: now)
-            } catch {
-                Persistence.log.error("Restored session not saved: \(error.localizedDescription, privacy: .public)")
-                failed += 1
-            }
+        var failed = result.newSessions.count
+        do {
+            failed = try library.saveAll(result.newSessions, settings: result.settings, now: now).failed
+        } catch {
+            Persistence.log.error("Restored sessions not saved: \(error.localizedDescription, privacy: .public)")
         }
         wellness = result.wellness
         morningHRV = result.morningHRV
@@ -2022,7 +2027,7 @@ final class AppModel {
     /// `cloudBackupBatch` at a time, and lets other work run between batches; decoding happens off it.
     /// `nil` when the task was cancelled meanwhile.
     private func cloudBackupContents() async -> BackupContents? {
-        let ids = summaries.map(\.id)
+        let ids = storedSessionIDs()
         var stored: [StoredRecord] = []
         stored.reserveCapacity(ids.count)
         for (index, id) in ids.enumerated() {
