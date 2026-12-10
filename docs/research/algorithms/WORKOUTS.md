@@ -216,7 +216,7 @@ Evaluate every row. The **most restrictive** result wins.
 | Readiness **orange**, or last night 6 h or less (on the minutes shown, as readiness) | No HMET or HNM today (existing) |
 | Soreness item ≤ 2/5 (legs) | Treat as orange for leg classes (no HNM, no running HMET); bike/swim EASY allowed (D) |
 | FI ≥ light threshold (LOAD §3.6) | No HMET/HNM in the next 48 h; minutes × 0.8 (LOAD §3.7); on these days set-based strength and interval workouts lose one set per exercise, or one bout when it has one set (decided 4 Dec 2026, L14) |
-| FI ≥ recovery threshold | Today REC only; this week: no intervals, strength ≤ 1, conditioning −1 |
+| FI ≥ recovery threshold | Today REC only; this week: no intervals, strength ≤ 1, conditioning −1 (as in a week well above usual load: only the first lower-body strength session of the week, no other hard class; `WorkoutRules.evaluate`) |
 | A7/U7 > 1.3 (`loadWellAbove`) | No *extra* hard session this week; minutes × 0.9 (LOAD §3.7). Strength 1/week kept as the maintenance dose [Rønnestad 2011; Spiering 2021]. Set-based strength and interval workouts that still fit lose one set per exercise or one bout (L14) |
 | A7/U7 < 0.7 for ≥ 14 days, no break/illness flag | Offer +1 conditioning slot (LOAD §3.7) |
 | Projected week would have ≥ 3 hard days in a row | Move or drop the hard extra (PLANNING R5.2). *Implemented:* today's hard extras are blocked from the player's own light streak limit (`TrainingMemory.limits.light`, 1–3, 2 by default), the same limit the day advice uses |
@@ -319,7 +319,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Block structure:** 4-week blocks. Weeks 1–3 progress; week 4 drops volume by ~30–40 % with intensity kept. Taper evidence: Bosquet 2007 in WEEK_PLANNING §6, non-football.
 - **Progression gate** (PLANNING R8): advance a workout's level only if:
   - the previous 2 exposures were completed;
-  - session RPE was within target;
+  - session RPE was within target (an unrated session neither counts nor breaks the run, `WorkoutProgression.progress`; the effort of a gym set is not held against the Nordic or Copenhagen inside it);
   - no red readiness on the following morning;
   - no pain flag in the region.
   - Otherwise repeat the level.
@@ -444,7 +444,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Duration:** 34–39 min (§5.1).
 - **Anchors:** maximal intent, full recovery between reps.
 - **Frequency:** 1×/week; pair with S1 or S3 in the same week.
-- **MD window:** ≥ MD-3 and ≥ MD+3. **R7-lite** (≤ 6 × 10–20 m flat, full rest, no resistance) also on MD-2 if green and since ≥ 3. This is a PO decision; evidence D.
+- **MD window:** ≥ MD-3 and ≥ MD+3. **R7-lite** (≤ 6 × 10–20 m flat, full rest, no resistance) also on MD-2 if green and since ≥ 3 (for a later day, whose readiness is not known yet, if that morning is not orange or red). This is a PO decision; evidence D. Levels: 6 + 4, 7 + 3 and 8 + 4 sprints.
 - **Progression:** sets 6 → 8 resisted; distance 10 → 20 m.
 - **Contraindications:** hamstring/groin/calf pain.
 - **Why:** in football-code athletes, free sprinting alone did not improve 0–20 m. Resisted sprints (SMD ≈ 0.5–0.75), strength/plyometrics (≈ 0.4–0.64) and combined training (≈ 0.56–0.92) did [Nicholson 2021].
@@ -713,7 +713,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Duration:** 30–35 min.
 - **Anchors:** RPE 7–8.
 - **Frequency:** ≤ 1×/week as the HMET slot (low-impact weeks only).
-- **MD window:** ≥ MD-2 and ≥ MD+2 (D: no impact, but still hard).
+- **MD window:** ≥ MD-3 and ≥ MD+3, like every hard class (D: it is low impact, but the intervals are hard; the earlier MD-2/MD+2 contradicted §3.2 A).
 - **Progression:** 8 → 12 reps.
 - **Contraindications:** shoulder flag.
 - **Why:** swim interval training raised swimming VO2max but not running VO2max [Magel 1975]. Transfer from swimming is minimal [Tanaka 1994]. Tell the player it keeps general fitness but does not replace running intervals.
@@ -779,7 +779,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 
 #### M1. Mobility / pre-match routine
 - **Goal:** range of motion, feeling loose.
-- **Protocol:** **10–20 min**: hip flexor and adductor stretches, thoracic rotations, ankle mobility, glute bridges, leg swings. On MD-1: ≤ 15 min together with the mobility sets done that day (M1 gets what they left, at least 5 min, or waits; MOBILITY.md), no long static holds right before intense efforts (D).
+- **Protocol:** **10–20 min**: hip flexor and adductor stretches, thoracic rotations, ankle mobility, glute bridges, leg swings. On MD-1: ≤ 15 min together with the mobility sets done that day (M1 runs whole when they left room for its plan, otherwise it waits; MOBILITY.md), no long static holds right before intense efforts (D).
 - **Anchors:** RPE 1–2.
 - **Frequency:** ≤ 3×/week (existing cap).
 - **MD window:** any day except MD.
@@ -801,7 +801,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 | S5 Copenhagen first 2 weeks / maintenance | LOWLEG | MD-3 / MD-2 | MD+3 / MD+2 | yes |
 | S8, C1, C2 | LOWLEG | MD-2 (C1 also MD-1 inside mobility) | MD+1 (light) | yes |
 | X1, X2 | REC | MD-2 | MD+1 | no |
-| X6 swim intervals | HMET (low impact) | MD-2 | MD+2 | no |
+| X6 swim intervals | HMET (low impact) | MD-3 | MD+3 | no |
 | X3, X4 | HMET | MD-3 | MD+3 | no |
 | X5 top-up | moderate | MD-4 | MD+1 | no |
 | M1 | REC | MD-1 (≤ 15 min) | MD+1 | yes |
@@ -833,7 +833,7 @@ The library card, the workout page and the watch's plan screen show one number: 
 - a sprint counted in metres: 15 s (its rest is a block of its own); a grouped warm-up item (one build-up run, one warm-up set): 1 min with its recovery;
 - 15 s to move on wherever one piece of work follows another without a rest (next exercise, other side).
 
-The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap or shorter-day scale cuts the continuous parts (R1, R2, X2) to the minutes. On a shorter day (× 0.8 light fatigue, × 0.9 the week well above usual) the set-based strength and interval workouts also lose one set per exercise, or one bout when an exercise has a single set (decided 4 Dec 2026, L14; `WorkoutPermit.trimsSets`, `WorkoutProgression.shorterDayStep`); recovery and easy workouts keep their sets. The page then says "Today N min".
+The "Duration" of each card above is the span of these lengths over its levels; a test keeps the catalogue (`Workout.minutes`) and the levels' plans in step. Swimming has no watch plan and keeps the card's range. Today's cap cuts the continuous parts (R1, R2, X2) to the minutes; the shorter-day scale takes its share of the plan at the player's level (R1 level 1: 39 min × 0.8), not of the card's longest length. On a shorter day (× 0.8 light fatigue, × 0.9 the week well above usual) the set-based strength and interval workouts also lose one set per exercise, or one bout when an exercise has a single set (decided 4 Dec 2026, L14; `WorkoutPermit.trimsSets`, `WorkoutProgression.shorterDayStep`); recovery and easy workouts keep their sets. The page then says "Today N min".
 
 The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differently: every block has a time (repetitions at a set tempo), a 5-s rest switches sides or rounds and a 15-s rest moves to the next exercise, so their plan has no transitions left and its length is exactly the §3.1 formula of MOBILITY_YOGA.md. The library workouts above keep these rules.
 

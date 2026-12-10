@@ -127,6 +127,8 @@ public struct GymExerciseInfo: Sendable, Hashable {
     public var mechanics: GymMechanics
     public var variants: Set<GymVariant>
     public var tool: GymTool
+    /// The second equipment of the GYM.md §2.5 row (RDL: barbell or dumbbells; Pallof, face pull, woodchop: cable or band).
+    public var alternateTool: GymTool? = nil
     public var fixtures: Set<GymFixture>
     /// Can be done without the tool; it is then counted in reps.
     public var bodyweightOK: Bool
@@ -150,12 +152,20 @@ public struct GymExerciseInfo: Sendable, Hashable {
     }
 
     public func available(at place: GymPlace) -> Bool {
-        fixtures.isSubset(of: place.fixtures) && (place.tools.contains(tool) || bodyweightOK)
+        fixtures.isSubset(of: place.fixtures) && (hasTool(at: place) || bodyweightOK)
+    }
+
+    /// The tool or its alternate is at the place.
+    func hasTool(at place: GymPlace) -> Bool {
+        place.tools.contains(tool) || alternateTool.map { place.tools.contains($0) } == true
     }
 
     /// External load turns into bodyweight reps where the tool is missing (split squat at home).
     public func effectiveLoad(at place: GymPlace) -> GymLoadKind {
-        load == .external && !place.tools.contains(tool) ? .bodyweight : load
+        guard load == .external else { return load }
+        if place.tools.contains(tool) { return load }
+        // A band has no weight to log: the reps count, as without the tool.
+        return alternateTool.map { $0 != .band && place.tools.contains($0) } == true ? load : .bodyweight
     }
 
     public var title: String { exercise.title() }
@@ -169,9 +179,14 @@ public enum GymCatalog {
     /// GYM.md §2.5 order: legs, core, chest, back, shoulders.
     public static let all: [GymExerciseInfo] = rows.map { row in
         GymExerciseInfo(exercise: row.0, family: row.1, pattern: row.2, parts: row.3, mechanics: row.4, variants: row.5,
-                        tool: row.6, fixtures: row.7, bodyweightOK: row.8, difficulty: row.9, regions: row.10,
-                        unilateral: row.11, load: row.12, counting: row.13)
+                        tool: row.6, alternateTool: alternateTools[row.0], fixtures: row.7, bodyweightOK: row.8, difficulty: row.9,
+                        regions: row.10, unilateral: row.11, load: row.12, counting: row.13)
     }
+
+    /// GYM.md §2.5 rows with two equipment items, so they stay available with the dumbbells and the band at home.
+    private static let alternateTools: [Exercise: GymTool] = [
+        .romanianDeadlift: .dumbbell, .pallofPress: .band, .pallofHold: .band, .facePull: .band, .cableWoodchop: .band,
+    ]
 
     private static let byExercise: [Exercise: GymExerciseInfo] = Dictionary(uniqueKeysWithValues: all.map { ($0.exercise, $0) })
 
@@ -183,7 +198,7 @@ public enum GymCatalog {
     public static func programme(of exercise: Exercise) -> WorkoutID? {
         switch exercise {
         case .nordic: .nordic
-        case .copenhagenShort, .copenhagenLong, .copenhagenHold: .copenhagen
+        case .copenhagenShort, .copenhagenLong, .copenhagenHold, .sideLyingAdduction: .copenhagen
         default: nil
         }
     }

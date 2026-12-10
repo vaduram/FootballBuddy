@@ -28,9 +28,9 @@ struct HeartRateRestTests {
         let maxSpeed = heartRests(.maxSpeed, level: 1)
         #expect(maxSpeed.count == 3)
         #expect(maxSpeed.allSatisfy { $0 == (150, 150, 225) })
-        // R7: 6 hill sprints and 3 free ones, 75 s rests including the one between them.
+        // R7: 6 hill sprints and 4 free ones, 75 s rests including the one between them.
         let acceleration = heartRests(.acceleration)
-        #expect(acceleration.count == 8)
+        #expect(acceleration.count == 9)
         #expect(acceleration.allSatisfy { $0 == (75, 75, 135) })
         // R9 (effort 10) and the bike sprints X4: 30-s all-out efforts.
         #expect(heartRests(.sprintIntervals).allSatisfy { $0 == (210, 210, 315) })

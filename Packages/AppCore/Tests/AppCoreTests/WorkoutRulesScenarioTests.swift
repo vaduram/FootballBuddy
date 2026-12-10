@@ -79,7 +79,7 @@ struct WorkoutRulesScenarioTests {
             if since == 2 && c.teamSession && !WorkoutRules.teamAfterMatchOptions.contains(w.id) { problems.append("on a team day two days after a match") }
             if since == 1 && cls != .recovery && !(cls == .topUp && c.shortAppearance) { problems.append("the day after a match") }
             if hard && (to < 3 || since < 3) && permit.variant != .speedLite { problems.append("hard within two days of a match") }
-            if permit.variant == .speedLite && !(to == 2 && since >= 3 && c.readiness == .green && w.id == .acceleration) { problems.append("speed primer") }
+            if permit.variant == .speedLite && !(to == 2 && since >= 3 && (c.offset == 0 ? c.readiness == .green : ![.orange, .red].contains(c.readiness)) && w.id == .acceleration) { problems.append("speed primer") }
             // Later days' readiness is not known yet: they count as fitting unless that morning is orange or red.
             let notGreen = c.offset == 0 ? c.readiness != .green : [.orange, .red].contains(c.readiness)
             if since == 3 && hard && (notGreen || (c.soreness ?? 5) <= 2) { problems.append("hard on MD+3 without green") }
@@ -87,7 +87,7 @@ struct WorkoutRulesScenarioTests {
             if hard && (c.readiness == .orange || (c.lastNightHours ?? 8) < 6 || (c.soreness ?? 5) <= 2) { problems.append("hard on an off morning") }
             if c.offset == 0 && c.restCeiling == .recovery && cls != .recovery { problems.append("rest day") }
             if c.offset <= 1 && c.restCeiling != nil && (hard || permit.minutesScale > 0.8) { problems.append("hard days still settling") }
-            if c.fatigueRecoveryThisWeek && cls == .hardMetabolic { problems.append("intervals in a recovery week") }
+            if c.fatigueRecoveryThisWeek && hard && w.category != .lowerStrength { problems.append("hard work in a recovery week") }
             if c.offset == 0 && hard && c.hardDayStreak >= 2 { problems.append("third hard day in a row") }
             if let ratio = c.loadRatio, ratio > ReadinessCalculator.wellAboveUsualLoad {
                 if hard && w.category != .lowerStrength { problems.append("hard with the load well above") }

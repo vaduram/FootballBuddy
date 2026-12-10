@@ -462,10 +462,10 @@ public enum WorkoutCatalog {
                      regions: [.hamstring, .calf, .ankle, .knee, .hip], sources: "Rumpf 2016; Mendiguchia 2020",
                      evidence: .b, log: .intervals)
         case .acceleration:
-            let levels: [[WorkoutStep]] = [(6, 10), (7, 15), (8, 20)].map { hills, metres in
+            // 10, 10 and 12 sprints in all (protocol: 10–12).
+            let levels: [[WorkoutStep]] = [(6, 4, 10), (7, 3, 15), (8, 4, 20)].map { hills, free, metres in
                 [WorkoutStep(.hillSprint, reps: hills...hills, .meters(metres...metres), [.maxIntent], rest: StepRest(60...90, .walkBack)),
-                 WorkoutStep(.freeSprint, reps: (hills >= 8 ? 4 : 3)...(hills >= 8 ? 4 : 3), .meters(metres...metres), [.maxIntent],
-                             rest: StepRest(60...90, .walkBack))]
+                 WorkoutStep(.freeSprint, reps: free...free, .meters(metres...metres), [.maxIntent], rest: StepRest(60...90, .walkBack))]
             }
             return w(.running, .hardNeuromuscular, .sprints, 34...39, warmUp: warmUp, levels, coolDown: coolDown,
                      effort: 5...7, weekly: 1, window: hard, team: .afterWithoutTeamSprints,
@@ -629,7 +629,7 @@ public enum WorkoutCatalog {
                      warmUp: [WorkoutStep(.easySwim, .meters(300...300), [.effort(2...3)])],
                      [8, 10, 12].map { [WorkoutStep(.hardSwim, reps: $0...$0, .meters(50...50), [.effort(7...8)], rest: StepRest(30...30))] },
                      coolDown: [WorkoutStep(.easySwim, .meters(200...200), [.effort(1...2)])],
-                     effort: 7...8, weekly: 1, window: MatchWindow(before: 2, after: 2), team: .no,
+                     effort: 7...8, weekly: 1, window: hard, team: .no,
                      regions: [.other], equipment: [.pool], sources: "Magel 1975; Tanaka 1994",
                      populations: [.nonFootball], evidence: .b, log: .swimming)
         case .easySpin:
