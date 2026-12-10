@@ -38,7 +38,7 @@ Not in phase 1 (GYM.md phase 5): arms, the hang power clean (decision 5), the ot
 
 **Animation hook:** every row has `animationID = "gym." + exercise` and the iPhone draws `GymExerciseFigure(exercise:)` where the animation goes (today the part's symbol). Nothing depends on the animation branch.
 
-**Places** (D): gym (everything), home with dumbbells (dumbbells, band, bodyweight; a chair, a step and a sofa count as bench, box and anchor), no equipment. An exercise whose tool is missing but that can be done without it (split squat) is logged in reps.
+**Places** (D): gym (everything), home with dumbbells (dumbbells, band, bodyweight; a chair, a step and a sofa count as bench, box and anchor), no equipment. An exercise whose tool is missing but that can be done without it (split squat) is logged in reps. A row with two equipment items (GYM.md §2.5) is available when either is there: Romanian deadlift with dumbbells; Pallof press and hold, face pull and woodchop with the band (reps counted, no weight; `GymExerciseInfo.alternateTool`). The load steps and the first weight still follow the row's first tool (a barbell Romanian deadlift at home starts from the barbell table; the player edits the weight).
 
 ## 3. Set generator (GYM.md §2.6)
 
@@ -74,7 +74,7 @@ Group 1 = same pattern, another exercise; group 2 = shares the primary part, ano
 | Strength, other compound | 3 × 6, range 6–10 | RIR 1–3 (2) | 2 min | as above | ACSM [G22]; range §3.6; value D |
 | Strength, isolation | 3 × 8, range 6–10 | RIR 1–3 (2) | 75 s | as above | ACSM 60–90 s; value D |
 | Bodyweight reps | 3 × 8, range 6–12 | RIR 1–3 | 90 s | as above | D (ACSM beginner row 8–12) |
-| Nordic, Copenhagen | the library card's dose at the player's level (S4: 2 × 4 … 3 × 6, maintenance 2 × 5; S5 per side) | — | 75 s | lower in 3 s | WORKOUTS.md S4, S5 |
+| Nordic, Copenhagen | the library card's dose at the player's level (S4: 2 × 4 … 3 × 6, maintenance 2 × 5; S5 per side; the adduction slot is side-lying adduction 2 × 8 on level 1, the short lever on levels 2–5: 1 × 5 on level 2, 2 × 8 from level 3, since the catalogue has no long lever) | — | 75 s | lower in 3 s | WORKOUTS.md S4, S5 |
 | Power, jumps | 3 × 5 (one-legged 3 × 4 per leg) | maximal intent | 90 s | high or far, land softly | [G9]; S3; rest D |
 | Power, loaded | 3 × 5 | never to failure | 2.5 min | as fast as possible | ACSM [G22]; value D |
 | Isometric, maximal push | 4 × 5 s | push as hard and fast as possible | 90 s | — | Lum & Barbosa 1–5 s, 30–90 s total [G23]; value D |
