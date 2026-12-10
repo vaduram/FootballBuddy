@@ -1851,9 +1851,7 @@ final class AppModel {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         var read: Set<HKObjectType> = [
             HKObjectType.workoutType(),
-            HKQuantityType(.heartRate),
             HKQuantityType(.restingHeartRate),
-            HKQuantityType(.heartRateVariabilitySDNN),
             HKCategoryType(.sleepAnalysis),
             HKCharacteristicType(.dateOfBirth),
         ]

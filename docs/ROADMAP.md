@@ -63,7 +63,7 @@ Hodinky musí mít watchOS 10 nebo novější (Series 3 nestačí). Ovládání 
 - [ ] Komplikace ve všech čtyřech rodinách a ve Smart Stacku.
 
 **iPhone**
-- [ ] Zdraví: spánek, fáze spánku, klidový tep a HRV se načtou; RPE se zapíše k workoutu.
+- [ ] Zdraví: spánek, fáze spánku a klidový tep se načtou (HRV a tep iPhone ve Zdraví nežádá ani nečte); RPE se zapíše k workoutu.
 - [ ] Ranní HRV s pásem dá rozumnou hodnotu (desítky ms).
 - [ ] Kamera: výskok a sprint na 30 m dají rozumné hodnoty při 240 fps.
 - [ ] Ovládání (iOS 18): ranní dotazník a přidání tréninku z Ovládacího centra a zamčené obrazovky, i když aplikace neběží.
