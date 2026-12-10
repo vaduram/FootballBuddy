@@ -61,7 +61,7 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 - **Vstávání:** medián konců spánku za 28 dní, zvlášť pro pracovní dny a víkendy (aspoň 3 rána daného druhu, jinak všechna). Bez dat se počítá s 7:00.
   - Pokud je zítra zápas se známým výkopem, vstávání je nejpozději 3 h před výkopem. *Odvozeno.*
 - **Čas do postele** = vstávání − potřeba − 15 min na usnutí, zaokrouhleno dolů na 5 min.
-  - Před zápasem navíc **o 30 min dřív**. Opírá se o [D1] a [R55], konkrétní hodnota 30 min je naše volba.
+  - Před zápasem navíc **o 30 min dřív**, ve dvou nocích před ním (`SleepPlan`; původně jen v jedné, viz [READINESS.md](algorithms/READINESS.md) §3.7 a [IMPLEMENTED_READINESS.md](algorithms/IMPLEMENTED_READINESS.md) §5). Opírá se o [D1] a [R55], konkrétní hodnota 30 min a dvě noci jsou naše volba.
 - **Spánkový dluh:** pokud poslední 3 noci chyběla do potřeby v součtu aspoň 1,5 h, karta to popíše a doporučí dřívější večer. Bez hodnocení a bez varování.
 - **Připomínka:** volitelná, ve výchozím stavu vypnutá. Přijde 30 min před časem do postele, plánuje se na 7 večerů dopředu (`SleepPlanner.reminderNights`) a přepočítá se při každém obnovení dat. Klepnutí otevře Dnes večer. Noc změny času viz docs/AUTOMATION.md §6 (NT4).
 
@@ -95,14 +95,14 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 
 - **Alkohol (Ebrahim et al. 2013, přehled 27 studií):** u zdravých lidí alkohol v každé dávce zkracuje usínání. Ve vyšších dávkách prohlubuje spánek první poloviny noci, potlačuje REM spánek v první polovině a ve druhé polovině noci spánek narušuje [D2]. *Jistota: střední až vysoká (přehled laboratorních studií).*
 - **Kofein (Drake et al. 2013):** 400 mg kofeinu 0, 3 i 6 h před spaním narušilo spánek. I 6 h před spaním zkrátilo celkový spánek o víc než hodinu (objektivně měřeno doma). Subjektivně to účastníci často nepoznali [D3]. *Jistota: střední (12 lidí, vysoká dávka).*
-  - Hranice „po 14:00“ je naše praktická volba: při obvyklém usínání kolem 22–23 h je to 8 h před spaním. *Odvozeno.*
+  - Hranice „po 14:00“ byla původní praktická volba (8 h před spaním při usínání kolem 22–23 h). Dnes aplikace bere osobní čas: obvyklé usínání − 9 h, zaokrouhleno dolů na půlhodinu; 14:00 platí jen bez dat o usínání (READINESS.md §3.9, IMPLEMENTED_READINESS.md §5). *Odvozeno.*
 - **Stres mimo fotbal:** subjektivní stres patří mezi rušivé vlivy tepových ukazatelů [R28] a je položkou wellness dotazníků [R20]. Pro vztah ke spánku amatérských hráčů jsem studii nehledal. Proto jen popis v datech hráče.
 
 ### Metoda (odvozeno)
 
 - **Otázky:** tři volitelné otázky k rannímu dotazníku, ve výchozím stavu vypnuté:
   - alkohol včera: žádný / 1–2 / 3 a víc,
-  - kofein (káva, energetický nápoj, kola) včera po 14:00: ano / ne,
+  - kofein (káva, energetický nápoj, kola) včera po osobním čase (obvyklé usínání − 9 h; bez dat 14:00): ano / ne,
   - stres mimo fotbal 1–5, kde 5 = klid, stejně jako ostatní položky.
 - **Ukládání:** odpovědi se ukládají jen do záznamu ranního dotazníku. Jsou tedy v telefonu a ve hráčových zálohách. Nikam se neposílají, nejdou do Zdraví, do hodinek ani do widgetu.
 - **Vzorce:** pro každý návyk se porovná spánek noci, která skončila ráno dotazníku, ve dvou skupinách:
@@ -110,8 +110,8 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
   - po pozdním kofeinu proti bez něj,
   - stres 1–2 proti 4–5; trojky se nepočítají.
 - **Metrika:** medián délky spánku z hodinek. Bez hodinek průměr hodnocení kvality spánku.
-- **Podmínky zobrazení:** aspoň **4 noci v každé skupině**, za posledních 90 dní. Vždy se uvádějí počty nocí.
-- **Formulace:** rozdíl pod 15 min (nebo pod 0,3 bodu) se označí „zatím žádný jasný rozdíl“. Texty jsou neutrální: žádné „měl bys“, „špatné“, „vyhni se“. Hlídá to test ve všech jazycích. Pod kartou je poznámka, že jde o vzorce, ne o důkaz příčiny.
+- **Podmínky zobrazení:** aspoň **5 nocí v každé skupině** (`PatternTest.minimumPerGroup`), za posledních 90 dní. Vždy se uvádějí počty nocí.
+- **Formulace:** rozdíl pod nejmenším smysluplným rozdílem signálu (u spánku 20 min; `PatternTest`, IMPLEMENTED_READINESS.md §6) se označí „zatím žádný jasný rozdíl“. Texty jsou neutrální: žádné „měl bys“, „špatné“, „vyhni se“. Hlídá to test ve všech jazycích. Pod kartou je poznámka, že jde o vzorce, ne o důkaz příčiny.
 
 ---
 
