@@ -145,12 +145,21 @@ public enum AccelerationHistory {
     public static let minSessions = 5
     public static let recentSessions = 10
 
+    /// Efforts start and end at shares of the MSS, so only sessions analysed with an MSS within this (km/h)
+    /// of the compared one count the same way. An app choice: 1 km/h moves the 60 % target by 0.6 km/h.
+    static let sameTopSpeedTolerance = 1.0
+
     /// The median of the player's last 10 sessions of the same kind before this one, counted the
-    /// current way; `nil` until there are 5.
+    /// current way (same definition version, MSS within `sameTopSpeedTolerance`); `nil` until there are 5.
     public static func usual(before summary: SessionSummary, in summaries: [SessionSummary]) -> Double? {
+        func topSpeedKmh(_ s: SessionSummary) -> Double {
+            s.context?.personalTopSpeedKmh.flatMap { $0 > 0 ? $0 : nil } ?? SpeedChangeRule.defaultTopSpeed * 3.6
+        }
+        let reference = topSpeedKmh(summary)
         let earlier = summaries
             .filter { $0.kind == summary.kind && $0.startDate < summary.startDate
-                && ($0.analysisVersion ?? 0) >= SessionSummary.currentAnalysisVersion }
+                && ($0.analysisVersion ?? 0) >= SessionSummary.currentAnalysisVersion
+                && abs(topSpeedKmh($0) - reference) <= sameTopSpeedTolerance }
             .sorted { $0.startDate > $1.startDate }
             .compactMap(\.accelerations)
             .prefix(recentSessions)

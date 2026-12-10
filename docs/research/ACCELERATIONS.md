@@ -51,5 +51,6 @@ Práh 2 m/s² na jednosekundové změně, 5s medián, nová rychlost nespadne o 
 ## Jistota
 
 - Vysoká: práh 3 m/s² je nejčastější u 10Hz systémů; 1Hz GPS je slabá pro rychlé změny rychlosti.
+- „Stejná definice“ znamená i stejnou MSS: začátek a cíl zrychlení jsou podíly MSS, proto `AccelerationHistory.usual` bere jen souhrny spočítané s MSS do 1 km/h od porovnávaného (bez vlastní MSS se bere 27 km/h); jinak vrátí `nil`, dokud nepřijde přepočet (volba aplikace, nikoli převzatý standard).
 - Nízká: naše definice (9 km/h během 3 s, 50 % / 60 % MSS) je poctivější pojmenování toho, co 1Hz GPS zachytí, ne převzatý ani validovaný standard. Počty závisí na vyhlazení a prazích, proto je definice verzovaná (`SessionSummary.analysisVersion`).
 - Nízká: počty u amatérů a srovnatelnost s jakýmkoli publikovaným číslem.
