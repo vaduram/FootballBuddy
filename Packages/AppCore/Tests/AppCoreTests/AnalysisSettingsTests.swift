@@ -23,7 +23,7 @@ import Testing
         ("sprintMinDuration", { $0.sprintMinDuration = 3 }),
         ("restingHeartRateSource", { $0.restingHeartRateSource = .source("Oura") }),
         ("position", { $0.position = .goalkeeper }),
-        ("pitches", { $0.pitches = [PitchCalibration(name: "A", corners: [])] }),
+        ("pitches", { $0.pitches = [PitchCalibration(name: "A", corners: [GeoCoordinate(latitude: 49, longitude: 17), GeoCoordinate(latitude: 49, longitude: 17.001), GeoCoordinate(latitude: 49.001, longitude: 17.001), GeoCoordinate(latitude: 49.001, longitude: 17)])] }),
     ] }
 
     @Test func settingsTheAnalysisDoesNotReadSkipTheRecompute() {
