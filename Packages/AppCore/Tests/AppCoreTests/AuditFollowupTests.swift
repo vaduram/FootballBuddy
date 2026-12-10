@@ -139,6 +139,22 @@ struct AuditFollowupTests {
         #expect(list.isEmpty)
     }
 
+    @Test func aRatingQueuedDuringTheWriteIsNotRemovedWithTheOldOne() {
+        let id = UUID()
+        let old = PendingEffort(sessionID: id, effort: 6, start: now, end: now, isFitnessTest: false, addedAt: now)
+        var newer = old
+        newer.effort = 8
+        newer.addedAt = now.addingTimeInterval(30)
+        let list = PendingEfforts.adding(newer, to: [old])
+
+        let after = PendingEfforts.after(.saved, tried: old, in: list, now: now)
+
+        #expect(after == [newer])
+        #expect(PendingEfforts.queued(since: [old], in: after) == [newer])
+        #expect(PendingEfforts.after(.saved, tried: newer, in: after, now: now).isEmpty)
+        #expect(PendingEfforts.queued(since: [newer], in: after).isEmpty)
+    }
+
     @Test func aRatingStopsWaitingAfterFiveTriesOrTwoWeeks() {
         var item = PendingEffort(sessionID: UUID(), effort: 5, start: now, end: now, isFitnessTest: false,
                                  attempts: PendingEfforts.maxAttempts - 1, addedAt: now)

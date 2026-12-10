@@ -137,7 +137,11 @@ final class SwiftDataStateStore: AppStateStore {
 
     private func commit() {
         guard savesImmediately else { return }
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            Persistence.log.error("State save failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private func fetch<E: PersistentModel>(_ descriptor: FetchDescriptor<E>) -> [E] {

@@ -84,6 +84,22 @@ public enum PendingEfforts {
         }
     }
 
+    /// As `after(_:for:in:now:)` for the rating that was tried: a newer rating of the same session, queued while the
+    /// write was waiting for Health, stays as it is.
+    public static func after(_ outcome: Outcome, tried item: PendingEffort, in list: [PendingEffort], now: Date) -> [PendingEffort] {
+        guard list.contains(where: { isSameRating($0, item) }) else { return list }
+        return after(outcome, for: item.sessionID, in: list, now: now)
+    }
+
+    /// The ratings queued since `tried` was taken: they still need a write.
+    public static func queued(since tried: [PendingEffort], in list: [PendingEffort]) -> [PendingEffort] {
+        list.filter { current in !tried.contains { isSameRating($0, current) } }
+    }
+
+    private static func isSameRating(_ a: PendingEffort, _ b: PendingEffort) -> Bool {
+        a.sessionID == b.sessionID && a.effort == b.effort && a.addedAt == b.addedAt
+    }
+
     public static func pruned(_ list: [PendingEffort], now: Date) -> [PendingEffort] {
         list.filter { !isExpired($0, now: now) }
     }
