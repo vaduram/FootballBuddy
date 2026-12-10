@@ -25,7 +25,7 @@ Až bude mít Martin Mac (asi 17.–18. 12. 2026). Položky jsou seskupené podl
 - [ ] ⚠ Záloha: obnovení na plném disku ukáže hlášku a nic nesmaže (#518).
 - [ ] ⚠ Obnovení zálohy s asi 300 tréninky: jak dlouho trvá a zda aplikace zůstane použitelná (#526).
 - [ ] ⚠ Záloha nad limitem pro rozbalení na iPhonu: odmítne se se srozumitelnou hláškou (#526).
-- [ ] ⚠ Po aktualizaci na novou verzi se načte starý deník aktivit a nastavení (#529, #530, pokud sloučeno).
+- [ ] ⚠ Po aktualizaci na novou verzi se načte starý deník aktivit a nastavení (#529).
 - [ ] ⚠ Import skutečných FIT souborů z Garminu a Corosu: trasa, tep a pauzy sedí. Kontrola CRC může odmítnout zařízení, které píše špatné CRC (#526; ROADMAP).
 - [ ] ⚠ Import GPX/TCX z Garminu a Stravy: mezera 120 s mezi body neznehodnotí záznam (chytré nahrávání je riziko) (WP8, Z15).
 - [ ] Importy z doby před WP8 nemají `importedFrom`; zkontrolovat, že se zobrazí (WP8).
@@ -94,7 +94,7 @@ Až bude mít Martin Mac (asi 17.–18. 12. 2026). Položky jsou seskupené podl
 
 - [ ] ⚠ Celý zápas se spuštěnou rukou a zhasnutým displejem: záznam nepřeruší (viz skupina 3, GPS a baterie) (ROADMAP).
 - [ ] Hodinky v den zápasu bez zadaného výkopu: nenabídnou trénink (#519).
-- [ ] Žádná připomínka rozcvičky v den ručně zadaného zápasu (#529, #530, pokud sloučeno).
+- [ ] Žádná připomínka rozcvičky v den ručně zadaného zápasu (#529).
 - [ ] Dnes a dotazník v den zápasu a den před ním: řádky se zobrazí správně (WP7).
 - [ ] Po zápase: sprinty a HSR metry na kartě hráče po přepočtu (analysis 11) dávají smysl; u starých tréninků s GPS skoky mohou klesnout (#524).
 - [ ] Po zápase: podíl GPS ≥ 0,9 (viz skupina 2) (WP8).
