@@ -79,7 +79,7 @@ struct VideoJumpTests {
         let expected: Int? = 130
         #expect(bestFrame == expected)
         let height = test.bestHeightCm ?? 0
-        #expect(isClose(height, JumpMath.heightCm(flightTime: 130.0 / 240), tolerance: 1e-9))
+        #expect(isClose(height, 35.978515625, tolerance: 1e-6))
         let none = JumpTest(date: Date(), trials: [JumpTrial(takeOffFrame: 0, landingFrame: 10, fps: 240, source: .automatic)])
         #expect(none.best == nil)
     }

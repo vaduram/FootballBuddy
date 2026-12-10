@@ -91,7 +91,7 @@ extension FitnessStrings {
         trendLessPrecise: "Un test n'avait qu'un palier utilisable, sa valeur est donc moins précise.",
         trendConditions: "Les conditions différaient (température, humidité ou heure), lis le changement avec prudence.",
         trendNeedsMore: "Refais le test dans 3 à 6 semaines, à la même heure, pour voir une tendance.",
-        period: { $0 < 14 ? "\($0) \($0 == 1 ? "jour" : "jours")" : "\($0 / 7) semaines" },
+        period: { $0 < 14 ? "\($0) \(frenchPlural($0, "jour", "jours"))" : "\($0 / 7) semaines" },
 
         capacityTitle: "Capacité de course (30-15 IFT)",
         viftFaster: { stages, speed, period in "\(stages) \(stages <= 1 ? "palier" : "paliers") de plus qu'au test précédent, il y a \(period) : \(speed) plus vite." },
@@ -135,7 +135,7 @@ extension FitnessStrings {
             "Tu as couru \(yours) m/min. Des \(position) amateurs dans une étude : \(low)–\(high) m/min."
         },
         benchmarkSeasonLine: { yours, matches, position, low, high in
-            "Ta moyenne sur \(matches) match\(matches == 1 ? "" : "s") : \(yours) m/min. Des \(position) amateurs dans une étude : \(low)–\(high) m/min."
+            "Ta moyenne sur \(matches) match\(frenchPlural(matches, "", "s")) : \(yours) m/min. Des \(position) amateurs dans une étude : \(low)–\(high) m/min."
         },
         benchmarkSource: { citation, sample in
             "Pour situer seulement, pas une note : \(citation) ; \(sample). La montre mesure avec un GPS à 1 Hz, les valeurs peuvent donc différer."

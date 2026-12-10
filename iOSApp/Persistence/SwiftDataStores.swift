@@ -127,6 +127,7 @@ final class SwiftDataSessionStore: SessionStore {
 
 final class SwiftDataStateStore: AppStateStore {
     static let settingsKey = "app"
+    static let unreadableSuffix = "-unreadable"
     static let morningHRVSeries = "morningHRV"
     static let morningHeartRateSeries = "morningHeartRate"
     static let activityLogKey = "activityLog"
@@ -160,9 +161,35 @@ final class SwiftDataStateStore: AppStateStore {
 
     /// Small whole-list values (the activity log, dismissed suggestions) as one SettingsEntity row
     /// per key; no schema change, and like settings they follow the store into iCloud and backups.
-    private func loadPayload<T: Decodable>(_ type: T.Type, key: String) -> T? {
+    private func rawPayload(key: String) -> Data? {
         let rows = fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key }))
-        return rows.max { $0.updatedAt < $1.updatedAt }.flatMap { PayloadCoding.decode(type, from: $0.payload) }
+        return rows.max { $0.updatedAt < $1.updatedAt }?.payload
+    }
+
+    private func loadPayload<T: Decodable>(_ type: T.Type, key: String) -> T? {
+        guard let raw = rawPayload(key: key) else { return nil }
+        let decoder = JSONDecoder()
+        let dropped = DroppedCounter()
+        decoder.userInfo[.droppedCounter] = dropped
+        let value = try? decoder.decode(type, from: raw)
+        if value == nil { keepUnreadable(raw, key: key) }
+        if dropped.count > 0 {
+            Persistence.log.error("\(key, privacy: .public): \(dropped.count) entries left out, this version cannot read them")
+            keepUnreadable(raw, key: key)
+        }
+        return value
+    }
+
+    /// A stored value this version cannot read is copied under `<key>-unreadable` before the empty default can be
+    /// saved over it, so a newer version (or a fix) can still read it. The first copy stays.
+    private func keepUnreadable(_ raw: Data, key: String) {
+        let copyKey = key + Self.unreadableSuffix
+        guard rawPayload(key: copyKey) == nil else { return }
+        let row = SettingsEntity(key: copyKey)
+        row.payload = raw
+        row.updatedAt = Date()
+        context.insert(row)
+        commit()
     }
 
     private func savePayload<T: Encodable>(_ value: T, key: String) {
@@ -176,7 +203,19 @@ final class SwiftDataStateStore: AppStateStore {
         commit()
     }
 
-    func loadActivityLog() -> [ActivityLogEntry] { loadPayload([ActivityLogEntry].self, key: Self.activityLogKey) ?? [] }
+    /// Entry by entry: one this version cannot read is left out, the others stay.
+    func loadActivityLog() -> [ActivityLogEntry] {
+        guard let raw = rawPayload(key: Self.activityLogKey) else { return [] }
+        guard let read = LenientPayload.decodeList(ActivityLogEntry.self, from: raw) else {
+            keepUnreadable(raw, key: Self.activityLogKey)
+            return []
+        }
+        if read.dropped > 0 {
+            Persistence.log.error("activityLog: \(read.dropped) entries left out, this version cannot read them")
+            keepUnreadable(raw, key: Self.activityLogKey)
+        }
+        return read.values
+    }
     func saveActivityLog(_ entries: [ActivityLogEntry]) { savePayload(entries, key: Self.activityLogKey) }
     func loadDismissedHalfTimeSplits() -> [String] { loadPayload([String].self, key: Self.dismissedSplitsKey) ?? [] }
     func saveDismissedHalfTimeSplits(_ ids: [String]) { savePayload(ids, key: Self.dismissedSplitsKey) }
@@ -199,9 +238,7 @@ final class SwiftDataStateStore: AppStateStore {
     // MARK: Settings
 
     func loadSettings() -> AppSettings? {
-        let key = Self.settingsKey
-        let rows = fetch(FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.key == key }))
-        return rows.max { $0.updatedAt < $1.updatedAt }.flatMap { PayloadCoding.decode(AppSettings.self, from: $0.payload) }
+        loadPayload(AppSettings.self, key: Self.settingsKey)
     }
 
     func saveSettings(_ settings: AppSettings) {

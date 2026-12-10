@@ -1,9 +1,9 @@
 import Foundation
 
-private func days(_ n: Int) -> String { n == 1 ? "1 jour" : "\(n) jours" }
-private func matches(_ n: Int) -> String { n == 1 ? "1 match" : "\(n) matchs" }
-private func mornings(_ n: Int) -> String { n == 1 ? "1 matin" : "\(n) matins" }
-private func measurements(_ n: Int) -> String { n == 1 ? "1 mesure" : "\(n) mesures" }
+private func days(_ n: Int) -> String { frenchPlural(n, "\(n) jour", "\(n) jours") }
+private func matches(_ n: Int) -> String { frenchPlural(n, "\(n) match", "\(n) matchs") }
+private func mornings(_ n: Int) -> String { frenchPlural(n, "\(n) matin", "\(n) matins") }
+private func measurements(_ n: Int) -> String { frenchPlural(n, "\(n) mesure", "\(n) mesures") }
 private func cap(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
 private func afterMatch(_ offset: Int) -> String { offset == 1 ? "le lendemain d’un match" : "deux jours après un match" }
 

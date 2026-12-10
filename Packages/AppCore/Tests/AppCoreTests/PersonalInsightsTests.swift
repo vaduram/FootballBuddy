@@ -175,18 +175,19 @@ struct PersonalInsightsTests {
     }
 
     /// The `explain` demo screen shows the readiness insight of the demo player: it must have something to say.
-    @Test func demoPlayerHasPersonalPatterns() {
-        // Noon: the demo's match today kicks off at 10:00, and before it has started it is not a played
-        // match yet, so from midnight to 10:00 the night before it did not count and this test failed.
-        let local = Calendar(identifier: .gregorian)
-        let now = local.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
-        let sessions = DemoData.library(now: now).map {
+    /// From noon on: the demo's match today kicks off at 10:00, and before it has started it is not a played match yet, so
+    /// the night before it does not count (this failed between midnight and 10:00 on a real clock).
+    @Test(arguments: TestClocks.days.filter { $0.hour >= 12 })
+    func demoPlayerHasPersonalPatterns(_ clock: ClockCase) {
+        let local = clock.calendar
+        let now = clock.now
+        let sessions = DemoData.library(now: now, calendar: local).map {
             SessionSummary(record: $0, analysis: SessionAnalysis(record: $0, settings: AppSettings(), context: AnalysisContext(currentYear: 2026)))
         }
         let input = PersonalInsightInput(
-            today: now, wellness: DemoData.wellness(now: now), sleep: DemoData.sleepNights(now: now),
-            restingHeartRate: DemoData.restingHeartRate(now: now), morningHRV: DemoData.morningHRV(now: now),
-            sessions: sessions, fixtures: DemoData.fixtures(now: now)
+            today: now, wellness: DemoData.wellness(now: now, calendar: local), sleep: DemoData.sleepNights(now: now, calendar: local),
+            restingHeartRate: DemoData.restingHeartRate(now: now, calendar: local), morningHRV: DemoData.morningHRV(now: now, calendar: local),
+            sessions: sessions, fixtures: DemoData.fixtures(now: now, calendar: local)
         )
         let checkIn = PersonalInsights.insight("checkIn", input, calendar: local, language: .en)!
         let sleep = PersonalInsights.insight("sleep", input, calendar: local, language: .en)!

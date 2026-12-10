@@ -8,7 +8,7 @@ extension AppModel {
     var weeklyReview: WeeklyReview {
         WeeklyReview.build(WeeklyReviewInput(
             now: Date(), sessions: summaries, extras: activityLog, calibration: loadCalibration, readiness: readinessInput,
-            fixtures: fixtures, manualNextMatch: nextFixture == nil ? settings.nextMatchDate : nil, schedule: settings.schedule,
+            fixtures: fixtures, manualNextMatch: MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: Date()), schedule: settings.schedule,
             warmUps: warmUps, plan: settings.trainingPlan.map { anchoredPlan($0) }, ambition: settings.ambition
         ))
     }

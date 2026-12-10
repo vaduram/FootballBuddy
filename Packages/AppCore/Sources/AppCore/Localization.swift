@@ -7,13 +7,9 @@ import Foundation
 public enum AppLanguage: String, Sendable, CaseIterable {
     case en, cs, de, fr, es, pl
 
-    /// Set it to override the device; `nil` follows the app's own localization.
-    nonisolated(unsafe) public static var override: AppLanguage?
-
     /// The language the app's UI runs in (`Bundle.main.preferredLocalizations`), so AppCore text
     /// matches the screens around it. A test runner has no localizations and gets English.
     public static var current: AppLanguage {
-        if let override { return override }
         return Bundle.main.preferredLocalizations.lazy.compactMap(AppLanguage.init(code:)).first ?? .en
     }
 

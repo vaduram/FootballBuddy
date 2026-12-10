@@ -66,8 +66,10 @@ struct WorkoutRulesScenarioTests {
 
     @Test func allowedWorkoutsAreSafe() {
         var failures: [String] = []
+        var checked = 0
         for item in Self.cases {
             guard let permit = item.result.permit else { continue }
+            checked += 1
             let w = item.workout, c = item.context
             let cls = WorkoutRules.effective(w, phase: w.id == .nordic && permit.variant == .maintenance ? .maintenance : .standard).0
             let hard = cls.isHard || permit.variant == .speedLite
@@ -110,6 +112,7 @@ struct WorkoutRulesScenarioTests {
             }
             if !problems.isEmpty && failures.count < 12 { failures.append("\(w.id.code) \(problems): \(Self.describe(c))") }
         }
+        #expect(checked > 1000, "only \(checked) allowed cases were checked")
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
     }
 
@@ -117,8 +120,10 @@ struct WorkoutRulesScenarioTests {
 
     @Test func everyBlockNamesARealReason() {
         var failures: [String] = []
+        var checked = 0
         for item in Self.cases {
             guard let block = item.result.block else { continue }
+            checked += 1
             let w = item.workout, c = item.context
             let to = c.daysToMatch, since = c.daysSinceMatch
             let ok: Bool = switch block {
@@ -156,6 +161,7 @@ struct WorkoutRulesScenarioTests {
             }
             if !ok && failures.count < 12 { failures.append("\(w.id.code) blocked by \(block): \(Self.describe(c))") }
         }
+        #expect(checked > 1000, "only \(checked) blocked cases were checked")
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
     }
 

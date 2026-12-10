@@ -5,22 +5,26 @@ import Testing
 /// The demo library feeds the simulator screenshots, so it should look like an amateur player.
 struct DemoDataTests {
     let now = Date(timeIntervalSince1970: 1_795_900_000)
+    let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "Europe/Prague")!)
 
-    @Test func demoAchievementsShowBothEarnedAndLocked() throws {
-        let calendar = Trends.weekCalendar()
+    /// The same instant (Saturday 28 Nov 2026, 22:06 in Prague, Sunday 06:06 on Kiritimati) in four zones: the demo's counts must not
+    /// depend on where the machine is.
+    @Test(arguments: ["Europe/Prague", "UTC", "America/Los_Angeles", "Pacific/Kiritimati"])
+    func demoAchievementsShowBothEarnedAndLocked(_ zone: String) throws {
+        let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: zone)!)
         let library = SessionLibrary(store: InMemorySessionStore())
         var settings = AppSettings()
         settings.pitches = [DemoData.pitch]
-        for record in DemoData.library(now: now) {
+        for record in DemoData.library(now: now, calendar: calendar) {
             try library.save(record, settings: settings, now: now)
         }
-        let warmUps = DemoData.warmUps(now: now)
+        let warmUps = DemoData.warmUps(now: now, calendar: calendar)
         #expect(warmUps.count == 7)
         #expect(warmUps.allSatisfy { $0 < now })
 
         let report = Achievements.evaluate(AchievementInput(
-            today: now, sessions: try library.summaries(), wellness: DemoData.wellness(now: now),
-            sleep: DemoData.sleepNights(now: now), morningHRV: DemoData.morningHRV(now: now),
+            today: now, sessions: try library.summaries(), wellness: DemoData.wellness(now: now, calendar: calendar),
+            sleep: DemoData.sleepNights(now: now, calendar: calendar), morningHRV: DemoData.morningHRV(now: now, calendar: calendar),
             warmUps: warmUps, hasPitch: true, ledger: DemoData.achievementLedger(now: now, calendar: calendar)
         ), calendar: calendar)
         let earned = report.achievements.filter(\.isEarned).map(\.kind)
@@ -40,7 +44,7 @@ struct DemoDataTests {
         settings.birthYear = 1992
         settings.pitches = [DemoData.pitch]
         let library = SessionLibrary(store: InMemorySessionStore())
-        for record in DemoData.library(now: now) {
+        for record in DemoData.library(now: now, calendar: calendar) {
             try library.save(record, settings: settings, now: now)
         }
 

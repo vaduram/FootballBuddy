@@ -12,7 +12,7 @@ extension WeekReviewStrings {
         sectionNextWeek: "Semaine prochaine",
         sectionHighlights: "Temps forts",
 
-        hardDays: { "\($0) \(simplePlural($0, "jour dur", "jours durs")) cette semaine" },
+        hardDays: { "\($0) \(frenchPlural($0, "jour dur", "jours durs")) cette semaine" },
         fatigueTitle: "Lundi matin",
 
         matches: "Matchs",
@@ -22,7 +22,7 @@ extension WeekReviewStrings {
         sprints: "Sprints",
         topSpeed: "Vitesse max",
         accelerations: "Accélérations",
-        extrasDone: { "\($0) \(simplePlural($0, "extra fait", "extras faits"))" },
+        extrasDone: { "\($0) \(frenchPlural($0, "extra fait", "extras faits"))" },
         noSessions: "Aucune séance enregistrée cette semaine.",
 
         readinessMornings: "Forme du jour le matin",
@@ -30,13 +30,13 @@ extension WeekReviewStrings {
         levelOrange: "Vas-y doucement",
         levelRed: "Journée facile",
         levelUnknown: "Pas de données",
-        sleepAverage: { "\($0) par nuit en moyenne (\($1) \(simplePlural($1, "nuit", "nuits")))" },
+        sleepAverage: { "\($0) par nuit en moyenne (\($1) \(frenchPlural($1, "nuit", "nuits")))" },
         sleepUsual: { "habituellement \($0)" },
         sleepNone: "Pas de données de sommeil cette semaine.",
 
         gateMovesOn: { "Tu as fait \($0) % de la semaine du plan et ta forme a tenu : la semaine prochaine, le plan avance." },
         gateTooLittle: { "La semaine du plan a atteint \($0) % (il avance à partir de \(PlanningNumbers.completionPercent) %) : la semaine prochaine reprend le même niveau." },
-        gateRedDays: { "\($0) \(simplePlural($0, "matin", "matins")) avec plusieurs signes de forme hors de l’habitude : la semaine prochaine reprend le même niveau." },
+        gateRedDays: { "\($0) \(frenchPlural($0, "matin", "matins")) avec plusieurs signes de forme hors de l’habitude : la semaine prochaine reprend le même niveau." },
         gateEffort: { "Tes entraînements t’ont paru à \($0) au lieu de ton \($1) habituel sur 10 : la semaine prochaine reprend le même niveau." },
 
         nextWeekEmpty: "Aucun match ni entraînement d’équipe prévu la semaine prochaine.",
@@ -46,7 +46,7 @@ extension WeekReviewStrings {
         highlightTopSpeed: { "Nouvelle vitesse max : \($0)" },
         highlightLongestSprint: { "Plus long sprint jusqu’ici : \($0)" },
         highlightPlan: "Semaine du plan réussie : le plan avance",
-        highlightActiveWeeks: { "\($0) \(simplePlural($0, "semaine", "semaines")) de suite avec du foot" },
+        highlightActiveWeeks: { "\($0) \(frenchPlural($0, "semaine", "semaines")) de suite avec du foot" },
         highlightCheckIns: "Check-in du matin chaque jour",
         highlightWarmUps: { "\($0 == 1 ? "Un échauffement" : "\($0) échauffements") FIFA 11+" },
         highlightSleep: { $0 == 1 ? "7 heures ou plus sur 1 nuit" : "7 heures ou plus sur les \($0) nuits" },

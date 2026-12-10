@@ -556,7 +556,7 @@ final class AppModel {
         let reminders = settings.warmUpReminder
             ? FIFA11Plus.warmUpReminders(now: now, schedule: settings.schedule,
                                          defaultHour: Self.warmUpReminderHour, completions: warmUps,
-                                         matchDays: fixtures.map { $0.kickoff(in: .current) }, teamDays: settings.teamWarmUpDays,
+                                         matchDays: phoneDay.scheduledMatchDays, teamDays: settings.teamWarmUpDays,
                                          plan: settings.trainingPlan, restDays: restToday ? [now] : [])
             : []
         Reminders.scheduleWarmUps(reminders)
@@ -585,23 +585,12 @@ final class AppModel {
 
     /// The day planner's advice before the pain log; the pain screens read its type (S8, `painKeptDay`).
     var plannedAdvice: TrainingAdvice {
-        let calendar = Calendar.current
-        let lastNight = ReadinessCalculator.lastNightHours(sleepNights, on: Date(), calendar: calendar)
-        var context = DayContext(
-            today: Date(), fixtures: fixtures,
-            recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
-            manualNextMatch: settings.nextMatchDate,
-            readiness: readiness, lastNightHours: lastNight, load: loadTrend, calendar: calendar,
-            schedule: settings.schedule, teamPaused: teamPaused
-        ).with(memory: trainingMemory)
-        context.nextMatchImportant = nextMatchImportant
-        context.adjustment = dayAdjustment
-        context.breakDay = planSnapshot?.breakDay(today: Date(), calendar: calendar)
-        return DayPlanner.advise(context, calendar: calendar)
+        phoneDay.plannedAdvice(readiness: readiness, load: loadTrend, memory: trainingMemory, teamPaused: teamPaused,
+                               adjustment: dayAdjustment, plan: planSnapshot)
     }
 
     var advice: TrainingAdvice {
-        painLog.adjust(plannedAdvice, now: Date(), calendar: Calendar.current)
+        phoneDay.advice(planned: plannedAdvice)
     }
 
     // MARK: Load channels, hard days, leftover fatigue
@@ -649,31 +638,8 @@ final class AppModel {
 
     /// The next seven days: matches, team trainings and, when the player opted in, extra activities.
     var weekPlan: [PlannedDay] {
-        let calendar = Calendar.current
-        let lastNight = ReadinessCalculator.lastNightHours(sleepNights, on: Date(), calendar: calendar)
-        var context = ActivityPlanContext(
-            today: Date(), schedule: settings.schedule, fixtures: fixtures,
-            recordedMatches: summaries.filter { $0.kind == .match }.map(\.startDate),
-            manualNextMatch: settings.nextMatchDate,
-            available: settings.suggestExtraActivities || activePlanTarget != nil ? settings.extraActivities : [],
-            readiness: readiness.level, lastNightHours: lastNight, loadWellAbove: loadTrend.isWellAbove,
-            log: activityLog, plan: weekPlanTarget
-        )
-        context.restDay = RestDayCall.decide(trainingMemory, readiness: readiness)?.ceiling
-        context.ill = readiness.ill
-        let pain = painLog.dayEffect(now: Date(), calendar: calendar)
-        if let ceiling = pain.ceiling {
-            context.restDay = ceiling
-            context.painRecovery = true
-        }
-        // S5: the areas the pain log keeps extras off, today and on the following days.
-        context.painFilter = painLog.areaFilter(now: Date(), calendar: calendar)
-        // PLANNING.md R13: a run of off mornings keeps gym and intervals out for three days.
-        let adjustment = trainingAdjustment
-        let week = ReadinessTrend.withoutHardExtras(
-            unplannedReasons(ActivitySuggester.week(context, calendar: calendar), adjustment: adjustment),
-            days: adjustment.hardExtrasOffDays, note: L10n.planning().extrasTrend)
-        return painLog.gate(week, now: Date(), calendar: calendar)
+        phoneDay.weekPlan(readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
+                          adjustment: trainingAdjustment)
     }
 
     func updateSchedule(_ schedule: WeeklySchedule) {
@@ -873,21 +839,11 @@ final class AppModel {
     /// for the start prompt.
     /// `loaded`: the summaries `reload()` just read, so the anchors need no second decode of every summary.
     private func currentWatchSettings(_ settings: AppSettings, loaded: [SessionSummary]? = nil) -> WatchSettings {
-        let now = Date()
-        let horizon = now.addingTimeInterval(14 * 86_400)
-        var matches = MatchSchedule.upcoming(fixtures, now: now).filter { $0.hasKickoffTime && $0.kickoff < horizon }
-            .map { WatchMatch($0) }
-        if matches.isEmpty, let manual = settings.nextMatchDate, manual > now, manual < horizon,
-           MatchSchedule.hasClockTime(manual) {
-            matches = [WatchMatch(kickoff: manual, label: nil)]
-        }
-        let analysis = loaded.map { library.context(now: now, settings: settings, summaries: $0) }
-            ?? (try? library.context(now: now, settings: settings))
-        var watch = WatchSettings(settings: settings, maxHeartRate: currentMaxHeartRate, upcomingMatches: matches, now: now,
-                                  analysis: analysis)
-        watch.pitches = PitchMemory.forWatch(settings.pitches, usage: PitchMemory.usage(of: settings.pitches, summaries: summaries))
-        watch.matchDays = MatchSchedule.untimedMatchDays(fixtures, manual: settings.nextMatchDate, now: now, horizon: horizon)
-        return watch
+        let analysis = loaded.map { library.context(now: Date(), settings: settings, summaries: $0) }
+            ?? (try? library.context(now: Date(), settings: settings))
+        var day = phoneDay
+        day.settings = settings
+        return day.watchSettings(maxHeartRate: currentMaxHeartRate, analysis: analysis, weekCalendar: Trends.weekCalendar())
     }
 
     // MARK: Personal insights

@@ -1,6 +1,6 @@
 import Foundation
 
-private func matches(_ n: Int) -> String { "\(n) \(simplePlural(n, "match", "matchs"))" }
+private func matches(_ n: Int) -> String { "\(n) \(frenchPlural(n, "match", "matchs"))" }
 
 extension InsightStrings {
     static let fr = InsightStrings(
@@ -9,7 +9,7 @@ extension InsightStrings {
         inDays: { $0 == 0 ? "aujourd’hui" : $0 == 1 ? "demain" : "dans \($0) jours" },
         lastMatchLine: { when, opponent, km, sprints in
             var text = "Dernier match : \(when)" + (opponent.map { " contre \($0)" } ?? "")
-            if let km, let sprints { text += ", \(km), \(sprints) \(simplePlural(sprints, "sprint", "sprints"))" }
+            if let km, let sprints { text += ", \(km), \(sprints) \(frenchPlural(sprints, "sprint", "sprints"))" }
             return text + "."
         },
         ofValue: { "\($0) sur \($1)" },
@@ -46,7 +46,7 @@ extension InsightStrings {
         ciLow: { "Sous ta normale : \($0)/25 (d’habitude \($1))" },
         ciOK: { "Dans ta normale : \($0)/25" },
         ciMissing: "Pas encore de check-in aujourd’hui",
-        ciLearning: { "J’apprends ta normale : encore \($0) \(simplePlural($0, "check-in", "check-ins"))" },
+        ciLearning: { "J’apprends ta normale : encore \($0) \(frenchPlural($0, "check-in", "check-ins"))" },
         ciAfterMatch: "Une baisse dans les deux jours après un match est normale : ton corps récupère encore.",
         ciShortNight: { "La nuit dernière a été courte (\($0)), ce qui fait souvent baisser le check-in." },
         ciNoReason: "Ni match ni nuit courte ne l’expliquent : le stress au travail ou à l’école pèse aussi.",
@@ -69,7 +69,7 @@ extension InsightStrings {
         slBelow: { "Sous ta nuit habituelle : \($0) (d’habitude \($1))" },
         slOK: { "Bonne nuit de sommeil : \($0)" },
         slMissing: "Aucun sommeil enregistré la nuit dernière",
-        slLearning: { "J’apprends ta nuit habituelle : encore \($0) \(simplePlural($0, "nuit", "nuits"))" },
+        slLearning: { "J’apprends ta nuit habituelle : encore \($0) \(frenchPlural($0, "nuit", "nuits"))" },
         slMeaningShort: "Après des nuits courtes, la performance baisse en moyenne, surtout lors des séances du soir : aujourd’hui plus court et plus léger.",
         slMeaningOK: "Le sommeil ne te freine pas aujourd’hui.",
         slMatchSoon: { "Ton prochain match est \($0) : les nuits d’avant comptent le plus." },
@@ -95,7 +95,7 @@ extension InsightStrings {
         hvLow: { "Sous ta plage habituelle : \($0) ms (d’habitude \($1))" },
         hvOK: { "Dans ta plage habituelle : \($0) ms" },
         hvNone: "Pas encore de mesure avec ceinture",
-        hvLearning: { "J’apprends ta VFC habituelle : encore \($0) \(simplePlural($0, "mesure", "mesures"))" },
+        hvLearning: { "J’apprends ta VFC habituelle : encore \($0) \(frenchPlural($0, "mesure", "mesures"))" },
         hvMeaningLow: "Plus bas que d’habitude plusieurs jours de suite peut signifier que tu récupères mal de l’entraînement, d’une maladie ou du stress.",
         hvMeaningOK: "Ton système nerveux paraît reposé par rapport à ta normale.",
         hvStreak: { "\($0) mesures de suite sous ta plage habituelle." },
@@ -108,15 +108,15 @@ extension InsightStrings {
         ldUsual: { "Semaine habituelle : \($0) % de ton habitude" },
         ldLearning: "J’apprends ta semaine habituelle",
         ldPaused: "Comparaison en pause",
-        ldAfterBreak: { "De retour après \($0) jours sans séance : la pause a fait baisser ta semaine habituelle, la comparaison revient donc dans \($1) \(simplePlural($1, "jour", "jours"))." },
+        ldAfterBreak: { "De retour après \($0) jours sans séance : la pause a fait baisser ta semaine habituelle, la comparaison revient donc dans \($1) \(frenchPlural($1, "jour", "jours"))." },
         ldOnBreak: { "Aucune séance depuis \($0) jours : la comparaison avec ta semaine habituelle revient deux semaines après ton retour." },
         ldUnratedUsual: "Aucune séance des quatre semaines précédentes n’a de note d’effort : note tes séances pour voir où se situe cette semaine.",
         ldMeaningAbove: "Un grand saut au-dessus de ta semaine habituelle est bon à savoir : pas de séance dure en plus, jours suivants plus légers.",
         ldMeaningUsual: "Proche de ce à quoi ton corps est habitué.",
         ldMeaningBelow: "Plus léger que d’habitude : très bien avant un match ou après une semaine dure.",
-        ldCongested: { "Deux matchs en \($0) \(simplePlural($0, "jour", "jours")) : entre les deux, seulement récupération et activation." },
+        ldCongested: { "Deux matchs en \($0) \(frenchPlural($0, "jour", "jours")) : entre les deux, seulement récupération et activation." },
         ldTipEffort: { "\($0) de tes \($1) dernières séances n’ont pas de note d’effort, leur charge est donc estimée : note-les (1–10) pour la mesurer." },
-        ldTipLearning: { "Ta semaine habituelle apparaît après 4 semaines de séances : encore \($0) \(simplePlural($0, "semaine", "semaines"))." },
+        ldTipLearning: { "Ta semaine habituelle apparaît après 4 semaines de séances : encore \($0) \(frenchPlural($0, "semaine", "semaines"))." },
         ldPatternMatchShare: { "Les matchs représentent \($0) % de ta charge des 4 dernières semaines." },
         ldIncludesEstimate: "Estimation comprise pour les séances sans note d’effort.",
 

@@ -47,27 +47,13 @@ extension AppModel {
     }
 
     private var freshTrainingAdjustment: TrainingAdjustment {
-        let calendar = Calendar.current
-        let now = Date()
-        let start = calendar.date(byAdding: .day, value: -(ReadinessTrend.offMorningsWindow - 1), to: now) ?? now
-        let trend = ReadinessTrend.from(readinessLevels(from: start), today: now, calendar: calendar)
-        let trendLoad = loadTrend
-        let underLoaded = TrainingAdjustment.underLoaded(trainingMemory.loads, trend: trendLoad, now: now, calendar: calendar)
-        let toImportantMatch = nextMatchImportant ? nextMatchDay.flatMap {
-            calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: $0)).day
-        } : nil
-        return TrainingAdjustment.decide(readiness: readiness.level, trend: trend, loadWellAbove: trendLoad.isWellAbove,
-                                         underLoaded: underLoaded)
-            .respectingBreaks(running: nil, wellness: wellness, now: now, calendar: calendar)
-            .respectingTaper(daysToImportantMatch: toImportantMatch)
+        phoneDay.trainingAdjustment(readiness: readiness, load: loadTrend, memory: trainingMemory, wellness: wellness,
+                                    levels: { readinessLevels(from: $0) })
     }
 
     /// The step for the day advice and the extras library: no work comes back while a comeback or break plan runs.
     var dayAdjustment: TrainingAdjustment {
-        let adjustment = trainingAdjustment
-        guard adjustment.addBack, let kind = settings.trainingPlan?.kind, kind == .comeback || kind == .seasonBreak,
-              planSnapshot?.isRunning == true else { return adjustment }
-        return adjustment.respectingBreaks(running: kind, wellness: wellness, now: Date(), calendar: .current)
+        phoneDay.dayAdjustment(trainingAdjustment, plan: planSnapshot, wellness: wellness)
     }
 
     // MARK: The team's week during a break
@@ -115,16 +101,18 @@ extension AppModel {
                            matchDays: matchDays, matchLoad: loadCalibration.match.load, fitnessNow: fitnessNow)
     }
 
+    /// The values the day is put together from, with the clock and calendar of now (`PhoneDay`).
+    var phoneDay: PhoneDay {
+        PhoneDay(now: Date(), calendar: .current, settings: settings, summaries: summaries, fixtures: fixtures,
+                 sleepNights: sleepNights, activityLog: activityLog, painLog: painLog)
+    }
+
     // MARK: Important matches (R7)
 
     /// The next match day: the next fixture, or the date the player set.
-    var nextMatchDay: Date? {
-        nextFixture.map { $0.kickoff(in: .current) } ?? settings.nextMatchDate.map { MatchSchedule.manualDate($0, calendar: .current) }
-    }
+    var nextMatchDay: Date? { phoneDay.nextMatchDay }
 
-    var nextMatchImportant: Bool {
-        MatchTaper.isImportant(nextMatchDay, important: settings.importantMatchDays, calendar: .current)
-    }
+    var nextMatchImportant: Bool { phoneDay.nextMatchImportant }
 
     func isImportantMatch(_ day: Date) -> Bool {
         MatchTaper.isImportant(day, important: settings.importantMatchDays, calendar: .current)
@@ -142,33 +130,7 @@ extension AppModel {
 
     /// The week plan's caps: the plan's eased week, or the usual caps eased the same way; tapered before an important match.
     var weekPlanTarget: PlanWeekTarget? {
-        let calendar = Calendar.current
-        let taper = nextMatchImportant && (nextMatchDay.flatMap {
-            calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: $0)).day
-        }.map { (1...MatchTaper.windowDays).contains($0) } ?? false)
-        if let plan = activePlanTarget { return taper ? MatchTaper.ease(plan) : plan }
-        let adjustment = trainingAdjustment
-        // Keeping up with the competition asks for fewer extras than the suggester's own caps (LEVEL_AND_OFFSEASON.md L3).
-        guard adjustment.step != .none || adjustment.addBack || taper || settings.ambition == .keepUp else { return nil }
-        let eased = adjustment.apply(.unplanned(teamPerWeek: settings.schedule.perWeek, ambition: settings.ambition))
-        return taper ? MatchTaper.ease(eased) : eased
-    }
-
-    /// Without a running plan the eased caps still reach the suggester as a plan week; its interval reason
-    /// ("Your plan has…") is swapped for one that fits.
-    func unplannedReasons(_ days: [PlannedDay], adjustment: TrainingAdjustment) -> [PlannedDay] {
-        guard activePlanTarget == nil else { return days }
-        let planReason = L10n.plans().reasonIntervals
-        let reason = adjustment.addBack ? L10n.planning().extrasAddBack : L10n.schedule().reasonIntervals
-        return days.map { day in
-            var copy = day
-            copy.suggestions = day.suggestions.map { suggestion in
-                var fixed = suggestion
-                if fixed.reason == planReason { fixed.reason = reason }
-                return fixed
-            }
-            return copy
-        }
+        phoneDay.weekPlanTarget(plan: planSnapshot, adjustment: trainingAdjustment)
     }
 
     // MARK: FIFA 11+ (R12)
@@ -221,7 +183,7 @@ extension AppModel {
     var teamLedWarmUpDays: String? {
         let calendar = Calendar.current
         let days = FIFA11Plus.teamLedWeekdays(schedule: settings.schedule, teamDays: settings.teamWarmUpDays,
-                                              matchDays: fixtures.map { $0.kickoff(in: calendar) }, now: Date(), calendar: calendar)
+                                              matchDays: phoneDay.scheduledMatchDays, now: Date(), calendar: calendar)
         guard !days.isEmpty else { return nil }
         let names = L10n.load.weekdays
         return days.sorted { ($0 + 5) % 7 < ($1 + 5) % 7 }.map { names[$0 - 1] }.joined(separator: ", ")

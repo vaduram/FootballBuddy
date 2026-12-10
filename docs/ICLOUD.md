@@ -165,6 +165,10 @@ Záznam doplňkových aktivit a odmítnuté návrhy poločasu byly do 11/2026 je
 do SwiftData jako řádky `SettingsEntity` s klíči `activityLog` a `dismissedHalfTimeSplits` (bez změny schématu);
 co už ve SwiftData je, vyhrává.
 
+Tyto bloky (deník aktivit, posilovna, video testy, nastavení) se čtou po položkách: položku, kterou tato verze nepřečte
+(zapsala ji novější), vynechá a zbytek zůstane. Blok, který se nepřečte vůbec, i blok s vynechanou položkou se před
+prvním přepsáním zkopíruje pod klíč `<klíč>-unreadable` (první kopie zůstává).
+
 ## K rozhodnutí
 
 1. **Automatická kopie v iCloud Drive se přepíše dřív, než ji hráč obnoví (k rozhodnutí):** Na novém iPhonu

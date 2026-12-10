@@ -6,23 +6,14 @@ import SwiftUI
 
 extension AppModel {
     var matchDays: [Date] {
-        summaries.filter { $0.kind == .match }.map(\.startDate) + fixtures.map { $0.kickoff(in: .current) }
+        phoneDay.matchDays
     }
 
     /// `advice` is the day advice the card already shows; working it out again here doubled its cost on every Today
     /// redraw (PERFORMANCE.md).
     func loadTarget(for advice: TrainingAdvice) -> LoadTarget? {
-        let snapshot = planSnapshot.flatMap { $0.isRunning ? $0 : nil }
-        let readiness = self.readiness
-        var context = TargetContext(memory: trainingMemory, readiness: readiness, schedule: teamSchedule,
-                                    usualWeek: loadTrend.comparableUsual, planFactor: WeeklyBudget.planFactor(snapshot?.week.focus))
-        context.weekLimit = snapshot?.load?.high
-        context.importantMatches = settings.importantMatchDays
-        context.noTraining = painBlocksSuggestions
-        // The manual next-match date counts as a match day, as it does for the day advice.
-        let manual = [MatchSchedule.manualMatch(settings.nextMatchDate, fixtures: fixtures, now: Date())].compactMap { $0 }
-        return TargetLoad.plan(for: advice.type, readiness: readiness.level, sessions: summaries, matchDays: matchDays + manual,
-                               now: Date(), calendar: .current, context: context)
+        phoneDay.loadTarget(for: advice, readiness: readiness, load: loadTrend, memory: trainingMemory, plan: planSnapshot,
+                            teamPaused: teamPaused)
     }
 
     func loadOutcome(_ target: LoadTarget) -> LoadOutcome? {

@@ -212,7 +212,7 @@ struct CommunityTests {
         let t = table()
         let me = try #require(t.standing(CommunityDemo.meID))
         let rank = try #require(me.rank)
-        guard rank > 1 else { return }
+        try #require(rank > 1, "the demo player is first: the overtaking hint has nothing to show")
         let hint = try #require(LeagueComparison.improvement(for: CommunityDemo.meID, in: t, profiles: CommunityDemo.profiles,
                                                              weeks: CommunityDemo.weeks(now: now, calendar: calendar), since: since))
         let mine = try #require(me.exactScore)

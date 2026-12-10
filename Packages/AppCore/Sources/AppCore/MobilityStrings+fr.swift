@@ -32,7 +32,7 @@ extension MobilityStrings {
         takeCareTitle: "Attention",
 
         alternating: "en alternant",
-        pnfDose: { "\($0) \(simplePlural($0, "tour", "tours")) : presser \($1) s, relâcher \($2) s, étirer \($3) s" },
+        pnfDose: { "\($0) \(frenchPlural($0, "tour", "tours")) : presser \($1) s, relâcher \($2) s, étirer \($3) s" },
         breaths: { "\($0) \($0 <= 1 ? "respiration" : "respirations")" },
         breathPattern: { "inspire \($0) s, expire \($1) s" },
         boxPattern: { "inspire \($0) s, retiens, expire, retiens" },

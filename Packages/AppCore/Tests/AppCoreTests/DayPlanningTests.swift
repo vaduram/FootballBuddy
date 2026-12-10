@@ -431,11 +431,12 @@ struct DayPlanningTests {
 
     // MARK: Demo data
 
-    @Test func demoDataShowsEveryNewCard() throws {
-        let now = Date()
-        let local = Calendar(identifier: .gregorian)
-        let wellness = DemoData.wellness(now: now)
-        let nights = DemoData.sleepNights(now: now)
+    @Test(arguments: TestClocks.days)
+    func demoDataShowsEveryNewCard(_ clock: ClockCase) throws {
+        let now = clock.now
+        let local = clock.calendar
+        let wellness = DemoData.wellness(now: now, calendar: local)
+        let nights = DemoData.sleepNights(now: now, calendar: local)
         let patterns = HabitPatterns.all(wellness: wellness, nights: nights, today: now, calendar: local, language: .en)
         let alcohol = try #require(patterns.first { $0.kind == .alcohol })
         #expect(alcohol.metric == .sleepHours)
@@ -446,7 +447,7 @@ struct DayPlanningTests {
         #expect(enough >= 2)
 
         let plan = try #require(SleepPlanner.plan(night: now, nights: nights, wellness: wellness,
-                                                  fixtures: DemoData.fixtures(now: now), today: now, calendar: local))
+                                                  fixtures: DemoData.fixtures(now: now, calendar: local), today: now, calendar: local))
         let usualWake: Bool = if case .usual = plan.wakeBasis { true } else { false }
         #expect(usualWake)
         if case .typical = plan.need.basis { Issue.record("demo sleep need should be personal") }
