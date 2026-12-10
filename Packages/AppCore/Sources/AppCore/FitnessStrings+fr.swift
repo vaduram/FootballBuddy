@@ -24,6 +24,9 @@ extension FitnessStrings {
         start: "Démarrer",
         stop: "Arrêter le test",
         done: "Terminé",
+        endQuestion: "Arrêter le test ?",
+        endAndSave: "Arrêter et enregistrer",
+        discard: "Supprimer",
 
         stageOf: { "Palier \($0) sur \($1)" },
         target: { "Objectif \($0)" },

@@ -33,6 +33,9 @@ public struct FitnessStrings: Sendable {
     public let start: String
     public let stop: String
     public let done: String
+    public let endQuestion: String
+    public let endAndSave: String
+    public let discard: String
 
     // Live: submaximal run
     public let stageOf: @Sendable (Int, Int) -> String

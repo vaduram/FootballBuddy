@@ -60,6 +60,8 @@ final class FitnessTestController {
     /// this one only drops the file into the shared outbox.
     @ObservationIgnored private let sync = PhoneSync()
     @ObservationIgnored private var sessionStart = Date()
+    /// When the IFT stopped (Stop or the automatic end): the workout ends then, not when the stage was confirmed.
+    @ObservationIgnored private var stoppedAt: Date?
     @ObservationIgnored private var locations: [LocationSample] = []
     @ObservationIgnored private var heartRates: [HeartRateSample] = []
     @ObservationIgnored private var ticker: Task<Void, Never>?
@@ -198,6 +200,7 @@ final class FitnessTestController {
         autoEnded = false
         canStillRun = false
         autoEndedAt = nil
+        stoppedAt = nil
         heartRateSource = nil
         motionSamples = []
         lastMotionSample = -100
@@ -358,6 +361,29 @@ final class FitnessTestController {
         WKInterfaceDevice.current().play(type)
     }
 
+    /// The countdown has nothing to save, so Stop there needs no question.
+    var stopNeedsConfirmation: Bool { elapsed >= 0 }
+
+    /// Ends the test without saving: nothing goes to Health or the phone.
+    func discard() {
+        guard screen == .running else { return }
+        ticker?.cancel()
+        ticker = nil
+        stageTimeout?.cancel()
+        stageTimeout = nil
+        resumeTimeout?.cancel()
+        resumeTimeout = nil
+        canStillRun = false
+        pedometer.stopUpdates()
+        UserDefaults.standard.set(false, forKey: Self.activeKey)
+        outcome = nil
+        screen = .closed
+        guard !demo else { return }
+        locationFeed.stop()
+        battery.stop()
+        Task { await health.discard() }
+    }
+
     /// Submax: keeps the finished stages. IFT: asks for the last completed stage.
     func stop() {
         switch kind {
@@ -373,6 +399,8 @@ final class FitnessTestController {
     private func askForStage(_ stage: Int, auto: Bool) {
         ticker?.cancel()
         pedometer.stopUpdates()
+        stoppedAt = Date()
+        if !demo { locationFeed.stop() }
         enteredStage = stage
         autoEnded = auto
         screen = .enterStage
@@ -415,6 +443,8 @@ final class FitnessTestController {
         elapsed = now
         lastTick = now
         screen = .running
+        stoppedAt = nil
+        locationFeed.start()
         startCadence(from: Date())
         startTicker()
     }
@@ -448,7 +478,7 @@ final class FitnessTestController {
                                                                                  completedStages: completedStages))
         heartRateSource = FitnessHeartRateSourceRule.source(zip(heartRates, heartRateSensors).map { (time: $0.time, sensor: $1) },
                                                             windows: scored)
-        let end = Date()
+        let end = stoppedAt ?? Date()
         let duration = max(1, end.timeIntervalSince(sessionStart))
         var record = SessionRecord(
             kind: .training,
