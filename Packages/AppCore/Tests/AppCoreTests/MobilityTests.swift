@@ -539,11 +539,20 @@ extension MobilityTests {
         #expect(mobilityDays(yoga) == 0)
     }
 
-    /// MD-1: the sets done today and M1 share the 15 minutes; with less than 5 left M1 waits.
+    /// MD-1: the sets done today and M1 share the 15 minutes; with less left than M1's plan it waits.
     @Test func matchMinusOneM1GetsWhatTheSetsLeft() {
         #expect(planner(matches: [1]).availability(.mobility).permit?.minutesCap == 15)
         let pre = logged(MobilitySetKey(.preTraining, .long), 0)
-        #expect(planner(matches: [1], log: [pre]).availability(.mobility).permit?.minutesCap == 7)
+        // M1 has no continuous part to cut, so with less left than its whole plan it waits (never over the 15 minutes).
+        let m1 = WorkoutRules.mobilityPlanMinutes(WorkoutID.mobility.workout, progress: .fresh)
+        #expect(m1 > 7 && m1 <= 15)
+        #expect(planner(matches: [1], log: [pre]).availability(.mobility).block == .dayLimit(15))
+        let small = logged(MobilitySetKey(.breathing, .short), 0, minutes: 15 - m1)
+        let fits = planner(matches: [1], log: [small]).availability(.mobility).permit
+        #expect(fits?.minutesCap == m1)
+        let plan = GuidedPlanner.plan(WorkoutID.mobility.workout, progress: .fresh, permit: fits,
+                                      anchors: WorkoutAnchors(maxHeartRate: nil))
+        #expect(plan.plannedMinutes <= m1)
         let breathing = logged(MobilitySetKey(.breathing, .short), 0)
         let full = planner(matches: [1], log: [pre, breathing]).availability(.mobility)
         #expect(full.block == .dayLimit(15))

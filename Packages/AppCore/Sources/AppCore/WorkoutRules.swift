@@ -304,6 +304,12 @@ public enum WorkoutRules {
         }
     }
 
+    /// The whole watch plan of the workout, in minutes (M1 on MD-1).
+    static func mobilityPlanMinutes(_ workout: Workout, progress: WorkoutProgress) -> Int {
+        GuidedPlanner.plan(workout, progress: progress, permit: nil, anchors: WorkoutAnchors(maxHeartRate: nil),
+                           id: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!, created: .distantPast).plannedMinutes
+    }
+
     /// WORKOUTS.md §3.2 D, in-season, with T team sessions a week.
     public static func weeklyCap(_ workout: Workout, teamSessions t: Int, goal: WorkoutGoal?, phase: WorkoutPhase,
                                  lowLoadTwoWeeks: Bool, history: WorkoutHistory) -> Int {
@@ -361,7 +367,10 @@ public enum WorkoutRules {
         if to == 1 {
             guard workout.id == .mobility else { return .blocked(.matchTomorrow) }
             let left = matchMinus1MobilityMinutes - history.mobilitySetMinutesToday
-            guard left >= shortestCappedMinutes else { return .blocked(.dayLimit(matchMinus1MobilityMinutes)) }
+            // The plan has no continuous part to cut (`GuidedPlan.fit`), so M1 runs whole or waits.
+            guard left >= mobilityPlanMinutes(workout, progress: progress) else {
+                return .blocked(.dayLimit(matchMinus1MobilityMinutes))
+            }
             permit.minutesCap = left
         }
         if let to, let since, to + since <= DayPlanner.congestedMatchDays, ![.recovery, .lowLeg].contains(cls) {
