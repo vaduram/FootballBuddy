@@ -371,6 +371,39 @@ struct ResidualFatigueTests {
         #expect(few == .typical)
     }
 
+    /// The two mornings after a match stay out of the check-in baseline, as in the check-in sign (decision Z5).
+    @Test func fitLeavesPostMatchMorningsOutOfTheBaseline() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let start = calendar.startOfDay(for: check)
+        var loads: [SessionLoad] = []
+        var wellness: [WellnessEntry] = []
+        var matches: [PlayedMatch] = []
+        var generator = SplitMix(seed: 5)
+        let truth = FatigueParameters(hardTau: 1.0, recoveryThreshold: 1.2, basis: .typical)
+        for d in 0..<84 {
+            let dayStart = calendar.date(byAdding: .day, value: d, to: start)!
+            let isMatch = d % 7 == 5
+            if isMatch || generator.next() < 0.5 {
+                let end = dayStart.addingTimeInterval(isMatch ? 17 * 3600 : 20 * 3600)
+                let load = isMatch ? 720.0 : 200 + generator.next() * 300
+                loads.append(SessionLoad(id: UUID(), kind: isMatch ? .match : .training, start: end.addingTimeInterval(-5400), end: end,
+                                         activeMinutes: 90, load: load, source: .rated, effort: nil, heartRate: nil, mechanical: nil,
+                                         highSpeedShare: nil, intensity: isMatch ? .hard : .moderate))
+                if isMatch { matches.append(PlayedMatch(kickoff: end.addingTimeInterval(-5400))) }
+            }
+            let morning = ResidualFatigue.morning(of: dayStart, calendar: calendar)
+            let fi = ResidualFatigue.state(loads, at: morning, parameters: truth, matchLoad: 720).index
+            let score = max(1, min(5, Int((5 - 3 * fi).rounded())))
+            wellness.append(WellnessEntry(day: dayStart, fatigue: score, sleepQuality: 4, soreness: score, stress: 4, mood: 4))
+        }
+        let now = calendar.date(byAdding: .day, value: 84, to: start)!
+        let without = FatigueCalibration.fit(loads: loads, wellness: wellness, matchLoad: 720, now: now, calendar: calendar)
+        let with = FatigueCalibration.fit(loads: loads, wellness: wellness, matchLoad: 720, now: now, calendar: calendar,
+                                          context: ReadinessContext(matches: matches, wellness: wellness, calendar: calendar))
+        #expect(with.recoveryThreshold != without.recoveryThreshold)
+    }
+
     @Test func noisyCheckInsKeepTheDefaults() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!

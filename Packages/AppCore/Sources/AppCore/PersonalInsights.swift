@@ -643,7 +643,7 @@ struct Engine {
         var patterns: [InsightPattern] = []
         let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
         let matchSet = context.matchDays
-        let recent = input.sleep.filter { Days.noon($0.day) >= lookback && calendar.storedDay($0.day) <= input.today && !context.isIll(Days.noon($0.day), calendar: calendar) }
+        let recent = input.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= lookback && calendar.storedDay($0.day) <= input.today && !context.isIll(Days.noon($0.day), calendar: calendar) }
         let before = recent.filter { matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
         let others = recent.filter { !matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
         if before.count >= PersonalInsights.minimumSleepPatternNights, others.count >= PersonalInsights.minimumSleepPatternNights,
@@ -844,11 +844,16 @@ struct Engine {
         if noEffort > 0 { improve.insert(t.ldTipEffort(noEffort, lastMonth.count), at: 0) }
 
         var patterns: [InsightPattern] = []
-        let total = lastMonth.compactMap(\.load).reduce(0, +)
-        let matches = lastMonth.filter { $0.kind == .match }
-        if total > 0, matches.count >= 2 {
-            let share = Int((matches.compactMap(\.load).reduce(0, +) / total * 100).rounded())
-            patterns.append(InsightPattern(text: t.ldPatternMatchShare(share), sampleSize: lastMonth.count))
+        // The same loads as the card above (decision Z6): estimated sessions and logged extras count, not only the rated ones.
+        let monthStart = dayOffset(-27, from: day)
+        let monthLoads: [(kind: SessionKind, load: Double)] = input.memory.map { memory in
+            memory.loads.filter { $0.start >= monthStart && $0.start <= input.today }.map { ($0.kind, $0.load) }
+        } ?? lastMonth.compactMap { session in session.load.map { (session.kind, $0) } }
+        let total = monthLoads.reduce(0) { $0 + $1.load }
+        let matchLoads = monthLoads.filter { $0.kind == .match }
+        if total > 0, matchLoads.count >= 2 {
+            let share = Int((matchLoads.reduce(0) { $0 + $1.load } / total * 100).rounded())
+            patterns.append(InsightPattern(text: t.ldPatternMatchShare(share), sampleSize: monthLoads.count))
         }
         if let line = loadToNextMorning() { patterns.append(line) }
         return PersonalInsight(id: "load", headline: headline, tone: tone, numbers: numbers, meaning: meaning,

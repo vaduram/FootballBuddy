@@ -303,8 +303,8 @@ public struct LoadCalibration: Sendable, Hashable {
 
     /// Learns every personal value the history allows; the residual-fatigue fit runs on the check-ins.
     public static func learn(sessions: [SessionSummary], restingHeartRates: [DailyValue], maxHeartRate: Double,
-                             position: PlayingPosition? = nil, wellness: [WellnessEntry] = [], now: Date,
-                             calendar: Calendar) -> LoadCalibration {
+                             position: PlayingPosition? = nil, wellness: [WellnessEntry] = [],
+                             fixtures: [Fixture] = [], now: Date, calendar: Calendar) -> LoadCalibration {
         var calibration = LoadCalibration(maxHeartRate: maxHeartRate)
         if let resting = restingHeartRate(restingHeartRates, now: now) {
             calibration.restingHeartRate = resting
@@ -332,8 +332,10 @@ public struct LoadCalibration: Sendable, Hashable {
             }
         }
         if !wellness.isEmpty {
+            let matches = PlayedMatch.from(sessions: past, fixtures: fixtures, now: now, calendar: calendar)
             calibration.fatigue = FatigueCalibration.fit(loads: past.map(calibration.load), wellness: wellness,
-                                                         matchLoad: calibration.match.load, now: now, calendar: calendar)
+                                                         matchLoad: calibration.match.load, now: now, calendar: calendar,
+                                                         context: ReadinessContext(matches: matches, wellness: wellness, calendar: calendar))
         }
         return calibration
     }

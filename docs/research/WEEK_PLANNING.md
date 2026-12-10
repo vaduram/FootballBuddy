@@ -33,7 +33,7 @@ Podklad pro `WeeklySchedule` a `ActivitySuggester` (AppCore). Stav k 28. 11. 202
 | Horní polovina těla a střed | 1× týdně v den bez týmu, ne MD-1 a MD+2 |
 | Mobilita | volné dny, max. 3× týdně |
 | Připravenost dnes červená | jen mobilita, nebo odpočinek |
-| Oranžová nebo noc < 6 h | dnes nic náročného |
+| Oranžová nebo noc ≤ 6 h | dnes nic náročného |
 | Doplněk odškrtnutý (kromě krátké mobility do 10 min a dýchání) nebo odmítnutý | ten den už nic dalšího (rozhodnuto 4. 12. 2026, L21) |
 | Zátěž týdne ≥ 130 % obvyklé | žádná síla ani intervaly navíc |
 | Před zápasem označeným jako důležitý (7 dní) | o jednu kondici a horní polovinu méně, jednotky o 20 % kratší; síla zůstává (PLANNING.md R7) |

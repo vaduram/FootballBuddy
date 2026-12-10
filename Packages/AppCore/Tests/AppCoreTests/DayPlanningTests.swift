@@ -185,6 +185,36 @@ struct DayPlanningTests {
         #expect(plan.lines(calendar: calendar, language: .en) == ["8 h 0 min of sleep before you wake at " + ScheduleFormat.time(minutes: 7 * 60, language: .en)])
     }
 
+    @Test func belowUsualJudgesTheMinutesTheSentenceShows() {
+        let r = ReadinessCalculator.self
+        #expect(!r.isBelowUsualNight(6.994, median: 8.17))
+        #expect(r.isBelowUsualNight(6.9, median: 8.17))
+        #expect(!r.isBelowUsualNight(7.0, median: 9.0))
+        #expect(!r.isBelowUsualNight(6.0, median: 6.9))
+        #expect(!r.isBelowUsualNight(6.5, median: 7.5))
+        #expect(r.isBelowUsualNight(6.49, median: 7.5))
+    }
+
+    @Test func aFragmentUnderThreeHoursIsNoNightForTheDebt() throws {
+        var hours = [7.0, 1.5, 7.0] + Array(repeating: 8.0, count: 10)
+        let withFragment = try bedtime(nights: nights(hours), wellness: checkIns(Array(repeating: 4, count: 13)))
+        hours[1] = 7.0
+        let full = try bedtime(nights: nights(hours), wellness: checkIns(Array(repeating: 4, count: 13)))
+        #expect(withFragment.shortfallHours == 2.0)
+        #expect(full.shortfallHours == 3.0)
+    }
+
+    @Test func theDebtIsTheSameBeforeAndAfterMidnight() throws {
+        let history = nights([7.5, 7.5, 7.4] + Array(repeating: 8.0, count: 10), wakeWorkday: 7 * 60, wakeWeekend: 7 * 60)
+        let wellness = checkIns(Array(repeating: 4, count: 13))
+        let late = try #require(SleepPlanner.plan(night: day(0), nights: history, wellness: wellness, fixtures: [],
+                                                  today: day(0, hour: 23, minute: 55), calendar: calendar))
+        let early = try #require(SleepPlanner.plan(night: day(0), nights: history, wellness: wellness, fixtures: [],
+                                                   today: day(1, hour: 0, minute: 5), calendar: calendar))
+        #expect(abs(late.shortfallHours - 1.6) < 1e-9)
+        #expect(abs(early.shortfallHours - late.shortfallHours) < 1e-9)
+    }
+
     @Test func matchTomorrowMeansHalfAnHourEarlier() throws {
         let afternoon = AppCore.Fixture(kickoff: day(1, hour: 15), opponent: "FK Dubina", isHome: true)
         let plan = try bedtime(fixtures: [afternoon])
@@ -289,6 +319,16 @@ struct DayPlanningTests {
         #expect(alcohol.text == "Sleep: after alcohol 6 h 48 min (5 nights), without 7 h 48 min (10 nights).")
         let czech = pattern(.alcohol, entries, sleep, language: .cs)
         #expect(czech.text == "Spánek: po alkoholu 6 h 48 min (5 nocí), bez něj 7 h 48 min (10 nocí).")
+    }
+
+    @Test func aFragmentUnderThreeHoursIsNoNightForTheHabits() {
+        let entries = habitEntries(15, alcohol: { $0 < 5 ? .oneOrTwo : .zero })
+        var hours = (0..<15).map { $0 < 5 ? 6.8 : 7.8 }
+        let before = pattern(.alcohol, entries, nights(hours))
+        hours[2] = 1.5
+        let after = pattern(.alcohol, entries, nights(hours))
+        #expect(before.metric == .sleepHours)
+        #expect(after.metric == .sleepQuality)
     }
 
     @Test func tooFewNightsSayHowManyAreMissing() {
