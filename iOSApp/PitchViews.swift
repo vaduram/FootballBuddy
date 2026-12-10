@@ -260,18 +260,7 @@ struct PitchView: View {
     private func sprintArrows(record: SessionRecord, analysis: SessionAnalysis) -> [PitchArrow] {
         let calibrated = record.details.pitch(in: model.settings).flatMap { PitchProjector(calibration: $0) }
         guard let projector = calibrated ?? PitchProjector(fitting: record.locations) else { return [] }
-        let longest = analysis.report.movement.sprints.sorted { $0.meters > $1.meters }.prefix(10)
-        return longest.compactMap { sprint in
-            guard let a = record.locations.first(where: { $0.time >= sprint.start }),
-                  let b = record.locations.last(where: { $0.time <= sprint.end }) else { return nil }
-            var from = projector.project(a.coordinate)
-            var to = projector.project(b.coordinate)
-            let secondHalf = record.kind == .match && (record.period(at: sprint.start) ?? 0) % 2 == 1
-            if secondHalf != (record.details.attackingDirectionFlipped == true) {
-                from = (1 - from.u, 1 - from.v)
-                to = (1 - to.u, 1 - to.v)
-            }
-            return PitchArrow(from: from, to: to)
-        }
+        return SprintRoutes.longest(analysis.report.movement.sprints, in: record, projector: projector)
+            .map { PitchArrow(from: $0.from, to: $0.to) }
     }
 }
