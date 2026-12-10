@@ -79,6 +79,15 @@ enum Persistence {
         }
     }
 
+    /// The SwiftData store a fallback run could not open: it would bring the deleted data back at the next launch that can.
+    static func removeSwiftDataStore(in directory: URL) {
+        let manager = FileManager.default
+        for suffix in [".store", ".store-wal", ".store-shm", ".store-journal", ".store.support"] {
+            try? manager.removeItem(at: directory.appendingPathComponent(storeName + suffix))
+        }
+        try? manager.removeItem(at: directory.appendingPathComponent(".\(storeName)_SUPPORT", isDirectory: true))
+    }
+
     static let log = os.Logger(subsystem: "com.martin.footballbuddy", category: "persistence")
 
     /// Delete all data clears the store the app runs on; the copies it does not read would keep the deleted sessions
@@ -87,7 +96,11 @@ enum Persistence {
     static func removeInactiveCopies(running: Stores.Kind, defaults: UserDefaults = .standard,
                                      legacyDirectory: URL = Persistence.legacySessionsDirectory,
                                      fallbackDirectory: URL = FallbackStorage.sessionsDirectory,
-                                     fallbackSuite: String = FallbackStorage.suiteName) {
+                                     fallbackSuite: String = FallbackStorage.suiteName,
+                                     swiftDataDirectory: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]) {
+        if running == .fallback {
+            removeSwiftDataStore(in: swiftDataDirectory)
+        }
         if running != .legacy {
             LegacyMigration.removeOldStorage(defaults: defaults, sessionsDirectory: legacyDirectory)
         }

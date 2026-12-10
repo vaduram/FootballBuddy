@@ -70,7 +70,11 @@ final class PainLogStore {
             row.payload = try? PayloadCoding.encode(log)
             row.updatedAt = Date()
         }
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            Persistence.log.error("Pain log save failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     var rowCount: Int { rows().count }
