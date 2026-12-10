@@ -126,7 +126,8 @@ struct BackupTests {
 
     /// A backup from a newer app on an older one: what this version can read comes back, the rest is counted
     /// (the phone then asks for an update and a second restore) instead of failing the whole backup or
-    /// dropping a section without a word.
+    /// dropping a section without a word. Settings and the gym diary read tolerantly: a value or session this
+    /// version does not know costs only that value, and is not counted.
     @Test func aNewerAppsEntriesAreSkippedAndCounted() throws {
         let newer = appending([
             (BackupArchive.Tag.activityLog.rawValue,
@@ -139,12 +140,13 @@ struct BackupTests {
         let reading = try BackupArchive.read(newer)
 
         #expect(reading.contents.activityLog.map(\.kind) == [.gymStrength])
-        #expect(reading.contents.settings == nil)
+        #expect(reading.contents.settings?.onboardingDone == true)
+        #expect(reading.contents.settings?.position == nil)
         #expect(reading.contents.gymLog.isEmpty)
         #expect(reading.contents.painLog.isEmpty)
         #expect(reading.contents.wellness == contents().wellness)
         #expect(reading.contents.sessions.count == contents().sessions.count)
-        #expect(reading.skippedEntries == 4)
+        #expect(reading.skippedEntries == 2)
         #expect(reading.skippedSessions == 0)
         #expect(try BackupArchive.read(BackupArchive.encode(contents())).skippedEntries == 0)
     }
