@@ -78,6 +78,11 @@ public enum FixtureTitle {
         "match", "zapas", "utkani", "spiel", "mecz", "game", "fixture", "partido", "partita", "wedstrijd",
         "meccs", "kamp", "ottelu", "jogo", "macs", "turnaj", "tournament",
     ]
+    /// Entries a team calendar has besides matches; they never count as matches.
+    static let trainingWords: Set<String> = [
+        "trenink", "treninky", "training", "trainings", "practice", "entrainement", "entrenamiento", "trening",
+        "treningi", "allenamento", "schuzka", "sraz", "meeting", "besprechung", "reunion", "zebranie",
+    ]
     static let genericTokens: Set<String> = [
         "fc", "fk", "sk", "tj", "afc", "ac", "as", "sc", "sv", "cf", "cd", "ud", "club", "klub", "football", "fotbal",
         "futbal", "team", "mfk", "ofk", "sfc", "bk", "if", "ik", "fbc", "tsv", "vfb", "vfl", "sg", "ssv", "fsv",
@@ -107,16 +112,30 @@ public enum FixtureTitle {
 
     /// `nil` when the title is not a match (e.g. "Training").
     public static func parse(_ title: String, club: String) -> (opponent: String, isHome: Bool?)? {
+        if !Set(normalizedTokens(title)).isDisjoint(with: trainingWords) { return nil }
         if let teams = teams(title) {
             switch clubIsHome(teams, club: club) {
             case true?: return (teams.away, true)
             case false?: return (teams.home, false)
-            case nil: return ("\(teams.home) – \(teams.away)", nil)
+            case nil:
+                guard looksLikeMatch(title, teams: teams) else { return nil }
+                return ("\(teams.home) – \(teams.away)", nil)
             }
         }
         let tokens = Set(normalizedTokens(title))
         guard !tokens.isDisjoint(with: matchWords) else { return nil }
         return (title.trimmingCharacters(in: .whitespaces), nil)
+    }
+
+    /// A two-team title with neither side the club ("Trénink - hřiště B", "Schůzka v klubovně") is a match only with a
+    /// score, a club abbreviation (FC, SK ...) or a match word, as in `FixtureCalendarDetector.analyze`.
+    static func looksLikeMatch(_ title: String, teams: (home: String, away: String)) -> Bool {
+        guard teams.home.contains(where: \.isLetter), teams.away.contains(where: \.isLetter) else { return false }
+        if score(title) != nil { return true }
+        let sides = Set(normalizedTokens(teams.home) + normalizedTokens(teams.away))
+        let all = Set(normalizedTokens(title))
+        return !sides.isDisjoint(with: FixtureCalendarDetector.clubTokens)
+            || !all.isDisjoint(with: matchWords.union(FixtureCalendarDetector.sportWords))
     }
 
     /// Which side of a two-team title is the club's: `true` home, `false` away, `nil` when neither side matches the club or

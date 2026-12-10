@@ -460,4 +460,35 @@ struct FixtureSettingsTests {
         let nextOpponent = next?.opponent ?? ""
         #expect(nextOpponent == "TJ Družstevník Podhradí")
     }
+
+    /// A training title with a separator is not a match, whatever the separator; real matches stay matches.
+    @Test func trainingTitlesWithSeparatorsAreNotMatches() throws {
+        let club = "Sokol Lipová"
+        for title in ["Trénink - hřiště B", "Trénink - umělka", "Trénink – umělka", "Trénink: hřiště B", "Trénink v hale",
+                      "Schůzka v klubovně", "Training - pitch B", "Trénink Sokol Lipová - hřiště", "Oslava v hospodě",
+                      "Sokol Lipová trénink - Dubina hala"] {
+            #expect(FixtureTitle.parse(title, club: club) == nil, "\(title)")
+        }
+        let home = try #require(FixtureTitle.parse("Sokol Lipová - FK Dubina", club: club))
+        #expect(home.isHome == true)
+        let hyphenAway = try #require(FixtureTitle.parse("Frýdek-Místek - Sokol Lipová", club: club))
+        #expect(hyphenAway.isHome == false && hyphenAway.opponent == "Frýdek-Místek")
+        let hyphenOther = try #require(FixtureTitle.parse("FK Frýdek-Místek - SK Dubina", club: club))
+        #expect(hyphenOther.isHome == unknownSide)
+        let scored = try #require(FixtureTitle.parse("Lipová - Dubina 2:1", club: "Tělovýchovná jednota Bohdalec"))
+        #expect(scored.isHome == unknownSide)
+        #expect(FixtureTitle.parse("Zápas Lipová - Dubina", club: "Bohdalec") != nil)
+    }
+
+    @Test func aRepeatedTrainingFromTheDeviceCalendarGivesNoFixtures() {
+        let start = Date(timeIntervalSince1970: 1_788_613_200)
+        let events = (0..<4).map { week in
+            CalendarEvent(uid: "tr\(week)", summary: "Trénink - umělka", location: nil,
+                          start: start.addingTimeInterval(Double(week) * 7 * 86_400), allDay: false)
+        } + [CalendarEvent(uid: "m1", summary: "Sokol Lipová - FK Dubina", location: nil, start: start, allDay: false)]
+
+        let fixtures = Fixtures.fixtures(from: events, club: "Sokol Lipová", competition: nil, source: .deviceCalendar)
+
+        #expect(fixtures.map(\.id) == ["m1"])
+    }
 }
