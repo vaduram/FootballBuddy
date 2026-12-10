@@ -50,11 +50,15 @@ struct PitchMapEditor: View {
                     Button("Cancel") { close() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).bold().disabled(corners.count != 4)
+                    Button("Save", action: save).bold().disabled(corners.count != 4 || problem != nil)
                 }
             }
             .onAppear(perform: load)
         }
+    }
+
+    private var problem: PitchCalibration.Problem? {
+        corners.count == 4 ? PitchCalibration(name: "", corners: corners.map(geo)).problem : nil
     }
 
     private var title: LocalizedStringKey {
@@ -77,15 +81,18 @@ struct PitchMapEditor: View {
                     ForEach(0..<4, id: \.self) { index in
                         Annotation("", coordinate: corners[index], anchor: .center) {
                             cornerHandle(index, proxy: proxy)
+                                .allowsHitTesting(!finding)
                         }
                         .annotationTitles(.hidden)
                     }
                     Annotation("", coordinate: center, anchor: .center) {
                         moveHandle(proxy: proxy)
+                            .allowsHitTesting(!finding)
                     }
                     .annotationTitles(.hidden)
                     Annotation("", coordinate: turnHandleCoordinate, anchor: .center) {
                         turnHandle(proxy: proxy)
+                            .allowsHitTesting(!finding)
                     }
                     .annotationTitles(.hidden)
                 }
@@ -218,6 +225,13 @@ struct PitchMapEditor: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
             sourceLine
+            if let problem {
+                Text(problem == .tooSmall || problem == .tooLarge
+                     ? "This outline is not the size of a football pitch."
+                     : "The corners cross or line up. Drag them so A, B, C and D go around the pitch in order, or tap Square up.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.heart)
+            }
             if let note {
                 Text(note).font(.footnote).foregroundStyle(Theme.secondary)
             }
@@ -387,7 +401,7 @@ struct PitchMapEditor: View {
     }
 
     private func save() {
-        guard corners.count == 4 else { return }
+        guard corners.count == 4, problem == nil else { return }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let typedName = trimmed.isEmpty || trimmed == loadedName ? nil : trimmed
         let outline = corners.map(geo)

@@ -188,7 +188,7 @@ struct MobilitySetView: View {
                         Text(verbatim: m.dynamicOnly).font(.footnote).foregroundStyle(Theme.secondary)
                     }
                     if !set.equipment.isEmpty {
-                        Text(verbatim: s.youNeed + ": " + set.equipment.map { m.equipment($0) }.joined(separator: ", "))
+                        Text(verbatim: s.youNeed.labelled(set.equipment.map { m.equipment($0) }.joined(separator: ", ")))
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                     }
@@ -322,7 +322,7 @@ struct MobilityExerciseView: View {
                     Text(verbatim: text.name).font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     Text(verbatim: MobilityFormat.areasAndKind(exercise)).font(.subheadline).foregroundStyle(Theme.secondary)
                     if !exercise.equipment.isEmpty {
-                        Text(verbatim: L10n.workouts.youNeed + ": " + exercise.equipment.map { m.equipment($0) }.joined(separator: ", "))
+                        Text(verbatim: L10n.workouts.youNeed.labelled(exercise.equipment.map { m.equipment($0) }.joined(separator: ", ")))
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
                     }

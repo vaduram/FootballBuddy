@@ -30,6 +30,8 @@ final class HighSpeedCamera: NSObject, AVCaptureFileOutputRecordingDelegate {
     @ObservationIgnored private var rotation: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored private var rotationObservation: NSKeyValueObservation?
     @ObservationIgnored private var finished: ((URL?) -> Void)?
+    /// The screen was closed: a movie still being written is deleted, and no recording starts any more.
+    @ObservationIgnored private var closed = false
 
     @MainActor
     func prepare(widestView: Bool) async {
@@ -125,7 +127,7 @@ final class HighSpeedCamera: NSObject, AVCaptureFileOutputRecordingDelegate {
     }
 
     func startRecording(maxSeconds: Double, completion: @escaping (URL?) -> Void) {
-        guard status == .ready else { return }
+        guard status == .ready, !closed else { return }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(TemporaryExports.cameraClipPrefix)\(UUID().uuidString).mov")
         if let connection = output.connection(with: .video), let angle = rotation?.videoRotationAngleForHorizonLevelCapture,
            connection.isVideoRotationAngleSupported(angle) {
@@ -145,8 +147,13 @@ final class HighSpeedCamera: NSObject, AVCaptureFileOutputRecordingDelegate {
     }
 
     func shutDown() {
-        let session = session
-        queue.async { session.stopRunning() }
+        closed = true
+        finished = nil
+        let session = session, output = output
+        queue.async {
+            if output.isRecording { output.stopRecording() }
+            session.stopRunning()
+        }
         rotationObservation = nil
     }
 
@@ -167,7 +174,7 @@ final class HighSpeedCamera: NSObject, AVCaptureFileOutputRecordingDelegate {
             if self.recordingStart == nil { self.recordingStart = Date() }
             let callback = self.finished
             self.finished = nil
-            if !complete { try? FileManager.default.removeItem(at: outputFileURL) }
+            if !complete || self.closed { try? FileManager.default.removeItem(at: outputFileURL) }
             callback?(complete ? outputFileURL : nil)
         }
     }
