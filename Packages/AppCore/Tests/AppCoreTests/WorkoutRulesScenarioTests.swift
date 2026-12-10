@@ -87,7 +87,7 @@ struct WorkoutRulesScenarioTests {
             if hard && (c.readiness == .orange || (c.lastNightHours ?? 8) < 6 || (c.soreness ?? 5) <= 2) { problems.append("hard on an off morning") }
             if c.offset == 0 && c.restCeiling == .recovery && cls != .recovery { problems.append("rest day") }
             if c.offset <= 1 && c.restCeiling != nil && (hard || permit.minutesScale > 0.8) { problems.append("hard days still settling") }
-            if c.fatigueRecoveryThisWeek && cls == .hardMetabolic { problems.append("intervals in a recovery week") }
+            if c.fatigueRecoveryThisWeek && hard && w.category != .lowerStrength { problems.append("hard work in a recovery week") }
             if c.offset == 0 && hard && c.hardDayStreak >= 2 { problems.append("third hard day in a row") }
             if let ratio = c.loadRatio, ratio > ReadinessCalculator.wellAboveUsualLoad {
                 if hard && w.category != .lowerStrength { problems.append("hard with the load well above") }

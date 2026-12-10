@@ -453,11 +453,12 @@ public enum WorkoutRules {
             if hardLike { return .blocked(.restDay(.light)) }
             permit.minutesScale = min(permit.minutesScale, lightFatigueScale)
         }
-        if c.fatigueRecoveryThisWeek && cls == .hardMetabolic { return .blocked(.restDay(.recovery)) }
+        // This week (§3.2 B): no intervals, strength at most once, no jumps or sprints; the one strength session stays.
+        let maintenanceStrength = workout.category == .lowerStrength && history.count(.lowerStrength) == 0
+        if c.fatigueRecoveryThisWeek && hardLike && !maintenanceStrength { return .blocked(.restDay(.recovery)) }
         if c.offset == 0 && hardLike && c.hardDayStreak >= c.hardStreakLimit { return .blocked(.hardStreak(c.hardDayStreak)) }
         if LoadTrend.isWellAbove(ratio: c.loadRatio) {
             // The weekly strength session stays: one a week is the maintenance dose (Rønnestad 2011).
-            let maintenanceStrength = workout.category == .lowerStrength && history.count(.lowerStrength) == 0
             if hardLike && !maintenanceStrength { return .blocked(.loadHigh) }
             permit.minutesScale = min(permit.minutesScale, highLoadScale)
         }
