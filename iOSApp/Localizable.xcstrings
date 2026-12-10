@@ -19363,36 +19363,36 @@
         }
       }
     },
-    "Friends find you by your handle or ID. Others see your handle, country, club, competition, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.": {
+    "Friends find you by your handle or ID. Others see your handle, country, club, competition, position and weekly totals (running, number of sessions and matches, match totals), never your heart rate, sleep, check-ins, location or notes.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kamarádi tě najdou podle přezdívky nebo ID. Ostatní vidí tvoji přezdívku, zemi, klub, soutěž, pozici a týdenní součty běhu, nikdy tvůj tep, spánek, dotazníky, polohu ani poznámky."
+            "value": "Kamarádi tě najdou podle přezdívky nebo ID. Ostatní vidí tvoji přezdívku, zemi, klub, soutěž, pozici a týdenní součty (běh, počet tréninků a zápasů, součty ze zápasů), nikdy tvůj tep, spánek, dotazníky, polohu ani poznámky."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freunde finden dich über Spitznamen oder ID. Andere sehen deinen Spitznamen, dein Land, Verein, Liga, Position und wöchentliche Laufsummen, nie deinen Puls, Schlaf, Check-ins, Standort oder Notizen."
+            "value": "Freunde finden dich über Spitznamen oder ID. Andere sehen deinen Spitznamen, dein Land, Verein, Liga, Position und wöchentliche Summen (Laufen, Anzahl der Einheiten und Spiele, Spielsummen), nie deinen Puls, Schlaf, Check-ins, Standort oder Notizen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tes amis te trouvent par ton pseudo ou ton ID. Les autres voient ton pseudo, ton pays, ton club, ta compétition, ton poste et tes totaux de course hebdomadaires, jamais ta fréquence cardiaque, ton sommeil, tes check-ins, ta position ni tes notes."
+            "value": "Tes amis te trouvent par ton pseudo ou ton ID. Les autres voient ton pseudo, ton pays, ton club, ta compétition, ton poste et tes totaux hebdomadaires (course, nombre de séances et de matchs, totaux des matchs), jamais ta fréquence cardiaque, ton sommeil, tes check-ins, ta position ni tes notes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus amigos te encuentran por tu alias o ID. Los demás ven tu alias, país, club, competición, posición y totales semanales de carrera, nunca tu frecuencia cardiaca, sueño, check-ins, ubicación ni notas."
+            "value": "Tus amigos te encuentran por tu alias o ID. Los demás ven tu alias, país, club, competición, posición y totales semanales (carrera, número de sesiones y partidos, totales de partidos), nunca tu frecuencia cardiaca, sueño, check-ins, ubicación ni notas."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Znajomi znajdą cię po nazwie lub ID. Inni widzą twoją nazwę, kraj, klub, rozgrywki, pozycję i tygodniowe sumy biegania, nigdy tętna, snu, ankiet, lokalizacji ani notatek."
+            "value": "Znajomi znajdą cię po nazwie lub ID. Inni widzą twoją nazwę, kraj, klub, rozgrywki, pozycję i tygodniowe sumy (bieganie, liczba treningów i meczów, sumy z meczów), nigdy tętna, snu, ankiet, lokalizacji ani notatek."
           }
         }
       }
@@ -19975,36 +19975,70 @@
         }
       }
     },
-    "Weekly minutes, distance, high-speed running, sprints, top speed and accelerations": {
+    "Per week: minutes, distance, high-speed running, sprints, top speed, accelerations, and how many sessions and matches you played": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Týdenní minuty, vzdálenost, rychlý běh, sprinty, nejvyšší rychlost a zrychlení"
+            "value": "Za každý týden: minuty, vzdálenost, rychlý běh, sprinty, nejvyšší rychlost, zrychlení a počet tréninků a zápasů"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wöchentliche Minuten, Distanz, schnelle Läufe, Sprints, Höchstgeschwindigkeit und Beschleunigungen"
+            "value": "Pro Woche: Minuten, Distanz, schnelle Läufe, Sprints, Höchstgeschwindigkeit, Beschleunigungen und die Anzahl deiner Einheiten und Spiele"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Minutes, distance, course à haute intensité, sprints, vitesse max. et accélérations par semaine"
+            "value": "Par semaine : minutes, distance, course à haute intensité, sprints, vitesse max., accélérations et nombre de séances et de matchs"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Minutos, distancia, carrera a alta velocidad, sprints, velocidad máxima y aceleraciones por semana"
+            "value": "Por semana: minutos, distancia, carrera a alta velocidad, sprints, velocidad máxima, aceleraciones y número de sesiones y partidos"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tygodniowe minuty, dystans, bieg z dużą prędkością, sprinty, prędkość maks. i przyspieszenia"
+            "value": "Na tydzień: minuty, dystans, bieg z dużą prędkością, sprinty, prędkość maks., przyspieszenia oraz liczba treningów i meczów"
+          }
+        }
+      }
+    },
+    "Per week, from your matches alone: minutes, distance, high-speed running, sprints, accelerations and top speed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Za každý týden jen ze zápasů: minuty, vzdálenost, rychlý běh, sprinty, zrychlení a nejvyšší rychlost"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Woche nur aus deinen Spielen: Minuten, Distanz, schnelle Läufe, Sprints, Beschleunigungen und Höchstgeschwindigkeit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par semaine, uniquement de tes matchs : minutes, distance, course à haute intensité, sprints, accélérations et vitesse max."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por semana, solo de tus partidos: minutos, distancia, carrera a alta velocidad, sprints, aceleraciones y velocidad máxima"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na tydzień, tylko z twoich meczów: minuty, dystans, bieg z dużą prędkością, sprinty, przyspieszenia i prędkość maks."
           }
         }
       }
