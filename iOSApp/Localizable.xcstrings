@@ -6215,6 +6215,108 @@
         }
       }
     },
+    "Weather and temperature, the litres you drank and the result of a fitness test, if they were saved with the session": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počasí a teplota, kolik jsi vypil litrů a výsledek fitness testu, pokud byly k tréninku uloženy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wetter und Temperatur, die getrunkenen Liter und das Ergebnis eines Fitnesstests, falls sie zur Einheit gespeichert wurden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La météo et la température, les litres bus et le résultat d'un test de forme, s'ils ont été enregistrés avec la séance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El tiempo y la temperatura, los litros que bebiste y el resultado de una prueba de forma, si se guardaron con la sesión"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pogoda i temperatura, wypite litry oraz wynik testu sprawnościowego, jeśli zapisano je przy treningu"
+          }
+        }
+      }
+    },
+    "What you entered: name, opponent, score, effort, notes, the pitch outline and the fixture it matched (home or away, competition)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co jsi zadal: název, soupeř, skóre, náročnost, poznámky, obrys hřiště a zápas z rozpisu, který k tréninku patří (doma nebo venku, soutěž)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du eingegeben hast: Name, Gegner, Ergebnis, Anstrengung, Notizen, den Platzumriss und das zugeordnete Spiel aus dem Spielplan (Heim oder Auswärts, Wettbewerb)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que tu as saisi : nom, adversaire, score, effort, notes, contour du terrain et match du calendrier associé (domicile ou extérieur, compétition)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que introdujiste: nombre, rival, resultado, esfuerzo, notas, el contorno del campo y el partido del calendario asociado (local o visitante, competición)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To, co wpisałeś: nazwa, przeciwnik, wynik, wysiłek, notatki, obrys boiska i przypisany mecz z terminarza (u siebie lub na wyjeździe, rozgrywki)"
+          }
+        }
+      }
+    },
+    "Your match diary: minutes played, position, goals, assists, your own rating and home or away": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvůj deník zápasu: odehrané minuty, pozice, góly, asistence, tvoje vlastní hodnocení a doma nebo venku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Spieltagebuch: gespielte Minuten, Position, Tore, Vorlagen, deine eigene Bewertung und Heim oder Auswärts"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton journal de match : minutes jouées, poste, buts, passes décisives, ta propre note et domicile ou extérieur"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu diario de partido: minutos jugados, posición, goles, asistencias, tu propia valoración y local o visitante"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój dziennik meczu: rozegrane minuty, pozycja, gole, asysty, twoja własna ocena i u siebie lub na wyjeździe"
+          }
+        }
+      }
+    },
     "Your team": {
       "localizations": {
         "cs": {
@@ -21887,40 +21989,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twoje tętno podczas sesji"
-          }
-        }
-      }
-    },
-    "What you entered: name, opponent, score, effort, notes and the pitch outline": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Co jsi zadal: název, soupeř, skóre, náročnost, poznámky a obrys hřiště"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was du eingegeben hast: Name, Gegner, Ergebnis, Anstrengung, Notizen und den Platzumriss"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce que tu as saisi : nom, adversaire, score, effort, notes et contour du terrain"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que introdujiste: nombre, rival, resultado, esfuerzo, notas y el contorno del campo"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To, co wpisałeś: nazwa, przeciwnik, wynik, wysiłek, notatki i obrys boiska"
           }
         }
       }
