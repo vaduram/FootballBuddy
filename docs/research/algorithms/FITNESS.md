@@ -513,12 +513,12 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 
 **Today [Code]**
 
-- `SeasonCalculator.per90`: matches if they add up to ≥ 90 match minutes, otherwise all sessions.
-- Minutes = diary `minutesPlayed` for matches, otherwise `activeSeconds`.
+- `SeasonCalculator.per90`: qualifying matches only (`qualifyingMatches`: ≥ 30 min, GPS, not imported); `nil` below 90 minutes of them. No fallback to trainings (see §8 row 2.10).
+- Minutes = the recorded active minutes (`activeSeconds`, `playedMinutes`); the diary's `minutesPlayed` is only the displayed figure.
 - Distance, HSR and sprints come from `SessionReport`, built from **all** recorded locations, not only the played intervals.
 - Trend: against the previous season on the same basis, otherwise first half vs second half of the season.
 
-*Phase (a): weakness 1 is fixed. The session report counts only what lies inside the active intervals, and per-90 divides by the recorded active minutes (`SeasonCalculator.playedMinutes`); the diary's minutes stay the displayed minutes played. The league's per-90 values and its minutes threshold use matches only (weakness 3 for the league; the season's fallback to all sessions under 90 match minutes is unchanged).*
+*Phase (a): weakness 1 is fixed. The session report counts only what lies inside the active intervals, and per-90 divides by the recorded active minutes (`SeasonCalculator.playedMinutes`); the diary's minutes stay the displayed minutes played. The league's per-90 values and its minutes threshold use matches only (weakness 3; the season's earlier fallback to all sessions under 90 match minutes is gone, per-90 is `nil` instead).*
 
 **Weaknesses**
 

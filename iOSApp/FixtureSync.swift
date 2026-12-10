@@ -18,11 +18,17 @@ enum FixtureSync {
     }
 
     static func download(_ url: URL) async throws -> [CalendarEvent] {
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (bytes, response) = try await URLSession.shared.bytes(from: url)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw URLError(.badServerResponse)
         }
-        guard String(decoding: data, as: UTF8.self).contains("BEGIN:VCALENDAR") else { throw URLError(.cannotParseResponse) }
+        guard response.expectedContentLength <= Int64(ICalendar.maxFeedBytes) else { throw URLError(.dataLengthExceedsMaximum) }
+        var data = Data()
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > ICalendar.maxFeedBytes { throw URLError(.dataLengthExceedsMaximum) }
+        }
+        guard String(decoding: data.prefix(8192), as: UTF8.self).contains("BEGIN:VCALENDAR") else { throw URLError(.cannotParseResponse) }
         return ICalendar.events(data, charset: response.textEncodingName, defaultTimeZone: .current)
     }
 

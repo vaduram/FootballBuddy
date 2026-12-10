@@ -118,6 +118,17 @@ struct LearnedRoutineTests {
         #expect(RoutineLearner.checkInHour(wakeTimes: wakes, now: now, calendar: calendar) == 8)
     }
 
+    /// 07:10 + 15 min is 07:25, which rounded to the nearest hour gave 07:00: before the wake-up.
+    @Test func reminderNeverComesBeforeTheUsualWakeUp() {
+        for (minute, hour) in [(1, 8), (10, 8), (44, 8), (45, 7), (59, 9)] {
+            let wakes = (1...6).map { wake(daysAgo: $0, hour: 6 + (minute == 45 ? 0 : 1), minute: minute) }
+            let usual = RoutineLearner.usualWakeMinutes(wakeTimes: wakes, now: now, calendar: calendar) ?? 0
+            let result = RoutineLearner.checkInHour(wakeTimes: wakes, now: now, calendar: calendar) ?? 0
+            #expect(result * 60 >= usual, "\(usual)")
+            #expect(result == hour, "\(usual)")
+        }
+    }
+
     @Test func fewOrOddWakeUpsGiveNoHour() {
         let few = (1...4).map { wake(daysAgo: $0, hour: 7, minute: 0) }
         let nightShift = (1...7).map { wake(daysAgo: $0, hour: 14, minute: 30) }

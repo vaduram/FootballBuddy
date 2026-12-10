@@ -72,11 +72,6 @@ public enum FixtureCalendarDetector {
         "rks", "sokol", "slavoj", "slovan", "spartak", "dynamo", "united", "rangers", "athletic", "sporting", "real",
         "olympique", "racing", "stade",
     ]
-    /// Entries a team calendar has besides matches; they never count as matches.
-    static let trainingWords: Set<String> = [
-        "trenink", "treninky", "training", "trainings", "practice", "entrainement", "entrenamiento", "trening",
-        "treningi", "allenamento", "schuzka", "sraz", "meeting", "besprechung", "reunion", "zebranie",
-    ]
 
     /// The calendar to offer, or `nil` when none looks convincing.
     public static func suggestion(_ calendars: [CalendarScan]) -> FixtureCalendarSuggestion? {
@@ -121,7 +116,7 @@ public enum FixtureCalendarDetector {
         var pairs: [(event: CalendarEvent, pair: Pair)] = []
         for event in events {
             let tokens = Set(FixtureTitle.normalizedTokens(event.summary))
-            if !tokens.isDisjoint(with: trainingWords) { continue }
+            if !tokens.isDisjoint(with: FixtureTitle.trainingWords) { continue }
             if let pair = Pair(event.summary) {
                 if pair.hasScore || pair.hasClubToken || !tokens.isDisjoint(with: matchWords.union(sportWords)) {
                     strong.append(event)
@@ -134,7 +129,7 @@ public enum FixtureCalendarDetector {
         }
         let allPairs = events.compactMap { event -> Pair? in
             let tokens = Set(FixtureTitle.normalizedTokens(event.summary))
-            return tokens.isDisjoint(with: trainingWords) ? Pair(event.summary) : nil
+            return tokens.isDisjoint(with: FixtureTitle.trainingWords) ? Pair(event.summary) : nil
         }
         let cluster = clubCluster(allPairs)
         var matches = strong

@@ -40,7 +40,7 @@ enum TrainingPromptScheduler {
         let center = UNUserNotificationCenter.current()
         let prompts = TrainingPrompts.plan(now: Date(), sessions: settings.teamSessions ?? [],
                                            matches: settings.upcomingMatches ?? [], teamPause: settings.teamPause,
-                                           calendar: .current)
+                                           matchDays: settings.matchDays ?? [], calendar: .current)
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(TrainingPrompts.idPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         guard !prompts.isEmpty else { return }
