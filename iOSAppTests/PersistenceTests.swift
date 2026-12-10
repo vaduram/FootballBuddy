@@ -392,6 +392,22 @@ struct PersistenceTests {
         #expect(defaults.bool(forKey: LegacyMigration.doneKey))
     }
 
+    @Test func deleteAllInTheFallbackAlsoRemovesTheSwiftDataStore() throws {
+        let directory = tempDirectory()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let names = ["FootballBuddy.store", "FootballBuddy.store-wal", "FootballBuddy.store-shm"]
+        for name in names { try Data([1]).write(to: directory.appendingPathComponent(name)) }
+        let other = directory.appendingPathComponent("other.file")
+        try Data([1]).write(to: other)
+
+        Persistence.removeInactiveCopies(running: .fallback, defaults: freshDefaults(), legacyDirectory: tempDirectory(),
+                                         fallbackDirectory: tempDirectory(), fallbackSuite: "PersistenceTests-\(UUID().uuidString)",
+                                         swiftDataDirectory: directory)
+
+        for name in names { #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)) }
+        #expect(FileManager.default.fileExists(atPath: other.path))
+    }
+
     /// Before the migration, or when the app had to run on it, the old storage is the live one: Delete all clears it
     /// through the store and settings and fixtures stay.
     @Test func deleteAllKeepsTheOldStorageTheAppRunsOn() throws {

@@ -14165,6 +14165,46 @@
         }
       }
     },
+    "Some sessions could not be saved. Free up space on the phone, then restore the backup again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Some sessions could not be saved. Free up space on the phone, then restore the backup again."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Některé tréninky se nepodařilo uložit. Uvolni místo v telefonu a obnov zálohu znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Trainings konnten nicht gespeichert werden. Schaffe Speicherplatz auf dem iPhone und stelle das Backup dann noch einmal wieder her."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certaines séances n’ont pas pu être enregistrées. Libère de l’espace sur le téléphone, puis restaure à nouveau la sauvegarde."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunas sesiones no se han podido guardar. Libera espacio en el teléfono y vuelve a restaurar la copia."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać niektórych treningów. Zwolnij miejsce w telefonie, a potem przywróć kopię jeszcze raz."
+          }
+        }
+      }
+    },
     "Your usual: %@–%@": {
       "localizations": {
         "cs": {

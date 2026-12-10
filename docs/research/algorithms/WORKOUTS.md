@@ -325,6 +325,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - Otherwise repeat the level.
 - **Per workout:** see each card ("Progression").
 - **After ≥ 14 days without that workout type** (illness, holiday): restart one level lower; for NHE, Copenhagen and plyometrics, restart at level 1. Repeated-bout protection is assumed to fade (D).
+- **History the app keeps:** the progression replays a workout's completed sessions from the start, so the extras log trims everything older than 60 days except completed library workouts and gym sets (`ActivityLogRetention`). Trimming those would move the block start (the lighter week would stop coming after 8 weeks) and could lower the level.
 - **Retesting:** 30-15 IFT every 6–8 weeks. The app already prompts a re-test when VIFT is older than 12 weeks (FITNESS.md); a 6–8-week cycle is my proposal (D).
 
 ---

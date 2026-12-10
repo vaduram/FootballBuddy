@@ -334,6 +334,7 @@ final class AppModel {
         receiver.onGuidedResult = { [weak self] result in
             Task { @MainActor in self?.logGuidedResult(result) }
         }
+        receiver.isInert = demo
         receiver.watchSettings = currentWatchSettings(settings)
         receiver.activate()
         Self.current = self
@@ -861,9 +862,7 @@ final class AppModel {
     }
 
     private func saveActivityLog() {
-        if let cutoff = Calendar.current.date(byAdding: .day, value: -60, to: Date()) {
-            activityLog.removeAll { $0.day < cutoff }
-        }
+        activityLog = ActivityLogRetention.retained(activityLog, now: Date(), calendar: .current)
         refreshAchievements()
         guard !demo else { return }
         state.saveActivityLog(activityLog)
@@ -1055,6 +1054,8 @@ final class AppModel {
             fixtureTeams = []
             return
         }
+        let requestedLink = settings.fixtureCalendarURL
+        let requestedCalendar = settings.fixtureCalendarID
         do {
             let events: [CalendarEvent]
             switch source {
@@ -1073,6 +1074,8 @@ final class AppModel {
             case .manual:
                 return
             }
+            guard settings.fixtureSource == source, settings.fixtureCalendarURL == requestedLink,
+                  settings.fixtureCalendarID == requestedCalendar else { return }
             if settings.club?.isEmpty ?? true, let club = FixtureCalendarDetector.club(in: events.map(\.summary)) {
                 updateClub { $0.club = club }
             }
@@ -1201,6 +1204,13 @@ final class AppModel {
     /// watch version may write a schema this phone does not know yet); the error shows once.
     func ingest(_ data: Data, transferID: String?) {
         let key = transferID ?? "bytes-\(data.count)-\(data.prefix(48).base64EncodedString())"
+        // Taken and confirmed before but not on the phone now: the player deleted it, and a watch that has not seen the
+        // confirmation yet sends it again.
+        if let transferID, let id = UUID(uuidString: transferID), receiver.hasAcknowledged(id),
+           !summaries.contains(where: { $0.id == id }) {
+            receiver.acknowledge(id)
+            return
+        }
         do {
             let ingested = try library.ingest(TransferCompression.decompress(data), settings: settings, now: Date())
             receiver.acknowledge(ingested.id)
@@ -1368,15 +1378,16 @@ final class AppModel {
             for item in waiting {
                 let outcome = await HealthWriter.saveEffort(item.effort, sessionStart: item.start, sessionEnd: item.end,
                                                             fitnessTest: item.isFitnessTest, mayAskPermission: mayAsk)
-                pendingEfforts = PendingEfforts.after(outcome, for: item.sessionID, in: pendingEfforts, now: Date())
+                pendingEfforts = PendingEfforts.after(outcome, tried: item, in: pendingEfforts, now: Date())
             }
             savePendingEfforts()
             flushingEfforts = false
+            if !PendingEfforts.queued(since: waiting, in: pendingEfforts).isEmpty { flushPendingEfforts() }
         }
     }
 
     private func savePendingEfforts() {
-        guard let data = try? JSONEncoder().encode(pendingEfforts) else { return }
+        guard !demo, let data = try? JSONEncoder().encode(pendingEfforts) else { return }
         UserDefaults.standard.set(data, forKey: Self.pendingEffortsKey)
     }
 
@@ -1434,7 +1445,7 @@ final class AppModel {
     /// fixtures stay; saved backups, Apple Health and the watch are not touched (docs/PRIVACY.md).
     func deleteAll() {
         deletePainLog()
-        RepRecordingFolder.deleteAll()
+        if !demo { RepRecordingFolder.deleteAll() }
         Self.removeTemporaryExports()
         if !demo { Persistence.removeInactiveCopies(running: storeKind) }
         saveVideoTests(VideoTestLog())
@@ -1910,7 +1921,7 @@ final class AppModel {
             let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings,
                                                 agreedAt: agreedToPainLog ? Date() : nil, now: Date(), calendar: .current)
             result.settings.painLogConsent = pain.consent
-            apply(result)
+            let failedSessions = apply(result)
             restoreBody(contents.bodyReadings)
             // The backup's settings can turn body measurements on: ask Health for their types, as the switch does.
             if !demo && !bodyMetrics.isEmpty {
@@ -1922,7 +1933,10 @@ final class AppModel {
             savePainLog(pain.log)
             saveVideoTests(VideoTestLog.merged(phone: videoTests, other: contents.videoTests))
             saveGymLog(GymLog.merged(phone: gymLog, other: contents.gymLog))
-            var message = String(localized: "Restored \(result.newSessions.count) sessions.")
+            var message = String(localized: "Restored \(result.newSessions.count - failedSessions) sessions.")
+            if failedSessions > 0 {
+                message += " " + String(localized: "Some sessions could not be saved. Free up space on the phone, then restore the backup again.")
+            }
             if result.sessionsAlreadyOnPhone > 0 {
                 message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
             }
@@ -1938,10 +1952,17 @@ final class AppModel {
         }
     }
 
-    private func apply(_ result: BackupMerge.Result) {
+    /// The number of restored sessions that could not be saved.
+    private func apply(_ result: BackupMerge.Result) -> Int {
         let now = Date()
+        var failed = 0
         for record in result.newSessions {
-            try? library.save(record, settings: result.settings, now: now)
+            do {
+                try library.save(record, settings: result.settings, now: now)
+            } catch {
+                Persistence.log.error("Restored session not saved: \(error.localizedDescription, privacy: .public)")
+                failed += 1
+            }
         }
         wellness = result.wellness
         morningHRV = result.morningHRV
@@ -1966,6 +1987,7 @@ final class AppModel {
         rescheduleBedtimeReminders()
         rescheduleWeeklyReview()
         rescheduleCheckInReminder(ask: true)
+        return failed
     }
 
     /// Keeps the latest backup in the app's iCloud Drive folder. Without the iCloud entitlement
@@ -2171,6 +2193,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     var onGuidedResult: ((GuidedResult) -> Void)?
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        guard !isInert else { return }
         if let pitch = PitchMarking.pitch(fromUserInfo: userInfo) {
             onPitch?(pitch)
         }
@@ -2181,7 +2204,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
 
     /// Queued like the watch's own transfers: the watch gets it when it is near, also later.
     func send(_ plan: GuidedPlan) -> Bool {
-        guard isWatchAppInstalled, let info = try? plan.userInfo() else { return false }
+        guard !isInert, isWatchAppInstalled, let info = try? plan.userInfo() else { return false }
         WCSession.default.transferUserInfo(info)
         return true
     }
@@ -2212,11 +2235,19 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         }
     }
 
+    /// The demo run: the watch's files, settings and confirmations belong to the real app, so nothing is taken, sent or confirmed.
+    var isInert = false
+
     private static let ackedKey = "ackedSessions"
     /// The last sessions saved; the watch drops its copy of each. Idempotent: re-sending is harmless.
     private var acked: [String] = UserDefaults.standard.stringArray(forKey: ackedKey) ?? []
 
+    func hasAcknowledged(_ id: UUID) -> Bool {
+        lock.withLock { acked.contains(id.uuidString) }
+    }
+
     func acknowledge(_ id: UUID) {
+        guard !isInert else { return }
         let snapshot: [String] = lock.withLock {
             acked.removeAll { $0 == id.uuidString }
             acked.append(id.uuidString)
@@ -2230,7 +2261,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
     /// Settings and confirmations travel together: application context is replaced as a whole.
     /// Runs under the lock so a push from the delegate queue cannot overwrite a newer one.
     private func pushSettings() {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired else { return }
+        guard !isInert, WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isPaired else { return }
         lock.withLock {
             var context = (try? storedWatchSettings?.context()) ?? [:]
             context[WatchSettings.ackedKey] = acked
@@ -2271,7 +2302,7 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
 
     /// The file is deleted when this returns, so it is read here.
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
-        guard let data = try? Data(contentsOf: file.fileURL) else { return }
+        guard !isInert, let data = try? Data(contentsOf: file.fileURL) else { return }
         if file.metadata?["type"] as? String == RepRecordingBatch.transferType {
             RepRecordingFolder.save(data)
             return
