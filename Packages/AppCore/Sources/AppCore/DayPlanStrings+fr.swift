@@ -1,7 +1,7 @@
 import Foundation
 
-private func nights(_ n: Int) -> String { n == 1 ? "1 nuit" : "\(n) nuits" }
-private func sessions(_ n: Int) -> String { n == 1 ? "1 séance" : "\(n) séances" }
+private func nights(_ n: Int) -> String { frenchPlural(n, "\(n) nuit", "\(n) nuits") }
+private func sessions(_ n: Int) -> String { frenchPlural(n, "\(n) séance", "\(n) séances") }
 
 extension DayPlanStrings {
     static let fr = DayPlanStrings(

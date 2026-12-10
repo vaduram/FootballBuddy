@@ -172,7 +172,12 @@ public struct InsightStrings: Sendable {
     public let hvHigh: @Sendable (String, Int) -> String
 }
 
-/// German, French and Spanish: one form for 1, another for the rest.
+/// German and Spanish: one form for 1, another for the rest.
 func simplePlural(_ n: Int, _ one: String, _ other: String) -> String {
     n == 1 ? one : other
+}
+
+/// French (CLDR): the singular covers 0 and 1, so "0 jour", "1 jour", "2 jours".
+func frenchPlural(_ n: Int, _ one: String, _ other: String) -> String {
+    abs(n) > 1 ? other : one
 }

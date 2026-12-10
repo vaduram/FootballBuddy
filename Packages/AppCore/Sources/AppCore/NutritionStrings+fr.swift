@@ -5,17 +5,14 @@ private func listFR(_ items: [String], _ word: String) -> String {
     return items.dropLast().joined(separator: ", ") + " \(word) " + last
 }
 
-/// French: singular for 0 and 1.
-private func pluralFR(_ n: Int, _ one: String, _ other: String) -> String { n > 1 ? other : one }
-
 extension NutritionStrings {
     static let fr = NutritionStrings(
         titleAfterTraining: "Après l'entraînement",
         titleAfterMatch: "Après le match",
-        nextInHours: { "Prochaine séance dans environ \($0) \(pluralFR($0, "heure", "heures"))" },
+        nextInHours: { "Prochaine séance dans environ \($0) \(frenchPlural($0, "heure", "heures"))" },
         nextTomorrowMorning: "Prochaine séance demain matin",
         nextTomorrow: "Prochaine séance demain",
-        nextInDays: { "Prochaine séance dans \($0) \(pluralFR($0, "jour", "jours"))" },
+        nextInDays: { "Prochaine séance dans \($0) \(frenchPlural($0, "jour", "jours"))" },
         carbsLabel: "Glucides",
         proteinLabel: "Protéines",
         mealLabel: "Dans les 2 heures",
@@ -59,7 +56,7 @@ extension NutritionStrings {
         proteinEveryMeal: "Un peu de protéines à chaque repas, dont un repas peu avant le coucher : viande, poisson, œufs, yaourt ou lait.",
         breakfast: { "1 à 2 heures avant l'entraînement, un petit-déjeuner léger avec environ \($0) g de glucides." },
         breakfastPlain: "1 à 2 heures avant l'entraînement, un petit-déjeuner léger, par exemple des flocons d'avoine avec du lait et une banane.",
-        typicalSweat: { "En \($0) \(pluralFR($0, "minute", "minutes")), les joueurs transpirent en général \($1)." },
+        typicalSweat: { "En \($0) \(frenchPlural($0, "minute", "minutes")), les joueurs transpirent en général \($1)." },
         hotNote: "Par forte chaleur, c'est souvent plus.",
         coolNote: "C'est vrai même par temps frais.",
         drinkWithMeals: "Bois pendant et entre les repas jusqu'à ce que ton urine soit claire ; inutile de boire de grandes quantités par précaution.",
@@ -80,10 +77,10 @@ extension NutritionStrings {
             case .potatoes: "\(n) g de pommes de terre cuites à l'eau"
             case .bread: "\(n) g de pain"
             case .oats: "\(n) g de flocons d'avoine"
-            case .banana: "\(n) \(pluralFR(n, "banane", "bananes"))"
+            case .banana: "\(n) \(frenchPlural(n, "banane", "bananes"))"
             case .milk: "\(n) ml de lait"
             case .chicken: "\(n) g de blanc de poulet"
-            case .eggs: "\(n) \(pluralFR(n, "œuf", "œufs"))"
+            case .eggs: "\(n) \(frenchPlural(n, "œuf", "œufs"))"
             case .greekYogurt: "\(n) g de yaourt grec"
             }
         },

@@ -1,6 +1,6 @@
 import Foundation
 
-private func nights(_ n: Int) -> String { "\(n) \(simplePlural(n, "nuit", "nuits"))" }
+private func nights(_ n: Int) -> String { "\(n) \(frenchPlural(n, "nuit", "nuits"))" }
 
 extension SleepStageStrings {
     static let fr = SleepStageStrings(
