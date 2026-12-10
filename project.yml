@@ -11,7 +11,10 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
+    # Raised before every upload by scripts/bump-build.sh (App Store Connect refuses a build number it has seen).
     CURRENT_PROJECT_VERSION: "1"
+    # The Apple Developer team ID, filled in once the paid account exists (docs/TESTFLIGHT.md). CI builds unsigned.
+    DEVELOPMENT_TEAM: ""
 
 packages:
   AppCore:
@@ -39,6 +42,11 @@ targets:
       path: iOSApp/Info.plist
       properties:
         CFBundleDisplayName: Football Buddy
+        # XcodeGen writes "1.0" and "1" unless the plist asks for the build settings. All four bundles ask; ci-apple.yml checks them.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Only the system's HTTPS (URLSession, CloudKit): exempt from export documentation (docs/TESTFLIGHT.md).
+        ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UIApplicationSceneManifest:
@@ -104,6 +112,9 @@ targets:
       path: WatchApp/Info.plist
       properties:
         CFBundleDisplayName: Football Buddy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.martin.footballbuddy
         # The phone stays in the locker room; the watch records alone and syncs later.
@@ -151,6 +162,8 @@ targets:
       path: WatchComplication/Info.plist
       properties:
         CFBundleDisplayName: Football Buddy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -176,6 +189,8 @@ targets:
       path: iOSWidgets/Info.plist
       properties:
         CFBundleDisplayName: Football Buddy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
