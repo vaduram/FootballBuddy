@@ -73,7 +73,6 @@ public struct DayPlanStrings: Sendable {
 
     // Habits
     public let habitTitleAlcohol: String
-    public let habitTitleCaffeine: String
     public let habitTitleStress: String
     public let condAlcohol: String
     public let condNoAlcohol: String
