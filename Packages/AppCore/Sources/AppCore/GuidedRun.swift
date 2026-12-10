@@ -139,7 +139,7 @@ public enum GuidedGuide {
     /// continuous run after 3 min. Shorter bouts get colour only, no haptics (app default).
     public static func settleSeconds(blockSeconds: Int?) -> Double? {
         guard let seconds = blockSeconds, seconds >= 180 else { return nil }
-        return seconds >= 600 ? 180 : 120
+        return seconds >= 600 ? 180 : Double(seconds - 120)
     }
 
     public static func heart(_ bpm: Double?, target: ClosedRange<Int>?) -> GuidedHeartStatus {

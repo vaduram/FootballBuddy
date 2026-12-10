@@ -168,6 +168,11 @@ final class GuidedWorkoutController {
         health.onHeartRate = { [weak self] bpm, date in
             Task { @MainActor in self?.addHeartRate(bpm, at: date) }
         }
+        health.onSessionLost = { [weak self] in
+            guard let self, self.screen == .running else { return }
+            self.play(.failure)
+            self.errorMessage = String(localized: "Health stopped the workout during the session. Heart rate from the watch and the route in Health may have gaps.")
+        }
         locationFeed.onLocations = { [weak self] fixes in
             Task { @MainActor in self?.addLocations(fixes) }
         }
@@ -732,7 +737,7 @@ final class GuidedWorkoutController {
         if let last = locations.last?.time, locations.count > 600 {
             locations.removeAll { $0.time < last - 300 }
         }
-        health.addRoute(fixes)
+        health.addRoute(fixes, since: sessionStart)
     }
 
     // MARK: Demo mode for the simulator and CI screenshots

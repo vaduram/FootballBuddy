@@ -252,6 +252,17 @@ public enum IFT3015 {
     /// The cues whose moment falls in (`from`, `to`]; the watch calls it on every tick with the
     /// previous and the current elapsed time, so a late tick never skips a beep.
     public static func cues(from: Double, to: Double) -> [IFTCue] {
+        timedCues(from: from, to: to).map(\.1)
+    }
+
+    /// Seconds from `time` to the next cue, `nil` after the last one; the watch sleeps until then so a beep is played on
+    /// its own moment, not at the next tick.
+    public static func secondsToNextCue(after time: Double) -> Double? {
+        let horizon = 2 * stageSeconds
+        return timedCues(from: time, to: time + horizon).first.map { $0.0 - time }
+    }
+
+    private static func timedCues(from: Double, to: Double) -> [(Double, IFTCue)] {
         guard to > from else { return [] }
         var cues: [(Double, IFTCue)] = []
         let first = max(1, Int(max(0, from) / stageSeconds) + 1)
@@ -267,7 +278,6 @@ public enum IFT3015 {
         return cues
             .filter { $0.0 > from && $0.0 <= to }
             .sorted { $0.0 < $1.0 }
-            .map(\.1)
     }
 }
 

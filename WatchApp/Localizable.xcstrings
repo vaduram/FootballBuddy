@@ -1509,6 +1509,40 @@
         }
       }
     },
+    "Health stopped the workout during the session. Heart rate from the watch and the route in Health may have gaps." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdraví ukončilo trénink uprostřed záznamu. Tep z hodinek a trasa ve Zdraví mohou mít mezery."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health hat das Workout während der Einheit beendet. Puls der Uhr und Route in Health können Lücken haben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Santé a arrêté l’entraînement pendant la séance. La fréquence cardiaque de la montre et le parcours dans Santé peuvent avoir des trous."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud detuvo el entrenamiento durante la sesión. El pulso del reloj y la ruta en Salud pueden tener huecos."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdrowie zakończyło trening w trakcie sesji. Tętno z zegarka i trasa w aplikacji Zdrowie mogą mieć luki."
+          }
+        }
+      }
+    },
     "Heart rate sensor" : {
       "localizations" : {
         "cs" : {
