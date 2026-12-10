@@ -638,6 +638,21 @@ struct GymTests {
         #expect(WorkoutProgression.redMornings(after: [entry], readiness: ReadinessInput(now: day(0, hour: 9)), calendar: calendar).isEmpty)
     }
 
+    /// The whole set's effort (7 for heavy legs) is no gate for the Nordic inside it: two sets move it up a level.
+    @Test func nordicInsideTheLegSetProgresses() {
+        let set = plan(.legs)
+        let entries = [-9, -1].map { GymRules.logEntry(doneSession(set, date: day($0, hour: 18)), plan: set) }
+        #expect(entries.allSatisfy { $0.effort == 7 && $0.gym?.includes.contains(.nordic) == true })
+        let p = planner(matches: [6], log: entries)
+        let nordic = p.progress(WorkoutCatalog.workout(.nordic))
+        #expect(nordic.level == 1)
+        #expect(nordic.exposures == 2)
+        #expect(nordic.step == .advance)
+        // The sets still count toward the cap (decision G11).
+        let once = planner(matches: [6], log: [entries[1]])
+        #expect(once.history(0).count(WorkoutCategory.nordic) == 1)
+    }
+
     /// Class and programmes come from what was done: a skipped Nordic is no Nordic session.
     @Test func onlyTheExercisesDoneCountInTheLog() {
         let set = plan(.legs)

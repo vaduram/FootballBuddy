@@ -266,6 +266,11 @@ struct WorkoutLibraryTests {
         week.fatigueRecoveryThisWeek = true
         #expect(block(.fourByFour, week) == .restDay(.recovery))
         #expect(permit(.heavyLegs, week) != nil)
+        // The week keeps one strength session; the second, jumps and sprints wait.
+        let strength = WorkoutHistory(week: [done(.heavyLegs, -1)])
+        #expect(block(.heavyLegs, week, history: strength) == .restDay(.recovery))
+        #expect(block(.plyometrics, week) == .restDay(.recovery))
+        #expect(block(.repeatedSprints, week) == .restDay(.recovery))
 
         var streak = context(to: 6, since: nil)
         streak.hardDayStreak = 2
@@ -645,6 +650,16 @@ struct WorkoutLibraryTests {
     func progress(_ id: WorkoutID, _ log: [ActivityLogEntry], pain: [BodyRegion: Int] = [:],
                   red: Set<Date> = []) -> WorkoutProgress {
         WorkoutProgression.progress(w(id), log: log, on: day(0, hour: 9), pain: pain, redMornings: red, calendar: calendar)
+    }
+
+    /// Sessions without a rating (a watch result nobody rated) neither move the level up nor take the streak away.
+    @Test func unratedSessionsDoNotAdvanceTheLevel() {
+        func unrated(_ offset: Int) -> ActivityLogEntry {
+            ActivityLogEntry(day: day(offset), kind: w(.thirtyThirty).logKind, done: true, workout: .thirtyThirty)
+        }
+        #expect(progress(.thirtyThirty, [unrated(-10), unrated(-3)]).level == 0)
+        #expect(progress(.thirtyThirty, [done(.thirtyThirty, -10), unrated(-6), done(.thirtyThirty, -3)]).level == 1)
+        #expect(progress(.thirtyThirty, [done(.thirtyThirty, -10), done(.thirtyThirty, -3)]).level == 1)
     }
 
     /// S3: start at 40–60 foot contacts and add about 10 % a step, up to 80–100 a session, single-leg last.
