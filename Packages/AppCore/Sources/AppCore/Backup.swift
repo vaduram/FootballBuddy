@@ -257,16 +257,6 @@ public enum BackupArchive {
         return Reading(contents: contents, skippedSessions: skipped, skippedEntries: skippedEntries)
     }
 
-    /// One list element; `nil` when it does not decode, so the rest of the list still does. Decoded through the
-    /// container, so a bare `Date` still gets the decoder's date strategy.
-    private struct Lenient<Value: Decodable>: Decodable {
-        let value: Value?
-
-        init(from decoder: Decoder) throws {
-            value = try? decoder.singleValueContainer().decode(Value.self)
-        }
-    }
-
     static func summary(of contents: BackupContents) -> BackupSummary {
         let starts = contents.sessions.map(\.startDate)
         return BackupSummary(

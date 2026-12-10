@@ -222,6 +222,15 @@ public struct VideoTestLog: Codable, Sendable, Hashable {
         self.sprints = sprints
     }
 
+    private enum CodingKeys: String, CodingKey { case jumps, sprints }
+
+    /// A test this version cannot read is left out; the others stay.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        jumps = c.decodeLenientList(JumpTest.self, forKey: .jumps)
+        sprints = c.decodeLenientList(SprintTest.self, forKey: .sprints)
+    }
+
     public var isEmpty: Bool { jumps.isEmpty && sprints.isEmpty }
 
     public mutating func add(_ jump: JumpTest) {

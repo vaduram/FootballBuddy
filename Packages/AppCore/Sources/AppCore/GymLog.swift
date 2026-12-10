@@ -37,6 +37,19 @@ public struct GymSessionLog: Codable, Sendable, Hashable, Identifiable {
     }
 
     public var setCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
+
+    private enum CodingKeys: String, CodingKey { case id, date, request, exercises, minutes, effort }
+
+    /// An exercise this version does not know is left out; the rest of the session stays.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        date = try c.decode(Date.self, forKey: .date)
+        request = try c.decode(GymSetRequest.self, forKey: .request)
+        exercises = c.decodeLenientList(GymExerciseLog.self, forKey: .exercises)
+        minutes = try? c.decodeIfPresent(Int.self, forKey: .minutes)
+        effort = try? c.decodeIfPresent(Int.self, forKey: .effort)
+    }
 }
 
 /// One session of one exercise, for the history screen.
@@ -64,6 +77,16 @@ public struct GymLog: Codable, Sendable, Hashable {
         self.sessions = sessions
         self.disliked = disliked
         self.place = place
+    }
+
+    private enum CodingKeys: String, CodingKey { case sessions, disliked, place }
+
+    /// A session or an exercise this version cannot read is left out; the rest of the diary stays.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sessions = c.decodeLenientList(GymSessionLog.self, forKey: .sessions)
+        disliked = c.decodeLenientList(Exercise.self, forKey: .disliked)
+        place = (try? c.decodeIfPresent(GymPlace.self, forKey: .place)) ?? .gym
     }
 
     public var isEmpty: Bool { sessions.isEmpty && disliked.isEmpty }
