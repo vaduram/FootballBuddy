@@ -6,7 +6,7 @@ extension PhoneMirror {
     func renderToday() {
         let advice = self.advice
         _ = loadState.memory.limits
-        if let target = phoneFixes ? loadTarget(for: advice) : loadTarget {
+        if let target = loadTarget(for: advice) {
             _ = TargetLoad.outcome(target, sessions: summaries, now: now, calendar: calendar)
         }
         _ = painBlocksSuggestions
@@ -155,15 +155,6 @@ enum PerfTable {
         mirror.counts = [:]
         let warmToday = PerfTable.time(1) { mirror.renderToday() }
         PerfTable.row("Today, render again (load cache warm)", "", warmToday, "per state change on Today")
-        mirror.phoneFixes = true
-        mirror.invalidate()
-        let fixedToday = PerfTable.time(1) { mirror.renderToday() }
-        PerfTable.row("Today, first render, iPhone fixes (hints, load target)", "", fixedToday,
-                      "per reload; counts \(PerfTable.counts(mirror))")
-        mirror.counts = [:]
-        let fixedWarm = PerfTable.time(1) { mirror.renderToday() }
-        PerfTable.row("Today, render again, iPhone fixes", "", fixedWarm, "per state change on Today")
-        mirror.phoneFixes = false
         // Anchored when it started, as `AppModel.startPlan` does.
         mirror.settings.trainingPlan = mirror.anchoredPlan(TrainingPlan(kind: .preseason, start: PerfData.now.addingTimeInterval(-15 * 86_400),
                                                                         weeks: 6))
@@ -171,7 +162,6 @@ enum PerfTable {
         let planToday = PerfTable.time(1) { mirror.renderToday() }
         PerfTable.row("Today, first render with a running preseason plan", "", planToday,
                       "per reload while a plan runs; counts \(PerfTable.counts(mirror))")
-        mirror.phoneFixes = true
         mirror.invalidate()
         let planFixed = PerfTable.time(1) { mirror.renderToday() }
         PerfTable.row("Today, first render with the plan, iPhone fixes", "", planFixed,
@@ -196,7 +186,6 @@ enum PerfTable {
                       "per read before V8, once per change of its key after")
         let planAgainMs = PerfTable.time(5) { _ = mirror.planSnapshot }
         PerfTable.row("  planSnapshot, read again", "", planAgainMs, "4 times per Today render while a plan runs")
-        mirror.phoneFixes = false
         mirror.settings.trainingPlan = nil
         mirror.invalidate()
         let adviceMs = PerfTable.time(3) { _ = mirror.advice }
@@ -315,14 +304,11 @@ enum PerfTable {
             add("week \(back)", mirror.weekPlan)
             add("adjustment \(back)", mirror.trainingAdjustment)
             add("snapshot \(back)", mirror.readinessSnapshot)
-            add("target \(back)", mirror.loadTarget as Any)
             add("bedtime \(back)", mirror.bedtimePlan as Any)
             add("target for advice \(back)", mirror.loadTarget(for: mirror.advice) as Any)
             for id in ["wellness", "sleep", "restingHR", "hrv"] {
                 add("hint \(id) \(back)", PersonalInsights.rowHint(component: id, mirror.insightInput, calendar: calendar) as Any)
-                mirror.phoneFixes = true
                 add("hint without advice \(id) \(back)", mirror.personalHint(id) as Any)
-                mirror.phoneFixes = false
             }
             if back % 7 == 0 {
                 add("recovery \(back)", mirror.recoveryTrends)
@@ -346,7 +332,6 @@ enum PerfTable {
                      TrainingPlan(kind: .comeback, start: PerfData.now.addingTimeInterval(-26 * 86_400), weeks: 3)]
         for plan in plans {
             let mirror = PhoneMirror.perf()
-            mirror.phoneFixes = true
             let anchored = mirror.anchoredPlan(plan)
             mirror.settings.trainingPlan = anchored
             mirror.invalidate()
