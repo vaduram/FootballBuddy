@@ -189,6 +189,12 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
         intervals.first { $0.contains(time) }?.period
     }
 
+    /// The fixes inside the played intervals (all of them when there are none), so a pause or the break
+    /// of a split match does not count as a place the player was.
+    public var playedLocations: [LocationSample] {
+        intervals.isEmpty ? locations : locations.filter { sample in intervals.contains { $0.contains(sample.time) } }
+    }
+
     /// Active seconds from the session start up to `time`, the base of the minute shown to the player.
     public func activeTime(at time: Double) -> Double {
         intervals.reduce(0) { total, interval in
