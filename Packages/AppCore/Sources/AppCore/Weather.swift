@@ -338,7 +338,7 @@ public enum PendingWeatherQueue {
     }
 
     /// The session is queued and not given up on: its weather may still come.
-    public static func isWaiting(_ id: UUID, in list: [PendingWeather], now: Date) -> Bool {
+    static func isWaiting(_ id: UUID, in list: [PendingWeather], now: Date) -> Bool {
         list.contains { $0.sessionID == id && !isExpired($0, now: now) }
     }
 

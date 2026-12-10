@@ -1,4 +1,7 @@
 public struct ZoneBand: Sendable, Hashable, Codable {
+    public static let highSpeedID = "hsr"
+    public static let sprintID = "sprint"
+
     public var id: String
     public var title: String
     /// Inclusive lower bound, in the unit of the scale.
@@ -33,10 +36,10 @@ extension ZoneScale {
     /// They come from elite men's football; amateurs reach them less often.
     public static let footballSpeedKmh = ZoneScale(bands: [
         ZoneBand(id: "walk", title: L10n.s.zoneWalk, lowerBound: 0),
-        ZoneBand(id: "jog", title: L10n.s.zoneJog, lowerBound: 7.2),
+        ZoneBand(id: "jog", title: L10n.s.zoneJog, lowerBound: SpeedThresholds.jogKmh),
         ZoneBand(id: "run", title: L10n.s.zoneRun, lowerBound: 14.4),
-        ZoneBand(id: "hsr", title: L10n.s.zoneHighSpeedRun, lowerBound: 19.8),
-        ZoneBand(id: "sprint", title: L10n.s.zoneSprint, lowerBound: 25.2),
+        ZoneBand(id: ZoneBand.highSpeedID, title: L10n.s.zoneHighSpeedRun, lowerBound: SpeedThresholds.standardHighSpeedKmh),
+        ZoneBand(id: ZoneBand.sprintID, title: L10n.s.zoneSprint, lowerBound: SpeedThresholds.standardSprintKmh),
     ])
 
     /// Five zones as a share of maximum heart rate, in bpm.

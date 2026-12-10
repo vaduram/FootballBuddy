@@ -122,17 +122,6 @@ public enum PersonalInsights {
         return Engine(input: input, calendar: calendar, language: language).insight(id)
     }
 
-    /// The `PersonalInsight.id` for a `ReadinessComponent.id`.
-    public static func insightID(forComponent id: String) -> String? {
-        switch id {
-        case "wellness": "checkIn"
-        case "sleep": "sleep"
-        case "restingHR": "restingHeartRate"
-        case "hrv": "hrv"
-        default: nil
-        }
-    }
-
     /// One personal line under a readiness row on Today, when there is something worth saying.
     public static func rowHint(component id: String, _ input: PersonalInsightInput, calendar: Calendar,
                                language: AppLanguage = .current) -> String? {
