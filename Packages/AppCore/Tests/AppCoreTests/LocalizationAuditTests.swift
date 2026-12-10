@@ -286,26 +286,13 @@ extension LocalizationAuditTests {
         .pl: [[1], [2, 22], [0, 5, 12]],
     ]
 
-    /// Czech fields that write 22 like 2–4 ("22 zápasy"), while `czechPlural` and CLDR write it like 5 ("22 zápasů"). Which one is
-    /// right for a compound numeral is a product call; the other fields follow `czechPlural`.
-    static let czechTwentyTwo: Set<String> = ["SeasonStrings.fewMatches", "SeasonStrings.shortAppearances"]
-
-    @Test func czechFieldsAgreeWithCzechPluralOn22() {
-        withKnownIssue("Czech 22 in SeasonStrings: few form where czechPlural gives the many form") {
-            for name in Self.czechTwentyTwo.sorted() {
-                let parts = name.split(separator: ".").map(String.init)
-                #expect(Self.words(parts[0], parts[1], .cs, 22) == Self.words(parts[0], parts[1], .cs, 5), "\(name)")
-            }
-        }
-    }
-
     @Test func everyCountOfAClassUsesTheSameWords() {
         var checked = 0
         for (table, field) in Self.counted {
             for language in AppLanguage.allCases where !Self.invariant.contains("\(field) \(language)") {
                 for group in Self.pluralClasses[language] ?? [] {
                     let reference = Self.words(table, field, language, group[0])
-                    for n in group.dropFirst() where !(language == .cs && n == 22 && Self.czechTwentyTwo.contains("\(table).\(field)")) {
+                    for n in group.dropFirst() {
                         checked += 1
                         #expect(Self.words(table, field, language, n) == reference,
                                 "\(table).\(field) in \(language): \(group[0]) reads \"\(reference)\", \(n) reads \"\(Self.words(table, field, language, n))\"")
@@ -339,6 +326,20 @@ extension LocalizationAuditTests {
             }
         }
         #expect(checked > 300)
+    }
+
+    /// Czech takes the few form only for 2-4 (22 is "many"); Polish takes it for 22 as well. Digits are blanked, so
+    /// the figures a text carries besides the count (5 matches, 75 %) don't count as words.
+    @Test func czechAndPolishFollowTheirOwnRule() {
+        func shape(_ table: String, _ field: String, _ language: AppLanguage, _ n: Int) -> String {
+            let text = Self.tables.first { $0.name == table }!.fields(language)[field]![1 + Probe.counts.firstIndex(of: n)!]
+            return text.replacingOccurrences(of: "[0-9]+", with: "#", options: .regularExpression)
+        }
+        // Its probe has two leading entries, so the index above reads the wrong count.
+        for (table, field) in Self.counted where field != "steadyTrend" {
+            #expect(shape(table, field, .cs, 22) == shape(table, field, .cs, 5), "\(table).\(field) in cs: \(shape(table, field, .cs, 22))")
+            #expect(shape(table, field, .pl, 22) == shape(table, field, .pl, 2), "\(table).\(field) in pl: \(shape(table, field, .pl, 22))")
+        }
     }
 
     @Test func pluralRules() {

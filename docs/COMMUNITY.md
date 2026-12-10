@@ -96,7 +96,7 @@ obrazovka `iOSApp/Community/LevelsView.swift` (z karty, z editoru karty, demo `l
 ### Soukromí a GDPR (výklad, ne právní rada)
 
 - **Zdravotní data:** jestli jsou kroky nebo vzdálenost zdravotní údaj, záleží na kontextu. Ve spojení s tepem nebo hodnocením zdraví se jimi stávají ([GDPRhub čl. 9](https://gdprhub.eu/Article_9_GDPR), [GDPR Local](https://gdprlocal.com/gdpr-for-wearable-technology/)). Proto **nesdílíme tep, HRV, spánek ani dotazníky** a sdílené metriky neprovazujeme se zdravím.
-- **Výslovný souhlas:** obrazovka přesně vyjmenuje, co se sdílí a co ne (přezdívka, země, klub, soutěž, pozice a týdenní součty). Bez souhlasu se nic neodešle.
+- **Výslovný souhlas:** obrazovka přesně vyjmenuje, co se sdílí a co ne (přezdívka, země, klub, soutěž, pozice; za týden minuty, vzdálenost, rychlý běh, sprinty, top rychlost, zrychlení, počet tréninků a zápasů a zvlášť součty ze zápasů; mediány soutěže). Co `WeekStats` obsahuje, musí souhlas jmenovat; změna schématu mění i text souhlasu. Bez souhlasu se nic neodešle.
 - **Minimalizace:** jen týdenní součty a profil (přezdívka, země, klub, soutěž, pozice). Nesdílí se jméno, datum narození, poloha, trasy, hřiště, názvy tréninků ani soupeři.
 - **Smazání na žádost:** „Přestat sdílet a smazat sdílená data“ odstraní vše, co hráč vytvořil (profil, týdny, žádosti, odpovědi). Co o něm vytvořili jiní, smazat nesmí; podrobně v kapitole „Smazání sdílených dat“ níže.
 - Obecné zásady GDPR (souhlas, minimalizace, právo na výmaz) uvádím z obecné znalosti. Před vydáním je potřeba ověřit znění a připravit informaci o zpracování.
@@ -145,6 +145,12 @@ názvu klubu se profil pošle 2 s po poslední změně. Když odeslání selže,
    který vytvořil profil daného hráče (u odpovědi profil cíle). Bez profilu tedy hráčovy týdny ani
    sledování nikdo nevidí: když se profil při souhlasu neuloží, aplikace ho pošle znovu při dalším
    obnovení záložky Komunita.
+   Týden je jedno pondělí jako 00:00 UTC (`CommunityRecords.canonicalWeekStart`), stejné pro každé časové pásmo, a podle něj
+   se jmenuje záznam. Dřív to bylo pondělí 00:00 v pásmu hráče, takže po cestě vznikl druhý záznam téhož týdne. Čtenář
+   (`verifiedWeeks`) starší hodnotu převede na pondělí (rozsah UTC+14 až UTC-12) a týden jednoho hráče započítá jednou:
+   vyhrává záznam s novým názvem, mezi dvěma starými ten s víc minutami. Dotazy čtou o den dál (`queryStart`), aby starý
+   záznam na hraně okna nevypadl. Staré záznamy zmizí do 6 týdnů; starší verze aplikace u kamaráda je do té doby
+   může sečíst dvakrát. Nové záznamy nepřidávají žádné pole.
 3. **Nemožné hodnoty se zahazují:** rychlost nad 45 km/h, víc než 16 km za 90 minut zápasu, záporné
    nebo nekonečné hodnoty, rychlý běh delší než celá vzdálenost. Prahy jsou výchozí hodnoty aplikace
    z `docs/research/BACKEND_ARCHITECTURE.md` kap. 6.3. Smyšlené, ale možné hodnoty pozná jen server.
@@ -172,6 +178,8 @@ názvu klubu se profil pošle 2 s po poslední změně. Když odeslání selže,
 
 - **Co se smaže hned:** všechno, co hráčův účet vytvořil: profil, týdny, jeho žádosti a jeho odpovědi.
   Blokování se vymaže z telefonu. Když smazání selže, nic se lokálně nezahodí a hráč dostane hlášku.
+  Po dobu mazání se neposílá profil ani týdny (příznak `deleting`, odložené odeslání se ruší) a mazání se po prvním
+  průchodu zopakuje, aby se smazalo i to, co mezitím dokončilo odeslání.
 - **Nové ID:** po smazání dostane hráč při dalším souhlasu nové UUID. Záznamy jiných hráčů se starým
   UUID pak nejsou spojené s žádným profilem.
   - Staré ID se vyřadí (`CommunityIdentity.retire` → `communityRetiredIDs`), takže ho nevrátí ani obnova
@@ -195,7 +203,7 @@ názvu klubu se profil pošle 2 s po poslední změně. Když odeslání selže,
 | Týdny hráčů, kteří sdílejí jen s kamarády, jsou ve veřejné databázi čitelné pro všechny | Správná cesta je `CKShare` (bod 4 seznamu níže) nebo vlastní backend. Do rozhodnutí se týdny posílají jako dřív; souhlas říká, že je ostatní vidí. |
 | Mediány soutěží stahují týdny všech sdílejících (#237) | Už bez dotazu na každého hráče, ale objem roste s počtem hráčů. Rozhraní vrací souhrny (`competitionMedians`), takže přechod na záznamy `CompetitionMedians` od serverového jobu se týká jen `CloudKitCommunityService`. Job je rozhodnutí (#237, #252). |
 | Smyšlené, ale možné hodnoty | Zachytí jen server. |
-| Obsazení názvu záznamu | `WeekStats` (`UUID-týden`) a `FollowAnswer` (`answer-ID žádosti`) mají předvídatelné názvy. Kdokoli přihlášený může takový záznam vytvořit dřív a pravý autor ho pak nezapíše (`notOwner`). Čtenáři cizí záznam zahodí, škodou je jen chybějící týden nebo odpověď. Řešení: náhodné názvy a dotaz na vlastní záznamy, nebo server. |
+| Obsazení názvu záznamu | `WeekStats` (`UUID-týden`) a `FollowAnswer` (`answer-ID žádosti`) mají předvídatelné názvy. Kdokoli přihlášený může takový záznam vytvořit dřív a pravý autor ho pak nezapíše (`notOwner`). Čtenáři cizí záznam zahodí a zápis týdnů ho přeskočí (`permissionFailure` jednoho záznamu v dávce nezastaví ostatní týdny), takže škodou je jen chybějící týden nebo odpověď. Chyba zápisu týdnů také nezastaví čtení při obnovení záložky. Řešení: náhodné názvy a dotaz na vlastní záznamy, nebo server. |
 | Záloha obnovená pod jiným Apple ID | Staré záznamy patří starému účtu a nový je nesmí změnit ani smazat. Aplikace pokračuje pod novým ID (`CommunityIdentity.publish`). Staré záznamy zůstanou, dokud je nesmaže starý účet nebo serverový job. |
 | ID v telefonu vyhrává nad ID ze zálohy | Kdo na novém telefonu začne sdílet dřív, než obnoví zálohu, pokračuje pod novým ID a staré záznamy aplikace nenajde. |
 
@@ -204,7 +212,7 @@ názvu klubu se profil pošle 2 s po poslední změně. Když odeslání selže,
 | Typ záznamu | recordName | Pole | Indexy (queryable) |
 |---|---|---|---|
 | `Player` | UUID hráče | schema, handle, handleKey, shortID, groupKey, country, competition, club, position, inCompetition (0/1), acceptsFollowers (0/1) | groupKey, handleKey, shortID, inCompetition, acceptsFollowers |
-| `WeekStats` | `UUID-epochZačátkuTýdne` | schema, playerID, groupKey, weekStart, minutes, distance, highSpeed, sprints, topSpeed, accelerations, sessions, matches, matchMinutes, matchDistance, matchHighSpeed, matchSprints, matchAccelerations, matchTopSpeed | playerID, groupKey, weekStart |
+| `WeekStats` | `UUID-epochPondělí00:00UTC` | schema, playerID, groupKey, weekStart, minutes, distance, highSpeed, sprints, topSpeed, accelerations, sessions, matches, matchMinutes, matchDistance, matchHighSpeed, matchSprints, matchAccelerations, matchTopSpeed | playerID, groupKey, weekStart |
 | `FollowRequest` | UUID žádosti | schema, from, to, date | from, to |
 | `FollowAnswer` | `answer-UUID žádosti` | schema, request, by, accepted (0/1), date | by |
 

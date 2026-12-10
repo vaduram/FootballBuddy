@@ -29,6 +29,8 @@ final class CommunityModel {
     @ObservationIgnored private var profileSent = false
     /// The profile send after a Settings change, waiting for the typing to stop.
     @ObservationIgnored private var pendingProfile: Task<Void, Never>?
+    /// `deleteMyData` is running: nothing is sent, or it would outlive the delete under an ID that is then retired.
+    @ObservationIgnored private var deleting = false
 
     private static let profileKey = "community.profile.v1"
 
@@ -66,10 +68,11 @@ final class CommunityModel {
     var hasEarlierSharing: Bool { !demo && !isSharing && app?.settings.communityPlayerID != nil }
     private var blocked: Set<UUID> { app?.settings.communityBlocked ?? [] }
 
-    /// Monday of the first week in the comparison window.
+    /// Monday of the first week in the comparison window, as the shared weeks carry their Mondays.
     var since: Date {
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now())?.start ?? now()
-        return calendar.date(byAdding: .weekOfYear, value: -(LeagueComparison.defaultWeeks - 1), to: thisWeek) ?? thisWeek
+        let first = calendar.date(byAdding: .weekOfYear, value: -(LeagueComparison.defaultWeeks - 1), to: thisWeek) ?? thisWeek
+        return CommunityRecords.canonicalWeekStart(of: first, in: calendar)
     }
 
     var table: LeagueTable? {
@@ -148,6 +151,7 @@ final class CommunityModel {
     }
 
     private func sendProfile(_ profile: PlayerShareProfile) async throws {
+        guard !deleting else { return }
         let published = try await CommunityIdentity.publish(profile, to: service)
         if published.id != profile.id {
             store(published)
@@ -167,7 +171,7 @@ final class CommunityModel {
     }
 
     private func sendWeeks(_ summaries: [SessionSummary]) async throws {
-        guard !demo, let profile, isSharing else { return }
+        guard !demo, !deleting, let profile, isSharing else { return }
         let weeks = SharedWeekStats.recentWeeks(summaries, playerID: profile.id, now: now(), count: LeagueComparison.defaultWeeks,
                                                 calendar: calendar)
         if let lastPublished, lastPublished.groupKey == profile.groupKey, lastPublished.weeks == weeks { return }
@@ -182,7 +186,8 @@ final class CommunityModel {
             if !self.demo, !self.profileSent { try await self.sendProfile(stored) }
             // A backup from another Apple ID continues under a new ID (`CommunityIdentity.publish`).
             guard let profile = self.profile else { return }
-            if let summaries = self.app?.summaries { try await self.sendWeeks(summaries) }
+            // Sending is apart from reading: a week that cannot be written must not stop the tables and follows loading.
+            if let summaries = self.app?.summaries { try? await self.sendWeeks(summaries) }
             if let key = profile.groupKey, profile.sharing.appearInCompetition {
                 let group = try await self.service.competition(key, since: self.since)
                 self.groupProfiles = group.profiles
@@ -207,8 +212,13 @@ final class CommunityModel {
     /// older backup is restored, so what other players' records still say about the old one is tied to nobody.
     func deleteMyData() async {
         guard let id = profile?.id ?? app?.settings.communityPlayerID else { return }
+        deleting = true
+        defer { deleting = false }
+        pendingProfile?.cancel()
         do {
             try await service.deleteAll(for: id)
+            // A send that was already under way when the delete started may have saved after its query.
+            try? await service.deleteAll(for: id)
         } catch CommunityError.notConfigured {
             // A build without a backend never shared anything.
         } catch {

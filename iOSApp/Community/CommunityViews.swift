@@ -61,7 +61,7 @@ struct CommunityHubView: View {
                 } header: {
                     Text("Your profile")
                 } footer: {
-                    Text("Friends find you by your handle or ID. Others see your handle, country, club, competition, position and weekly running totals, never your heart rate, sleep, check-ins, location or notes.")
+                    Text("Friends find you by your handle or ID. Others see your handle, country, club, competition, position and weekly totals (running, number of sessions and matches, match totals), never your heart rate, sleep, check-ins, location or notes.")
                 }
                 Section {
                     if profile.sharing.appearInCompetition {
@@ -168,7 +168,8 @@ struct CommunityConsentView: View {
                 }
                 Section("Shared") {
                     Label("Handle, country, club, competition and position", systemImage: "checkmark.circle")
-                    Label("Weekly minutes, distance, high-speed running, sprints, top speed and accelerations", systemImage: "checkmark.circle")
+                    Label("Per week: minutes, distance, high-speed running, sprints, top speed, accelerations, and how many sessions and matches you played", systemImage: "checkmark.circle")
+                    Label("Per week, from your matches alone: minutes, distance, high-speed running, sprints, accelerations and top speed", systemImage: "checkmark.circle")
                     Label(LevelStrings.current.consentMedians(LeagueLevels.minimumPlayers), systemImage: "checkmark.circle")
                 }
                 Section("Never shared") {
@@ -531,7 +532,7 @@ struct FriendDetailView: View {
                 }
                 ForEach(weeks, id: \.weekStart) { week in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(week.weekStart.formatted(.dateTime.day().month(.abbreviated)))
+                        Text(CommunityRecords.canonicalWeekStart(week.weekStart).formatted(Date.FormatStyle(timeZone: TimeZone(identifier: "UTC") ?? .gmt).day().month(.abbreviated)))
                             .font(.subheadline.weight(.semibold))
                         Text("\(Format.kilometers(week.distanceMeters)) · \(week.sprints) sprints · \(Format.speedKmh(week.topSpeed)) · \(Int(week.minutes.rounded())) min")
                             .font(.footnote)

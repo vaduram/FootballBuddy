@@ -43,6 +43,10 @@ public struct PlayerShareProfile: Codable, Sendable, Hashable, Identifiable {
 
     public var shortID: String { CommunityHandle.shortID(id) }
 
+    /// The player is in a comparison: they appear in their competition's, and have a competition. Without one the
+    /// group is never loaded, so nobody is compared with anybody.
+    public var isInCompetitionComparison: Bool { sharing.appearInCompetition && groupKey != nil }
+
     /// The competition key players are grouped by: country + competition name, case- and diacritics-insensitive.
     public var groupKey: String? {
         guard let competition, !competition.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
@@ -102,7 +106,7 @@ public enum CommunityHandle {
 /// `matchTotals` (matches of at least 30 minutes, standard bands, FITNESS.md §2.12).
 public struct SharedWeekStats: Codable, Sendable, Hashable {
     public var playerID: UUID
-    /// Monday 00:00 of the week in the player's calendar.
+    /// The week's Monday as 00:00 UTC (`CommunityRecords.canonicalWeekStart`), whatever time zone the player is in.
     public var weekStart: Date
     public var minutes: Double
     public var distanceMeters: Double
@@ -153,13 +157,16 @@ public struct SharedWeekStats: Codable, Sendable, Hashable {
         )
     }
 
-    /// The last `count` weeks up to and including the week of `now`, oldest first.
+    /// The last `count` weeks up to and including the week of `now`, oldest first. Each week is summed over Monday to
+    /// Sunday in `calendar`, and carries that Monday as `CommunityRecords.canonicalWeekStart`.
     public static func recentWeeks(_ summaries: [SessionSummary], playerID: UUID, now: Date, count: Int,
                                    calendar: Calendar = Trends.weekCalendar()) -> [SharedWeekStats] {
         guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start else { return [] }
         return (0..<count).reversed().compactMap { back in
             calendar.date(byAdding: .weekOfYear, value: -back, to: thisWeek).map {
-                from(summaries, playerID: playerID, weekStart: $0, calendar: calendar)
+                var week = from(summaries, playerID: playerID, weekStart: $0, calendar: calendar)
+                week.weekStart = CommunityRecords.canonicalWeekStart(of: $0, in: calendar)
+                return week
             }
         }
     }

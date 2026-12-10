@@ -56,6 +56,21 @@ struct LiteratureBenchmarksTests {
         #expect(none == nil)
     }
 
+    @Test func seasonAndMatchLinesSkipMatchesTheCardLeavesOut() throws {
+        let real = summary(kind: .match, meters: 9000, minutes: 90)
+        var imported = summary(kind: .match, meters: 3000, minutes: 90)
+        imported.importedFrom = .fit
+        var partial = summary(kind: .match, meters: 3000, minutes: 90)
+        partial.gpsShare = 0.5
+        let line = try #require(LiteratureBenchmarks.seasonContext(position: .defender, matches: [real, imported, partial], language: .cs))
+        #expect(line.contains("100 m/min"), "\(line)")
+        #expect(line.contains("1 zápas"), "\(line)")
+        #expect(LiteratureBenchmarks.seasonContext(position: .defender, matches: [imported, partial], language: .cs) == nil)
+        #expect(LiteratureBenchmarks.matchContext(position: .defender, summary: real, language: .en) != nil)
+        #expect(LiteratureBenchmarks.matchContext(position: .defender, summary: imported, language: .en) == nil)
+        #expect(LiteratureBenchmarks.matchContext(position: .defender, summary: partial, language: .en) == nil)
+    }
+
     @Test func sourceLineInEveryLanguageCitesTheStudy() {
         for language in AppLanguage.allCases {
             let line = LiteratureBenchmarks.sourceLine(language: language)

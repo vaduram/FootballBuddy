@@ -71,8 +71,6 @@ struct MatchExclusionConsumersTests {
     /// 40 km in 360 min is 111 m/min; with the four left-out matches pooled in it would read 121.
     @Test func theComparisonWithTheStudiesPoolsFourMatches() throws {
         let line = try #require(LiteratureBenchmarks.seasonContext(position: .midfielder, matches: Self.season, language: .en))
-        withKnownIssue("#440: the season-against-studies line pools matches that O8/O9 leave out") {
-            #expect(line.contains("111 m/min") && line.contains("4 "), "\(line)")
-        }
+        #expect(line.contains("111 m/min") && line.contains("4 "), "\(line)")
     }
 }

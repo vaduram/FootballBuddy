@@ -60,6 +60,16 @@ struct CommunityTests {
         #expect(!encoded.contains("bpm"))
     }
 
+    @Test func theComparisonNeedsACompetitionAsWellAsTheSwitch() {
+        var profile = PlayerShareProfile(handle: "#Anna", sharing: SharingOptions(appearInCompetition: true, acceptFollowRequests: true))
+        #expect(profile.groupKey == nil)
+        #expect(!profile.isInCompetitionComparison)
+        profile.competition = "I. A třída"
+        #expect(profile.isInCompetitionComparison)
+        profile.sharing.appearInCompetition = false
+        #expect(!profile.isInCompetitionComparison)
+    }
+
     @Test func goalkeepersAndLowMinutesAreListedButNotRanked() {
         let t = table()
         let lukas = t.standing(CommunityDemo.lukasID)
