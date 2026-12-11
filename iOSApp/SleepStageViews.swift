@@ -60,7 +60,7 @@ struct SleepStagesSection: View {
                         .foregroundStyle(Theme.secondary)
                 }
             }
-            if report.lastNight != nil {
+            if report.showsAccuracyNote {
                 Text(t.accuracyNote)
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
