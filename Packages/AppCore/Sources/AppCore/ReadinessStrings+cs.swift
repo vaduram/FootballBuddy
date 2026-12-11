@@ -41,7 +41,7 @@ extension ReadinessStrings {
 
         illRest: "Není ti dobře: odpočívej a zítra se podívej znovu. Dnešek se do tvého normálu nepočítá.",
         reasonIll: "Podle dotazníku ti není dobře: dnes odpočívej a zítra se podívej znovu.",
-        signNames: ["wellness": "dotazník", "sleep": "spánek", "restingHR": "klidový tep", "hrv": "HRV"],
+        signNames: [.wellness: "dotazník", .sleep: "spánek", .restingHR: "klidový tep", .hrv: "HRV"],
         causes: [
             "alcohol": "včera 3 a více drinků",
             "eveningMatch": "včerejší večerní zápas",

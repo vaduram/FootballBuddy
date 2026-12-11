@@ -115,7 +115,7 @@ extension ReadinessScoring {
 
     /// The sign's name inside a sentence ("resting heart rate").
     public static func signName(_ id: String, language: AppLanguage = .current) -> String {
-        id == "ill" ? L10n.score(language).illName : L10n.readiness(language).signNames[id] ?? id
+        id == "ill" ? L10n.score(language).illName : L10n.readiness(language).signName(id) ?? id
     }
 
     // MARK: Recovery chart

@@ -42,7 +42,7 @@ extension ReadinessStrings {
 
         illRest: "No te encuentras bien: descansa y vuelve a mirar mañana. Hoy no cuenta para tus valores habituales.",
         reasonIll: "En el cuestionario indicaste que no te encuentras bien: descansa hoy y vuelve a mirar mañana.",
-        signNames: ["wellness": "cuestionario", "sleep": "sueño", "restingHR": "FC en reposo", "hrv": "VFC"],
+        signNames: [.wellness: "cuestionario", .sleep: "sueño", .restingHR: "FC en reposo", .hrv: "VFC"],
         causes: [
             "alcohol": "3 copas o más ayer",
             "eveningMatch": "el partido de anoche",

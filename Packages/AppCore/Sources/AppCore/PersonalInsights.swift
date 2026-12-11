@@ -292,11 +292,11 @@ struct Engine {
 
     func readiness() -> PersonalInsight {
         let result = evaluated
-        let insights: [String: PersonalInsight] = ["wellness": checkIn(), "sleep": sleep(), "restingHR": restingHeartRate(),
-                                                   "hrv": hrv() ?? PersonalInsight(id: "hrv", headline: "", tone: .learning)]
-        let names: [String: String] = ["wellness": s.signCheckIn, "sleep": s.signSleep, "restingHR": s.signRestingHeartRate, "hrv": s.signHRV]
+        let insights: [ReadinessSign: PersonalInsight] = [.wellness: checkIn(), .sleep: sleep(), .restingHR: restingHeartRate(),
+                                                          .hrv: hrv() ?? PersonalInsight(id: "hrv", headline: "", tone: .learning)]
+        let names: [ReadinessSign: String] = [.wellness: s.signCheckIn, .sleep: s.signSleep, .restingHR: s.signRestingHeartRate, .hrv: s.signHRV]
         let parts = result.components
-        let off = parts.filter { $0.status == .deviation }.compactMap { names[$0.id] }
+        let off = parts.filter { $0.status == .deviation }.compactMap { ReadinessSign(rawValue: $0.id).flatMap { names[$0] } }
         let headline: String
         let tone: InsightTone
         if result.ill {
@@ -310,14 +310,15 @@ struct Engine {
             }
         }
         let numbers = parts.map { component -> InsightNumber in
-            let first = insights[component.id]?.numbers.first
+            let sign = ReadinessSign(rawValue: component.id)
+            let first = sign.flatMap { insights[$0] }?.numbers.first
             let tone: InsightTone = switch component.status {
             case .deviation: .caution
             case .normal: .good
             case .expected: .neutral
             case .insufficientData: .learning
             }
-            return InsightNumber(id: component.id, label: names[component.id] ?? component.title, value: first?.value ?? "–",
+            return InsightNumber(id: component.id, label: sign.flatMap { names[$0] } ?? component.title, value: first?.value ?? "–",
                                  usual: first?.usual, tone: tone)
         }
         var meaning: [String] = []
@@ -331,7 +332,7 @@ struct Engine {
         }
         meaning += result.notes.filter { $0 != r.illRest }
         if let line = recentMatchLine { meaning.append(line) }
-        let all = parts.compactMap { insights[$0.id] } + [load()]
+        let all = parts.compactMap { ReadinessSign(rawValue: $0.id).flatMap { insights[$0] } } + [load()]
         return PersonalInsight(
             id: "readiness", headline: headline, tone: tone, numbers: numbers, meaning: meaning,
             watchOut: Array(all.compactMap(\.watchOut.first).prefix(3)),
