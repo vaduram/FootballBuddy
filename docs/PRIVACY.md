@@ -66,7 +66,7 @@ Běžná záloha iPhonu (iCloud, Finder) obsahuje Application Support, UserDefau
 testy z kamery, posilovnu, deník bolesti (s CSV, zálohami v `tmp` a kopiemi v Inboxu), nahrávky opakování, měření
 z obnovené zálohy a nastavení měření těla, přibližnou hmotnost, odznaky, fotku na kartě, kopie v `tmp`, staré
 úložiště a nesloučené záložní úložiště (`Persistence.removeInactiveCopies`, od 2. 12. 2026), čekající připomínky
-hodnocení. Widgety a hodinky dostanou nový snímek a nastavení.
+hodnocení, kopie hodnot, které tato verze nepřečetla (`<klíč>-unreadable`), a tréninky s nečitelným souhrnem. Widgety a hodinky dostanou nový snímek a nastavení.
 
 **Nesmaže:**
 - ostatní nastavení, hřiště (i mezipaměť Overpass) a rozpis (nastavení měření těla a přibližná hmotnost se smažou, viz výše); text potvrzení od 10. 12. 2026 vyjmenovává všechno, co se smaže, i co zůstane, a hlídá ho s tímto seznamem člověk (jeden společný seznam v kódu není);
