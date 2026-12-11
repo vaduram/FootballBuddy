@@ -151,7 +151,7 @@ extension FIFA11Plus {
                           calendar: Calendar = Trends.weekCalendar(), horizonDays: Int = 14) -> [WarmUpReminder] {
         guard !schedule.sessions.isEmpty else { return [] }
         let weekDone = completionsThisWeek(completions, now: now, calendar: calendar) >= sessionsPerWeek
-        let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)
+        let thisWeek = Trends.week(containing: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
         let skipped = Set(matchDays.map { calendar.startOfDay(for: $0) })
         var result: [WarmUpReminder] = []
@@ -159,8 +159,7 @@ extension FIFA11Plus {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today), !skipped.contains(day),
                   let session = schedule.sessions(on: day, calendar: calendar).first,
                   let date = reminderDate(for: session, on: day, defaultHour: defaultHour, calendar: calendar), date > now else { continue }
-            // Half open: a Monday's start of day is the end of last week's interval, which `contains` would include.
-            if weekDone, let thisWeek, day >= thisWeek.start, day < thisWeek.end { continue }
+            if weekDone, let thisWeek, thisWeek.contains(day) { continue }
             result.append(WarmUpReminder(trainingDay: day, date: date, eveningBefore: !calendar.isDate(date, inSameDayAs: day)))
         }
         return result

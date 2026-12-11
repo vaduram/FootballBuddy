@@ -218,7 +218,7 @@ struct PlansView: View {
 
     private var thisWeekSection: some View {
         let calendar = Trends.weekCalendar()
-        let week = calendar.dateInterval(of: .weekOfYear, for: Date())
+        let week = Trends.week(containing: Date(), calendar: calendar)
         let upcoming = model.weekPlan.filter { week?.contains($0.day) ?? false }.flatMap(\.suggestions)
         let logged = model.activityLog.filter { week?.contains($0.day(in: calendar)) ?? false }
             .sorted { $0.day(in: calendar) < $1.day(in: calendar) }

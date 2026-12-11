@@ -40,6 +40,12 @@ public enum Trends {
         return calendar
     }
 
+    /// The week holding `date`, half open: next Monday's start of day is the week's `end` and is not in it, which
+    /// `DateInterval.contains` would say.
+    public static func week(containing date: Date, calendar: Calendar = Trends.weekCalendar()) -> Range<Date>? {
+        calendar.dateInterval(of: .weekOfYear, for: date).map { $0.start..<$0.end }
+    }
+
     /// The calendar weekly bar charts bin and label their weeks with: the phone's own calendar (its era,
     /// month names and time zone) with the Monday weeks of `weekCalendar`. With the phone's week, which
     /// starts on Sunday in the US, a bar and its axis label would sit a day before the week `weekly` summed.
