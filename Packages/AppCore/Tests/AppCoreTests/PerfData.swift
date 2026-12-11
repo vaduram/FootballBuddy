@@ -332,10 +332,22 @@ final class EncodedSessionStore: SessionStore {
     /// Summaries written by `save` and `saveSummary`.
     private(set) var summaryWrites = 0
 
+    /// Rows whose summary bytes no longer decode, as in SwiftDataSessionStore: `summaries()` leaves them out,
+    /// `storedIDs()` lists them, and a new summary (`save`, `saveSummary`) makes them readable again.
+    private var unreadable: Set<UUID> = []
+
+    func hideSummary(_ id: UUID) {
+        unreadable.insert(id)
+    }
+
+    func storedIDs() throws -> [UUID] {
+        Array(rows.keys)
+    }
+
     func summaries() throws -> [SessionSummary] {
         summaryReads += 1
         let decoder = JSONDecoder()
-        return try rows.values.map { try decoder.decode(SessionSummary.self, from: $0.summary) }.sorted { $0.startDate > $1.startDate }
+        return try rows.filter { !unreadable.contains($0.key) }.values.map { try decoder.decode(SessionSummary.self, from: $0.summary) }.sorted { $0.startDate > $1.startDate }
     }
 
     func record(_ id: UUID) throws -> SessionRecord {
@@ -345,6 +357,7 @@ final class EncodedSessionStore: SessionStore {
 
     func save(_ record: SessionRecord, summary: SessionSummary) throws {
         rows[record.id] = (try JSONEncoder().encode(summary), try SessionCodec.encode(record))
+        unreadable.remove(record.id)
         recordWrites += 1
         summaryWrites += 1
     }
@@ -358,6 +371,7 @@ final class EncodedSessionStore: SessionStore {
     func saveSummary(_ summary: SessionSummary) throws {
         guard let row = rows[summary.id] else { throw SessionStoreError.notFound(summary.id) }
         rows[summary.id] = (try JSONEncoder().encode(summary), row.record)
+        unreadable.remove(summary.id)
         summaryWrites += 1
     }
 
@@ -368,5 +382,6 @@ final class EncodedSessionStore: SessionStore {
 
     func delete(_ id: UUID) throws {
         rows[id] = nil
+        unreadable.remove(id)
     }
 }

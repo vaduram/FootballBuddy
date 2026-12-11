@@ -194,6 +194,61 @@ struct ReindexTests {
         #expect(retry.pending == [broken.id])
     }
 
+    /// #439: a row whose summary cannot be read is rebuilt from its record, whatever the scope.
+    @Test(arguments: [ReindexScope.outdated, ReindexScope.all])
+    func aRowWithAnUnreadableSummaryIsRebuiltFromItsRecord(scope: ReindexScope) async throws {
+        let (library, store) = try Self.currentLibrary()
+        let lost = try library.summaries()[2]
+        store.hideSummary(lost.id)
+        #expect(try library.summaries().count == 5)
+
+        let made = try library.makeReindex(scope, settings: Self.settings, now: PerfData.now)
+        let job = try #require(made)
+        #expect(job.pending.contains(lost.id))
+        #expect(job.pending.last == lost.id)
+        try await Self.finishAll(job)
+
+        let actual = try library.summaries()
+        #expect(actual.count == 6)
+        let rebuilt = try #require(actual.first { $0.id == lost.id })
+        #expect(!rebuilt.isOutdated)
+        #expect(rebuilt.id == lost.id)
+        #expect(job.skipped.isEmpty)
+        let again = try library.makeReindex(.outdated, settings: Self.settings, now: PerfData.now)
+        let nothingLeft = again == nil
+        #expect(nothingLeft)
+    }
+
+    @Test func aRowWithAnUnreadableSummaryStaysInARunAfterARevisionChange() async throws {
+        let (library, store) = try Self.currentLibrary()
+        let lost = try library.summaries()[1]
+        store.hideSummary(lost.id)
+        let made = try library.makeReindex(.all, settings: Self.settings, now: PerfData.now)
+        let job = try #require(made)
+        try await Self.step(job)
+        let arrival = PerfData.session(kind: .training, startDate: PerfData.now.addingTimeInterval(-3600), minutes: 4,
+                                       seed: 951)
+        try library.save(arrival, settings: Self.settings, now: PerfData.now)
+        try await Self.finishAll(job)
+
+        let actual = try library.summaries()
+        #expect(actual.count == 7)
+        #expect(actual.contains { $0.id == lost.id })
+        #expect(job.skipped.isEmpty)
+    }
+
+    @Test func anUnreadableSummaryOfAnUnreadableRecordStaysSkipped() throws {
+        let (library, store) = try Self.currentLibrary()
+        let lost = try library.summaries()[0]
+        store.hideSummary(lost.id)
+        store.breakRecord(lost.id)
+        let made = try library.makeReindex(.outdated, settings: Self.settings, now: PerfData.now)
+        let job = try #require(made)
+        try job.runHere()
+        #expect(job.skipped == [lost.id])
+        #expect(try library.summaries().count == 5)
+    }
+
     @Test func aCurrentLibraryNeedsNoRun() throws {
         let (library, _) = try Self.currentLibrary()
         let outdated = try library.makeReindex(.outdated, settings: Self.settings, now: PerfData.now)
