@@ -303,6 +303,38 @@ extension LocalizationAuditTests {
         #expect(checked > 500)
     }
 
+    /// Czech "z" or "ze" before the second number follows how the number is spoken ("ze 2", "z 5"), not the plural class.
+    static let connectiveFollowsTheNumber: Set<String> = ["monthResult cs"]
+
+    /// Fields with two numbers: either argument may be the count, so each is swept in turn and every count of a plural class
+    /// has to read the same words in every language (French 0 is left out here as in `pluralClasses`; #496).
+    @Test func twoNumberFieldsFollowThePluralClassesInBothPositions() {
+        var checked = 0
+        for table in Self.tables {
+            for (field, texts) in table.fields(.en).sorted(by: { $0.key < $1.key }) where texts.count == 1 + 2 * Probe.counts.count {
+                for language in AppLanguage.allCases where !Self.connectiveFollowsTheNumber.contains("\(field) \(language)") {
+                    guard let own = table.fields(language)[field] else { continue }
+                    func raw(_ position: Int, _ n: Int) -> String {
+                        own[1 + position * Probe.counts.count + Probe.counts.firstIndex(of: n)!]
+                    }
+                    func words(_ position: Int, _ n: Int) -> String {
+                        raw(position, n).replacingOccurrences(of: "[0-9]+", with: "#", options: .regularExpression)
+                    }
+                    for group in Self.pluralClasses[language] ?? [] {
+                        for position in 0...1 where Probe.counts.allSatisfy({ raw(position, $0).contains("\($0)") }) {
+                            for n in group.dropFirst() {
+                                checked += 1
+                                #expect(words(position, n) == words(position, group[0]),
+                                        "\(table.name).\(field) in \(language), argument \(position + 1): \(group[0]) reads \"\(words(position, group[0]))\", \(n) reads \"\(words(position, n))\"")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        #expect(checked > 1000, "the two-number probe no longer reaches the fields")
+    }
+
     /// CLDR: French `one` covers 0 and 1, so "0 jour dur", not "0 jours durs" (#496 is one of them).
     @Test func frenchTreatsZeroLikeOne() {
         withKnownIssue("#496: French fields written with the plural for 0") {
@@ -413,7 +445,10 @@ private func probe(_ v: String) -> [String] { [v] }
 private func probe(_ f: (Int) -> String) -> [String] { [f(i1)] + Probe.counts.map(f) }
 private func probe(_ f: (String) -> String) -> [String] { [f(s1)] }
 private func probe(_ f: (String?) -> String) -> [String] { [f(s1), f(nil)] }
-private func probe(_ f: (Int, Int) -> String) -> [String] { [f(i1, i2), f(1, 4), f(2, 4), f(5, 22)] }
+/// The sample, then every count in the first argument (second = 4), then every count in the second (first = 4).
+private func probe(_ f: (Int, Int) -> String) -> [String] {
+    [f(i1, i2)] + Probe.counts.map { f($0, 4) } + Probe.counts.map { f(4, $0) }
+}
 private func probe(_ f: (Int, Int, Int) -> String) -> [String] { [f(i1, i2, i3)] }
 private func probe(_ f: (Int, Int, Int, Int) -> String) -> [String] { [f(i1, i2, i3, i4)] }
 private func probe(_ f: (Int, Int, String?) -> String) -> [String] { [f(i1, i2, s1), f(i1, i2, nil)] }

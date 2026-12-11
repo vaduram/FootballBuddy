@@ -193,7 +193,7 @@ extension MetricStrings {
         sprintFromReserve: { k, t in "Sprint od \(k): 80 % tvé maximální rychlosti \(t) by bylo příliš blízko rychlému běhu, proto začíná ve 30 % cesty od začátku rychlého běhu k maximální rychlosti." },
         sprintAboveFastRunning: { k, t, g in "Sprint od \(k): 80 % tvé maximální rychlosti \(t) by bylo příliš blízko rychlému běhu, proto sprint začíná \(g) nad začátkem rychlého běhu." },
         sprintLearning: { have, need in
-            let word = slavicPlural(need, one: "záznam", few: "záznamy", many: "záznamů")
+            let word = czechPlural(need, one: "záznam", few: "záznamy", many: "záznamů")
             return "Sprint zůstává na standardních 25,2 km/h, dokud tvoji maximální rychlost neukáže \(need) \(word) (zatím \(have))."
         },
         standardComparison: "Srovnání s ostatními hráči, karta hráče i čísla sezóny na 90 minut vždy používají standardní zóny (19,8 / 25,2 km/h), stejné jako studie profesionálů.",
@@ -212,7 +212,7 @@ extension MetricStrings {
         trendHighSpeedTitle: "Rychlý běh",
         trendSprintsTitle: "Sprinty",
         trendLearning: { have, need in
-            "Trend potřebuje \(need) \(slavicPlural(need, one: "zápas", few: "zápasy", many: "zápasů")) aspoň po 30 minutách (zatím \(have))."
+            "Trend potřebuje \(need) \(czechPlural(need, one: "zápas", few: "zápasy", many: "zápasů")) aspoň po 30 minutách (zatím \(have))."
         },
         trendSteady: { m, l, h, t in "Poslední 4 zápasy: \(m) na 90 minut (\(l)–\(h)), v tvém běžném rozmezí. Změny pod \(t) % jsou běžné kolísání mezi zápasy." },
         trendUp: { m, c, t in "Poslední 4 zápasy: \(m) na 90 minut, o \(c) % víc než 4 předchozí, víc než běžné kolísání (\(t) %)." },

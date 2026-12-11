@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import AppCore
 
@@ -43,10 +44,28 @@ struct SessionScoreTests {
         #expect(SessionDetails(name: "Match").completingScore().enteredScore == nil)
     }
 
-    @Test func oneNilSideCountsAsWinInTheSeasonOnceCompleted() {
-        var details = SessionDetails(name: "Match")
-        details.setGoalsFor(2)
-        #expect(details.enteredScore.map { $0.goalsFor > $0.goalsAgainst } == true)
+    @Test func oneSideEnteredCountsInTheSeasonRecordOnceCompleted() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let start = utc.date(from: DateComponents(year: 2026, month: 9, day: 5, hour: 15))!
+        var won = SessionDetails(name: "Match")
+        won.setGoalsFor(2)
+        var lost = SessionDetails(name: "Match")
+        lost.setGoalsAgainst(3)
+        var drawn = SessionDetails(name: "Match")
+        drawn.startScore()
+        let summaries = [won, lost, drawn].enumerated().map { index, details -> SessionSummary in
+            let record = SessionRecord(kind: .match, startDate: start.addingTimeInterval(Double(index) * 7 * 86_400), details: details)
+            let analysis = SessionAnalysis(record: record, settings: AppSettings(), context: AnalysisContext(currentYear: 2026))
+            return SessionSummary(record: record, analysis: analysis)
+        }
+        let season = Season.containing(start, calendar: utc)
+
+        let summary = SeasonCalculator.summary(summaries, season: season, calendar: utc)
+
+        #expect(summary.wins == 1)
+        #expect(summary.losses == 1)
+        #expect(summary.draws == 1)
     }
 
     @Test func diaryEntryKeepsACompleteScore() {
