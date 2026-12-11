@@ -10,4 +10,11 @@ extension Calendar {
         calendar.timeZone = timeZone
         return calendar
     }
+
+    /// The calendar day `date` falls on in this calendar's time zone, as `yyyy-MM-dd`: the date a file name or an export
+    /// column carries, the player's own day and not the UTC one.
+    public func isoDay(_ date: Date) -> String {
+        let c = gregorian.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 1970, c.month ?? 1, c.day ?? 1)
+    }
 }

@@ -737,14 +737,14 @@ public struct PainLog: Codable, Sendable, Equatable {
     // MARK: Export
 
     /// The player's own copy of the log (Settings → Pain log). Notes are theirs, so they are included.
-    public func csv() -> String {
+    public func csv(calendar: Calendar = .current) -> String {
         let formatter = ISO8601DateFormatter()
         var lines = ["recorded,area,level,onset,since,yes_answers,checked_by_professional,note"]
         for e in entries.sorted(by: { $0.recordedAt < $1.recordedAt }) {
             let flags = PainQuestion.allCases.filter { e.flags.contains($0) }.map(\.rawValue).joined(separator: " ")
             let note = (e.note ?? "").replacingOccurrences(of: "\"", with: "\"\"")
             lines.append([formatter.string(from: e.recordedAt), e.region.rawValue, "\(e.level)", e.onset.rawValue,
-                          formatter.string(from: e.since), flags, e.clearedAt.map { formatter.string(from: $0) } ?? "",
+                          calendar.isoDay(Days.noon(e.since)), flags, e.clearedAt.map { formatter.string(from: $0) } ?? "",
                           "\"\(note)\""].joined(separator: ","))
         }
         for c in morningChecks.sorted(by: { $0.answeredAt < $1.answeredAt }) {

@@ -1594,7 +1594,7 @@ final class AppModel {
     /// The full recording as a file to share, e.g. for testers sending their sessions for analysis.
     func exportFile(_ id: UUID) -> URL? {
         guard let record = try? library.store.record(id), let data = try? SessionCodec.encode(record) else { return nil }
-        let day = record.startDate.formatted(.iso8601.year().month().day())
+        let day = Calendar.current.isoDay(record.startDate)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(TemporaryExports.sessionPrefix)\(day)-\(record.kind.rawValue)-\(record.id.uuidString.prefix(8)).json")
         do {
@@ -1608,7 +1608,7 @@ final class AppModel {
     /// GPX for other apps (Strava, Garmin Connect ...).
     func exportGPX(_ id: UUID) -> URL? {
         guard let record = try? library.store.record(id) else { return nil }
-        let day = record.startDate.formatted(.iso8601.year().month().day())
+        let day = Calendar.current.isoDay(record.startDate)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("\(TemporaryExports.sessionPrefix)\(day)-\(record.kind.rawValue).gpx")
         do {
