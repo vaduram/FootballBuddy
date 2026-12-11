@@ -104,6 +104,10 @@ final class SwiftDataSessionStore: SessionStore {
         return StoredRecord(id: id) { try SessionCodec.decode(TransferCompression.decompress(data)) }
     }
 
+    func rowStamp(_ id: UUID) throws -> Date? {
+        try rows(id).first?.updatedAt
+    }
+
     func save(_ record: SessionRecord, summary: SessionSummary) throws {
         let existing = try rows(record.id)
         let row = existing.first ?? SessionEntity(uuid: record.id)
