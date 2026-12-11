@@ -694,6 +694,7 @@ final class AppModel {
             redMornings: history.redMornings
         )
         planner.ill = state.ill
+        planner.fatigueWeekPeak = memory.fatigueWeekPeak
         planner.hardExtrasOffDays = history.hardExtrasOffDays
         // G16: the running plan's week reaches the library.
         let snapshot = planSnapshot

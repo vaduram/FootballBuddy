@@ -499,6 +499,8 @@ public struct WorkoutPlanner: Sendable {
     public var soreness: Int?
     public var restCeiling: TrainingType?
     public var fatigueLevel: FatigueLevel
+    /// The highest level a morning of this week reached so far (`TrainingMemory.fatigueWeekPeak`); a recovery level holds the week rules to the week's end.
+    public var fatigueWeekPeak: FatigueLevel = .none
     public var hardDayStreak: Int
     /// The player's own light limit of hard days in a row, as the day advice uses it.
     public var hardStreakLimit: Int
@@ -581,7 +583,7 @@ public struct WorkoutPlanner: Sendable {
             teamSessionsPerWeek: schedule.perWeek, readiness: offset == 0 ? readiness : .unknown,
             lastNightHours: offset == 0 ? lastNightHours : nil, soreness: offset == 0 ? soreness : nil,
             restCeiling: offset <= 1 ? restCeiling : nil,
-            fatigueRecoveryThisWeek: thisWeek && fatigueLevel == .recovery,
+            fatigueRecoveryThisWeek: thisWeek && max(fatigueLevel, fatigueWeekPeak) == .recovery,
             hardDayStreak: offset == 0 ? hardDayStreak : 0, hardStreakLimit: hardStreakLimit, loadRatio: thisWeek ? loadRatio : nil,
             lowLoadTwoWeeks: thisWeek && lowLoadTwoWeeks, shortAppearance: short, pain: pain)
         context.ill = offset == 0 && ill
