@@ -273,13 +273,16 @@ struct DayAdviceScenarioTests {
             if cell.pain == 0, advice.tip != s.warmUpTip { fail(cell, advice, "tip changed without pain") }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(Self.cases.count > 100, "the cell table shrank")
     }
 
     /// Worse inputs never give a harder day: readiness, illness, fatigue, pain, sleep and load, one at a time.
     @Test func worseInputsNeverGiveAHarderDay() {
         var failures: [String] = []
+        var compared = 0
         func check(_ base: Cell, _ variants: [Cell], _ label: String) {
             let types = variants.map { Self.advise($0).shown.type }
+            compared += types.count - 1
             for (a, b) in zip(types, types.dropFirst()) where b.intensity > a.intensity && failures.count < 12 {
                 failures.append("\(label): \(types) — \(base)")
                 break
@@ -311,6 +314,7 @@ struct DayAdviceScenarioTests {
             check(base, [false, true].map { high in var v = base; v.loadHigh = high; return v }, "load")
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(compared > 100, "too few pairs compared: \(compared)")
     }
 
     // MARK: Advice matches the data
@@ -322,6 +326,8 @@ struct DayAdviceScenarioTests {
         func fail(_ cell: Cell, _ message: String) {
             if failures.count < 12 { failures.append("\(message) — \(cell)") }
         }
+        var reached: [String: Int] = [:]
+        func reach(_ what: String) { reached[what, default: 0] += 1 }
         for (cell, planned, shown) in Self.cases {
             // The planner's own reasons; with pain at 4/10 or more the pain log's replace them (checked below).
             let reasons = planned.reasons
@@ -339,6 +345,7 @@ struct DayAdviceScenarioTests {
                 fail(cell, "'two red mornings' without them")
             }
             if reasons.contains(where: { $0.hasPrefix("Short night") }) {
+                reach("short night")
                 if let hours = cell.night, ReadinessCalculator.isShortNight(hours) {
                     if !has(s.reasonShortNight(ReadinessCalculator.hoursText(hours, language: .en))) { fail(cell, "short night quotes other hours") }
                 } else {
@@ -346,13 +353,16 @@ struct DayAdviceScenarioTests {
                 }
             }
             if let gapLine = reasons.first(where: { $0.hasPrefix("Two matches within") }) {
+                reach("congestion")
                 let gap = (cell.since ?? 99) + (cell.to ?? 99)
                 if gap > DayPlanner.congestedMatchDays || !gapLine.contains("within \(gap) days") { fail(cell, "congestion quotes another gap") }
             }
             if let to = cell.to, to >= 3, !returnedEarly, cell.since != 0, (cell.since ?? 99) > 2 {
+                reach("match in days")
                 if !has(s.reasonMatchInDays(to, "")) && !has(l.reasonMatchInDaysPlain(to, "")) { fail(cell, "match in \(to) days not named") }
             }
             if reasons.contains(where: { $0.hasPrefix("Important match") }) {
+                reach("taper")
                 if let to = cell.to, cell.important, (1...MatchTaper.windowDays).contains(to) {
                     if !has(p.reasonTaper(to, "")) { fail(cell, "taper quotes another day count") }
                 } else {
@@ -360,11 +370,13 @@ struct DayAdviceScenarioTests {
                 }
             }
             if cell.team == .today && !returnedEarly && cell.since != 0 {
+                reach("team today")
                 if !has(teamLine) { fail(cell, "team training not named") }
             } else if has(teamLine) {
                 fail(cell, "team training named on a day without one")
             }
             if let line = reasons.first(where: { $0.hasPrefix("At team training keep your own effort") }) {
+                reach("team effort")
                 if let band = TargetLoad.band(planned.type)?.effort {
                     if line != l.reasonTeamOwnEffort(band.lowerBound, band.upperBound) { fail(cell, "effort band \(line) for \(planned.type)") }
                 } else {
@@ -372,20 +384,24 @@ struct DayAdviceScenarioTests {
                 }
             }
             if let line = reasons.first(where: { $0.contains("hard days in a row") || $0.contains("hard day in a row") }) {
+                reach("streak")
                 let streak = Self.memory(cell).hardDays.streak
                 if streak < StreakLimits.typical.light || AdviceWorld.numbers(line).first != streak {
                     fail(cell, "streak line \(line) with streak \(streak)")
                 }
             }
             if let line = reasons.first(where: { $0.contains("% of the fatigue") || $0.contains("as tired as the morning after") }) {
+                reach("fatigue")
                 if !AdviceWorld.numbers(line).contains(Self.memory(cell).fatigue.percent) { fail(cell, "fatigue line quotes another %") }
             }
             if reasons.contains(where: { $0.hasPrefix("You played") && $0.contains("top-up") }) {
+                reach("top-up")
                 if !(cell.since == 1 && cell.shortAppearance) { fail(cell, "top-up without a short appearance yesterday") }
             }
 
             // What Today shows: pain first, quoting the logged level; at 4/10 or more only the pain log's lines.
             if cell.pain > 0 {
+                reach("pain")
                 let region = BodyRegion.hamstring.title(in: .en)
                 if !(shown.reasons.first ?? "").hasPrefix("Pain log, \(region) \(cell.pain)/10") { fail(cell, "pain reason not first or another level") }
                 if cell.pain >= PainLog.recoveryLevel && planned.type.intensity > TrainingType.recovery.intensity
@@ -397,6 +413,9 @@ struct DayAdviceScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        for what in ["short night", "congestion", "match in days", "taper", "team effort", "streak", "fatigue", "top-up", "pain", "team today"] {
+            #expect(reached[what, default: 0] > 0, "no cell reaches the \(what) check")
+        }
     }
 
     /// The same cell in all six languages: the same type, as many reasons, and the same numbers in each
@@ -404,6 +423,7 @@ struct DayAdviceScenarioTests {
     @Test func allLanguagesQuoteTheSameNumbers() {
         var rng = AdviceRNG(seed: 6)
         var failures: [String] = []
+        var comparedReasons = 0
         for _ in 0..<24 {
             let (cell, _, english) = Self.cases[rng.int(0...(Self.cases.count - 1))]
             for language in AppLanguage.allCases where language != .en {
@@ -414,6 +434,7 @@ struct DayAdviceScenarioTests {
                 }
                 let teamLine = L10n.schedule(language).reasonTeamTrainingToday(Self.withToday.sessions[0].timeText(in: language))
                 for (a, b) in zip(english.reasons, other.reasons) where b != teamLine {
+                    comparedReasons += 1
                     if AdviceWorld.numbers(a).sorted() != AdviceWorld.numbers(b).sorted() && failures.count < 12 {
                         failures.append("\(language): '\(b)' vs '\(a)'")
                     }
@@ -421,6 +442,7 @@ struct DayAdviceScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(comparedReasons > 50, "too few reasons compared: \(comparedReasons)")
     }
 
     // MARK: Calendar edge cases
@@ -435,7 +457,9 @@ struct DayAdviceScenarioTests {
             for shift in -2...2 { days.append(DateComponents(year: 2026, month: month, day: day + shift)) }
         }
         for month in [1, 4, 11] { days.append(DateComponents(year: 2026, month: month, day: 1)) }
+        var checkedDays = 0
         for components in days {
+            checkedDays += 1
             let midnight = prague.date(from: components)!
             for hour in [0, 23] {
                 let today = AdviceWorld.day(0, hour: hour, from: midnight, in: prague).addingTimeInterval(hour == 0 ? 60 : 59 * 60)
@@ -454,6 +478,7 @@ struct DayAdviceScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedDays == 13)
     }
 
     /// No match, no schedule, no history: a plain moderate day that says why, never "main" by default.

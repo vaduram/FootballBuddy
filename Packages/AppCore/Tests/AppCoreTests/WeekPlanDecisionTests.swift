@@ -105,11 +105,14 @@ struct WeekPlanDecisionTests {
 
     @Test func noSuggestionNextToADoneOrDeclinedExtra() {
         var failures: [String] = []
+        var logged = 0
         for (week, days) in WeekPlanScenarioTests.planned {
+            logged += week.log.filter { (0..<days.count).contains($0.offset) }.count
             for entry in week.log where (0..<days.count).contains(entry.offset) && !days[entry.offset].suggestions.isEmpty {
                 if failures.count < 12 { failures.append("day \(entry.offset): \(days[entry.offset].suggestions.map(\.kind)) — \(week)") }
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(logged > 50, "too few logged days checked: \(logged)")
     }
 }
