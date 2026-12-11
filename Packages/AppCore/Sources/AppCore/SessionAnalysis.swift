@@ -68,6 +68,8 @@ public struct SessionAnalysis: Sendable {
     public var secondsAbove90: Double?
     /// Time at each heart rate, for the heart-rate load (LoadChannels.swift).
     public var heartRateProfile: HeartRateProfile?
+    /// Stretches of played time with no heart-rate sample, from the sample times; `nil` without heart rate.
+    public var heartRateGaps: HeartRateGaps?
     /// The player's anchors this analysis used.
     public var context: AnalysisContext
 
@@ -167,6 +169,7 @@ public struct SessionAnalysis: Sendable {
             secondsAbove85 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.85 * maxHeartRate, intervals: record.intervals)
             secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.90 * maxHeartRate, intervals: record.intervals)
         }
+        heartRateGaps = HeartRateGaps.find(samples: record.heartRates, intervals: record.intervals)
         heartRateProfile = HeartRateProfile.build(samples: record.heartRates, intervals: record.intervals,
                                                   sensor: record.fitnessTest?.heartRateSource.map { $0 == .strap ? .strap : .optical })
     }
