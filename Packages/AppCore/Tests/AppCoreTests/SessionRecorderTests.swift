@@ -1,4 +1,4 @@
-import AppCore
+@testable import AppCore
 import Foundation
 import Testing
 
@@ -165,6 +165,62 @@ struct SessionRecorderTests {
 
         #expect(pair.analysed >= 40)
         #expect(pair.live == pair.analysed)
+    }
+
+    @Test func liveSprintBufferStaysSmallWhenEveryFixIsInaccurate() {
+        var counter = LiveSprintCounter(rule: SprintRule(), filter: TrackFilter())
+        for fix in Fixture.run(speeds: Array(repeating: 3, count: 5_000), accuracy: 30) {
+            counter.add(fix)
+            #expect(counter.bufferedFixes <= 3)
+        }
+        #expect(counter.count == 0)
+    }
+
+    @Test func liveSprintBufferStaysSmallOverLongGoodRunAndCountsTheSame() {
+        var speeds: [Double] = []
+        for _ in 0..<60 { speeds += Array(repeating: 3, count: 40) + [5, 7.5, 8, 8, 7.8, 5, 3] }
+        let fixes = Fixture.run(speeds: speeds)
+        var counter = LiveSprintCounter(rule: SprintRule(), filter: TrackFilter())
+        var largest = 0
+        for fix in fixes {
+            counter.add(fix)
+            largest = max(largest, counter.bufferedFixes)
+        }
+        counter.endInterval()
+        let analysed = MovementAnalyzer.summarize(MovementAnalyzer.segments(fixes)).sprints.count
+
+        #expect(analysed == 60)
+        #expect(counter.count == analysed)
+        #expect(largest < 30)
+    }
+
+    @Test func liveSprintCountSurvivesGapsAndInterleavedPoorFixes() {
+        var fixes: [LocationSample] = []
+        var offset = 0.0
+        var meters = 0.0
+        for round in 0..<20 {
+            for (i, speed) in ([3, 3, 3, 5, 7.5, 8, 8, 7.8, 5, 3, 3, 3, 3] as [Double]).enumerated() {
+                let time = offset + Double(i)
+                fixes.append(LocationSample(time: time, coordinate: Fixture.north(meters), horizontalAccuracy: 5))
+                if i % 4 == 1 {
+                    fixes.append(LocationSample(time: time + 0.5, coordinate: Fixture.north(meters + 40), horizontalAccuracy: 30))
+                }
+                meters += speed
+            }
+            offset += 13 + (round % 2 == 0 ? 30 : 0)
+        }
+        var counter = LiveSprintCounter(rule: SprintRule(), filter: TrackFilter())
+        var largest = 0
+        for fix in fixes {
+            counter.add(fix)
+            largest = max(largest, counter.bufferedFixes)
+        }
+        counter.endInterval()
+        let analysed = MovementAnalyzer.summarize(MovementAnalyzer.segments(fixes)).sprints.count
+
+        #expect(analysed >= 10)
+        #expect(counter.count == analysed)
+        #expect(largest < 30)
     }
 
     @Test func liveSprintCountCountsASprintOnceItQualifies() {
