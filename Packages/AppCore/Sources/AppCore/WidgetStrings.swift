@@ -84,6 +84,19 @@ public struct WidgetStrings: Sendable {
         }
     }
 
+    /// The widget's last line: the check-in prompt while today's check-in is missing, else the next match. The tap
+    /// action is promised only on the iPhone: the watch app has no check-in and does not read `footballbuddy://checkin`.
+    public func matchOrCheckInLine(_ snapshot: ReadinessSnapshot, now: Date, onPhone: Bool, calendar: Calendar = .current) -> String {
+        if !snapshot.checkInDone {
+            return onPhone ? "\(checkInPrompt) · \(checkInAction)" : checkInPrompt
+        }
+        if let match = snapshot.upcomingMatch(now: now, calendar: calendar),
+           let days = snapshot.daysToNextMatch(now: now, calendar: calendar) {
+            return matchLine(match, days: days)
+        }
+        return noMatchPlanned
+    }
+
     /// "vs FK Dubina · home" or just the date words when the opponent is unknown.
     public func matchLine(_ match: ReadinessSnapshot.NextMatch, days: Int, separator: String = " · ") -> String {
         var parts: [String] = []

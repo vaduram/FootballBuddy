@@ -241,15 +241,16 @@ public struct ReadinessSnapshot: Codable, Sendable, Equatable {
             && Self.morningHours.contains(calendar.component(.hour, from: now))
     }
 
-    /// Whether a widget tap opens the check-in rather than Today: today's check-in is missing in a fresh snapshot, or, on
-    /// the iPhone, it is the morning after yesterday's snapshot (H15). No snapshot: Today.
+    /// Whether a widget tap opens the check-in rather than Today: on the iPhone only (the watch app has no check-in),
+    /// when today's check-in is missing in a fresh snapshot or it is the morning after yesterday's snapshot (H15).
+    /// No snapshot: Today.
     public static func widgetOpensCheckIn(_ snapshot: ReadinessSnapshot?, now: Date, calendar: Calendar = .current,
                                           onPhone: Bool) -> Bool {
         guard let snapshot else { return false }
         if snapshot.isStale(now: now, calendar: calendar) {
             return snapshot.awaitsTodaysCheckIn(now: now, calendar: calendar, onPhone: onPhone)
         }
-        return !snapshot.checkInDone
+        return onPhone && !snapshot.checkInDone
     }
 
     public func encoded() throws -> Data {
