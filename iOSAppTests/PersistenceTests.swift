@@ -209,6 +209,7 @@ struct PersistenceTests {
         legacy.saveSettings(settings)
         legacy.saveWellness(DemoData.wellness(now: now))
         legacy.saveMorningHRV(DemoData.morningHRV(now: now))
+        legacy.saveMorningHeartRate(DemoData.morningHeartRate(now: now))
         legacy.saveFixtures(DemoData.fixtures(now: now))
         legacy.saveWarmUps([now])
         return records
@@ -232,6 +233,11 @@ struct PersistenceTests {
         #expect(state.loadWellness().count == DemoData.wellness(now: now).count)
         #expect(state.loadFixtures().count == DemoData.fixtures(now: now).count)
         #expect(state.loadWarmUps() == [now])
+        let morningHRV = DemoData.morningHRV(now: now).sorted { $0.day < $1.day }
+        let morningHeartRate = DemoData.morningHeartRate(now: now).sorted { $0.day < $1.day }
+        #expect(morningHRV.count > 10 && morningHeartRate.count == morningHRV.count)
+        #expect(state.loadMorningHRV() == morningHRV)
+        #expect(state.loadMorningHeartRate() == morningHeartRate)
         #expect(defaults.bool(forKey: LegacyMigration.doneKey))
         let oldStillThere = try FileSessionStore(directory: directory).summaries().count
         #expect(oldStillThere == 2)
