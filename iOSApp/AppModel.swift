@@ -349,7 +349,7 @@ final class AppModel {
         }
         receiver.isInert = demo
         receiver.watchSettings = currentWatchSettings(settings)
-        receiver.activate()
+        if !demo { receiver.activate() }
         Self.current = self
     }
 
@@ -2299,7 +2299,10 @@ final class WatchReceiver: NSObject, WCSessionDelegate {
         }
     }
 
-    /// The demo run: the watch's files, settings and confirmations belong to the real app, so nothing is taken, sent or confirmed.
+    /// The demo run: the watch's files, settings and confirmations belong to the real app, so nothing is taken, sent or
+    /// confirmed. The session is not even activated (`AppModel.init`), because the system would hand it the queued
+    /// userInfo and recordings, which are delivered once and are gone from the watch afterwards. These guards stay as a
+    /// safety net. Not activated, `isPaired` is false, so the watch rows in a demo run read "not paired".
     var isInert = false
 
     private static let ackedKey = "ackedSessions"
