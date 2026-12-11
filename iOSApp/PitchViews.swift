@@ -258,8 +258,7 @@ struct PitchView: View {
     }
 
     private func sprintArrows(record: SessionRecord, analysis: SessionAnalysis) -> [PitchArrow] {
-        let calibrated = record.details.pitch(in: model.settings).flatMap { PitchProjector(calibration: $0) }
-        guard let projector = calibrated ?? PitchProjector(fitting: record.locations) else { return [] }
+        guard let projector = analysis.pitchProjector else { return [] }
         return SprintRoutes.longest(analysis.report.movement.sprints, in: record, projector: projector)
             .map { PitchArrow(from: $0.from, to: $0.to) }
     }

@@ -2532,7 +2532,7 @@ extension AppModel {
         case .session(let id):
             if let record = try? library.store.record(id) {
                 if let pitch = record.details.pitch(in: settings) { return pitch }
-                if let estimate = PitchFinder.estimatedPitch(from: record.locations, name: String(localized: "This match")) {
+                if let estimate = record.estimatedPitch(name: String(localized: "This match")) {
                     return estimate
                 }
             }
