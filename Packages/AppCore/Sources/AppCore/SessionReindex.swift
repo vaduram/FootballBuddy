@@ -16,6 +16,18 @@ public enum ReindexScope: Sendable {
     case all
 }
 
+/// A stored row a reindex could not read, as it stood then: once its row changes (`SessionStore.rowStamp`) it is
+/// tried again. The app keeps these on the device, so a row that never decodes does not start a run at every launch.
+public struct UnreadableRow: Hashable, Codable, Sendable {
+    public let id: UUID
+    public let stamp: Date?
+
+    public init(id: UUID, stamp: Date?) {
+        self.id = id
+        self.stamp = stamp
+    }
+}
+
 /// What a reindex's analysis reads besides the record and the other summaries, fixed when the run is made.
 struct ReindexInputs: Sendable {
     let settings: AppSettings
@@ -61,6 +73,8 @@ public final class SessionReindex {
     public let total: Int
     /// Sessions whose record could not be read or analysed; they keep their summary.
     public private(set) var skipped: [UUID] = []
+    /// `skipped`, each as its row stands now.
+    public private(set) var skippedRows: [UnreadableRow] = []
     private let inputs: ReindexInputs
     /// Every stored summary, those recomputed so far as saved.
     private var current: [SessionSummary]
@@ -92,7 +106,7 @@ public final class SessionReindex {
                                    revision: knownRevision)
             } catch {
                 pending.removeFirst()
-                skipped.append(id)
+                skip(id)
             }
         }
         return nil
@@ -114,10 +128,15 @@ public final class SessionReindex {
                 current.sort { $0.startDate > $1.startDate }
             }
         } else {
-            skipped.append(work.id)
+            skip(work.id)
         }
         pending.removeFirst()
         return true
+    }
+
+    private func skip(_ id: UUID) {
+        skipped.append(id)
+        skippedRows.append(UnreadableRow(id: id, stamp: try? library.store.rowStamp(id)))
     }
 
     /// Every step on the calling thread: the synchronous `reindex` calls and the tests.
