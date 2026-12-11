@@ -82,7 +82,7 @@ public final class SessionReindex {
         if library.revision != knownRevision {
             current = try library.store.summaries()
             knownRevision = library.revision
-            let stored = Set(current.map(\.id))
+            let stored = Set(try library.store.storedIDs())
             pending.removeAll { !stored.contains($0) }
         }
         while let id = pending.first {
@@ -109,6 +109,9 @@ public final class SessionReindex {
             knownRevision = library.revision
             if let index = current.firstIndex(where: { $0.id == work.id }) {
                 current[index] = summary
+            } else {
+                current.append(summary)
+                current.sort { $0.startDate > $1.startDate }
             }
         } else {
             skipped.append(work.id)
