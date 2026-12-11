@@ -11,6 +11,8 @@ Kontrola 2.–3. 12. 2026 (#380). Jak aplikace počítá dny, týdny a roky, a c
 - **Výzva hodinek před zápasem** chodí 20 min před výkopem i v jiném časovém pásmu (pevný okamžik). Výzva k tréninku
   se řídí místními hodinami.
 - „Dnes“ je den v časovém pásmu telefonu.
+- **Týden je půlotevřený**: pondělí 00:00 dalšího týdne už do něj nepatří (`Trends.week(containing:)`, ne `DateInterval.contains`).
+- **Datum v názvu souboru** zálohy, JSON a GPX a sloupec `since` v CSV deníku bolesti jsou místní den hráče (`Calendar.isoDay`; `since` je uložený den, čte se v poledne), ne den v UTC.
 - **Uložené dny se čtou v poledne** (P9, P10, rozhodnuto 4. 12. 2026): check-in, noc, HRV a ranní tep, klidový tep,
   důležitý zápas, týmová rozcvička, ruční datum zápasu, „Hotovo“ u navrženého dne, den „od kdy“ v deníku bolesti a
   celodenní zápas z rozpisu jsou půlnoc v pásmu, kde vznikly. Celé AppCore i aplikace je čtou o 12 hodin později
