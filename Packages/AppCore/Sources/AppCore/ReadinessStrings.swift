@@ -69,8 +69,8 @@ public struct ReadinessStrings: Sendable {
     public let illRest: String
     /// Day suggestion reason on an ill day.
     public let reasonIll: String
-    /// `ReadinessComponent.id` → the sign's name inside a sentence.
-    public let signNames: [String: String]
+    /// The sign's name inside a sentence; every `ReadinessSign` has one (checked by a test).
+    public let signNames: [ReadinessSign: String]
     /// `ReadinessCalculator.SharedCause` raw value → the cause inside a sentence.
     public let causes: [String: String]
     /// Signs joined, cause.
@@ -170,4 +170,11 @@ public struct ReadinessStrings: Sendable {
     public let recoveryDayLearning: String
     /// A usual range exists, but the last 7 days hold too few values to judge.
     public let recoveryDayNotJudged: String
+}
+
+extension ReadinessStrings {
+    /// The name for a stored `ReadinessComponent.id`; `nil` for an id that is not a sign (e.g. "ill").
+    public func signName(_ id: String) -> String? {
+        ReadinessSign(rawValue: id).flatMap { signNames[$0] }
+    }
 }

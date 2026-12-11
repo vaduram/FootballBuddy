@@ -37,7 +37,7 @@ extension ZoneScale {
     public static let footballSpeedKmh = ZoneScale(bands: [
         ZoneBand(id: "walk", title: L10n.s.zoneWalk, lowerBound: 0),
         ZoneBand(id: "jog", title: L10n.s.zoneJog, lowerBound: SpeedThresholds.jogKmh),
-        ZoneBand(id: "run", title: L10n.s.zoneRun, lowerBound: 14.4),
+        ZoneBand(id: "run", title: L10n.s.zoneRun, lowerBound: SpeedThresholds.standardRunKmh),
         ZoneBand(id: ZoneBand.highSpeedID, title: L10n.s.zoneHighSpeedRun, lowerBound: SpeedThresholds.standardHighSpeedKmh),
         ZoneBand(id: ZoneBand.sprintID, title: L10n.s.zoneSprint, lowerBound: SpeedThresholds.standardSprintKmh),
     ])

@@ -42,7 +42,7 @@ extension ReadinessStrings {
 
         illRest: "Źle się czujesz: odpocznij i sprawdź jutro ponownie. Dzisiejszy dzień nie wlicza się do twojej normy.",
         reasonIll: "W ankiecie zaznaczono, że źle się czujesz: dziś odpocznij i sprawdź jutro ponownie.",
-        signNames: ["wellness": "ankieta", "sleep": "sen", "restingHR": "tętno spoczynkowe", "hrv": "HRV"],
+        signNames: [.wellness: "ankieta", .sleep: "sen", .restingHR: "tętno spoczynkowe", .hrv: "HRV"],
         causes: [
             "alcohol": "3 lub więcej drinków wczoraj",
             "eveningMatch": "wczorajszy wieczorny mecz",

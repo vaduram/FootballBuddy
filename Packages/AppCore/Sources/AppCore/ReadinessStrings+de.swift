@@ -42,7 +42,7 @@ extension ReadinessStrings {
 
         illRest: "Du fühlst dich krank: Ruh dich aus und schau morgen wieder. Heute zählt nicht zu deinen Normalwerten.",
         reasonIll: "Du hast im Check-in angegeben, dass du dich krank fühlst: Ruh dich heute aus und schau morgen wieder.",
-        signNames: ["wellness": "Check-in", "sleep": "Schlaf", "restingHR": "Ruhepuls", "hrv": "HRV"],
+        signNames: [.wellness: "Check-in", .sleep: "Schlaf", .restingHR: "Ruhepuls", .hrv: "HRV"],
         causes: [
             "alcohol": "3 oder mehr Drinks gestern",
             "eveningMatch": "das gestrige Abendspiel",

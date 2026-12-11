@@ -32,7 +32,7 @@ Rozšíření widgetů na iPhonu (`iOSWidgets`) nese od iOS 18 ovládací prvky 
 
 - Widgety potřebují **App Group** (sdílené úložiště mezi aplikací a rozšířením widgetu, na iPhonu i na hodinkách). Bez něj widget jen ukazuje výzvu otevřít aplikaci.
 - Zda App Group funguje i s **bezplatným** účtem (Personal Team), se zdroje rozcházejí: blog Expo a hlášení z října 2026 podle tabulky Apple „Supported capabilities“ uvádějí, že ano; jiné (starší) návody tvrdí, že ne. Tabulku Apple se nepodařilo strojově přečíst. Proto je App Group v `project.yml` zapnutá a kód se bez něj chová bezpečně (`containerURL` vrátí `nil`).
-- **Když Xcode při podpisu s bezplatným účtem App Group odmítne:** odeber řádky `com.apple.security.application-groups` u cílů `iOSApp`, `iOSWidgets`, `WatchApp` a `WatchComplication` v `project.yml` (bloky označené `feature/widgets`) a spusť `xcodegen generate`. Aplikace pak funguje dál, jen widgety ukazují výzvu otevřít aplikaci a ovládací prvky na iPhonu možná při studeném startu otevřou aplikaci tam, kde byla, místo dotazníku. Po zaplacení Apple Developer Programu řádky vrať.
+- **Když Xcode při podpisu s bezplatným účtem App Group odmítne:** odeber řádky `com.apple.security.application-groups` u cílů `iOSApp`, `iOSWidgets`, `WatchApp` a `WatchComplication` v `project.yml` a spusť `xcodegen generate`. Aplikace pak funguje dál, jen widgety ukazují výzvu otevřít aplikaci a ovládací prvky na iPhonu možná při studeném startu otevřou aplikaci tam, kde byla, místo dotazníku. Po zaplacení Apple Developer Programu řádky vrať.
 - iCloud (zálohy, synchronizace) placený účet potřebuje vždy, viz `docs/ICLOUD.md`.
 
 ## Ověřit na zařízení

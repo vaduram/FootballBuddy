@@ -46,7 +46,7 @@ Práh 2 m/s² na jednosekundové změně, 5s medián, nová rychlost nespadne o 
 - Že čísla odpovídají GPS vestám (Catapult, STATSports apod.) nebo profesionálním statistikám. Jiný práh, frekvence i vyhlazení.
 - Že jde o validovanou metriku: pro 1Hz hodinky validace chybí.
 - Že víc zrychlení = lepší výkon nebo vyšší riziko zranění.
-- Text v aplikaci: „Speed-ups of 9 km/h or more within 3 seconds, to at least 60 % of your top speed. Counted from watch GPS once a second, so compare only with your own sessions: football GPS vests count differently.“
+- Text v aplikaci: generuje se z `SpeedChangeRule` (`MetricStrings.accelerationRule`), čísla se nepíšou ručně; dnes: „Speed-ups of 9 km/h or more within 3 s, to at least 60 % of your top speed. Counted from watch GPS once a second, so compare only with your own sessions: football GPS vests count differently.“
 
 ## Jistota
 

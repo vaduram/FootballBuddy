@@ -96,11 +96,11 @@ extension ReadinessCalculator {
         }
         let off = result.components.filter { $0.status == .deviation }
         if off.count >= 2, let cause = sharedCause(off, entry: entry, day: day, context: context, calendar: calendar) {
-            notes.append(r.sharedCause(r.joinAnd(off.map { r.signNames[$0.id] ?? $0.title }), r.causes[cause.rawValue] ?? ""))
+            notes.append(r.sharedCause(r.joinAnd(off.map { r.signName($0.id) ?? $0.title }), r.causes[cause.rawValue] ?? ""))
         }
         for component in off {
             let days = deviationStreak(component.id, input: input, context: context, calendar: calendar)
-            if days >= persistentDays { notes.append(r.offForDays(r.signNames[component.id] ?? component.title, days)) }
+            if days >= persistentDays { notes.append(r.offForDays(r.signName(component.id) ?? component.title, days)) }
         }
         if result.provisional, result.level != .unknown { notes.append(r.provisional) }
         if result.level != .unknown { notes.append(r.basedOn(result.judged, result.components.count)) }
