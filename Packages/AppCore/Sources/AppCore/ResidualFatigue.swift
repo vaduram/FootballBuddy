@@ -105,6 +105,24 @@ public enum ResidualFatigue {
         calendar.date(bySettingHour: morningHour, minute: 0, second: 0, of: calendar.startOfDay(for: day)) ?? day
     }
 
+    /// The highest level the morning index reached on any day of `now`'s calendar week up to `now`'s day (weeks as `Trends.weekCalendar`).
+    /// Each day is read at its own morning from the sessions that had ended by then, so a later fall of the index does not undo it
+    /// (WORKOUTS.md 3.2 B). At most seven evaluations.
+    public static func weekPeak(_ loads: [SessionLoad], now: Date, calendar: Calendar, parameters: FatigueParameters,
+                                matchLoad: Double) -> FatigueLevel {
+        let weeks = Trends.weekCalendar(timeZone: calendar.timeZone)
+        let today = calendar.startOfDay(for: now)
+        guard let week = weeks.dateInterval(of: .weekOfYear, for: now) else { return .none }
+        var peak = FatigueLevel.none
+        var day = calendar.startOfDay(for: week.start)
+        while day <= today {
+            peak = max(peak, state(loads, at: morning(of: day, calendar: calendar), parameters: parameters, matchLoad: matchLoad).level)
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return peak
+    }
+
     /// Sessions that ended before `time` count; later ones are ignored.
     public static func state(_ loads: [SessionLoad], at time: Date, parameters: FatigueParameters,
                              matchLoad: Double, typicalMatch: Bool = false) -> FatigueState {
