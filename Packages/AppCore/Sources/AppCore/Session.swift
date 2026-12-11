@@ -195,6 +195,11 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
         intervals.isEmpty ? locations : locations.filter { sample in intervals.contains { $0.contains(sample.time) } }
     }
 
+    /// The pitch estimated from the played fixes, the one `SessionAnalysis` draws the heatmap on.
+    public func estimatedPitch(name: String) -> PitchCalibration? {
+        PitchFinder.estimatedPitch(from: playedLocations, name: name)
+    }
+
     /// Active seconds from the session start up to `time`, the base of the minute shown to the player.
     public func activeTime(at time: Double) -> Double {
         intervals.reduce(0) { total, interval in
