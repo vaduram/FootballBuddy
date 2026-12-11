@@ -144,6 +144,8 @@ public enum MovementAnalyzer {
         var currentSegments = 0
         let usable = sprintUsable(segments)
         let plausible = sprintUsable(segments, checksAccuracy: false)
+        let fastFromKmh = min(zones.bands.first { $0.id == ZoneBand.highSpeedID }?.lowerBound ?? sprint.thresholdKmh,
+                              sprint.thresholdKmh)
 
         func closeSprint() {
             if let event = current, currentSegments >= SprintRule.minimumSegments, event.duration >= sprint.minDuration {
@@ -155,7 +157,7 @@ public enum MovementAnalyzer {
 
         for (index, segment) in segments.enumerated() {
             let kmh = segment.speed * 3.6
-            if let band = zones.bandIndex(for: zoneSpeed(segments, index, usable: usable[index], sprint: sprint)) {
+            if let band = zones.bandIndex(for: zoneSpeed(segments, index, usable: usable[index], fastFromKmh: fastFromKmh)) {
                 zoneSeconds[band] += segment.duration
                 zoneMeters[band] += segment.meters
             }
@@ -197,16 +199,16 @@ public enum MovementAnalyzer {
     }
 
     /// The speed (km/h) a segment counts at in the zones. A segment the sprint gates reject (inaccurate fixes,
-    /// a speed that jumps from its neighbours) counts at the slower touching neighbour's speed, and never in
-    /// the sprint band, so a jumped fix cannot add sprint or high-speed metres.
-    private static func zoneSpeed(_ segments: [TrackSegment], _ index: Int, usable: Bool, sprint: SprintRule) -> Double {
+    /// a speed that jumps from its neighbours) counts at the slower touching neighbour's speed, and always
+    /// below the high-speed band, so a rejected segment adds no high-speed or sprint metres.
+    private static func zoneSpeed(_ segments: [TrackSegment], _ index: Int, usable: Bool, fastFromKmh: Double) -> Double {
         let segment = segments[index]
         let kmh = segment.speed * 3.6
-        guard !usable, kmh >= sprint.thresholdKmh else { return kmh }
+        guard !usable, kmh >= fastFromKmh else { return kmh }
         var speed = kmh
         if index > 0, segments[index - 1].end == segment.start { speed = min(speed, segments[index - 1].speed * 3.6) }
         if index + 1 < segments.count, segments[index + 1].start == segment.end { speed = min(speed, segments[index + 1].speed * 3.6) }
-        return min(speed, sprint.thresholdKmh.nextDown)
+        return min(speed, fastFromKmh.nextDown)
     }
 
     /// Per segment, whether a sprint may use it: its fixes are reported accurate enough, and its speed

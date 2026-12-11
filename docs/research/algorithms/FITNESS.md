@@ -363,7 +363,7 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 
 *Phase (a): a sprint now needs at least 2 consecutive 1-s segments (minimum duration 2 s). Segments from fixes reported worse than 10 m, or whose speed rises from or falls to a neighbouring segment by more than 6 m/s per second, never count. A sprint's peak is its 2-s value. Personal 0.80 × MSS thresholds, the entry-speed rule and merging are still open.*
 
-*Analysis version 11 (2026-12-10): metres in the high-speed and sprint bands skip segments the sprint gates reject (see §2.7), so stored standard and personal HSR and sprint metres can drop for sessions with jumped or inaccurate fixes; every session is recomputed once.*
+*Analysis version 11 (2026-12-10): metres in the sprint band skip segments the sprint gates reject (see §2.7). Version 12 (2026-12-11): the high-speed band skips them too, so stored standard and personal HSR and sprint metres can drop for sessions with jumped or inaccurate fixes; every session is recomputed once.*
 
 *Analysis version 7 (2026-11-29): a fix that jumps out and back (sideways, or far enough backwards) made two fast segments, so one jumped fix could still make a sprint, a 2-s top speed and an acceleration (in a sweep of single 3–12 m jumps at 0–21 km/h: 394 of 840 cases). Such a fix is now dropped before any metric (`MovementAnalyzer.withoutSpikes`): both its segments are faster than the straight line from the fix before to the fix after, and it lies further off that line than a 6 m/s² bend allows (3 m at 1 Hz). The live distance on the watch still counts it. In the same version a heart-rate reading holds at most to the end of its half or pause (before, the last reading before half-time added up to 30 s of break to the zones and to the time above 85 % and 90 %).*
 
@@ -420,7 +420,7 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
   - `HSR_standard` = metres ≥ 19.8 km/h
 - Both as metres and m/min of played time.
 - Compute from fixes with accuracy ≤ 10 m. Report the excluded share; hide the value if > 25 % excluded [Inferred].
-  - As built (analysis version 11): a segment the sprint gates reject (accuracy > 10 m, or a speed that jumps from or falls to a touching neighbour by more than 6 m/s²) is counted at its slower touching neighbour's speed and never in the sprint band, so one jumped fix cannot add metres to HSR or sprint distance (`MovementAnalyzer.summarize`, `zoneSpeed`). Total distance still counts it. The excluded share is not shown yet.
+  - As built (analysis version 12): a segment the sprint gates reject (accuracy > 10 m, or a speed that jumps from or falls to a touching neighbour by more than 6 m/s²) is counted at its slower touching neighbour's speed and always below the lower edge of the high-speed band (so never in HSR or sprint), so one jumped or inaccurate fix cannot add metres to HSR or sprint distance (`MovementAnalyzer.summarize`, `zoneSpeed`). Total distance still counts it. The excluded share is not shown yet.
 - Trend rule [Inferred, Hopkins 2004 2×-noise rule]:
   - Compare the rolling mean of the last 4 matches with the previous 4.
   - Default within-player CV is 20 % (inside Gregson's range), replaced by the player's own CV after ≥ 6 matches.
