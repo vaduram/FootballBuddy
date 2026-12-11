@@ -505,6 +505,8 @@ Why 0.9 and 1.2:
 ```
 Ease level E (0–3), take the max of:
   FI ≥ recovery threshold            → 3   (today: mobility only; this week: drop intervals, strength ≤ 1, conditioning −1)
+                                           "this week" lasts to the week's end once any morning of the week reached this level
+                                           (each earlier morning's FI is recomputed from the sessions that had ended by then; #425)
   FI ≥ light threshold               → 2   (no intervals or strength in the next 48 h; minutes × 0.8)
   A7/Usual > 1.3 (internal or mech)  → 1   (no extra hard session this week; minutes × 0.9)
   readiness red / orange             → as today (red → 3 for today, orange → no intervals)

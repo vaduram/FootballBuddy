@@ -144,6 +144,8 @@ public struct MatchExposure: Sendable, Hashable {
 public struct TrainingMemory: Sendable, Hashable {
     public var hardDays: HardDayLedger
     public var fatigue: FatigueState
+    /// The highest fatigue level of this week's mornings so far (`ResidualFatigue.weekPeak`).
+    public var fatigueWeekPeak: FatigueLevel = .none
     public var limits: StreakLimits
     public var lastMatch: MatchExposure?
     /// The weekday (1 = Sunday) whose team training is usually the hardest, from six weeks of sessions.
@@ -168,6 +170,7 @@ public struct TrainingMemory: Sendable, Hashable {
         let morning = ResidualFatigue.morning(of: now, calendar: calendar)
         let fatigue = ResidualFatigue.state(loads, at: morning, parameters: calibration.fatigue, matchLoad: matchLoad,
                                             typicalMatch: calibration.match.loadMatches == 0)
+        let weekPeak = ResidualFatigue.weekPeak(loads, now: now, calendar: calendar, parameters: calibration.fatigue, matchLoad: matchLoad)
         let today = calendar.startOfDay(for: now)
         let lastMatch = recent.filter { $0.kind == .match && calendar.startOfDay(for: $0.startDate) < today }
             .max { $0.startDate < $1.startDate }
@@ -176,7 +179,7 @@ public struct TrainingMemory: Sendable, Hashable {
         let historyStart = now.addingTimeInterval(-Double(LoadCalibration.historyDays) * 86_400)
         return TrainingMemory(
             hardDays: HardDays.ledger(loads, matchLoad: matchLoad, now: now, calendar: calendar),
-            fatigue: fatigue, limits: HardDays.limits(calibration.fatigue), lastMatch: lastMatch,
+            fatigue: fatigue, fatigueWeekPeak: weekPeak, limits: HardDays.limits(calibration.fatigue), lastMatch: lastMatch,
             hardWeekday: hardWeekday(sessionLoads.filter { $0.start >= historyStart && $0.kind == .training }, calendar: calendar),
             loads: loads, hasHeartRate: loads.contains { $0.start >= historyStart && $0.heartRate != nil },
             hasMatchReference: calibration.match.highSpeedMatches >= MatchReference.minimumMatches
