@@ -205,6 +205,19 @@ final class AppModel {
     @ObservationIgnored private var reindexGeneration = 0
     /// Between the scene's activation and its move to the background; a run goes only then.
     @ObservationIgnored private var sceneActive = false
+    /// A backup restore still saving its sessions, one per step (`SessionRestore`). No reindex runs meanwhile.
+    @ObservationIgnored private var restoreRun: RestoreRun?
+    @ObservationIgnored private var restoreTask: Task<Void, Never>?
+    @ObservationIgnored private var restoreGeneration = 0
+    /// The scope of a reindex asked for during a restore; it starts when the restore ends.
+    @ObservationIgnored private var reindexAfterRestore: ReindexScope?
+
+    private struct RestoreRun {
+        let job: SessionRestore
+        let alreadyOnPhone: Int
+        let skippedSessions: Int
+        let skippedEntries: Int
+    }
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -1706,6 +1719,10 @@ final class AppModel {
     /// demo, whose sessions are saved fresh at launch (as `init` never reindexed there before).
     func resumeReindex() {
         sceneActive = true
+        if restoreRun != nil {
+            startRestoreTask()
+            return
+        }
         guard !demo, reindexTask == nil else { return }
         startReindex(.outdated)
     }
@@ -1715,12 +1732,17 @@ final class AppModel {
     func pauseReindex() {
         sceneActive = false
         stopReindex()
+        stopRestoreTask()
     }
 
     /// Replaces a running run with one of `scope`, plus the sessions a stopped run still owed. What the new run owes is
     /// kept before it starts, so a kill before its end leaves it for the next activation.
     private func startReindex(_ scope: ReindexScope) {
         stopReindex()
+        if restoreRun != nil {
+            reindexAfterRestore = scope == .all || reindexAfterRestore == .all ? .all : .outdated
+            return
+        }
         let made: SessionReindex?
         do {
             made = try library.makeReindex(scope, settings: settings, now: Date(), carryOver: loadPendingReindex())
@@ -1886,7 +1908,7 @@ final class AppModel {
         do {
             let reading = try BackupFile.contents(pending.data)
             let contents = reading.contents
-            var result = BackupMerge.merge(contents, existingSessionIDs: Set(summaries.map(\.id)), settings: settings,
+            var result = BackupMerge.merge(contents, existingSessionIDs: Set(storedSessionIDs()), settings: settings,
                                            wellness: wellness, morningHRV: morningHRV, fixtures: fixtures,
                                            warmUps: warmUps, activityLog: activityLog,
                                            dismissedHalfTimeSplits: dismissedSplits.sorted(), playerPhoto: playerPhoto,
@@ -1894,7 +1916,22 @@ final class AppModel {
             let pain = BackupMerge.mergePainLog(contents, phone: painLog, settings: result.settings,
                                                 agreedAt: agreedToPainLog ? Date() : nil, now: Date(), calendar: .current)
             result.settings.painLogConsent = pain.consent
-            let failedSessions = apply(result)
+            // The sessions are saved after everything else, one per step (`runRestore`); no reindex runs meanwhile.
+            var notStarted = 0
+            var run: RestoreRun?
+            do {
+                if let job = try library.makeRestore(result.newSessions, settings: result.settings, now: Date()) {
+                    stopReindex()
+                    stopRestoreTask()
+                    run = RestoreRun(job: job, alreadyOnPhone: result.sessionsAlreadyOnPhone,
+                                     skippedSessions: reading.skippedSessions, skippedEntries: reading.skippedEntries)
+                    restoreRun = run
+                }
+            } catch {
+                Persistence.log.error("Restored sessions not saved: \(error.localizedDescription, privacy: .public)")
+                notStarted = result.newSessions.count
+            }
+            apply(result)
             restoreBody(contents.bodyReadings)
             // The backup's settings can turn body measurements on: ask Health for their types, as the switch does.
             if !demo && !bodyMetrics.isEmpty {
@@ -1906,34 +1943,20 @@ final class AppModel {
             savePainLog(pain.log)
             saveVideoTests(VideoTestLog.merged(phone: videoTests, other: contents.videoTests))
             saveGymLog(GymLog.merged(phone: gymLog, other: contents.gymLog))
-            var message = String(localized: "Restored \(result.newSessions.count - failedSessions) sessions.")
-            if failedSessions > 0 {
-                message += " " + String(localized: "Some sessions could not be saved. Free up space on the phone, then restore the backup again.")
+            if run != nil {
+                startRestoreTask()
+            } else {
+                backupMessage = Self.restoreMessage(saved: 0, failed: notStarted, alreadyOnPhone: result.sessionsAlreadyOnPhone,
+                                                    skippedSessions: reading.skippedSessions,
+                                                    skippedEntries: reading.skippedEntries)
             }
-            if result.sessionsAlreadyOnPhone > 0 {
-                message += " " + String(localized: "\(result.sessionsAlreadyOnPhone) were already on this phone.")
-            }
-            if reading.skippedSessions > 0 {
-                message += " " + String(localized: "\(reading.skippedSessions) damaged sessions could not be read.")
-            }
-            if reading.skippedEntries > 0 {
-                message += " " + String(localized: "Some entries come from a newer version of Football Buddy and were left out. Update the app, then restore the backup again.")
-            }
-            backupMessage = message
         } catch {
             backupMessage = String(localized: "The backup could not be read.")
         }
     }
 
-    /// The number of restored sessions that could not be saved.
-    private func apply(_ result: BackupMerge.Result) -> Int {
-        let now = Date()
-        var failed = result.newSessions.count
-        do {
-            failed = try library.saveAll(result.newSessions, settings: result.settings, now: now).failed
-        } catch {
-            Persistence.log.error("Restored sessions not saved: \(error.localizedDescription, privacy: .public)")
-        }
+    /// Everything of a restore but its sessions, which `runRestore` saves.
+    private func apply(_ result: BackupMerge.Result) {
         wellness = result.wellness
         morningHRV = result.morningHRV
         morningHeartRate = result.morningHeartRate
@@ -1957,7 +1980,77 @@ final class AppModel {
         rescheduleBedtimeReminders()
         rescheduleWeeklyReview()
         rescheduleCheckInReminder(ask: true)
-        return failed
+    }
+
+    private static func restoreMessage(saved: Int, failed: Int, alreadyOnPhone: Int, skippedSessions: Int,
+                                       skippedEntries: Int) -> String {
+        var message = String(localized: "Restored \(saved) sessions.")
+        if failed > 0 {
+            message += " " + String(localized: "Some sessions could not be saved. Free up space on the phone, then restore the backup again.")
+        }
+        if alreadyOnPhone > 0 {
+            message += " " + String(localized: "\(alreadyOnPhone) were already on this phone.")
+        }
+        if skippedSessions > 0 {
+            message += " " + String(localized: "\(skippedSessions) damaged sessions could not be read.")
+        }
+        if skippedEntries > 0 {
+            message += " " + String(localized: "Some entries come from a newer version of Football Buddy and were left out. Update the app, then restore the backup again.")
+        }
+        return message
+    }
+
+    /// One record per step: read on the main actor, analysed off it, saved back here; the lists reload once, at the end.
+    /// A pause (scene in the background) stops after the step in hand, whose result is dropped; the next activation
+    /// continues. If the app is killed meanwhile, the rest is not restored and a second restore adds it.
+    private func startRestoreTask() {
+        guard restoreRun != nil, restoreTask == nil, sceneActive else { return }
+        restoreGeneration &+= 1
+        let generation = restoreGeneration
+        restoreTask = Task { [weak self] in
+            await self?.runRestore(generation: generation)
+        }
+    }
+
+    private func stopRestoreTask() {
+        guard let task = restoreTask else { return }
+        restoreGeneration &+= 1
+        task.cancel()
+        restoreTask = nil
+        isReindexing = false
+    }
+
+    private func runRestore(generation: Int) async {
+        guard let run = restoreRun else { return }
+        let started = ContinuousClock.now
+        while generation == restoreGeneration {
+            let next: RestoreWork?
+            do {
+                next = try run.job.next()
+            } catch {
+                Persistence.log.error("Restore stopped: \(error.localizedDescription, privacy: .public)")
+                break
+            }
+            guard let work = next else { break }
+            let summary = await Task.detached(priority: .utility) { work.run() }.value
+            guard generation == restoreGeneration else { return }
+            run.job.finish(work, with: summary)
+            if !isReindexing, ContinuousClock.now - started >= Self.reindexLineDelay {
+                isReindexing = true
+            }
+        }
+        guard generation == restoreGeneration else { return }
+        restoreTask = nil
+        restoreRun = nil
+        isReindexing = false
+        cache.removeAll()
+        reload()
+        let job = run.job
+        backupMessage = Self.restoreMessage(saved: job.saved, failed: job.total - job.saved, alreadyOnPhone: run.alreadyOnPhone,
+                                            skippedSessions: run.skippedSessions, skippedEntries: run.skippedEntries)
+        let scope = reindexAfterRestore ?? .outdated
+        reindexAfterRestore = nil
+        if !demo { startReindex(scope) }
     }
 
     /// Keeps the latest backup in the app's iCloud Drive folder. Without the iCloud entitlement

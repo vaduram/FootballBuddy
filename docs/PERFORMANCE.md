@@ -202,11 +202,25 @@ výpočet (141 / 206 ms).
   dekódování záznamů, kódování zálohy a zápis běží mimo něj.
 - **Neověřeno:** doba přepočtu na iPhonu a chování na zařízení (kontrolní seznam na zařízení, T1).
 
-- **Obnova zálohy (#433, 10. 12. 2026):** dřív každý nový záznam šel přes `library.save`, tedy N× čtení všech souhrnů
+- **Obnova zálohy (#433, 10.-11. 12. 2026):** dřív každý nový záznam šel přes `library.save`, tedy N× čtení všech souhrnů
   (u 294 záznamů 295× čtení). `SessionLibrary.saveAll` čte souhrny jednou a kotvy dalšího záznamu bere i ze souhrnů už
-  uložených v dávce, takže souhrny vyjdou stejné jako po smyčce `save`. Analýza záznamů pořád běží na hlavním vlákně
-  (jeden záznam ~172 ms podle tabulky výš, na iPhonu neměřeno): z hlavního vlákna ji dostane až krokový tvar jako u
-  přepočtu. Řádek v tabulce zatím není, protože čas obnovy jsem na žádném stroji neměřil.
+  uložených v dávce, takže souhrny vyjdou stejné jako po smyčce `save`. Aplikace teď používá krokový tvar
+  `SessionRestore` (AppCore), stejný jako přepočet: `next()` na hlavním vlákně dá záznam a uložené souhrny (čtou se
+  jednou, znovu až po uložení nebo smazání přes knihovnu, to krok zopakuje), `RestoreWork.run()` ho analyzuje mimo
+  hlavní vlákno (`Task.detached`, `.utility`), `finish` ho uloží na hlavním vlákně. Kotvy jsou stejné jako u `saveAll`
+  (test to porovnává). Záznam, jehož uložení selže, se počítá jako neuložený.
+  Nastavení, zápisníky a ostatní data se z zálohy použijí hned, sezení přibývají po jednom. Dokud to trvá, Tréninky
+  ukazují řádek „Přepočítávám záznamy…“ (po půl sekundě), a hlášku o obnově hráč dostane až po posledním záznamu
+  (stejné texty jako dřív). Přepočet a obnova neběží zároveň: obnova zastaví přepočet, přepočet vyžádaný během obnovy
+  (změna nastavení) počká a po konci obnovy začne přepočet zastaralých souhrnů, nebo všech, pokud ho nastavení žádalo.
+  **Pozadí a zabití:** když aplikace přejde na pozadí, obnova doběhne krok v ruce (jeho výsledek se zahodí, nic se
+  nezapisuje při uspání) a při další aktivaci pokračuje. Když se aplikace zabije dřív, zbylá sezení se neobnoví a
+  neukládá se, co zbývá; druhá obnova stejné zálohy je přidá (sloučení přidává jen sezení, která telefon nemá).
+  Řádek v tabulce zatím není, protože čas obnovy jsem na žádném stroji neměřil; chování na iPhonu neověřeno.
+- **Nečitelný souhrn (#439):** řádek, jehož souhrn aplikace nepřečte, se v přepočtu (`.outdated` i `.all`) postaví znovu
+  ze svého záznamu (`makeReindex` bere i id z `storedIDs()` bez čitelného souhrnu; `SessionReindex.next()` je po změně
+  revize neztratí). Obnova zálohy bere za „už na telefonu“ všechna uložená id, takže takové sezení nepřepíše. Záznam,
+  který se nedá dekódovat, se přeskočí jako dřív a zkusí se při další aktivaci.
 - **Kontrola mezí (#436):** zálohu větší než 64 MiB aplikace nepřečte a rozbalený proud přes 256 MiB zastaví
   (`TransferCompression`). Obojí je volba návrhu: záloha dvou sezón měří 13 MB (tabulka výš), meze jsou 5× a 20× tolik.
   Záloha se rozbaluje jednou, pro náhled, krok se souhlasem i obnovu.
@@ -217,6 +231,8 @@ výpočet (141 / 206 ms).
   CI nezávisí. K tomu shoda se starým přeindexováním, shoda `isSameDay` s kalendářem a test, že nápovědy pod
   ukazateli nezávisí na radě dne ani na paměti zátěže (kdyby začaly, iPhone by jim je musel zase předávat).
 - `PerfGuardTests.restoreSavesASessionBatchWithOneSummaryRead` (#433): dávka čte souhrny jednou a dá souhrny smyčky `save`.
+- `RestoreTests` (#433): krokový `SessionRestore` dá souhrny `saveAll`, přerušená obnova se druhou obnovou doplní, uložení uprostřed kroku krok zopakuje, selhané uložení se počítá.
+- `ReindexTests` (#439): řádek s nečitelným souhrnem se přepočtem postaví znovu, i po změně revize uprostřed běhu.
 - `PerfCacheTests` (V3, V4, V6, V7, V8, viz výše): klíč cache pokrývá vstupy, cache a paměť minulých rán dávají totéž
   co výpočet bez nich, nastavení hodinek z načtených souhrnů nic nečte, pásmo po zápase nezávisí na pořadí.
 - `ReindexTests` (T1, T2): přepočet přerušený uprostřed pokračuje a dá stejné souhrny jako přepočet v kuse, i po

@@ -19,6 +19,9 @@
   z obou stran jako rozcvičky samy. Deník bolesti se vrátí jen se souhlasem: iPhone bez souhlasu (nikdy nedaný nebo
   odvolaný) se po „Restore“ nejdřív zeptá; „Teď ne“ obnoví zbytek bez deníku. Datum souhlasu ze zálohy se nevrací nikdy,
   ani s nastavením ze zálohy (S7, 4. 12. 2026).
+  Sezení se ukládají po jednom na pozadí po obnově ostatních dat (`SessionRestore`, `docs/PERFORMANCE.md`). Když se
+  aplikace zabije uprostřed, zbylá sezení se neobnoví; druhá obnova stejné zálohy je přidá. Za „už na telefonu“ se
+  počítá každé uložené sezení, i s nečitelným souhrnem (#439), takže ho obnova nepřepíše.
 - **Soubor otevřený z aplikace Soubory, Mailu nebo AirDropu** dostane aplikace jako vlastní kopii
   (`LSSupportsOpeningDocumentsInPlace` je vypnuté; kopie leží v `Documents/Inbox`, na novějších iOS v
   `tmp/<bundle id>-Inbox`) a iOS ji sám nesmaže. Aplikace ji po přečtení smaže; smazání deníku bolesti

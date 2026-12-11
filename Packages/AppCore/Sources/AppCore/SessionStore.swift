@@ -239,10 +239,23 @@ public final class SessionLibrary {
 
     private func analyze(_ record: SessionRecord, settings: AppSettings, now: Date,
                          summaries: [SessionSummary]) -> SessionAnalysis {
+        Self.analysis(record, summaries: summaries, inputs: inputs(settings: settings, now: now))
+    }
+
+    func inputs(settings: AppSettings, now: Date) -> ReindexInputs {
+        ReindexInputs(settings: settings, now: now, calendar: calendar, guidedSprints: guidedSprintSpeeds,
+                      restingHeartRate: restingHeartRate)
+    }
+
+    /// `analyze` from summaries and inputs fixed beforehand: the same for the library's own calls and for a restore
+    /// step off the main actor.
+    static func analysis(_ record: SessionRecord, summaries: [SessionSummary], inputs: ReindexInputs) -> SessionAnalysis {
         var stored = summaries.first { $0.id == record.id }?.context
-        stored?.restingHeartRate = restingHeartRate
-        return SessionAnalysis(record: record, settings: settings,
-                               context: stored ?? context(now: now, settings: settings, others: summaries.filter { $0.id != record.id }))
+        stored?.restingHeartRate = inputs.restingHeartRate
+        let context = stored ?? Self.context(now: inputs.now, settings: inputs.settings,
+                                             others: summaries.filter { $0.id != record.id }, calendar: inputs.calendar,
+                                             guidedSprints: inputs.guidedSprints, restingHeartRate: inputs.restingHeartRate)
+        return SessionAnalysis(record: record, settings: inputs.settings, context: context)
     }
 
     /// Saves records one after another, as `save` would for each, but reads the stored summaries once: the summaries
@@ -321,15 +334,29 @@ public final class SessionLibrary {
 
     /// A reindex to run in steps (`SessionReindex`), or `nil` when no summary needs one. `carryOver`: sessions a
     /// stopped run still owed, recomputed whatever their version; ids no longer stored are ignored. Reads the
-    /// summaries once.
+    /// summaries once, and the stored ids for the rows whose summary cannot be read.
     public func makeReindex(_ scope: ReindexScope, settings: AppSettings, now: Date,
                             carryOver: Set<UUID> = []) throws -> SessionReindex? {
         let summaries = try store.summaries()
-        let ids = summaries.filter { scope == .all || $0.isOutdated || carryOver.contains($0.id) }.map(\.id)
+        let readable = Set(summaries.map(\.id))
+        // A row whose summary no longer decodes is rebuilt from its record, whatever the scope.
+        let unreadable = try store.storedIDs().filter { !readable.contains($0) }
+        let ids = summaries.filter { scope == .all || $0.isOutdated || carryOver.contains($0.id) }.map(\.id) + unreadable
         guard !ids.isEmpty else { return nil }
-        let inputs = ReindexInputs(settings: settings, now: now, calendar: calendar, guidedSprints: guidedSprintSpeeds,
-                                   restingHeartRate: restingHeartRate)
-        return SessionReindex(library: self, pending: ids, current: summaries, inputs: inputs)
+        return SessionReindex(library: self, pending: ids, current: summaries, inputs: inputs(settings: settings, now: now))
+    }
+
+    /// A restored record and its summary, written like `save` does.
+    func saveRestored(_ record: SessionRecord, summary: SessionSummary) throws {
+        defer { revision &+= 1 }
+        try store.save(record, summary: summary)
+    }
+
+    /// A restore to run in steps (`SessionRestore`), or `nil` when `records` is empty. Reads the summaries once.
+    public func makeRestore(_ records: [SessionRecord], settings: AppSettings, now: Date) throws -> SessionRestore? {
+        guard !records.isEmpty else { return nil }
+        return SessionRestore(library: self, records: records, current: try store.summaries(),
+                              inputs: inputs(settings: settings, now: now))
     }
 
     /// A reindex's summary; the record did not change, so only the summary is written.
