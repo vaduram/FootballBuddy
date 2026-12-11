@@ -2067,7 +2067,11 @@ final class AppModel {
         // Time to finish the step in hand when the scene goes to the background; the run itself stops there.
         endRestoreBackgroundTask()
         restoreBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "restore") { [weak self] in
-            Task { @MainActor in self?.stopRestoreTask() }
+            // Called on the main thread; the task must end before this returns, or iOS ends the app.
+            MainActor.assumeIsolated {
+                self?.stopRestoreTask()
+                self?.endRestoreBackgroundTask()
+            }
         }
     }
 
