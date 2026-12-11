@@ -90,7 +90,8 @@ struct ReadinessWidgetView: View {
 
     /// "Football readiness 82 out of 100, Ready, based on 4 of 4 signs. Light training" for VoiceOver; `nil` without a number.
     private func spokenScore(_ snapshot: ReadinessSnapshot) -> String? {
-        scoreStrings.widgetAccessibility(snapshot, widget: strings).map { "\($0) \(snapshot.adviceTitle)" }
+        if hidesPrivate { return spokenNeutral(snapshot) }
+        return scoreStrings.widgetAccessibility(snapshot, widget: strings).map { "\($0) \(snapshot.adviceTitle)" }
     }
 
     /// `nil` when there is nothing to show or the snapshot is from another day.
@@ -177,8 +178,14 @@ struct ReadinessWidgetView: View {
         }
     }
 
+    /// S12: while the system hides the private values, VoiceOver gets only what stays visible: "Readiness. Light training".
+    private func spokenNeutral(_ snapshot: ReadinessSnapshot) -> String {
+        "\(strings.readiness). \(snapshot.adviceTitle)"
+    }
+
     /// "Readiness: Ready. 1 of 4 signs off your usual." for VoiceOver on the small accessory faces.
     private func spokenState(_ snapshot: ReadinessSnapshot) -> String {
+        if hidesPrivate { return spokenNeutral(snapshot) }
         var parts = ["\(strings.readiness): \(strings.title(snapshot))", snapshot.adviceTitle]
         if snapshot.checkInDone && snapshot.signsCounted > 0 && !snapshot.isIll {
             parts.append(strings.signsLine(snapshot))
@@ -197,13 +204,7 @@ struct ReadinessWidgetView: View {
     #endif
 
     private func matchOrCheckInLine(_ snapshot: ReadinessSnapshot) -> String {
-        if !snapshot.checkInDone {
-            return "\(strings.checkInPrompt) · \(strings.checkInAction)"
-        }
-        if let match = snapshot.upcomingMatch(now: entry.date), let days = snapshot.daysToNextMatch(now: entry.date) {
-            return strings.matchLine(match, days: days)
-        }
-        return strings.noMatchPlanned
+        strings.matchOrCheckInLine(snapshot, now: entry.date, onPhone: ReadinessWidget.onPhone)
     }
 
     @ViewBuilder
