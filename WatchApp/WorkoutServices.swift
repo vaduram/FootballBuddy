@@ -367,15 +367,51 @@ final class PhoneSync: NSObject, WCSessionDelegate {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         let id = url.deletingPathExtension().lastPathComponent
         WCSession.default.transferFile(url, metadata: ["type": "session", "id": id])
+        resendLock.withLock {
+            var policy = resendPolicy()
+            _ = policy.idsToQueue(outbox: [url.lastPathComponent], inFlight: [], now: Date())
+            storeResendPolicy(policy)
+        }
     }
 
-    /// Queues again whatever the phone has not confirmed and the system is not already sending.
+    /// Queues again the files whose last transfer failed or that were queued longer ago than `OutboxResend.wait`:
+    /// a file the system delivered stays in the outbox until the phone confirms it, but is not sent again at every
+    /// foreground.
     func resendPending() {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated,
               let files = try? FileManager.default.contentsOfDirectory(at: outbox, includingPropertiesForKeys: nil) else { return }
         let inFlight = Set(WCSession.default.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
-        for file in files where !inFlight.contains(file.lastPathComponent) {
-            transfer(file)
+        let names = files.map(\.lastPathComponent)
+        let due: Set<String> = resendLock.withLock {
+            var policy = resendPolicy()
+            policy.prune(keeping: names)
+            let due = Set(policy.idsToQueue(outbox: names, inFlight: inFlight, now: Date()))
+            storeResendPolicy(policy)
+            return due
+        }
+        for file in files where due.contains(file.lastPathComponent) {
+            guard WCSession.default.activationState == .activated else { return }
+            WCSession.default.transferFile(file, metadata: ["type": "session", "id": file.deletingPathExtension().lastPathComponent])
+        }
+    }
+
+    private let resendLock = NSLock()
+    private static let resendKey = "outboxQueuedAt"
+
+    private func resendPolicy() -> OutboxResend {
+        let stored = UserDefaults.standard.dictionary(forKey: Self.resendKey) as? [String: Double] ?? [:]
+        return OutboxResend(queuedAt: stored.mapValues { Date(timeIntervalSince1970: $0) })
+    }
+
+    private func storeResendPolicy(_ policy: OutboxResend) {
+        UserDefaults.standard.set(policy.queuedAt.mapValues { $0.timeIntervalSince1970 }, forKey: Self.resendKey)
+    }
+
+    private func resendAtNextOpportunity(_ name: String) {
+        resendLock.withLock {
+            var policy = resendPolicy()
+            policy.transferFailed(name)
+            storeResendPolicy(policy)
         }
     }
 
@@ -514,8 +550,10 @@ final class PhoneSync: NSObject, WCSessionDelegate {
             if error == nil { try? FileManager.default.removeItem(at: fileTransfer.file.fileURL) }
             return
         }
-        // Delivered to the phone's system, not yet saved by the app: the file waits for the confirmation.
+        // Delivered to the phone's system, not yet saved by the app: the file waits for the confirmation and is not
+        // queued again before `OutboxResend.wait`. A failed transfer is queued again at the next opportunity.
         if error != nil {
+            resendAtNextOpportunity(fileTransfer.file.fileURL.lastPathComponent)
             onTransferFinished?(false)
         }
     }

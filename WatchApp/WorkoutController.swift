@@ -171,7 +171,8 @@ final class WorkoutController {
         await sync.receivePending()
     }
 
-    /// A transfer that failed stays in the outbox; it is queued again whenever the app comes to the front.
+    /// A transfer that failed stays in the outbox and is queued again when the app comes to the front; a delivered,
+    /// unconfirmed file is queued again only after `OutboxResend.wait`.
     func resendPendingTransfers() {
         guard !demo else { return }
         sync.resendPending()
