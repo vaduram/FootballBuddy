@@ -227,13 +227,26 @@ struct BackupTests {
         #expect(try BackupArchive.read(BackupArchive.encode(backup)).contents.sessions.count == 1)
     }
 
-    /// A record that did get an absurd value (an older import) fails the encoding with an error instead of trapping.
-    @Test func compactEncodingRejectsValuesOutsideTheFixedPointRange() throws {
+    /// A record that did get an absurd value (an older import, stored as JSON) must not stop the backup: the sample
+    /// is left out and the rest of the session is kept.
+    @Test func compactEncodingLeavesOutHeartRatesOutsideTheValidRange() throws {
         var record = try #require(contents().sessions.first)
-        record.heartRates = [HeartRateSample(time: 0, bpm: 1e20)]
-        #expect(throws: BinaryFormatError.malformed) { try CompactSessionCodec.encode(record) }
-        record.heartRates = [HeartRateSample(time: 0, bpm: .nan)]
-        #expect(throws: BinaryFormatError.malformed) { try CompactSessionCodec.encode(record) }
+        record.heartRates = [HeartRateSample(time: 0, bpm: 120), HeartRateSample(time: 1, bpm: 1e20),
+                             HeartRateSample(time: 2, bpm: .nan), HeartRateSample(time: 3, bpm: 130)]
+        let decoded = try CompactSessionCodec.decode(CompactSessionCodec.encode(record))
+        #expect(decoded.heartRates == [HeartRateSample(time: 0, bpm: 120), HeartRateSample(time: 3, bpm: 130)])
+        #expect(decoded.locations == record.locations)
+
+        var backup = contents()
+        backup.sessions = [record]
+        let restored = try BackupArchive.read(BackupArchive.encode(backup)).contents.sessions
+        #expect(restored.first?.heartRates.map(\.bpm) == [120, 130])
+    }
+
+    @Test func validHeartRatesEncodeAsBefore() throws {
+        var record = try #require(contents().sessions.first)
+        record.heartRates = [HeartRateSample(time: 0, bpm: 25), HeartRateSample(time: 1, bpm: 249.6)]
+        #expect(try CompactSessionCodec.decode(CompactSessionCodec.encode(record)).heartRates == record.heartRates)
     }
 
     @Test func restoreAddsOnlyWhatThePhoneLacks() throws {
