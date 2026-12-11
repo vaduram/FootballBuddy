@@ -36,7 +36,7 @@ targets:
       - package: AppCore
       # XcodeGen embeds a watchOS app dependency in "Embed Watch Content".
       - target: WatchApp
-      # ---- feature/widgets: readiness widgets (embedded in PlugIns) ----
+      # readiness widgets (embedded in PlugIns)
       - target: iOSWidgets
     info:
       path: iOSApp/Info.plist
@@ -72,7 +72,7 @@ targets:
             LSItemContentTypes: [com.martin.footballbuddy.backup]
         LSSupportsOpeningDocumentsInPlace: false
         # --- end backup file ---
-        # ---- feature/widgets: footballbuddy://today and footballbuddy://checkin from widget taps ----
+        # footballbuddy://today and footballbuddy://checkin from widget taps
         CFBundleURLTypes:
           - CFBundleURLName: com.martin.footballbuddy
             CFBundleURLSchemes: [footballbuddy]
@@ -81,7 +81,7 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
-        # ---- feature/widgets: shares the readiness snapshot with the widget extension ----
+        # shares the readiness snapshot with the widget extension
         com.apple.security.application-groups: [group.com.martin.footballbuddy]
     settings:
       base:
@@ -130,7 +130,7 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
-        # ---- feature/widgets: hands the phone's readiness snapshot to the watch widgets ----
+        # hands the phone's readiness snapshot to the watch widgets
         com.apple.security.application-groups: [group.com.martin.footballbuddy]
     settings:
       base:
@@ -147,7 +147,6 @@ targets:
       - WatchComplication
       - WatchShared
       - Shared/Theme.swift
-      # ---- feature/widgets ----
       - WidgetShared
       - Shared/ReadinessSnapshotStore.swift
       - path: PrivacyManifests/WatchComplication/PrivacyInfo.xcprivacy
@@ -171,7 +170,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.martin.footballbuddy.watchkitapp.complication
         SWIFT_VERSION: "5.0"
 
-  # ---- feature/widgets: readiness widgets for the home and lock screen; on iOS 18 also two controls ----
+  # readiness widgets for the home and lock screen; on iOS 18 also two controls
   iOSWidgets:
     type: app-extension
     platform: iOS
@@ -203,9 +202,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_VERSION: "5.0"
-  # ---- end feature/widgets ----
 
-  # ---- feature/swiftdata: iPhone persistence tests (no host app; run on the simulator) ----
+  # iPhone persistence tests (no host app; run on the simulator)
   iOSAppTests:
     type: bundle.unit-test
     platform: iOS
@@ -222,4 +220,3 @@ targets:
         SWIFT_VERSION: "5.0"
     scheme:
       testTargets: [iOSAppTests]
-  # ---- end feature/swiftdata ----

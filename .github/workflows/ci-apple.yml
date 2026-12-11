@@ -26,13 +26,11 @@ on:
         type: choice
         default: default
         options: [default, large, accessibility, accessibility_max]
-      # ---- feature/swiftdata ----
       tests:
         description: "iPhone persistence tests (iOSAppTests, about 4 min)"
         type: choice
         default: "no"
         options: ["no", "yes"]
-      # ---- end feature/swiftdata ----
       paid_run:
         description: "Allow this macOS run while the repository is private (billed: about $0.06 per minute)"
         type: boolean
@@ -132,7 +130,7 @@ jobs:
           if [ $rc -ne 0 ]; then echo "::error::bundle versions differ from project.yml ($want_version, build $want_build)"; fi
           exit $rc
 
-      # ---- feature/swiftdata: iPhone persistence tests (input tests=yes; ~4 min, the full core run hit 19 min) ----
+      # iPhone persistence tests (input tests=yes; ~4 min, the full core run hit 19 min)
       - name: Test iPhone persistence
         if: env.TESTS == 'yes'
         run: |
@@ -140,7 +138,6 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b >/dev/null
           xcodebuild -project FootballBuddy.xcodeproj -scheme iOSAppTests \
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO test
-      # ---- end feature/swiftdata ----
 
       - name: Export localizations
         if: ${{ inputs.export_l10n }}

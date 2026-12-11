@@ -124,6 +124,8 @@ public struct SpeedThresholds: Codable, Sendable, Hashable {
     public static let minimumSprintBandKmh = 0.1
     /// The standard jog entry; personal zones keep it.
     public static let jogKmh = 7.2
+    /// 4 m/s: the standard run band, the one a personal high-speed entry leaves alone until it comes closer.
+    public static let standardRunKmh = 14.4
 
     public var highSpeedKmh: Double
     public var sprintKmh: Double
@@ -179,14 +181,15 @@ extension ZoneScale {
     /// with a personal high-speed entry (MAS) the run band starts at 80 % of it [Rago 2020].
     public static func speed(_ thresholds: SpeedThresholds) -> ZoneScale {
         if thresholds.isStandard { return .footballSpeedKmh }
-        let standardBands = footballSpeedKmh.bands
         let hsr = thresholds.highSpeedKmh
         let run = thresholds.highSpeedSource == .aerobicSpeed
             ? min(max(SpeedThresholds.runShareOfMAS * hsr, SpeedThresholds.jogKmh + 0.1), hsr - 0.1)
-            : min(standardBands[2].lowerBound, hsr - 0.1)
-        let bounds = [0, SpeedThresholds.jogKmh, run, hsr, max(thresholds.sprintKmh, hsr + SpeedThresholds.minimumSprintBandKmh)]
-        return ZoneScale(bands: zip(standardBands, bounds).map { band, bound in
-            ZoneBand(id: band.id, title: band.title, lowerBound: bound)
+            : min(SpeedThresholds.standardRunKmh, hsr - 0.1)
+        let sprint = max(thresholds.sprintKmh, hsr + SpeedThresholds.minimumSprintBandKmh)
+        let bounds: [String: Double] = ["walk": 0, "jog": SpeedThresholds.jogKmh, "run": run,
+                                        ZoneBand.highSpeedID: hsr, ZoneBand.sprintID: sprint]
+        return ZoneScale(bands: footballSpeedKmh.bands.map { band in
+            ZoneBand(id: band.id, title: band.title, lowerBound: bounds[band.id] ?? band.lowerBound)
         })
     }
 
