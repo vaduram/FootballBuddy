@@ -266,9 +266,10 @@ struct SessionSummaryView: View {
     /// Decelerations stay in the data only: 1 Hz GPS measures them even worse than accelerations.
     private func speedChanges(_ movement: MovementSummary, summary: SessionSummary) -> some View {
         let usual = AccelerationHistory.usual(before: summary, in: model.summaries).map { Int($0.rounded()) }
+        let rule = SpeedChangeRule()
         return Card {
-            CardHeader(title: "Accelerations", trailing: "9+ km/h within 3 s",
-                       spokenTrailing: String(localized: "\(Spoken.measurement(9, UnitSpeed.kilometersPerHour, digits: 0)) or more within \(Spoken.seconds(3, digits: 0))"))
+            CardHeader(title: "Accelerations", trailing: L10n.metrics.accelerationBadge(rule),
+                       spokenTrailing: String(localized: "\(Spoken.measurement(rule.minGain * 3.6, UnitSpeed.kilometersPerHour, digits: 0)) or more within \(Spoken.seconds(rule.windowSeconds, digits: 0))"))
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: "\(movement.accelerations.count)").scaledFont(size: 28, weight: .bold).monospacedDigit()
                 Group {
@@ -286,7 +287,7 @@ struct SessionSummaryView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityElement(children: .combine)
-            Text("Speed-ups of 9 km/h or more within 3 seconds, to at least 60 % of your top speed. Counted from watch GPS once a second, so compare only with your own sessions: football GPS vests count differently.")
+            Text(L10n.metrics.accelerationRule(rule))
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
         }

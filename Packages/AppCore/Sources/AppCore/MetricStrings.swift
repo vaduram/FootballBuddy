@@ -24,6 +24,10 @@ public struct MetricStrings: Sendable {
     /// Fast-running entry, sprint entry.
     public let thresholdsPersonal: @Sendable (String, String) -> String
     public let thresholdsStandard: String
+    /// Speed gain (km/h) and window (s), both formatted: the badge on the accelerations card.
+    public let accelerationBadgeText: @Sendable (String, String) -> String
+    /// Speed gain (km/h), window (s) and share of top speed (percent), all formatted: what counts as an acceleration.
+    public let accelerationRuleText: @Sendable (String, String, String) -> String
 
     // Heart rate
     public let hrModeMaximum: String
@@ -139,6 +143,20 @@ extension MetricStrings {
         }
     }
 
+    /// "9+ km/h within 3 s", from the rule the analysis counts with.
+    public func accelerationBadge(_ rule: SpeedChangeRule = SpeedChangeRule(), language: AppLanguage = .current) -> String {
+        accelerationBadgeText(Self.wholeOrTenth(rule.minGain * 3.6, language), Self.wholeOrTenth(rule.windowSeconds, language))
+    }
+
+    public func accelerationRule(_ rule: SpeedChangeRule = SpeedChangeRule(), language: AppLanguage = .current) -> String {
+        accelerationRuleText(Self.wholeOrTenth(rule.minGain * 3.6, language), Self.wholeOrTenth(rule.windowSeconds, language),
+                             String(Int((rule.reachShare * 100).rounded())))
+    }
+
+    private static func wholeOrTenth(_ value: Double, _ language: AppLanguage) -> String {
+        abs(value - value.rounded()) < 0.05 ? String(Int(value.rounded())) : Format.number(value, digits: 1, language: language)
+    }
+
     public func trendTitle(_ metric: RunningTrend.Metric) -> String {
         metric == .highSpeed ? trendHighSpeedTitle : trendSprintsTitle
     }
@@ -160,6 +178,8 @@ extension MetricStrings {
         standardComparison: "Comparisons with other players, the player card and the season's per-90 numbers always use the standard zones (19.8 / 25.2 km/h), the ones professional studies use.",
         thresholdsPersonal: { h, s in "Personal zones: fast running from \(h), sprints from \(s)." },
         thresholdsStandard: "Standard zones: fast running from 19.8 km/h, sprints from 25.2 km/h.",
+        accelerationBadgeText: { g, w in "\(g)+ km/h within \(w) s" },
+        accelerationRuleText: { g, w, p in "Speed-ups of \(g) km/h or more within \(w) s, to at least \(p) % of your top speed. Counted from watch GPS once a second, so compare only with your own sessions: football GPS vests count differently." },
         hrModeMaximum: "% of maximum",
         hrModeReserve: "% of reserve",
         hrMaximumNote: "Zones as a share of your maximum heart rate, the way football studies report them.",
@@ -199,6 +219,8 @@ extension MetricStrings {
         standardComparison: "Srovnání s ostatními hráči, karta hráče i čísla sezóny na 90 minut vždy používají standardní zóny (19,8 / 25,2 km/h), stejné jako studie profesionálů.",
         thresholdsPersonal: { h, s in "Osobní zóny: rychlý běh od \(h), sprint od \(s)." },
         thresholdsStandard: "Standardní zóny: rychlý běh od 19,8 km/h, sprint od 25,2 km/h.",
+        accelerationBadgeText: { g, w in "\(g)+ km/h do \(w) s" },
+        accelerationRuleText: { g, w, p in "Zrychlení aspoň o \(g) km/h během \(w) s na alespoň \(p) % tvé maximální rychlosti. Počítá se z GPS hodinek jednou za sekundu, porovnávej proto jen se svými vlastními jednotkami: fotbalové GPS vesty počítají jinak." },
         hrModeMaximum: "% maxima",
         hrModeReserve: "% rezervy",
         hrMaximumNote: "Zóny jako podíl maximální tepové frekvence, tak jak je uvádějí fotbalové studie.",
@@ -237,6 +259,8 @@ extension MetricStrings {
         standardComparison: "Vergleiche mit anderen Spielern, die Spielerkarte und die Saisonwerte pro 90 Minuten nutzen immer die Standardzonen (19,8 / 25,2 km/h), wie Studien mit Profis.",
         thresholdsPersonal: { h, s in "Persönliche Zonen: schnelles Laufen ab \(h), Sprints ab \(s)." },
         thresholdsStandard: "Standardzonen: schnelles Laufen ab 19,8 km/h, Sprints ab 25,2 km/h.",
+        accelerationBadgeText: { g, w in "\(g)+ km/h in \(w) s" },
+        accelerationRuleText: { g, w, p in "Tempozunahmen um \(g) km/h oder mehr innerhalb von \(w) s auf mindestens \(p) % deines Höchsttempos. Aus dem GPS der Watch einmal pro Sekunde gezählt, vergleiche also nur mit deinen eigenen Einheiten: GPS-Westen im Fußball zählen anders." },
         hrModeMaximum: "% des Maximums",
         hrModeReserve: "% der Reserve",
         hrMaximumNote: "Zonen als Anteil deiner maximalen Herzfrequenz, so wie Fußballstudien sie angeben.",
@@ -273,6 +297,8 @@ extension MetricStrings {
         standardComparison: "Les comparaisons avec les autres joueurs, la carte joueur et les valeurs de la saison sur 90 minutes utilisent toujours les zones standard (19,8 / 25,2 km/h), celles des études chez les pros.",
         thresholdsPersonal: { h, s in "Zones personnelles : course rapide dès \(h), sprint dès \(s)." },
         thresholdsStandard: "Zones standard : course rapide dès 19,8 km/h, sprint dès 25,2 km/h.",
+        accelerationBadgeText: { g, w in "\(g)+ km/h en \(w) s" },
+        accelerationRuleText: { g, w, p in "Accélérations d'au moins \(g) km/h en \(w) s, jusqu'à au moins \(p) % de ta vitesse maximale. Comptées avec le GPS de la montre une fois par seconde : compare-les seulement avec tes propres séances, les gilets GPS du football comptent différemment." },
         hrModeMaximum: "% du maximum",
         hrModeReserve: "% de la réserve",
         hrMaximumNote: "Zones en part de ta fréquence cardiaque maximale, comme les études de football les rapportent.",
@@ -309,6 +335,8 @@ extension MetricStrings {
         standardComparison: "Las comparaciones con otros jugadores, la tarjeta de jugador y los valores por 90 minutos de la temporada usan siempre las zonas estándar (19,8 / 25,2 km/h), las de los estudios con profesionales.",
         thresholdsPersonal: { h, s in "Zonas personales: carrera rápida desde \(h), sprint desde \(s)." },
         thresholdsStandard: "Zonas estándar: carrera rápida desde 19,8 km/h, sprint desde 25,2 km/h.",
+        accelerationBadgeText: { g, w in "\(g)+ km/h en \(w) s" },
+        accelerationRuleText: { g, w, p in "Aumentos de velocidad de \(g) km/h o más en \(w) s, hasta al menos el \(p) % de tu velocidad máxima. Contados con el GPS del reloj una vez por segundo, así que compáralos solo con tus propias sesiones: los chalecos GPS de fútbol cuentan de otra forma." },
         hrModeMaximum: "% del máximo",
         hrModeReserve: "% de la reserva",
         hrMaximumNote: "Zonas como parte de tu frecuencia cardiaca máxima, como las indican los estudios de fútbol.",
@@ -348,6 +376,8 @@ extension MetricStrings {
         standardComparison: "Porównania z innymi zawodnikami, karta zawodnika i wartości sezonu na 90 minut zawsze używają stref standardowych (19,8 / 25,2 km/h), takich jak w badaniach zawodowców.",
         thresholdsPersonal: { h, s in "Strefy osobiste: szybki bieg od \(h), sprint od \(s)." },
         thresholdsStandard: "Strefy standardowe: szybki bieg od 19,8 km/h, sprint od 25,2 km/h.",
+        accelerationBadgeText: { g, w in "\(g)+ km/h w \(w) s" },
+        accelerationRuleText: { g, w, p in "Przyspieszenia o co najmniej \(g) km/h w ciągu \(w) s, do co najmniej \(p) % twojej prędkości maksymalnej. Liczone z GPS zegarka raz na sekundę, więc porównuj je tylko z własnymi treningami: piłkarskie kamizelki GPS liczą inaczej." },
         hrModeMaximum: "% maksimum",
         hrModeReserve: "% rezerwy",
         hrMaximumNote: "Strefy jako część twojego tętna maksymalnego, tak jak podają je badania piłkarskie.",
