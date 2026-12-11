@@ -104,12 +104,13 @@ public enum HealthSourceSelector {
         return ordered(Array(counts.values))
     }
 
-    /// `seconds` is the main sleep (from `start` to `end`), which picks the source; `total` is all of
-    /// that source's sleep that belongs to the night (see `nightsBySource`).
+    /// `seconds` is the main sleep, which picks the source; `total` is all of that source's sleep that belongs to the
+    /// night; `start` and `end` span the whole night, the first start and the last end of its parts (see `nightsBySource`).
     typealias Night = (source: HealthSource, seconds: TimeInterval, start: Date, end: Date, total: TimeInterval)
 
-    /// Per day and source, that source's main sleep episode ending on that day (asleep time, wake-up)
-    /// and the sleep of the 24 hours up to that wake-up. Every episode counts towards one night: the
+    /// Per day and source, that source's main sleep episode ending on that day (asleep time), the sleep of the
+    /// 24 hours up to that wake-up and the span of the night: from the first start to the last end of the episodes
+    /// of a split night, so the wake-up and the stage window come from the whole night (SLEEP_STAGES.md 6.7). Every episode counts towards one night: the
     /// night of the day it ends on when it ends by that day's wake-up or before noon (a split night),
     /// otherwise the next day's night (a nap in the afternoon or evening), if that wake-up comes
     /// within 24 hours.
@@ -125,18 +126,22 @@ public enum HealthSourceSelector {
                 if (main[day]?.asleep ?? 0) < episode.asleep { main[day] = episode }
             }
             var totals: [Date: TimeInterval] = [:]
+            var spans: [Date: (start: Date, end: Date)] = [:]
             for episode in all {
                 let day = calendar.startOfDay(for: episode.end)
                 guard let night = main[day], let noon = calendar.clockTime(12 * 60, on: day) else { continue }
                 if episode.end <= night.end || episode.end < noon {
                     totals[day, default: 0] += episode.asleep
+                    let span = spans[day] ?? (night.start, night.end)
+                    spans[day] = (min(span.start, episode.start), max(span.end, episode.end))
                 } else if let next = calendar.date(byAdding: .day, value: 1, to: day), let nextNight = main[next],
                           nextNight.end.timeIntervalSince(episode.end) <= 24 * 3600 {
                     totals[next, default: 0] += episode.asleep
                 }
             }
             for (day, night) in main {
-                result[day, default: [:]][source.id] = (source, night.asleep, night.start, night.end, totals[day] ?? night.asleep)
+                let span = spans[day] ?? (night.start, night.end)
+                result[day, default: [:]][source.id] = (source, night.asleep, span.start, span.end, totals[day] ?? night.asleep)
             }
         }
         return result

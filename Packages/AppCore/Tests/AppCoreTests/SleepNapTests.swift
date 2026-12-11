@@ -45,6 +45,30 @@ struct SleepNapTests {
         #expect(isClose(night, 6))
     }
 
+    /// The wake-up and the stage window come from the whole night, not from the first of two equally long parts.
+    @Test func aSplitNightWakesAtTheEndOfItsLastPartAndStagesBothParts() throws {
+        func staged(_ from: Double, _ to: Double, _ stage: SleepStage) -> HealthSleepSample {
+            HealthSleepSample(source: watch, start: day0.addingTimeInterval(from * 3600), end: day0.addingTimeInterval(to * 3600),
+                              isAsleep: true, stage: stage)
+        }
+        let samples = [staged(-2, 1, .core), staged(4, 5, .core), staged(5, 7, .rem)]
+        let night = try #require(HealthSourceSelector.sleepNights(samples, choice: .automatic, calendar: calendar).first)
+        #expect(night.day == day(0))
+        #expect(night.endedAt == day0.addingTimeInterval(7 * 3600))
+        let stages = try #require(night.stages)
+        let hour: Double = 3600
+        #expect(stages.coreSeconds == 4 * hour && stages.remSeconds == 2 * hour)
+    }
+
+    /// An afternoon nap of the day before is part of the night's sleep time, but not of its span.
+    @Test func anAfternoonNapDoesNotMoveTheWakeUpOrTheStageWindow() throws {
+        let samples = [asleep(watch, -1, 6, day: -1), asleep(watch, 14, 15, day: -1), asleep(watch, 23, 30, day: -1)]
+        let night = try #require(HealthSourceSelector.sleepNights(samples, choice: .automatic, calendar: calendar)
+            .first { $0.day == day(0) })
+        #expect(isClose(night.hours, 8))
+        #expect(night.endedAt == day0.addingTimeInterval(6 * 3600))
+    }
+
     @Test func anEpisodeCountsTowardsOneNightOnly() throws {
         // Woke at 09:00 yesterday, at 06:00 today: yesterday's night must not slip into today's 24 hours.
         let byDay = nights([asleep(watch, 1, 9, day: -1), asleep(watch, -1, 6)])

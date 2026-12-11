@@ -286,6 +286,23 @@ struct ReadinessSnapshotTests {
         #expect(!ReadinessSnapshot.widgetOpensCheckIn(nil, now: morning, calendar: calendar, onPhone: true))
     }
 
+    /// The watch app has no check-in: its widget never promises a tap and never links to `footballbuddy://checkin`.
+    @Test func theWatchWidgetDoesNotPromiseACheckIn() {
+        let missing = snapshot(checkInDone: false)
+        for language in AppLanguage.allCases {
+            let strings = WidgetStrings.strings(language)
+            let onPhone = strings.matchOrCheckInLine(missing, now: morning, onPhone: true, calendar: calendar)
+            let onWatch = strings.matchOrCheckInLine(missing, now: morning, onPhone: false, calendar: calendar)
+            #expect(onPhone.contains(strings.checkInAction))
+            #expect(onWatch == strings.checkInPrompt)
+            #expect(!onWatch.contains(strings.checkInAction))
+        }
+        #expect(!ReadinessSnapshot.widgetOpensCheckIn(missing, now: morning, calendar: calendar, onPhone: false))
+        let en = WidgetStrings.strings(.en)
+        #expect(en.matchOrCheckInLine(snapshot(), now: morning, onPhone: false, calendar: calendar)
+                == en.matchOrCheckInLine(snapshot(), now: morning, onPhone: true, calendar: calendar))
+    }
+
     /// "Yesterday" is the calendar day in the phone's zone, also on the night the clocks go forward (Prague, 29 Mar 2026):
     /// a snapshot from 23:30 is yesterday's at 05:00, 4.5 hours later.
     @Test func yesterdayIsTheCalendarDayAcrossTheClockChange() throws {

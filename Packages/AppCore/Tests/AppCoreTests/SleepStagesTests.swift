@@ -265,6 +265,24 @@ struct SleepStagesTests {
         #expect(pattern.text.hasPrefix("After 3 or more drinks your REM sleep was 30 min shorter than after evenings without alcohol (5 vs 24 nights)."))
     }
 
+    /// Patterns survive a last night without stages, so the accuracy note must stay under them.
+    @Test func theAccuracyNoteStaysWhenOnlyPatternsAreShown() throws {
+        let heavy: Set<Int> = [2, 5, 8, 11, 14]
+        let sleep = nights(29) { n in n == 0 ? nil : heavy.contains(n) ? (25, 60, 250, 70) : usual(n) }
+        let wellness = (0..<29).map { entry($0, alcohol: heavy.contains($0) ? .threeOrMore : .zero) }
+
+        let withPatterns = report(sleep, wellness: wellness)
+        #expect(withPatterns.status == .noStagesLastNight)
+        #expect(!withPatterns.patterns.isEmpty)
+        #expect(withPatterns.showsAccuracyNote)
+
+        let without = report(nights(20) { $0 == 0 ? nil : usual($0) })
+        #expect(without.status == .noStagesLastNight)
+        #expect(without.patterns.isEmpty)
+        #expect(!without.showsAccuracyNote)
+        #expect(report(nights(20) { usual($0) }).showsAccuracyNote)
+    }
+
     @Test func fourEveningsAreNotYetAPattern() {
         let heavy: Set<Int> = [2, 5, 8, 11]
         let sleep = nights(29) { n in heavy.contains(n) ? (25, 60, 250, 70) : usual(n) }

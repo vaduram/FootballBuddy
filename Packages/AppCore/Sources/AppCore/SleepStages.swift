@@ -170,6 +170,10 @@ public struct SleepStageReport: Sendable, Hashable {
     public var patterns: [InsightPattern]
     /// Staged nights in the window the usual range comes from.
     public var usualNights: Int
+
+    /// SLEEP_STAGES 5.2 point 4 and 6.4: the note that stages are an estimate stays under everything that shows stage
+    /// minutes, the last night's bar or the patterns from earlier nights (which remain when last night has no stages).
+    public var showsAccuracyNote: Bool { lastNight != nil || !patterns.isEmpty }
 }
 
 /// What a stage does, what helps and disrupts it, and how far the watch can be trusted.
