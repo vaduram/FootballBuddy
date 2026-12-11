@@ -120,6 +120,7 @@ struct PaceNudgerTests {
     @Test func randomSpeedsKeepTheRulesPromises() {
         var random = SeededRandom(seed: 0x5EED_0F_FA57)
         var failures: [String] = []
+        var checkedTaps = 0
         var nudger = PaceNudger()
         var start = 0.0
         for block in 0..<300 {
@@ -134,6 +135,7 @@ struct PaceNudgerTests {
             let reading = { (time: Double) in changes.last { $0.0 <= time }?.1 ?? nil }
             nudger.reset()
             let blockTaps = taps(seconds, target: target, nudger: &nudger, start: start, speed: reading)
+            checkedTaps += blockTaps.count
             for tap in blockTaps {
                 if tap.time < PaceNudger.settleSeconds || tap.time > Double(seconds) - PaceNudger.quietEndSeconds {
                     failures.append("block \(block): tap at \(tap.time) s of \(seconds)")
@@ -156,6 +158,7 @@ struct PaceNudgerTests {
             start += Double(seconds) + 60
         }
         #expect(failures.isEmpty, "\(failures.prefix(10).joined(separator: "\n"))")
+        #expect(checkedTaps > 400, "too few taps checked: \(checkedTaps)")
     }
 
     /// H9: at the lowest pace offered (6 km/h) a runner down at 4.6 km/h still gets "speed up": 4 km/h is a stop.

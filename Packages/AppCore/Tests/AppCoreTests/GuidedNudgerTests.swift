@@ -86,6 +86,7 @@ struct GuidedNudgerTests {
             return Double(seed >> 11) / Double(UInt64(1) << 53)
         }
         var failures: [String] = []
+        var checkedTaps = 0
         var nudger = GuidedNudger()
         var start = 0.0
         for block in 0..<300 {
@@ -101,6 +102,7 @@ struct GuidedNudgerTests {
             let reading = { (time: Double) in changes.last { $0.0 <= time }?.1 ?? nil }
             nudger.reset()
             let blockTaps = taps(seconds, target: target, nudger: &nudger, start: start, bpm: reading)
+            checkedTaps += blockTaps.count
             for tap in blockTaps {
                 guard let settle = GuidedGuide.settleSeconds(blockSeconds: seconds), tap.time >= settle else {
                     failures.append("block \(block): tap at \(tap.time) s before the heart rate settles"); continue
@@ -115,5 +117,6 @@ struct GuidedNudgerTests {
             start += Double(seconds) + 60
         }
         #expect(failures.isEmpty, "\(failures.prefix(10).joined(separator: "\n"))")
+        #expect(checkedTaps > 500, "too few taps checked: \(checkedTaps)")
     }
 }

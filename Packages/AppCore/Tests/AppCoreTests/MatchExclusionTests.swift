@@ -195,3 +195,16 @@ struct MatchExclusionTests {
         #expect(shown.last?.startDate == all.first?.startDate)
     }
 }
+
+extension MatchExclusionTests {
+    /// Decisions O8: GPS for at least 75 % of the time; a 30-minute appearance is the shortest that counts (one step either side).
+    @Test func exclusionEdgesAreProbedOnBothSides() {
+        let start = date(2026, 9, 5)
+        for (share, expected) in [(0.74, SeasonCalculator.MatchExclusion.partialGPS), (0.75, nil), (0.76, nil)] {
+            #expect(SeasonCalculator.exclusion(match(start, gpsShare: share)) == expected, "GPS for \(share) of the time")
+        }
+        for (minutes, expected) in [(29.9, SeasonCalculator.MatchExclusion.short), (30.0, nil), (30.1, nil)] {
+            #expect(SeasonCalculator.exclusion(match(start, minutes: minutes)) == expected, "\(minutes) active minutes")
+        }
+    }
+}

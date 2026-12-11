@@ -35,6 +35,8 @@ struct WarmUpScenarioTests {
         var rng = AdviceRNG(seed: 0x11F)
         var failures: [String] = []
         func fail(_ message: String) { if failures.count < 12 { failures.append(message) } }
+        var checkedReminders = 0
+        var checkedTeamDays = 0
         for now in Self.nows {
             for _ in 0..<2 {
                 let starts: [Int?] = [nil, 7 * 60, 8 * 60 + 30, 9 * 60, 17 * 60 + 30, 18 * 60, 20 * 60 + 15, 23 * 60]
@@ -51,6 +53,7 @@ struct WarmUpScenarioTests {
                 let matchDays = Set(matches.map { Self.calendar.startOfDay(for: $0) })
                 func inThisWeek(_ day: Date) -> Bool { day >= thisWeek.start && day < thisWeek.end }
                 var seenDays = Set<Date>()
+                checkedReminders += reminders.count
                 for reminder in reminders {
                     let day = reminder.trainingDay, date = reminder.date
                     guard let session = schedule.sessions(on: day, calendar: Self.calendar).first else { fail("\(label): \(day) not a team day"); continue }
@@ -73,11 +76,13 @@ struct WarmUpScenarioTests {
                     let day = AdviceWorld.day(offset, from: now, in: Self.calendar)
                     guard let session = schedule.sessions(on: day, calendar: Self.calendar).first, !matchDays.contains(day) else { continue }
                     guard Self.expectedReminder(session, on: day) > now, !(weekDone && inThisWeek(day)) else { continue }
+                    checkedTeamDays += 1
                     if !reminders.contains(where: { $0.trainingDay == day }) { fail("\(label): no reminder for \(day)") }
                 }
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedReminders > 100 && checkedTeamDays > 100, "nothing to check: \(checkedReminders) reminders, \(checkedTeamDays) team days")
     }
 
     /// Team-led weekdays: the team led the warm-up on at least 3 of that weekday's last 4 occasions before today,
@@ -85,6 +90,7 @@ struct WarmUpScenarioTests {
     @Test func teamLedWeekdaysFollowTheirLastFourOccasions() {
         var rng = AdviceRNG(seed: 0x11E)
         var failures: [String] = []
+        var teamLedCount = 0
         for _ in 0..<25 {
             let now = rng.pick(Self.nows)
             let weekdays = Array(Set((0..<rng.int(1...3)).map { _ in rng.int(1...7) }))
@@ -98,6 +104,7 @@ struct WarmUpScenarioTests {
             }
             let teamLed = FIFA11Plus.teamLedWeekdays(schedule: schedule, teamDays: led, matchDays: matches, now: now, calendar: Self.calendar)
             let matchDays = Set(matches.map { Self.calendar.startOfDay(for: $0) })
+            teamLedCount += teamLed.count
             for weekday in weekdays {
                 var occasions: [Date] = []
                 var back = 1
@@ -114,6 +121,7 @@ struct WarmUpScenarioTests {
             if dates.contains(where: { teamLed.contains(Self.calendar.component(.weekday, from: $0)) }) { failures.append("\(now): reminder on a team-led weekday") }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(teamLedCount > 0, "no weekday was team-led, so the stop was never tested")
     }
 
     /// The weekly dose, the level offer and the adherence note count warm-ups the same way: one per day.
@@ -121,6 +129,7 @@ struct WarmUpScenarioTests {
         var rng = AdviceRNG(seed: 0x11D)
         var failures: [String] = []
         let week = Trends.weekCalendar(timeZone: TimeZone(identifier: "Europe/Prague")!)
+        var offers = 0
         for _ in 0..<60 {
             let now = rng.pick(Self.nows)
             var completions: [Date] = []
@@ -152,9 +161,11 @@ struct WarmUpScenarioTests {
             let counted = Set(completions.filter { date in since.map { date >= $0 } ?? true }.map { week.startOfDay(for: $0) }).count
             let offer = FIFA11Plus.suggestedLevel(current: current, since: since, completions: completions, calendar: week)
             let expectedOffer: Int? = current < 3 && counted >= FIFA11Plus.sessionsPerLevel ? current + 1 : nil
+            if offer != nil { offers += 1 }
             if offer != expectedOffer && failures.count < 12 { failures.append("\(now): level offer \(offer ?? 0) vs \(expectedOffer ?? 0) from \(counted) days") }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(offers > 0, "no history ever earned a level offer")
     }
 
     /// The three versions: full 20 min before training, parts 1 and 3 before a match, part 2 for 10 min after
