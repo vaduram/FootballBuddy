@@ -40,7 +40,7 @@ extension ReadinessStrings {
 
         illRest: "You feel ill: rest and check again tomorrow. Today stays out of your usual values.",
         reasonIll: "You marked yourself ill in the check-in: rest today and check again tomorrow.",
-        signNames: ["wellness": "check-in", "sleep": "sleep", "restingHR": "resting heart rate", "hrv": "HRV"],
+        signNames: [.wellness: "check-in", .sleep: "sleep", .restingHR: "resting heart rate", .hrv: "HRV"],
         causes: [
             "alcohol": "3 or more drinks yesterday",
             "eveningMatch": "yesterday's evening match",

@@ -582,7 +582,7 @@ struct ReadinessLightSweepTests {
             let causes = result.notes.filter { $0.contains("most likely for one shared reason") }
             #expect(causes.count <= 1 && (causes.isEmpty || off.count >= 2), "run \(run): \(result.notes)")
             for note in result.notes where note.contains("in a row") {
-                #expect(off.contains { note.lowercased().hasPrefix((r.signNames[$0.id] ?? "").lowercased()) }, "run \(run): \(note)")
+                #expect(off.contains { note.lowercased().hasPrefix((r.signName($0.id) ?? "").lowercased()) }, "run \(run): \(note)")
             }
             if result.level != .unknown {
                 #expect(result.notes.last == r.basedOn(result.judged, result.components.count), "run \(run): \(result.notes)")

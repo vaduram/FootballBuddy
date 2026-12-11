@@ -32,4 +32,53 @@ struct ArchitectureLeftoversTests {
     @Test func theWorkoutPainStopLevelFollowsThePainGuard() {
         #expect(WorkoutRules.painStopLevel == PainGuard.stopAbove + 1)
     }
+
+    @Test func everyLanguageNamesEveryReadinessSign() {
+        for language in AppLanguage.allCases {
+            let r = L10n.readiness(language)
+            for sign in ReadinessSign.allCases {
+                #expect(!(r.signNames[sign] ?? "").isEmpty, "\(language) \(sign)")
+                #expect(r.signName(sign.rawValue) == r.signNames[sign])
+            }
+            #expect(r.signName("ill") == nil)
+            #expect(r.signNames.count == ReadinessSign.allCases.count, "\(language)")
+        }
+    }
+
+    @Test func storedSignIDsStayTheOnesOldPayloadsCarry() throws {
+        #expect(ReadinessSign.allCases.map(\.rawValue) == ["wellness", "sleep", "restingHR", "hrv"])
+        let signs = Data(#"[{"id":"wellness","status":"normal"},{"id":"restingHR","status":"deviation"},{"id":"hrv","status":"insufficientData"}]"#.utf8)
+        let decoded = try JSONDecoder().decode([ReadinessSnapshot.Sign].self, from: signs)
+        #expect(decoded.map(\.id) == ["wellness", "restingHR", "hrv"])
+        #expect(decoded.compactMap { ReadinessSign(rawValue: $0.id) } == [.wellness, .restingHR, .hrv])
+        let points = Data(#"[{"id":"sleep","points":-35},{"id":"ill","points":-50}]"#.utf8)
+        let decodedPoints = try JSONDecoder().decode([ReadinessSnapshot.Points].self, from: points)
+        #expect(decodedPoints.compactMap { ReadinessSign(rawValue: $0.id) } == [.sleep])
+    }
+
+    @Test func theAccelerationTextFollowsTheRule() {
+        let standard = SpeedChangeRule()
+        #expect(L10n.metrics(.en).accelerationBadge(standard, language: .en) == "9+ km/h within 3 s")
+        #expect(L10n.metrics(.en).accelerationRule(standard, language: .en).hasPrefix("Speed-ups of 9 km/h or more within 3 s, to at least 60 % of your top speed."))
+        let changed = SpeedChangeRule(minGain: 3.0, windowSeconds: 4, reachShare: 0.7)
+        for language in AppLanguage.allCases {
+            let strings = L10n.metrics(language)
+            let comma = language.usesDecimalComma
+            let text = strings.accelerationRule(changed, language: language)
+            #expect(text.contains("10" + (comma ? ",8" : ".8")), "\(language) \(text)")
+            #expect(text.contains("70 %") && text.contains(" 4 s"), "\(language) \(text)")
+            #expect(!text.contains("60 %") && !text.contains(" 3 s"), "\(language) \(text)")
+            #expect(strings.accelerationBadge(changed, language: language).hasPrefix("10" + (comma ? ",8" : ".8") + "+"), "\(language)")
+            #expect(strings.accelerationRule(standard, language: language).contains("9 km/h"), "\(language)")
+        }
+    }
+
+    @Test func personalSpeedZonesKeepTheStandardBandsOutsideTheirOwnEntries() {
+        let personal = ZoneScale.speed(SpeedThresholds(highSpeedKmh: 22, sprintKmh: 28, highSpeedSource: .aerobicSpeed, sprintSource: .sprintSpeed))
+        let standard = ZoneScale.footballSpeedKmh
+        #expect(personal.bands.map(\.id) == standard.bands.map(\.id))
+        #expect(personal.bands.first { $0.id == ZoneBand.highSpeedID }?.lowerBound == 22)
+        #expect(personal.bands.first { $0.id == ZoneBand.sprintID }?.lowerBound == 28)
+        #expect(standard.bands.first { $0.id == "run" }?.lowerBound == SpeedThresholds.standardRunKmh)
+    }
 }

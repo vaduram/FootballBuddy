@@ -468,6 +468,7 @@ private func probe(_ f: (String, Int, Int, Int) -> String) -> [String] {
     [f(s1, i1, i2, i3), f(s1, -i1, i2, i3)] + Probe.counts.map { f(s1, i1, i2, $0) }
 }
 private func probe(_ v: [ActivityKind: String]) -> [String] { ActivityKind.allCases.map { v[$0] ?? "" } }
+private func probe(_ v: [ReadinessSign: String]) -> [String] { ReadinessSign.allCases.map { v[$0] ?? "" } }
 private func probe(_ v: [String: String]) -> [String] { v.keys.sorted().map { v[$0] ?? "" } }
 private func probe(_ v: [[String]]) -> [String] { v.flatMap { $0 } }
 private func probe(_ f: (String, String, String) -> String) -> [String] { [f(s1, s2, s3)] }
@@ -1200,6 +1201,8 @@ extension LocalizationAuditTests {
             "standardComparison": probe(s.standardComparison),
             "thresholdsPersonal": probe(s.thresholdsPersonal),
             "thresholdsStandard": probe(s.thresholdsStandard),
+            "accelerationBadgeText": probe(s.accelerationBadgeText),
+            "accelerationRuleText": probe(s.accelerationRuleText),
             "hrModeMaximum": probe(s.hrModeMaximum),
             "hrModeReserve": probe(s.hrModeReserve),
             "hrMaximumNote": probe(s.hrMaximumNote),
