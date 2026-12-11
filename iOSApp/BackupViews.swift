@@ -33,7 +33,7 @@ enum BackupFile {
 
     /// A dated file in the temporary folder, ready for the share sheet.
     static func temporaryFile(_ contents: BackupContents) throws -> URL {
-        let day = contents.createdAt.formatted(.iso8601.year().month().day())
+        let day = Calendar.current.isoDay(contents.createdAt)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("Football Buddy \(day).\(BackupArchive.fileExtension)")
         try data(contents).write(to: url, options: .atomic)
