@@ -1,0 +1,77 @@
+@testable import AppCore
+import Foundation
+import Testing
+
+/// A week in which the fatigue index reached the recovery level keeps its week rules after the index falls
+/// (WORKOUTS.md 3.2 B, LOAD.md 3.7).
+struct WorkoutRecoveryWeekTests {
+    let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        c.locale = Locale(identifier: "en_US")
+        return c
+    }()
+
+    /// Monday 2026-12-07 plus `offset` days, at `hour` UTC.
+    func at(_ offset: Int, hour: Int = 0) -> Date {
+        let monday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 7))!
+        return calendar.date(byAdding: .hour, value: 24 * offset + hour, to: monday)!
+    }
+
+    /// One hard session on Monday evening: the index is far over 1.2 on Tuesday morning and far under 0.9 on Friday.
+    var loads: [SessionLoad] {
+        let end = at(0, hour: 19)
+        return [SessionLoad(id: UUID(), kind: .training, start: end.addingTimeInterval(-5400), end: end, activeMinutes: 90,
+                            load: 1000, source: .rated, effort: nil, heartRate: nil, mechanical: nil, highSpeedShare: nil,
+                            intensity: .hard)]
+    }
+
+    func memory(on offset: Int) -> TrainingMemory {
+        TrainingMemory.build(sessions: [], calibration: LoadCalibration(), now: at(offset, hour: 9), calendar: calendar, extras: loads)
+    }
+
+    func planner(on offset: Int, log: [ActivityLogEntry] = []) -> WorkoutPlanner {
+        let memory = memory(on: offset)
+        var planner = WorkoutPlanner(today: at(offset, hour: 9), calendar: calendar, matchDays: [at(11)],
+                                     schedule: WeeklySchedule(sessions: []), readiness: .green,
+                                     fatigueLevel: memory.fatigue.level, log: log)
+        planner.fatigueWeekPeak = memory.fatigueWeekPeak
+        return planner
+    }
+
+    func block(_ planner: WorkoutPlanner, _ id: WorkoutID, offset: Int = 0) -> WorkoutBlock? {
+        planner.availability(id, offset: offset).block
+    }
+
+    @Test func theIndexFallsButTheWeekStaysInRecovery() {
+        #expect(memory(on: 1).fatigue.level == .recovery)
+        let friday = memory(on: 4)
+        #expect(friday.fatigue.level == .none)
+        #expect(friday.fatigueWeekPeak == .recovery)
+    }
+
+    @Test func fridayKeepsIntervalsAndASecondStrengthSessionBlocked() {
+        let strength = ActivityLogEntry(day: at(2), kind: WorkoutCatalog.workout(.heavyLegs).logKind, done: true, workout: .heavyLegs,
+                                        effort: 7)
+        let friday = planner(on: 4, log: [strength])
+        #expect(block(friday, .fourByFour) == .restDay(.recovery))
+        #expect(block(friday, .heavyLegs) == .restDay(.recovery))
+        #expect(block(friday, .plyometrics) == .restDay(.recovery))
+        #expect(block(friday, .repeatedSprints) == .restDay(.recovery))
+        // The first strength session of the week stays allowed.
+        #expect(block(planner(on: 4), .heavyLegs) == nil)
+        // Without the week's peak the same Friday is free: the old behaviour.
+        var today = friday
+        today.fatigueWeekPeak = .none
+        #expect(block(today, .fourByFour) == nil)
+    }
+
+    @Test func theNextWeekIsFreeAgain() {
+        let sunday = memory(on: 6)
+        #expect(sunday.fatigueWeekPeak == .recovery)
+        let monday = memory(on: 7)
+        #expect(monday.fatigueWeekPeak == .none)
+        #expect(block(planner(on: 7), .fourByFour) == nil)
+        #expect(block(planner(on: 4), .fourByFour, offset: 3) == nil)
+    }
+}
