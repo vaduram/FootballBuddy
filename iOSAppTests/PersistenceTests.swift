@@ -342,6 +342,25 @@ struct PersistenceTests {
         #expect(unreadableCopy(context, key: SwiftDataStateStore.gymLogKey) == "[1, 2]")
     }
 
+    @Test func deleteAllRemovesTheUnreadableCopiesAndOnlyThose() throws {
+        let context = try context()
+        store(context, key: SwiftDataStateStore.activityLogKey, json: "{\"newShape\": true}")
+        store(context, key: SwiftDataStateStore.settingsKey, json: "[3]")
+        let state = SwiftDataStateStore(context: context)
+        #expect(state.loadActivityLog().isEmpty)
+        #expect(state.loadSettings() == nil)
+        #expect(unreadableCopy(context, key: SwiftDataStateStore.activityLogKey) != nil)
+        #expect(unreadableCopy(context, key: SwiftDataStateStore.settingsKey) != nil)
+        state.saveGymLog(GymLog())
+
+        state.deleteUnreadableCopies()
+
+        #expect(unreadableCopy(context, key: SwiftDataStateStore.activityLogKey) == nil)
+        #expect(unreadableCopy(context, key: SwiftDataStateStore.settingsKey) == nil)
+        let keys = ((try? context.fetch(FetchDescriptor<SettingsEntity>())) ?? []).map(\.key).sorted()
+        #expect(keys == [SwiftDataStateStore.activityLogKey, SwiftDataStateStore.gymLogKey, SwiftDataStateStore.settingsKey].sorted())
+    }
+
     @Test func settingsWithAnUnknownZoneModeStillCarryTheOnboardingAndTheClub() throws {
         let context = try context()
         var settings = AppSettings()

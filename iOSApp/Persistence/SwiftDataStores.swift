@@ -27,6 +27,13 @@ protocol AppStateStore: AnyObject {
     /// The gym session in progress; `nil` clears it. Not part of backups.
     func loadGymSession() -> GymSessionState?
     func saveGymSession(_ session: GymSessionState?)
+    /// The `<key>-unreadable` copies of values this version could not read; "Delete all" removes them with the values.
+    func deleteUnreadableCopies()
+}
+
+extension AppStateStore {
+    /// The UserDefaults store keeps no copies.
+    func deleteUnreadableCopies() {}
 }
 
 enum PayloadCoding {
@@ -189,6 +196,15 @@ final class SwiftDataStateStore: AppStateStore {
         row.payload = raw
         row.updatedAt = Date()
         context.insert(row)
+        commit()
+    }
+
+    /// Every `<key>-unreadable` row: each key that "Delete all" clears (the activity log, the gym log, the camera
+    /// tests, the settings with the body data) can have one, and it holds the same data in its raw form.
+    func deleteUnreadableCopies() {
+        let rows = fetch(FetchDescriptor<SettingsEntity>()).filter { $0.key.hasSuffix(Self.unreadableSuffix) }
+        guard !rows.isEmpty else { return }
+        rows.forEach { context.delete($0) }
         commit()
     }
 
