@@ -1427,9 +1427,9 @@ final class AppModel {
         saveVideoTests(VideoTestLog())
         saveGymLog(GymLog())
         saveGymSession(nil)
-        for summary in summaries {
-            try? library.delete(summary.id)
-            EffortReminder.cancel(summary.id)
+        for id in storedSessionIDs() {
+            try? library.delete(id)
+            EffortReminder.cancel(id)
         }
         cache.removeAll()
         halfTimeSplits.removeAll()
@@ -1459,6 +1459,7 @@ final class AppModel {
         }
         clearBodyData()
         clearNutritionMass()
+        state.deleteUnreadableCopies()
         setPlayerPhoto(nil)
         celebration = nil
         reload()
