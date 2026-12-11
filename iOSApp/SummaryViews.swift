@@ -268,7 +268,7 @@ struct SessionSummaryView: View {
         let usual = AccelerationHistory.usual(before: summary, in: model.summaries).map { Int($0.rounded()) }
         let rule = SpeedChangeRule()
         return Card {
-            CardHeader(title: "Accelerations", trailing: L10n.metrics.accelerationBadge(rule),
+            CardHeader(title: "Accelerations", trailing: LocalizedStringKey(L10n.metrics.accelerationBadge(rule)),
                        spokenTrailing: String(localized: "\(Spoken.measurement(rule.minGain * 3.6, UnitSpeed.kilometersPerHour, digits: 0)) or more within \(Spoken.seconds(rule.windowSeconds, digits: 0))"))
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: "\(movement.accelerations.count)").scaledFont(size: 28, weight: .bold).monospacedDigit()
