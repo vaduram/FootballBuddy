@@ -59,6 +59,15 @@ extension SessionStore {
     public func rowStamp(_ id: UUID) throws -> Date? { nil }
 }
 
+extension SessionReindex {
+    /// What a run of `.all` requested during a restore owes, to keep before the restore ends: the sessions owed
+    /// already, those stored now and the records the restore has not saved yet (`makeReindex` ignores ids not stored
+    /// when it starts). A kill before the restore ends then leaves none of them on the old settings.
+    public static func owedDuringRestore(pending: Set<UUID>, stored: [UUID], restore: SessionRestore?) -> [UUID] {
+        Array(pending.union(stored).union(restore?.remainingIDs ?? []))
+    }
+}
+
 public final class InMemorySessionStore: SessionStore {
     private var records: [UUID: SessionRecord] = [:]
     private var index: [UUID: SessionSummary] = [:]
@@ -112,6 +121,10 @@ public final class FileSessionStore: SessionStore {
         decoder.dateDecodingStrategy = .secondsSince1970
         return try decoder.decode([SessionSummary].self, from: Data(contentsOf: indexURL))
             .sorted { $0.startDate > $1.startDate }
+    }
+
+    public func rowStamp(_ id: UUID) throws -> Date? {
+        try fileManager.attributesOfItem(atPath: recordURL(id).path)[.modificationDate] as? Date
     }
 
     public func record(_ id: UUID) throws -> SessionRecord {

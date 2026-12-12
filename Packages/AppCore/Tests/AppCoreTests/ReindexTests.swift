@@ -308,4 +308,17 @@ struct ReindexTests {
         stray.id = missing
         #expect(throws: SessionStoreError.notFound(missing)) { try store.saveSummary(stray) }
     }
+
+    /// #570: the remembered unreadable rows belong to the build that failed to read them.
+    @Test func unreadableRowsAreTriedAgainByANewBuild() {
+        let row = UnreadableRow(id: UUID(), stamp: nil)
+        let list = UnreadableRows(build: "1.0 (5)").remembering([row], build: "1.0 (5)")
+        #expect(list.rows(for: "1.0 (5)") == [row])
+        #expect(list.rows(for: "1.0 (6)").isEmpty)
+
+        let other = UnreadableRow(id: UUID(), stamp: nil)
+        let newer = list.remembering([other], build: "1.0 (6)")
+        #expect(newer.build == "1.0 (6)")
+        #expect(newer.rows == [other])
+    }
 }

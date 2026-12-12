@@ -203,6 +203,8 @@ final class AppModel {
     @ObservationIgnored private var reindexTask: Task<Void, Never>?
     /// Bumped when a run stops or a new one starts; a step that comes back to an older value is dropped.
     @ObservationIgnored private var reindexGeneration = 0
+    /// The scope of the run in `reindexTask`.
+    @ObservationIgnored private var runningReindexScope: ReindexScope?
     /// Between the scene's activation and its move to the background; a run goes only then.
     @ObservationIgnored private var sceneActive = false
     /// A backup restore still saving its sessions, one per step (`SessionRestore`). No reindex runs meanwhile.
@@ -1756,12 +1758,8 @@ final class AppModel {
     /// kept before it starts, so a kill before its end leaves it for the next activation.
     private func startReindex(_ scope: ReindexScope) {
         stopReindex()
-        if restoreRun != nil {
-            reindexAfterRestore = scope == .all || reindexAfterRestore == .all ? .all : .outdated
-            // A kill during the restore must not lose it: every session stored now is owed, as in a run of `.all`.
-            if scope == .all {
-                savePendingReindex(Array(loadPendingReindex().union(storedSessionIDs())))
-            }
+        if restoreRun != nil || restoreResume != nil {
+            deferReindex(scope)
             return
         }
         let made: SessionReindex?
@@ -1778,10 +1776,22 @@ final class AppModel {
         }
         savePendingReindex(job.pending)
         guard sceneActive else { return }
+        runningReindexScope = scope
         reindexGeneration &+= 1
         let generation = reindexGeneration
         reindexTask = Task { [weak self] in
             await self?.runReindex(job, generation: generation)
+        }
+    }
+
+    /// Keeps a reindex for the end of the restore. A kill during the restore must not lose a run of `.all`: every
+    /// session stored now and every record the restore has not saved yet is owed. A restore still being read from its
+    /// file adds its records when it starts.
+    private func deferReindex(_ scope: ReindexScope) {
+        reindexAfterRestore = scope == .all || reindexAfterRestore == .all ? .all : .outdated
+        if scope == .all {
+            savePendingReindex(SessionReindex.owedDuringRestore(pending: loadPendingReindex(), stored: storedSessionIDs(),
+                                                                restore: restoreRun?.job))
         }
     }
 
@@ -1848,15 +1858,21 @@ final class AppModel {
     /// Device-local: rows a run could not read, until their row changes (`UnreadableRow`), so a row that never decodes
     /// does not start a run, a cache clear and a reload at every activation.
     private func loadUnreadableRows() -> Set<UnreadableRow> {
-        guard !demo, let data = UserDefaults.standard.data(forKey: Self.unreadableRowsKey) else { return [] }
-        return Set((try? JSONDecoder().decode([UnreadableRow].self, from: data)) ?? [])
+        storedUnreadableRows().rows(for: Self.buildIdentifier)
+    }
+
+    /// Kept with the build that failed to read them: a new build tries them again (`UnreadableRows`). A list from before
+    /// this, a bare array, does not decode and counts as empty.
+    private func storedUnreadableRows() -> UnreadableRows {
+        let empty = UnreadableRows(build: Self.buildIdentifier)
+        guard !demo, let data = UserDefaults.standard.data(forKey: Self.unreadableRowsKey) else { return empty }
+        return (try? JSONDecoder().decode(UnreadableRows.self, from: data)) ?? empty
     }
 
     private func rememberUnreadableRows(_ rows: [UnreadableRow]) {
         guard !demo, !rows.isEmpty else { return }
-        let ids = Set(rows.map(\.id))
-        let kept = loadUnreadableRows().filter { !ids.contains($0.id) }.union(rows)
-        UserDefaults.standard.set(try? JSONEncoder().encode(Array(kept)), forKey: Self.unreadableRowsKey)
+        let kept = storedUnreadableRows().remembering(rows, build: Self.buildIdentifier)
+        UserDefaults.standard.set(try? JSONEncoder().encode(kept), forKey: Self.unreadableRowsKey)
     }
 
     private func loadPendingReindex() -> Set<UUID> {
@@ -1891,6 +1907,10 @@ final class AppModel {
     var backupMessage: String?
     private(set) var lastBackupDate: Date? = UserDefaults.standard.object(forKey: "lastBackupDate") as? Date
     @ObservationIgnored private var cloudBackupTask: Task<Void, Never>?
+
+    static var buildIdentifier: String {
+        "\(appVersion) (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))"
+    }
 
     static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -2127,18 +2147,35 @@ final class AppModel {
             self.restoreResume = nil
             guard self.restoreRun == nil else { return }
             guard let file else {
-                if self.sceneActive, self.reindexTask == nil { self.startReindex(.outdated) }
+                self.startDeferredReindex()
                 return
             }
             do {
                 let job = try self.library.resumeRestore(file, settings: self.settings, now: Date())
+                if let running = self.reindexTask != nil ? self.runningReindexScope : nil {
+                    self.reindexAfterRestore = running == .all || self.reindexAfterRestore == .all ? .all : .outdated
+                }
+                self.stopReindex()
                 self.restoreRun = RestoreRun(job: job, alreadyOnPhone: file.alreadyOnPhone,
                                              skippedSessions: file.skippedSessions, skippedEntries: file.skippedEntries)
+                if self.reindexAfterRestore == .all {
+                    self.savePendingReindex(SessionReindex.owedDuringRestore(
+                        pending: self.loadPendingReindex(), stored: self.storedSessionIDs(), restore: job))
+                }
                 self.startRestoreTask()
             } catch {
                 Persistence.log.error("Restore not resumed: \(error.localizedDescription, privacy: .public)")
+                self.startDeferredReindex()
             }
         }
+    }
+
+    /// No restore follows the file read: the reindex asked for meanwhile starts, or the usual one.
+    private func startDeferredReindex() {
+        let scope = reindexAfterRestore
+        reindexAfterRestore = nil
+        guard sceneActive, reindexTask == nil else { return }
+        startReindex(scope ?? .outdated)
     }
 
     /// Delete all data: the restore stops and its remaining sessions are dropped; no restore message follows.
