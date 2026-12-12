@@ -220,7 +220,11 @@ výpočet (141 / 206 ms).
   nezapisuje při uspání) a při další aktivaci pokračuje. Když se aplikace zabije, další aktivace soubor najde a obnova
   pokračuje z něj (`SessionLibrary.resumeRestore`: už uložené záznamy se přeskočí a počítají se jako uložené), nakonec
   přijde obvyklá hláška. Přepočet všech souhrnů, který si obnova vyžádá změnou nastavení, se hned zapíše jako
-  nedokončený (`pendingReindex` se všemi uloženými id), takže ho kill neztratí. Záloha do iCloudu se během obnovy
+  nedokončený (`pendingReindex` se všemi uloženými id a s id záznamů, které obnova ještě neuložila:
+  `SessionReindex.owedDuringRestore`), takže ho kill neztratí ani pro sezení uložená až po změně nastavení (#569).
+  **Čtení souboru (#571):** dokud se soubor po zabití čte (`restoreResume`), přepočet se odkládá stejně jako za běhu
+  obnovy; přepočet, který už běžel, se při startu obnovy ze souboru zastaví a jeho rozsah se zapamatuje (`.all` vyhrává),
+  takže obě úlohy neběží zároveň. Záloha do iCloudu se během obnovy
   neplánuje (měla by jen část sezení), naplánuje se po jejím konci. Soubor používá kompaktní kodek jako záloha sama
   (sezení v záloze jsou už jím prošlá), takže z něj sezení nic dalšího neztratí; test to ověřuje na záznamech po průchodu kodekem.
   **Druhá obnova a záloha během obnovy (#560):** druhá obnova převezme nezapsané záznamy první (sjednocení podle id,
@@ -231,9 +235,11 @@ výpočet (141 / 206 ms).
 - **Nečitelný souhrn (#439):** řádek, jehož souhrn aplikace nepřečte, se v přepočtu (`.outdated` i `.all`) postaví znovu
   ze svého záznamu (`makeReindex` bere i id z `storedIDs()` bez čitelného souhrnu; `SessionReindex.next()` je po změně
   revize neztratí). Obnova zálohy bere za „už na telefonu“ všechna uložená id, takže takové sezení nepřepíše. Záznam,
-  který se nedá dekódovat, se přeskočí; aplikace si ho pamatuje (`UnreadableRow`: id + `updatedAt` řádku,
-  `SessionReindex.skippedRows`, UserDefaults jen na zařízení) a nezkouší ho znovu, dokud se řádek nezmění (#563), takže
-  nečitelný řádek nespouští při každé aktivaci přepočet, smazání cache a reload.
+  který se nedá dekódovat, se přeskočí; aplikace si ho pamatuje (`UnreadableRow`: id + razítko řádku
+  (`updatedAt`; u `FileSessionStore` datum změny souboru záznamu), `SessionReindex.skippedRows`, UserDefaults jen na
+  zařízení) a nezkouší ho znovu, dokud se řádek nezmění (#563), takže nečitelný řádek nespouští při každé aktivaci
+  přepočet, smazání cache a reload. Seznam je svázaný s verzí a buildem aplikace, která záznam nepřečetla
+  (`UnreadableRows`); jiný build ho zahodí a řádky zkusí znovu (#570).
 - **Kontrola mezí (#436):** zálohu větší než 64 MiB aplikace nepřečte a rozbalený proud přes 256 MiB zastaví
   (`TransferCompression`). Obojí je volba návrhu: záloha dvou sezón měří 13 MB (tabulka výš), meze jsou 5× a 20× tolik.
   Záloha se rozbaluje jednou, pro náhled, krok se souhlasem i obnovu.

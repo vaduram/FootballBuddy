@@ -28,6 +28,29 @@ public struct UnreadableRow: Hashable, Codable, Sendable {
     }
 }
 
+/// The rows runs could not read, tied to the app build that failed to read them: a new build may read them, so the
+/// list is dropped when the build differs. The app keeps this on the device.
+public struct UnreadableRows: Hashable, Codable, Sendable {
+    public var build: String
+    public var rows: Set<UnreadableRow>
+
+    public init(build: String, rows: Set<UnreadableRow> = []) {
+        self.build = build
+        self.rows = rows
+    }
+
+    /// The rows to leave out for `build`: none when another build wrote the list.
+    public func rows(for build: String) -> Set<UnreadableRow> {
+        self.build == build ? rows : []
+    }
+
+    /// The list for `build` with `new` added; a row in `new` replaces the older entry for its id.
+    public func remembering(_ new: [UnreadableRow], build: String) -> UnreadableRows {
+        let ids = Set(new.map(\.id))
+        return UnreadableRows(build: build, rows: Set(rows(for: build).filter { !ids.contains($0.id) }).union(new))
+    }
+}
+
 /// What a reindex's analysis reads besides the record and the other summaries, fixed when the run is made.
 struct ReindexInputs: Sendable {
     let settings: AppSettings

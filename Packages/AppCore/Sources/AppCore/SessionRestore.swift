@@ -53,6 +53,9 @@ public final class SessionRestore {
     /// The records not saved yet, in order.
     public var remaining: [SessionRecord] { Array(records[position...]) }
 
+    /// The ids of the records not saved yet.
+    public var remainingIDs: [UUID] { records[position...].map(\.id) }
+
     /// The next record to save, or `nil` when none is left. After a save or delete through the library it reads the
     /// summaries again first.
     public func next() throws -> RestoreWork? {
