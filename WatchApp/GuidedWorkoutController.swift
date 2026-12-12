@@ -511,6 +511,7 @@ final class GuidedWorkoutController {
             // Apple's "Down": a value went below its threshold. A rest that ran out on the clock gets only the countdown.
             if bpm != nil { play(.directionDown) }
             run.endEarly(at: run.blockStart + end, now: time)
+            publishNow(time, force: true)
         }
     }
 
