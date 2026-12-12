@@ -2138,9 +2138,15 @@ final class AppModel {
     private func resumeRestoreFromFile() {
         let store = Self.restoreFile
         let previous = restoreFileQueue
-        restoreResume = Task { [weak self] in
+        // The read is a step of the file queue: the file of a restore confirmed meanwhile is written after it, so the
+        // read never sees that file instead of the interrupted one.
+        let read = Task.detached(priority: .utility) { () -> PendingRestoreFile? in
             await previous?.value
-            let file = await Task.detached(priority: .utility) { store.load() }.value
+            return store.load()
+        }
+        restoreFileQueue = Task.detached(priority: .utility) { _ = await read.value }
+        restoreResume = Task { [weak self] in
+            let file = await read.value
             guard !Task.isCancelled, let self else { return }
             self.restoreResume = nil
             let carried = self.restoreRun
