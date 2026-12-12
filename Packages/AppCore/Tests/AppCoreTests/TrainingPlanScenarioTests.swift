@@ -23,10 +23,12 @@ struct TrainingPlanScenarioTests {
 
     @Test func templatesStayWithinTheirRules() {
         var failures: [String] = []
+        var checkedWeeks = 0
         func fail(_ message: String) { if failures.count < 12 { failures.append(message) } }
         for (kind, total) in Self.kinds {
             for index in 0..<((total ?? 4) + 2) {
                 for team in 0...5 {
+                    checkedWeeks += 1
                     let week = TrainingPlanner.week(kind, index: index, of: total, teamPerWeek: team)
                     let t = week.target
                     let label = "\(kind) \(index + 1)/\(total.map(String.init) ?? "-") team \(team)"
@@ -45,6 +47,7 @@ struct TrainingPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedWeeks > 307, "the loops reached their check only \(checkedWeeks) times")
     }
 
     // MARK: Graded easing and add-back (R13)
@@ -56,6 +59,7 @@ struct TrainingPlanScenarioTests {
     @Test func adjustmentFollowsItsCauses() {
         var rng = AdviceRNG(seed: 0x13)
         var failures: [String] = []
+        var comparedWorse = 0
         func fail(_ message: String) { if failures.count < 12 { failures.append(message) } }
         for _ in 0..<600 {
             let today = rng.pick([ReadinessLevel.green, .orange, .red, .unknown])
@@ -81,6 +85,7 @@ struct TrainingPlanScenarioTests {
             for worse in [ReadinessLevel.orange, .red] where worse != today && today != .unknown {
                 let rank: [ReadinessLevel: Int] = [.green: 0, .orange: 1, .red: 2]
                 guard rank[worse]! > rank[today]! else { continue }
+                comparedWorse += 1
                 var mornings = trend.mornings
                 mornings[mornings.count - 1] = worse
                 let b = TrainingAdjustment.decide(readiness: worse, trend: ReadinessTrend(mornings: mornings), loadWellAbove: high, underLoaded: under)
@@ -94,14 +99,17 @@ struct TrainingPlanScenarioTests {
             if a.respectingBreaks(running: nil, wellness: [ill], now: AdviceWorld.now, calendar: Self.calendar).addBack { fail("add back after illness") }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(comparedWorse > 372, "the loops reached their check only \(comparedWorse) times")
     }
 
     @Test func easingNeverAddsWorkAndKeepsTheStrengthDose() {
         var failures: [String] = []
+        var checkedWeeks = 0
         let steps: [TrainingAdjustment.Step] = [.none, .noIntervals, .fewer, .minimal]
         for (kind, total) in Self.kinds {
             for index in 0..<(total ?? 3) {
                 for team in [0, 1, 2, 3, 4] {
+                    checkedWeeks += 1
                     let base = TrainingPlanner.week(kind, index: index, of: total, teamPerWeek: team).target
                     let eased = steps.map { TrainingAdjustment(step: $0, causes: [], addBack: false).apply(base) }
                     for (a, b) in zip(eased, eased.dropFirst()) {
@@ -130,6 +138,7 @@ struct TrainingPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedWeeks > 160, "the loops reached their check only \(checkedWeeks) times")
     }
 
     /// Two weeks clearly under the usual load (0.7 × two usual weeks); more load never makes it "under".
@@ -153,11 +162,13 @@ struct TrainingPlanScenarioTests {
 
     @Test func preseasonTargetsRiseWithinTheirCaps() {
         var failures: [String] = []
+        var checkedPlans = 0
         for baseline in [0, 1, 300, 1620, 4000, 1e6] {
             for usual in [nil, 0, 0.3, 0.6, 1.2, 5].map({ $0.map { $0 * baseline } }) as [Double?] {
                 for share in [PlanProgress.weekOneShare, PlanProgress.driftWeekOneShare] {
                     let anchor = PlanAnchor(baseline: baseline, baselineWeeks: 4, usualAtStart: usual, weekOneShare: share)
                     for n in 2...6 {
+                        checkedPlans += 1
                         let levels = PlanProgress.preseasonLevels(anchor, weeks: n)
                         let highs = levels.map(\.high)
                         let label = "B \(baseline) U7 \(usual.map { String($0) } ?? "-") share \(share) n \(n): \(highs)"
@@ -183,6 +194,7 @@ struct TrainingPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedPlans > 288, "the loops reached their check only \(checkedPlans) times")
     }
 
     @Test func comebackTargetsClimbToTheBaseline() {
@@ -208,8 +220,10 @@ struct TrainingPlanScenarioTests {
     @Test func baselineWeekComesFromTheLastNormalWeeks() {
         var rng = AdviceRNG(seed: 0xB4)
         var failures: [String] = []
+        var checkedHistories = 0
         let start = Self.monday
         for _ in 0..<60 {
+            checkedHistories += 1
             var loads: [SessionLoad] = []
             var weekly: [Double] = []
             for back in 1...30 {
@@ -245,6 +259,7 @@ struct TrainingPlanScenarioTests {
             if anchor.weekOneShare != expectedShare { failures.append("week 1 share \(anchor.weekOneShare) with a \(gap)-day gap") }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedHistories > 48, "the loops reached their check only \(checkedHistories) times")
     }
 
     /// The important-match budget: 0.8 × the usual week over the 7 days before the match, the team trainings still
@@ -305,8 +320,10 @@ struct TrainingPlanScenarioTests {
     @Test func gateAdvancesExactlyWhenItsThreeConditionsHold() {
         var rng = AdviceRNG(seed: 0x6A7E)
         var failures: [String] = []
+        var checkedGates = 0
         let weekStart = Self.monday
         for _ in 0..<300 {
+            checkedGates += 1
             let planned = rng.int(0...8)
             let done = rng.int(0...(planned + 1))
             let target = rng.bool() ? PlanLoadTarget(low: 900, high: rng.pick([0, 800, 1200, 2000])) : nil
@@ -331,6 +348,7 @@ struct TrainingPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedGates > 240, "the loops reached their check only \(checkedGates) times")
     }
 
     /// The gate's sentence never contradicts the decision: a repeated week never quotes 70 % or more, a week
@@ -338,6 +356,7 @@ struct TrainingPlanScenarioTests {
     @Test func gateSentencesMatchTheDecision() {
         var rng = AdviceRNG(seed: 0x6A7F)
         var failures: [String] = []
+        var checkedSentences = 0
         let plan = TrainingPlan(kind: .comeback, start: Self.monday, weeks: 3)
         let history = PlanHistory(loads: [])
         for _ in 0..<400 {
@@ -351,6 +370,7 @@ struct TrainingPlanScenarioTests {
             else if gate.redDays > PlanProgress.maximumRedDays { gate.reason = .redDays }
             else if effort - usual > PlanProgress.maximumEffortRise { gate.reason = .effort }
             for language in [AppLanguage.en, .cs] {
+                checkedSentences += 1
                 let notes = TrainingPlanner.planNotes(plan, anchor: Self.gateAnchor, history: history, index: 1, n: 3, load: nil, lastWeekLoad: nil,
                                                       gate: gate, language: language)
                 let p = L10n.planning(language)
@@ -377,6 +397,7 @@ struct TrainingPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedSentences > 640, "the loops reached their check only \(checkedSentences) times")
     }
 
     /// The effort check compares the week's trainings with the pre-break usual for those weekdays: with very
@@ -396,9 +417,11 @@ struct TrainingPlanScenarioTests {
     @Test func snapshotsStayCoherent() {
         var rng = AdviceRNG(seed: 0x5A5)
         var failures: [String] = []
+        var checkedSnapshots = 0
         func fail(_ message: String) { if failures.count < 12 { failures.append(message) } }
         let preBreak: [SessionLoad] = (4...9).flatMap { week in [Self.load(-7 * week + 1, 750, effort: 5), Self.load(-7 * week + 3, 800, effort: 6)] }
         for _ in 0..<40 {
+            checkedSnapshots += 1
             let (kind, total) = rng.pick(Self.kinds)
             let start = Self.monday
             let todayOffset = rng.int(0...((total ?? 4) + 4) * 7)
@@ -443,6 +466,7 @@ struct TrainingPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedSnapshots > 32, "the loops reached their check only \(checkedSnapshots) times")
     }
 
     // MARK: Plan suggestion from the fixtures (R8–R11)
@@ -450,12 +474,14 @@ struct TrainingPlanScenarioTests {
     @Test func suggestedPlanFitsTheCalendarAndSaysSo() {
         let s = L10n.plans(.en)
         var failures: [String] = []
+        var checkedSuggestions = 0
         func fail(_ message: String) { if failures.count < 12 { failures.append(message) } }
         var cases: [(weekday: Int, toNext: Int)] = (0...120).map { (0, $0) }
         for weekday in 0..<7 { for toNext in [0, 14, 21, 22, 27, 35, 43, 48, 49, 50, 56, 70, 84] { cases.append((weekday, toNext)) } }
         for (weekday, toNext) in cases {
             let sinces: [Int?] = toNext <= TrainingPlanner.breakDays ? [nil, 0, 13, 14, 20, 21, 41, 42, 90] : [nil, 30]
             for sinceFootball in sinces {
+                checkedSuggestions += 1
                 let today = AdviceWorld.day(weekday, hour: 10, from: Self.monday)
                 let fixture = AppCore.Fixture(kickoff: AdviceWorld.day(toNext, hour: 15, from: today), opponent: "FK Test", isHome: true)
                 let lastFootball = sinceFootball.map { AdviceWorld.day(-$0, hour: 18, from: today) }
@@ -505,5 +531,6 @@ struct TrainingPlanScenarioTests {
         let offered = again != nil
         #expect(!offered)
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedSuggestions > 580, "the loops reached their check only \(checkedSuggestions) times")
     }
 }

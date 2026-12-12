@@ -49,6 +49,7 @@ struct GuidedPlanScenarioTests {
 
     @Test func everyPlanIsRunnable() {
         var failures: [String] = []
+        var checkedSteps = 0
         func fail(_ message: String) { if failures.count < 12 { failures.append(message) } }
         for (workout, variant, anchors, plan) in Self.plans {
             let label = "\(workout.id.code) \(variant) level \(plan.level.map(String.init) ?? "-") HR \(anchors.maxHeartRate ?? 0) VIFT \(anchors.viftKmh ?? 0)"
@@ -63,6 +64,7 @@ struct GuidedPlanScenarioTests {
                 if block.kind == .rest && block.seconds == nil { fail("\(label): a rest without a length") }
             }
             for step in plan.steps {
+                checkedSteps += 1
                 if step.sets < 1 || step.bouts < 1 { fail("\(label): \(step.exercise) \(step.sets) × \(step.bouts)") }
                 if let hr = step.heartRate {
                     if hr.lowerBound > hr.upperBound { fail("\(label): heart rate \(hr)") }
@@ -79,12 +81,14 @@ struct GuidedPlanScenarioTests {
             if GuidedPlan.decode((try? plan.encoded()) ?? Data()) != plan { fail("\(label): changed on the way to the watch") }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedSteps > 6105, "the loops reached their check only \(checkedSteps) times")
     }
 
     /// The watch shows the phone card's numbers: the same bpm for a heart-rate range, the same "below" bpm and
     /// the same metres for VIFT runs, and the pace is the stated percent of the player's VIFT.
     @Test func watchNumbersEqualThePhoneCard() {
         var failures: [String] = []
+        var checkedAnchors = 0
         func fail(_ message: String) { if failures.count < 12 { failures.append(message) } }
         for (workout, variant, anchors, plan) in Self.plans where variant == .standard {
             let progressLevel = (plan.level ?? 1) - 1
@@ -92,6 +96,7 @@ struct GuidedPlanScenarioTests {
             guard !plan.deload else { continue }
             for (step, guided) in zip(source, plan.steps) where step.exercise == guided.exercise {
                 for anchor in step.anchors {
+                    checkedAnchors += 1
                     switch anchor {
                     case .heartRate(let percent) where percent.lowerBound < percent.upperBound:
                         if let max = anchors.maxHeartRate, guided.heartRate != WorkoutFormat.beats(percent, max: max) {
@@ -119,17 +124,20 @@ struct GuidedPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedAnchors > 2867, "the loops reached their check only \(checkedAnchors) times")
     }
 
     /// Shuttle distances lose 0.7 s per 40-m turn, so metres need not rise with every percent: the watch must
     /// still show the card's range for every VIFT from 12 to 24 km/h.
     @Test func shuttleMetresMatchTheCardForEverySpeed() {
         var failures: [String] = []
+        var checkedSpeeds = 0
         for workout in WorkoutCatalog.all {
             for step in workout.levels.joined() {
                 for anchor in step.anchors {
                     guard case .vift(let percent, let seconds, let shuttle) = anchor else { continue }
                     for tenth in 120...240 {
+                        checkedSpeeds += 1
                         let vift = Double(tenth) / 10
                         let guided = GuidedPlanner.step(step, part: .main, activity: workout.activity, anchors: WorkoutAnchors(maxHeartRate: nil, viftKmh: vift))
                         let card = (percent.lowerBound...percent.upperBound).map { WorkoutFormat.meters(percent: $0, viftKmh: vift, seconds: seconds, shuttle: shuttle) }
@@ -141,11 +149,13 @@ struct GuidedPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedSpeeds > 774, "the loops reached their check only \(checkedSpeeds) times")
     }
 
     /// A fitter player never gets lower targets: heart rate grows with max heart rate, metres and pace with VIFT.
     @Test func personalNumbersGrowWithThePlayer() {
         var failures: [String] = []
+        var checkedSteps = 0
         let byKey = Dictionary(grouping: Self.plans) { "\($0.workout.id)-\($0.variant)-\($0.plan.level ?? 0)-\($0.plan.deload)" }
         for (key, group) in byKey {
             for vift in Self.viftSpeeds {
@@ -153,6 +163,7 @@ struct GuidedPlanScenarioTests {
                     .sorted { ($0.anchors.maxHeartRate ?? 0) < ($1.anchors.maxHeartRate ?? 0) }
                 for (a, b) in zip(series, series.dropFirst()) {
                     for (x, y) in zip(a.plan.steps, b.plan.steps) {
+                        checkedSteps += 1
                         if let hx = x.heartRate, let hy = y.heartRate, hy.lowerBound < hx.lowerBound || hy.upperBound < hx.upperBound {
                             failures.append("\(key): heart rate \(hx) → \(hy)")
                         }
@@ -164,6 +175,7 @@ struct GuidedPlanScenarioTests {
                     .sorted { ($0.anchors.viftKmh ?? 0) < ($1.anchors.viftKmh ?? 0) }
                 for (a, b) in zip(series, series.dropFirst()) {
                     for (x, y) in zip(a.plan.steps, b.plan.steps) {
+                        checkedSteps += 1
                         if let mx = x.meters, let my = y.meters, my.upperBound < mx.upperBound { failures.append("\(key): metres \(mx) → \(my)") }
                         if let px = x.paceKmh, let py = y.paceKmh, py.lowerBound < px.lowerBound { failures.append("\(key): pace \(px) → \(py)") }
                     }
@@ -171,22 +183,27 @@ struct GuidedPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedSteps > 6105, "the loops reached their check only \(checkedSteps) times")
     }
 
     /// The catalogue's range (WORKOUTS.md "Duration") spans the planned length of every level, the body-area routines B1–B4 included (G14: 30-s rests).
     @Test func theCatalogueRangeSpansEveryLevelsPlannedLength() {
         var failures: [String] = []
+        var checkedPlans = 0
         for (workout, variant, anchors, plan) in Self.plans where variant == .standard && !plan.deload && anchors.maxHeartRate == 190 && anchors.viftKmh == 19.5 {
+            checkedPlans += 1
             guard !workout.minutes.contains(plan.plannedMinutes) else { continue }
             failures.append("\(workout.id.code) level \(plan.level.map(String.init) ?? "-"): \(plan.plannedMinutes) min planned, catalogue \(workout.minutes)")
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedPlans > 60, "the loops reached their check only \(checkedPlans) times")
     }
 
     /// The library card, the workout page and the watch's plan screen state the same minutes: the plan's timeline at
     /// the player's level, after today's limit.
     @Test func theCardThePageAndTheWatchShowTheSameMinutes() {
         var failures: [String] = []
+        var checkedPermits = 0
         var capped = WorkoutPermit()
         capped.minutesCap = 25
         var shorter = WorkoutPermit()
@@ -197,6 +214,7 @@ struct GuidedPlanScenarioTests {
                 let progress = WorkoutProgress(level: level, levels: workout.levels.count, exposures: 4, lastDone: nil, step: .start,
                                                phase: .standard, deloadWeek: false)
                 for permit in [nil, WorkoutPermit(), capped, shorter] {
+                    checkedPermits += 1
                     let plan = GuidedPlanner.plan(workout, progress: progress, permit: permit, anchors: anchors)
                     let minutes = plan.plannedMinutes
                     let card = WorkoutDuration.minutes(workout, progress: progress, permit: permit, anchors: anchors)
@@ -209,6 +227,7 @@ struct GuidedPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedPermits > 240, "the loops reached their check only \(checkedPermits) times")
     }
 
     /// Today's limit (MD-1 mobility 15 min, MD-2 easy 30, the spin the day after 25, a light-fatigue or high-load
