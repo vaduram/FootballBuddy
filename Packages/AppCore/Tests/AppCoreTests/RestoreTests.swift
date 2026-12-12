@@ -107,6 +107,95 @@ struct RestoreTests {
         #expect(Set(try library.summaries().map(\.id)) == [records[0].id, records[2].id])
     }
 
+    // #558: the restore's records on the device, and the resume after a kill.
+
+    @Test func aKilledRestoreResumesFromItsFileWithTheSummariesOfAnUninterruptedRun() async throws {
+        // Records as a backup holds them: it stores sessions in the compact form too, so the file loses nothing more.
+        let records = try Self.records().map { try CompactSessionCodec.decode(CompactSessionCodec.encode($0)) }
+        let (reference, _) = try PerfGuardTests.outdatedLibrary()
+        _ = try reference.saveAll(records, settings: Self.settings, now: PerfData.now)
+
+        let (library, store) = try PerfGuardTests.outdatedLibrary()
+        let first = try #require(try library.makeRestore(records, settings: Self.settings, now: PerfData.now))
+        let file = PendingRestoreFile(total: first.total, alreadyOnPhone: 2, skippedSessions: 1, skippedEntries: 0,
+                                      records: first.remaining)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RestoreFile-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let disk = PendingRestoreStore(url: dir.appendingPathComponent("pending.fbr"))
+        try disk.save(file)
+        for _ in 0..<2 { _ = try await Self.step(first) }
+        #expect(first.saved == 2)
+        let writesBeforeKill = store.recordWrites
+
+        // The process is gone: only the file and the store are left.
+        let loaded = try #require(disk.load())
+        #expect(loaded.records.count == 6)
+        #expect(loaded.alreadyOnPhone == 2 && loaded.skippedSessions == 1)
+        let resumed = try library.resumeRestore(loaded, settings: Self.settings, now: PerfData.now)
+        #expect(resumed.saved == 2)
+        #expect(resumed.total == 6)
+        while try await Self.step(resumed) {}
+        #expect(resumed.saved == 6)
+        #expect(resumed.failed == 0)
+        #expect(store.recordWrites == writesBeforeKill + 4)
+
+        let actual = Dictionary(uniqueKeysWithValues: try library.summaries().map { ($0.id, $0) })
+        let expected = Dictionary(uniqueKeysWithValues: try reference.summaries().map { ($0.id, $0) })
+        #expect(actual == expected)
+
+        disk.remove()
+        #expect(!disk.exists)
+    }
+
+    @Test func aResumeWithEverythingStoredOnlyEnds() throws {
+        let records = Self.records(3)
+        let (library, store) = try PerfGuardTests.outdatedLibrary()
+        try #require(try library.makeRestore(records, settings: Self.settings, now: PerfData.now)).runHere()
+        let writes = store.recordWrites
+        let file = PendingRestoreFile(total: 3, alreadyOnPhone: 0, skippedSessions: 0, skippedEntries: 0, records: records)
+        let resumed = try library.resumeRestore(file, settings: Self.settings, now: PerfData.now)
+        #expect(resumed.isDone)
+        #expect(resumed.saved == 3)
+        #expect(try resumed.next() == nil)
+        #expect(store.recordWrites == writes)
+    }
+
+    @Test func anUnreadableFileIsRemovedAndNothingResumes() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RestoreFile-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let disk = PendingRestoreStore(url: dir.appendingPathComponent("pending.fbr"))
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("garbage".utf8).write(to: disk.url)
+        let loaded = disk.load()
+        #expect(loaded == nil)
+        #expect(!disk.exists)
+    }
+
+    // #560: a second restore keeps what the first had not saved.
+
+    @Test func aSecondRestoreKeepsTheRestOfTheFirst() async throws {
+        let all = Self.records(6)
+        let (reference, _) = try PerfGuardTests.outdatedLibrary()
+        _ = try reference.saveAll(all, settings: Self.settings, now: PerfData.now)
+
+        let (library, _) = try PerfGuardTests.outdatedLibrary()
+        let first = try #require(try library.makeRestore(Array(all[0..<4]), settings: Self.settings, now: PerfData.now))
+        for _ in 0..<2 { _ = try await Self.step(first) }
+        // The second backup holds one record of the first's rest and the two new ones.
+        let second = try #require(try library.makeRestore(Array(all[3...]), settings: Self.settings, now: PerfData.now,
+                                                          carrying: first))
+        #expect(second.remaining.map(\.id) == [all[2].id, all[3].id, all[4].id, all[5].id])
+        #expect(second.saved == 2)
+        #expect(second.total == 6)
+        try second.runHere()
+        #expect(second.saved == 6)
+
+        let actual = Dictionary(uniqueKeysWithValues: try library.summaries().map { ($0.id, $0) })
+        let expected = Dictionary(uniqueKeysWithValues: try reference.summaries().map { ($0.id, $0) })
+        #expect(actual.count == expected.count)
+        #expect(Set(actual.keys) == Set(expected.keys))
+    }
+
     @Test func noRecordsNeedNoRun() throws {
         let library = SessionLibrary(store: InMemorySessionStore(), calendar: PerfData.calendar)
         let none = try library.makeRestore([], settings: Self.settings, now: PerfData.now)

@@ -24,10 +24,10 @@ public struct RestoreWork: Sendable {
 public final class SessionRestore {
     public let library: SessionLibrary
     public let total: Int
-    /// Records saved so far.
-    public private(set) var saved = 0
+    /// Records saved so far, those of the run this one carries on included.
+    public private(set) var saved: Int
     /// Records whose save failed; the others are saved.
-    public private(set) var failed = 0
+    public private(set) var failed: Int
     private let records: [SessionRecord]
     private var position = 0
     private let inputs: ReindexInputs
@@ -36,16 +36,22 @@ public final class SessionRestore {
     /// The `library.revision` that `current` reflects.
     private var knownRevision: Int
 
-    init(library: SessionLibrary, records: [SessionRecord], current: [SessionSummary], inputs: ReindexInputs) {
+    init(library: SessionLibrary, records: [SessionRecord], current: [SessionSummary], inputs: ReindexInputs,
+         savedBefore: Int = 0, failedBefore: Int = 0) {
         self.library = library
         self.records = records
         self.current = current
         self.inputs = inputs
-        total = records.count
+        saved = savedBefore
+        failed = failedBefore
+        total = savedBefore + failedBefore + records.count
         knownRevision = library.revision
     }
 
     public var isDone: Bool { position >= records.count }
+
+    /// The records not saved yet, in order.
+    public var remaining: [SessionRecord] { Array(records[position...]) }
 
     /// The next record to save, or `nil` when none is left. After a save or delete through the library it reads the
     /// summaries again first.
