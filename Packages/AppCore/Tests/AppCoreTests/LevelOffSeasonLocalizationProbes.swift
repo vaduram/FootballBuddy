@@ -105,6 +105,7 @@ extension LocalizationAuditTests {
             "reason": probe(s.reason),
             "noteFreeDay": probe(s.noteFreeDay),
             "noteWeekDone": probe(s.noteWeekDone),
+            "noteRecoveryWeek": probe(s.noteRecoveryWeek),
             "reasonTeamPreseason": probe(s.reasonTeamPreseason),
             "basis": probe(s.basis),
             "startsOn": probe(s.startsOn),

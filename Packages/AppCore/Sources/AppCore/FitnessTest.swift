@@ -419,7 +419,7 @@ public enum FitnessTestScorer {
                                       heartRateSource: test.heartRateSource, humidityPercent: humidity)
         case .submax:
             let plan = test.submax ?? .standard
-            let heartRates = record.heartRates.sorted { $0.time < $1.time }
+            let heartRates = HeartRateProfile.valid(record.heartRates).sorted { $0.time < $1.time }
             let segments = MovementAnalyzer.segments(record.locations, filter: filter)
             let done = min(test.completedStages, plan.speedsKmh.count)
             let stages = (0..<done).map { index -> SubmaxStageResult in
