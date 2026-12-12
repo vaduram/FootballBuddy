@@ -129,6 +129,7 @@ public struct PhoneDay {
             log: activityLog, plan: weekPlanTarget(plan: plan, adjustment: adjustment)
         )
         context.restDay = RestDayCall.decide(memory, readiness: readiness)?.ceiling
+        context.fatigueWeekPeak = max(memory.fatigue.level, memory.fatigueWeekPeak)
         context.ill = readiness.ill
         let pain = painLog.dayEffect(now: now, calendar: calendar)
         if let ceiling = pain.ceiling {

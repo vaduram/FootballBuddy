@@ -74,6 +74,8 @@ extension ActivitySuggester {
                     || (i == 0 && (todayRed || restToday) && kind != .mobility)
                     || (hard && (c.loadWellAbove || (i == 0 && todayEasyOnly) || (i <= 1 && c.restDay != nil)))
                     || (kind == .intervals && !week.intervals)
+                    || (c.recoveryWeek(on: day, calendar: calendar)
+                        && (kind == .intervals || (hard && (kind.slot != .strength || (used[weekKey(day)]?[.strength, default: 0] ?? 0) >= 1))))
                     || (used[weekKey(day)]?[kind.slot, default: 0] ?? 0) >= week.count(kind.slot)
                 if blocked {
                     held = true

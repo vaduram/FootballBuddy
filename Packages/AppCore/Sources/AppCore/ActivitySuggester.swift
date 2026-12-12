@@ -142,6 +142,18 @@ public struct ActivityPlanContext: Sendable {
     public var painRecovery = false
     /// S5: the areas the pain log keeps extras off, today and on the following days (`PainLog.areaFilter`).
     public var painFilter = PainAreaFilter.none
+    /// The highest fatigue level of this week's mornings so far, today's included (`TrainingMemory.fatigueWeekPeak`). At
+    /// recovery the rest of the calendar week takes the library's rule (LOAD.md 3.7): no intervals, strength at most once,
+    /// conditioning one less.
+    public var fatigueWeekPeak: FatigueLevel = .none
+
+    /// True for a day in the same calendar week as `today` (half open, `Trends.week(containing:)`) when that week reached
+    /// the recovery level; the same rule `WorkoutPlanner` hands the library (`fatigueRecoveryThisWeek`).
+    func recoveryWeek(on day: Date, calendar: Calendar) -> Bool {
+        guard fatigueWeekPeak == .recovery,
+              let week = Trends.week(containing: today, calendar: Trends.weekCalendar(timeZone: calendar.timeZone)) else { return false }
+        return week.contains(day)
+    }
 
     public init(today: Date, schedule: WeeklySchedule, fixtures: [Fixture], recordedMatches: [Date], manualNextMatch: Date?,
                 available: Set<ActivityKind>, readiness: ReadinessLevel, lastNightHours: Double?, loadWellAbove: Bool,
@@ -206,10 +218,11 @@ public enum ActivitySuggester {
             return plan.nextWeek ?? plan
         }
         func cap(_ slot: ActivitySlot, _ day: Date) -> Int {
-            if let plan = plan(day) { return plan.count(slot) }
+            let eased = c.recoveryWeek(on: day, calendar: calendar) && slot == .conditioning ? 1 : 0
+            if let plan = plan(day) { return max(0, plan.count(slot) - eased) }
             switch slot {
             case .strength: return teamPerWeek >= 2 ? 1 : 2
-            case .conditioning: return teamPerWeek >= 3 ? 0 : 1
+            case .conditioning: return teamPerWeek >= 3 ? 0 : max(0, 1 - eased)
             case .upperCore: return 1
             case .mobility: return 3
             }
@@ -248,6 +261,8 @@ public enum ActivitySuggester {
             if i == 0 && (todayRed || restToday) && kind != .mobility { return false }
             let hard = kind == .gymStrength || kind == .intervals
             if hard && (c.loadWellAbove || (i == 0 && todayEasyOnly) || (i <= 1 && c.restDay != nil)) { return false }
+            if c.recoveryWeek(on: info.day, calendar: calendar)
+                && (kind == .intervals || (kind == .gymStrength && used[weekKey(info.day)]?[.strength, default: 0] ?? 0 >= 1)) { return false }
             if i == 0 && todayEasyOnly && (kind == .easyRun || kind == .gymUpperCore) { return false }
             return true
         }
