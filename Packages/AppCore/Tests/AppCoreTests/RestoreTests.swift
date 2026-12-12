@@ -196,32 +196,47 @@ struct RestoreTests {
         #expect(Set(actual.keys) == Set(expected.keys))
     }
 
-    /// #577: a restore started while the file of a killed one was read takes over the file's unsaved records.
-    @Test func aFileReadDuringARestoreIsHandedToTheRunningRestore() async throws {
+    /// #577, #581: a restore started while the file of a killed one was read takes the file's records in place.
+    @Test func aFileReadDuringARestoreIsAdoptedByTheRunningRestore() async throws {
         let all = Self.records(6)
         let (library, _) = try PerfGuardTests.outdatedLibrary()
         let running = try #require(try library.makeRestore(Array(all[0..<3]), settings: Self.settings, now: PerfData.now))
         _ = try await Self.step(running)
         // The file holds the killed run's records: one the running restore saved, one it holds, three it does not know.
-        let file = PendingRestoreFile(total: 5, alreadyOnPhone: 4, skippedSessions: 0, skippedEntries: 0,
-                                      records: [all[0], all[2], all[3], all[4], all[5]])
-        let merged = try library.resumeRestore(file, settings: Self.settings, now: PerfData.now, carrying: running)
-        #expect(merged.remaining.map(\.id) == [all[1].id, all[2].id, all[3].id, all[4].id, all[5].id])
-        #expect(merged.saved == 1)
-        #expect(merged.total == 6)
-        try merged.runHere()
-        #expect(merged.saved == 6)
+        let added = try running.adopt([all[0], all[2], all[3], all[4], all[5]])
+        #expect(added == 3)
+        #expect(running.remaining.map(\.id) == [all[1].id, all[2].id, all[3].id, all[4].id, all[5].id])
+        #expect(running.saved == 1)
+        #expect(running.total == 6)
+        try running.runHere()
+        #expect(running.saved == 6)
         #expect(Set(try library.summaries().map(\.id)).isSuperset(of: all.map(\.id)))
     }
 
-    @Test func aFileWithNothingNewLeavesTheRunningRestoreAsItWas() throws {
+    @Test func adoptingWhileAStepIsInFlightKeepsTheStep() async throws {
+        let all = Self.records(4)
+        let (library, _) = try PerfGuardTests.outdatedLibrary()
+        let running = try #require(try library.makeRestore(Array(all[0..<2]), settings: Self.settings, now: PerfData.now))
+        let work = try #require(try running.next())
+        try running.adopt(Array(all[1...]))
+        let summary = await Task.detached { work.run() }.value
+        #expect(running.finish(work, with: summary))
+        #expect(running.saved == 1)
+        #expect(running.total == 4)
+        try running.runHere()
+        #expect(running.saved == 4)
+        #expect(Set(try library.summaries().map(\.id)).isSuperset(of: all.map(\.id)))
+    }
+
+    @Test func adoptingLeavesOutStoredAndKnownRecords() throws {
         let all = Self.records(3)
         let (library, _) = try PerfGuardTests.outdatedLibrary()
-        let running = try #require(try library.makeRestore(all, settings: Self.settings, now: PerfData.now))
-        let file = PendingRestoreFile(total: 3, alreadyOnPhone: 0, skippedSessions: 0, skippedEntries: 0, records: all)
-        let merged = try library.resumeRestore(file, settings: Self.settings, now: PerfData.now, carrying: running)
-        #expect(merged.remaining.map(\.id) == all.map(\.id))
-        #expect(merged.total == 3)
+        let running = try #require(try library.makeRestore(Array(all[0..<2]), settings: Self.settings, now: PerfData.now))
+        try running.runHere()
+        #expect(try running.adopt(all) == 1)
+        #expect(try running.adopt(all) == 0)
+        #expect(running.total == 3)
+        #expect(running.remaining.map(\.id) == [all[2].id])
     }
 
     @Test func noRecordsNeedNoRun() throws {

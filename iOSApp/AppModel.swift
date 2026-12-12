@@ -224,9 +224,9 @@ final class AppModel {
 
     private struct RestoreRun {
         let job: SessionRestore
-        let alreadyOnPhone: Int
-        let skippedSessions: Int
-        let skippedEntries: Int
+        var alreadyOnPhone: Int
+        var skippedSessions: Int
+        var skippedEntries: Int
     }
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
@@ -2155,23 +2155,32 @@ final class AppModel {
                 return
             }
             do {
-                // A restore the player started meanwhile takes over the file's records, its own winning.
-                let job = try self.library.resumeRestore(file, settings: self.settings, now: Date(), carrying: carried?.job)
-                if let running = self.reindexTask != nil ? self.runningReindexScope : nil {
-                    self.reindexAfterRestore = running == .all || self.reindexAfterRestore == .all ? .all : .outdated
+                let job: SessionRestore
+                let made: RestoreRun
+                if var running = carried {
+                    // A restore the player started meanwhile goes on as it is and takes the file's records in place.
+                    try running.job.adopt(file.records)
+                    running.alreadyOnPhone += file.alreadyOnPhone
+                    running.skippedSessions += file.skippedSessions
+                    running.skippedEntries += file.skippedEntries
+                    job = running.job
+                    made = running
+                } else {
+                    job = try self.library.resumeRestore(file, settings: self.settings, now: Date())
+                    if let running = self.reindexTask != nil ? self.runningReindexScope : nil {
+                        self.reindexAfterRestore = running == .all || self.reindexAfterRestore == .all ? .all : .outdated
+                    }
+                    self.stopReindex()
+                    made = RestoreRun(job: job, alreadyOnPhone: file.alreadyOnPhone, skippedSessions: file.skippedSessions,
+                                      skippedEntries: file.skippedEntries)
                 }
-                self.stopReindex()
-                self.stopRestoreTask()
-                let made = RestoreRun(job: job, alreadyOnPhone: file.alreadyOnPhone + (carried?.alreadyOnPhone ?? 0),
-                                      skippedSessions: file.skippedSessions + (carried?.skippedSessions ?? 0),
-                                      skippedEntries: file.skippedEntries + (carried?.skippedEntries ?? 0))
                 self.restoreRun = made
-                if carried != nil { self.keepRestoreFile(made) }
+                self.keepRestoreFile(made)
                 if self.reindexAfterRestore == .all {
                     self.savePendingReindex(SessionReindex.owedDuringRestore(
                         pending: self.loadPendingReindex(), stored: self.storedSessionIDs(), restore: job))
                 }
-                self.startRestoreTask()
+                if carried == nil { self.startRestoreTask() }
             } catch {
                 Persistence.log.error("Restore not resumed: \(error.localizedDescription, privacy: .public)")
                 if carried == nil { self.startDeferredReindex() }
@@ -2209,12 +2218,12 @@ final class AppModel {
     }
 
     private func runRestore(generation: Int) async {
-        guard let run = restoreRun else { return }
+        guard let job = restoreRun?.job else { return }
         let started = ContinuousClock.now
         while generation == restoreGeneration {
             let next: RestoreWork?
             do {
-                next = try run.job.next()
+                next = try job.next()
             } catch {
                 Persistence.log.error("Restore stopped: \(error.localizedDescription, privacy: .public)")
                 break
@@ -2222,12 +2231,14 @@ final class AppModel {
             guard let work = next else { break }
             let summary = await Task.detached(priority: .utility) { work.run() }.value
             guard generation == restoreGeneration else { return }
-            run.job.finish(work, with: summary)
+            job.finish(work, with: summary)
             if !isReindexing, ContinuousClock.now - started >= Self.reindexLineDelay {
                 isReindexing = true
             }
         }
         guard generation == restoreGeneration else { return }
+        // The counts as they stand now: a file read meanwhile added its own (`resumeRestoreFromFile`).
+        guard let run = restoreRun else { return }
         restoreTask = nil
         restoreRun = nil
         isReindexing = false
@@ -2235,7 +2246,6 @@ final class AppModel {
         removeRestoreFile()
         cache.removeAll()
         reload()
-        let job = run.job
         backupMessage = Self.restoreMessage(saved: job.saved, failed: job.total - job.saved, alreadyOnPhone: run.alreadyOnPhone,
                                             skippedSessions: run.skippedSessions, skippedEntries: run.skippedEntries)
         let scope = reindexAfterRestore ?? .outdated

@@ -225,9 +225,14 @@ výpočet (141 / 206 ms).
   **Čtení souboru (#571):** dokud se soubor po zabití čte (`restoreResume`), přepočet se odkládá stejně jako za běhu
   obnovy; přepočet, který už běžel, se při startu obnovy ze souboru zastaví a jeho rozsah se zapamatuje (`.all` vyhrává),
   takže obě úlohy neběží zároveň. Když hráč potvrdí obnovu, ještě než čtení skončí, čtení se neruší (#577): obnova se rozběhne
-  hned, a až čtení doběhne, předá jí nezapsané záznamy ze souboru (`resumeRestore(…, carrying:)`: sjednocení podle id, vyhrává
-  záznam běžící obnovy, počty se sečtou, soubor se přepíše). Odložený přepočet tak vždy skončí na konci obnovy nebo ve
-  `startDeferredReindex`. Záloha do iCloudu se během obnovy
+  hned, a až čtení doběhne, běžící obnova záznamy ze souboru převezme na místě (`SessionRestore.adopt`, #581): přidá ty, jejichž
+  id není uložené ani v obnově (vyhrává záznam běžící obnovy), a zvýší `total`. Obnova se nezastavuje ani nerozbíhá znovu,
+  její čas na pozadí zůstává a krok v ruce si nechá práci (`finish` pozná záznam podle pozice, která se nemění). Smyčka
+  `runRestore` si záznamy vezme sama a počty do hlášky čte ze stavu běhu až na konci. Po čtení se soubor vždy zapíše znovu
+  (#580), ať obnova běží ze souboru, nebo ho převzala; zápis je ve frontě, takže přijde až po smazání, které mezitím zařadil
+  skončený běh. Počty „už na telefonu“ a poškozených se sečtou; u téže zálohy otevřené podruhé se proto mohou započítat
+  dvakrát (jen text; soubor nenese identitu zálohy a bez ní nejde spolehlivě rozlišit stejnou zálohu od jiné s překryvem).
+  Odložený přepočet tak vždy skončí na konci obnovy nebo ve `startDeferredReindex`. Záloha do iCloudu se během obnovy
   neplánuje (měla by jen část sezení), naplánuje se po jejím konci. Soubor používá kompaktní kodek jako záloha sama
   (sezení v záloze jsou už jím prošlá), takže z něj sezení nic dalšího neztratí; test to ověřuje na záznamech po průchodu kodekem.
   **Druhá obnova a záloha během obnovy (#560):** druhá obnova převezme nezapsané záznamy první (sjednocení podle id,
