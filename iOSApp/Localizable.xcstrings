@@ -543,13 +543,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld sign off your usual in 4 weeks"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld signs off your usual in 4 weeks"
                 }
               }
@@ -691,13 +691,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld sprint"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld sprints"
                 }
               }
@@ -839,13 +839,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld upcoming"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld upcoming"
                 }
               }
@@ -4680,13 +4680,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "For %lld week"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "For %lld weeks"
                 }
               }
@@ -9419,13 +9419,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "Share %lld recording (JSON)"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "Share %lld recordings (JSON)"
                 }
               }
@@ -13444,13 +13444,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "Share backup (%lld session)"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "Share backup (%lld sessions)"
                 }
               }
@@ -13592,13 +13592,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "Restored %lld session."
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "Restored %lld sessions."
                 }
               }
@@ -13740,13 +13740,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld was already on this phone."
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld were already on this phone."
                 }
               }
@@ -13888,13 +13888,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld damaged session could not be read."
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld damaged sessions could not be read."
                 }
               }
@@ -14033,7 +14033,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "Some sessions could not be saved. Free up space on the phone, then restore the backup again."
           }
         },
@@ -19006,13 +19006,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld night"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld nights"
                 }
               }
@@ -19154,13 +19154,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld day"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "%lld days"
                 }
               }
@@ -21376,13 +21376,13 @@
             "plural": {
               "one": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "Last %lld week"
                 }
               },
               "other": {
                 "stringUnit": {
-                  "state": "new",
+                  "state": "translated",
                   "value": "Last %lld weeks"
                 }
               }
