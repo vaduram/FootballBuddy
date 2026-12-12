@@ -202,6 +202,37 @@ struct RestoreTests {
         let nothing = none == nil
         #expect(nothing)
     }
+
+    /// #569: a run of `.all` asked for mid-restore owes the records still to be saved, so a kill leaves none behind.
+    @Test func aRunOfAllDuringARestoreOwesTheRecordsNotSavedYet() async throws {
+        let records = Self.records()
+        let (library, _) = try PerfGuardTests.outdatedLibrary()
+        let job = try #require(try library.makeRestore(records, settings: Self.settings, now: PerfData.now))
+        for _ in 0..<2 { _ = try await Self.step(job) }
+
+        let stored = try library.store.storedIDs()
+        let owed = SessionReindex.owedDuringRestore(pending: [], stored: stored, restore: job)
+        #expect(Set(owed) == Set(stored).union(records.map(\.id)))
+        #expect(job.remainingIDs == records.suffix(4).map(\.id))
+
+        while try await Self.step(job) {}
+        let run = try #require(try library.makeReindex(.outdated, settings: Self.settings, now: PerfData.now,
+                                                       carryOver: Set(owed)))
+        #expect(Set(run.pending) == Set(try library.summaries().map(\.id)))
+    }
+
+    @Test func fileStoreStampsARowWithItsFilesModificationDate() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RowStamp-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = try FileSessionStore(directory: dir)
+        let library = SessionLibrary(store: store, calendar: PerfData.calendar)
+        let record = Self.records(1)[0]
+        _ = try library.save(record, settings: Self.settings, now: PerfData.now)
+        let later = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.modificationDate: later],
+                                              ofItemAtPath: dir.appendingPathComponent("\(record.id.uuidString).json").path)
+        #expect(try store.rowStamp(record.id) == later)
+    }
 }
 
 private final class FailingSaveStore: SessionStore {
