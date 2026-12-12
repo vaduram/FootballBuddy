@@ -196,6 +196,34 @@ struct RestoreTests {
         #expect(Set(actual.keys) == Set(expected.keys))
     }
 
+    /// #577: a restore started while the file of a killed one was read takes over the file's unsaved records.
+    @Test func aFileReadDuringARestoreIsHandedToTheRunningRestore() async throws {
+        let all = Self.records(6)
+        let (library, _) = try PerfGuardTests.outdatedLibrary()
+        let running = try #require(try library.makeRestore(Array(all[0..<3]), settings: Self.settings, now: PerfData.now))
+        _ = try await Self.step(running)
+        // The file holds the killed run's records: one the running restore saved, one it holds, three it does not know.
+        let file = PendingRestoreFile(total: 5, alreadyOnPhone: 4, skippedSessions: 0, skippedEntries: 0,
+                                      records: [all[0], all[2], all[3], all[4], all[5]])
+        let merged = try library.resumeRestore(file, settings: Self.settings, now: PerfData.now, carrying: running)
+        #expect(merged.remaining.map(\.id) == [all[1].id, all[2].id, all[3].id, all[4].id, all[5].id])
+        #expect(merged.saved == 1)
+        #expect(merged.total == 6)
+        try merged.runHere()
+        #expect(merged.saved == 6)
+        #expect(Set(try library.summaries().map(\.id)).isSuperset(of: all.map(\.id)))
+    }
+
+    @Test func aFileWithNothingNewLeavesTheRunningRestoreAsItWas() throws {
+        let all = Self.records(3)
+        let (library, _) = try PerfGuardTests.outdatedLibrary()
+        let running = try #require(try library.makeRestore(all, settings: Self.settings, now: PerfData.now))
+        let file = PendingRestoreFile(total: 3, alreadyOnPhone: 0, skippedSessions: 0, skippedEntries: 0, records: all)
+        let merged = try library.resumeRestore(file, settings: Self.settings, now: PerfData.now, carrying: running)
+        #expect(merged.remaining.map(\.id) == all.map(\.id))
+        #expect(merged.total == 3)
+    }
+
     @Test func noRecordsNeedNoRun() throws {
         let library = SessionLibrary(store: InMemorySessionStore(), calendar: PerfData.calendar)
         let none = try library.makeRestore([], settings: Self.settings, now: PerfData.now)

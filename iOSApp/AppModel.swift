@@ -1970,8 +1970,6 @@ final class AppModel {
     /// `agreedToPainLog`: the player agreed on the restore screen's pain-log step (S7); the log then comes back with today's date.
     func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice, agreedToPainLog: Bool = false) {
         pendingRestore = nil
-        restoreResume?.cancel()
-        restoreResume = nil
         do {
             let reading = try BackupFile.contents(pending.data)
             let contents = reading.contents
@@ -2145,19 +2143,24 @@ final class AppModel {
             let file = await Task.detached(priority: .utility) { store.load() }.value
             guard !Task.isCancelled, let self else { return }
             self.restoreResume = nil
-            guard self.restoreRun == nil else { return }
+            let carried = self.restoreRun
             guard let file else {
-                self.startDeferredReindex()
+                if carried == nil { self.startDeferredReindex() }
                 return
             }
             do {
-                let job = try self.library.resumeRestore(file, settings: self.settings, now: Date())
+                // A restore the player started meanwhile takes over the file's records, its own winning.
+                let job = try self.library.resumeRestore(file, settings: self.settings, now: Date(), carrying: carried?.job)
                 if let running = self.reindexTask != nil ? self.runningReindexScope : nil {
                     self.reindexAfterRestore = running == .all || self.reindexAfterRestore == .all ? .all : .outdated
                 }
                 self.stopReindex()
-                self.restoreRun = RestoreRun(job: job, alreadyOnPhone: file.alreadyOnPhone,
-                                             skippedSessions: file.skippedSessions, skippedEntries: file.skippedEntries)
+                self.stopRestoreTask()
+                let made = RestoreRun(job: job, alreadyOnPhone: file.alreadyOnPhone + (carried?.alreadyOnPhone ?? 0),
+                                      skippedSessions: file.skippedSessions + (carried?.skippedSessions ?? 0),
+                                      skippedEntries: file.skippedEntries + (carried?.skippedEntries ?? 0))
+                self.restoreRun = made
+                if carried != nil { self.keepRestoreFile(made) }
                 if self.reindexAfterRestore == .all {
                     self.savePendingReindex(SessionReindex.owedDuringRestore(
                         pending: self.loadPendingReindex(), stored: self.storedSessionIDs(), restore: job))
@@ -2165,7 +2168,7 @@ final class AppModel {
                 self.startRestoreTask()
             } catch {
                 Persistence.log.error("Restore not resumed: \(error.localizedDescription, privacy: .public)")
-                self.startDeferredReindex()
+                if carried == nil { self.startDeferredReindex() }
             }
         }
     }
