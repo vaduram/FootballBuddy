@@ -62,12 +62,26 @@ final class GuidedWorkoutController {
     var screen: GuidedScreen = .closed
     var plans: [GuidedPlan] = []
     var plan: GuidedPlan?
-    private(set) var run = GuidedRun(blocks: [])
-    /// Active seconds since Start (pauses excluded), refreshed by the ticker for the views.
+    /// Observed by hand: the 200 ms ticker advances it silently and tells the views only when something changed.
+    private(set) var run: GuidedRun {
+        get {
+            access(keyPath: \.run)
+            return storedRun
+        }
+        set {
+            withMutation(keyPath: \.run) { storedRun = newValue }
+        }
+    }
+    @ObservationIgnored private var storedRun = GuidedRun(blocks: [])
+    /// Active seconds since Start (pauses excluded), for the views; refreshed at most once per second of the block's clock.
     var now: Double = 0
+    @ObservationIgnored private var nowGate = WholeSecondGate()
     var isPaused = false
     var heartRate: Double?
+    /// The speed the views show; follows `speed` only when the shown text or the pace status would change.
     var speedKmh: Double?
+    /// The latest GPS speed, for the pace taps.
+    @ObservationIgnored private var speed: Double?
     /// GPS metres of the last run with a distance target.
     var lastRepMeters: Int?
     /// The effort picker's value (CR-10).
@@ -372,6 +386,7 @@ final class GuidedWorkoutController {
         guard let plan else { return }
         run = GuidedRun(blocks: plan.blocks(restUntil: options.restUntil(plan, fallbackMaxHeartRate: watchMaxHeartRate?())))
         now = 0
+        nowGate.reset()
         isPaused = false
         result = nil
         savedOnLowBattery = false
@@ -382,6 +397,7 @@ final class GuidedWorkoutController {
         locations = []
         heartRate = nil
         speedKmh = nil
+        speed = nil
         lastRepMeters = nil
         nudger = GuidedNudger()
         paceNudger = PaceNudger()
@@ -438,10 +454,11 @@ final class GuidedWorkoutController {
         }
         guard !isPaused else { return }
         let time = activeTime(at: date)
-        now = time
         let before = run.index
         let completedBefore = run.completedWork
-        let events = run.tick(at: time)
+        let events = storedRun.tick(at: time)
+        if !events.isEmpty { withMutation(keyPath: \.run) {} }
+        publishNow(time, force: !events.isEmpty)
         if run.index != before || run.isFinished {
             blockChanged(from: before, wall: wall - (time - run.blockStart))
         }
@@ -454,6 +471,12 @@ final class GuidedWorkoutController {
         guide(at: time, wall: wall)
     }
 
+    /// The views read whole seconds of the block clock; a block change or a cue always goes through.
+    private func publishNow(_ time: Double, force: Bool) {
+        if force { nowGate.reset() }
+        if nowGate.passes(time - run.blockStart) { now = time }
+    }
+
     /// Pace and distance for runs. A work block gets one kind of tap: pace when it has a pace to hold, pace taps are on and
     /// GPS gives a speed, heart rate otherwise (`PaceNudger`, `GuidedNudger`; without a speed for 60 s, H8: `PaceFallback`).
     /// A heart-rate rest ends once the rate is down.
@@ -463,14 +486,16 @@ final class GuidedWorkoutController {
         let pace = paceTarget(for: block)
         let steady = pace != nil && PaceNudger.guides(blockSeconds: block.seconds)
         if plan?.usesGPS == true {
-            speedKmh = steady ? PaceGuide.steadySpeedKmh(locations, now: wall)
+            speed = steady ? PaceGuide.steadySpeedKmh(locations, now: wall)
                 : PaceGuide.speedKmh(locations, now: wall, window: GuidedGuide.paceWindow(blockSeconds: block.seconds))
+            let status: (Double?) -> PaceGuidance = { value in pace.map { GuidedGuide.pace(value, target: $0) } ?? .noSignal }
+            if !ShownSpeed.isSame(speedKmh, speed) || status(speedKmh) != status(speed) { speedKmh = speed }
         }
         let paceTaps = steady && options.paceHaptics != .off
-            && !paceFallback.usesHeartRate(speedKmh: speedKmh, elapsedInBlock: elapsed)
+            && !paceFallback.usesHeartRate(speedKmh: speed, elapsedInBlock: elapsed)
         switch block.kind {
         case .work where paceTaps:
-            if let cue = paceNudger.check(speedKmh, target: pace, elapsedInBlock: elapsed, blockSeconds: block.seconds, now: time) {
+            if let cue = paceNudger.check(speed, target: pace, elapsedInBlock: elapsed, blockSeconds: block.seconds, now: time) {
                 haptics.play(PaceHaptics.pattern(cue, style: options.paceHaptics))
             }
         case .work:
@@ -546,10 +571,10 @@ final class GuidedWorkoutController {
         }
         let date = Date()
         let time = activeTime(at: date)
-        now = time
         let before = run.index
         let completedBefore = run.completedWork
         let events = action(&run, time)
+        publishNow(time, force: true)
         if run.index != before || run.isFinished {
             blockChanged(from: before, wall: date.timeIntervalSince(sessionStart))
         }
