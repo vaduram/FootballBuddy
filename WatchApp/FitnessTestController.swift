@@ -23,9 +23,15 @@ enum CourseCheckStep: Equatable {
 final class FitnessTestController {
     var screen: FitnessTestScreen = .closed
     var kind: FitnessTestKind = .submax
-    /// Seconds since the first stage started; negative during the countdown.
-    var elapsed: Double = -FitnessTestController.countdownSeconds
+    /// Seconds since the first stage started; negative during the countdown. The ticker and the logic use this exact value;
+    /// the views read `displayedElapsed`, which follows it once per whole second.
+    @ObservationIgnored var elapsed: Double = -FitnessTestController.countdownSeconds {
+        didSet { if elapsedGate.passes(elapsed) { displayedElapsed = elapsed } }
+    }
+    var displayedElapsed: Double = -FitnessTestController.countdownSeconds
+    @ObservationIgnored private var elapsedGate = WholeSecondGate()
     var heartRate: Double?
+    /// The speed the views show (one decimal); written only when that text changes.
     var speedKmh: Double?
     var guidance: PaceGuidance = .noSignal
     var enteredStage = 0
@@ -198,6 +204,7 @@ final class FitnessTestController {
         lastTick = nil
         lastHaptic = -100
         sessionStart = Date()
+        elapsedGate.reset()
         elapsed = -Self.countdownSeconds
         batteryGuard = BatteryGuard()
         lastBatteryCheck = -100
@@ -304,23 +311,24 @@ final class FitnessTestController {
         lastPhase = phase
         switch phase {
         case .stage(let index, let inStage, _):
-            speedKmh = PaceGuide.speedKmh(locations, now: sessionTime)
+            let speed = PaceGuide.speedKmh(locations, now: sessionTime)
+            if !ShownSpeed.isSame(speedKmh, speed) { speedKmh = speed }
             let target = plan.speedsKmh[index]
-            let now = PaceGuide.guidance(speedKmh: speedKmh, targetKmh: target)
+            let now = PaceGuide.guidance(speedKmh: speed, targetKmh: target)
             let changed = now != guidance
-            guidance = now
+            if changed { guidance = now }
             guard inStage >= PaceGuide.settleSeconds else { return }
             if now == .tooSlow || now == .tooFast, changed || elapsed - lastHaptic >= Self.hapticRepeat {
                 play(now == .tooSlow ? .directionUp : .directionDown)
                 lastHaptic = elapsed
             }
         case .rest(_, let remaining):
-            guidance = .noSignal
+            if guidance != .noSignal { guidance = .noSignal }
             if remaining <= 3, let last = lastTick, ceil(remaining) < ceil(plan.phaseRemaining(at: last)) {
                 play(.click)
             }
         case .recovery:
-            guidance = .noSignal
+            if guidance != .noSignal { guidance = .noSignal }
         case .done:
             finish(completedStages: plan.speedsKmh.count)
         }
@@ -454,6 +462,7 @@ final class FitnessTestController {
         motionSamples = []
         lastMotionSample = -100
         lastCadence = nil
+        elapsedGate.reset()
         elapsed = now
         lastTick = now
         screen = .running

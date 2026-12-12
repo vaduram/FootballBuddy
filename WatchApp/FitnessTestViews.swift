@@ -103,11 +103,11 @@ struct SubmaxRunView: View {
         let plan = test.plan
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                if test.elapsed < 0 {
+                if test.displayedElapsed < 0 {
                     Text(verbatim: s.next(kmh(plan.speedsKmh[0]))).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
-                    BigNumber(text: "\(Int(ceil(-test.elapsed)))", color: Theme.accent)
+                    BigNumber(text: "\(Int(ceil(-test.displayedElapsed)))", color: Theme.accent)
                 } else {
-                    switch plan.phase(at: test.elapsed) {
+                    switch plan.phase(at: test.displayedElapsed) {
                     case .stage(let index, _, let remaining):
                         HStack {
                             Text(verbatim: s.stageOf(index + 1, plan.speedsKmh.count)).foregroundStyle(Theme.accent)
@@ -117,7 +117,7 @@ struct SubmaxRunView: View {
                         .font(.caption2.weight(.semibold))
                         BigNumber(text: Format.duration(remaining), color: Theme.accent, spoken: Spoken.duration(remaining))
                         PaceRow(speedKmh: test.speedKmh, guidance: test.guidance, strings: s)
-                        HeartRow(bpm: test.heartRate, note: plan.isCapturing(at: test.elapsed) ? s.measuring : nil)
+                        HeartRow(bpm: test.heartRate, note: plan.isCapturing(at: test.displayedElapsed) ? s.measuring : nil)
                     case .rest(let next, let remaining):
                         Text(verbatim: s.restStill).font(.caption.weight(.semibold)).foregroundStyle(Theme.pause)
                         BigNumber(text: Format.duration(remaining), color: Theme.pause, spoken: Spoken.duration(remaining))
@@ -154,12 +154,12 @@ struct IFTRunView: View {
         let s = test.strings
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                if test.elapsed < 0 {
+                if test.displayedElapsed < 0 {
                     Text(verbatim: s.iftStage(1, kmh(IFT3015.speedKmh(stage: 1)))).font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.accent)
-                    BigNumber(text: "\(Int(ceil(-test.elapsed)))", color: Theme.accent)
+                    BigNumber(text: "\(Int(ceil(-test.displayedElapsed)))", color: Theme.accent)
                 } else {
-                    switch IFT3015.phase(at: test.elapsed) {
+                    switch IFT3015.phase(at: test.displayedElapsed) {
                     case .run(let stage, _, let remaining):
                         Text(verbatim: s.iftStage(stage, kmh(IFT3015.speedKmh(stage: stage))))
                             .font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
