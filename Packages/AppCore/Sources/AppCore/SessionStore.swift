@@ -391,16 +391,10 @@ public final class SessionLibrary {
 
     /// The restore a kill interrupted, from its file: the records already stored are skipped and count as saved. The
     /// run can be empty (everything was stored); it then only ends and gives the message.
-    /// `carrying`: a restore the player started while the file was read; its unsaved records win over the file's (the
-    /// rule of `makeRestore`), the file's other unsaved records follow, and the run carries its counts. The file's own
-    /// saved count is left out: those records may be the ones the running restore has saved.
-    public func resumeRestore(_ file: PendingRestoreFile, settings: AppSettings, now: Date,
-                              carrying previous: SessionRestore? = nil) throws -> SessionRestore {
+    /// A restore the player started while the file was read takes the file's records through `SessionRestore.adopt`.
+    public func resumeRestore(_ file: PendingRestoreFile, settings: AppSettings, now: Date) throws -> SessionRestore {
         let stored = Set(try store.storedIDs())
         let rest = file.records.filter { !stored.contains($0.id) }
-        if let previous {
-            return try makeRestore(rest, settings: settings, now: now, carrying: previous) ?? previous
-        }
         return SessionRestore(library: self, records: rest, current: try store.summaries(),
                               inputs: inputs(settings: settings, now: now),
                               savedBefore: max(0, file.total - rest.count))

@@ -23,12 +23,12 @@ public struct RestoreWork: Sendable {
 /// saved or deleted a session meanwhile.
 public final class SessionRestore {
     public let library: SessionLibrary
-    public let total: Int
+    public private(set) var total: Int
     /// Records saved so far, those of the run this one carries on included.
     public private(set) var saved: Int
     /// Records whose save failed; the others are saved.
     public private(set) var failed: Int
-    private let records: [SessionRecord]
+    private var records: [SessionRecord]
     private var position = 0
     private let inputs: ReindexInputs
     /// Every stored summary, those of the records saved so far included.
@@ -87,6 +87,20 @@ public final class SessionRestore {
         knownRevision = library.revision
         position += 1
         return true
+    }
+
+    /// Hands the run more records, e.g. those of a restore file read while it runs. A record whose id is stored or
+    /// already in the run (saved or not) is left out, so the run's own record wins; `total` grows by the others, which
+    /// follow the records not saved yet. A step in flight keeps its work: it is for the record at `position`, which
+    /// does not move. Returns how many records were added.
+    @discardableResult
+    public func adopt(_ added: [SessionRecord]) throws -> Int {
+        let stored = Set(try library.store.storedIDs())
+        var seen = Set(records.map(\.id))
+        let fresh = added.filter { !stored.contains($0.id) && seen.insert($0.id).inserted }
+        records.append(contentsOf: fresh)
+        total += fresh.count
+        return fresh.count
     }
 
     /// Every step on the calling thread: the tests.
