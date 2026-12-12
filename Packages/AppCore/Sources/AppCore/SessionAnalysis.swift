@@ -86,16 +86,17 @@ public struct SessionAnalysis: Sendable {
         let heartZones = settings.heartRateZones(maxHeartRate: maxHeartRate, restingHeartRate: context.restingHeartRate)
         let filter = TrackFilter()
         self.context = context
+        let heartRates = HeartRateProfile.valid(record.heartRates)
 
         var report = SessionReport(
-            locations: record.locations, heartRates: record.heartRates, intervals: record.intervals,
+            locations: record.locations, heartRates: heartRates, intervals: record.intervals,
             maxHeartRate: maxHeartRate, filter: filter, speedZones: zones, sprintRule: sprintRule,
             speedChangeRule: speedChange
         )
         // Heart rate inside the played intervals only, like the report's own summary.
         let playedHeartRates = record.intervals.isEmpty
-            ? record.heartRates
-            : record.heartRates.filter { sample in record.intervals.contains { $0.contains(sample.time) } }
+            ? heartRates
+            : heartRates.filter { sample in record.intervals.contains { $0.contains(sample.time) } }
         if heartZones != .heartRate(maxHeartRate: maxHeartRate) {
             report.heartRate = HeartRateAnalyzer.summarize(playedHeartRates, zones: heartZones, intervals: record.intervals)
         }
@@ -108,14 +109,14 @@ public struct SessionAnalysis: Sendable {
         periods = (0..<record.periodCount).map { index in
             let intervals = record.intervals(inPeriod: index)
             let inPeriod: (Double) -> Bool = { time in intervals.contains { $0.contains(time) } }
-            let heartRates = record.heartRates.filter { inPeriod($0.time) }
+            let periodHeartRates = heartRates.filter { inPeriod($0.time) }
             return PeriodReport(
                 index: index,
                 activeSeconds: intervals.reduce(0) { $0 + $1.duration },
                 movement: MovementAnalyzer.summarize(
                     MovementAnalyzer.segments(record.locations, within: intervals, filter: filter), zones: zones, sprint: sprintRule, speedChange: speedChange
                 ),
-                heartRate: HeartRateAnalyzer.summarize(heartRates, zones: heartZones, intervals: intervals)
+                heartRate: HeartRateAnalyzer.summarize(periodHeartRates, zones: heartZones, intervals: intervals)
             )
         }
 
@@ -169,8 +170,8 @@ public struct SessionAnalysis: Sendable {
             secondsAbove85 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.85 * maxHeartRate, intervals: record.intervals)
             secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.90 * maxHeartRate, intervals: record.intervals)
         }
-        heartRateGaps = HeartRateGaps.find(samples: record.heartRates, intervals: record.intervals)
-        heartRateProfile = HeartRateProfile.build(samples: record.heartRates, intervals: record.intervals,
+        heartRateGaps = HeartRateGaps.find(samples: heartRates, intervals: record.intervals)
+        heartRateProfile = HeartRateProfile.build(samples: heartRates, intervals: record.intervals,
                                                   sensor: record.fitnessTest?.heartRateSource.map { $0 == .strap ? .strap : .optical })
     }
 }
@@ -248,7 +249,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 11: a segment the sprint gates reject (accuracy over 10 m, a speed jump over 6 m/s per s) no longer adds metres to
     ///     the sprint band; it counts at its slower neighbour's speed.
     /// 12: such a segment adds no metres to the high-speed band either (it stays below its lower edge).
-    public static let currentAnalysisVersion = 12
+    /// 13: a heart-rate sample outside `HeartRateProfile.validBpm` (25-250) is ignored by every heart-rate figure, as the
+    ///     compact codec already drops it.
+    public static let currentAnalysisVersion = 13
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?

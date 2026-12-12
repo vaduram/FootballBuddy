@@ -2598,7 +2598,7 @@ extension AppModel {
 
     private func assignPitchAutomatically(_ id: UUID) async -> PendingPitchQueue.Outcome {
         guard !demo, let record = try? library.store.record(id) else { return .done }
-        switch PitchMemory.check(record.details, track: record.locations, pitches: settings.pitches) {
+        switch PitchMemory.check(record.details, track: record.playedLocations, pitches: settings.pitches) {
         case .keep:
             return .done
         case .assign(let pitchID):
@@ -2608,7 +2608,7 @@ extension AppModel {
             if record.details.pitchID != nil {
                 assignPitch(nil, to: id)
             }
-            guard let box = PitchFinder.searchBox(for: record.locations) else { return .done }
+            guard let box = PitchFinder.searchBox(for: record.playedLocations) else { return .done }
             switch settings.pitchLookupGate {
             case .drop:
                 return .done
@@ -2626,7 +2626,7 @@ extension AppModel {
             case .pitches(let mapped):
                 // Z20: the ground of a pitch the player deleted is not added again on its own.
                 let allowed = PitchMemory.notDeleted(mapped, deleted: settings.deletedPitches)
-                guard let match = PitchFinder.bestMatch(allowed, track: record.locations) else { return .done }
+                guard let match = PitchFinder.bestMatch(allowed, track: record.playedLocations) else { return .done }
                 let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
                                                         confirmedByPlayer: false))
                 assignPitch(pitchID, to: id)
@@ -2642,7 +2642,7 @@ extension AppModel {
     func findPitch(for target: PitchEditorTarget, current corners: [GeoCoordinate]) async -> PitchFinding? {
         var track: [LocationSample] = []
         if case .session(let id) = target, let record = try? library.store.record(id) {
-            track = record.locations
+            track = record.playedLocations
         }
         let box = PitchFinder.searchBox(for: track)
             ?? (corners.count == 4 ? GeoBox.around(PitchCalibration(name: "", corners: corners).center,

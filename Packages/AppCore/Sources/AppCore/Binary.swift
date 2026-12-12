@@ -128,10 +128,10 @@ enum SampleColumns {
         return result
     }
 
-    /// A sample outside `HeartRateProfile.validBpm` (an old import kept 1e20) is left out; the analysis ignores it
-    /// anyway and the rest of the session is written.
+    /// A sample outside `HeartRateProfile.validBpm` (an old import kept 1e20) is left out, and so does the analysis
+    /// (`HeartRateProfile.valid`, analysis version 13): a session gives the same summary before and after a restore.
     static func write(_ samples: [HeartRateSample], to w: inout ByteWriter) throws {
-        let valid = samples.filter { HeartRateProfile.validBpm.contains($0.bpm) }
+        let valid = HeartRateProfile.valid(samples)
         w.varint(UInt64(valid.count))
         var time: Int64 = 0, bpm: Int64 = 0
         for s in valid {
