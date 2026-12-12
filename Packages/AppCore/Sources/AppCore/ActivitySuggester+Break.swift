@@ -59,6 +59,7 @@ extension ActivitySuggester {
             var suggestions: [ActivitySuggestion] = []
             var held = false
             var heldForMatch = false
+            var heldForRecoveryWeek = false
             var heldForPain: BodyRegion?
             for session in planned {
                 guard let id = session.workout else { continue }
@@ -70,15 +71,17 @@ extension ActivitySuggester {
                     heldForMatch = true
                     continue
                 }
+                let heldByRecoveryWeek = c.recoveryWeek(on: day, calendar: calendar)
+                    && (kind == .intervals || (hard && (kind.slot != .strength || (used[weekKey(day)]?[.strength, default: 0] ?? 0) >= 1)))
                 let blocked = (i == 0 && c.ill)
                     || (i == 0 && (todayRed || restToday) && kind != .mobility)
                     || (hard && (c.loadWellAbove || (i == 0 && todayEasyOnly) || (i <= 1 && c.restDay != nil)))
                     || (kind == .intervals && !week.intervals)
-                    || (c.recoveryWeek(on: day, calendar: calendar)
-                        && (kind == .intervals || (hard && (kind.slot != .strength || (used[weekKey(day)]?[.strength, default: 0] ?? 0) >= 1))))
+                    || heldByRecoveryWeek
                     || (used[weekKey(day)]?[kind.slot, default: 0] ?? 0) >= week.count(kind.slot)
                 if blocked {
                     held = true
+                    heldForRecoveryWeek = heldForRecoveryWeek || heldByRecoveryWeek
                     continue
                 }
                 // S5: a session that loads an area the pain log keeps extras off on this day waits.
@@ -110,6 +113,8 @@ extension ActivitySuggester {
                     note = c.readiness == .orange ? s.reasonTodayOrange : s.reasonShortNight
                 } else if held && c.loadWellAbove {
                     note = s.reasonLoadHigh
+                } else if heldForRecoveryWeek {
+                    note = b.noteRecoveryWeek
                 } else if held {
                     note = b.noteWeekDone
                 }

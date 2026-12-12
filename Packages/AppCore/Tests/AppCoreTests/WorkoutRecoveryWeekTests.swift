@@ -100,4 +100,29 @@ struct WorkoutRecoveryWeekTests {
         let nextWeek = kinds(friday, inThisWeek: false)
         #expect(nextWeek.contains(.intervals) || nextWeek.contains(.gymStrength))
     }
+
+    /// #573: a break plan's held session says the recovery week holds it, not that the week's sessions are done.
+    @Test func theBreakPlanSaysWhyTheRecoveryWeekHoldsASession() {
+        let week = Trends.weekCalendar(timeZone: calendar.timeZone)
+        var target = PlanWeekTarget(strength: 0, conditioning: 2, upperCore: 0, mobility: 0, intervals: true, teamPaused: true)
+        target.layout = [
+            BreakDay(weekday: 5, sessions: [BreakSession(slot: .intense, workout: .fourByFour, minutes: 45)]),
+            BreakDay(weekday: 7, sessions: [BreakSession(slot: .easy, workout: .easyRun, minutes: 40)]),
+        ]
+        func plan(peak: FatigueLevel) -> [PlannedDay] {
+            var c = ActivityPlanContext(today: at(0, hour: 9), schedule: WeeklySchedule(sessions: []), fixtures: [], recordedMatches: [],
+                                        manualNextMatch: nil, available: [], readiness: .green, lastNightHours: 8,
+                                        loadWellAbove: false, log: [], plan: target)
+            c.fatigueWeekPeak = peak
+            return ActivitySuggester.week(c, calendar: week, language: .en)
+        }
+        let b = BreakStrings.strings(.en)
+        let free = plan(peak: .none)
+        #expect(free[3].suggestions.compactMap(\.workout) == [.fourByFour])
+        let held = plan(peak: .recovery)
+        #expect(held[3].suggestions.isEmpty)
+        #expect(held[3].note == b.noteRecoveryWeek)
+        #expect(held[3].note != b.noteWeekDone)
+        #expect(held[5].suggestions.compactMap(\.workout) == [.easyRun])
+    }
 }
