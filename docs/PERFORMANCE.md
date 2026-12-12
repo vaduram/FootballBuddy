@@ -224,7 +224,10 @@ výpočet (141 / 206 ms).
   `SessionReindex.owedDuringRestore`), takže ho kill neztratí ani pro sezení uložená až po změně nastavení (#569).
   **Čtení souboru (#571):** dokud se soubor po zabití čte (`restoreResume`), přepočet se odkládá stejně jako za běhu
   obnovy; přepočet, který už běžel, se při startu obnovy ze souboru zastaví a jeho rozsah se zapamatuje (`.all` vyhrává),
-  takže obě úlohy neběží zároveň. Záloha do iCloudu se během obnovy
+  takže obě úlohy neběží zároveň. Když hráč potvrdí obnovu, ještě než čtení skončí, čtení se neruší (#577): obnova se rozběhne
+  hned, a až čtení doběhne, předá jí nezapsané záznamy ze souboru (`resumeRestore(…, carrying:)`: sjednocení podle id, vyhrává
+  záznam běžící obnovy, počty se sečtou, soubor se přepíše). Odložený přepočet tak vždy skončí na konci obnovy nebo ve
+  `startDeferredReindex`. Záloha do iCloudu se během obnovy
   neplánuje (měla by jen část sezení), naplánuje se po jejím konci. Soubor používá kompaktní kodek jako záloha sama
   (sezení v záloze jsou už jím prošlá), takže z něj sezení nic dalšího neztratí; test to ověřuje na záznamech po průchodu kodekem.
   **Druhá obnova a záloha během obnovy (#560):** druhá obnova převezme nezapsané záznamy první (sjednocení podle id,
@@ -250,7 +253,7 @@ výpočet (141 / 206 ms).
   CI nezávisí. K tomu shoda se starým přeindexováním, shoda `isSameDay` s kalendářem a test, že nápovědy pod
   ukazateli nezávisí na radě dne ani na paměti zátěže (kdyby začaly, iPhone by jim je musel zase předávat).
 - `PerfGuardTests.restoreSavesASessionBatchWithOneSummaryRead` (#433): dávka čte souhrny jednou a dá souhrny smyčky `save`.
-- `RestoreTests` (#433): krokový `SessionRestore` dá souhrny `saveAll`, přerušená obnova se druhou obnovou doplní, uložení uprostřed kroku krok zopakuje, selhané uložení se počítá.
+- `RestoreTests` (#433): krokový `SessionRestore` dá souhrny `saveAll`, přerušená obnova se druhou obnovou doplní, soubor přečtený za běhu obnovy se jí předá (#577), uložení uprostřed kroku krok zopakuje, selhané uložení se počítá.
 - `ReindexTests` (#439): řádek s nečitelným souhrnem se přepočtem postaví znovu, i po změně revize uprostřed běhu.
 - `PerfCacheTests` (V3, V4, V6, V7, V8, viz výše): klíč cache pokrývá vstupy, cache a paměť minulých rán dávají totéž
   co výpočet bez nich, nastavení hodinek z načtených souhrnů nic nečte, pásmo po zápase nezávisí na pořadí.
