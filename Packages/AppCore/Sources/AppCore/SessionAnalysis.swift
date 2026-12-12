@@ -251,7 +251,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 12: such a segment adds no metres to the high-speed band either (it stays below its lower edge).
     /// 13: a heart-rate sample outside `HeartRateProfile.validBpm` (25-250) is ignored by every heart-rate figure, as the
     ///     compact codec already drops it.
-    public static let currentAnalysisVersion = 13
+    public static let currentAnalysisVersion = 14
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?

@@ -60,7 +60,7 @@ public enum SteadyRunDetector {
             }
         }
         let smooth = median(raw, radius: 2)
-        let heartRates = record.heartRates.sorted { $0.time < $1.time }
+        let heartRates = HeartRateProfile.valid(record.heartRates).sorted { $0.time < $1.time }
         let sprints = sprintStarts.sorted()
 
         var result: [SteadyRun] = []

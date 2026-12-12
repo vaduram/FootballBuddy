@@ -294,7 +294,7 @@ struct SessionSummaryView: View {
     }
 
     private func heartRate(record: SessionRecord, analysis: SessionAnalysis) -> some View {
-        let points = record.heartRates.compactMap { sample -> HeartRatePoint? in
+        let points = HeartRateProfile.valid(record.heartRates).compactMap { sample -> HeartRatePoint? in
             guard let period = record.period(at: sample.time) ?? (record.intervals.isEmpty ? 0 : nil) else { return nil }
             let clock = record.intervals.isEmpty ? sample.time : record.matchClock(at: sample.time)
             return HeartRatePoint(minute: clock / 60, bpm: sample.bpm, period: period)

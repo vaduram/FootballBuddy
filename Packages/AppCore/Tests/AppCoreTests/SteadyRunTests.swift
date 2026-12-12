@@ -97,6 +97,20 @@ struct SteadyRunTests {
         #expect(old.analysisVersion == nil)
     }
 
+    @Test func anArtefactInsideARunLeavesTheSummaryUnchanged() throws {
+        let clean = session(warmUpThenPlay)
+        var noisy = clean
+        let run = try #require(SteadyRunDetector.runs(clean).first)
+        noisy.heartRates.append(HeartRateSample(time: run.start + run.seconds - 12, bpm: 252))
+        noisy.heartRates.append(HeartRateSample(time: run.start + run.seconds - 11, bpm: 12))
+        func summary(_ record: SessionRecord) -> SessionSummary {
+            SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                    context: AnalysisContext(currentYear: 2026)))
+        }
+        #expect(summary(clean).steadyRuns?.count == 1)
+        #expect(summary(noisy) == summary(clean))
+    }
+
     @Test func summariesFromAnOlderAnalysisAreRecomputedOnce() throws {
         let store = InMemorySessionStore()
         let library = SessionLibrary(store: store)
