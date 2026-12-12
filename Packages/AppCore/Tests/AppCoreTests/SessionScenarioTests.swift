@@ -49,7 +49,9 @@ struct SessionScenarioTests {
     /// jumped and missing fixes, every accuracy the watch reports.
     @Test func invariantsHoldOnRandomTracks() {
         var failures: [String] = []
+        var checkedTracks = 0
         for seed in UInt64(1)...120 {
+            checkedTracks += 1
             var random = Sim.Random(seed: seed)
             var mover = Sim.Mover(seed: seed, bounds: (50, 32))
             let seconds = random.uniform(30...240)
@@ -79,6 +81,7 @@ struct SessionScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(10))")
+        #expect(checkedTracks > 96, "the loops reached their check only \(checkedTracks) times")
     }
 
     /// Zero, one and two fixes, duplicates and fixes out of order.
@@ -168,6 +171,7 @@ struct SessionScenarioTests {
     /// acceleration, and no top speed beyond what a possible movement could explain.
     @Test func aSingleJumpedFixMakesNoSprintAccelerationOrTopSpeed() {
         var failures: [String] = []
+        var checkedJumps = 0
         var sprints = 0, accelerations = 0, topSpeeds = 0, cases = 0
         for speed in [0.0, 0.5, 1.5, 3.0, 4.0, 5.0, 5.8] {
             var mover = Sim.Mover(seed: 1)
@@ -176,6 +180,7 @@ struct SessionScenarioTests {
             let clean = Sim.Watch().record(mover.path, seed: 1)
             for meters in stride(from: 3.0, through: 12, by: 1) {
                 for degrees in stride(from: 0.0, to: 360, by: 30) {
+                    checkedJumps += 1
                     var samples = clean
                     let p = mover.path.position(at: 20)
                     let angle = degrees * .pi / 180
@@ -192,6 +197,7 @@ struct SessionScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.count) of \(cases) cases: \(sprints) with a sprint, \(accelerations) with an acceleration, \(topSpeeds) with a top speed off; e.g. \(failures.prefix(6))")
+        #expect(checkedJumps > 672, "the loops reached their check only \(checkedJumps) times")
     }
 
     /// 30–40 m sprints from standing at different accelerations, top speeds and fix timings: counted
