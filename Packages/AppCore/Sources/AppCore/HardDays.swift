@@ -193,8 +193,8 @@ public struct TrainingMemory: Sendable, Hashable {
             .compactMapValues { Stats.median($0.map(\.load)) }
         guard byWeekday.count >= 2, let best = byWeekday.max(by: { $0.value < $1.value }) else { return nil }
         let others = byWeekday.filter { $0.key != best.key }.map(\.value)
-        // A clear hardest day only: 10 % above every other weekday.
-        return others.allSatisfy { best.value >= $0 * 1.1 } ? best.key : nil
+        // A clear hardest day only: 10 % above every other weekday (110 against 100 counts; 100 * 1.1 is not exactly 110).
+        return others.allSatisfy { best.value * 10 >= $0 * 11 } ? best.key : nil
     }
 }
 
