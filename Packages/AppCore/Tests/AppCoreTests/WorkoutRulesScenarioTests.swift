@@ -66,9 +66,11 @@ struct WorkoutRulesScenarioTests {
 
     @Test func allowedWorkoutsAreSafe() {
         var failures: [String] = []
+        var checkedPermits = 0
         var checked = 0
         for item in Self.cases {
             guard let permit = item.result.permit else { continue }
+            checkedPermits += 1
             checked += 1
             let w = item.workout, c = item.context
             let cls = WorkoutRules.effective(w, phase: w.id == .nordic && permit.variant == .maintenance ? .maintenance : .standard).0
@@ -114,15 +116,18 @@ struct WorkoutRulesScenarioTests {
         }
         #expect(checked > 1000, "only \(checked) allowed cases were checked")
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedPermits > 3143, "the loops reached their check only \(checkedPermits) times")
     }
 
     // MARK: Blocks name the real reason
 
     @Test func everyBlockNamesARealReason() {
         var failures: [String] = []
+        var checkedBlocks = 0
         var checked = 0
         for item in Self.cases {
             guard let block = item.result.block else { continue }
+            checkedBlocks += 1
             checked += 1
             let w = item.workout, c = item.context
             let to = c.daysToMatch, since = c.daysSinceMatch
@@ -163,6 +168,7 @@ struct WorkoutRulesScenarioTests {
         }
         #expect(checked > 1000, "only \(checked) blocked cases were checked")
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedBlocks > 24632, "the loops reached their check only \(checkedBlocks) times")
     }
 
     /// The block sentences in six languages quote the same numbers as the rule (days needed, streak, sessions, count).
@@ -185,6 +191,7 @@ struct WorkoutRulesScenarioTests {
     /// Worse readiness, sorer legs, a longer streak, a stronger rest call, more load or more pain never opens a workout.
     @Test func worseStateNeverOpensAWorkout() {
         var failures: [String] = []
+        var checkedCases = 0
         func check(_ item: Case, _ label: String, _ variants: [WorkoutDayContext]) {
             let open = variants.map { WorkoutRules.evaluate(item.workout, on: $0, progress: Self.seasoned).isAllowed }
             if zip(open, open.dropFirst()).contains(where: { !$0 && $1 }) && failures.count < 12 {
@@ -192,6 +199,7 @@ struct WorkoutRulesScenarioTests {
             }
         }
         for (index, item) in Self.cases.enumerated() where index % 29 == 0 && item.workout.id != .nordic {
+            checkedCases += 1
             let c = item.context
             func vary(_ change: (inout WorkoutDayContext) -> Void) -> WorkoutDayContext { var v = c; change(&v); return v }
             check(item, "readiness", [ReadinessLevel.green, .orange, .red].map { level in vary { $0.readiness = level } })
@@ -203,6 +211,7 @@ struct WorkoutRulesScenarioTests {
             check(item, "pain", [0, 1, 3, 4, 7].map { p in vary { $0.pain = p == 0 ? [:] : [.hamstring: p] } })
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedCases > 928, "the loops reached their check only \(checkedCases) times")
     }
 
     // MARK: The pain log and the library agree
@@ -228,7 +237,9 @@ struct WorkoutRulesScenarioTests {
         logs.append(("head knock", PainLog(entries: [entry(.other, 1, flags: [.headKnock])])))
         logs.append(("chest", PainLog(entries: [entry(.other, 1, flags: [.chestPain])])))
         var failures: [String] = []
+        var checkedLogs = 0
         for (label, log) in logs {
+            checkedLogs += 1
             let effect = log.dayEffect(now: now, calendar: calendar, language: .en)
             let planner = WorkoutPlanner(today: now, calendar: calendar, matchDays: [], schedule: WeeklySchedule(sessions: []), readiness: .green,
                                          lastNightHours: 8, soreness: 5, pain: log.extrasGate(now: now, calendar: calendar))
@@ -244,6 +255,7 @@ struct WorkoutRulesScenarioTests {
             if effect.ceiling == nil && effect.stepDown && allowed.isEmpty { failures.append("\(label): a mild day closes the whole library") }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedLogs > 11, "the loops reached their check only \(checkedLogs) times")
     }
 
     /// The pain-stop sentence is shown for yes answers and worse trends at any level, so it must not quote 4/10.
@@ -262,8 +274,10 @@ struct WorkoutRulesScenarioTests {
         let calendar = AdviceWorld.calendar
         var rng = AdviceRNG(seed: 0x9A0)
         var failures: [String] = []
+        var checkedWeeks = 0
         let multiLevel = WorkoutCatalog.all.filter { $0.levels.count > 1 }
         for _ in 0..<150 {
+            checkedWeeks += 1
             let workout = rng.pick(multiLevel)
             var log: [ActivityLogEntry] = []
             var day = -rng.int(20...60)
@@ -306,6 +320,7 @@ struct WorkoutRulesScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.prefix(12).joined(separator: "\n"))")
+        #expect(checkedWeeks > 120, "the loops reached their check only \(checkedWeeks) times")
     }
 
     /// Recovery extras: three a week in total (mobility, easy spin, easy swim, recovery jog), each within its own
@@ -338,6 +353,7 @@ struct WorkoutRulesScenarioTests {
         let calendar = AdviceWorld.calendar
         var rng = AdviceRNG(seed: 0x7EA)
         var failures: [String] = []
+        var checkedWorkouts = 0
         for _ in 0..<12 {
             let matches = Set((0..<rng.int(0...3)).map { _ in AdviceWorld.day(rng.int(-3...12), hour: 15) })
             let schedule = WeeklySchedule(sessions: (0..<rng.int(0...3)).map { _ in TeamSession(weekday: rng.int(1...7), startMinutes: 18 * 60) })
@@ -346,6 +362,7 @@ struct WorkoutRulesScenarioTests {
                                          soreness: rng.pick([nil, 2, 5]), restCeiling: rng.pick([nil, .light]), hardDayStreak: rng.int(0...3),
                                          loadRatio: rng.pick([nil, 1.0, 1.5]))
             for id in [WorkoutID.fourByFour, .heavyLegs, .acceleration, .easyRun, .upperBody, .easySpin, .topUp] {
+                checkedWorkouts += 1
                 let today = planner.availability(id)
                 if let next = planner.nextDay(id) {
                     let offset = calendar.dateComponents([.day], from: calendar.startOfDay(for: AdviceWorld.now), to: next).day!
@@ -367,5 +384,6 @@ struct WorkoutRulesScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedWorkouts > 67, "the loops reached their check only \(checkedWorkouts) times")
     }
 }

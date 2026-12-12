@@ -6,7 +6,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "Football Buddy reads your workouts, resting heart rate, sleep and date of birth to evaluate training and recovery and to estimate your heart rate zones. If you turn on body measurements, it also reads body mass from your scale and, with a separate switch, body fat and lean body mass."
           }
         },
@@ -47,7 +47,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "Football Buddy adds your effort rating for each session to its workout in Health."
           }
         },
@@ -88,7 +88,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "Football Buddy connects to your chest strap to measure morning HRV."
           }
         },
@@ -129,7 +129,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "Football Buddy looks through your calendars for the one with your team's matches and plans training around them. Nothing leaves your iPhone."
           }
         },
@@ -170,7 +170,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "Football Buddy films your jump and sprint tests in slow motion. The video is analysed on this iPhone and deleted afterwards unless you save it to Photos."
           }
         },
@@ -211,7 +211,7 @@
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "Football Buddy saves a test video to Photos only when you ask for it."
           }
         },

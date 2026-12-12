@@ -109,6 +109,7 @@ struct WeekPlanScenarioTests {
     @Test func everySuggestionFitsItsDay() {
         let s = L10n.schedule(.en)
         var failures: [String] = []
+        var checkedSuggestions = 0
         func fail(_ w: Week, _ i: Int, _ message: String) {
             if failures.count < 12 { failures.append("day \(i): \(message) — \(w)") }
         }
@@ -121,6 +122,7 @@ struct WeekPlanScenarioTests {
                 if day.isMatchDay != isMatch { fail(w, i, "match day flag") }
                 if isMatch && !day.teamSessions.isEmpty { fail(w, i, "team session kept on a match day") }
                 for suggestion in day.suggestions {
+                    checkedSuggestions += 1
                     let kind = suggestion.kind
                     if suggestion.minutes <= 0 { fail(w, i, "\(kind) with \(suggestion.minutes) min") }
                     if isMatch { fail(w, i, "\(kind) on a match day") }
@@ -157,6 +159,7 @@ struct WeekPlanScenarioTests {
             #expect(days.flatMap(\.suggestions).filter { $0.kind == .intervals }.count <= 1)
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedSuggestions > 406, "the loops reached their check only \(checkedSuggestions) times")
     }
 
     /// Done extras and suggestions together stay within each calendar week's caps (the optional easy
@@ -164,7 +167,9 @@ struct WeekPlanScenarioTests {
     @Test func weeklyCapsAndStrengthSpacingHold() {
         let s = L10n.schedule(.en)
         var failures: [String] = []
+        var checkedWeeks = 0
         for (w, days) in Self.planned {
+            checkedWeeks += 1
             let context = Self.context(w)
             let team = w.plan?.teamPaused == true ? 0 : w.teamWeekdays.count
             let caps = w.plan ?? PlanWeekTarget.unplanned(teamPerWeek: team)
@@ -199,6 +204,7 @@ struct WeekPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedWeeks > 112, "the loops reached their check only \(checkedWeeks) times")
     }
 
     /// A worse morning never puts something harder on today: green, orange, red; no rest call, light, recovery.
@@ -211,6 +217,7 @@ struct WeekPlanScenarioTests {
             }
         }
         var failures: [String] = []
+        var checkedWeeks = 0
         for (w, _) in Self.planned.enumerated().filter({ $0.offset % 11 == 0 }).map(\.element) {
             var base = w
             base.readiness = .green
@@ -218,6 +225,7 @@ struct WeekPlanScenarioTests {
             base.night = 7.5
             var variants: [Week] = []
             for level in [ReadinessLevel.green, .orange, .red] {
+                checkedWeeks += 1
                 var v = base
                 v.readiness = level
                 variants.append(v)
@@ -235,6 +243,7 @@ struct WeekPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedWeeks > 31, "the loops reached their check only \(checkedWeeks) times")
     }
 
     // MARK: Advice matches the data
@@ -242,6 +251,7 @@ struct WeekPlanScenarioTests {
     @Test func notesAndReasonsMatchTheDay() {
         let s = L10n.schedule(.en), l = L10n.load(.en), plans = L10n.plans(.en)
         var failures: [String] = []
+        var checkedSuggestions = 0
         func fail(_ w: Week, _ i: Int, _ message: String) {
             if failures.count < 12 { failures.append("day \(i): \(message) — \(w)") }
         }
@@ -279,6 +289,7 @@ struct WeekPlanScenarioTests {
                 if day.isMatchDay && day.note != s.noteMatchDay { fail(w, i, "match day without its note") }
 
                 for suggestion in day.suggestions {
+                    checkedSuggestions += 1
                     let reason = suggestion.reason
                     if reason == s.reasonStrengthNoMatch && [3, 4].contains(to ?? 0) { fail(w, i, "'no match soon' \(to ?? -1) days before one") }
                     if suggestion.kind == .gymStrength, [3, 4].contains(to ?? 0), reason != s.reasonStrengthSlot(to ?? 0) {
@@ -308,6 +319,7 @@ struct WeekPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(checkedSuggestions > 406, "the loops reached their check only \(checkedSuggestions) times")
     }
 
     /// Intervals come back for a player with no team training as well as with one; the reason must not claim a
@@ -323,10 +335,12 @@ struct WeekPlanScenarioTests {
     /// The same week in all six languages: the same suggestions and notes, quoting the same numbers.
     @Test func allLanguagesPlanTheSameWeek() {
         var failures: [String] = []
+        var comparedDays = 0
         for (w, english) in Self.planned.enumerated().filter({ $0.offset % 14 == 0 }).map(\.element) {
             for language in AppLanguage.allCases where language != .en {
                 let other = Self.plan(w, language: language)
                 for (a, b) in zip(english, other) {
+                    comparedDays += 1
                     let kindsA = a.suggestions.map { "\($0.kind)\($0.minutes)" }, kindsB = b.suggestions.map { "\($0.kind)\($0.minutes)" }
                     if kindsA != kindsB || (a.note == nil) != (b.note == nil) || a.matchDayCode != b.matchDayCode {
                         failures.append("\(language) day \(a.day): \(kindsB) vs \(kindsA)")
@@ -341,5 +355,6 @@ struct WeekPlanScenarioTests {
             }
         }
         #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+        #expect(comparedDays > 280, "the loops reached their check only \(comparedDays) times")
     }
 }
