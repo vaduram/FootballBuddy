@@ -136,6 +136,17 @@ struct FitnessTestTests {
 
     // MARK: Scoring
 
+    @Test func anArtefactInAStageWindowDoesNotMoveTheStageMean() throws {
+        let clean = submaxSession()
+        var noisy = clean
+        let first = SubmaxProtocol.standard.stageEnd(0) + 30
+        noisy.heartRates.append(HeartRateSample(time: first - 12, bpm: 252))
+        let expected = try #require(FitnessTestScorer.outcome(clean))
+        let outcome = try #require(FitnessTestScorer.outcome(noisy))
+        #expect(outcome.stages.map(\.heartRate) == expected.stages.map(\.heartRate))
+        #expect(outcome.stages.map(\.heartRateSpread) == expected.stages.map(\.heartRateSpread))
+    }
+
     @Test func scoresHeartRateAtEachSpeedAndRecovery() throws {
         let outcome = try #require(FitnessTestScorer.outcome(submaxSession()))
         #expect(outcome.kind == .submax)
