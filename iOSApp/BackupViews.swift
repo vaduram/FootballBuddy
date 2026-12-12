@@ -141,6 +141,7 @@ enum CloudBackup {
 struct BackupSection: View {
     @Environment(AppModel.self) private var model
     @State private var backupURL: URL?
+    @State private var backupCount = 0
     @State private var importing = false
     @State private var cloudBackup: Data?
 
@@ -148,7 +149,7 @@ struct BackupSection: View {
         Section {
             if let backupURL {
                 ShareLink(item: backupURL) {
-                    Label("Share backup (\(model.summaries.count) sessions)", systemImage: "square.and.arrow.up")
+                    Label("Share backup (\(backupCount) sessions)", systemImage: "square.and.arrow.up")
                 }
             } else {
                 Button("Back up all data") { makeBackup() }
@@ -178,7 +179,9 @@ struct BackupSection: View {
 
     private func makeBackup() {
         do {
-            backupURL = try BackupFile.temporaryFile(model.backupContents())
+            let contents = model.backupContents()
+            backupURL = try BackupFile.temporaryFile(contents)
+            backupCount = contents.sessions.count
             model.noteBackup()
         } catch {
             model.backupMessage = String(localized: "The backup could not be created.")

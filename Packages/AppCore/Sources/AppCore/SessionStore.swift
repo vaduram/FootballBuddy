@@ -34,6 +34,9 @@ public protocol SessionStore: AnyObject {
     func record(_ id: UUID) throws -> SessionRecord
     /// The record's bytes, read now and decoded later wherever the caller decides.
     func storedRecord(_ id: UUID) throws -> StoredRecord
+    /// When the stored row last changed, or `nil` where the store does not know. A row that cannot be read is
+    /// remembered by id and this stamp (`UnreadableRow`).
+    func rowStamp(_ id: UUID) throws -> Date?
     func save(_ record: SessionRecord, summary: SessionSummary) throws
     /// A new summary for a stored session whose record stays as it is (a reindex); the record is not written again.
     func saveSummary(_ summary: SessionSummary) throws
@@ -52,6 +55,8 @@ extension SessionStore {
     public func saveSummary(_ summary: SessionSummary) throws {
         try save(record(summary.id), summary: summary)
     }
+
+    public func rowStamp(_ id: UUID) throws -> Date? { nil }
 }
 
 public final class InMemorySessionStore: SessionStore {
@@ -334,14 +339,19 @@ public final class SessionLibrary {
 
     /// A reindex to run in steps (`SessionReindex`), or `nil` when no summary needs one. `carryOver`: sessions a
     /// stopped run still owed, recomputed whatever their version; ids no longer stored are ignored. Reads the
-    /// summaries once, and the stored ids for the rows whose summary cannot be read.
+    /// summaries once, and the stored ids for the rows whose summary cannot be read. `ignoring`: rows a run found
+    /// unreadable (`SessionReindex.skippedRows`); they stay out until their row changes.
     public func makeReindex(_ scope: ReindexScope, settings: AppSettings, now: Date,
-                            carryOver: Set<UUID> = []) throws -> SessionReindex? {
+                            carryOver: Set<UUID> = [], ignoring: Set<UnreadableRow> = []) throws -> SessionReindex? {
         let summaries = try store.summaries()
         let readable = Set(summaries.map(\.id))
         // A row whose summary no longer decodes is rebuilt from its record, whatever the scope.
         let unreadable = try store.storedIDs().filter { !readable.contains($0) }
-        let ids = summaries.filter { scope == .all || $0.isOutdated || carryOver.contains($0.id) }.map(\.id) + unreadable
+        var ids = summaries.filter { scope == .all || $0.isOutdated || carryOver.contains($0.id) }.map(\.id) + unreadable
+        if !ignoring.isEmpty {
+            let ignoredIDs = Set(ignoring.map(\.id))
+            ids.removeAll { ignoredIDs.contains($0) && ignoring.contains(UnreadableRow(id: $0, stamp: try? store.rowStamp($0))) }
+        }
         guard !ids.isEmpty else { return nil }
         return SessionReindex(library: self, pending: ids, current: summaries, inputs: inputs(settings: settings, now: now))
     }
@@ -352,11 +362,28 @@ public final class SessionLibrary {
         try store.save(record, summary: summary)
     }
 
-    /// A restore to run in steps (`SessionRestore`), or `nil` when `records` is empty. Reads the summaries once.
-    public func makeRestore(_ records: [SessionRecord], settings: AppSettings, now: Date) throws -> SessionRestore? {
-        guard !records.isEmpty else { return nil }
-        return SessionRestore(library: self, records: records, current: try store.summaries(),
-                              inputs: inputs(settings: settings, now: now))
+    /// A restore to run in steps (`SessionRestore`), or `nil` when there is nothing to save. Reads the summaries once.
+    /// `carrying`: a restore still running; what it has not saved goes first, a record of `records` with the same id
+    /// is the one it already holds, and its counts go on in the new run.
+    public func makeRestore(_ records: [SessionRecord], settings: AppSettings, now: Date,
+                            carrying previous: SessionRestore? = nil) throws -> SessionRestore? {
+        var all = previous?.remaining ?? []
+        var seen = Set(all.map(\.id))
+        for record in records where seen.insert(record.id).inserted { all.append(record) }
+        guard !all.isEmpty || previous != nil else { return nil }
+        return SessionRestore(library: self, records: all, current: try store.summaries(),
+                              inputs: inputs(settings: settings, now: now),
+                              savedBefore: previous?.saved ?? 0, failedBefore: previous?.failed ?? 0)
+    }
+
+    /// The restore a kill interrupted, from its file: the records already stored are skipped and count as saved. The
+    /// run can be empty (everything was stored); it then only ends and gives the message.
+    public func resumeRestore(_ file: PendingRestoreFile, settings: AppSettings, now: Date) throws -> SessionRestore {
+        let stored = Set(try store.storedIDs())
+        let rest = file.records.filter { !stored.contains($0.id) }
+        return SessionRestore(library: self, records: rest, current: try store.summaries(),
+                              inputs: inputs(settings: settings, now: now),
+                              savedBefore: max(0, file.total - rest.count))
     }
 
     /// A reindex's summary; the record did not change, so only the summary is written.
