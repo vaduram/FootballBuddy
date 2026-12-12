@@ -213,14 +213,27 @@ výpočet (141 / 206 ms).
   ukazují řádek „Přepočítávám záznamy…“ (po půl sekundě), a hlášku o obnově hráč dostane až po posledním záznamu
   (stejné texty jako dřív). Přepočet a obnova neběží zároveň: obnova zastaví přepočet, přepočet vyžádaný během obnovy
   (změna nastavení) počká a po konci obnovy začne přepočet zastaralých souhrnů, nebo všech, pokud ho nastavení žádalo.
-  **Pozadí a zabití:** když aplikace přejde na pozadí, obnova doběhne krok v ruce (jeho výsledek se zahodí, nic se
-  nezapisuje při uspání) a při další aktivaci pokračuje. Když se aplikace zabije dřív, zbylá sezení se neobnoví a
-  neukládá se, co zbývá; druhá obnova stejné zálohy je přidá (sloučení přidává jen sezení, která telefon nemá).
+  **Pozadí a zabití (#558):** obnova si při startu sezení uloží do souboru `PendingRestore.fbr` v Application Support
+  (`PendingRestoreFile` v AppCore: kompaktní tvar záznamů + počty pro hlášku; mimo zálohy iCloudu i zálohy aplikace,
+  nikam se neposílá; zapisuje se mimo hlavní vlákno) a po konci (i po „Smazat vše“) ho smaže. Při přechodu na pozadí
+  aplikace požádá o `beginBackgroundTask`, obnova běží dál, dokud iOS čas nevezme (pak se krok v ruce zahodí, nic se
+  nezapisuje při uspání) a při další aktivaci pokračuje. Když se aplikace zabije, další aktivace soubor najde a obnova
+  pokračuje z něj (`SessionLibrary.resumeRestore`: už uložené záznamy se přeskočí a počítají se jako uložené), nakonec
+  přijde obvyklá hláška. Přepočet všech souhrnů, který si obnova vyžádá změnou nastavení, se hned zapíše jako
+  nedokončený (`pendingReindex` se všemi uloženými id), takže ho kill neztratí. Záloha do iCloudu se během obnovy
+  neplánuje (měla by jen část sezení), naplánuje se po jejím konci. Soubor používá kompaktní kodek jako záloha sama
+  (sezení v záloze jsou už jím prošlá), takže z něj sezení nic dalšího neztratí; test to ověřuje na záznamech po průchodu kodekem.
+  **Druhá obnova a záloha během obnovy (#560):** druhá obnova převezme nezapsané záznamy první (sjednocení podle id,
+  vyhrává záznam první, jak říká pravidlo sloučení) a sečte počty do jedné hlášky. Ruční záloha během obnovy přidá
+  i záznamy, které se ještě neuložily (menší změna než vypínat tlačítka a nový text).
+  **Smazat vše během obnovy (#557):** `deleteAll` obnovu zruší (úloha, zbylé záznamy, soubor) a žádnou hlášku neukáže.
   Řádek v tabulce zatím není, protože čas obnovy jsem na žádném stroji neměřil; chování na iPhonu neověřeno.
 - **Nečitelný souhrn (#439):** řádek, jehož souhrn aplikace nepřečte, se v přepočtu (`.outdated` i `.all`) postaví znovu
   ze svého záznamu (`makeReindex` bere i id z `storedIDs()` bez čitelného souhrnu; `SessionReindex.next()` je po změně
   revize neztratí). Obnova zálohy bere za „už na telefonu“ všechna uložená id, takže takové sezení nepřepíše. Záznam,
-  který se nedá dekódovat, se přeskočí jako dřív a zkusí se při další aktivaci.
+  který se nedá dekódovat, se přeskočí; aplikace si ho pamatuje (`UnreadableRow`: id + `updatedAt` řádku,
+  `SessionReindex.skippedRows`, UserDefaults jen na zařízení) a nezkouší ho znovu, dokud se řádek nezmění (#563), takže
+  nečitelný řádek nespouští při každé aktivaci přepočet, smazání cache a reload.
 - **Kontrola mezí (#436):** zálohu větší než 64 MiB aplikace nepřečte a rozbalený proud přes 256 MiB zastaví
   (`TransferCompression`). Obojí je volba návrhu: záloha dvou sezón měří 13 MB (tabulka výš), meze jsou 5× a 20× tolik.
   Záloha se rozbaluje jednou, pro náhled, krok se souhlasem i obnovu.

@@ -211,6 +211,14 @@ final class AppModel {
     @ObservationIgnored private var restoreGeneration = 0
     /// The scope of a reindex asked for during a restore; it starts when the restore ends.
     @ObservationIgnored private var reindexAfterRestore: ReindexScope?
+    /// The restore's records, kept on the device while it runs (`PendingRestoreFile`); writes and removals go through
+    /// `restoreFileQueue` one after the other, off the main actor.
+    private static let restoreFile = PendingRestoreStore(
+        url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("PendingRestore.fbr"))
+    @ObservationIgnored private var restoreFileQueue: Task<Void, Never>?
+    /// Reading the file of a restore a kill interrupted.
+    @ObservationIgnored private var restoreResume: Task<Void, Never>?
 
     private struct RestoreRun {
         let job: SessionRestore
@@ -1421,6 +1429,8 @@ final class AppModel {
     /// badges and the card photo, also the copies the running store does not read. Settings, pitches and
     /// fixtures stay; saved backups, Apple Health and the watch are not touched (docs/PRIVACY.md).
     func deleteAll() {
+        cancelRestore()
+        if !demo { UserDefaults.standard.removeObject(forKey: Self.unreadableRowsKey) }
         deletePainLog()
         if !demo { RepRecordingFolder.deleteAll() }
         Self.removeTemporaryExports()
@@ -1725,16 +1735,21 @@ final class AppModel {
             startRestoreTask()
             return
         }
-        guard !demo, reindexTask == nil else { return }
+        guard !demo, restoreResume == nil else { return }
+        if Self.restoreFile.exists {
+            resumeRestoreFromFile()
+            return
+        }
+        guard reindexTask == nil else { return }
         startReindex(.outdated)
     }
 
-    /// The scene went to the background: the run stops after the step in hand, whose result is dropped, so no store
-    /// write starts while iOS suspends the app. The next activation continues.
+    /// The scene went to the background: a reindex stops after the step in hand, whose result is dropped, so no store
+    /// write starts while iOS suspends the app. A restore goes on under its background task until iOS ends it (the
+    /// expiration handler stops it the same way). The next activation continues.
     func pauseReindex() {
         sceneActive = false
         stopReindex()
-        stopRestoreTask()
     }
 
     /// Replaces a running run with one of `scope`, plus the sessions a stopped run still owed. What the new run owes is
@@ -1743,11 +1758,16 @@ final class AppModel {
         stopReindex()
         if restoreRun != nil {
             reindexAfterRestore = scope == .all || reindexAfterRestore == .all ? .all : .outdated
+            // A kill during the restore must not lose it: every session stored now is owed, as in a run of `.all`.
+            if scope == .all {
+                savePendingReindex(Array(loadPendingReindex().union(storedSessionIDs())))
+            }
             return
         }
         let made: SessionReindex?
         do {
-            made = try library.makeReindex(scope, settings: settings, now: Date(), carryOver: loadPendingReindex())
+            made = try library.makeReindex(scope, settings: settings, now: Date(), carryOver: loadPendingReindex(),
+                                           ignoring: loadUnreadableRows())
         } catch {
             Self.reindexLog.error("Reindex not started: \(String(describing: error), privacy: .public)")
             return
@@ -1787,6 +1807,7 @@ final class AppModel {
             }
             guard let work = next else {
                 savePendingReindex([])
+                rememberUnreadableRows(job.skippedRows)
                 if !job.skipped.isEmpty {
                     Self.reindexLog.error("Reindex kept \(job.skipped.count) unreadable sessions as they were")
                 }
@@ -1820,6 +1841,22 @@ final class AppModel {
         } else {
             UserDefaults.standard.set(ids.map(\.uuidString), forKey: Self.pendingReindexKey)
         }
+    }
+
+    private static let unreadableRowsKey = "unreadableSessionRows"
+
+    /// Device-local: rows a run could not read, until their row changes (`UnreadableRow`), so a row that never decodes
+    /// does not start a run, a cache clear and a reload at every activation.
+    private func loadUnreadableRows() -> Set<UnreadableRow> {
+        guard !demo, let data = UserDefaults.standard.data(forKey: Self.unreadableRowsKey) else { return [] }
+        return Set((try? JSONDecoder().decode([UnreadableRow].self, from: data)) ?? [])
+    }
+
+    private func rememberUnreadableRows(_ rows: [UnreadableRow]) {
+        guard !demo, !rows.isEmpty else { return }
+        let ids = Set(rows.map(\.id))
+        let kept = loadUnreadableRows().filter { !ids.contains($0.id) }.union(rows)
+        UserDefaults.standard.set(try? JSONEncoder().encode(Array(kept)), forKey: Self.unreadableRowsKey)
     }
 
     private func loadPendingReindex() -> Set<UUID> {
@@ -1860,8 +1897,14 @@ final class AppModel {
     }
 
     /// The manual backup and the `backup` demo screen: the sessions read on the main actor, as before.
+    /// During a restore, the sessions it has not saved yet are in it too.
     func backupContents() -> BackupContents {
-        backupContents(sessions: storedSessionIDs().compactMap { try? library.store.record($0) })
+        var records = storedSessionIDs().compactMap { try? library.store.record($0) }
+        if let run = restoreRun {
+            let have = Set(records.map(\.id))
+            records += run.job.remaining.filter { !have.contains($0.id) }
+        }
+        return backupContents(sessions: records)
     }
 
     /// Everything the backup holds, taken from the state the app shows rather than from storage,
@@ -1907,6 +1950,8 @@ final class AppModel {
     /// `agreedToPainLog`: the player agreed on the restore screen's pain-log step (S7); the log then comes back with today's date.
     func performRestore(_ pending: PendingRestore, settingsChoice: BackupMerge.SettingsChoice, agreedToPainLog: Bool = false) {
         pendingRestore = nil
+        restoreResume?.cancel()
+        restoreResume = nil
         do {
             let reading = try BackupFile.contents(pending.data)
             let contents = reading.contents
@@ -1922,12 +1967,18 @@ final class AppModel {
             var notStarted = 0
             var run: RestoreRun?
             do {
-                if let job = try library.makeRestore(result.newSessions, settings: result.settings, now: Date()) {
+                // A restore still running hands over what it has not saved (union by id, its record wins) and its counts.
+                let carried = restoreRun
+                if let job = try library.makeRestore(result.newSessions, settings: result.settings, now: Date(),
+                                                     carrying: carried?.job) {
                     stopReindex()
                     stopRestoreTask()
-                    run = RestoreRun(job: job, alreadyOnPhone: result.sessionsAlreadyOnPhone,
-                                     skippedSessions: reading.skippedSessions, skippedEntries: reading.skippedEntries)
-                    restoreRun = run
+                    let made = RestoreRun(job: job, alreadyOnPhone: result.sessionsAlreadyOnPhone + (carried?.alreadyOnPhone ?? 0),
+                                          skippedSessions: reading.skippedSessions + (carried?.skippedSessions ?? 0),
+                                          skippedEntries: reading.skippedEntries + (carried?.skippedEntries ?? 0))
+                    run = made
+                    restoreRun = made
+                    keepRestoreFile(made)
                 }
             } catch {
                 Persistence.log.error("Restored sessions not saved: \(error.localizedDescription, privacy: .public)")
@@ -2004,7 +2055,8 @@ final class AppModel {
 
     /// One record per step: read on the main actor, analysed off it, saved back here; the lists reload once, at the end.
     /// A pause (scene in the background) stops after the step in hand, whose result is dropped; the next activation
-    /// continues. If the app is killed meanwhile, the rest is not restored and a second restore adds it.
+    /// continues. If the app is killed meanwhile, the next activation continues from the restore's file
+    /// (`PendingRestoreFile`): the records already stored are skipped.
     private func startRestoreTask() {
         guard restoreRun != nil, restoreTask == nil, sceneActive else { return }
         restoreGeneration &+= 1
@@ -2012,6 +2064,93 @@ final class AppModel {
         restoreTask = Task { [weak self] in
             await self?.runRestore(generation: generation)
         }
+        // Time to finish the step in hand when the scene goes to the background; the run itself stops there.
+        endRestoreBackgroundTask()
+        restoreBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "restore") { [weak self] in
+            // Called on the main thread; the task must end before this returns, or iOS ends the app.
+            MainActor.assumeIsolated {
+                self?.stopRestoreTask()
+                self?.endRestoreBackgroundTask()
+            }
+        }
+    }
+
+    @ObservationIgnored private var restoreBackgroundTask = UIBackgroundTaskIdentifier.invalid
+
+    private func endRestoreBackgroundTask() {
+        guard restoreBackgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(restoreBackgroundTask)
+        restoreBackgroundTask = .invalid
+    }
+
+    /// Writes the records still to save, off the main actor; kept out of backups, never leaves the device.
+    private func keepRestoreFile(_ run: RestoreRun) {
+        guard !demo else { return }
+        let file = PendingRestoreFile(total: run.job.total, alreadyOnPhone: run.alreadyOnPhone,
+                                      skippedSessions: run.skippedSessions, skippedEntries: run.skippedEntries,
+                                      records: run.job.remaining)
+        let store = Self.restoreFile
+        queueRestoreFile {
+            do {
+                try store.save(file)
+                var url = store.url
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try url.setResourceValues(values)
+            } catch {
+                Persistence.log.error("Restore file not kept: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private func removeRestoreFile() {
+        let store = Self.restoreFile
+        queueRestoreFile { store.remove() }
+    }
+
+    private func queueRestoreFile(_ work: @escaping @Sendable () -> Void) {
+        let previous = restoreFileQueue
+        restoreFileQueue = Task.detached(priority: .utility) {
+            await previous?.value
+            work()
+        }
+    }
+
+    /// The scene is active and a restore file is left from a run the system killed: read it, then continue.
+    private func resumeRestoreFromFile() {
+        let store = Self.restoreFile
+        let previous = restoreFileQueue
+        restoreResume = Task { [weak self] in
+            await previous?.value
+            let file = await Task.detached(priority: .utility) { store.load() }.value
+            guard !Task.isCancelled, let self else { return }
+            self.restoreResume = nil
+            guard self.restoreRun == nil else { return }
+            guard let file else {
+                if self.sceneActive, self.reindexTask == nil { self.startReindex(.outdated) }
+                return
+            }
+            do {
+                let job = try self.library.resumeRestore(file, settings: self.settings, now: Date())
+                self.restoreRun = RestoreRun(job: job, alreadyOnPhone: file.alreadyOnPhone,
+                                             skippedSessions: file.skippedSessions, skippedEntries: file.skippedEntries)
+                self.startRestoreTask()
+            } catch {
+                Persistence.log.error("Restore not resumed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// Delete all data: the restore stops and its remaining sessions are dropped; no restore message follows.
+    private func cancelRestore() {
+        restoreResume?.cancel()
+        restoreResume = nil
+        stopRestoreTask()
+        restoreRun = nil
+        reindexAfterRestore = nil
+        isReindexing = false
+        endRestoreBackgroundTask()
+        removeRestoreFile()
     }
 
     private func stopRestoreTask() {
@@ -2020,6 +2159,7 @@ final class AppModel {
         task.cancel()
         restoreTask = nil
         isReindexing = false
+        endRestoreBackgroundTask()
     }
 
     private func runRestore(generation: Int) async {
@@ -2045,6 +2185,8 @@ final class AppModel {
         restoreTask = nil
         restoreRun = nil
         isReindexing = false
+        endRestoreBackgroundTask()
+        removeRestoreFile()
         cache.removeAll()
         reload()
         let job = run.job
@@ -2058,11 +2200,12 @@ final class AppModel {
     /// Keeps the latest backup in the app's iCloud Drive folder. Without the iCloud entitlement
     /// (unsigned builds, a free developer account) the folder is nil and this does nothing.
     private func scheduleCloudBackup() {
-        guard !demo else { return }
+        guard !demo, restoreRun == nil else { return }
         cloudBackupTask?.cancel()
         cloudBackupTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
-            guard !Task.isCancelled, let self, !self.summaries.isEmpty else { return }
+            // Not while a restore runs: the copy would hold only the sessions saved so far; the restore's end schedules it.
+            guard !Task.isCancelled, let self, !self.summaries.isEmpty, self.restoreRun == nil else { return }
             // Without the entitlement there is no folder: skip reading every session for nothing.
             guard await CloudBackup.fileURL() != nil, !Task.isCancelled else { return }
             guard let contents = await self.cloudBackupContents(), !Task.isCancelled else { return }
@@ -2455,7 +2598,7 @@ extension AppModel {
 
     private func assignPitchAutomatically(_ id: UUID) async -> PendingPitchQueue.Outcome {
         guard !demo, let record = try? library.store.record(id) else { return .done }
-        switch PitchMemory.check(record.details, track: record.locations, pitches: settings.pitches) {
+        switch PitchMemory.check(record.details, track: record.playedLocations, pitches: settings.pitches) {
         case .keep:
             return .done
         case .assign(let pitchID):
@@ -2465,7 +2608,7 @@ extension AppModel {
             if record.details.pitchID != nil {
                 assignPitch(nil, to: id)
             }
-            guard let box = PitchFinder.searchBox(for: record.locations) else { return .done }
+            guard let box = PitchFinder.searchBox(for: record.playedLocations) else { return .done }
             switch settings.pitchLookupGate {
             case .drop:
                 return .done
@@ -2483,7 +2626,7 @@ extension AppModel {
             case .pitches(let mapped):
                 // Z20: the ground of a pitch the player deleted is not added again on its own.
                 let allowed = PitchMemory.notDeleted(mapped, deleted: settings.deletedPitches)
-                guard let match = PitchFinder.bestMatch(allowed, track: record.locations) else { return .done }
+                guard let match = PitchFinder.bestMatch(allowed, track: record.playedLocations) else { return .done }
                 let pitchID = remember(ConfirmedOutline(corners: match.corners, source: .openStreetMap, osm: match.pitch,
                                                         confirmedByPlayer: false))
                 assignPitch(pitchID, to: id)
@@ -2499,7 +2642,7 @@ extension AppModel {
     func findPitch(for target: PitchEditorTarget, current corners: [GeoCoordinate]) async -> PitchFinding? {
         var track: [LocationSample] = []
         if case .session(let id) = target, let record = try? library.store.record(id) {
-            track = record.locations
+            track = record.playedLocations
         }
         let box = PitchFinder.searchBox(for: track)
             ?? (corners.count == 4 ? GeoBox.around(PitchCalibration(name: "", corners: corners).center,

@@ -336,6 +336,15 @@ final class EncodedSessionStore: SessionStore {
     /// `storedIDs()` lists them, and a new summary (`save`, `saveSummary`) makes them readable again.
     private var unreadable: Set<UUID> = []
 
+    /// What `rowStamp` answers; `touch` moves it, as a changed row would.
+    private var stamps: [UUID: Date] = [:]
+
+    func touch(_ id: UUID) {
+        stamps[id] = Date(timeIntervalSince1970: (stamps[id]?.timeIntervalSince1970 ?? 0) + 1)
+    }
+
+    func rowStamp(_ id: UUID) throws -> Date? { stamps[id] }
+
     func hideSummary(_ id: UUID) {
         unreadable.insert(id)
     }

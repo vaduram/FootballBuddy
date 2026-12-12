@@ -249,6 +249,28 @@ struct ReindexTests {
         #expect(try library.summaries().count == 5)
     }
 
+    @Test func anUnreadableRowIsNotTriedAgainUntilItChanges() throws {
+        let (library, store) = try Self.currentLibrary()
+        let lost = try library.summaries()[0]
+        store.hideSummary(lost.id)
+        store.breakRecord(lost.id)
+        store.touch(lost.id)
+        let first = try #require(try library.makeReindex(.outdated, settings: Self.settings, now: PerfData.now))
+        try first.runHere()
+        #expect(first.skippedRows == [UnreadableRow(id: lost.id, stamp: Date(timeIntervalSince1970: 1))])
+
+        let remembered = Set(first.skippedRows)
+        let again = try library.makeReindex(.outdated, settings: Self.settings, now: PerfData.now, ignoring: remembered)
+        let allAgain = try library.makeReindex(.all, settings: Self.settings, now: PerfData.now, ignoring: remembered)
+        let nothing = again == nil
+        #expect(nothing)
+        #expect(try #require(allAgain).pending.contains(lost.id) == false)
+
+        store.touch(lost.id)
+        let changed = try library.makeReindex(.outdated, settings: Self.settings, now: PerfData.now, ignoring: remembered)
+        #expect(try #require(changed).pending == [lost.id])
+    }
+
     @Test func aCurrentLibraryNeedsNoRun() throws {
         let (library, _) = try Self.currentLibrary()
         let outdated = try library.makeReindex(.outdated, settings: Self.settings, now: PerfData.now)

@@ -19,6 +19,12 @@ public struct HeartRateProfile: Codable, Sendable, Hashable {
     /// band would hold sensor dropouts and artefacts the analysis drops anyway).
     public static let validBpm: ClosedRange<Double> = 25...250
 
+    /// The one rule for a stored sample: outside `validBpm` it does not count in the analysis, and the compact codec
+    /// (`Binary`) does not write it, so a session reads the same before a backup and after a restore.
+    public static func valid(_ samples: [HeartRateSample]) -> [HeartRateSample] {
+        samples.filter { validBpm.contains($0.bpm) }
+    }
+
     public var firstBpm: Int
     /// Seconds per bpm, starting at `firstBpm`.
     public var seconds: [Int]

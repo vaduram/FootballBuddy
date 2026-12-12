@@ -24,6 +24,27 @@ struct BackupTests {
         )
     }
 
+    @Test func aSessionGivesTheSameSummaryBeforeABackupAndAfterTheRestore() throws {
+        var record = try #require(DemoData.library(now: now).first { $0.heartRates.count > 20 })
+        // The codec keeps 0.1 bpm and 0.01 s; whole numbers make the round trip exact for the readings that stay.
+        record.heartRates = record.heartRates.map { HeartRateSample(time: $0.time.rounded(), bpm: $0.bpm.rounded()) }
+        // GPS fixes are quantized by the codec too (1e-7 degrees); only the heart-rate figures are under test.
+        record.locations = []
+        let end = record.heartRates.map(\.time).max() ?? 0
+        record.heartRates.append(HeartRateSample(time: end + 1, bpm: 252))
+        record.heartRates.append(HeartRateSample(time: end + 2, bpm: 10))
+        record.heartRates.append(HeartRateSample(time: end + 3, bpm: 140))
+        func summary(_ record: SessionRecord) -> SessionSummary {
+            SessionSummary(record: record, analysis: SessionAnalysis(record: record, settings: AppSettings(),
+                                                                     context: AnalysisContext(currentYear: 2026)))
+        }
+        let before = summary(record)
+        #expect((before.maxHeartRate ?? 0) <= HeartRateProfile.validBpm.upperBound)
+        let (restored, _) = try BackupArchive.decode(BackupArchive.encode(BackupContents(createdAt: now, appVersion: "0.1.0",
+                                                                                          sessions: [record])))
+        #expect(summary(try #require(restored.sessions.first)) == before)
+    }
+
     @Test func roundTripKeepsEverything() throws {
         let original = contents()
 

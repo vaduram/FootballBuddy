@@ -74,4 +74,30 @@ struct WorkoutRecoveryWeekTests {
         #expect(block(planner(on: 7), .fourByFour) == nil)
         #expect(block(planner(on: 4), .fourByFour, offset: 3) == nil)
     }
+
+    /// The week plan and the Today card follow the library's rule (#559).
+    @Test func theWeekPlanKeepsIntervalsAndASecondStrengthSessionOutOfTheRecoveryWeek() {
+        let week = Trends.weekCalendar(timeZone: calendar.timeZone)
+        let strength = ActivityLogEntry(day: at(2), kind: .gymStrength, done: true, effort: 7)
+        func plan(on offset: Int, peak: FatigueLevel) -> [PlannedDay] {
+            var context = ActivityPlanContext(today: at(offset, hour: 9), schedule: WeeklySchedule(sessions: []),
+                                              fixtures: [AppCore.Fixture(kickoff: at(11, hour: 15), opponent: "FK Dubina", isHome: true)],
+                                              recordedMatches: [], manualNextMatch: nil, available: Set(ActivityKind.allCases),
+                                              readiness: .green, lastNightHours: 7.5, loadWellAbove: false, log: [strength])
+            context.fatigueWeekPeak = peak
+            return ActivitySuggester.week(context, calendar: week, language: .en)
+        }
+        func kinds(_ days: [PlannedDay], inThisWeek: Bool) -> [ActivityKind] {
+            days.filter { (calendar.component(.weekday, from: $0.day) == 2 || $0.day >= at(7)) != inThisWeek }.flatMap { $0.suggestions.map(\.kind) }
+        }
+        let free = plan(on: 4, peak: .none)
+        #expect(kinds(free, inThisWeek: true).contains(.intervals) || kinds(free, inThisWeek: true).contains(.gymStrength))
+        let friday = plan(on: 4, peak: .recovery)
+        let thisWeek = kinds(friday, inThisWeek: true)
+        #expect(!thisWeek.contains(.intervals))
+        #expect(!thisWeek.contains(.gymStrength))
+        // Next Monday is a new week: the rule is gone.
+        let nextWeek = kinds(friday, inThisWeek: false)
+        #expect(nextWeek.contains(.intervals) || nextWeek.contains(.gymStrength))
+    }
 }
