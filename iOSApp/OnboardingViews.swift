@@ -224,26 +224,49 @@ struct OnboardingView: View {
     private var watch: some View {
         let status = model.watchStatus
         return VStack(alignment: .leading, spacing: 16) {
-            Text("Your watch").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 14) {
-                Image(systemName: "applewatch").font(.system(size: 36)).foregroundStyle(Theme.accent)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    (status.paired ? Text("Apple Watch paired") : Text("No Apple Watch paired")).font(.headline)
-                    (status.installed ? Text("Football Buddy installed") : Text("Install Football Buddy from the Watch app"))
-                        .font(.subheadline).foregroundStyle(Theme.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Your watch").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 14) {
+                        Image(systemName: "applewatch").font(.system(size: 36)).foregroundStyle(Theme.accent)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            (status.paired ? Text("Apple Watch paired") : Text("No Apple Watch paired")).font(.headline)
+                            (status.installed ? Text("Football Buddy installed") : Text("Install Football Buddy from the Watch app"))
+                                .font(.subheadline).foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+                    Text("Leave your iPhone in the locker room. The watch records on its own and sends the session when the phone is near again.")
+                        .foregroundStyle(Theme.secondary)
+                    WearAdviceNote()
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
-            Text("Leave your iPhone in the locker room. The watch records on its own and sends the session when the phone is near again.")
-                .foregroundStyle(Theme.secondary)
-            Spacer()
             primary("Done") {
                 model.update { $0.onboardingDone = true }
             }
         }
+    }
+}
+
+/// How to wear the watch for a good GPS track, with the reason and how sure it is.
+private struct WearAdviceNote: View {
+    var body: some View {
+        let strings = GPSQualityStrings.current
+        VStack(alignment: .leading, spacing: 6) {
+            Label {
+                Text(verbatim: strings.wearAdvice)
+            } icon: {
+                Image(systemName: "applewatch").accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold))
+            Text(verbatim: "\(strings.whyTitle) \(strings.wearWhy)")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

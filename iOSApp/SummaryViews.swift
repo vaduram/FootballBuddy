@@ -181,6 +181,10 @@ struct SessionSummaryView: View {
                              spoken: analysis.report.heartRate.map { Spoken.bpm($0.average) })
                 }
 
+                if let gps = GPSQuality.assess(share: analysis.report.gpsShare, hasGPS: movement.meters > 0) {
+                    GPSQualityRow(quality: gps.quality, percent: gps.percent)
+                }
+
                 if let outcome = summary.fitnessTest {
                     FitnessResultCard(summary: summary, outcome: outcome)
                 } else if WeatherConditionsView.shows(record, wait: model.weatherWait(record)) {
@@ -198,16 +202,18 @@ struct SessionSummaryView: View {
                         } trailing: {
                             NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
                         }
-                        PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal)
-                        HStack {
-                            Text("Own goal")
-                            Spacer()
-                            Text("Attacking →")
+                        PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal, showsLines: !analysis.pitchIsEstimated)
+                        if !analysis.pitchIsEstimated {
+                            HStack {
+                                Text("Own goal")
+                                Spacer()
+                                Text("Attacking →")
+                            }
+                            .font(.footnote)
+                            .foregroundStyle(Theme.secondary)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text("Own goal on the left, attacking to the right"))
                         }
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text("Own goal on the left, attacking to the right"))
                     }
 
                     speedZones(movement, thresholds: analysis.thresholds)
@@ -467,4 +473,34 @@ struct HeartRatePoint: Identifiable {
     let minute: Double
     let bpm: Double
     let period: Int
+}
+
+/// The GPS quality of the recording next to its numbers, with a "Why?" line that tells why a position error matters.
+struct GPSQualityRow: View {
+    let quality: GPSQuality
+    let percent: Int
+    @State private var showsWhy = false
+
+    var body: some View {
+        let strings = GPSQualityStrings.current
+        Card {
+            DisclosureGroup(isExpanded: $showsWhy) {
+                Text(verbatim: strings.why)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 6)
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: quality == .good ? "location.fill" : "exclamationmark.triangle")
+                        .foregroundStyle(Theme.secondary)
+                        .accessibilityHidden(true)
+                    Text(verbatim: "\(strings.label(quality)) · \(percent) %").font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 8)
+                    Text(verbatim: strings.whyTitle).font(.footnote).foregroundStyle(Theme.accent)
+                }
+            }
+            .tint(Theme.secondary)
+        }
+    }
 }
