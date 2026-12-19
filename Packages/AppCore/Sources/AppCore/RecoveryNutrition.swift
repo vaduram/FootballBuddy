@@ -62,12 +62,13 @@ public enum RecoveryNutrition {
     public static let proteinPerMealWithoutMass = 20...30
     /// What one example portion of protein foods carries, in the protein line without body mass.
     public static let proteinExampleGrams = 25.0
-    /// Daily carbohydrate (g/kg): light day [N1], about an hour of training [N1], match, MD-1, MD+1 and
-    /// double days [N2] (UEFA, elite players).
+    /// Daily carbohydrate (g/kg): light day [N1]; about an hour of training with one match a week: UEFA's
+    /// "3–6 g/kg may be sufficient" [N2] (decision C17, replacing the ACSM 5–7); match, MD-1, MD+1 within 72 h of
+    /// the next match, and double days [N2] (UEFA, elite players).
     public static func dailyCarbsPerKg(_ day: CarbDay) -> ClosedRange<Double> {
         switch day {
         case .light: 3...5
-        case .moderate: 5...7
+        case .moderate: 3...6
         case .heavy: 6...8
         }
     }
@@ -79,7 +80,9 @@ public enum RecoveryNutrition {
     public static let mealCarbsPerKg = 1.0
     public static let quickGapHours = 8.0
     public static let againGapHours = 24.0
-    /// MD+1 gets the match-day band only after at least this many minutes played (4.5/4).
+    /// MD+1 gets the match-day band only after at least this many minutes played (4.5/4) and only when the next
+    /// match is within 72 hours of the match (decision C17; our reading of note 12, since an amateur's next
+    /// training is 2–3 days away).
     public static let dayAfterMatchMinutes = 60
     /// Moderate training: effort ≥ 5 and ≥ 45 min (3.1 rule 2).
     public static let moderateEffort = 5.0
@@ -165,6 +168,8 @@ public struct RecoveryContext: Sendable, Hashable {
     public var matchToday: Bool
     public var matchTomorrow: Bool
     public var matchInTwoDays: Bool
+    /// A match three days after the day the session started (with the two flags before it: within 72 h of a match today).
+    public var matchInThreeDays: Bool
     /// Football sessions on the day the session started, this one included, and on the next day.
     public var sessionsToday: Int
     public var sessionsTomorrow: Int
@@ -187,7 +192,7 @@ public struct RecoveryContext: Sendable, Hashable {
 
     public init(sessionID: UUID, kind: SessionKind, start: Date, end: Date, activeSeconds: Double, effort: Double? = nil,
                 matchMinutesToday: Int? = nil, matchMinutesYesterday: Int? = nil, matchToday: Bool = false,
-                matchTomorrow: Bool = false, matchInTwoDays: Bool = false, sessionsToday: Int = 1, sessionsTomorrow: Int = 0,
+                matchTomorrow: Bool = false, matchInTwoDays: Bool = false, matchInThreeDays: Bool = false, sessionsToday: Int = 1, sessionsTomorrow: Int = 0,
                 next: UpcomingSession? = nil, temperatureC: Double? = nil, weighIn: SweatLoss? = nil,
                 ownLossPerHour: ClosedRange<Double>? = nil, bodyMassKg: Double? = nil, massSource: MassSource? = nil,
                 isMinor: Bool = false, birthYearKnown: Bool = true, bedtime: Date? = nil, bodyTrackingOn: Bool = false,
@@ -203,6 +208,7 @@ public struct RecoveryContext: Sendable, Hashable {
         self.matchToday = matchToday || kind == .match
         self.matchTomorrow = matchTomorrow
         self.matchInTwoDays = matchInTwoDays
+        self.matchInThreeDays = matchInThreeDays
         self.sessionsToday = max(1, sessionsToday)
         self.sessionsTomorrow = sessionsTomorrow
         self.next = next
@@ -439,20 +445,20 @@ extension RecoveryNutrition {
         return .later(days: max(days, 1))
     }
 
-    /// Today's carbohydrate day: match day, the day before a match, the day after one with ≥ 60 min
-    /// played and double days are heavy; then effort and duration decide between moderate and light
-    /// (NUTRITION.md 3.1 rules 2 and 3, 4.5/4).
+    /// Today's carbohydrate day: match day, the day before a match, the day after one with ≥ 60 min played
+    /// when the next match is within 72 h, and double days are heavy; then effort and duration decide between
+    /// moderate and light (NUTRITION.md 3.1 rules 2 and 3, 4.5/4).
     public static func today(_ c: RecoveryContext) -> CarbDay {
-        let dayAfterMatch = (c.matchMinutesYesterday ?? 0) >= dayAfterMatchMinutes
+        let dayAfterMatch = (c.matchMinutesYesterday ?? 0) >= dayAfterMatchMinutes && c.matchInTwoDays
         if c.matchToday || c.matchTomorrow || dayAfterMatch || c.sessionsToday >= 2 { return .heavy }
         let minutes = c.activeSeconds / 60
         let effort = c.effort ?? moderateEffort
         return effort >= moderateEffort && minutes >= moderateMinutes ? .moderate : .light
     }
 
-    /// Tomorrow is MD+1 after ≥ 60 min played, a match, MD-1 or a double day (3.1 rule 3).
+    /// Tomorrow is MD+1 after ≥ 60 min played with the next match within 72 h, a match, MD-1 or a double day (3.1 rule 3).
     public static func tomorrowHeavy(_ c: RecoveryContext) -> Bool {
-        let dayAfterMatch = c.matchToday && (c.matchMinutesToday ?? 0) >= dayAfterMatchMinutes
+        let dayAfterMatch = c.matchToday && (c.matchMinutesToday ?? 0) >= dayAfterMatchMinutes && c.matchInThreeDays
         return dayAfterMatch || c.matchTomorrow || c.matchInTwoDays || c.sessionsTomorrow >= 2
     }
 
@@ -610,6 +616,7 @@ extension RecoveryNutrition {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: day) ?? day
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: day) ?? day
         let inTwoDays = calendar.date(byAdding: .day, value: 2, to: day) ?? day
+        let inThreeDays = calendar.date(byAdding: .day, value: 3, to: day) ?? day
         func sameDay(_ a: Date, _ b: Date) -> Bool { calendar.isDate(a, inSameDayAs: b) }
         func minutes(_ match: SessionSummary) -> Int { match.diary?.minutesPlayed ?? Int((match.activeSeconds / 60).rounded()) }
         let matchDates = fixtures.map { $0.kickoff(in: calendar) } + [manualNextMatch].compactMap { $0 }
@@ -647,6 +654,7 @@ extension RecoveryNutrition {
             matchToday: kind == .match || matchDates.contains { sameDay($0, day) },
             matchTomorrow: matchDates.contains { sameDay($0, tomorrow) },
             matchInTwoDays: matchDates.contains { sameDay($0, inTwoDays) },
+            matchInThreeDays: matchDates.contains { sameDay($0, inThreeDays) },
             sessionsToday: 1 + recordedToday.count + plannedLaterToday,
             sessionsTomorrow: max(recordedTomorrow, plannedTomorrow),
             next: nextSession(after: end, excluding: window.id, started: window.start, sessions: sessions, schedule: schedule,

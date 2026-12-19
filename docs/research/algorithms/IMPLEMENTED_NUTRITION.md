@@ -10,8 +10,8 @@ Code: `Packages/AppCore/Sources/AppCore/RecoveryNutrition.swift` (rules, inputs,
 |---|---|---|---|
 | 1 | Body mass source | (b) Body module or a manual band in 5 kg steps | `RecoveryNutrition.manualMassAllowed` |
 | 2 | Card on by default? | On; body mass only on opt-in | `NutritionSettings.enabled = true` |
-| 3 | Ordinary training day | 5–7 g/kg at effort ≥ 5 and ≥ 45 min, else 3–5 g/kg (ACSM) | `dailyCarbsPerKg`, `moderateEffort`, `moderateMinutes` |
-| 4 | MD+1 6–8 g/kg for amateurs | Only after ≥ 60 minutes played | `dayAfterMatchMinutes` |
+| 3 | Ordinary training day | 3–6 g/kg at effort ≥ 5 and ≥ 45 min (UEFA 2021, one match a week; was ACSM 5–7 until 19 Dec 2026, C17), else 3–5 g/kg (ACSM) | `dailyCarbsPerKg`, `moderateEffort`, `moderateMinutes` |
+| 4 | MD+1 6–8 g/kg for amateurs | Only after ≥ 60 minutes played and only when the next match is within 72 h (C17; ours, from note 12); else an ordinary day | `dayAfterMatchMinutes`, `RecoveryContext.matchInTwoDays`, `.matchInThreeDays` |
 | 5 | Alcohol | (a) one neutral sentence, numbers only under "Why"; adults with a known birth year, after matches; player can switch it off | `alcoholOnlyAfterMatches`, `NutritionSettings.alcoholNote`, `RecoveryContext.knownAdult` |
 | 6 | Caffeine | Only the sleep sentence, adults with a known birth year; no pre-match dose (phase 3) | `caffeineHoursBeforeBed`, `RecoveryContext.knownAdult` |
 | 7 | Under 18 | Plate and plain foods, no per-kg values, nothing on alcohol or caffeine | `BodyComposition.isMinor` |
@@ -28,7 +28,7 @@ Code: `Packages/AppCore/Sources/AppCore/RecoveryNutrition.swift` (rules, inputs,
 | Next session < 8 h | 1–1.2 g/kg carbohydrate per hour for ≤ 4 h (or until the session); alternative 0.8 g/kg with 0.2–0.4 g/kg protein per hour | [N1] Table 1; [N4] |
 | Next session 8–24 h | Meal within 2 h: ~1 g/kg carbohydrate and 0.3–0.4 g/kg protein; before a session before 12:00 next day, breakfast with ~1 g/kg 1–2 h ahead | [N1][N2]; ~1 g/kg per meal inferred (lower end of 1–4 g/kg [N1]) |
 | Next session > 24 h or unknown | Usual meals; plate share by the day (quarter/third/half, Athlete's Plate) | [N1]; [N22] |
-| Day bands | Light 3–5, moderate 5–7 [N1]; match, MD-1, MD+1 (≥ 60 min), double day 6–8 g/kg [N2] (PRO) | [N1][N2] |
+| Day bands | Light 3–5 [N1], moderate 3–6 [N2] (one match a week; C17); match, MD-1, MD+1 (≥ 60 min and the next match within 72 h), double day 6–8 g/kg [N2] (PRO) | [N1][N2] |
 | Protein | 0.3–0.4 g/kg per meal, 3–4 meals, one before bed; shown per day as 1.2–1.6 g/kg (4 meals, lower half of ACSM 1.2–2.0) | [N1][N2][N3] |
 | Protein without body mass | 20–30 g per meal, e.g. 80 g chicken breast, 4 eggs or 250 g Greek yogurt (≈ 25 g) | overlap of [N5][N2][N3]; [N23] |
 | Fluids, weighed | 1.25–1.5 L per kg lost (existing `Hydration`, reused); with the next session more than a day away it adds "usual meals and drinks will do", with none known "no next session is planned yet" (BODY_COMPOSITION.md 12); always the note that drinks during the session or before the second weigh-in make the loss look smaller | [N1], [B39] |
@@ -48,7 +48,7 @@ Rounding (3.1 rule 9): grams per meal or hour to 5 g, per day to 25 g, litres to
 |---|---|
 | Body mass | Body module on: 7-day mean (≥ 3 readings) → reading within 30 days → manual band → none. Rounded to 5 kg. Never under 18. Never printed on the card ("for your approximate body mass"); `theCardNeverPrintsTheBodyMass` checks it. |
 | Next session | Recorded sessions after this one, the team week (timed slots; a slot without a time counts from the day after the session started; none while a break plan pauses the team), fixtures, the manual next-match date (only without an upcoming fixture, as for the day advice: `MatchSchedule.manualMatch`). Earliest calendar day first, timed before untimed. Days count from the day the session started, so after a session that ended past midnight the day it ended is "tomorrow". |
-| Today and tomorrow | "Today" is the day the session started. Match today = this session is a match or a fixture/manual match that day; MD-1 = match tomorrow; MD+1 = a recorded match yesterday with ≥ 60 minutes played; tomorrow MD-1 = match in two days; double day = 2+ sessions (recorded + planned later that day). |
+| Today and tomorrow | "Today" is the day the session started. Match today = this session is a match or a fixture/manual match that day; MD-1 = match tomorrow; MD+1 = a recorded match yesterday with ≥ 60 minutes played and a match in two days (within 72 h of it); tomorrow MD+1 needs a match three days from today the same way; tomorrow MD-1 = match in two days; double day = 2+ sessions (recorded + planned later that day). |
 | Effort | Rated effort, else the load channels' estimate per minute (heart rate × the player's effort-per-TRIMP ratio, else the usual load per minute), else effort 5 (duration decides). |
 | Minutes played | Match diary, else active time. |
 | Temperature | Player's noted temperature, else the looked-up felt temperature, else the air temperature. |
