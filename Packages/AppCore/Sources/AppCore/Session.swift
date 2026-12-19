@@ -143,6 +143,18 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// such a match out (decision O9). Optional: the watch never sets it, and records saved before it existed decode
     /// without it.
     public var importedFrom: ActivityFileFormat?
+    /// The hardware identifier of the watch that recorded the session (`hw.machine`, e.g. "Watch7,5"). Optional: files
+    /// from before it existed and imported files have none. Nothing reads it yet.
+    public var watchModel: String?
+
+    /// The record without what only the device keeps: the receiver fields of the fixes and the watch model. The
+    /// payload of anything that leaves the device is built from this, so it stays as it was before those fields.
+    public var withoutReceiverData: SessionRecord {
+        var copy = self
+        copy.watchModel = nil
+        copy.locations = locations.map(\.withoutReceiverFields)
+        return copy
+    }
 
     public init(
         id: UUID = UUID(),

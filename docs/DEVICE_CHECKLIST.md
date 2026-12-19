@@ -2,6 +2,8 @@
 
 Až bude mít Martin Mac (asi 17.–18. 12. 2026). Položky jsou seskupené podle sezení. V každé skupině jsou nahoře riziková místa (⚠): ztráta dat, špatně uložená data, pády. U položky je v závorce zdroj (číslo PR nebo ID rozhodnutí).
 
+Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrávky s pásem) je v `docs/VALIDATION_DAY.md`.
+
 ## Co je potřeba
 
 - Apple Watch Series 4 nebo novější s watchOS 10+. Ovládací prvky (Control Center) potřebují watchOS 26.
@@ -88,6 +90,9 @@ Až bude mít Martin Mac (asi 17.–18. 12. 2026). Položky jsou seskupené podl
 - [ ] Sběr kopů (Series 8+, H14): velikost okna (odhad 5–10 KB), počet oken za zápas, strop 500; velikost záznamu s 500 okny (ROADMAP, PLAN).
 - [ ] Počítání opakování (beta, G10): 50 Hz pohybu i se zhasnutým displejem, přesnost po cvicích ±1 v ≥ 90 % sérií, korunka a dvojí klepnutí, baterie. Zapnout nahrávání sérií a nasbírat data. Celý seznam je v `docs/research/GYM.md` §4.7 (ROADMAP, PLAN).
 - [ ] Nový hráč v posilovně: noha dostane ležící addukci (úroveň 1), ne Copenhagen; RDL doma začíná z tabulky činky (20 kg) a je použitelný (#520).
+- [ ] ⚠ Rychlost a kurz od přijímače (B1): ve skutečném záznamu z hodinek mají fixy `speed`, `speedAccuracy`, `course` a `courseAccuracy` (sdílený soubor JSON je bez nich schválně; vidět jsou v záloze, kde je záznam s polem označen `FBS2`); zjistit, které z nich hodinky hlásí jako neplatné (záporné → uloženo jako `nil`) a jak často (při stání, při pomalé chůzi, po startu GPS) (docs/research/STORAGE_TRANSFER_BATTERY.md kap. 5.1a).
+- [ ] Model hodinek (B1): záznam z hodinek nese `watchModel` ve tvaru „Watch…“ odpovídajícím skutečným hodinkám; v simulátoru je tam jiný řetězec.
+- [ ] Velikost záznamu (B1): zápas 90 min po přenosu na telefon; měřeno bylo jen na simulovaných datech (+7,4 B/fix).
 - [ ] Přenos na telefon: trénink dorazí, trasa, tep a pauzy sedí (ROADMAP).
 
 ## 4. Zápas

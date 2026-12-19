@@ -50,6 +50,7 @@ public struct SessionRecorder: Sendable {
         plannedPeriods: Int = 1,
         plannedPeriodMinutes: Int? = nil,
         capabilities: DeviceCapabilities? = nil,
+        watchModel: String? = nil,
         filter: TrackFilter = TrackFilter(),
         sprintRule: SprintRule = SprintRule()
     ) {
@@ -57,6 +58,7 @@ public struct SessionRecorder: Sendable {
             id: id, kind: kind, startDate: startDate, plannedPeriods: plannedPeriods,
             plannedPeriodMinutes: plannedPeriodMinutes, capabilities: capabilities
         )
+        record.watchModel = watchModel
         segmenter = TrackSegmenter(filter: filter)
         sprints = LiveSprintCounter(rule: sprintRule, filter: filter)
     }
