@@ -111,12 +111,13 @@ profesionální rezervy a kluby, kde hráči chodí do práce.
 | I. B třída | „Jako minimum vidím dvě tréninkové jednotky na úrovni I. B třídy“ [2]. | nízká, [předpoklad] 2 |
 | Okresní přebor | Hrající trenér Holedeče: „Chtěl bych trénovat dvakrát v týdnu, ale reálný je jeden trénink týdně.“ „Společné tréninky jsou jednou, maximálně dvakrát v týdnu.“ [3] | nízká až střední, 1–2 |
 | III. a IV. třída | Nic. | žádná, [předpoklad] 0–1 |
-| Veteráni 30+/40+ | Švýcarská celostátní studie zmiňuje „nízký počet tréninků některých amatérských týmů“ a u lig 30+/40+ nízkou frekvenci tréninků, ale číslo nedává [7]. | nízká |
+| Veteráni 30+/40+ | Švýcarská celostátní studie zmiňuje „nízký počet tréninků některých amatérských týmů“ a u lig 30+/40+ nízkou frekvenci tréninků, ale číslo nedává [7]. Sesterská studie téže skupiny (Gebert 2019, 705 zraněných hráčů, Švýcarsko, sebehodnocení zraněných) uvádí hodiny tréninku týdně: 30+/40+ **2,8 h**, 4.–5. liga **5,0 h**, 1.–3. liga **6,3 h** [31]. | nízká až střední |
 
 **Pro srovnání z ciziny:**
 
 - Portugalsko, 2. okresní divize Santarém: **3 tréninky + zápas** týdně, tréninky 94–100 minut [5].
-- Řecko, 4. divize, amatéři: **4 tréninky + zápas** týdně [6].
+- Řecko, 4. divize, amatéři: **4 tréninky + zápas** týdně [6]. Regionální amatéři jinde v Řecku: **3–4 tréninky** po ~70 min [32].
+- Španělsko, 5. liga: **3 tréninky po 90 min** [33].
 
 **Závěr [odvozeno]:** úroveň soutěže dává jen hrubý odhad. I v rámci jedné soutěže se týmy liší
 („lepší I.A třída“). Mezi zeměmi se stejné číslo ligy nedá přenést. Aplikace se má proto vždy zeptat na
@@ -282,6 +283,7 @@ který chce víc.
   `PLANNING.md`).
 - **Tělo jako cíl** jen při zapnutém sledování těla (`BODY_COMPOSITION.md`), nanejvýš 0,7 % hmotnosti
   týdně dolů, žádné rady k jídlu. Výchozí cíl je „neztloustnout přes pauzu“, ne hubnutí.
+  **Zrušeno rozhodnutím 19. 12. 2026 (C17, zrušit cíl hubnutí), kód to zatím má.** Důvody: rozpor s `NUTRITION.md` („neradí hubnout“) a s `BODY_COMPOSITION.md` 4, pravidlo 2; zdrojem 0,7 % týdně je studie elitních sportovců pod dohledem (Garthe 2011 [27]); riziko relativního nedostatku energie ve sportu (IOC RED-S). Do úpravy kódu (`BreakQuestionnaireView`) se tento bod ani rozhodnutí L8 neberou jako platné.
 
 ### 2.5 Návrat do týmové přípravy
 
@@ -633,6 +635,9 @@ pauzy v hráčových dnech (`ActivitySuggester.breakWeek`), „Hotovo“ uloží
 28. Haaland E, Hoff J. Non-dominant leg training improves the bilateral motor performance of soccer players. Scand J Med Sci Sports 2003;13(3):179–184. https://doi.org/10.1034/j.1600-0838.2003.00296.x [abstrakt přes Europe PMC]
 29. Woods C, Hawkins R, Hulse M, Hodson A. The Football Association Medical Research Programme: an audit of injuries in professional football – analysis of preseason injuries. Br J Sports Med 2002;36(6):436–441. https://doi.org/10.1136/bjsm.36.6.436 [abstrakt přes Europe PMC]
 30. Krutsch W, Hadji A, Tröß T, Szymski D, Aus der Fünten K, Gärtner B, Alt V, Meyer T. No increased injury incidence in the German Bundesliga after the SARS-CoV-2 virus lockdown. Arch Orthop Trauma Surg 2022;142(7):1571–1578. https://doi.org/10.1007/s00402-021-04060-2 [abstrakt přes Europe PMC]
+31. Gebert A, Gerber M, Pühse U, Gassmann P, Stamm H, Lamprecht M. A comparison of injuries in different non-professional soccer settings: incidence rates, causes and characteristics. Open Sports Sci J 2019;12:28. https://doi.org/10.2174/1875399X01912010028 [plný text]
+32. Kekelekis A, Kounali Z, Kofotolis N, Clemente FM, Kellis E. Epidemiology of injuries in amateur male soccer players: a prospective one-year study. Healthcare 2023;11(3):352. https://doi.org/10.3390/healthcare11030352 [plný text]
+33. Fernandez-Rio J, González-Víllora S, Valero-Valenzuela A, et al. Accelerometry-measured physical activity in amateur footballers. Is it enough to obtain health benefits? Sustainability 2020;12(11):4477. https://doi.org/10.3390/su12114477 [plný text]
 
 Ze zdrojů v repozitáři (nepřečteno znovu): Sæterbakken 2019 a ostatní studie úrovní (`LEAGUE_LEVELS.md`),
 Oliveira 2019, Rønnestad 2011, Wilson 2012, Bosquet 2007 (`algorithms/PLANNING.md`), Nicholson 2021, Dupont 2004
