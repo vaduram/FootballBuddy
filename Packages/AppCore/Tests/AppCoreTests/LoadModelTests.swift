@@ -164,6 +164,29 @@ struct LoadChannelTests {
         #expect(calibration.load(fast).mechanical == nil)
     }
 
+    /// 1 Hz GPS cannot measure decelerations (ACCELERATIONS.md), so they stay out of M and out of its reference.
+    @Test func decelerationsDoNotChangeTheMechanicalLoad() {
+        var calibration = LoadCalibration()
+        calibration.match.accelerations = 40
+        var few = summary(-1, highSpeed: 250, meters: 6000, accelerations: 20)
+        var many = few
+        few.decelerations = 0
+        many.decelerations = 60
+        #expect(calibration.load(few).mechanical == calibration.load(many).mechanical)
+        // 0.6 × 250/500 + 0.4 × 20/40
+        #expect(abs((calibration.load(many).mechanical ?? 0) - 0.5) < 1e-9)
+
+        let matches = [-2, -9, -16].map { offset -> SessionSummary in
+            var s = summary(offset, kind: .match, effort: 7, minutes: 90, highSpeed: 500, meters: 9000, accelerations: 30)
+            s.decelerations = 100
+            return s
+        }
+        #expect(MatchReference.learn(matches, now: now).accelerations == 30)
+        var noDecelerations = matches
+        for index in noDecelerations.indices { noDecelerations[index].decelerations = nil }
+        #expect(MatchReference.learn(noDecelerations, now: now).accelerations == 30)
+    }
+
     /// LOAD.md 3.1c: high-speed running for the mechanical load is the standard band (19.8 km/h and faster),
     /// whatever zones the player shows; personal zones from a 30-15 test start lower.
     @Test func mechanicalLoadUsesTheStandardHighSpeedBand() {

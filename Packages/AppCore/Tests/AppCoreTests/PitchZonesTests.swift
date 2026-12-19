@@ -121,9 +121,11 @@ struct PitchZonesTests {
             return LocationSample(time: t, coordinate: Self.at(30 + 20 * sin(t / 9), 50 + 40 * sin(t / 17)))
         }
         let record = SessionRecord(kind: .training, startDate: Date(), locations: run)
-        let estimated = try #require(SessionAnalysis(record: record, settings: AppSettings(),
-                                                     context: AnalysisContext(currentYear: 2026)).pitchZones)
-        #expect(estimated.estimatedPitch)
+        let guessed = SessionAnalysis(record: record, settings: AppSettings(), context: AnalysisContext(currentYear: 2026))
+        #expect(guessed.pitchIsEstimated)
+        #expect(guessed.pitchZones == nil)
+        #expect(guessed.heatmap != nil)
+        #expect(SessionSummary(record: record, analysis: guessed).pitchZonesVisited == nil)
 
         var settings = AppSettings()
         settings.pitches = [Self.clockwise]
@@ -132,6 +134,7 @@ struct PitchZonesTests {
         let known = try #require(SessionAnalysis(record: onPitch, settings: settings,
                                                  context: AnalysisContext(currentYear: 2026)).pitchZones)
         #expect(!known.estimatedPitch)
+        #expect(!SessionAnalysis(record: onPitch, settings: settings, context: AnalysisContext(currentYear: 2026)).pitchIsEstimated)
         #expect(isClose(known.total.total(.time) + known.total.outsideSeconds, 120))
     }
 

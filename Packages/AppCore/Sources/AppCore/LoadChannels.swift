@@ -216,7 +216,8 @@ public struct MatchReference: Sendable, Hashable {
     public var loadMatches: Int
     public var highSpeedMeters: Double
     public var highSpeedMatches: Int
-    /// Accelerations + decelerations; `nil` until three matches have them.
+    /// Speed-gain count (accelerations only: 1 Hz GPS cannot measure decelerations, `ACCELERATIONS.md`); `nil` until
+    /// three matches have it.
     public var accelerations: Double?
 
     public static let minimumMinutes = 60.0
@@ -236,7 +237,7 @@ public struct MatchReference: Sendable, Hashable {
             .sorted { $0.startDate > $1.startDate }
         let rated = matches.compactMap(\.load).filter { $0 > 0 }.prefix(recentMatches)
         let withGPS = matches.filter { $0.meters > 0 }.prefix(recentMatches)
-        let changes = withGPS.compactMap { s in s.accelerations.flatMap { a in s.decelerations.map { Double(a + $0) } } }
+        let changes = withGPS.compactMap { $0.accelerations.map(Double.init) }
         var reference = typical
         if rated.count >= minimumMatches, let median = Stats.median(Array(rated)) {
             reference.load = median
@@ -377,8 +378,8 @@ public struct LoadCalibration: Sendable, Hashable {
         if mechanicalEnabled, session.meters > 0 {
             let hsr = SeasonCalculator.highSpeed(session) / match.highSpeedMeters
             highSpeed = hsr
-            if let reference = match.accelerations, let a = session.accelerations, let d = session.decelerations {
-                mechanical = Self.highSpeedWeight * hsr + (1 - Self.highSpeedWeight) * Double(a + d) / reference
+            if let reference = match.accelerations, let a = session.accelerations {
+                mechanical = Self.highSpeedWeight * hsr + (1 - Self.highSpeedWeight) * Double(a) / reference
             } else {
                 mechanical = hsr
             }
