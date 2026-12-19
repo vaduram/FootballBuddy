@@ -50,12 +50,13 @@ never shows the frame before.
 
 **Trend:** latest best vs the mean of up to 3 earlier tests in 12 weeks. Probable change beyond 2.8 % (single-trial
 CV, Markovic et al. 2004), clear beyond 5.6 % (2×; Haugen & Buchheit 2016, Fig. 2 logic) [Inferred transfer].
+**Research note (Dec 2026, topic 07, confidence medium):** Markovic et al. 2004 measured the CV between trials in one session (2.4–4.6 % across jumps, [abstract](https://pubmed.ncbi.nlm.nih.gov/15320660/)), not between days. Between weeks My Jump showed a typical error of 4.6 % in men and 7.5 % in women (cited in [Pueo et al. 2023](https://doi.org/10.5114/biolsport.2023.118023)). The research suggests thresholds of about 5 % / 10 %, or a personal typical error from the first tests. The code still uses 2.8 % / 5.6 % (`JumpTrend.typicalErrorPercent`); changing them needs code (decision C7).
 
 ## 30 m sprint
 
 **Setups** (`SprintSetup`):
 - *Whole 30 m*: flat markers on the running line every 5 m (F–v profile) or 10 m (no profile: Morin's spreadsheet
-  needs ≥ 4 splits); phone side-on at 15 m, landscape, level at hip height. The app computes the distance from the
+  needs ≥ 4 splits; the research found this stricter than needed: 10, 20 and 30 m are enough for the profile in team-sport athletes, [Haugen et al. 2020](https://doi.org/10.1519/JSC.0000000000002890), abstract only; the code still requires ≥ 4 splits, changing it needs code, decision C7); phone side-on at 15 m, landscape, level at hip height. The app computes the distance from the
   chosen camera's field of view so 0–33 m fit (`SprintPlacement`): about 26 m for a 64° wide camera, about 12 m for a
   108° ultra-wide. The sprint prefers the widest camera that still films ≥ 120 fps.
 - *Finish zone*: phone at 25 m, sees 20–30 m. Gives top speed; the 30 m time needs the watch's start.
@@ -156,7 +157,7 @@ same way (simulated runners only); sources checked on 30 Nov 2026.
   from the tapped markers, so a tilted phone does not tilt the angles. When filmed at 240 fps the app reads 20–30 m again at the full rate (the run pass reads every second frame).
 - Speed reasons shown in the app: Hunter et al. 2005 and Clark et al. 2025 (below). The cue ("step down under the hips",
   the foot coming down and back just before landing) is coaching language for the "active touchdown" Hunter et al.
-  describe; no source tested it. Hints never talk about injuries (`TechniqueLocalizationTests`).
+  describe; no source tested it. It is an internal focus (a body part); the research (topic 23, confidence low to medium) favours an external wording, e.g. "push the ground back under you": in sprinting an external focus was slightly faster in less experienced runners (ES 0.22) and an internal one was not better in any reviewed study (Porter et al. 2015; Benz et al. 2016, via secondary sources), but the effect is small and disputed ([McKay et al. 2024](https://sportrxiv.org/index.php/server/preprint/download/304/version/396/612/550), secondary source). No speed gain can be promised. Hints never talk about injuries (`TechniqueLocalizationTests`).
 - Only numbers are stored: the hint, the medians and a stick figure of the example touchdown (joint positions in metres
   from the hip). The review screen opens the clip at that frame (frame scrubber); after saving, the clip is deleted as
   before and the results screen draws the stick figure.
@@ -257,7 +258,7 @@ Twelve yes/no items (1 = present), total 0–12, scored from iPhone 13 Pro slow 
 7 m from the lane, on the 25–30 m section of a 35 m sprint ("the end of the sprint transition phase"), i.e. **maximal
 velocity only**; it does not cover acceleration. Reliability: intra-rater ICC 0.828, inter-rater 0.799, inter-trial
 0.74, SEM 1 point; back kick, trunk rotation and trailing-leg extension had "poor to fair" inter-rater kappa. The paper
-is framed around hamstring injury and does **not** test any item against sprint speed.
+is framed around hamstring injury and does **not** test any item against sprint speed. A newer study does: [Nishioka et al. 2026, J Strength Cond Res](https://doi.org/10.1519/JSC.0000000000005614) (abstract only; 30 strength-trained people, 240 fps phone video) found the total S-MAS correlated with the 30 m time, ρ = 0.63. Nobody has validated an automatic S-MAS from pose.
 
 | # | Phase | S-MAS item (criterion) | Side camera + Vision joint centres | In the app |
 |---|---|---|---|---|
@@ -324,7 +325,7 @@ is framed around hamstring injury and does **not** test any item against sprint 
   markerless capture disagrees most at top-speed touchdown for hip, pelvis and foot.
 - [Gao et al. 2026 meta-analysis](https://doi.org/10.3389/fbioe.2026.1915559) (read): multi-camera 3D systems only (2D
   excluded); ≤ 60 Hz vs > 60 Hz showed no consistent difference. It says nothing about 2D at 120–240 fps.
-- Apple Vision: no peer-reviewed validation of its joint angles found (search, 29 Nov 2026).
+- Apple Vision: no peer-reviewed validation of its joint angles for the lower limb or running found (search, 29 Nov 2026). Dec 2026 update (topic 07): validations exist for shoulder range of motion ([van den Hoorn et al. 2024](https://doi.org/10.3390/s24020534), [van den Hoorn et al. 2026](https://doi.org/10.1177/17585732251360746), both abstract only) and, indirectly, for jump height (My Jump Lab uses Vision; [Balsalobre-Fernández & Varela-Olalla 2024](https://doi.org/10.3390/s24247897)).
 - Person size: keypoint accuracy falls as people get smaller in the picture
   ([Neumann & Vedaldi, "Tiny People Pose"](https://www.robots.ox.ac.uk/~vedaldi/assets/pubs/neumann18tiny.pdf), search
   snippet only); hence the pixel gate.
