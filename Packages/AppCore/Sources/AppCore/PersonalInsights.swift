@@ -103,7 +103,7 @@ public struct PersonalInsightInput: Sendable {
 
 public enum PersonalInsights {
     /// Patterns need at least this many matches (or nights) on each side.
-    public static let minimumPatternSample = PatternTest.minimumPerGroup
+    public static let minimumPatternSample = 5
     public static let minimumSleepPatternNights = PatternTest.minimumPerGroup
     static let patternLookbackDays = 90
     /// Days after a match on the personal recovery curve.
@@ -490,7 +490,7 @@ struct Engine {
             patterns.append(InsightPattern(text: t.ciPatternReturn(Format.number(average, digits: 1, language: language), returns.count),
                                            sampleSize: returns.count))
         }
-        if let dip = PatternTest.shift(dips, swc: PatternTest.checkInSWC), dip.difference > 0 {
+        if let dip = PatternTest.shift(.checkInDipAfterMatch, dips), dip.difference > 0 {
             patterns.append(InsightPattern(text: labelled(t.ciPatternDip(Format.number(dip.difference, digits: 1, language: language),
                                                                          dips.count), dip),
                                            sampleSize: dips.count))
@@ -517,14 +517,15 @@ struct Engine {
             guard let load = session.load else { continue }
             loadByDay[calendar.startOfDay(for: session.startDate), default: 0] += load
         }
-        let pairs = loadByDay.compactMap { loadDay, load -> (load: Double, total: Double)? in
+        let pairs = loadByDay.compactMap { loadDay, load -> (day: Date, load: Double, total: Double)? in
             guard let morning = entry(on: dayOffset(1, from: loadDay)), morning.ill != true else { return nil }
-            return (load, Double(morning.total))
+            return (loadDay, load, Double(morning.total))
         }.sorted { $0.load < $1.load }
         let third = pairs.count / 3
         guard third >= PatternTest.minimumPerGroup else { return nil }
-        let easy = pairs.prefix(third).map(\.total), hard = pairs.suffix(third).map(\.total)
-        guard let result = PatternTest.compare(easy, hard, swc: PatternTest.checkInSWC), result.difference > 0 else { return nil }
+        let easy = pairs.prefix(third).sorted { $0.day < $1.day }.map(\.total)
+        let hard = pairs.suffix(third).sorted { $0.day < $1.day }.map(\.total)
+        guard let result = PatternTest.compare(.loadToNextMorning, easy, hard), result.difference > 0 else { return nil }
         return InsightPattern(text: labelled(r.loadNextMorning(Format.number(result.difference, digits: 1, language: language),
                                                                hard.count, easy.count), result),
                               sampleSize: pairs.count)
@@ -634,11 +635,12 @@ struct Engine {
         let lookback = dayOffset(-PersonalInsights.patternLookbackDays, from: day)
         let matchSet = context.matchDays
         let recent = input.sleep.filter { $0.countsAsNight && Days.noon($0.day) >= lookback && calendar.storedDay($0.day) <= input.today && !context.isIll(Days.noon($0.day), calendar: calendar) }
+            .sorted { calendar.storedDay($0.day) < calendar.storedDay($1.day) }
         let before = recent.filter { matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
         let others = recent.filter { !matchSet.contains(calendar.storedDay($0.day)) }.map(\.hours)
         if before.count >= PersonalInsights.minimumSleepPatternNights, others.count >= PersonalInsights.minimumSleepPatternNights,
            let a = Stats(before)?.mean, let b = Stats(others)?.mean {
-            if let result = PatternTest.compare(before, others, swc: PatternTest.sleepSWCHours) {
+            if let result = PatternTest.compare(.sleepBeforeMatch, before, others) {
                 patterns.append(InsightPattern(text: labelled(t.slPatternBeforeMatch(hoursText(a), hoursText(b), before.count), result),
                                                sampleSize: before.count))
             } else {
@@ -714,7 +716,7 @@ struct Engine {
                                                                                calendar: calendar).baseline) else { return nil }
             return value - median
         }
-        if let shift = PatternTest.shift(curve.deltas[1] ?? [], swc: PatternTest.restingSWC), shift.difference > 0 {
+        if let shift = PatternTest.shift(.restingAfterMatch, curve.deltas[1] ?? []), shift.difference > 0 {
             let back = backOnDay(curve.deltas, swc: PatternTest.restingSWC, sign: 1)
             patterns.append(InsightPattern(text: labelled(r.restingAfterMatch(Int(shift.difference.rounded()), back, curve.matches), shift),
                                            sampleSize: curve.matches))
@@ -770,7 +772,7 @@ struct Engine {
                     calendar: calendar) else { return nil }
             return (value - before.mean) * 100
         }
-        if let shift = PatternTest.shift(curve.deltas[1] ?? [], swc: swc), shift.difference < 0 {
+        if let shift = PatternTest.shift(.hrvAfterMatch, curve.deltas[1] ?? [], swc: swc), shift.difference < 0 {
             let back = backOnDay(curve.deltas, swc: swc, sign: -1)
             patterns.append(InsightPattern(text: labelled(r.hrvAfterMatch(Int((-shift.difference).rounded()), back, curve.matches), shift),
                                            sampleSize: curve.matches))

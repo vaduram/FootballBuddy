@@ -112,7 +112,7 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
   - po pozdním kofeinu proti bez něj,
   - stres 1–2 proti 4–5; trojky se nepočítají.
 - **Metrika:** medián délky spánku z hodinek. Bez hodinek průměr hodnocení kvality spánku. Výhrada: vliv alkoholu na délku spánku je podle metaanalýzy nejistý [D6], takže „zatím žádný jasný rozdíl“ u alkoholu může hráče mylně uklidnit. Lepší signál je noční tep a HRV (rozhodnuto 19. 12. 2026, C18; v kódu zatím není).
-- **Podmínky zobrazení:** aspoň **5 nocí v každé skupině** (`PatternTest.minimumPerGroup`), za posledních 90 dní. Vždy se uvádějí počty nocí. Výhrada: `PatternTest` je jako ochrana před náhodou slabý, viz [algorithms/READINESS.md](algorithms/READINESS.md) 3.8 (vlastní simulace: asi 19 % falešně „jasný“ vzor u jednoho testu, asi 55 % hráčů za 90 dní).
+- **Podmínky zobrazení:** aspoň **8 nocí v každé skupině** (`PatternTest.minimumPerGroup`), za posledních 90 dní. Vždy se uvádějí počty nocí. „Jasný“ je vzor jen při 90% intervalu bez nuly na všech datech i v obou polovinách. Výhrada: ochrana před náhodou je jen částečná, viz [algorithms/READINESS.md](algorithms/READINESS.md) 3.8 a IMPLEMENTED_READINESS.md §6 (čísla jsou vlastní simulace, ne publikovaný výsledek).
 - **Formulace:** rozdíl pod nejmenším smysluplným rozdílem signálu (u spánku 20 min; `PatternTest`, IMPLEMENTED_READINESS.md §6) se označí „zatím žádný jasný rozdíl“. Texty jsou neutrální: žádné „měl bys“, „špatné“, „vyhni se“. Hlídá to test ve všech jazycích. Pod kartou je poznámka, že jde o vzorce, ne o důkaz příčiny.
 
 ---
