@@ -745,6 +745,8 @@ struct PainLogTests {
 
     /// Words that share a banned start: "health" is not "heal".
     static let allowedStarts = ["health"]
+    /// Allowed only inside the two head-knock guideline texts: the guideline's title and "suspected skull fracture".
+    static let guidelineStarts = ["concussion", "fractur", "zlomen", "złaman"]
 
     /// Phrases checked as substrings.
     static let bannedPhrases: [AppLanguage: [String]] = [
@@ -802,10 +804,12 @@ struct PainLogTests {
             #expect(texts.count > 150)
             let starts = (Self.bannedStarts[language] ?? []) + (Self.bannedStarts[.en] ?? []).filter { language != .en && $0.count > 5 }
             let s = L10n.pain(language)
-            // C19: the guideline's own title and warning signs name "concussion" and a skull fracture; no other text may.
+            // C19: the guideline's own title and warning signs name "concussion" and a skull fracture; no other text may,
+            // and these two texts may use no other banned word.
             let guideline = [s.headKnockTimeline, s.headKnockSigns]
             for text in texts {
-                for word in Self.words(text) where !guideline.contains(text) && !Self.allowedStarts.contains(where: { word.hasPrefix($0) }) {
+                let allowed = Self.allowedStarts + (guideline.contains(text) ? Self.guidelineStarts : [])
+                for word in Self.words(text) where !allowed.contains(where: { word.hasPrefix($0) }) {
                     for banned in starts where word.hasPrefix(banned) {
                         Issue.record("\(language): \"\(word)\" in: \(text)")
                     }
