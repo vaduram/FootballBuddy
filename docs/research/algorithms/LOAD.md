@@ -78,7 +78,7 @@ How to read this:
   - The weighting comes from each athlete's own HR–lactate curve (treadmill test).
   - Load is summed over every HR data point, not over the session mean.
   - It showed a dose–response with autonomic changes in 8 recreational marathon runners. *Verified.*
-  - Akubat 2012: in 9 professional youth soccer players over 6 weeks, iTRIMP related better to changes in velocity at lactate threshold than sRPE, Banister or team TRIMP. *Verified via abstract and citing review. The r = 0.67 figure is second-hand. DOI not confirmed.*
+  - Akubat 2012: in 9 professional youth soccer players over 6 weeks, iTRIMP related better to changes in velocity at lactate threshold than sRPE, Banister or team TRIMP. *Verified via abstract and citing review. DOI 10.1080/02640414.2012.712711, PMID 22857397. The r = 0.67 (p = 0.04, iTRIMP against the change in velocity at lactate threshold) is in the abstract. Fitness did not change significantly over the 6 weeks (p 0.16–0.63), and the abstract does not give r for the other methods, so "better than the others" cannot be checked from the abstract.*
 - **What this means for the app (inferred):**
   - The per-sample summation used by iTRIMP is precedent for computing Banister TRIMP per second rather than from the session mean HR. The mean HR of intermittent football hides its exponential cost.
   - The individual lactate-based weighting is not available without a lab test, so the generic Banister weighting stays. *Confidence medium.*
@@ -111,11 +111,11 @@ How to read this:
   - Inferred: our ≥ 2 m/s² counts from 1 Hz with a 5 s median are a **coarse trend only**. Weight them lower than HSR and never compare them with literature values. *Confidence medium-high.*
 - **Optical vs chest-strap HR:**
   - Pasadyn 2019 (50 athletes, treadmill, ECG reference): Polar H7 rc ≈ 0.98, Apple Watch III ≈ 0.96, others ≈ 0.89. Wrist accuracy fell as speed increased. *Verified.*
-  - I found no field validation of wrist HR during football. Inferred: arm swing, contact and sudden intensity changes make optical TRIMP less reliable in exactly the high-intensity minutes that carry most of the weight. *Confidence medium.*
+  - Field validation of wrist HR during football exists for one device: Ceugniez et al. 2025 (Fitbit Charge 4 against a Polar H10, 12 football players, 18 h): bias −16.5 bpm, MAPE 17.5 %, 35.5 % of the time with an error of ≥ 20 bpm (2.5 % when running) [Ceugniez 2025, JMIR mHealth uHealth 13:e54871, https://pmc.ncbi.nlm.nih.gov/articles/PMC11735015/]. For Apple Watch there is none. Inferred: arm swing, contact and sudden intensity changes make optical TRIMP less reliable in exactly the high-intensity minutes that carry most of the weight. *Confidence medium.*
 
 **Differential RPE.**
-- Wright 2020 (girls' soccer): ratings of breathlessness and leg-muscle exertion differed in 22 % of sessions (shared variance 14–35 %), which supports them as distinct inputs. *Verified, abstract.*
-- Inferred: one extra optional question ("legs vs breathing") gives a subjective mechanical channel when GPS is missing (indoors, gym). *Confidence low-medium for amateurs.*
+- Wright 2020 (girls' soccer): ratings of breathlessness and leg-muscle exertion differed in 22 % of sessions (shared variance 14–35 %), which supports them as distinct inputs. *Verified, abstract.* Weakened, Dec 2026: in adult elite football (55 players, 2 teams, a season) the two ratings differed in 22 % of units (range 0–64 %) and the difference could not be linked to external load; the authors find no evidence for the utility of dRPE [Houtmeyers 2022, IJSPP 17(9):1415–1424, https://doi.org/10.1123/ijspp.2021-0550, abstract only]. The one positive signal is a sum of muscular RPE that correlated negatively with fitness change (r −0.51 to −0.64, n = 19; research note 03 source 23).
+- Inferred: one extra optional question ("legs vs breathing") gives a subjective mechanical channel when GPS is missing (indoors, gym). *Confidence low-medium for amateurs; after Houtmeyers 2022 treat it as an unproven option, not as a channel.*
 
 ### 2.2 Accumulation over days
 
@@ -140,6 +140,7 @@ How to read this:
   - Impellizzeri 2020: there is no evidence supporting ACWR in load-management systems, and the ratio creates statistical artefacts (*verified*).
   - Impellizzeri 2021 [SS R33]: replacing chronic load with random values gave similar associations.
 - Conclusion (confidence high): use an uncoupled 7-day vs usual comparison purely as a description. No zones, no risk wording.
+- Weaknesses of EWMA, added Dec 2026: the starting value problem, no good behaviour when the load is reduced, discretisation and sparse data [Wang et al. 2020, Sports Med 50(7):1243–1254, https://doi.org/10.1007/s40279-020-01280-1, abstract only]. Newer method: model the acute and the chronic load separately and non-linearly; in both football cohorts the highest risk was at a low chronic load [Bache-Mathiesen et al. 2024, Biol Sport 41(1):119–134, https://doi.org/10.5114/biolsport.2024.127388, abstract only]. This is not an error in the text; it is an addition, and it does not change the descriptive use above.
 
 **Monotony and strain.**
 - Foster 1998 (25 athletes): most illnesses occurred when athletes exceeded *individual* thresholds, mainly of strain (weekly load × monotony, monotony = mean/SD of daily load). *Verified.*
@@ -270,7 +271,7 @@ fallback ref_HSR before 3 matches: 500 m
 - M: from the first session against the fallback; personal reference after 3 matches.
 
 **Pitfalls.**
-- RPE timing: ask about 30 min after the session, allow later.
+- RPE timing: ask right after the session ends; a reminder after 30 min is fine. In juniors the RPE straight after the session did not differ from the RPE at 30 min, and the order of easy and hard blocks did not change sRPE [Fanchini et al. 2015, IJSPP 10(4):426–430, https://doi.org/10.1123/ijspp.2014-0244, abstract only]; one exception, after an extremely exhausting finish (high-intensity functional training) the 0–20 min ratings were higher than at 30 min (research note 03). Recall within 24 h is almost as good (r = 0.98, typical error 8.3 %); after 72 h it is not (r = 0.73, typical error 35 %) [Scantlebury et al. 2018, JSCR 32(7):1975–1980, https://doi.org/10.1519/JSC.0000000000002099, abstract only; youth, not football only]. Mark entries older than about 48–72 h as "added later" (the code was not checked for this).
 - Heat or dehydration raise HR, which inflates TRIMP. That is inferred cardiac drift; show the temperature if it was noted.
 - Goalkeepers: HSR is near zero, so make M optional per position.
 - Gym, swimming and cycling have no meaningful GPS; use L only (sRPE is valid there [SS R4]).
@@ -423,7 +424,7 @@ Intensity class of a session (first rule that applies):
   RPE ≥ 7, or hard minutes ≥ 15, or TRIMP_HR per min ≥ 1.7   → hard      τ_int = 2.0 d
   RPE ≤ 4, or TRIMP_HR per min < 0.85 (≈ x < 0.5)            → easy      τ_int = 1.0 d
   otherwise                                                  → moderate  τ_int = 1.5 d
-  (no RPE and no HR: dRPE legs ≥ 7 → hard, else moderate)
+  (no RPE and no HR: dRPE legs ≥ 7 → hard, else moderate)   [weakened, Dec 2026: dRPE has no proven usefulness, Houtmeyers 2022; the fallback is a design choice, not evidence-based]
 
 R_int(t)  = Σ_i L_i · e^(−(t − end_i) / τ_int(i))         internal residual, AU
 R_mech(t) = Σ_i M_i · e^(−(t − end_i) / 2.5 d)            mechanical residual, match equivalents
@@ -582,7 +583,7 @@ A full Banister fit (k1, k2, τ1, τ2) is **not recommended**. It needs frequent
 - Impellizzeri FM, Marcora SM, Coutts AJ. 2019. Internal and external training load: 15 years on. *Int J Sports Physiol Perform* 14(2):270–273. doi:10.1123/ijspp.2018-0935 [metadata]
 - Stagno KM, Thatcher R, van Someren KA. 2007. A modified TRIMP to quantify the in-season training load of team sport players. *J Sports Sci* 25(6):629–634. doi:10.1080/02640410600811817 [abstract; zone weights from secondary sources]
 - Manzi V, Castagna C, Padua E, et al. 2009. Dose-response relationship of autonomic nervous system responses to individualized training impulse in marathon runners. *Am J Physiol Heart Circ Physiol* 296(6):H1733–H1740. doi:10.1152/ajpheart.00054.2009
-- Akubat I, Patel E, Barrett S, Abt G. 2012. Methods of monitoring the training and match load and their relationship to changes in fitness in professional youth soccer players. *J Sports Sci* 30(14):1473–1480. [DOI not confirmed] https://www.semanticscholar.org/paper/50ad44efac10e78f9e8e0b11d3fdc8f665c231a2
+- Akubat I, Patel E, Barrett S, Abt G. 2012. Methods of monitoring the training and match load and their relationship to changes in fitness in professional youth soccer players. *J Sports Sci* 30(14):1473–1480. doi:10.1080/02640414.2012.712711 (PMID 22857397; abstract only) https://www.semanticscholar.org/paper/50ad44efac10e78f9e8e0b11d3fdc8f665c231a2
 - Akubat I, Barrett S, Abt G. 2014. Integrating the internal and external training loads in soccer. *Int J Sports Physiol Perform* 9(3):457–462. doi:10.1123/ijspp.2012-0347
 - Lucia A, et al. 2003. Tour de France versus Vuelta a España: which is harder? *Med Sci Sports Exerc* 35(5):872–878. doi:10.1249/01.mss.0000064999.82036.b4
 - Morton RH, Fitz-Clarke JR, Banister EW. 1990. Modeling human performance in running. *J Appl Physiol* 69(3):1171–1177. doi:10.1152/jappl.1990.69.3.1171
@@ -619,6 +620,6 @@ A full Banister fit (k1, k2, τ1, τ2) is **not recommended**. It needs frequent
 - The zone boundaries of Stagno's TRIMPMOD (weights come from secondary sources only).
 - Hader 2019's "CK +30 % and CMJ −0.5 % per 100 m" regression: present in the paper, but I did not check how it was derived.
 - Jennings 2010's "CV 77 % for a 10 m sprint at 1 Hz" (secondary source).
-- Marchal et al. 2025 (*Sci Rep*), reportedly showing that a fatigue term improves fit but not prediction (page blocked, not opened).
+- Marchal et al. 2025 (*Sci Rep* 15:3706, https://doi.org/10.1038/s41598-025-88153-7), reportedly showing that a fatigue term improves fit but not prediction. Verified in the full text, Dec 2026 (research note 03): in two short-track datasets (7 and 14 athletes) the fatigue term improved the fit to the training data but not the prediction (p 0.57 and 0.41, cross-validation p > 0.40); the fatigue half-life in the data was 2–6 days; the fatigue and fitness parameters compensate each other and are not identifiable. Other sport, short series.
 - Any validation of wrist optical HR during actual football.
 - Any study of "rest after N hard days" in amateur football: none found.
