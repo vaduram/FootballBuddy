@@ -31,7 +31,7 @@ Nic z toho zatím neběželo na skutečném iPhonu ani hodinkách. Ověřené je
 
 Všechno je v GitHub Issues se štítkem `needs decision`. Nejdůležitější:
 
-1. **Apple Developer Program, 99 USD/rok (#84).** Bez něj nejde TestFlight (#90), iCloud (#56), komunita (#136) ani push. S Macem a bezplatným účtem jde jen vlastní zařízení (build platí 7 dní). Rozbor je v `docs/research/BACKEND_ARCHITECTURE.md`.
+1. **Apple Developer Program, 99 USD/rok (#84).** Bez něj nejde TestFlight (#90), iCloud (#56), komunita (#136) ani push. S Macem a bezplatným účtem jde jen vlastní zařízení (build platí 7 dní). Rozbor je v `docs/research/BACKEND_ARCHITECTURE.md`. Model příjmů (V2, 19. 12. 2026: fáze 1 zdarma, později rozhodnout znovu) ovlivní dvě věci (rešerše 12/2026, témata 18 a 24): poskytovatele počasí (Open-Meteo je zdarma jen nekomerčně, `docs/PRIVACY.md`) a status obchodníka podle DSA, který se řeší až před placenou verzí (V3, odloženo).
 2. **Otázky z ověření metrik (#263).** Asi 15 bodů, u každého moje doporučení. Stačí odpovědět „ano“ nebo „jinak“.
 3. **Backend komunity:** AWS místo CloudKitu (#252), souhrnné záznamy po soutěžích (#237). Na AWS nic nenasadím bez tvého souhlasu.
 4. **Video Veo:** klipy podle časové osy hodinek (#229), vlastní sledování hráčů (#230). Potřebuju ukázkové MP4 a souhlas klubu.
