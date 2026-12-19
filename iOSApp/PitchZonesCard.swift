@@ -40,15 +40,6 @@ struct PitchZonesCard: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.secondary)
             }
-            if zones.estimatedPitch {
-                Label {
-                    Text(verbatim: strings.zonesEstimated)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle").accessibilityHidden(true)
-                }
-                .font(.footnote)
-                .foregroundStyle(Theme.secondary)
-            }
         }
     }
 

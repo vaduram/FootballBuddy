@@ -35,6 +35,8 @@ struct SessionShareData {
     var title: String
     var result: String?
     var heatmap: Heatmap?
+    /// `false` when the outline was guessed from the track: the heatmap is drawn without pitch lines.
+    var pitchLines = true
     var meters: Double
     var topSpeed: Double
     var sprints: Int
@@ -228,6 +230,7 @@ struct ShareCardSheet: View {
             title: details?.opponent.map { SeasonStrings.current.versus($0) } ?? summary.name,
             result: result,
             heatmap: session?.analysis.heatmap,
+            pitchLines: session.map { !$0.analysis.pitchIsEstimated } ?? true,
             meters: summary.meters,
             topSpeed: summary.robustTopSpeed,
             sprints: summary.sprints,
@@ -316,13 +319,13 @@ struct SessionShareCard: View {
             if story {
                 if let photo {
                     HStack(alignment: .bottom, spacing: 8) {
-                        PitchCanvas(heatmap: data.heatmap, orientation: .vertical)
+                        PitchCanvas(heatmap: data.heatmap, orientation: .vertical, showsLines: data.pitchLines)
                             .frame(width: 164, height: 254)
                         CardPortrait(photo: photo, wholePhotoSize: CGSize(width: 136, height: 210))
                     }
                     .frame(height: 290)
                 } else {
-                    PitchCanvas(heatmap: data.heatmap, orientation: .vertical)
+                    PitchCanvas(heatmap: data.heatmap, orientation: .vertical, showsLines: data.pitchLines)
                         .frame(height: 290)
                         .frame(maxWidth: .infinity)
                 }
@@ -335,7 +338,7 @@ struct SessionShareCard: View {
                         CardPortrait(photo: photo, wholePhotoSize: CGSize(width: 118, height: 170))
                             .frame(width: 124)
                     } else {
-                        PitchCanvas(heatmap: data.heatmap, orientation: .vertical).frame(height: 170)
+                        PitchCanvas(heatmap: data.heatmap, orientation: .vertical, showsLines: data.pitchLines).frame(height: 170)
                         numbers(columns: 2)
                     }
                 }

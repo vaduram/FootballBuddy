@@ -29,6 +29,8 @@ struct PitchCanvas: View {
     let heatmap: Heatmap?
     var arrows: [PitchArrow] = []
     let orientation: Orientation
+    /// `false` on an outline guessed from the track: no lines, so no thirds or ends are implied.
+    var showsLines = true
 
     private let length = 105.0
     private let width = 68.0
@@ -52,23 +54,25 @@ struct PitchCanvas: View {
                 }
             }
 
-            var lines = Path()
-            lines.addPath(rectPath(u0: 0, v0: 0, u1: 1, v1: 1, size: size))
-            lines.move(to: point(u: 0.5, v: 0, size: size))
-            lines.addLine(to: point(u: 0.5, v: 1, size: size))
-            lines.addEllipse(in: rectFor(u0: 0.5 - 9.15 / length, v0: 0.5 - 9.15 / width,
-                                         u1: 0.5 + 9.15 / length, v1: 0.5 + 9.15 / width, size: size))
-            for end in [0.0, 1.0] {
-                for (depth, span) in [(16.5, 40.32), (5.5, 18.32)] {
-                    let du = depth / length
-                    let v0 = 0.5 - span / width / 2
-                    let v1 = 0.5 + span / width / 2
-                    lines.addPath(end == 0
-                        ? rectPath(u0: 0, v0: v0, u1: du, v1: v1, size: size)
-                        : rectPath(u0: 1 - du, v0: v0, u1: 1, v1: v1, size: size))
+            if showsLines {
+                var lines = Path()
+                lines.addPath(rectPath(u0: 0, v0: 0, u1: 1, v1: 1, size: size))
+                lines.move(to: point(u: 0.5, v: 0, size: size))
+                lines.addLine(to: point(u: 0.5, v: 1, size: size))
+                lines.addEllipse(in: rectFor(u0: 0.5 - 9.15 / length, v0: 0.5 - 9.15 / width,
+                                             u1: 0.5 + 9.15 / length, v1: 0.5 + 9.15 / width, size: size))
+                for end in [0.0, 1.0] {
+                    for (depth, span) in [(16.5, 40.32), (5.5, 18.32)] {
+                        let du = depth / length
+                        let v0 = 0.5 - span / width / 2
+                        let v1 = 0.5 + span / width / 2
+                        lines.addPath(end == 0
+                            ? rectPath(u0: 0, v0: v0, u1: du, v1: v1, size: size)
+                            : rectPath(u0: 1 - du, v0: v0, u1: 1, v1: v1, size: size))
+                    }
                 }
+                context.stroke(lines, with: .color(Theme.onPitch.opacity(0.4)), lineWidth: 1)
             }
-            context.stroke(lines, with: .color(Theme.onPitch.opacity(0.4)), lineWidth: 1)
 
             for arrow in arrows {
                 let start = point(u: arrow.from.u, v: arrow.from.v, size: size)
@@ -96,7 +100,7 @@ struct PitchCanvas: View {
     /// "Defensive third 30 %, middle third 45 %, attacking third 25 %", from the heatmap cells.
     private var spokenSummary: String {
         if !arrows.isEmpty { return String(localized: "Sprints drawn: \(arrows.count)") }
-        guard let heatmap, heatmap.columns > 0 else { return "" }
+        guard showsLines, let heatmap, heatmap.columns > 0 else { return "" }
         var thirds = [0.0, 0.0, 0.0]
         for row in 0..<heatmap.rows {
             for column in 0..<heatmap.columns {
@@ -170,10 +174,13 @@ struct PitchView: View {
                         .pickerStyle(.segmented)
 
                         PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
-                                    arrows: showSprints ? arrows : [], orientation: .vertical)
+                                    arrows: showSprints ? arrows : [], orientation: .vertical,
+                                    showsLines: !session.analysis.pitchIsEstimated)
                             .overlay(alignment: .topLeading) {
-                                Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
-                                    .accessibilityHidden(true)
+                                if !session.analysis.pitchIsEstimated {
+                                    Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
+                                        .accessibilityHidden(true)
+                                }
                             }
                             .padding(.horizontal, 10)
 
@@ -222,7 +229,9 @@ struct PitchView: View {
                                 .id("zones")
                         }
 
-                        swapDirectionButton(flipped: session.record.details.attackingDirectionFlipped == true)
+                        if !session.analysis.pitchIsEstimated {
+                            swapDirectionButton(flipped: session.record.details.attackingDirectionFlipped == true)
+                        }
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
