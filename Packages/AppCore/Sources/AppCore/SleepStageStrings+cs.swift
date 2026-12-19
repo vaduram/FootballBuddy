@@ -80,7 +80,7 @@ extension SleepStageStrings {
             "Ložnice, ve které není horko a dusno (Okamoto-Mizuno 2012, přehled).",
         ],
         deepDisrupts: [
-            "Kofein pozdě během dne: v průměru o 11 min méně hlubokého spánku a o 45 min méně spánku celkem. Kávu nejméně zhruba 9 hodin před spaním, předtréninkový nápoj zhruba 13 hodin (Gardiner 2023, metaanalýza).",
+            "Kofein pozdě během dne: v průměru o 11 min méně hlubokého spánku a o 45 min méně spánku celkem. Modelový odhad dává pro kávu (asi 107 mg) zhruba 9 hodin před spaním a pro předtréninkový nápoj (asi 220 mg) zhruba 13 hodin; velká dávka může spánek narušit i 12 hodin předem (Gardiner 2023, metaanalýza; Gardiner 2025, pokus).",
             "Horko s vlhkostí v ložnici (Okamoto-Mizuno 2012, přehled).",
             "Alkohol přidá hluboký spánek na začátku noci, ale naruší druhou polovinu (Ebrahim 2013, přehled).",
         ],

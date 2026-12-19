@@ -9900,36 +9900,36 @@
         }
       }
     },
-    "Stress": {
+    "Tension, nervousness": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stres"
+            "value": "Napětí, nervozita"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stress"
+            "value": "Anspannung, Nervosität"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stress"
+            "value": "Tension, nervosité"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estrés"
+            "value": "Tensión, nerviosismo"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stres"
+            "value": "Napięcie, nerwowość"
           }
         }
       }
@@ -16925,36 +16925,36 @@
         }
       }
     },
-    "Best matches": {
+    "Best rated matches": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nejlepší zápasy"
+            "value": "Nejlépe hodnocené zápasy"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beste Spiele"
+            "value": "Am besten bewertete Spiele"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meilleurs matchs"
+            "value": "Matchs les mieux notés"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mejores partidos"
+            "value": "Partidos mejor valorados"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Najlepsze mecze"
+            "value": "Najwyżej oceniane mecze"
           }
         }
       }

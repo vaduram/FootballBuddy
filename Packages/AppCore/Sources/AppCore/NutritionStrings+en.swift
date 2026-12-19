@@ -69,7 +69,7 @@ extension NutritionStrings {
         weighInDrinksNote: "Drinks during the session or before the second weigh-in make the loss look smaller.",
         saltNote: "Salty food helps your body hold on to what you drink.",
         alcoholNote: "Larger amounts of alcohol slow down how your muscles recover and how you rehydrate. If you drink, eat and have water first.",
-        caffeineNote: "No more coffee or energy drinks today: caffeine this close to bedtime shortens sleep.",
+        caffeineNote: "No more coffee or energy drinks today: caffeine this close to bedtime can shorten sleep.",
         portion: { food, n in
             switch food {
             case .rice: "\(n) g cooked rice"
@@ -109,7 +109,7 @@ extension NutritionStrings {
             "No energy numbers: watches estimate the energy you use with errors above 20 % (Shcherbina 2017).",
         ],
         whyAlcohol: "Alcohol: about 1–1.5 g per kg (4–6 half-litre beers at 75 kg) slowed muscle recovery in small lab studies; about 0.5 g/kg showed no effect (Barnes 2010, 2011; Parr 2014). UEFA 2021: at most 2 units now and then.",
-        whyCaffeine: "Caffeine within about 9 hours of bedtime shortens sleep (Gardiner 2023).",
+        whyCaffeine: "In one trial, one cup of coffee (about 100 mg of caffeine) did not change sleep even 4 hours before bed. A large dose (400 mg) made falling asleep later even 12 hours before, and people did not notice (Gardiner 2025, men only).",
         whyMinor: [
             "Under 18, Football Buddy shows no per-kilogram amounts and nothing about alcohol or caffeine: the plate and plain foods instead.",
             "Starchy food on part of every plate, more on match days; protein in every meal, the first within 2 hours after training (Sports Dietitians Australia 2014; IOC 2010).",

@@ -97,7 +97,7 @@ public struct ConfirmedOutline: Sendable {
 /// session started on a saved pitch gets it without asking; the list keeps count of their use.
 public enum PitchMemory {
     /// Two outlines overlapping at least this much (intersection over union) are the same ground.
-    /// Watch corners and OpenStreetMap differ by a few metres (IoU about 0.8); a half pitch or a
+    /// Watch corners and OpenStreetMap differ by a few metres (IoU about 0.8 on a full-size pitch, lower on a small one); a half pitch or a
     /// small pitch inside a big one stays a pitch of its own (IoU 0.5 or less).
     public static let sameGroundOverlap = 0.6
     /// The watch preselects a saved pitch when the session starts on it or this close to its lines

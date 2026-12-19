@@ -80,7 +80,7 @@ extension SleepStageStrings {
             "Un dormitorio que no sea caluroso ni húmedo (Okamoto-Mizuno 2012, revisión).",
         ],
         deepDisrupts: [
-            "Cafeína tarde en el día: de media 11 min menos de sueño profundo y 45 min menos de sueño en total. Un café al menos unas 9 horas antes de dormir, una bebida preentreno unas 13 horas (Gardiner 2023, metaanálisis).",
+            "Cafeína tarde en el día: de media 11 min menos de sueño profundo y 45 min menos de sueño en total. Una estimación de modelo da unas 9 horas antes de dormir para un café (unos 107 mg) y unas 13 horas para una bebida preentreno (unos 220 mg); una dosis grande puede alterar el sueño incluso 12 horas antes (Gardiner 2023, metaanálisis; Gardiner 2025, ensayo).",
             "Calor con humedad en el dormitorio (Okamoto-Mizuno 2012, revisión).",
             "El alcohol añade sueño profundo al principio de la noche pero altera la segunda mitad (Ebrahim 2013, revisión).",
         ],

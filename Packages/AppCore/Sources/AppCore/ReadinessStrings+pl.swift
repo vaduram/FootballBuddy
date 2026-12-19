@@ -60,7 +60,7 @@ extension ReadinessStrings {
         needGoodRange: { "Twoje dobre noce: \($0)–\($1)." },
         planBanking: { "Mecz za dwa dni: dziś i jutro \($0) minut wcześniej do łóżka, to trochę zapasu snu." },
         planEveningMatchTonight: "Dziś wieczorny mecz: późniejsze zaśnięcie po nim to norma, jutrzejszy plan to nadrobi.",
-        planAfterEveningMatch: { "Po wczorajszym wieczornym meczu: dziś \($0) minut wcześniej, a jeśli dzień pozwala, pomoże 20–30-minutowa drzemka wczesnym popołudniem." },
+        planAfterEveningMatch: { "Po wczorajszym wieczornym meczu: dziś \($0) minut wcześniej, a jeśli dzień pozwala, pomoże 20–45-minutowa drzemka wczesnym popołudniem." },
         planWeekDebt: { "W ostatnich 7 nocach zabrakło ci \($0) do twojej potrzeby. Badania sugerują, że około czterech dni nieco dłuższych nocy odrabia 1 godzinę." },
         planEarlyKickoff: "Lepiej wcześniej do łóżka niż skracać koniec nocy: wczesne wstawanie kosztuje więcej wydolności niż późne zaśnięcie.",
 

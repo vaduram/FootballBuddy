@@ -73,7 +73,7 @@ extension Strings {
         itemFatigue: "Müdigkeit",
         itemSleepQuality: "Schlafqualität",
         itemSoreness: "Muskelkater",
-        itemStress: "Stress",
+        itemStress: "Anspannung",
         itemMood: "Stimmung",
         sleepMissing: "Für letzte Nacht ist kein Schlaf erfasst.",
         sleepDetail: { last, usual in "Letzte Nacht \(last)" + (usual.map { ", sonst \($0)" } ?? "") + "." },
@@ -178,24 +178,24 @@ extension MetricGuide {
             MetricExplanation(
                 id: "checkIn",
                 title: "Morgen-Check-in",
-                summary: "Fünf Fragen dazu, wie du dich fühlst: im Mannschaftssport das empfindlichste Zeichen von Müdigkeit.",
+                summary: "Fünf Fragen dazu, wie du dich fühlst, nur mit deinen eigenen üblichen Werten verglichen.",
                 what: "Jeden Morgen bewertest du Müdigkeit, Schlafqualität, Muskelkater, Stress und Stimmung von 1 bis 5, wobei 5 am besten ist. Zusammen sind das 5 bis 25 Punkte. Ein optionaler Schalter „Ich fühle mich krank“ hält Krankheitstage aus deinen Normalwerten heraus.",
                 why: "Im Mannschaftssport reagiert das Befinden am Morgen deutlicher auf Training und Spiele als Pulsdaten. In einem Premier-League-Team waren Müdigkeit, Schlafqualität und Muskelkater am Tag nach dem Spiel um 35–40 % schlechter und besserten sich in den Folgetagen, während sich die Pulswerte kaum bewegten.",
                 howItWorks: "Die heutige Summe wird mit deinem Durchschnitt der letzten \(r.wellnessWindowDays) Tage verglichen, sobald du mindestens \(r.wellnessMinEntries) Check-ins über \(r.wellnessMinSpanDays) Tage hast. Die zwei Tage nach einem Spiel und Krankheitstage zählen nicht zu diesem Durchschnitt. Auffällig ist der Wert, wenn heute mindestens eine Standardabweichung und mindestens \(Int(r.wellnessMinimumDrop)) Punkte unter deinem Normalwert liegt, oder wenn eine Antwort \(r.wellnessLowItem) oder weniger ist und \(Int(r.wellnessMinimumDrop)) Punkte unter ihrem Normalwert liegt. Am Tag nach einem Spiel wird heute, sobald du \(r.postMatchMinMatches) frühere Spiele hast, mit deinen eigenen Morgen nach Spielen verglichen: innerhalb dieses Bereichs zählt er als erwartet, nicht als auffällig.",
                 whatToDo: "Antworte jeden Morgen zur gleichen Zeit, bevor du auf etwas anderes schaust, und ehrlich: Es ist nur für dich. Ein niedriger Wert am Tag nach dem Spiel ist normal; mehrere niedrige Tage hintereinander sind ein guter Grund für eine leichtere Woche.",
                 limits: "Er ist nur so gut wie deine Ehrlichkeit und Regelmäßigkeit. Er misst, wie du dich fühlst, nicht was in deinen Muskeln passiert.",
-                evidence: "Stark: Eine Übersicht über 56 Studien fand subjektive Werte empfindlicher für Trainingsbelastung als objektive."
+                evidence: "Eine Übersicht von 56 Studien fand subjektive Maße, oft aus mehreren Fragen zusammengesetzt, empfindlicher für die Trainingsbelastung als objektive. Diese fünf Fragen sind keine validierte Skala: vergleiche sie nur mit deinen eigenen üblichen Werten."
             ),
             MetricExplanation(
                 id: "sleep",
                 title: "Schlaf",
                 summary: "Gesamtschlaf der letzten Nacht: die wichtigste Zeit, in der sich dein Körper erholt.",
                 what: "Wie lange du in den 24 Stunden bis zum Aufwachen geschlafen hast, Nickerchen eingeschlossen, von der Apple Watch oder einem anderen Gerät, das Schlaf in Apple Health schreibt (zum Beispiel ein Smart Ring).",
-                why: "Im Schlaf repariert sich der Körper und erholt sich das Gehirn. In einer großen Auswertung von Studien senkten 6 Stunden Schlaf oder weniger die sportliche Leistung im Schnitt um etwa 7,6 %, am stärksten am Nachmittag und Abend.",
+                why: "Im Schlaf repariert sich der Körper und erholt sich das Gehirn. In einer großen Auswertung von Studien senkten 6 Stunden Schlaf oder weniger die sportliche Leistung im Schnitt um etwa 7,6 %, am stärksten am Nachmittag und Abend. Frühes Aufwachen schadete mehr als spätes Einschlafen (etwa 7,4 % gegenüber 5,9 %, Letzteres nicht signifikant; Craven 2022).",
                 howItWorks: "Der Wert ist auffällig nach \(hours(r.acuteShortNightHours)) Stunden Schlaf oder weniger, ab da fanden Studien eine geringere Leistung; oder unter \(hours(r.shortNightHours)) Stunden, wenn das zugleich mehr als \(hours(r.personalSleepMarginHours)) Stunde unter deiner üblichen Nacht liegt (der mittlere Wert deiner letzten \(r.sleepWindowNights) Nächte; mindestens \(r.sleepMinNights) nötig); oder wenn dir in den letzten \(r.debtNights) Nächten zusammen mindestens \(hours(r.debtHours)) Stunden zu deinem Schlafbedarf fehlten. Eine kürzere Nacht nach einem Abendspiel zählt als erwartet, wenn sie in deinem üblichen Bereich für solche Nächte liegt. Das entschuldigt nur diese eine Nacht: Was in den letzten \(r.debtNights) Nächten an Schlaf fehlt, zählt weiter. Weniger als 7 Stunden als Gewohnheit erscheinen als Trendhinweis, nicht als tägliche Warnung. Nach einer Nacht von \(hours(DayPlanner.veryShortNightHours)) Stunden oder weniger wird auch der heutige Vorschlag kürzer und leichter.",
                 whatToDo: "Eine kurze Nacht ist kein Grund, das Training auszulassen: Trainiere kürzer und weniger intensiv. Nach mehreren kurzen Nächten schütze zuerst deinen Schlaf, bevor du mehr trainierst. Trag die Uhr nachts mit eingeschaltetem Schlafmodus, sonst fehlen Nächte.",
                 limits: "Uhren messen die Gesamtschlafdauer gut, Schlafphasen (Tiefschlaf, REM) aber viel ungenauer. Deshalb nutzt der Bereitschaftswert nur die Gesamtdauer, und Phasen zeigt die App nur im Vergleich mit deinem üblichen Bereich. Bei Erwachsenen ist ein Zusammenhang zwischen Schlaf und Verletzungen nicht belegt.",
-                evidence: "Stark für geringere Leistung nach 6 Stunden oder weniger (eine Metaanalyse von 69 Publikationen). Die 7-Stunden-Linie ist ein Expertenkonsens für den gewohnten Schlaf; die persönliche Abweichung und die Schlafschuld-Regel sind Entscheidungen der App. Schwach für Verletzungen bei Erwachsenen."
+                evidence: "Mittel für geringere Leistung nach 6 Stunden oder weniger (eine Metaanalyse von 69 Publikationen, meist Männer). Die 7-Stunden-Linie ist ein Expertenkonsens für den gewohnten Schlaf; die persönliche Abweichung und die Schlafschuld-Regel sind Entscheidungen der App. Schwach für Verletzungen bei Erwachsenen."
             ),
             MetricExplanation(
                 id: "restingHeartRate",
@@ -226,7 +226,7 @@ extension MetricGuide {
                 what: "Nach jeder Einheit bewertest du die Anstrengung von 1 bis 10. Die Belastung der Einheit ist Anstrengung × Minuten; die Wochenbelastung zählt deine Einheiten der letzten 7 Tage zusammen, heute eingeschlossen. Einheiten ohne Bewertung zählen mit einer Schätzung aus Herzfrequenz oder Dauer, und die Karte sagt das dazu.",
                 why: "Anstrengung × Minuten ist der am besten geprüfte Weg, Trainingsbelastung zu messen. Er funktioniert für jede Einheit, auch ohne Uhr, und zeigt, wie eine Woche im Vergleich zu dem steht, was dein Körper gewohnt ist.",
                 howItWorks: "Die letzten 7 Tage werden mit deiner üblichen Woche verglichen, der durchschnittlichen Woche der vier Wochen davor. Über \(percent(r.wellAboveUsualLoad)) deiner üblichen Woche sagt die App es dir und der heutige Vorschlag vermeidet eine weitere harte Einheit.",
-                whatToDo: "Bewerte die ganze Einheit etwa 30 Minuten nach dem Ende, nicht nur die letzte Übung. Steigere deine Wochenbelastung Schritt für Schritt statt in großen Sprüngen.",
+                whatToDo: "Bewerte die ganze Einheit gleich nach dem Ende, nicht nur die letzte Übung. Steigere deine Wochenbelastung Schritt für Schritt statt in großen Sprüngen.",
                 limits: "Belastungsverhältnisse sagen keine Verletzungen einzelner Spieler voraus, deshalb beschreibt die App deine Woche nur. Deine übliche Woche erscheint nach vier Wochen mit Einheiten.",
                 evidence: "Stark für Anstrengung × Minuten als Maß der Belastung; schwach für jede Verletzungsschwelle."
             ),
@@ -244,13 +244,13 @@ extension MetricGuide {
             MetricExplanation(
                 id: "warmUp",
                 title: "FIFA 11+ Aufwärmen",
-                summary: "Ein 20-minütiges Aufwärmprogramm, das im Amateurfußball Verletzungen reduziert hat.",
+                summary: "Ein 20-minütiges Aufwärmprogramm, bei dem Studien, meist aus dem Jugend- und Collegefußball, weniger Verletzungen fanden.",
                 what: "Ein 20-minütiges Aufwärmen in drei Teilen: Laufübungen, dann Kraft, Sprünge und Gleichgewicht, am Ende schnellere Läufe. Vor einem Spiel nur die Laufteile.",
-                why: "In randomisierten Studien im Freizeit- und unteren Ligafußball hatten Teams mit dem FIFA 11+ etwa 39 % weniger Verletzungen. Nordic Hamstrings, ein Teil davon, verringerten bei Amateurspielern Verletzungen der hinteren Oberschenkelmuskulatur.",
+                why: "In randomisierten Studien, meist im Jugend- und Collegefußball, hatten Teams mit dem FIFA 11+ weniger Verletzungen. Bei erwachsenen Amateuren sind die Ergebnisse gemischt: Bei Veteranen von 43–45 Jahren sank bei einmal pro Woche die Zahl aller Verletzungen nicht, nur die der schweren (Hammes 2015). Nordic Hamstrings, ein Teil davon, können bei Amateurspielern Verletzungen der hinteren Oberschenkelmuskulatur verringern.",
                 howItWorks: "Die App zählt die Aufwärmprogramme, die du diese Woche als erledigt markierst; das Ziel sind \(FIFA11Plus.sessionsPerWeek). Mit eingeschalteter Erinnerung erinnert sie dich an deinen Trainingstagen, bis du es erreicht hast.",
                 whatToDo: "Mach es mindestens zweimal pro Woche, am besten zu Beginn des Trainings. Wähle für Teil 2 die Stufe, die du sauber ausführen kannst.",
                 limits: "Es hilft nur, wenn du es regelmäßig und sauber machst; die App kann deine Technik nicht prüfen. Das FIFA-11+-Handbuch zeigt jede Übung.",
-                evidence: "Stark: eine Metaanalyse randomisierter Studien im Amateurfußball."
+                evidence: "Mittel für Erwachsene: Die meisten Studien stammen von Jugendlichen und Studierenden, und die Wirkung hängt von der Regelmäßigkeit ab. Mittel auch für Nordic Hamstrings, die Verletzungen der hinteren Oberschenkelmuskulatur verringern können."
             ),
         ]
     }

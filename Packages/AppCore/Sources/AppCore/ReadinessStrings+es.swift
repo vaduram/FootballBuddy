@@ -60,7 +60,7 @@ extension ReadinessStrings {
         needGoodRange: { "Tus buenas noches: \($0)–\($1)." },
         planBanking: { "Partido en dos días: \($0) minutos antes a la cama hoy y mañana guarda un poco de sueño extra." },
         planEveningMatchTonight: "Partido esta noche: es normal acostarse más tarde después, el plan de mañana lo compensa.",
-        planAfterEveningMatch: { "Después del partido de anoche: \($0) minutos antes hoy y, si tu día lo permite, ayuda una siesta de 20–30 minutos a primera hora de la tarde." },
+        planAfterEveningMatch: { "Después del partido de anoche: \($0) minutos antes hoy y, si tu día lo permite, ayuda una siesta de 20–45 minutos a primera hora de la tarde." },
         planWeekDebt: { "En las últimas 7 noches te faltaron \($0) respecto a tu necesidad. Los estudios sugieren que unos cuatro días de noches algo más largas recuperan 1 hora." },
         planEarlyKickoff: "Mejor acostarte antes que recortar el final de la noche: madrugar cuesta más rendimiento que acostarse tarde.",
 

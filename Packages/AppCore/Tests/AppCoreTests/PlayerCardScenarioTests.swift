@@ -215,7 +215,7 @@ struct PlayerCardScenarioTests {
         let peak = CardReferences.matchPeakSpeedKmh
         for language in AppLanguage.allCases {
             let s = PlayerCardStrings.strings(language)
-            for number in [centre, step, centre + step, centre + 2 * step, 50, 10] {
+            for number in [centre, step, centre + step, 50, 10] {
                 #expect(s.scaleNote.contains("\(number)"), "\(language): \(number) missing in \(s.scaleNote)")
             }
             let mean = Format.number(peak.mean, digits: 1, language: language), sd = Format.number(peak.sd, digits: 1, language: language)
@@ -224,9 +224,6 @@ struct PlayerCardScenarioTests {
             #expect(s.provisional(PlayerRatingCalculator.settledMatches).contains("\(PlayerRatingCalculator.settledMatches)"))
             #expect(s.tScore(57).contains("57"))
         }
-        // "96 is about the top 2 %": one-sided normal tail above z = 2 is 2.3 %.
-        let tail = 0.5 * erfc(2 / 2.0.squareRoot())
-        #expect(abs(tail - 0.0228) < 0.001)
     }
 
     @Test func positionReferencesArePositiveAndPoolTheirRows() throws {

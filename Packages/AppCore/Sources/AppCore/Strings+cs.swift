@@ -73,7 +73,7 @@ extension Strings {
         itemFatigue: "únava",
         itemSleepQuality: "kvalita spánku",
         itemSoreness: "bolest svalů",
-        itemStress: "stres",
+        itemStress: "napětí",
         itemMood: "nálada",
         sleepMissing: "Za poslední noc chybí záznam spánku.",
         sleepDetail: { last, usual in "Poslední noc \(last)" + (usual.map { ", obvykle \($0)" } ?? "") + "." },
@@ -178,24 +178,24 @@ extension MetricGuide {
             MetricExplanation(
                 id: "checkIn",
                 title: "Ranní dotazník",
-                summary: "Pět otázek o tom, jak se cítíš: v týmových sportech nejcitlivější ukazatel únavy.",
+                summary: "Pět otázek o tom, jak se cítíš, porovnávaných jen s tvými vlastními obvyklými hodnotami.",
                 what: "Každé ráno ohodnotíš únavu, kvalitu spánku, bolest svalů, stres a náladu od 1 do 5, kde 5 je nejlepší. Dohromady 5 až 25 bodů. Volitelný přepínač „Není mi dobře“ vynechá dny nemoci z tvého normálu.",
                 why: "V týmových sportech reaguje ranní pocit na tréninky a zápasy zřetelněji než data z tepu. V týmu Premier League byly ranní únava, kvalita spánku a bolest svalů den po zápase o 35–40 % horší a v dalších dnech se zlepšovaly, zatímco tepové ukazatele se skoro nehnuly.",
                 howItWorks: "Dnešní součet se porovná s tvým průměrem za posledních \(r.wellnessWindowDays) dní, jakmile máš aspoň \(r.wellnessMinEntries) dotazníků za \(r.wellnessMinSpanDays) dní. Dva dny po zápase a dny nemoci se do průměru nepočítají. Ukazatel je mimo, když je dnešek aspoň o jednu směrodatnou odchylku a zároveň aspoň o \(Int(r.wellnessMinimumDrop)) body pod tvým normálem, nebo když je jedna odpověď \(r.wellnessLowItem) a méně a o \(Int(r.wellnessMinimumDrop)) body pod svým normálem. Den po zápase, jakmile máš \(r.postMatchMinMatches) dřívější zápasy, se dnešek porovná s tvými vlastními rány po zápase: v tom rozmezí se počítá jako očekávaný, ne mimo.",
                 whatToDo: "Odpovídej každé ráno ve stejnou dobu, než se podíváš na cokoli jiného, a upřímně: je to jen pro tebe. Nízké skóre den po zápase je normální; několik nízkých dnů po sobě je dobrý důvod na lehčí týden.",
                 limits: "Je jen tak dobrý, jak upřímně a pravidelně ho vyplňuješ. Měří, jak se cítíš, ne co se děje uvnitř svalů.",
-                evidence: "Silné: přehled 56 studií zjistil, že subjektivní ukazatele reagují na tréninkovou zátěž citlivěji než objektivní."
+                evidence: "Přehled 56 studií zjistil, že subjektivní ukazatele, často složené z více otázek, reagují na tréninkovou zátěž citlivěji než objektivní. Těchto pět otázek není validovaná škála: porovnávej je jen se svými obvyklými hodnotami."
             ),
             MetricExplanation(
                 id: "sleep",
                 title: "Spánek",
                 summary: "Celková délka spánku za poslední noc: hlavní doba, kdy se tělo zotavuje.",
                 what: "Délka spánku za 24 hodin do probuzení včetně šlofíků z Apple Watch nebo jiného zařízení, které zapisuje spánek do Apple Zdraví (například chytrý prsten).",
-                why: "Ve spánku se tělo opravuje a mozek zotavuje. Ve velké analýze studií spánek 6 hodin a méně zhoršil sportovní výkon v průměru asi o 7,6 %, nejvíc u odpoledních a večerních tréninků.",
+                why: "Ve spánku se tělo opravuje a mozek zotavuje. Ve velké analýze studií spánek 6 hodin a méně zhoršil sportovní výkon v průměru asi o 7,6 %, nejvíc u odpoledních a večerních tréninků. Dřívější probuzení uškodilo víc než pozdní usnutí (asi 7,4 % proti 5,9 %, to druhé nevýznamné; Craven 2022).",
                 howItWorks: "Ukazatel je mimo po spánku \(hours(r.acuteShortNightHours)) hodin a méně, kde studie zjistily nižší výkon; nebo pod \(hours(r.shortNightHours)) hodin, pokud je to zároveň o víc než \(hours(r.personalSleepMarginHours)) hodinu méně než tvoje obvyklá noc (prostřední hodnota z posledních \(r.sleepWindowNights) nocí; potřeba aspoň \(r.sleepMinNights)); nebo když ti za poslední \(r.debtNights) noci dohromady chyběly aspoň \(hours(r.debtHours)) hodiny do potřeby spánku. Kratší noc po večerním zápase se počítá jako očekávaná, když je v tvém obvyklém rozmezí pro takové noci. Omluví to jen tu jednu noc: chybějící spánek za poslední \(r.debtNights) noci se počítá dál. Spánek pod 7 hodin jako zvyk se ukáže jako zpráva o trendu, ne jako denní varování. Po spánku \(hours(DayPlanner.veryShortNightHours)) hodin a méně je i dnešní doporučení kratší a lehčí.",
                 whatToDo: "Jedna krátká noc není důvod vynechat trénink: dej si kratší a méně intenzivní. Po několika krátkých nocích chraň spánek dřív, než přidáš trénink. Nos hodinky v noci se zapnutým režimem Spánek, jinak noci chybí.",
                 limits: "Hodinky měří celkovou délku spánku dobře, fáze spánku (hluboký, REM) ale mnohem méně přesně, proto ukazatel připravenosti počítá jen s celkovou délkou a fáze aplikace ukazuje jen proti tvému obvyklému rozmezí. U dospělých souvislost spánku a zranění prokázaná není.",
-                evidence: "Silné pro nižší výkon po 6 hodinách a méně (metaanalýza 69 publikací). Hranice 7 hodin je konsenzus odborníků pro dlouhodobý spánek; osobní odchylka a pravidlo spánkového dluhu jsou volba aplikace. Slabé pro zranění u dospělých."
+                evidence: "Střední pro nižší výkon po 6 hodinách a méně (metaanalýza 69 publikací, většinou muži). Hranice 7 hodin je konsenzus odborníků pro dlouhodobý spánek; osobní odchylka a pravidlo spánkového dluhu jsou volba aplikace. Slabé pro zranění u dospělých."
             ),
             MetricExplanation(
                 id: "restingHeartRate",
@@ -226,7 +226,7 @@ extension MetricGuide {
                 what: "Po každém tréninku ohodnotíš námahu od 1 do 10. Zátěž jednotky je námaha × minuty; týdenní zátěž sčítá tvoje jednotky za posledních 7 dní včetně dneška. Jednotky bez hodnocení se počítají s odhadem podle tepu nebo délky a karta to uvede.",
                 why: "Námaha × minuty je nejlépe ověřený způsob, jak měřit tréninkovou zátěž. Funguje pro jakýkoli trénink, i bez hodinek, a ukáže, jak se týden liší od toho, na co je tvoje tělo zvyklé.",
                 howItWorks: "Posledních 7 dní se porovná s tvým obvyklým týdnem, tedy průměrným týdnem ze čtyř týdnů před nimi. Nad \(percent(r.wellAboveUsualLoad)) tvého obvyklého týdne to aplikace řekne a dnešní doporučení se vyhne dalšímu těžkému tréninku.",
-                whatToDo: "Hodnoť celý trénink asi 30 minut po skončení, ne jen poslední cvičení. Zátěž v týdnu zvyšuj postupně, ne velkými skoky.",
+                whatToDo: "Hodnoť celý trénink hned po skončení, ne jen poslední cvičení. Zátěž v týdnu zvyšuj postupně, ne velkými skoky.",
                 limits: "Poměry zátěže nepředpovídají zranění jednotlivého hráče, proto aplikace týden jen popisuje. Tvůj obvyklý týden se objeví po čtyřech týdnech tréninků.",
                 evidence: "Silné pro námahu × minuty jako míru zátěže; slabé pro jakoukoli hranici pro zranění."
             ),
@@ -244,13 +244,13 @@ extension MetricGuide {
             MetricExplanation(
                 id: "warmUp",
                 title: "Rozcvička FIFA 11+",
-                summary: "Dvacetiminutová rozcvička, která v amatérském fotbale snížila počet zranění.",
+                summary: "Dvacetiminutová rozcvička, u které studie, hlavně z mládežnického a vysokoškolského fotbalu, našly méně zranění.",
                 what: "Dvacetiminutová rozcvička ve třech částech: běžecká cvičení, pak síla, skoky a rovnováha, nakonec rychlejší běh. Před zápasem jen běžecké části.",
-                why: "V randomizovaných studiích v rekreačním a nižším soutěžním fotbale měly týmy s FIFA 11+ asi o 39 % méně zranění. Severské zakopávání, které je její součástí, snížilo u amatérských hráčů počet zranění zadních stehenních svalů.",
+                why: "V randomizovaných studiích, hlavně v mládežnickém a vysokoškolském fotbale, měly týmy s FIFA 11+ méně zranění. U dospělých amatérů jsou výsledky smíšené: u veteránů ve věku 43–45 let při jednom cvičení týdně celkový počet zranění neklesl, jen těch těžkých (Hammes 2015). Severské zakopávání, které je její součástí, může u amatérských hráčů snížit počet zranění zadních stehenních svalů.",
                 howItWorks: "Aplikace počítá rozcvičky, které tento týden označíš jako hotové; cílem jsou \(FIFA11Plus.sessionsPerWeek). Se zapnutou připomínkou ti v tréninkové dny připomene, dokud cíle nedosáhneš.",
                 whatToDo: "Dělej ji aspoň dvakrát týdně, ideálně na začátku tréninku. Pro část 2 si vyber úroveň, kterou zvládneš technicky správně.",
                 limits: "Pomáhá jen tehdy, když ji děláš pravidelně a dobře; techniku aplikace zkontrolovat neumí. Jednotlivá cvičení ukazuje příručka FIFA 11+.",
-                evidence: "Silné: metaanalýza randomizovaných studií v amatérském fotbale."
+                evidence: "Střední u dospělých: většina studií je z mládeže a vysokých škol a účinek závisí na pravidelnosti. Střední i u severského zakopávání, které může snížit počet zranění zadních stehenních svalů."
             ),
         ]
     }

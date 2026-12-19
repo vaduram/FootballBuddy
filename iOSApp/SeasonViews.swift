@@ -223,7 +223,7 @@ struct SeasonView: View {
 
     private func bestMatches(_ summary: SeasonSummary) -> some View {
         Card {
-            CardHeader(title: "Best matches")
+            CardHeader(title: "Best rated matches")
             if summary.bestMatches.isEmpty {
                 Text("No matches yet.").foregroundStyle(Theme.secondary)
             } else {

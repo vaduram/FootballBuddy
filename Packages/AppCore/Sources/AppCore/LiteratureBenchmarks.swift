@@ -12,7 +12,7 @@ public enum LiteratureBenchmarks {
     public enum Metric: String, Sendable, CaseIterable {
         /// Kilometres in a full match.
         case distanceKm
-        /// Metres per minute of play; comparable for partial matches too.
+        /// Metres per minute of play. Substitutes cover more metres per minute, so it is not fully comparable for partial matches.
         case metersPerMinute
     }
 
