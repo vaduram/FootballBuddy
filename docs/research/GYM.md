@@ -24,7 +24,7 @@ Co jsem v repu četl: `docs/research/algorithms/WORKOUTS.md` (pravidla, karty S1
 4. **Katalog.** Navrhuji 97 cviků (§2.5). Každý má partii, pohybový vzor, vícekloubový/izolovaný, vybavení, varianty, obtížnost, zatěžované oblasti a to, zda ho hodinky spočítají. **Náhrada** se hledá nejdřív ve stejném vzoru (výpad → bulharský dřep, výstup na stupínek, dřep ve výpadu), pak na stejnou partii jiným vzorem.
 5. **Váhy.** Bez testu maxima. První trénink začne lehce a po každé sérii řekneš *lehké / akorát / těžké*. Aplikace z toho odhadne maximum (Epley) a navrhne další sérii. Když váhu změníš (50 → 70 kg), aplikace ji vezme jako nový základ. Další trénink z toho vychází. Kroky zvyšování podle ACSM: o 2–10 %, když dvakrát po sobě zvládneš o 1–2 opakování víc [G22].
 6. **Hodnocení „lehké/akorát/těžké“ je hrubé, ale funguje.** Odhad zbývajících opakování (RIR) se v průměru plete asi o 1 opakování, lidé spíš podceňují, kolik ještě zvládnou [G27]. Autoregulace podle RIR dává stejnou nebo o něco lepší sílu než pevná procenta [G26, G28, G29].
-7. **Počítání opakování.** Literatura: ±1 opakování v 91–93 % sérií v laboratoři [G40, G41]. S Apple Watch v reálné posilovně chyba asi 1,4–2,6 opakování na sérii u benche, dřepu a mrtvého tahu [G42]. Spolehlivé budou tlaky, přítahy, bicepsy, švihy a skoky. Stroje na nohy a výdrže ne. Oprava počtu po sérii korunkou musí být samozřejmost.
+7. **Počítání opakování.** Literatura: ±1 opakování v 91–93 % sérií v laboratoři, u Soro se dvěma senzory (zápěstí i kotník), počítání jen ze zápěstí nebylo uvedeno [G40, G41]. S Apple Watch v reálné posilovně chyba (RMSE) asi 1,4–2,6 opakování na sérii u benche, dřepu a mrtvého tahu [G42]; pro samotné zápěstí tedy laťka ±1 v ≥ 90 % je optimistická. Spolehlivé budou tlaky, přítahy, bicepsy, švihy a skoky. Stroje na nohy a výdrže ne. Oprava počtu po sérii korunkou musí být samozřejmost.
 8. **Animace.** Doporučuji **vlastní 2D postavičku z několika klíčových póz** kreslenou v SwiftUI Canvas (aplikace už kreslí kostru u techniky sprintu). Žádné licenční riziko, malá velikost, jde řídit tempem. Otevřené datasety mají problém: obrázky free-exercise-db nemají známý původ, wger a Everkinetic jsou CC BY-SA (sdílet stejně a zákaz DRM), ExerciseDB zdarma jen nekomerčně [G50–G55]. Placená alternativa: knihovna Lottie animací asi za 1 299 USD [G56].
 9. **Bolest.** Seznam náhrad nikdy nefiltruje podle bolesti a nenabízí „cvik pro koleno“. Bolestivá oblast jen zablokuje set, jak to dělá dnešní `WorkoutRules` (§6.3). Jinak hrozí, že aplikace bude zdravotnický prostředek (PAIN_LOG.md).
 10. **Pořadí práce:** (1) katalog 40 cviků, sestavení setu, výměna, zápis vah a hodnocení, návrh váhy; (2) totéž na hodinkách bez počítání; (3) animace; (4) počítání opakování; (5) rozšíření katalogu. Kamera (#296) až potom.
@@ -65,6 +65,7 @@ Co jsem v repu četl: `docs/research/algorithms/WORKOUTS.md` (pravidla, karty S1
 | Příprava (pre-season) | 2× | 1–2× | 1–2× | Helgerud 2011 [G1] [pro] (převzato) |
 | Pauza, mimo sezónu | 2–3× (celé tělo) | 2× | 2× | ACSM: začátečník 2–3 dny týdně [G22] |
 
+- Platí pro udržení. Amatér bez silového základu z přípravy nemá co udržovat: zlepšení v sezóně ukázaly programy 2× týdně [G48], proto pro něj blok budování 2× týdně, pak údržba 1× (odhad, *jistota střední*; limit 1× v aplikaci to zatím neumí).
 - Údržba v sezóně: držet **váhu**, ubrat **série** [G3]. Jednou za dva týdny už síla a sprint klesly [G2] [pro].
 - Začátečník podle ACSM: 1–3 série na cvik, 8–12 opakování [G22]. Pokročilý: 1–12 opakování, důraz na těžké 1–6 [G22].
 
@@ -85,8 +86,8 @@ Dnešní pravidla (`WorkoutRules`, WORKOUTS.md §4.1) platí dál. Pro nové typ
 ### 1.4 Interference s během
 
 - Silový a aerobní trénink spolu nebrzdí sval ani maximální sílu. **Výbušná síla** ale může růst méně, hlavně když jsou ve stejném tréninku [G21] (metaanalýza 43 studií). *Jistota: střední.*
-- Běh brzdí silové zisky víc než kolo [G13] (převzato). Odstup ≥ 6 h stačí [G14] (převzato).
-- Pro aplikaci: dynamický set nohou nedávat hned po intervalech. Do 24 h po nohách nabízet kolo místo běžeckých intervalů (už existuje jako poznámka `considerBike`).
+- Běh brzdí silové zisky víc než kolo [G13] (převzato). Odstup ≥ 6 h stačí [G14] (převzato). Novější metaanalýza: odstup ≥ 3 h výbušnost neoslabil, ale nevýznamnost v podskupině není důkaz nulového efektu [G47]; ≥ 6 h zůstává opatrné pravidlo aplikace.
+- Pro aplikaci: dynamický set nohou nedávat hned po intervalech. Do 24 h po nohách nabízet kolo místo běžeckých intervalů (už existuje jako poznámka `considerBike`). Důvod je šetření nohou, ne menší interference: metaanalýza 43 studií nenašla rozdíl mezi kolem a během [G47].
 
 ---
 
@@ -417,7 +418,7 @@ Návrh pravidel (D, v rámci ACSM):
 - Bench a dřep jen se zarážkami nebo s jistícím (D, praxe).
 - Rozcvička: obecná (W ze WORKOUTS.md) a 1–3 lehčí série hlavního cviku (S1 má 2).
 - Bolest: stávající pravidlo `PainGuard`: vedená rutina končí nad 3/10. Platí i pro posilovnu.
-- Riziko: ve sportech se zvedáním činek (vzpírání, powerlifting, kulturistika, strongman) 2–4 zranění na 1000 h, kulturistika jen 0,24–1 [G36]. Rekreační posilování s RIR 1–3 bude spíš níž (odvozeno, *jistota nízká*).
+- Riziko: ve sportech se zvedáním činek (vzpírání, powerlifting, kulturistika, strongman) kulturistika 0,24–1, strongman 4,5–6,1 a Highland Games 7,5 zranění na 1000 h [G36]; rozsah pro vzpírání a powerlifting jsem v abstraktu nenašel. Rekreační posilování s RIR 1–3 bude spíš níž (odvozeno, *jistota nízká*).
 
 ---
 
@@ -428,8 +429,8 @@ Návrh pravidel (D, v rámci ACSM):
 | Studie | Senzor | Výsledek | Poznámka |
 |---|---|---|---|
 | RecoFit, Morris 2014 [G40] | inerciální senzor na paži, 114 lidí, 146 sezení | najde cvičení (přesnost i záchyt > 95 %), pozná cvik 99 / 98 / 96 % ze 4 / 7 / 13 cviků, **počet ±1 v 93 % případů** | 13 cviků zahrnovalo dřep, bicepsy, tlak nad hlavu, přítah, klik a švih s kettlebellem (podle sekundárního shrnutí) |
-| Soro 2019 [G41] | dvoje hodinky (zápěstí, kotník), 10 cviků CrossFitu | rozpoznání 99,96 %, **počet ±1 v 91 % sérií** | jen zápěstí: rozpoznání asi 96 % (sekundární tabulka) |
-| Oberhofer 2021 [G42] | Apple Watch + aplikace StrengthControl, 30 lidí, bench, dřep, mrtvý tah | rozpoznání bench 96,5 %, dřep 76,5 %, tah 92,2 %; **chyba počtu (RMSE) 1,4 / 2,5 / 2,6 opakování** | reálný test s komerční aplikací; bench systematicky +0,6 opakování; v tabulkách jsou drobné nesrovnalosti |
+| Soro 2019 [G41] | dvoje hodinky (zápěstí, kotník), 10 cviků CrossFitu | rozpoznání 99,96 %, **počet ±1 v 91 % sérií** | laboratoř se dvěma senzory; jen zápěstí: rozpoznání asi 96 % (sekundární tabulka), počet jen ze zápěstí neuveden |
+| Oberhofer 2021 [G42] | Apple Watch + aplikace StrengthControl, 30 lidí, bench, dřep, mrtvý tah | rozpoznání bench 96,5 %, dřep 76,5 %, tah 92,2 %; **chyba počtu (RMSE) 1,4 / 2,5 / 2,6 opakování** | reálný test s komerční aplikací; bench +0,6 je rozdíl spočítaný z průměrů v tabulce, článek bias neuvádí; u dřepu r = 0,24 (počty s pravdou skoro nesouvisí); v tabulkách jsou drobné nesrovnalosti |
 | Brennan 2025 [G43] | syst. přehled 44 studií | inerciální senzor na zápěstí „vynikající přesnost, i u cviků na nohy“ (rozpoznání); přesnost záleží na tom, jak podobné cviky se rozlišují | týká se hlavně rozpoznání, ne počtu |
 | LEAN, Coates & Wahlström 2023 [G44] | Apple Watch | aplikace s počítáním v reálném čase na hodinkách | malé srovnání; podle sekundárního úryvku 2 chyby o 1 opakování v 9 sériích |
 
@@ -774,6 +775,8 @@ Značka v hranatých závorkách říká, co jsem četl. „Převzato“ = z WOR
 - [G34] Coleman M, Burke R, Augustin F, et al. 2024. Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations. PeerJ 12:e16777. https://doi.org/10.7717/peerj.16777 [abstrakt, Crossref]
 - [G35] Bell L, Strafford BW, Coleman M, Androulakis Korakakis P, Nolan D. 2023. Integrating deloading into strength and physique sports training programmes: an international Delphi consensus approach. Sports Med Open 9:87. https://doi.org/10.1186/s40798-023-00633-0 [metadata a shrnutí přes vyhledávání]
 - [G36] Keogh JWL, Winwood PW. 2017. The epidemiology of injuries across the weight-training sports. Sports Med 47(3):479–501. https://doi.org/10.1007/s40279-016-0575-0 [abstrakt přes vyhledávání]
+- [G47] Schumann M, Feuerbacher JF, Sünkeler M, Freitag N, Rønnestad BR, Doma K, et al. 2022. Compatibility of concurrent aerobic and strength training for skeletal muscle size and function: an updated systematic review and meta-analysis. Sports Med. https://doi.org/10.1007/s40279-021-01587-7 [abstrakt]
+- [G48] Faude O, Roth R, Di Giovine D, Zahner L, Donath L. 2013. Combined strength and power training in high-level amateur football during the competitive season: a randomised-controlled trial. J Sports Sci. https://doi.org/10.1080/02640414.2013.796065 [abstrakt]
 - [G37] Marzagao T. 2026. A weight-dependent 1RM prediction equation optimized on 303,494 near-failure sets across 388 exercises. arXiv:2603.17495 (preprint). https://arxiv.org/abs/2603.17495 [abstrakt]
 
 **Počítání opakování a senzory**
