@@ -74,7 +74,7 @@ Podklad pro story #300. Stav k 30. 11. 2026. Navazuje na [BODY_COMPOSITION.md](B
 |---|---|---|---|
 | Volno, regenerace | 3–5 | ACSM lehká [N1]; dolní část UEFA 3–6 [N2] | střední |
 | Lehký trénink, aktivace (RPE ≤ 4 nebo kratší než 45 min) | 3–5 | ACSM lehká [N1] | střední |
-| Běžný nebo hlavní trénink 45–90 min | 5–7 | ACSM střední [N1]. UEFA by u elity řekla 3–6, viz rozhodnutí 4.5/3 | nízká–střední |
+| Běžný nebo hlavní trénink 45–90 min | 5–7 | ACSM střední [N1]. UEFA pro týden s jedním zápasem uvádí 3–6 [N2], takže pro amatéra je 5–7 spíš horní hranice (amatér netrénuje denně); viz rozhodnutí 4.5/3 | nízká–střední |
 | MD-1 | 6–8 | UEFA [N2] | střední (PRO) |
 | Zápas | 6–8 | UEFA [N2] | střední (PRO) |
 | MD+1 po aspoň 60 odehraných minutách | 6–8 | UEFA [N2]; glykogen po 24 h o 27 % níž [N14] | nízká–střední (PRO; 60 min je naše volba) |
@@ -88,7 +88,7 @@ Podklad pro story #300. Stav k 30. 11. 2026. Navazuje na [BODY_COMPOSITION.md](B
 | | 1,4–2,0 g/kg „is sufficient for most exercising individuals“ | ISSN [N3] A [ověřeno] |
 | | 1,6–2,2 g/kg; profesionálové jedí 2–2,5 g/kg | UEFA [N2] A (PRO) [ověřeno] |
 | | junioři do 1,6 g/kg | UEFA [N2] |
-| Na jídlo | 0,25–0,3 g/kg nebo 15–25 g. Víc než 40 g syntézu svalových bílkovin dál nezvýšilo. | ACSM [N1] |
+| Na jídlo | 0,25–0,3 g/kg nebo 15–25 g. (Dřívější věta „víc než 40 g syntézu dál nezvýšilo“ je zastaralá: 100 g dalo větší a delší odpověď než 25 g, Trommelen 2023 [N25]. Praktické doporučení na jídlo platí dál.) | ACSM [N1] |
 | | 0,25 g/kg nebo 20–40 g; 700–3000 mg leucinu | ISSN [N3] |
 | | aspoň ~0,4 g/kg na jídlo; 4 jídla dají ~1,6 g/kg za den | UEFA [N2] |
 | | 15–25 g po každém tréninku | IOC 2010 [N5] A [ověřeno, plný text] |
@@ -142,12 +142,14 @@ Podklad pro story #300. Stav k 30. 11. 2026. Navazuje na [BODY_COMPOSITION.md](B
 
 **Sodík:**
 
+- Sůl ani pití křečím spolehlivě nezabrání (Schwellnus 2009 [N29]).
 - Sodík z jídla nebo pití pomáhá vypité tekutiny udržet. Sportovci ho po tréninku nemají omezovat, hlavně po velkých ztrátách [N1]. IOC: rehydratace má nahradit vodu i soli [N5].
 - Bez dost sodíku v nápoji vypité hlavně zvýší množství moči [B38].
 - Fotbalista ztratí průměrně ~35 mmol sodíku za hodinu [N16], tedy ~0,8 g sodíku nebo ~2 g soli. *Odvozeno přepočtem: 1 mmol sodíku = 23 mg; sůl = sodík × 2,54.*
 - Mléko udrželo tekutiny lépe než voda a sportovní nápoj. Po úbytku 1,8 % a vypití 150 % ztráty: moč za 5 h 0,6 l proti 1,2 l [N19] B.
 - Káva a čaj se počítají do pití. Kofein do ~180 mg nemá smysl brát jako „odvodnění“ [N1].
-- UEFA bez laboratoře radí: dost tekutin a jídla se sodíkem, draslíkem a vodou; ráno sledovat hmotnost, žízeň a barvu moči [N2]. Ranní poznámku o hmotnosti už aplikace má (BODY_COMPOSITION.md 3.2).
+- UEFA bez laboratoře radí: dost tekutin a jídla se sodíkem, draslíkem a vodou; ráno sledovat hmotnost, žízeň a barvu moči [N2]. Ranní poznámku o hmotnosti už aplikace má (BODY_COMPOSITION.md 3.2). Žízeň ale jako ukazatel hydratace neopírat o žádné pravidlo: u českých ligových fotbalistů v zimě nesouvisela s hustotou moči [N27].
+- **Přírůstek hmotnosti během jednotky (přepití):** UEFA chce bránit i přírůstku hmotnosti při zátěži [N2][N28]. Je to mezera aplikace, ne chyba (viz i BODY_COMPOSITION.md 3.3).
 
 ### 1.6 Alkohol po zápase
 
@@ -171,7 +173,7 @@ Podklad pro story #300. Stav k 30. 11. 2026. Navazuje na [BODY_COMPOSITION.md](B
 
 - **Výkon:** 3–6 mg/kg asi 60 min před výkonem. Nebo nižší dávky (pod 3 mg/kg, ~200 mg) před zápasem a v poločase se sacharidy. Nejdřív vyzkoušet nižší dávku a sledovat reakci [N2]. Stejně to píše IOC 2018 [N6]. ISSN: 3–6 mg/kg, nejnižší účinná dávka možná 2 mg/kg; 9 mg/kg má hodně vedlejších účinků [N7].
 - **Bezpečnost (EFSA):** jednorázově do 200 mg (~3 mg/kg) bez obav, i méně než 2 h před intenzivní zátěží. Do 400 mg za den. Už 100 mg může u části dospělých zhoršit spánek, hlavně těsně před spaním. Pro děti a dospívající EFSA navrhuje nejvýš 3 mg/kg za den, ale přiznává, že data nestačí [N8].
-- **Spánek:** kofein zkracuje hluboký i celkový spánek. Kávu je potřeba vypít aspoň 8,8 h před spaním [S59] (viz SLEEP_STAGES.md).
+- **Spánek:** kofein zkracuje hluboký i celkový spánek. Doba před spaním závisí na dávce: 8,8 h je modelový odhad z metaanalýzy jen pro kávu s 107 mg [S59]; randomizovaný pokus ukazuje, že 100 mg ani 4 h před spaním spánek v průměru nezměnilo, kdežto při 400 mg 4 h před spaním celkový spánek klesl o 50,6 min [N26] (viz SLEEP_STAGES.md). Pravidlo „méně než 9 h do spaní“ je naše opatrná volba, ne převzatá hranice.
 - **Po tréninku:** ISSN uvádí kofein 3–8 mg/kg k rychlejšímu doplnění glykogenu, jen když je do další zátěže méně než 4 h [N4]. Amatér to nepotřebuje a večer by to stálo spánek.
 - **Návrh (odvozeno):** na kartě po tréninku žádná dávka. Jen věta o spánku, když do plánovaného usnutí zbývá méně než 9 h. Dávka před zápasem patří do karty před zápasem (fáze 3), jen pro dospělé. *Jistota: vysoká.*
 
@@ -400,7 +402,7 @@ Zelenina a ovoce navíc podle chuti; sacharidů přidají málo. Sodík tohoto d
 
 1. **Zdroj hmotnosti:** (a) jen z Těla, (b) z Těla nebo ručně jako pásmo po 5 kg, (c) nikdy, jen obecné rady. *Doporučuji (b).*
 2. **Výchozí stav karty:** zapnutá, nebo vypnutá? Bez hmotnosti nečte nic citlivého. *Doporučuji zapnutou, hmotnost jen opt-in.*
-3. **Běžný tréninkový den:** ACSM 5–7 g/kg, nebo UEFA 3–6 g/kg (elita, fotbal)? *Doporučuji 5–7 pro hlavní trénink od 45 min a 3–5 pro lehký. Popis „~1 h denně“ v ACSM sedí na amatérský trénink.* Jistota nízká.
+3. **Běžný tréninkový den:** ACSM 5–7 g/kg, nebo UEFA 3–6 g/kg (elita, fotbal)? *Doporučuji 5–7 pro hlavní trénink od 45 min a 3–5 pro lehký. Popis „~1 h denně“ v ACSM na amatéra nesedí: amatér netrénuje denně, a UEFA pro týden s jedním zápasem uvádí 3–6 g/kg (rešerše 12/2026).* Rozhodnuto 19. 12. 2026 (C17): pásmo 3–6 g/kg; kód zatím drží 5–7. Jistota nízká.
 4. **MD+1 6–8 g/kg pro amatéry?** Je to doporučení pro elitu. *Doporučuji jen po aspoň 60 odehraných minutách, jinak pásmo podle tréninku.*
 5. **Alkohol:** (a) neutrální věta bez množství, (b) s čísly („do ~0,5 g/kg vliv nenaměřili“), (c) nic. *Doporučuji (a), čísla jen v „Proč?“.*
 6. **Kofein:** jen věta o spánku; dávka před zápasem až ve fázi 3 a jen pro dospělé? *Doporučuji ano.*
@@ -421,13 +423,13 @@ Fáze 1 a 2 jsou hotové podle doporučení v 4.5 (každé rozhodnutí je jedna 
 
 - **Studie výživy u amatérských fotbalistů** (glykogen, výkon, skutečný příjem). Pak upravit pásma 5–7 a MD+1.
 - **Ověřený odhad potu z hodinek** (tep, pohyb, počasí) s chybou pod ~0,3 l/h u jednotlivce. Pak by šly litry i bez vážení.
-- **Nové stanovisko ACSM nebo IOC k výživě.** ACSM/AND/DC je z roku 2016. Pak pásma zkontrolovat.
+- **Nové stanovisko ACSM nebo IOC k výživě.** ACSM/AND/DC je z roku 2016. Zda po roce 2016 vyšlo nové stanovisko ACSM, jsem kvůli limitu vyhledávání neověřil; zůstává otevřené. Pak pásma zkontrolovat.
 - **Naše data:** když hráči kartu často zavírají, zkrátit ji. Když hmotnost zadá většina, zvážit gramy jako výchozí.
 
 ## 6. Co se nepodařilo ověřit
 
 - **Tabulka v Burke 2011** („Carbohydrates for training and competition“, J Sports Sci 29 Suppl 1): PDF jsem neotevřel. Stejná pásma má ACSM/AND/DC 2016 [N1], které jsem četl celé.
-- **IOC 2018 o doplňcích** [N6]: znění o kofeinu jsem viděl jen v úryvcích. Totožné znění je v tabulce UEFA [N2], kterou jsem četl.
+- **IOC 2018 o doplňcích** [N6]: znění o kofeinu je teď ověřeno v plném textu (PMC5867441): 3–6 mg/kg asi 60 min před výkonem, pod 3 mg/kg (~200 mg), od 9 mg/kg víc vedlejších účinků. Totožné znění je v tabulce UEFA [N2].
 - **Podíly talíře** (čtvrtina, třetina, polovina přílohy): handout USOC a UCCS je má jen v obrázku. Čísla jsou ze sekundárních zdrojů [N22].
 - **Hodnoty luštěnin a tofu:** API USDA odmítlo další dotazy (limit). Vegetariánské příklady jsou proto jen mléčné a s vejci.
 - **Bílkoviny před spaním a „anabolické okno“ u amatérů:** data jsou jen u trénovaných nebo elitních sportovců.
@@ -444,7 +446,7 @@ Z BODY_COMPOSITION.md: [B38] Shirreffs 1996 (sodík v rehydratačním nápoji), 
 - [N3] Jäger R, Kerksick CM, Campbell BI, et al. 2017. International Society of Sports Nutrition Position Stand: protein and exercise. J Int Soc Sports Nutr 14:20. https://doi.org/10.1186/s12970-017-0177-8 [plný text, body stanoviska] — A
 - [N4] Kerksick CM, Arent S, Schoenfeld BJ, et al. 2017. International society of sports nutrition position stand: nutrient timing. J Int Soc Sports Nutr 14:33. https://doi.org/10.1186/s12970-017-0189-4 [abstrakt] — A
 - [N5] IOC. 2010. IOC Consensus Statement on Sports Nutrition 2010 (Lausanne, 27. 10. 2010). Také J Sports Sci 2011;29(Suppl 1):S3–S4. https://doi.org/10.1080/02640414.2011.619349. Text IOC: https://stillmed.olympic.org/media/Document%20Library/OlympicOrg/IOC/Who-We-Are/Commissions/Medical-and-Scientific-Commission/EN-IOC-Consensus-Statement-on-Sports-Nutrition-2010.pdf [plný text] — A
-- [N6] Maughan RJ, Burke LM, Dvorak J, et al. 2018. IOC consensus statement: dietary supplements and the high-performance athlete. Br J Sports Med 52:439–455. https://doi.org/10.1136/bjsports-2018-099027 [úryvek] — A
+- [N6] Maughan RJ, Burke LM, Dvorak J, et al. 2018. IOC consensus statement: dietary supplements and the high-performance athlete. Br J Sports Med 52:439–455. https://doi.org/10.1136/bjsports-2018-099027 [plný text, https://pmc.ncbi.nlm.nih.gov/articles/PMC5867441/] — A
 - [N7] Guest NS, VanDusseldorp TA, Nelson MT, et al. 2021. International society of sports nutrition position stand: caffeine and exercise performance. J Int Soc Sports Nutr 18:1. https://doi.org/10.1186/s12970-020-00383-4 [abstrakt] — A
 - [N8] EFSA NDA Panel. 2015. Scientific Opinion on the safety of caffeine. EFSA Journal 13(5):4102. https://doi.org/10.2903/j.efsa.2015.4102. Shrnutí EFSA: https://www.efsa.europa.eu/sites/default/files/corporate_publications/files/efsaexplainscaffeine150527.pdf [shrnutí EFSA celé; stanovisko jen úryvek abstraktu] — A
 - [N9] Burke LM, Collier GR, Broad EM, et al. 2003. Effect of alcohol intake on muscle glycogen storage after prolonged exercise. J Appl Physiol 95(3):983–990. https://doi.org/10.1152/japplphysiol.00115.2003 [abstrakt] — B
@@ -463,3 +465,8 @@ Z BODY_COMPOSITION.md: [B38] Shirreffs 1996 (sodík v rehydratačním nápoji), 
 - [N22] United States Olympic Committee Sport Dietitians, University of Colorado Colorado Springs Sport Nutrition Graduate Program. Athlete's Plate (handout, bez data). https://www.gomotionapp.com/kslst/UserFiles/Image/QuickUpload/usoc-nutrition-guide-081416_077258.pdf [text handoutu; podíly talíře sekundárně] — D
 - [N23] USDA Agricultural Research Service. FoodData Central, SR Legacy. Položky 168878, 169737, 170440, 170903, 171267, 171287, 171477, 173904, 173944, 174924. https://fdc.nal.usda.gov/ (dotazy přes API 30. 11. 2026) — doc
 - [N24] Desbrow B, McCormack J, Burke LM, et al. 2014. Sports Dietitians Australia position statement: sports nutrition for the adolescent athlete. Int J Sport Nutr Exerc Metab 24(5):570–584. https://doi.org/10.1123/ijsnem.2014-0031 [úryvek abstraktu] — A
+- [N25] Trommelen J, van Lieshout GAA, Nyakayiru J, et al. 2023. The anabolic response to protein ingestion during recovery from exercise has no upper limit in magnitude and duration in vivo in humans. Cell Rep Med 4(12):101324. https://doi.org/10.1016/j.xcrm.2023.101324 [abstrakt]
+- [N26] Gardiner CL, Weakley J, Burke LM, Fernandez F, Johnston RD, Leota J, Russell S, Munteanu G, Townshend A, Halson SL. 2025. Dose and timing effects of caffeine on subsequent sleep: a randomized clinical crossover trial. Sleep 48(4):zsae230. https://doi.org/10.1093/sleep/zsae230 [plný text]
+- [N27] Klimesova I, Krejci J, Botek M, McKune AJ, Jakubec A, Neuls F, Sladeckova B, Valenta M. 2022. Prevalence of dehydration and the relationship with fluid intake and self-assessment of hydration status in Czech First League soccer players. J Hum Kinet 82:101–110. https://doi.org/10.2478/hukin-2022-0035 [plný text]
+- [N28] Hew-Butler T, Rosner MH, Fowkes-Godek S, et al. 2015. Statement of the Third International Exercise-Associated Hyponatremia Consensus Development Conference, Carlsbad, California, 2015. Clin J Sport Med 25(4). https://doi.org/10.1097/JSM.0000000000000221 [sekundárně, úryvky]
+- [N29] Schwellnus MP. 2009. Cause of exercise associated muscle cramps (EAMC) – altered neuromuscular control, dehydration or electrolyte depletion? Br J Sports Med 43:401–408. https://pubmed.ncbi.nlm.nih.gov/18981039/ [abstrakt]
