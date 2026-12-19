@@ -316,7 +316,7 @@ public enum SleepStages {
 
     // MARK: Patterns
 
-    /// Evening habits and matches against the stages of the night after, each with at least five
+    /// Evening habits and matches against the stages of the night after, each with at least eight
     /// nights per group (PatternTest). Alcohol and caffeine leave out the nights after a match,
     /// as the habit diary does; ill days are left out everywhere.
     static func patterns(_ input: PersonalInsightInput, source: String?, context: ReadinessContext, calendar: Calendar,
@@ -338,11 +338,11 @@ public enum SleepStages {
         for entry in input.wellness { entries[calendar.storedDay(entry.day)] = entry }
         let afterMatch = Set(nights.keys.filter { context.daysAfterMatch($0, calendar: calendar) == 1 })
 
-        func compare(_ with: Set<Date>, _ without: Set<Date>, _ stage: SleepStage,
+        func compare(_ pattern: PatternTest.Pattern, _ with: Set<Date>, _ without: Set<Date>, _ stage: SleepStage,
                      _ text: @Sendable (String, String, Int, Int) -> String) -> InsightPattern? {
-            let a = with.compactMap { nights[$0].map { $0.seconds(stage) / 60 } }
-            let b = without.compactMap { nights[$0].map { $0.seconds(stage) / 60 } }
-            guard let result = PatternTest.compare(a, b, swc: patternMinutes(stage)) else { return nil }
+            let a = with.sorted().compactMap { nights[$0].map { $0.seconds(stage) / 60 } }
+            let b = without.sorted().compactMap { nights[$0].map { $0.seconds(stage) / 60 } }
+            guard let result = PatternTest.compare(pattern, a, b, swc: patternMinutes(stage)) else { return nil }
             let minutes = Int(abs(result.difference).rounded())
             let amount = result.difference < 0 ? t.shorter(minutes) : t.longer(minutes)
             return InsightPattern(text: text(t.inSentence(stage), amount, a.count, b.count) + " " + PatternTest.label(result, language: language),
@@ -355,8 +355,8 @@ public enum SleepStages {
         let anyDrink = habitNights.filter { entries[$0].flatMap(\.alcohol).map { $0 != .zero } ?? false }
         let noDrink = habitNights.filter { entries[$0]?.alcohol == .zero }
         if heavy.count >= PatternTest.minimumPerGroup {
-            if let line = compare(heavy, noDrink, .rem, t.patternHeavyDrinks) { patterns.append(line) }
-        } else if let line = compare(anyDrink, noDrink, .rem, t.patternDrinks) {
+            if let line = compare(.stagesAlcoholREM, heavy, noDrink, .rem, t.patternHeavyDrinks) { patterns.append(line) }
+        } else if let line = compare(.stagesAlcoholREM, anyDrink, noDrink, .rem, t.patternDrinks) {
             patterns.append(line)
         }
 
@@ -365,14 +365,14 @@ public enum SleepStages {
         let matchNights = useEvening ? evening : afterMatch
         let others = Set(nights.keys).subtracting(afterMatch)
         for stage in [SleepStage.deep, .rem] {
-            if let line = compare(matchNights, others, stage, useEvening ? t.patternEveningMatch : t.patternMatch) {
+            if let line = compare(stage == .deep ? .stagesMatchDeep : .stagesMatchREM, matchNights, others, stage, useEvening ? t.patternEveningMatch : t.patternMatch) {
                 patterns.append(line)
             }
         }
 
         let late = habitNights.filter { entries[$0]?.lateCaffeine == true }
         let notLate = habitNights.filter { entries[$0]?.lateCaffeine == false }
-        if let line = compare(late, notLate, .deep, t.patternCaffeine) { patterns.append(line) }
+        if let line = compare(.stagesCaffeineDeep, late, notLate, .deep, t.patternCaffeine) { patterns.append(line) }
         return patterns
     }
 }

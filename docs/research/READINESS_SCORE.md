@@ -288,7 +288,7 @@ Kde by se při implementaci měnil kód (jen orientačně): verdikty v `Readines
 Data neopustí zařízení. Vyhodnocení běží v aplikaci, pro začátek na Martinově telefonu. Spojit data víc hráčů jde jen po Martinově rozhodnutí.
 
 1. **Šum (typická chyba).** Klidné dny: zelená, ne MD+1 ani MD+2, ne nemoc, ne 3+ drinky. TE = SD rozdílů dvou po sobě jdoucích dnů / √2 [K8]. Čekám asi 5 bodů. Nad 8 bodů je jemná část šum: zvážit kroky po 5 nebo jen barvu a podíly slovy. Potřeba asi 30 klidných dnů.
-2. **Známé skupiny.** Číslo má být nižší ráno po zápase než den před ním [K2] a po 3+ drincích než bez alkoholu [K22]. Pozor, je to zčásti kruhové: dotazník se na únavu přímo ptá. Test přes `PatternTest` (n ≥ 5 na skupinu, SWC, 80% interval).
+2. **Známé skupiny.** Číslo má být nižší ráno po zápase než den před ním [K2] a po 3+ drincích než bez alkoholu [K22]. Pozor, je to zčásti kruhové: dotazník se na únavu přímo ptá. Test přes `PatternTest` (n ≥ 8 na skupinu, SWC, 90% interval, potvrzení v obou polovinách dat).
 3. **Souvislost s dnešním tréninkem.** Ranní číslo proti RPE téže session (očištěnému o typ a délku), hodnocení session a u zápasů rychlému běhu za minutu proti hráčovu normálu. Čekám slabou souvislost: u profesionálů znamenalo z = −1 o 3,5–8,9 % méně výkonu [K6]. Potřeba 30–40 sessionů. Co se testuje, určit předem a dál nehledat (READINESS.md 3.8, mnohonásobné srovnání).
 4. **Přidá číslo něco k semaforu?** Totéž jako bod 3, ale jen uvnitř zelených dnů. Když jemná část nic nevysvětluje, stačí barva a podíly slovy.
 5. **Váhy, jen orientačně.** 1/3-1/3-1/3 proti 1/4 a proti dotazníku 0,4 na výsledku z bodu 3. Čekám skoro stejné výsledky („plochý vrchol“ [K13]). Neladit váhy podle jednoho hráče.

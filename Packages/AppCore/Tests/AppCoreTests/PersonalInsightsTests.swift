@@ -45,13 +45,13 @@ struct PersonalInsightsTests {
 
     // MARK: Scenarios
 
-    /// Matches on the six last Fridays; the morning after each is low, two days after it is back.
+    /// Matches on the eight last Fridays; the morning after each is low, two days after it is back.
     var postMatchInput: PersonalInsightInput {
-        let matchDays = [-36, -29, -22, -15, -8, -1]
+        let matchDays = [-50, -43, -36, -29, -22, -15, -8, -1]
         var low: [Int: (Int, Int)] = [:]
         for m in matchDays { low[m + 1] = (2, 2) }
         let sessions = matchDays.map { session($0, kind: .match, effort: 8, minutes: 90, hour: 15) }
-        return PersonalInsightInput(today: now, wellness: wellness(low: low), sleep: nights(), sessions: sessions)
+        return PersonalInsightInput(today: now, wellness: wellness(days: 80, low: low), sleep: nights(), sessions: sessions)
     }
 
     /// The dip is as deep as after the earlier matches, so it is expected, not off.
@@ -71,7 +71,7 @@ struct PersonalInsightsTests {
         #expect(fatigueLow)
         let returnPattern = checkIn.patterns.first { $0.text.hasPrefix("After a match your check-in is back") }
         let returnSample = returnPattern?.sampleSize ?? 0
-        #expect(returnSample == 5)
+        #expect(returnSample == 7)
         #expect(checkIn.patterns.contains { $0.text.hasPrefix("The morning after a match you're on average") && $0.text.hasSuffix("Clear in your data.") })
         #expect(!checkIn.patterns.contains { $0.text.contains("low mornings in the last 4 weeks came within two days of a match") })
         let hint = PersonalInsights.rowHint(component: "wellness", input, calendar: calendar, language: .en) ?? ""
@@ -193,25 +193,25 @@ struct PersonalInsightsTests {
         let sleep = PersonalInsights.insight("sleep", input, calendar: local, language: .en)!
         let readiness = PersonalInsights.insight("readiness", input, calendar: local, language: .en)!
 
-        // Five matches are too few for a check-in pattern; the night before a match already shows one.
+        // Five matches are too few for a tested pattern (it needs eight).
         #expect(checkIn.patterns.allSatisfy { $0.sampleSize >= PersonalInsights.minimumPatternSample })
-        #expect(sleep.patterns.contains { $0.text.hasPrefix("Before matches you sleep") })
+        #expect(sleep.patterns.isEmpty)
         #expect(!readiness.patterns.isEmpty)
         #expect(readiness.numbers.count == 4)
     }
 
     /// A recording under 3 hours is no night, so it neither joins the before-a-match group nor drags its average.
     @Test func aFragmentIsNoNightForTheSleepBeforeAMatchPattern() {
-        let matchDays = [-36, -29, -22, -15, -8, -1]
+        let matchDays = [-64, -57, -50, -43, -36, -29, -22, -15, -8]
         let sessions = matchDays.map { session($0, kind: .match, effort: 8, minutes: 90, hour: 15) }
         func pattern(_ hours: @escaping (Int) -> Double) -> InsightPattern? {
-            let input = PersonalInsightInput(today: now, wellness: wellness(), sleep: nights(hours: hours), sessions: sessions)
+            let input = PersonalInsightInput(today: now, wellness: wellness(), sleep: nights(70, hours: hours), sessions: sessions)
             return insight("sleep", input).patterns.first { $0.text.hasPrefix("Before matches you sleep") }
         }
         let whole = pattern { $0 == -8 ? 6.0 : 7.8 }
         let withFragment = pattern { $0 == -8 ? 1.5 : 7.8 }
-        #expect(whole?.sampleSize == 6)
-        #expect(withFragment?.sampleSize == 5)
+        #expect(whole?.sampleSize == 9)
+        #expect(withFragment?.sampleSize == 8)
     }
 
     /// Rated matches and unrated trainings: the match share counts the trainings' estimates, as the load above it does.

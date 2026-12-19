@@ -27,7 +27,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
    - (c) Sleep flag at ≤ 6 h or a 3-night debt. Habitual < 7 h becomes a separate trend message.
    - (d) Better HRV measurement quality: 1 min stabilisation, at least 60 s analysed, beat-retention gate. Use the strap's morning HR as the resting HR for strap users.
    - (e) Use yesterday's Apple resting HR, not today's partial value.
-   - (f) Personal patterns and habits shown only when n ≥ 5 per group and the difference exceeds the signal's smallest worthwhile change. Alcohol is also judged on next-morning HRV and HR, not only sleep length.
+   - (f) Personal patterns and habits shown only when n ≥ 8 per group and the difference exceeds the signal's smallest worthwhile change. Alcohol is also judged on next-morning HRV and HR, not only sleep length.
 4. **What the evidence does not support:** weights for a composite score, validated thresholds for amateurs, HRV "saturation" logic for amateurs, and any claim that a traffic light improves performance or prevents injury. HRV-guided training beats a fixed plan only by a small margin [5][6], with fewer non-responders [6]. The honest product claim is "helps you time hard sessions and notice unusual days", not "optimises recovery".
 
 ---
@@ -422,16 +422,16 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 - No uncertainty is shown.
 
 **Proposed common pattern test:**
-- Show a pattern only if both hold:
-  - n ≥ 5 per group (matches or nights);
+- Test only the fixed list of patterns the app defines (`PatternTest.Pattern`); no pattern is formed from the data. Show a pattern only if both hold:
+  - n ≥ 8 per group (matches or nights);
   - |difference| ≥ the signal's SWC (section 2).
 - Wording:
-  - "clear" if the 80 % interval of the difference (Welch, or bootstrap of medians) excludes 0;
+  - "clear" if the 90 % interval of the difference (Welch for two groups, t-interval for one group of shifts) excludes 0 on all the data **and** in the older and in the newer half of each group, with the same direction in both halves (the halves rule is my simplest reading of note 29, not a published method);
   - otherwise "a hint, not yet clear";
   - always show n.
 
   *Inferred* statistics; the aim is to avoid telling a player a pattern that is chance.
-  - Dec 2026 (research notes 21 and 29, my own simulation of the code): the protection is weak. With no real difference and 5 cases per group, one test calls "clear" in about 19 % of cases; with autocorrelated days 8–38 % depending on how habit days and other days follow each other; for a realistic set of tests about 55 % of players see at least one false "clear" pattern within 90 days. The earlier figure "19–27 %" mixed two situations and should not be used.
+  - Dec 2026 (research notes 21 and 29, my own simulation of the code): the old test (5 per group, 80 % interval) was a weak protection. Tightened in code (decision C11); see IMPLEMENTED_READINESS.md section 6 for the numbers of the new rule. With no real difference and 5 cases per group, one test calls "clear" in about 19 % of cases; with autocorrelated days 8–38 % depending on how habit days and other days follow each other; for a realistic set of tests about 55 % of players see at least one false "clear" pattern within 90 days. The earlier figure "19–27 %" mixed two situations and should not be used.
 - Convert all HRV comparisons to % of baseline (lnRMSSD difference × 100) rather than ms, because ms depends on the player's level.
 
 New insights the data support:
@@ -473,7 +473,7 @@ New insights the data support:
 - **Confounding:**
   - exclude MD+1 mornings and ill days from both groups;
   - if ≥ 70 % of "with" mornings fall on weekends, compare weekend with weekend only (*inferred*).
-- **Clear difference:** |median difference| ≥ the outcome's SWC (section 2) and the 80 % interval excludes 0; otherwise "no clear difference yet".
+- **Clear difference:** |median difference| ≥ the outcome's SWC (section 2) and the 90 % interval excludes 0 (also in both halves, 3.8); otherwise "no clear difference yet".
 - **Context line** (neutral, not advice): "In large studies, more alcohol was followed by lower overnight HRV and a higher heart rate, even at low amounts [36]." Keep the existing "patterns, not proof of cause" note.
 
 **What the player sees:** "Mornings after 3+ drinks: HRV 14 % below your usual, resting heart rate +4 bpm (6 mornings). Mornings without alcohol: within your usual range (31 mornings)."
@@ -508,7 +508,7 @@ New insights the data support:
 | Habitual sleep message | none | 14-night mean < 7 h | [21] |
 | Check-in flag | z ≤ −1 | drop ≥ max(1 SD, 2 points), or an item ≤ 2 and ≥ 2 below its median | [24][25][11] + inferred |
 | Post-match check-in | none | expected-range rule after ≥ 3 matches | [11][22][23] + inferred |
-| Pattern minimum | 3 matches / 4 nights | 5 per group, ≥ SWC, 80 % interval | inferred |
+| Pattern minimum | 3 matches / 4 nights | 8 per group, ≥ SWC, 90 % interval, confirmed in both halves | inferred |
 | Habit minimum | 4 nights | 5 mornings per group | inferred |
 | Pre-match bedtime | −30 min the night before | −30 min on 2 nights before | [21][30][31] + inferred |
 

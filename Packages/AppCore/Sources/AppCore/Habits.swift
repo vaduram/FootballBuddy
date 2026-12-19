@@ -59,7 +59,7 @@ public enum HabitPatterns {
         let entries = wellness.filter {
             let day = calendar.storedDay($0.day)
             return day > start && day <= today && $0.ill != true && context.daysAfterMatch(day, calendar: calendar) != 1
-        }
+        }.sorted { calendar.storedDay($0.day) < calendar.storedDay($1.day) }
         let outcomes = Outcomes(nights: nights, morningHRV: morningHRV, restingHeartRate: restingHeartRate,
                                 morningHeartRate: morningHeartRate, wellness: wellness, context: context, today: today, calendar: calendar)
         return HabitPattern.Kind.allCases.map { pattern($0, entries: entries, outcomes: outcomes, calendar: calendar, language: language) }
@@ -174,7 +174,7 @@ public enum HabitPatterns {
         let groupText: @Sendable (String, String, Int) -> String = metric == .checkInWithoutStress ? r.habitGroupMornings : s.habitGroup
         var text = s.habitLine(label, groupText(condWith, format(valueWith), valuesWith.count),
                                groupText(condWithout, format(valueWithout), valuesWithout.count))
-        text += verdict(abs(valueWith - valueWithout) >= swc - 1e-9 ? PatternTest.compare(valuesWith, valuesWithout, swc: 0) : nil,
+        text += verdict(abs(valueWith - valueWithout) >= swc - 1e-9 ? PatternTest.compare(metric == .checkInWithoutStress ? .habitCheckIn : .habitSleep, valuesWith, valuesWithout, swc: 0) : nil,
                         language: language)
 
         if kind == .alcohol {
@@ -213,7 +213,7 @@ public enum HabitPatterns {
            let a = Stats(hrvWith)?.mean, let b = Stats(hrvWithout)?.mean {
             let lower = b - a
             lines.append(r.habitHRV(condition, Int(lower.rounded()), hrvWith.count, hrvWithout.count)
-                         + verdict(abs(lower) >= outcomes.hrvSWCPercent - 1e-9 ? PatternTest.compare(hrvWithout, hrvWith, swc: 0) : nil,
+                         + verdict(abs(lower) >= outcomes.hrvSWCPercent - 1e-9 ? PatternTest.compare(.habitNextHRV, hrvWithout, hrvWith, swc: 0) : nil,
                                    language: language))
         }
         let hrWith = values(with, outcomes.heartRateDelta), hrWithout = values(without, outcomes.heartRateDelta)
@@ -221,7 +221,7 @@ public enum HabitPatterns {
            let a = Stats(hrWith)?.mean, let b = Stats(hrWithout)?.mean {
             let higher = a - b
             lines.append(r.habitHeartRate(condition, Int(higher.rounded()), hrWith.count, hrWithout.count)
-                         + verdict(abs(higher) >= PatternTest.restingSWC - 1e-9 ? PatternTest.compare(hrWith, hrWithout, swc: 0) : nil,
+                         + verdict(abs(higher) >= PatternTest.restingSWC - 1e-9 ? PatternTest.compare(.habitNextHeartRate, hrWith, hrWithout, swc: 0) : nil,
                                    language: language))
         }
         return lines
