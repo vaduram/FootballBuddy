@@ -2,21 +2,26 @@ import Foundation
 
 /// Compact binary form of a whole session for the watch → phone transfer:
 /// "FBS1", the metadata as JSON, then the sample columns. About 6 bytes per GPS fix instead of ~80 in JSON.
+/// "FBS2" is the same with the receiver's speed and course in the location columns (`SampleColumns`); a session
+/// whose fixes carry none of them is still written as "FBS1", so a reader of the older format can read it.
+/// Both are read.
 public enum CompactSessionCodec {
     static let magic = Data([0x46, 0x42, 0x53, 0x31])
+    static let magicV2 = Data([0x46, 0x42, 0x53, 0x32])
 
     public static func isCompact(_ data: Data) -> Bool {
-        data.prefix(magic.count) == magic
+        data.prefix(magic.count) == magic || data.prefix(magicV2.count) == magicV2
     }
 
     public static func encode(_ record: SessionRecord) throws -> Data {
         var meta = record
         meta.locations = []
         meta.heartRates = []
+        let receiverFields = record.locations.contains(where: \.hasReceiverFields)
         var w = ByteWriter()
-        magic.forEach { w.byte($0) }
+        (receiverFields ? magicV2 : magic).forEach { w.byte($0) }
         w.bytes(try SessionCodec.encode(meta))
-        try SampleColumns.write(record.locations, to: &w)
+        try SampleColumns.write(record.locations, to: &w, receiverFields: receiverFields)
         try SampleColumns.write(record.heartRates, to: &w)
         return w.data
     }
@@ -25,7 +30,7 @@ public enum CompactSessionCodec {
         guard isCompact(data) else { throw BinaryFormatError.malformed }
         var r = ByteReader(data.dropFirst(magic.count))
         var record = try SessionCodec.decodeJSON(r.bytes())
-        record.locations = try SampleColumns.readLocations(&r)
+        record.locations = try SampleColumns.readLocations(&r, receiverFields: data.prefix(magic.count) == magicV2)
         record.heartRates = try SampleColumns.readHeartRates(&r)
         return record
     }
@@ -49,6 +54,9 @@ public enum JournalEvent: Sendable, Equatable {
 public enum SessionJournal {
     private enum Tag: UInt8 {
         case header = 1, transition, locations, heartRates, mark, motionWindow
+        /// `locations` with the receiver fields. Written only for samples that carry some, so a journal without
+        /// them stays readable by the older app.
+        case locationsWithReceiver
     }
 
     public static func encode(_ event: JournalEvent) throws -> Data {
@@ -69,8 +77,9 @@ public enum SessionJournal {
             payload.byte(kind.rawValue)
             payload.signed(Int64((time * 100).rounded()))
         case .locations(let samples):
-            tag = .locations
-            try SampleColumns.write(samples, to: &payload)
+            let receiverFields = samples.contains(where: \.hasReceiverFields)
+            tag = receiverFields ? .locationsWithReceiver : .locations
+            try SampleColumns.write(samples, to: &payload, receiverFields: receiverFields)
         case .heartRates(let samples):
             tag = .heartRates
             try SampleColumns.write(samples, to: &payload)
@@ -141,6 +150,8 @@ public enum SessionJournal {
             return .transition(kind, Double(try r.signed()) / 100)
         case .locations:
             return .locations(try SampleColumns.readLocations(&r))
+        case .locationsWithReceiver:
+            return .locations(try SampleColumns.readLocations(&r, receiverFields: true))
         case .heartRates:
             return .heartRates(try SampleColumns.readHeartRates(&r))
         case .mark:
@@ -166,7 +177,7 @@ public enum SessionJournal {
         guard case .header(let meta) = events.first else { return nil }
         var recorder = SessionRecorder(
             id: meta.id, kind: meta.kind, startDate: meta.startDate, plannedPeriods: meta.plannedPeriods,
-            plannedPeriodMinutes: meta.plannedPeriodMinutes, capabilities: meta.capabilities,
+            plannedPeriodMinutes: meta.plannedPeriodMinutes, capabilities: meta.capabilities, watchModel: meta.watchModel,
             filter: filter, sprintRule: sprintRule
         )
         for event in events.dropFirst() {

@@ -756,7 +756,9 @@ final class GuidedWorkoutController {
             locations.append(LocationSample(
                 time: fix.timestamp.timeIntervalSince(sessionStart),
                 coordinate: GeoCoordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
-                horizontalAccuracy: fix.horizontalAccuracy
+                horizontalAccuracy: fix.horizontalAccuracy,
+                receiverSpeed: fix.speed, receiverSpeedAccuracy: fix.speedAccuracy,
+                receiverCourse: fix.course, receiverCourseAccuracy: fix.courseAccuracy
             ))
         }
         // Speed and the last run's distance need only the last minutes.

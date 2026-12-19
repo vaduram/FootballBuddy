@@ -84,6 +84,10 @@ public enum BinaryFormatError: Error, Equatable {
 
 /// Sample columns as fixed-point deltas. Precision: time 0.01 s, coordinates 1e-7°
 /// (about 1 cm, far below GPS error), accuracy 0.1 m, heart rate 0.1 bpm.
+///
+/// Location columns come in two layouts. Version 1 ends each fix with the accuracy. Version 2 adds a flags byte
+/// (bit 0 speed, 1 speed accuracy, 2 course, 3 course accuracy) and, for each flag set, one varint after it: speed and
+/// speed accuracy in 0.01 m/s, course and course accuracy in 0.1°. A reader of version 2 reads version 1 too.
 enum SampleColumns {
     /// `value * scale` rounded as an `Int64`. A value that is not finite or too big for a delta throws instead of
     /// stopping the program (Swift traps on an out-of-range `Int64(Double)`); 4e18 keeps a difference of two in range.
@@ -93,7 +97,8 @@ enum SampleColumns {
         return Int64(scaled)
     }
 
-    static func write(_ samples: [LocationSample], to w: inout ByteWriter) throws {
+    /// `receiverFields` selects layout 2; the fields of a sample are dropped when it is false.
+    static func write(_ samples: [LocationSample], to w: inout ByteWriter, receiverFields: Bool = false) throws {
         w.varint(UInt64(samples.count))
         var time: Int64 = 0, lat: Int64 = 0, lon: Int64 = 0
         for s in samples {
@@ -106,10 +111,38 @@ enum SampleColumns {
             // 0 means unknown accuracy
             w.varint(try s.horizontalAccuracy.map { UInt64(max(0, try fixed($0, scale: 10))) + 1 } ?? 0)
             (time, lat, lon) = (t, la, lo)
+            if receiverFields {
+                try writeReceiverFields(s, to: &w)
+            }
         }
     }
 
-    static func readLocations(_ r: inout ByteReader) throws -> [LocationSample] {
+    /// A negative value is invalid for all four fields (`LocationSample.receiverValue`) and is left out like a `nil`.
+    private static func writeReceiverFields(_ s: LocationSample, to w: inout ByteWriter) throws {
+        let values: [(Double?, Double)] = [
+            (s.speed, 100), (s.speedAccuracy, 100), (s.course, 10), (s.courseAccuracy, 10),
+        ]
+        var flags: UInt8 = 0
+        var scaled: [UInt64] = []
+        for (index, (value, scale)) in values.enumerated() {
+            guard let value, value >= 0 else { continue }
+            flags |= 1 << UInt8(index)
+            scaled.append(UInt64(try fixed(value, scale: scale)))
+        }
+        w.byte(flags)
+        scaled.forEach { w.varint($0) }
+    }
+
+    private static func readReceiverFields(_ r: inout ByteReader) throws -> (Double?, Double?, Double?, Double?) {
+        let flags = try r.byte()
+        guard flags < 16 else { throw BinaryFormatError.malformed }
+        func next(_ bit: UInt8, _ scale: Double) throws -> Double? {
+            flags & bit == 0 ? nil : Double(try r.varint()) / scale
+        }
+        return (try next(1, 100), try next(2, 100), try next(4, 10), try next(8, 10))
+    }
+
+    static func readLocations(_ r: inout ByteReader, receiverFields: Bool = false) throws -> [LocationSample] {
         let count = try r.count()
         var result: [LocationSample] = []
         result.reserveCapacity(count)
@@ -119,10 +152,12 @@ enum SampleColumns {
             lat &+= try r.signed()
             lon &+= try r.signed()
             let accuracy = try r.varint()
+            let receiver = receiverFields ? try readReceiverFields(&r) : (nil, nil, nil, nil)
             result.append(LocationSample(
                 time: Double(time) / 100,
                 coordinate: GeoCoordinate(latitude: Double(lat) / 1e7, longitude: Double(lon) / 1e7),
-                horizontalAccuracy: accuracy == 0 ? nil : Double(accuracy - 1) / 10
+                horizontalAccuracy: accuracy == 0 ? nil : Double(accuracy - 1) / 10,
+                speed: receiver.0, speedAccuracy: receiver.1, course: receiver.2, courseAccuracy: receiver.3
             ))
         }
         return result

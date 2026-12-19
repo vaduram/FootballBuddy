@@ -511,6 +511,7 @@ final class FitnessTestController {
             heartRates: heartRates,
             details: SessionDetails(name: kind == .submax ? strings.submaxName : strings.iftName)
         )
+        record.watchModel = HardwareProbe.model()
         record.fitnessTest = FitnessTestRecord(kind: kind, start: testStart, completedStages: completedStages,
                                                heartRateSource: heartRateSource)
         outcome = FitnessTestScorer.outcome(record)
@@ -551,7 +552,9 @@ final class FitnessTestController {
                 courseFixes.append(LocationSample(
                     time: fix.timestamp.timeIntervalSince(courseStart),
                     coordinate: GeoCoordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
-                    horizontalAccuracy: fix.horizontalAccuracy
+                    horizontalAccuracy: fix.horizontalAccuracy,
+                    receiverSpeed: fix.speed, receiverSpeedAccuracy: fix.speedAccuracy,
+                    receiverCourse: fix.course, receiverCourseAccuracy: fix.courseAccuracy
                 ))
             }
             return
@@ -562,7 +565,9 @@ final class FitnessTestController {
             locations.append(LocationSample(
                 time: fix.timestamp.timeIntervalSince(sessionStart),
                 coordinate: GeoCoordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
-                horizontalAccuracy: fix.horizontalAccuracy
+                horizontalAccuracy: fix.horizontalAccuracy,
+                receiverSpeed: fix.speed, receiverSpeedAccuracy: fix.speedAccuracy,
+                receiverCourse: fix.course, receiverCourseAccuracy: fix.courseAccuracy
             ))
         }
         health.addRoute(fixes, since: sessionStart)

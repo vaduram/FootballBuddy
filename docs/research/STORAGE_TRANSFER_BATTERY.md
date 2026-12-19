@@ -368,6 +368,15 @@ Poznámky:
 
 Pozorování: u GPS po delta + varint už zbývá jen ~1 bajt na sloupec a fix, takže obecný kompresor přidá jen ~20–25 %. Pro ~1 bajt méně na fix by bylo potřeba bitové balení nebo entropické kódování; nevyplatí se. *Odvozeno.*
 
+### 5.1a Rychlost a kurz od přijímače (formát FBS2, B1)
+
+Od prosince 2026 ukládá každý fix navíc čtyři volitelná pole z `CLLocation`: `speed` (m/s), `speedAccuracy` (m/s), `course` (°) a `courseAccuracy` (°). Core Location hlásí neplatnou hodnotu jako zápornou; ukládá se jako `nil` (`LocationSample.receiverValue`, nula zůstává nulou). Nic tato pole zatím nečte a žádná metrika se kvůli nim nemění.
+
+- **Formát.** Přenos a záloha: značka `FBS2` místo `FBS1`; sloupce polohy mají za přesností bajt příznaků (bit 0 rychlost, 1 přesnost rychlosti, 2 kurz, 3 přesnost kurzu) a pro každý nastavený příznak jeden varint: rychlost a její přesnost v 0,01 m/s, kurz a jeho přesnost v 0,1°. Žurnál: nová značka části `locationsWithReceiver` (7); část `locations` (3) se čte dál. Záznam, jehož fixy žádné z polí nemají (import, starší záznam), se píše dál jako `FBS1`, takže ho přečte i starší aplikace. Čtečka rozumí oběma.
+- **Velikost.** Měřeno na simulovaných 5 400 fixech (90 min, 1 Hz; rychlost 0–8 m/s, kurz plynule se měnící, přesnost kurzu 5–35°; test `ReceiverFieldsTests.sizeOfAnHourAndAHalfAtOneHertz`): sloupce polohy bez polí 8,2 B/fix, se čtyřmi poli 15,6 B/fix, tedy +7,4 B/fix a asi +40 KB na zápas před kompresí. Čísla jsou ze simulace, ne z hodinek; skutečný záznam bude mít jiné rozdělení (stání = samé nuly). Pole se ukládají absolutně, ne jako delty; delty by ušetřily asi bajt na pole, ale nevyplatí se to měnit před ověřením na hodinkách.
+- **Model hodinek.** `SessionRecord.watchModel` nese `hw.machine` hodinek, které záznam pořídily (např. „Watch7,5“); je v JSON metadatech, import ho nemá.
+- **Co neopouští zařízení.** Sdílený soubor „Full recording for analysis“ se staví z `SessionRecord.withoutReceiverData`, tedy bez čtyř polí a bez modelu. GPX, CSV, komunitní záznamy a CloudKit se z těchto polí nestavějí. Záloha je soubor hráče pro obnovu a pole nese (jinak by se obnovou ztratila).
+
 ### 5.2 S IMU (akcelerometr 800 Hz + device motion 200 Hz, rotace + kvaternion)
 
 | Reprezentace | Akcelerometr 800 Hz | Device motion 200 Hz | **Celkem / zápas** |
