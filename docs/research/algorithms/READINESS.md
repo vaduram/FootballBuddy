@@ -48,7 +48,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 | Rolling average vs single day | Weekly or 7-day rolling averages are more valid than single days. | [2]; [3] Vesterinen 2016 used a 7-day rolling RMSSD [verified] |
 | Normal range | Vesterinen 2016 (recreational runners): MOD/HIT "if HRV was within an individually determined smallest worthwhile change", otherwise low intensity [verified]. Javaloyes 2019 (well-trained cyclists): 4 baseline weeks set the individual range [verified]. The range is described as mean ± 0.5 SD of lnRMSSD [secondary: Javaloyes 2020 and citing papers]. | [3][34] (B) |
 | Kiviniemi rule | HIT when HRV increased or did not change. Low intensity or rest if HRV fell below the reference (10-day mean − SD) *or* had a decreasing trend for 2 days. HF power, moderately fit men. | [4] Kiviniemi 2007 (B, n = 26) [verified] |
-| Effect of HRV guidance | Better vagal HRV (SMD 0.50). Small, non-significant gains for VO2max (SMD 0.20) and performance (SMD 0.20). | [5] Manresa-Rocamora 2021 (A) [verified] |
+| Effect of HRV guidance | Better vagal HRV (SMD 0.50 for the RMSSD/SD1 indices, 95 % CI 0.09–0.91; the authors give it as their main result after accounting for methodological factors). The summary over all vagal indices is smaller and not significant: SMD 0.15 (95 % CI −0.38 to 0.68, p = 0.59); the HF index −0.60. Small, non-significant gains for VO2max (SMD 0.20) and performance (SMD 0.20). | [5] Manresa-Rocamora 2021 (A) [verified] |
 | | Submaximal physiology g = 0.296. Performance g = 0.079 and VO2peak g = 0.171, both non-significant. Fewer non-responders. HRV groups did *fewer* MOD/HIT sessions. | [6] Düking 2021 (A, 8 studies, 198 participants) [verified] |
 | | Vesterinen: EXP did 13.2 vs 17.7 MOD/HIT sessions. 3000 m improved only in EXP (+2.1 %), with a small between-group effect (ES 0.42). | [3] [verified] |
 | Combined markers | Cyclists guided by HRV alone, HRV + well-being, or HRV + well-being + RHR. High intensity only "when both vmHRV and WB scores were within or higher than their baseline". Combined groups improved some power outputs more. 28 finishers from 116 eligible (≈ 76 % attrition). Rule details are in a supplement I could not read. | [27] Alfonso 2025 (B, weak) [verified, full text partly] |
@@ -60,14 +60,14 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 | | National team camp: individual day-to-day analysis (SWC + typical error) found substantial individual changes after matches that group averages missed. | [15] Muñoz-López 2020 (C, PRO) [verified] |
 | Night vs morning | Nocturnal and morning values correlated at baseline (r 0.42–0.91), but their responses to overload were not aligned, especially for lnRMSSD. Recreational runners. | [28] Nuuttila 2024 (C) [verified] |
 | Free-living stressors | After high-intensity training: rMSSD −3 %, HR +0.7 %. After high alcohol intake: rMSSD −12 %, HR +6 %. During sickness: rMSSD −10 %, HR +6 %. Follicular vs luteal phase: HRV 3.2 %, HR 1.6 %. "HRV is a more sensitive but not specific marker of stress." | [26] [verified, full text] |
-| Apple Watch HRV | Apple Watch SDNN underestimates by 8.31 ms (MAPE 28.9 %) against Polar H10 + Kubios. RHR is accurate (MAE 3.73 bpm, bias −0.08 bpm). | [17] O'Grady 2024 (C) [verified] |
+| Apple Watch HRV | Apple Watch SDNN underestimates by 8.31 ms (MAPE 28.9 %) against Polar H10 + Kubios. RHR is accurate (MAE 3.73 bpm, bias −0.08 bpm). | [17] O'Grady 2024 (C) [verified; full text read Dec 2026: 5 min Breathe app every morning lying supine for 14 days, 39 people, 316 measurements, MAPE 28.88 %, limits of agreement −53.8 to 37.2 ms; https://doi.org/10.3390/s24196220] |
 
 ### 1.2 Resting HR
 
 | Topic | Finding | Source, level |
 |---|---|---|
 | Noise | 92,457 Fitbit users: average within-person SD of daily RHR 3.03 (unit stated loosely, almost certainly bpm). Median weekly fluctuation 3 bpm. ~20 % had at least one week with a fluctuation ≥ 10 bpm. Seasonal swing ~2 bpm (peak January). "Episodes" defined as RHR > 2 SD above the mean of the previous 20 measurements: median 3 per 2 years. | [16] Quer 2020 (C) [verified, full text] |
-| Sensitivity | Training moves resting HR by about 1 % only. Alcohol and sickness move it by about 6 %. | [26] |
+| Sensitivity | Training moves resting HR by about 1 % only. Alcohol and sickness move it by about 6 %. Effect sizes (Dec 2026): sickness and alcohol move resting HR by d 0.97, more than HRV (d 0.47–0.55); the authors suggest resting HR for large stressors. The menstrual cycle is large against the noise: resting HR d 1.41, RMSSD d 0.80 (1.6 % and 3.2 %). 28,175 users of a phone-camera app, not footballers (confidence medium) [Altini & Plews 2021, Sensors, https://doi.org/10.3390/s21237932]. | [26] |
 | | HRV-guided training did not change resting HR more than fixed plans (SMD 0.04). | [5] |
 | Apple's RHR | Calculated from background readings "from the most inactive parts of the day", *excluding* sleep and Bedtime. Updated during the day, so one value per day is published. | [18] Apple white paper 2024 + Apple Support [verified] |
 | Pattern with HRV | rMSSD ↓ with HR ↑ = sympathetic increase (fatigue unless tapering). rMSSD ↑ with HR ↓ = coping well. Both ↓ = "saturation" (elite or long training history). | [1] Table 2 (D) |
@@ -91,7 +91,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 |---|---|---|
 | Consensus | Inadequacy is "habitual short sleep (<7 hours/night)". The effect of partial restriction over 1–3 nights "remains unclear". "A one-size-fits-all approach … (eg, 7–9 hours/night) is unlikely ideal"; individualise using perceived sleep need. | [21] Walsh 2021 (A, consensus) [verified] |
 | Acute loss | ≤ 6 h in 24 h vs > 6 h: performance −7.56 % (95 % CI −11.9 to −3.1). Consistent only for full deprivation and *late* restriction (waking early). About −0.4 % per hour awake before the task. Afternoon/evening tasks affected, morning tasks largely not. 69 publications. | [19] Craven 2022 (A) [verified] |
-| Extension | 11 basketball players aimed for ≥ 10 h in bed for 5–7 weeks. Objective sleep +110.9 min; sprint and shooting improved (uncontrolled). | [30] Mah 2011 (C) [verified] |
+| Extension | 11 basketball players aimed for ≥ 10 h in bed for 5–7 weeks. Objective sleep +110.9 min; sprint and shooting improved (uncontrolled). Dec 2026, **unverified**: a later meta-analysis of controlled studies (Gwyther 2022, Psychol Sport Exerc 58:102094, https://doi.org/10.1016/j.psychsport.2021.102094; only metadata was available, no abstract) is reported to find better subjective sleep quality (g 0.62) and less sleepiness (g 0.81) but no effect on objective sleep or performance. Treat the extension effect as uncertain. | [30] Mah 2011 (C) [verified] |
 | | Sleep extension "had the most beneficial effects on subsequent performance". 10 studies, 218 athletes aged 18–24. | [31] Bonnar 2018 (A) [verified] |
 | Individual need | Optimal sleep varies between people. Habitual home sleep was about 1 h shorter than optimal, and "only 1 h of [sleep debt] takes four days to recover". Young healthy adults in a lab. | [33] Kitamura 2016 (C) [verified + secondary for the 1 h figure] |
 | Evening matches | Night matches: sleep −157 min vs day matches and −181 min vs training days. Poorer restfulness and perceived recovery. Subjective recall; 16 European top-division players. | [35] Fullagar 2016 (C, PRO) [verified] |
@@ -122,7 +122,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 
 ## 2. Cross-cutting design rules (apply to every metric)
 
-1. **Baseline statistics that survive sick days.** Use median and robust SD (1.4826 × MAD) for the baseline centre and spread. A week of flu otherwise inflates the SD and widens every band for a month. *Inferred*, standard robust statistics. Keep plain mean ± SD for HRV, where the trials used it [3][34], but drop days the player marked as ill (see point 2).
+1. **Baseline statistics that survive sick days.** Use median and robust SD (1.4826 × MAD) for the baseline centre and spread. A week of flu otherwise inflates the SD and widens every band for a month. *Inferred*, standard robust statistics. Dec 2026 (research note 21, my calculation): with 14–30 values the MAD-based spread is much noisier than the SD (the coefficient of variation of the SD estimate is 19 % at 14 values, of 1.4826 × MAD 31 %; at 28 values 14 % against 22 %), so the absolute floors (3 bpm, 2 points, 0.03 ln) are necessary, not only a safeguard [Rousseeuw & Croux 1993, J Am Stat Assoc 88(424):1273–1283, https://doi.org/10.1080/01621459.1993.10476408, citation only]. Keep plain mean ± SD for HRV, where the trials used it [3][34], but drop days the player marked as ill (see point 2).
 2. **Optional "I feel ill" toggle in the morning check-in** (cold, fever, stomach). Days marked ill:
    - are excluded from all baselines;
    - make readiness show "Rest and check again tomorrow" without a medical claim;
@@ -196,7 +196,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 - Breathing pattern and talking during the recording.
 - The first recordings of a new user are noisy (novelty).
 - Elite athletes with low resting HR can show "saturation" (R-R > 1000 ms [1]); very fit amateurs too.
-- The menstrual cycle changes HRV by about 3 % [26], which is close to the SWC.
+- The menstrual cycle changes HRV by about 3 % [26], which is close to the SWC in percent; in effect-size terms it is large against the noise (RMSSD d 0.80, resting HR d 1.41) [Altini & Plews 2021, https://doi.org/10.3390/s21237932].
 - HRV is sensitive but not specific [26]: it cannot tell training fatigue from alcohol, stress or illness. Wording must not claim a cause.
 
 ### 3.2 Resting HR sign
@@ -258,9 +258,10 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 **Tradeoff:** we optimise for fewer false alarms and accept that a habitual 6.5 h sleeper sees a green sleep sign on most days. The chronic < 7 h message replaces the daily orange.
 
 **What the player sees:** "Last night 5 h 50 min (usual 7 h 30). Short nights like this lower performance on average by several percent, most in the afternoon and evening."
+  - Dec 2026: the sentence holds for early waking and full deprivation, not for late falling asleep (not significant in the same review [Craven 2022]); the wording should depend on the type of loss, early waking harming more than late falling asleep. The text in the app is unchanged here.
 
 **Evidence and confidence:**
-- ≤ 6 h threshold: A, high.
+- ≤ 6 h threshold: A, **moderate** (was "high", Dec 2026). The −7.56 % is driven by early waking (−7.39 %, p < 0.001); late sleep onset was not significant (−5.85 %, 95 % CI −13.4 to 1.66, p = 0.125); only 8 of 227 outcomes were measured later than 18:00; 89 % of participants were men; the authors could not analyse the influence of training status [Craven 2022, Sports Med 52(11):2669–2690, https://doi.org/10.1007/s40279-022-01706-y, full text].
 - Personal margin and debt rule: inferred, low–moderate.
 - Habitual < 7 h: A (consensus), high for the message, not for a daily flag.
 
@@ -301,7 +302,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 **Pitfalls:**
 - Response habits: some players always answer 4s; the absolute floor helps.
 - Questionnaire fatigue: compliance falls over months; the existing "skipped 3 days" nudge helps.
-- Social desirability does not apply (private app), but the time of day of the answer matters. Ask before training, in the morning.
+- Social desirability does not apply in the usual sense (the app is private), but it applies by half: self-rating and response tendencies remain, and a number or message the player saw just before can anchor the answers (a false poor-sleep message worsened symptoms, d 0.55–0.79, in 63 people with insomnia [Gavriloff et al. 2018, J Sleep Res 27(6):e12726, https://doi.org/10.1111/jsr.12726, abstract only]; false feedback raised perceived effort in 19 runners [Carnes & Mahoney 2026, J Hum Kinet, https://doi.org/10.5114/jhk/219655, abstract only]; self-evaluation of ability is biased [Zell & Krizan 2014, Perspect Psychol Sci 9(2):111–125, https://doi.org/10.1177/1745691613518075, secondary]). Hence "questionnaire before the number" as a cheap precaution, not a proven benefit (decision C9). The time of day of the answer matters. Ask before training, in the morning.
 - The items are not validated psychometric scales [repo 2.4].
 
 ### 3.5 Readiness traffic light
@@ -390,7 +391,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
 - **Before a match:** move bedtime 30 min earlier on the **2** nights before (sleep "banking" is in the consensus toolbox [21]; extension helped performance [30][31]). The 30 min / 2 nights are our choice.
 - **Evening match tonight** (kickoff ≥ 18:00):
   - tonight's plan adds "a later night is normal after an evening match";
-  - tomorrow's plan suggests an earlier bedtime and, if the schedule allows, a 20–30 min early-afternoon nap (consensus toolbox [21]);
+  - tomorrow's plan suggests an earlier bedtime and, if the schedule allows, a 20–30 min early-afternoon nap (consensus toolbox [21]; Dec 2026: [21] is an abstract only, and better sources give a longer optimum: 30 to < 60 min, most often about 14:00 [Mesas 2023, Br J Sports Med 57(7):417–426, https://doi.org/10.1136/bjsports-2022-106355], 20–90 min at 13–16 h, and a nap up to about 45 min may lengthen falling asleep [Lastella 2021, Nat Sci Sleep 13:841–862, https://doi.org/10.2147/NSS.S315556]; the code still says 20–30 min, changing it needs code);
   - the next morning's sleep sign shows **expected** if TST is within the player's own post-evening-match range (≥ 3 such nights; else the normal rule).
 - **Debt:** keep the 3-night line (≥ 1.5 h mention) and add a 7-night debt Σ max(0, need − TST), mentioned when ≥ 3 h with "about 4 days of slightly longer nights to make up 1 h" [33] (*paraphrase of a lab study; phrase as "studies suggest"*).
 - **Early kickoff:** the wake-from-kickoff rule stays (3 h is our choice). Add "go to bed earlier rather than cut sleep by waking early: early waking hurts performance more" [19].
@@ -430,6 +431,7 @@ Research brief for the product owner. Date: 2026-11-29. Scope: the Today readine
   - always show n.
 
   *Inferred* statistics; the aim is to avoid telling a player a pattern that is chance.
+  - Dec 2026 (research notes 21 and 29, my own simulation of the code): the protection is weak. With no real difference and 5 cases per group, one test calls "clear" in about 19 % of cases; with autocorrelated days 8–38 % depending on how habit days and other days follow each other; for a realistic set of tests about 55 % of players see at least one false "clear" pattern within 90 days. The earlier figure "19–27 %" mixed two situations and should not be used.
 - Convert all HRV comparisons to % of baseline (lnRMSSD difference × 100) rather than ms, because ms depends on the player's level.
 
 New insights the data support:
