@@ -127,7 +127,8 @@ souhrny v rozhraní, trvalé UUID a `schemaVersion`. Podrobnosti v `docs/COMMUNI
 | Apple Developer Program | „99 USD per membership year, or in local currency where available“ | ne | [A1] ofic. | vysoká |
 | Distribuce (App Store, TestFlight) | Bez členství nejde. Bezplatný Personal Team: profily platí 7 dní, nejvýš 3 zařízení. | – | [A2] ofic. | vysoká |
 | Provize App Store u bezplatné aplikace bez prodeje digitálního obsahu | 0 („85 % aplikací je zdarma a jejich vývojáři Apple neplatí nic“) | ne | [A3] ofic. | vysoká |
-| EU: Core Technology Commission 5 % | Od 1. 10. 2026 jen z prodejů digitálního obsahu v aplikacích distribuovaných **mimo** App Store. Bezplatné aplikace v App Store se netýká. | – | [A4] ofic., čteno přes výsledky vyhledávání | střední |
+| EU: Core Technology Commission 5 % | Od 1. 10. 2026 jen z prodejů digitálního obsahu v aplikacích distribuovaných **mimo** App Store. Bezplatné aplikace v App Store se netýká. Potvrzeno na stránce Applu (https://developer.apple.com/support/dma-and-apps-in-the-eu/). Dále v EU od 1. 10. 2026: nákup přes Apple 26 % (15 % v Small Business Program), Core Technology Fee nahrazen, Initial Acquisition Fee a Store Services Fee zrušeny. | – | [A4] ofic. | střední až vysoká |
+| Co je v členství navíc | 25 hodin Xcode Cloud měsíčně a 500 000 volání WeatherKit měsíčně (https://developer.apple.com/programs/whats-included/) | ne, do limitu | ofic. (výzkum 12/2026) | vysoká |
 | Push (APNs) | Bez poplatku za zprávu | ne | [A26] fórum s citací starší dokumentace Apple | střední |
 | CloudKit, **soukromá** databáze | Pro vývojáře 0. Data se počítají do iCloud kvóty uživatele; když dojde, CloudKit vrátí `quotaExceeded`. | pro tebe ne | [A5][A10][A11] ofic. | vysoká |
 | CloudKit, **veřejná** databáze | „up to 1PB of free storage for each app“. Ceník nad bezplatný rámec Apple nezveřejňuje. | bezplatný rámec roste s aktivními uživateli (podle čísel z 2015) | [A1][A5][A6] | vysoká, že ceník není veřejný; nízká, že čísla z 2015 platí dnes |
@@ -202,8 +203,31 @@ Co k tomu Apple tehdy řekl:
 
 - Infrastruktura CloudKitu podléhá právu zemí EU a USA. Data jsou šifrovaná a klíče jsou
   v datových centrech Apple v USA [A21, ofic.].
-- Samostatnou smlouvu o zpracování (DPA) pro CloudKit jsem nenašel. Ověřit v Apple Developer
-  Program License Agreement.
+- Samostatnou smlouvu o zpracování (DPA) pro CloudKit jsem nenašel. Důležitější je, co říká
+  licenční smlouva (DPLA, aktualizovaná 29. 10. 2026), oddíl 3.3.3(D): bez písemného svolení
+  Applu se přes iCloud ani CloudKit nesmí vytvářet, přijímat, uchovávat ani přenášet citlivé
+  zdravotní informace s vazbou na osobu. Znění je širší než HIPAA. Apple veřejně neřekl,
+  jestli to platí i pro soukromou databázi CloudKitu. Totéž říká pravidlo App Review
+  5.1.3(ii) („may not store personal health information in iCloud“) [DPLA, ofic.:
+  https://developer.apple.com/support/terms/apple-developer-program-license-agreement/].
+  *Jistota: střední.*
+
+**Rozhodnutí Martina (19. 12. 2026, V1):** zdravotní data (ranní HRV, dotazníky, tréninky s tepem)
+zůstávají jen v zařízení; do CloudKitu a iCloudu jdou jen nezdravotní data. Záloha je ruční
+(soubor `.footballbuddy`). K tomu písemný dotaz Applu, zda je soukromá databáze CloudKitu pro
+zdravotní data povolená. Komunita na veřejné databázi nesmí obsahovat nic zdravotního (ani
+průměrný tep), jinak je potřeba vlastní backend.
+
+**Externí služby (rozhodnutí V4, V5):**
+
+- Open-Meteo je zdarma jen pro nekomerční použití. Předplatné nebo reklama znamená placený
+  plán (dobrovolné dary jsou povolené). Zůstává, dokud je aplikace zdarma a nekomerční,
+  s viditelnou atribucí „Weather data by Open-Meteo.com“ (licence CC BY 4.0). U placené verze
+  přejít na WeatherKit (500 000 volání měsíčně je v členství).
+- Veřejná instance Overpass není backend pro aplikace: je pro komunitu OSM (zásada zhruba
+  10 000 dotazů a 1 GB denně na uživatele). Pro TestFlight stačí, před veřejným vydáním ji
+  nahradit (mezipaměť a jiný poskytovatel, vlastní instance nebo jen ruční hřiště).
+  Atribuce „© OpenStreetMap contributors“ je povinná.
 
 ## 4. Modelový provoz: předpoklady
 
@@ -437,7 +461,7 @@ Pozor: jeden zdroj uvádí, že Hetzner od 6/2026 omezuje zakládání serverů 
 
 | | Práce s provozem | GDPR | Závislost |
 |---|---|---|---|
-| CloudKit | Žádné servery; job pro mediány je jen pár desítek řádků | Infrastruktura EU + USA, klíče v USA [A21]. DPA pro CloudKit jsem nenašel. Soukromá data vývojář nevidí [A12]. Výmaz: cizí záznamy smaže jen server. | **Vysoká**: klienti jen Apple a web (CloudKit JS), Android ne. Veřejná data jdou ven klíčem, soukromá jen přes aplikaci. |
+| CloudKit | Žádné servery; job pro mediány je jen pár desítek řádků | Infrastruktura EU + USA, klíče v USA [A21]. DPA pro CloudKit jsem nenašel; zdravotní informace v CloudKitu zakazuje DPLA 3.3.3(D) bez písemného svolení Applu (kap. 3). Soukromá data vývojář nevidí [A12]. Výmaz: cizí záznamy smaže jen server. | **Vysoká**: klienti jen Apple a web (CloudKit JS), Android ne. Veřejná data jdou ven klíčem, soukromá jen přes aplikaci. |
 | AWS | Střední: infrastruktura jako kód, IAM, monitoring, rozpočtové alarmy | Region Frankfurt. Standardní smluvní doložky (SCC) jsou v Service Terms a „apply automatically“ [W17]. European Sovereign Cloud běží od 15. 1. 2026 [W18]. | Střední: DynamoDB a Lambda mají vlastní API, data jdou snadno exportovat |
 | Firebase | Nízká–střední | **„Firebase Authentication processes data exclusively in the United States“** [F8]. Firestore má region v EU. Smluvní podmínky zpracování jsou v podmínkách služby. | Středně vysoká: datový model Firestore a pravidla zabezpečení |
 | Supabase | Nízká–střední | Regiony v EU (Frankfurt běží na AWS). DPA se SCC je součástí podmínek [S2]. Řídicí vrstva je v USA [3. str.]. | **Nízká**: standardní Postgres |
@@ -600,7 +624,7 @@ Pozor: jeden zdroj uvádí, že Hetzner od 6/2026 omezuje zakládání serverů 
   v CloudKit Console vlastního kontejneru.
 - Definici „aktivního uživatele“ v CloudKitu.
 - Latenci a SLA CloudKitu.
-- DPA pro CloudKit.
+- DPA pro CloudKit (nenalezena). Zda Apple svolí podle DPLA 3.3.3(D) k zdravotním datům v soukromé databázi CloudKitu: čeká na písemnou odpověď Applu.
 - Frankfurtské ceny Lambda, DynamoDB, S3 a API Gateway z oficiální stránky. Tabulky se
   nenačetly, čísla jsou z kalkulaček třetích stran, které přebírají ceník AWS.
 - Cenu CloudWatch Logs.
