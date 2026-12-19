@@ -666,10 +666,11 @@ public struct PainLog: Codable, Sendable, Equatable {
             if a.rising { reasons.append(s.flagRising) }
             lines.append(s.referralBody(s.list(reasons)))
             if a.refersToday { lines.append(s.referralToday) }
-            if a.flags.contains(.headKnock) { lines.append(s.headKnockBody) }
+            if a.flags.contains(.headKnock) { lines += [s.headKnockBody, s.headKnockTimeline, s.headKnockSigns] }
             return PainResult(rule: .referral, title: s.referralTitle, lines: lines, showsEmergencyCall: false, offersClearance: true)
         case .headKnock:
-            return PainResult(rule: .headKnock, title: s.headKnockTitle, lines: [s.headKnockBody], showsEmergencyCall: false,
+            return PainResult(rule: .headKnock, title: s.headKnockTitle, lines: [s.headKnockBody, s.headKnockTimeline, s.headKnockSigns],
+                              showsEmergencyCall: false,
                               offersClearance: true)
         case .suddenRecent, .restArea:
             if a.level >= Self.recoveryLevel {

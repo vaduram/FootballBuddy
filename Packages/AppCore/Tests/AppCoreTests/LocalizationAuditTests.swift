@@ -1502,8 +1502,6 @@ extension LocalizationAuditTests {
             "timingAfterTeam": probe(s.timingAfterTeam),
             "timingAfterTeamOrApart": probe(s.timingAfterTeamOrApart),
             "timingAfterTeamWithoutSprints": probe(s.timingAfterTeamWithoutSprints),
-            "noteBreaststroke": probe(s.noteBreaststroke),
-            "noteShortLever": probe(s.noteShortLever),
             "noteConsiderBike": probe(s.noteConsiderBike),
             "noteFirstSessions": probe(s.noteFirstSessions),
             "noteKeepUpWeek": probe(s.noteKeepUpWeek),

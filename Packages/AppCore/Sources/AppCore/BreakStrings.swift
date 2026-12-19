@@ -19,7 +19,6 @@ public struct BreakStrings: Sendable {
     public let focusQuestion: String
     public let focusTitle: @Sendable (BreakFocus) -> String
     public let focusDetail: @Sendable (BreakFocus) -> String
-    public let bodyNeedsTracking: String
     public let weakerFoot: String
     public let weakerFootDetail: String
     public let daysQuestion: String
@@ -124,7 +123,6 @@ extension BreakStrings {
             case .endurance: "Endurance"
             case .speed: "Speed and starts"
             case .strength: "Strength"
-            case .body: "Body"
             }
         },
         focusDetail: { focus in
@@ -132,10 +130,8 @@ extension BreakStrings {
             case .endurance: "Two interval sessions a week raised aerobic fitness by about 10 % in 8 weeks in young elite players (Helgerud 2001)."
             case .speed: "Sprints, hills and jumps with leg strength; for starts, sprinting alone helps less than adding strength and jumps."
             case .strength: "Heavy legs twice a week, the hard cardio on the bike, which gets in the way of strength less than running."
-            case .body: "Strength and cardio while the weight trend is watched, at most 0.7 % of body weight a week; no diet advice."
             }
         },
-        bodyNeedsTracking: "Turn on body measurements in Settings to choose this.",
         weakerFoot: "Add weaker foot and technique",
         weakerFootDetail: "15 minutes with a ball two or three times a week. Light: it never counts as a hard day.",
         daysQuestion: "How many days a week can you train?",
@@ -280,7 +276,6 @@ extension BreakStrings {
             case .endurance: "Vytrvalost"
             case .speed: "Rychlost a starty"
             case .strength: "Síla"
-            case .body: "Tělo"
             }
         },
         focusDetail: { focus in
@@ -288,10 +283,8 @@ extension BreakStrings {
             case .endurance: "Dvě intervalové jednotky týdně zvedly mladým elitním hráčům aerobní kondici asi o 10 % za 8 týdnů (Helgerud 2001)."
             case .speed: "Sprinty, kopce a skoky se silou nohou; startům samotné sprinty pomáhají méně než přidaná síla a skoky."
             case .strength: "Dvakrát týdně těžký trénink nohou, náročné kardio na kole, které brzdí nárůst síly méně než běh."
-            case .body: "Síla a kondice, zatímco se sleduje trend hmotnosti, nejvýš 0,7 % hmotnosti týdně; žádné rady k jídlu."
             }
         },
-        bodyNeedsTracking: "Pro tuto volbu zapni v Nastavení tělesná měření.",
         weakerFoot: "Přidat slabší nohu a techniku",
         weakerFootDetail: "15 minut s míčem dvakrát až třikrát týdně. Lehké: nikdy se nepočítá jako těžký den.",
         daysQuestion: "Kolik dní v týdnu můžeš trénovat?",
@@ -436,7 +429,6 @@ extension BreakStrings {
             case .endurance: "Ausdauer"
             case .speed: "Schnelligkeit und Antritt"
             case .strength: "Kraft"
-            case .body: "Körper"
             }
         },
         focusDetail: { focus in
@@ -444,10 +436,8 @@ extension BreakStrings {
             case .endurance: "Zwei Intervalleinheiten pro Woche steigerten bei jungen Elitespielern die aerobe Fitness in 8 Wochen um etwa 10 % (Helgerud 2001)."
             case .speed: "Sprints, Hügel und Sprünge mit Beinkraft; für den Antritt helfen Sprints allein weniger als zusätzliche Kraft und Sprünge."
             case .strength: "Schweres Beintraining zweimal pro Woche, die harte Ausdauer auf dem Rad, das der Kraft weniger im Weg steht als Laufen."
-            case .body: "Kraft und Ausdauer, während der Gewichtstrend beobachtet wird, höchstens 0,7 % des Körpergewichts pro Woche; keine Ernährungstipps."
             }
         },
-        bodyNeedsTracking: "Schalte dafür in den Einstellungen die Körpermessungen ein.",
         weakerFoot: "Schwächeren Fuß und Technik dazunehmen",
         weakerFootDetail: "15 Minuten mit Ball zwei- bis dreimal pro Woche. Leicht: zählt nie als harter Tag.",
         daysQuestion: "An wie vielen Tagen pro Woche kannst du trainieren?",
@@ -592,7 +582,6 @@ extension BreakStrings {
             case .endurance: "Endurance"
             case .speed: "Vitesse et démarrages"
             case .strength: "Force"
-            case .body: "Corps"
             }
         },
         focusDetail: { focus in
@@ -600,10 +589,8 @@ extension BreakStrings {
             case .endurance: "Deux séances d’intervalles par semaine ont amélioré la condition aérobie d’environ 10 % en 8 semaines chez de jeunes joueurs d’élite (Helgerud 2001)."
             case .speed: "Sprints, côtes et sauts avec de la force dans les jambes ; pour les démarrages, les sprints seuls aident moins que l’ajout de force et de sauts."
             case .strength: "Musculation lourde des jambes deux fois par semaine, le cardio intense à vélo, qui freine moins la force que la course."
-            case .body: "Force et cardio pendant que la tendance du poids est suivie, au plus 0,7 % du poids par semaine ; aucun conseil alimentaire."
             }
         },
-        bodyNeedsTracking: "Active les mesures corporelles dans les Réglages pour choisir ceci.",
         weakerFoot: "Ajouter le pied faible et la technique",
         weakerFootDetail: "15 minutes avec un ballon deux ou trois fois par semaine. Léger : ne compte jamais comme une journée dure.",
         daysQuestion: "Combien de jours par semaine peux-tu t’entraîner ?",
@@ -748,7 +735,6 @@ extension BreakStrings {
             case .endurance: "Resistencia"
             case .speed: "Velocidad y arrancadas"
             case .strength: "Fuerza"
-            case .body: "Cuerpo"
             }
         },
         focusDetail: { focus in
@@ -756,10 +742,8 @@ extension BreakStrings {
             case .endurance: "Dos sesiones de intervalos por semana mejoraron la forma aeróbica de jóvenes jugadores de élite en un 10 % aproximadamente en 8 semanas (Helgerud 2001)."
             case .speed: "Sprints, cuestas y saltos con fuerza de piernas; para las arrancadas, los sprints solos ayudan menos que añadir fuerza y saltos."
             case .strength: "Trabajo pesado de piernas dos veces por semana y el cardio intenso en bici, que estorba menos a la fuerza que correr."
-            case .body: "Fuerza y cardio mientras se sigue la tendencia del peso, como mucho un 0,7 % del peso por semana; sin consejos de dieta."
             }
         },
-        bodyNeedsTracking: "Activa las mediciones corporales en Ajustes para elegir esto.",
         weakerFoot: "Añadir pierna débil y técnica",
         weakerFootDetail: "15 minutos con balón dos o tres veces por semana. Ligero: nunca cuenta como día duro.",
         daysQuestion: "¿Cuántos días por semana puedes entrenar?",
@@ -904,7 +888,6 @@ extension BreakStrings {
             case .endurance: "Wytrzymałość"
             case .speed: "Szybkość i starty"
             case .strength: "Siła"
-            case .body: "Ciało"
             }
         },
         focusDetail: { focus in
@@ -912,10 +895,8 @@ extension BreakStrings {
             case .endurance: "Dwa treningi interwałowe w tygodniu poprawiły młodym elitarnym zawodnikom wydolność tlenową o około 10 % w 8 tygodni (Helgerud 2001)."
             case .speed: "Sprinty, podbiegi i skoki z siłą nóg; przy startach same sprinty pomagają mniej niż dodatkowa siła i skoki."
             case .strength: "Ciężki trening nóg dwa razy w tygodniu, mocne cardio na rowerze, który mniej przeszkadza sile niż bieganie."
-            case .body: "Siła i cardio przy obserwowaniu trendu wagi, najwyżej 0,7 % masy ciała tygodniowo; bez porad dietetycznych."
             }
         },
-        bodyNeedsTracking: "Aby to wybrać, włącz pomiary ciała w Ustawieniach.",
         weakerFoot: "Dodaj słabszą nogę i technikę",
         weakerFootDetail: "15 minut z piłką dwa lub trzy razy w tygodniu. Lekkie: nigdy nie liczy się jako ciężki dzień.",
         daysQuestion: "Ile dni w tygodniu możesz trenować?",

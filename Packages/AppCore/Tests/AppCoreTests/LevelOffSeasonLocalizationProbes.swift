@@ -68,7 +68,6 @@ extension LocalizationAuditTests {
             "focusQuestion": probe(s.focusQuestion),
             "focusTitle": probe(s.focusTitle),
             "focusDetail": probe(s.focusDetail),
-            "bodyNeedsTracking": probe(s.bodyNeedsTracking),
             "weakerFoot": probe(s.weakerFoot),
             "weakerFootDetail": probe(s.weakerFootDetail),
             "daysQuestion": probe(s.daysQuestion),

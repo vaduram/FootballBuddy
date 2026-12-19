@@ -79,6 +79,8 @@ extension PainStrings {
         referralToday: "Haz que lo revisen hoy.",
         headKnockTitle: "Golpe en la cabeza",
         headKnockBody: "Después de un golpe en la cabeza, un médico o un fisioterapeuta debería revisarte antes de que vuelvas a entrenar o jugar y decirte cuándo puedes volver. Football Buddy no sugiere ningún entrenamiento hasta entonces.",
+        headKnockTimeline: "Guías británicas para el deporte aficionado (Concussion Guidelines for Non-Elite (Grassroots) Sport, actualización de 2024): haz que un profesional sanitario te examine en las primeras 24 horas; al menos 24 horas sin deporte ni entrenamiento. Entrenamiento en el que se puede recibir un golpe en la cabeza solo después de 14 días sin síntomas, y un partido como pronto el día 21 (el día del golpe es el día 0). Síntomas durante más de 28 días: ve al médico. Lo decide un médico o un fisioterapeuta; Football Buddy no puede.",
+        headKnockSigns: "Señales de alarma que necesitan ayuda médica urgente, con ambulancia si hace falta (las mismas guías): pérdida de conciencia, conciencia que empeora, pérdida de memoria, confusión o irritabilidad crecientes, cambio de comportamiento, problemas nuevos con el habla, la sensibilidad, el equilibrio, la fuerza o visión doble, convulsiones, dolor de cabeza intenso o que empeora, vómitos repetidos, dolor intenso de cuello, sospecha de fractura de cráneo, una cirugía cerebral previa, un trastorno de la coagulación, anticoagulantes, estar bajo los efectos del alcohol o de drogas.",
         clearButton: "Un médico o un fisioterapeuta lo revisó y puedo entrenar",
         clearNote: "Solo se guarda tu palabra, nada de la consulta.",
         restTitle: "Hoy solo recuperación",

@@ -86,7 +86,7 @@ public enum WorkoutTiming: String, Sendable, Hashable {
 }
 
 public enum WorkoutNote: String, Sendable, Hashable {
-    case avoidBreaststrokeKick, shortLever, considerBike, firstSessions
+    case considerBike, firstSessions
     /// G16: "keep up" and no intervals in this week's plan; the session stays open.
     case keepUpWeek
 }
@@ -356,8 +356,9 @@ public enum WorkoutRules {
         } else if let region = BodyRegion.allCases.first(where: { sore.contains($0) && workout.regions.contains($0) }) {
             return .blocked(.sore(region))
         }
-        if sore.contains(.groin) && [.easySwim, .swimIntervals].contains(workout.id) { permit.notes.append(.avoidBreaststrokeKick) }
-        if sore.contains(.knee) && workout.id == .copenhagen { permit.notes.append(.shortLever) }
+        // V8: only general exercises. These two are left out, with the same neutral line as any other sore area.
+        if sore.contains(.groin) && [.easySwim, .swimIntervals].contains(workout.id) { return .blocked(c.painStop ? .painStop : .sore(.groin)) }
+        if sore.contains(.knee) && workout.id == .copenhagen { return .blocked(c.painStop ? .painStop : .sore(.knee)) }
 
         // Ill today: rest, as the day advice says; nothing from the library, not even a recovery spin.
         if c.offset == 0 && c.ill { return .blocked(.ill) }

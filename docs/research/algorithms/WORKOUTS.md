@@ -258,7 +258,7 @@ The app is not a medical device. It must never encourage training through pain. 
 | Region flagged | Exclude |
 |---|---|
 | Hamstring / back of thigh | R3–R8, R10 running intervals and sprints, S3, S4, S1 hinge (RDL/deadlift) |
-| Groin / adductor | S5, R4/R5 shuttle variants (use straight line or bike), R7 cuts, R10, breaststroke kick (X1, X6) |
+| Groin / adductor | S5, R4/R5 shuttle variants, R7 cuts, R10, the swims X1 and X6 (V8: left out, not modified) |
 | Knee | S3, deep-flexion strength (S1 squat depth, S6), R6/R7, downhill running |
 | Ankle / Achilles / calf | S3, R4–R8, R10, running in general → bike/swim instead |
 | Lower back | S1 heavy axial loading, C2 rollouts; C1 bird-dog/side plank allowed if pain-free (D) |
@@ -698,7 +698,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 #### X1. Easy recovery swim
 - **Goal:** low-impact easy movement (optional recovery).
 - **Who:** players who enjoy swimming; leg soreness without a contraindication.
-- **Protocol:** **20–30 min continuous easy swim, RPE 2–3**, mixed strokes, plus 5 min of easy water walking or mobility. Avoid the breaststroke kick if the groin is flagged.
+- **Protocol:** **20–30 min continuous easy swim, RPE 2–3**, mixed strokes, plus 5 min of easy water walking or mobility. With the groin flagged the swim is left out (decision V8, 19 Dec 2026: no advice on how to change an exercise for a sore area).
 - **Duration:** 25–35 min.
 - **Anchors:** RPE ≤ 3; breathing relaxed.
 - **Frequency:** ≤ 2×/week.

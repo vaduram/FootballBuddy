@@ -96,7 +96,7 @@ struct RecoveryNutritionTests {
         let firstMeal = try #require(daily.firstMeal)
         #expect(advice.gap == .later(days: 2))
         #expect(advice.carbs == .daily)
-        #expect(daily.days == .todayAndTomorrow)
+        #expect(daily.days == .today)
         #expect(grams == 450...600)
         #expect(firstMeal == 75)
         #expect(advice.protein == .grams(perMeal: 25...30, perDay: 90...120))
@@ -108,13 +108,13 @@ struct RecoveryNutritionTests {
         let headline = try #require(text.headline)
         #expect(text.title == "After the match")
         #expect(headline == "Next session in 2 days")
-        #expect(lines(text, .carbs) == ["Today and tomorrow about 450–600 g a day.", "Start within 2 hours with a meal of about 75 g."])
+        #expect(lines(text, .carbs) == ["Today about 450–600 g in total.", "Start within 2 hours with a meal of about 75 g."])
         #expect(lines(text, .protein) == ["25–30 g in each of 3–4 meals a day, about 90–120 g in total. One of the meals shortly before bed."])
         #expect(first(text, .fluid) == "In 90 minutes players usually sweat 0.8–2.3 L.")
         #expect(!lines(text, .alcohol).isEmpty)
         #expect(!lines(text, .salt).isEmpty)
         let czech = L10n.nutrition(.cs).card(advice, language: .cs)
-        #expect(first(czech, .carbs) == "Dnes i zítra asi 450–600 g za den.")
+        #expect(first(czech, .carbs) == "Dnes celkem asi 450–600 g.")
         #expect(first(czech, .fluid) == "Za 90 minut hráči obvykle vypotí 0,8–2,3 l.")
     }
 
@@ -227,10 +227,44 @@ struct RecoveryNutritionTests {
         var full = short
         full.matchMinutesToday = 60
 
+        full.matchInThreeDays = true
+        short.matchInThreeDays = true
         let daily = try #require(RecoveryNutrition.advice(short, calendar: calendar).daily)
         #expect(!RecoveryNutrition.tomorrowHeavy(short))
         #expect(RecoveryNutrition.tomorrowHeavy(full))
         #expect(daily.days == .today)
+    }
+
+    @Test func theDayAfterTheMatchIsHeavyOnlyWithAnotherMatchWithin72Hours() {
+        let alone = context(kind: .match, start: 15, minutes: 90, next: timed(18, day: 2))
+        var soon = alone
+        soon.matchInThreeDays = true
+        var inTwo = alone
+        inTwo.matchInTwoDays = true
+
+        #expect(!RecoveryNutrition.tomorrowHeavy(alone))
+        #expect(RecoveryNutrition.tomorrowHeavy(soon))
+        #expect(RecoveryNutrition.tomorrowHeavy(inTwo))
+        #expect(RecoveryNutrition.advice(alone, calendar: calendar).daily?.days == .today)
+        #expect(RecoveryNutrition.advice(soon, calendar: calendar).daily?.days == .todayAndTomorrow)
+
+        var yesterday = context(start: 10, minutes: 60, day: 1)
+        yesterday.matchMinutesYesterday = 90
+        #expect(RecoveryNutrition.today(yesterday) == .moderate)
+        yesterday.matchInTwoDays = true
+        #expect(RecoveryNutrition.today(yesterday) == .heavy)
+    }
+
+    @Test func dailyCarbohydrateRangesFollowUEFAForOneMatchAWeek() {
+        #expect(RecoveryNutrition.dailyCarbsPerKg(.light) == 3...5)
+        #expect(RecoveryNutrition.dailyCarbsPerKg(.moderate) == 3...6)
+        #expect(RecoveryNutrition.dailyCarbsPerKg(.heavy) == 6...8)
+        #expect(RecoveryNutrition.dailyGrams(.moderate, mass: 75) == 225...450)
+        for language in AppLanguage.allCases {
+            let why = L10n.nutrition(language).whyRules.joined(separator: " ")
+            #expect(why.contains("3–6") && why.contains("72"), "\(language)")
+            #expect(!why.contains("5–7"), "\(language)")
+        }
     }
 
     @Test func trainingDayClassFollowsEffortAndDuration() {
@@ -276,7 +310,7 @@ struct RecoveryNutritionTests {
         #expect(advice.examples.isEmpty)
         #expect(!advice.usesMass)
         let text = english(advice)
-        #expect(lines(text, .carbs) == ["Today and tomorrow: starchy food (rice, pasta, potatoes or bread) on about half of the plate at each meal."])
+        #expect(lines(text, .carbs) == ["Today: starchy food (rice, pasta, potatoes or bread) on about half of the plate at each meal."])
         #expect(first(text, .protein).hasSuffix("About 25 g is 80 g chicken breast, 4 eggs or 250 g Greek yogurt."))
         #expect(text.footer.hasPrefix("From UEFA (2021) and ACSM (2016) guidance. "))
     }
@@ -656,7 +690,8 @@ struct RecoveryNutritionTests {
         let training = summary(start: at(10, day: 1), minutes: 60)
         let window = BodySessionWindow(id: training.id, start: at(10, day: 1), end: at(11, day: 1))
 
-        let after = context(window, activeSeconds: 3600, sessions: [match, training])
+        let nextMatch = AppCore.Fixture(kickoff: at(15, day: 3), opponent: "FK Dubina", isHome: true)
+        let after = context(window, activeSeconds: 3600, sessions: [match, training], fixtures: [nextMatch])
         let afterShort = context(window, activeSeconds: 3600, sessions: [short, training])
         let advice = RecoveryNutrition.advice(after, calendar: calendar)
 
@@ -664,9 +699,9 @@ struct RecoveryNutritionTests {
         let daily = try #require(advice.daily)
         #expect(after.matchMinutesYesterday == ninety)
         #expect(advice.today == .heavy)
-        #expect(daily.days == .today)
+        #expect(daily.days == .todayAndTomorrow)
         #expect(daily.grams == 450...600)
-        #expect(first(english(advice), .carbs) == "Today about 450–600 g in total.")
+        #expect(first(english(advice), .carbs) == "Today and tomorrow about 450–600 g a day.")
         #expect(RecoveryNutrition.today(afterShort) == .light)
         #expect(RecoveryNutrition.advice(afterShort, calendar: calendar).daily == nil)
     }

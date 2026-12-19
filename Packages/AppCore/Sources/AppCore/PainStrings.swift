@@ -74,6 +74,9 @@ public struct PainStrings: Sendable {
     public let referralToday: String
     public let headKnockTitle: String
     public let headKnockBody: String
+    /// The guideline's timeline and warning signs, text only; the planner does not use them.
+    public let headKnockTimeline: String
+    public let headKnockSigns: String
     public let clearButton: String
     public let clearNote: String
     public let restTitle: String

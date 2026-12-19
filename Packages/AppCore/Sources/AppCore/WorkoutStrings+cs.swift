@@ -200,8 +200,6 @@ extension WorkoutStrings {
         timingAfterTeam: "Po týmovém tréninku.",
         timingAfterTeamOrApart: "Po týmovém tréninku, nebo aspoň 6 hodin od něj.",
         timingAfterTeamWithoutSprints: "Po týmovém tréninku, a jen pokud v něm nebyly sprinty.",
-        noteBreaststroke: "Třísla máš označená jako bolavá: vynech prsařské kopy.",
-        noteShortLever: "Koleno máš označené jako bolavé: drž krátkou páku (koleno na lavičce).",
         noteConsiderBike: "Za posledních 24 hodin jsi posiloval nohy: verze na kole se se silou tolik nepere.",
         noteFirstSessions: "Nový cvik: první dva tréninky zůstávají na úrovni 1.",
         noteKeepUpWeek: "Tvůj plán tento týden nemá intervaly ani sprinty, protože chceš držet krok se soutěží. Tenhle trénink ale udělat můžeš.",

@@ -135,7 +135,11 @@ struct WorkoutRulesScenarioTests {
             case .ill: c.ill && c.offset == 0
             case .painStop: c.painStop && !c.painBlocksAll
             case .painLogStop: c.painBlocksAll
-            case .sore(let region): (1..<WorkoutRules.painStopLevel).contains(c.pain[region] ?? 0) && w.regions.contains(region)
+            case .sore(let region):
+                // V8: the swims with a sore groin and the Copenhagen with a sore knee are left out instead of changed.
+                (1..<WorkoutRules.painStopLevel).contains(c.pain[region] ?? 0)
+                    && (w.regions.contains(region) || (region == .groin && [.easySwim, .swimIntervals].contains(w.id))
+                        || (region == .knee && w.id == .copenhagen))
             case .matchDay: to == 0 || since == 0
             case .matchTomorrow: to == 1
             case .congested: (to ?? 99) + (since ?? 99) <= DayPlanner.congestedMatchDays
