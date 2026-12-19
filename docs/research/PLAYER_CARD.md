@@ -36,8 +36,8 @@ Vzdálenost, rychlý běh i sprinty se berou jen z odehraných úseků (bez polo
 a dělí se zaznamenanými odehranými minutami, ne minutami z deníku.
 
 Sprinty a rychlý běh se nepřekrývají (dřív „rychlý běh“ zahrnoval i sprinty), takže sprintová vzdálenost
-se v celkovém hodnocení nepočítá dvakrát. Sprinty jsou metry, ne počet: studie uvádějí vzdálenost, počty
-sprintů amatérů jsme nenašli.
+se v celkovém hodnocení nepočítá dvakrát. Sprinty jsou metry, ne počet: studie uvádějí hlavně vzdálenost a počty
+sprintů se liší podle definice. Počty amatérů existují (2–16 sprintů nad 25,2 km/h za zápas podle pozice, Michailidis 2024 [8]; rekreační hráči 12,1 ± 8,0, Everard 2026 [9]), ale s hodinkami srovnatelné nejsou, proto karta zůstává u metrů.
 
 ## Stupnice: T-skóre a číslo na kartě
 
@@ -53,7 +53,7 @@ Pro každé hodnocené číslo (Turner 2019, „Total Score of Athleticism“; E
    (útočník s 5 km na 90 minut by jinak v editoru četl záporné T-skóre, z ≈ −6).
 4. **Číslo na kartě = 72 + 12 · z_shrunk**, oříznuté na 1–99. Je to čisté přeškálování T-skóre
    (72 + 1,2 · (T − 50)), které nenese žádnou informaci navíc: drží zvyk „kolem 72 = běžný amatér“,
-   84 = +1 SD (jasně nad průměrem), 96 = +2 SD (zhruba horní 2 %), 60 = −1 SD. Editor karty ukazuje
+   84 = +1 SD (jasně nad průměrem), 96 = +2 SD (zhruba horní 2 %, ale jen pro normální rozložení; rychlý běh a sprinty jsou šikmé, SD je asi 0,75× průměru a víc), 60 = −1 SD. Editor karty ukazuje
    u každého čísla i T-skóre.
 
 **Proč 72 + 12 z a ne přímo T:** produktové rozhodnutí bylo zachovat vzhled karty a intuici „72-ish =
@@ -67,12 +67,14 @@ po 3 zápasech; pro výdrž 0,16 a 0,06; pro rychlost 0,41 a 0,19.
 
 | Číslo | Reference (průměr ± SD) | Zdroj | Jistota |
 |---|---|---|---|
-| Rychlost | 29,1 ± 2,1 km/h, průměrná zápasová špička amatérů (89,4 ± 5,8 % jejich maxima) | Gordon et al. [1], vzorkovací frekvence v abstraktu neuvedena | nízká (hodinky měří 2s hodnotu z 1 Hz GPS) |
+| Rychlost | 29,1 ± 2,1 km/h, průměrná zápasová špička amatérů (89,4 ± 5,8 % jejich maxima) | Gordon et al. [1]; abstrakt uvádí GPS 10 Hz, 17 hráčů ve 12 zápasech | nízká (hodinky měří 2s hodnotu z 1 Hz GPS) |
 | Výdrž | obránce 9,03 ± 0,66, záložník 9,77 ± 0,90, útočník 9,98 ± 0,84, bez pozice 9,41 ± 0,88 km/90 | Miguel 2022 [2], tabulka 1, m/min × 0,09 | střední (1 tým, 10 Hz; vzdálenost z 1 Hz je studii blíž než rychlé úseky) |
 | Rychlý běh | obránce 424 ± 216, záložník 496 ± 144, útočník 610 ± 145, bez pozice 461 ± 182 m/90 | Miguel 2022, 19,8–25,2 km/h (VHSRD) přepočtené na 90 min | nízká (1 Hz podhodnocuje) |
 | Sprinty | obránce 141 ± 116, záložník 123 ± 76, útočník 274 ± 88, bez pozice 136 ± 102 m/90 | Miguel 2022, nad 25,2 km/h (SpD) přepočtené na 90 min | nízká |
 | Starty | žádná | publikovaná čísla (10 Hz + akcelerometr, prahy 2–4 a > 4 m/s²) s hodinkami nesedí | – |
 | Pravidelnost | žádná | chování, ne běh | – |
+
+**Druhá amatérská reference (12/2026):** Tojo 2023 [10] (12 týmů, 179 hráčů, 4.–5. úroveň, 10 Hz, přáteláky) dává podobnou celkovou vzdálenost (asi 100 proti 105 m/min), ale sprinty asi poloviční (41,8 ± 42,1 m na 45 min, tedy asi 84 m na zápas proti 148 m u Miguel 2022). Sprintová reference z Miguel 2022 je tedy možná asi 2× nadsazená; jedna reference je jeden tým. Zvážit rozsah ze dvou zdrojů a odlišit přátelák (potřebuje změnu kódu).
 
 Pozice aplikace sdružují pozice studie podle počtu pozorování: obránce = 35 stoperů + 38 krajních obránců,
 záložník = 44 středních + 28 krajních záložníků, útočník = 10 útočníků, bez pozice a brankář = sloupec
@@ -86,7 +88,7 @@ rozptyl uvnitř pozic + rozptyl průměrů. Na 90 minut: hodnota × 90 / (vzdál
   stejně: 72 + 12 · průměr. Žádné váhy podle pozice: pozici už řeší reference podle pozice.
 - Potřebuje aspoň 3 hodnocená čísla a mezi nimi rychlost (nejblíž „kapacitě“, viz FITNESS.md §2.11).
 - Pravidelnost se do celkového hodnocení nepočítá nikdy (zůstává na kartě jako hodnota za týden).
-- Brankáři: čísla ano (proti všem hráčům v poli), celkové hodnocení ne (hodinky měří běh, ne zákroky).
+- Brankáři: čísla ano (proti všem hráčům v poli), celkové hodnocení ne (hodinky měří běh, ne zákroky). Výhrada (12/2026): brankář běhá asi polovinu vzdálenosti hráče v poli, takže čísla vyjdou kolem 12–22 a nic neříkají o jeho kvalitě. Rešerše navrhuje čísla bez T-skóre; Martin rozhodl (R2) profil brankáře s ručními počítadly a bez T-skóre. Kód to zatím neumí.
   Editor jim píše „Brankáři se porovnávají se všemi amatérskými hráči v poli … protože karta měří běh“
   (`PlayerCardStrings.reference(for:)`); dřív dostali text pro hráče bez pozice „dokud si v Nastavení nevybereš
   pozici“, i když pozici vybranou mají.
@@ -148,6 +150,12 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
   postava vpravo zabere výšku pod nadpisem až k dolnímu okraji.
   Bez fotky jsou oba formáty beze změny. Sezóna kreslí kartu hráče, takže fotka je tam jako na kartě.
 
+## Jak číslo působí na hráče
+
+Karta je normativní srovnání (číslo 72 = běžný amatér). Zpětná vazba v průměru pomáhá (d = 0,41), ale přes třetinu intervencí výkon zhoršila, hlavně když přesunula pozornost od úkolu k „já“ (Kluger & DeNisi 1996 [11]). Pozitivní srovnání s průměrem zlepšilo učení pohybu, negativní ne (Lewthwaite & Wulf 2010 [12]). „Pod průměrem“ může u části hráčů odradit (Edenne 2026 [14] o žebříčcích aktivity) a klima zaměřené na ego mírně snižuje sebedůvěru (r = −0,08; Quick & Lochbaum 2026 [13]). Studii o psychologii herních hodnocení (FIFA, EA FC) u dospělých amatérů jsem nenašel. *Jistota: nízká až střední.*
+
+Z toho plyne: kartu ponechat, ale stavět nahoru vývoj „ty proti sobě“ a u karty říct, že hodinky s 1 Hz GPS dají častěji hodnotu pod referencí (rychlý běh a sprinty podhodnocují). Zatím je to jen doporučení; texty a obrazovky to nemají.
+
 ## Co se změnilo proti první verzi (kotvy 72 = amatér)
 
 - Pevné po částech lineární kotvy nahradila T-skóre proti uvedeným referencím. Kotvy míchaly 10–20 Hz
@@ -161,13 +169,20 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
 
 ## Zdroje
 
-1. Gordon D, Ali A, Simpkin AJ, Foskett A. Absolute and relative sprint demands of high-level amateur soccer matches: what are we preparing for? J Aust Strength Cond 30(5). https://strengthandconditioning.org/jasc-30-5/3632-original-scientific-research-study-absolute-and-relative-sprint-demands-of-high-level-amateur-soccer-matches-what-are-we-preparing-for [abstrakt, ověřeno 29. 11. 2026: „average peak sprint speed achieved was 29.1 ± 2.1 km·h-1 (89.4 ± 5.8% of MSS)“, 12 zápasů]
+1. Gordon D, Ali A, Simpkin AJ, Foskett A. Absolute and relative sprint demands of high-level amateur soccer matches: what are we preparing for? J Aust Strength Cond 30(5). https://strengthandconditioning.org/jasc-30-5/3632-original-scientific-research-study-absolute-and-relative-sprint-demands-of-high-level-amateur-soccer-matches-what-are-we-preparing-for [abstrakt, ověřeno 29. 11. 2026: „average peak sprint speed achieved was 29.1 ± 2.1 km·h-1 (89.4 ± 5.8% of MSS)“, 12 zápasů; 17 hráčů a GPS 10 Hz doplněno 12/2026]
 2. Miguel M, Oliveira R, Brito JP, Loureiro N, García-Rubio J, Ibáñez SJ. 2022. External Match Load in Amateur Soccer: The Influence of Match Location and Championship Phase. Healthcare 10(4):594. https://doi.org/10.3390/healthcare10040594 [plný text, tabulka 1 čtena 29. 11. 2026: 20 hráčů jednoho portugalského regionálního týmu, 23 celých zápasů, 173 pozorování, PlayerTek 10 Hz]
 3. Turner AN, et al. 2019. Total score of athleticism: holistic athlete profiling to enhance decision-making. Strength Cond J 41(6):91–101. https://doi.org/10.1519/SSC.0000000000000506
 4. Efron B, Morris C. 1975. Data analysis using Stein's estimator and its generalizations. J Am Stat Assoc 70(350):311–319. https://doi.org/10.1080/01621459.1975.10479864
 5. Gregson W, Drust B, Atkinson G, Di Salvo V. 2010. Match-to-match variability of high-speed activities in premier league soccer. Int J Sports Med 31(4):237–242.
 6. Apple: VNGenerateForegroundInstanceMaskRequest. https://developer.apple.com/documentation/vision/vngenerateforegroundinstancemaskrequest
 7. Apple: generateMaskedImage(ofInstances:from:croppedToInstancesExtent:). https://developer.apple.com/documentation/vision/vninstancemaskobservation/generatemaskedimage(ofinstances:from:croppedtoinstancesextent:)
+8. Michailidis Y, Bagkos T, Kaldaras V, Gissis I, Metaxas TI. 2024. The Profile of the Internal Load of Amateur Soccer Players during Official Matches with Formation 1-4-3-3 and Relationships with Indexes of External Load. Appl Sci 14(1):258. https://doi.org/10.3390/app14010258 [plný text]
+9. Everard E, Carroll P, Doherty S, Harrison M, Krustrup P. 2026. Normative Data for Physical Activity and Heart Rate Metrics of Recreational Football Among the General Male Population – The Football Cooperative Initiative. J Strength Cond Res 40(4):e366–e372. https://pmc.ncbi.nlm.nih.gov/articles/PMC13007903/ [plný text]
+10. Tojo Ó, Spyrou K, Teixeira J, Pereira P, Brito J. 2023. Effective playing time affects technical-tactical and physical parameters in football. Front Sports Act Living 5:1229595. https://doi.org/10.3389/fspor.2023.1229595 [plný text]
+11. Kluger AN, DeNisi A. 1996. The effects of feedback interventions on performance: a historical review, a meta-analysis, and a preliminary feedback intervention theory. Psychol Bull 119(2):254–284. https://doi.org/10.1037/0033-2909.119.2.254 [sekundárně, abstrakt]
+12. Lewthwaite R, Wulf G. 2010. Social-comparative feedback affects motor skill learning. Q J Exp Psychol 63(4):738–749. https://doi.org/10.1080/17470210903111839 [abstrakt]
+13. Quick H, Lochbaum M. 2026. Situational and dispositional achievement goals' relationships with measures of state and trait sport confidence: a systematic review and meta-analysis. Eur J Investig Health Psychol Educ 16(2):18. https://doi.org/10.3390/ejihpe16020018 [abstrakt]
+14. Edenne N, Harsora R, Rivera AR, Nuss K, König LM, Arigo D. 2026. Perceptions of physical activity leaderboards: a mixed methods analysis across two studies. Digit Health 12. https://doi.org/10.1177/20552076261490728 [plný text]
 
 ## Co není ověřené
 
