@@ -28,15 +28,16 @@ Decision by the product owner: effort × minutes (sRPE) stays the headline load 
 
 **Banister TRIMP.** `x = clamp((HR − HRrest)/(HRmax − HRrest), 0, 1)`, `TRIMP = Σ minutes · x · 0.64 · e^(1.92x)` (men's coefficients [SS R5]; the women's 0.86/1.67 are in code, but the app has no setting for it yet, so men's weighting is used for everyone). Blocks: easy x < 0.6, moderate 0.6–0.8, **hard x ≥ 0.8** (LOAD.md 3.1). Outputs: TRIMP, minutes per block, hard minutes, hard minutes' share of TRIMP.
 - **Quality gate** (LOAD.md 3.1): gaps < 20 % of active time and ≤ 2 % of the covered time above HRmax + 5; otherwise no heart-rate load. The gate is on time, not on sample count, because only the profile is stored. A cadence check is not implemented (no cadence in regular sessions).
-- **HRrest:** median of the last 30 days of Health resting heart rate, needs ≥ 14 days (LOAD.md 4); otherwise 60 bpm, and the session says so. **HRmax:** the app's existing maximum (age estimate raised by the measured sustained maximum, or the player's choice).
+- **HRrest:** median of the last 30 days of Health resting heart rate, needs ≥ 14 days (LOAD.md 4; the %HRR zone mode in FITNESS.md needs only ≥ 7 days, `RestingHeartRateBaseline.minimumDays`; the difference is not justified in the sources, minor); otherwise 60 bpm, and the session says so. **HRmax:** the app's existing maximum (age estimate raised by the measured sustained maximum, or the player's choice).
 
 **Hard minutes.** Minutes at x ≥ 0.8 from heart rate. Without heart rate, the effort-based fallback lives in the hard-day rule (effort ≥ 7 for ≥ 20 min) rather than as a minute count, so that heart-rate and effort numbers are never mixed in the target hint.
 
 **Mechanical load M (match equivalents).** `ME_HSR = HSR / ref_HSR`; with three matches that have accelerations, `M = 0.6·ME_HSR + 0.4·(acc + dec)/ref_AD`, otherwise `M = ME_HSR` (LOAD.md 3.1 c). References: median of the last ≤ 8 matches with ≥ 60 active minutes, needs 3; fallback `ref_HSR` = 500 m ([SS R68], placeholder), no fallback for accelerations. Off for goalkeepers and for sessions without GPS. Sprints stay a count only.
+- *Research, Dec 2026 (topic 01):* the research recommends dropping decelerations from M, or justifying them, because the acceleration project docs (`ACCELERATIONS.md`) hide them as unreliable at 1 Hz. The code still adds them (`LoadChannels.swift`, `(a + d) / reference`), and this document describes that. Dropping them needs code (decision C3); not done here.
 
 **Intensity class** (LOAD.md 3.6, first rule that applies): hard if effort ≥ 7, or ≥ 15 hard minutes, or TRIMP/min ≥ 1.7; easy if effort ≤ 4, or (unrated) TRIMP/min < 0.85; else moderate. Easy sessions over 120 min count as moderate (LOAD.md 3.6 pitfalls).
 - *Deviation:* a rating wins over the wrist for "easy" (heart rate can make a rated session harder, never easier); an unrated match ≥ 45 min without heart rate is hard, like in the hard-day rule. *Inferred.*
-- Not implemented: the optional "legs vs breathing" question (dRPE).
+- The optional "legs vs breathing" question (dRPE) is not implemented and is not a debt, see §8.
 
 ## 3. Leftover fatigue (LOAD.md 3.6)
 
@@ -111,9 +112,11 @@ Unchanged: congestion, readiness steps, short night, the existing load-well-abov
 
 ## 8. Still inferred or open
 
+- The dRPE question (legs against breathing) is not a debt and should not be introduced as one: breath and legs ratings differed in 22 % of units (range 0–64 %) in two elite men's teams with no proven link to external load [Houtmeyers et al. 2022, IJSPP 17(9):1415–1424, https://doi.org/10.1123/ijspp.2021-0550, abstract only] (research note 03).
+
 - Every threshold marked "app default" above: τ values (anchored, not fitted), FI tiers, 0.65 hard-day share, hint bands, planFactors, 1.3 budget line, k_p default, 500 m HSR fallback, the 0.6/0.4 mechanical weights. No outcome study supports any of them for amateurs.
-- Optical heart rate in football has no field validation; TRIMP from the wrist is least reliable in the hardest minutes.
-- Not implemented from the reports: dRPE question; training-status matrix and intensity distribution (LOAD.md 3.5); personal recovery profile R (B6, replaced by the fitted fatigue model); monotony note; "did you train without the watch?" prompt; R5 placement rules (no 3-hard-day blocks in the projected week); women's TRIMP setting.
+- Optical heart rate in football has one field validation, for a Fitbit Charge 4 against a Polar H10: bias −16.5 bpm, MAPE 17.5 %, 35.5 % of the time with an error of ≥ 20 bpm in football, against 2.5 % when running [Ceugniez et al. 2025, JMIR mHealth uHealth 13:e54871, https://pmc.ncbi.nlm.nih.gov/articles/PMC11735015/]. For Apple Watch there is still none. TRIMP from the wrist is least reliable in the hardest minutes.
+- Not implemented from the reports: training-status matrix and intensity distribution (LOAD.md 3.5); personal recovery profile R (B6, replaced by the fitted fatigue model); monotony note; "did you train without the watch?" prompt; R5 placement rules (no 3-hard-day blocks in the projected week); women's TRIMP setting.
 - The readiness trend layer and graded easing (R13) are in [PLANNING.md, Implemented](PLANNING.md#implemented-29-nov-2026).
 - Phase A interaction: the budget and the day planner's load-well-above step read `LoadTrend` as phase A leaves it.
 - Break pause (LOAD.md 3.2 pitfalls, 30 Nov 2026): while a break runs (10+ full days without a session) and for 14 days after the return, `LoadTrend.pause` hides the usual week from everything here: no budget against the usual week, no load-well-above step, no under-load add-back (R13). The card says "No session for N days …" during the break and "Back after N days …" after it. Any logged session ends the break, extras included (Z7, 4 Dec 2026).

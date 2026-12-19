@@ -41,9 +41,9 @@ Read before writing: `docs/research/WEEK_PLANNING.md`, `DAY_PLANNING.md`, `algor
    - Offer core only as a short add-on, built from FIFA 11+-type planks and the Copenhagen side plank, never as a performance promise.
    - Balance/proprioception training did show an injury effect in a general meta-analysis (RR 0.55) [Lauersen 2014].
 9. **Cross-training.**
-   - Cycling interferes less with strength gains than running [Wilson 2012], so it is the default conditioning mode in a strength-focused week.
+   - Cycling interferes less with strength gains than running [Wilson 2012]; superseded, Dec 2026: a newer meta-analysis of 43 studies found that the type of aerobic work did not decide the interference [Schumann 2022, Sports Med, https://doi.org/10.1007/s40279-021-01587-7, abstract only]. Cycling stays as the default conditioning mode in a strength-focused week only as the gentler choice for the legs.
    - Swim training raised swimming VO2max but not running VO2max [Magel 1975]; transfer from swimming is minimal [Tanaka 1994]. Swimming is a low-impact recovery or general-fitness option, not a football-fitness tool.
-   - Active recovery has not been shown to beat rest for next-day performance or soreness [Van Hooren & Peake 2018; WEEK_PLANNING §3].
+   - Active recovery does not speed up performance; its effect on soreness is unclear [Van Hooren & Peake 2018; WEEK_PLANNING §3]. (Dec 2026: a meta-analysis found lower soreness with active recovery, g −0.94 [Dupuy 2018, Front Physiol 9:403, https://doi.org/10.3389/fphys.2018.00403]; football studies did not [Andersson 2008, Med Sci Sports Exerc 40(2):372–380, https://doi.org/10.1249/mss.0b013e31815b8497, abstract only].)
 10. **Selection logic (§3):**
     - Hard gates from the match calendar, readiness, residual fatigue and pain decide the allowed *intensity class*, and the player's goal then picks the workout.
     - Existing app rules stay as they are: nothing hard on MD-1, MD+1 or MD+2; lower-body strength and intervals ≥ 3 days from both matches.
@@ -90,7 +90,7 @@ Read before writing: `docs/research/WEEK_PLANNING.md`, `DAY_PLANNING.md`, `algor
 | Concurrent with strength | Pre-season, 2×/week for 8 weeks: 16 × 15 s at 120 % MAS / 15 s rest, plus 4 × 6RM strength (half squat, jump squat, high pull, bench, chin-up). Jump, 10-m and 30-m sprint, Yo-Yo IR and MAS all improved vs control. | Wong 2010 [pro] | A/B |
 | VIFT for prescription | Runs set from VIFT gave less between-player HR variation than runs set from continuous-test speeds. | Buchheit 2008 [youth] | B |
 | | Buchheit's tool: "typical values sit between 85 and 105 percent of vIFT for short HIIT runs"; "MAS should not be derived from vIFT for programming". | Buchheit, COD shuttle prescription page | C |
-| | Buchheit's NSCA table: 15/15 at 95–100 % VIFT (straight line 100 %, 40-m shuttle 95 %); 30/30 at ~93 % VIFT; series of 7–15 min; 2–3 series; 3 min between series. **Seen only through a search-tool extraction of the PDF; exact cells not verified.** | Buchheit, NSCA Hot Topic (PDF) | C, low |
+| | Buchheit's NSCA table: 15/15 at 95–100 % VIFT (straight line 100 %, 40-m shuttle 95 %); 30/30 at ~93 % VIFT; series of 7–15 min; 2–3 series; 3 min between series. **Verified in the full text, Dec 2026 (research notes 10 and 28):** the percentage is set by the type of rest, not by the track: 15/15 at 100 % with passive rest (straight line 10′ x 2–3 series, 3′ between; 40-m shuttle 7′–8′ x 2, 6–7′ active between), 95 % with 25 % active rest (shuttle, 15′) or a 10-s passive rest (shuttle, 7′); 30/30 at 93 % with passive rest on a 40-m shuttle (10′–12′ x 2–3, 3′ between) and at 90 % with 40 % active rest on a straight line (> 12′ x 2, 3′ between). So "straight line 100 %, 40-m shuttle 95 %" earlier in this cell did not match the table. | Buchheit, NSCA Hot Topic (PDF) | C |
 | Programming framework | HIIT programming with emphasis on time at or near VO2max, work/relief manipulation and exercise mode. Only the citation and scope were checked; I did not use specific numbers from it. | Buchheit & Laursen 2013 Part I/II | C |
 | Repeated sprints | Meta-analysis of programmes with ≤ 10-s sprints and ≤ 60-s recovery over 2–12 weeks. Moderate gains in repeated-sprint ability (ES −0.62) and intermittent running (−0.61). Small-to-moderate gains in 10–20 m sprint and CMJ. | Taylor 2015 | A |
 | | "No one type of training" is best for RSA. Include (i) single-sprint training (sprint, strength/power) and (ii) high-intensity intervals at 80–90 % VO2max. | Bishop 2011 | C |
@@ -122,7 +122,7 @@ Read before writing: `docs/research/WEEK_PLANNING.md`, `DAY_PLANNING.md`, `algor
 | | Reappraisal using only true RCTs: RR 0.59 (95 % CI 0.27–1.29), prediction interval 0.10–3.29, so the protective effect remains uncertain. | Impellizzeri 2021 | A (methods) |
 | Copenhagen adduction | 35 semi-professional teams, 652 players. One exercise with 3 progression levels, 3×/week in pre-season (6–8 weeks) and 1×/week in-season (28 weeks). Average season prevalence of groin problems 13.5 % vs 21.3 %; OR 0.59 (0.40–0.86). | Harøy 2019 | A |
 | | Levels (*registry text, moderate confidence*): L1 side-lying hip adduction; L2 short lever with support at the knee; L3 long lever with support at the ankle. | via search | C |
-| | 3×/week for 8 weeks in place of the 11+ Nordic: eccentric adduction strength +8.9 % vs the standard 11+. The dose of "1 set of 3–15 reps per side" is *(secondary)*. | Harøy 2017 [youth] | A |
+| | 3×/week for 8 weeks in place of the 11+ Nordic: eccentric adduction strength +8.9 % vs the standard 11+. The dose of "1 set of 3–15 reps per side" cannot be verified in the abstract of Harøy 2017 and is not attributed to it (Dec 2026). | Harøy 2017 [youth] | A |
 | | 8-week in-season progressive programme: large eccentric adduction strength gain; median soreness 0–2; compliance 91 %. | Ishøi 2016 [youth] | A |
 | Strength and injuries in general | Strength-training interventions: RR 0.315; stretching: no effect (RR 0.963); proprioception: RR 0.550. | Lauersen 2014 | A |
 | | 6 strength RCTs (ages 12–40): RR 0.338. "A 10 % increase in strength training volume reduced the risk of injury by more than four percentage points." | Lauersen 2018 | A |
@@ -196,7 +196,7 @@ Evaluate every row. The **most restrictive** result wins.
 |---|---|---|
 | MD (match day) | nothing | app rule |
 | MD-1 | REC: mobility ≤ 15 min only | app rule; pro MD-1 lowest load [pro] (C) |
-| MD-2 | REC, EASY ≤ 30 min, LOWLEG (no Copenhagen or NHE build-up). *Optional, PO decision:* "speed primer" R7-lite (≤ 6 × 10–20 m, full rest) only if readiness green and since ≥ 3 | MD-2 still carries 56–61 % of match acc/dec in pros [Martín-García 2018, pro]; primer is D |
+| MD-2 | REC, EASY ≤ 30 min, LOWLEG (no Copenhagen or NHE build-up). *Optional, PO decision:* "speed primer" R7-lite (≤ 6 × 10–20 m, full rest) only if readiness green and since ≥ 3 | MD-2 still carries 56–61 % of match acc/dec in pros [Martín-García 2018, pro]; primer: elite observational data now exist for > 95 % of maximal sprint speed on MD-2 (no match hamstring injury after such exposures; 627 players, 96 injuries, 36 team seasons; observational, wide confidence interval) [Buchheit, Settembre, Hader, McHugh 2023, Biol Sport 40(4):1057–1067, https://doi.org/10.5114/biolsport.2023.125595] (C, Dec 2026; was D). R7-lite (accelerations over 10–20 m) does not reach > 95 % of maximal speed, so its content does not match this basis; the variant with 2–3 flying runs would, and is a PO decision, not a prevention claim |
 | MD-3 | all classes; at most **one** hard extra (HMET or HNM) | app rule (≥ 3 days); Silva 2018 (A) |
 | ≥ MD-4 | all classes | |
 | MD+1 | REC. If the player was on the pitch < 45 min (or match sRPE < 50 % of their median), X5 top-up | app rule; PLANNING R5.9 [Martín-García 2018, pro] (B/D) |
@@ -220,7 +220,7 @@ Evaluate every row. The **most restrictive** result wins.
 | A7/U7 > 1.3 (`loadWellAbove`) | No *extra* hard session this week; minutes × 0.9 (LOAD §3.7). Strength 1/week kept as the maintenance dose [Rønnestad 2011; Spiering 2021]. Set-based strength and interval workouts that still fit lose one set per exercise or one bout (L14) |
 | A7/U7 < 0.7 for ≥ 14 days, no break/illness flag | Offer +1 conditioning slot (LOAD §3.7) |
 | Projected week would have ≥ 3 hard days in a row | Move or drop the hard extra (PLANNING R5.2). *Implemented:* today's hard extras are blocked from the player's own light streak limit (`TrainingMemory.limits.light`, 1–3, 2 by default), the same limit the day advice uses |
-| Same day as a team session | Strength allowed "after team training, or ≥ 6 h apart" (existing). HMET extras not on team days (D: the team session usually carries the intensity). If strength and conditioning fall on the same day, do strength first [Robineau 2016] |
+| Same day as a team session | Strength allowed "after team training, or ≥ 6 h apart" (existing). HMET extras not on team days (D: the team session usually carries the intensity). If strength and conditioning fall on the same day, do strength first [Eddens 2018: strength before endurance, leg dynamic strength +6.91 % (95 % CI 1.96–11.87), 10 studies, https://doi.org/10.1007/s40279-017-0784-1, abstract only]; one study in elite U18 footballers pointed the other way, not significant [Enright 2015, Eur J Appl Physiol, https://doi.org/10.1007/s00421-015-3218-5, abstract only]. (Earlier versions cited Robineau 2016, which tested the length of the gap, not the order.) |
 | A break plan runs (`TrainingPlanner.pausesTeam`) | The team does not train: no team days, and the weekly caps use T = 0, so the break's two hard sessions a week fit (`WeeklySchedule.paused`) |
 | The running plan's week (decided 4 Dec 2026, G16) | A comeback week without intervals (ease-in, rebuild): no HMET or sprint session; a break's rest week: no HMET or HNM. Reason "Your plan this week …" (`WorkoutBlock.planWeek`, `PlanSnapshot.libraryWeeks`). With the ambition "keep up" and no intervals in the week, HMET and sprints stay open with one sentence on their page (`WorkoutNote.keepUpWeek`) |
 
@@ -309,7 +309,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 
 1. **Goal match** (§3.4).
 2. **Equipment and access:** gym, bike, pool, partner for the NHE, hill, VIFT tested?
-3. **Interference:** if lower-body strength is planned within 24 h or strength is the goal, prefer bike conditioning (X3/X4) over running [Wilson 2012].
+3. **Interference:** if lower-body strength is planned within 24 h or strength is the goal, prefer bike conditioning (X3/X4) over running as the gentler choice for the legs [Schumann 2022: the type of aerobic work did not decide the interference; Wilson 2012 found running worse, now superseded].
 4. **Hard-day clustering:** put a hard extra on the same day as the hardest team session (after it) or on a free day ≥ 3 days from both matches (existing R5.3).
 5. **Novelty and soreness:** the first 2 exposures of NHE, Copenhagen, plyometrics or heavy strength get the *lowest* level. They only go on ≥ MD-4 days, because unaccustomed eccentric work causes the most DOMS (D; Ishøi 2016 reported low soreness with progressive dosing).
 6. **Learnt dismissals** (existing R5 adaptation).
@@ -334,7 +334,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 
 **Shared warm-up W:** 8–10 min easy jog or bike, then 5 min of dynamic drills (skips, lunges with rotation, leg swings, high knees). Before running HMET or sprints, add 3 progressive 60-m runs at about 60/75/90 % effort. FIFA 11+ part 1 is an acceptable alternative warm-up [Thorborg 2017] (D for its use as a warm-up for extras).
 
-**Shared cool-down:** 5–10 min easy, optional. Cool-down does not speed up recovery or reduce soreness [Van Hooren & Peake 2018]. Say so in the app.
+**Shared cool-down:** 5–10 min easy, optional. Cool-down does not speed up recovery [Van Hooren & Peake 2018]; its effect on soreness is unclear (Dupuy 2018 found lower soreness with active recovery, football studies did not). Say so in the app.
 
 ### Running
 
@@ -361,7 +361,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **MD window:** MD+1, MD+2 (only without a team session), any free day; not MD-1 (mobility only).
 - **Progression:** none.
 - **Contraindications:** any leg pain flag → X2/X1 instead.
-- **Why:** active recovery is not better than rest for next-day performance or soreness. It is offered for players who like to move, with that stated.
+- **Why:** active recovery does not speed up next-day performance, and its effect on soreness is unclear (lower soreness in a meta-analysis [Dupuy 2018], none in football studies [Andersson 2008]). It is offered for players who like to move, with that stated.
 - **Evidence:** C. Sources: Van Hooren & Peake 2018; WEEK_PLANNING §3.
 
 #### R3. 4×4 min aerobic intervals ("Norwegian 4×4")
@@ -388,6 +388,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - **2–3 series of 6–10 min of 15 s run / 15 s passive rest, 3 min walk between series**;
   - straight line at **95–100 % VIFT**, or 40-m shuttle at **~95 % VIFT**;
   - 5 min easy.
+  - Why 95 % on the shuttle: the NSCA table gives 100 % for 15/15 with passive rest on a 40-m shuttle (series of 7′–8′) and 95 % only with a 25 % active rest or a 10-s rest, so the table does not support 95 % for this protocol. 95 % stays as a deliberate, more cautious choice for amateurs: the article's own worked example computes a 15 s–15 s run at 95 % of VIFT, also on a shuttle (75 m straight, 72 m shuttle), and going to 100 % with a shorter distance would be a choice, not a correction (Dec 2026, research notes 10 and 28).
   - Distance per 15 s = %VIFT × VIFT / 3.6 × 15. Example: VIFT 19 km/h at 95 % = 75 m. Shuttle versions need a turn allowance (the 30-15 IFT itself counts 0.7 s per turn; FITNESS_TESTS.md).
 - **Duration:** 40 min (2 × 6 min) to 60 min (3 × 10 min) as the app plans it: W, the progressive runs, the series with their 3-min walks and the cool-down (§5.1).
 - **Anchors:** %VIFT distance with cones. RPE 8–9 by the end of a series. HR lags in short intervals, so HR is not used to set pace; reaching ≥ 90 % HRmax by the end of a series is a check (D).
@@ -404,6 +405,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Goal:** aerobic power with changes of direction (more football-specific, more load on hamstrings and adductors).
 - **Who:** VIFT known; no groin or hamstring flags.
 - **Protocol:** W, then **2 series × 10–12 min of 30 s run at ~90–93 % VIFT over 40-m shuttles / 30 s passive, 3 min between series**, then easy.
+  - Dec 2026 (NSCA table, research notes 10 and 28): for a 40-m shuttle with passive rest the table gives exactly 93 %; 90 % belongs to a straight line with a 40 % active rest. The code uses 90–93 % (`Workouts.swift`); narrowing it to 93 % needs code, not done here.
 - **Duration:** 43 min (2 × 8 min) to 51 min (2 × 12 min) (§5.1).
 - **Anchors:** %VIFT distance per 30 s; RPE 8.
 - **Frequency:** alternate with R4, 1×/week total.
@@ -411,7 +413,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Progression:** 2 × 8 → 2 × 10 → 2 × 12 min.
 - **Contraindications:** groin/adductor or hamstring pain; change-of-direction work is not suitable for knee/ankle flags.
 - **Why:** Buchheit sets 30-s formats below the 15-s ones (around 90–93 % VIFT) because longer runs cannot be held at 100 %.
-- **Evidence:** C, low. The table cells were seen only through a search-tool extraction; verify against the PDF before shipping.
+- **Evidence:** C. The NSCA table cells were verified in the full text in Dec 2026; the percentage depends on the type of rest (see §2).
 
 #### R6. Max-speed sprints
 - **Goal:** top speed, and a high-speed hamstring stimulus.
@@ -577,7 +579,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
   - **L2** short-lever Copenhagen side plank: top knee on the bench, lift the hips, lower and lift.
   - **L3** long-lever Copenhagen: top ankle on the bench.
   - **Default: 1–2 sets × 3–10 reps per side at the hardest level you control.**
-  - The FIFA 11+ trial used 1 set of 3–15 reps per side *(secondary)*. Norwegian pro teams mostly do 2 sets per side (Harøy survey, *secondary*).
+  - The dose of 1 set of 3–15 reps per side was earlier attributed to Harøy 2017 and the FIFA 11+; it could not be verified in the abstracts. The Copenhagen trial to cite is Harøy 2019 (BJSM 53(3):150–157, https://doi.org/10.1136/bjsports-2017-098937, abstract only), whose dose is likewise not in the abstract (3 levels; 3×/week in pre-season, 1×/week in-season). Norwegian pro teams mostly do 2 sets per side (Harøy survey, *secondary*).
 - **Duration:** 1–5 min: 1 × 5 per side about 1 min, 2 × 8–10 per side with the rest about 5 min (§5.1).
 - **Anchors:** slow lowering (~3 s); stop before pain.
 - **Frequency:** pre-season 3×/week for 6–8 weeks; in-season 1×/week [Harøy 2019].
@@ -732,7 +734,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Progression:** —.
 - **Contraindications:** knee flag with pain on cycling.
 - **Why:**
-  - Cycling, unlike running, did not reduce strength gains when combined with resistance training [Wilson 2012].
+  - Cycling, unlike running, did not reduce strength gains when combined with resistance training [Wilson 2012]; the newer, larger meta-analysis found no difference between cycling and running [Schumann 2022].
   - Recovery benefit itself is unproven [Van Hooren & Peake 2018].
 - **Evidence:** A [non-football] for interference; C for recovery.
 
@@ -746,7 +748,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **MD window:** ≥ MD-3 and ≥ MD+3 (it is still a hard session).
 - **Progression:** 3 × 4 → 4 × 4; then power up at the same HR.
 - **Contraindications:** orange/red readiness; FI ≥ light.
-- **Why:** the 4×4 stimulus improves VO2max [Helgerud 2001, 2007] and cycling interferes less with strength [Wilson 2012]. Some transfer from cycling to running exists but is smaller than from running itself [Tanaka 1994].
+- **Why:** the 4×4 stimulus improves VO2max [Helgerud 2001, 2007] and cycling is gentler on the legs (an older meta-analysis said it interferes less with strength [Wilson 2012], a newer one found no difference [Schumann 2022]). Some transfer from cycling to running exists but is smaller than from running itself [Tanaka 1994].
 - **Evidence:** A for the stimulus [youth/non-football]; mode substitution C/D.
 
 #### X4. Bike sprint intervals
@@ -783,7 +785,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Anchors:** RPE 1–2.
 - **Frequency:** ≤ 3×/week (existing cap).
 - **MD window:** any day except MD.
-- **Why:** comfort and routine. Stretching had no injury-prevention effect in RCTs (RR 0.963) [Lauersen 2014]; the app must not claim one.
+- **Why:** comfort and routine. Stretching had no injury-prevention effect in RCTs (RR 0.963) [Lauersen 2014]; the app must not claim one. Dec 2026: confirmed by a newer and larger meta-analysis, 19 studies (15 pooled), over 9,000 people aged 14–59, stretching against everything OR 0.945 (0.83–1.08), no effect on muscle, tendon or ligament injuries either; GRADE very low, high risk of bias in about 90 % of RCTs [Afonso et al. 2026, Sports Med, https://doi.org/10.1007/s40279-026-02559-5, abstract only].
 - **Evidence:** A (for "no injury effect"); D for content.
 
 ### 4.1 Quick reference: MD window per workout
@@ -820,7 +822,7 @@ Besides the cards above, the player can build a gym set by body part and variant
 | %VIFT | R4, R5 | distance = p × VIFT / 3.6 × t. 15/15: p = 0.95–1.00 (straight), ~0.95 (shuttle). 30/30: ~0.90–0.93. Range 0.85–1.05. VIFT from the latest 30-15 IFT of at least 12 km/h: a lower result is a failed test, as for the speed zones (`WorkoutAnchors.latestVIFT`, D). A test older than 12 weeks still sets the distances; the page and the watch's plan screen show its date and "older than 12 weeks: repeat the test" (decided 4 Dec 2026, G17; `WorkoutAnchors.viftOld`, `GuidedPlan.oldTestDate`). | Buchheit tool (C); Buchheit 2008 (B). **Do not use MAS_est here** |
 | %MAS (only with a real MAS test) | R4 alternative | 15/15 at 120 % MAS / 15 s passive | Dupont 2004; Wong 2010 [pro] (B) |
 | RPE CR-10 | all; required when HR/VIFT are missing | REC ≤ 3; EASY 3–4; HMET 7–9; sprints/SIT "max intent" | sRPE validity in SPORTS_SCIENCE.md (A) |
-| RIR | S1, S2, S6, S8 | main lifts RIR 1–2; first 2 weeks RIR 3 | D (practical proxy; no football RIR study checked) |
+| RIR | S1, S2, S6, S8 | main lifts RIR 1–2; first 2 weeks RIR 3 | B/C (Dec 2026: a 2026 meta-analysis of 12 RCTs on velocity-loss control gives g 0.29 (0.17–0.42) [Zhang 2026, https://pmc.ncbi.nlm.nih.gov/articles/PMC13680193/]; no football RIR study was checked, so the rating is a proxy) |
 | Foot contacts | S3 | 40–60 → 80–100 per session; 140–240 per week | Ramirez-Campillo 2022 (C) |
 | Sprint quality | R6, R7, R8 | full rest (R6/R7); stop when reps slow. Watch speed is information only (1 Hz GPS) | FITNESS.md (C); D |
 
@@ -841,7 +843,7 @@ The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differ
 
 ### 5.2 Heart-rate taps on the watch
 
-During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist (up for below, down for above) only by this rule (`GuidedNudger`). A block with pace taps (§5.4) gets those instead:
+During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist (up for below, down for above) only by this rule (`GuidedNudger`). Dec 2026 (research note 22): this is the opposite of Apple's meaning of the types, Up = a value rose above a threshold, Down = fell below it ([Apple HIG, Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)); the choice should either be reversed or explicitly justified and tested on a wrist. The code keeps the current direction; reversing it needs code. A block with pace taps (§5.4) gets those instead:
 
 | Rule | Value | Why |
 |---|---|---|
@@ -888,6 +890,8 @@ At 9 km/h this means a tap below 8.0 or above 10.0 km/h held for 30 s. In the te
 | **Rhythm** (default) | five clicks coming closer: gaps 0.55, 0.45, 0.37, 0.30 s | five clicks drifting apart: 0.30, 0.37, 0.45, 0.55 s | Martin's design: the rhythm itself speeds up or slows down; 1.67 s in all (`PaceHaptics`) |
 | **Screen only** | — | — | colour on the screen, heart-rate taps as before |
 
+Dec 2026 (research note 22): for the click type Apple warns that overuse reduces its value and that overlapping clicks confuse; a rhythm of five clicks is exactly that case, so it should be limited and tested on a wrist ([Apple HIG, Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)). The code keeps the five-click rhythm; limiting it needs code.
+
 The 1×/2× taps of #311 are gone; a watch that had them set plays the rhythm. The gaps, the click as the tap and the 0.3 s shortest gap are design choices (D): 0.3 s is three times the 100 ms Apple waits before a haptic that cuts a running one, and the click is the shortest system haptic by its purpose (inferred; Apple publishes no durations). To measure on a Series 4+ watch: whether five clicks 0.3 s apart arrive as five, whether a click is felt while running (fallback: the firm `.start` tap and longer gaps, one constant each), and how long the wrist heart rate pauses per rhythm. A rhythm (1.67 s) is over long before another pace tap (≥ 30 s) or a block's own haptic (never in its last 10 s) can come.
 
 What Apple's documentation allows:
@@ -913,6 +917,8 @@ What Apple's documentation allows:
 | 4×4 jog at ~70 % (R3), its bike version (X3), small-sided game (R10) | no | — | Helgerud's protocol is a 3-min active recovery at about 70 % HRmax; waiting for a lower rate would change it. In 30-s runs, self-chosen rests were longer than fixed ones (51 vs 30 s) and cut the time at ≥ 90 % HRmax (McEwan 2018, B; transfer to 4-min bouts inferred) |
 | Strength, core, mobility, circuits, warm-up, cool-down | no | — | Rest there is about the muscle, not the heart rate (D) |
 | 30-15 IFT and the submaximal test | no | — | Fixed protocols (Buchheit 2008; docs/research/FITNESS_TESTS.md). The submax intro only says to warm up the same way every time and start once breathing has settled, because the heart rate is the result (D; no heart-rate threshold before a test is supported) |
+
+Dec 2026, counter-argument that the section did not give (research notes 10 and 28): the rule of resting until the heart rate is down is supported only by studies like Laursen 2002 and the Freiburg work; the NSCA article describes the heart-rate-based rest as "not very relevant" for these formats, and the NSCA table has a fixed 3-min rest between series. Halving the rest between series ("at least 1 min" above) can shorten the 3 min of the table; the research recommends never going below the plan (3 min). The code allows half the plan, so changing it needs code (decision C12); not done here.
 
 The shortest and longest rest, the 5-s hold and lead and the 15-s freshness are design choices (D). Wrist heart rate scatters several bpm (§5.2), and fast changes after hard efforts are where optical readings struggle most (inferred, not checked): the 5-s hold keeps one low reading from starting a rep.
 
@@ -944,11 +950,11 @@ During a guided strength set of a counted exercise the watch shows a live rep co
 ## 7. What I could not verify / open questions
 
 - **Amateur-specific trials** exist only for the NHE (van der Horst 2015; Petersen 2011 mixed). Every running and strength dose for amateurs is transferred from pro, youth or non-football studies (inferred).
-- **Buchheit's NSCA table** (exact %VIFT per format) was only seen through a search-tool extraction of the PDF. Verify the cells before shipping R4/R5 numbers. The 85–105 % range and "don't derive MAS from vIFT" are verified quotes from his tool page.
+- **Buchheit's NSCA table** (exact %VIFT per format): verified in the full text in Dec 2026 (the percentage is set by the type of rest, see §2). The 85–105 % range and "don't derive MAS from vIFT" are verified quotes from his tool page.
 - **NHE intermediate-week table** (weeks 2–4) comes from secondary sources that cite Petersen 2011. The start (2 × 5) and the end (3 × 3 sets 12/10/8, weeks 5–10) are verified in Krommes 2017.
 - **Copenhagen levels and reps:**
   - The three-level descriptions come from a trial registry, not from the Harøy 2019 paper.
-  - "1 set of 3–15 reps" (Harøy 2017) is *(secondary)*.
+  - "1 set of 3–15 reps" was attributed to Harøy 2017; it cannot be verified in the abstract, and Harøy 2019 is the trial to cite (dose not in the abstract either).
   - I could not open the BJSM full text (403).
 - **MD windows** for heavy strength, plyometrics and sprints (≥ 72 h) are inferred from post-match recovery (Silva 2018), pro practice and the existing app rule. No study tested "how close to a match can an amateur do heavy squats".
 - **Sprint dose numbers** (reps, distances, rest) for R6/R7/R8 are inferred. The method choice for R7 rests on Nicholson 2021.
@@ -985,7 +991,7 @@ During a guided strength set of a counted exercise the watch shows a live rep co
 10. Buchheit M, Laursen PB. High-intensity interval training, solutions to the programming puzzle. Part I: cardiopulmonary emphasis. *Sports Med*. 2013;43(5):313–338. doi:10.1007/s40279-013-0029-x (citation and scope checked only)
 11. Buchheit M, Laursen PB. … Part II: anaerobic energy, neuromuscular load and practical applications. *Sports Med*. 2013;43(10):927–954. doi:10.1007/s40279-013-0066-5 (citation only)
 12. Buchheit M. COD shuttle prescription (web tool). https://martin-buchheit.net/cod-shuttle-prescription-v10.html (quotes verified 2026-11-29)
-13. Buchheit M. Individualizing high-intensity interval training in intermittent sport athletes with the 30-15 Intermittent Fitness Test (NSCA Hot Topic). https://30-15ift.com/wp-content/uploads/2013/07/buchheit-30-15ift-hottopic-nsca.pdf (table seen only via search extraction; not verified)
+13. Buchheit M. Individualizing high-intensity interval training in intermittent sport athletes with the 30-15 Intermittent Fitness Test (NSCA Hot Topic). https://30-15ift.com/wp-content/uploads/2013/07/buchheit-30-15ift-hottopic-nsca.pdf (table verified in the full text, Dec 2026)
 14. Bishop D, Girard O, Mendez-Villanueva A. Repeated-sprint ability – part II: recommendations for training. *Sports Med*. 2011;41(9):741–756. doi:10.2165/11590560-000000000-00000
 15. Taylor J, Macpherson T, Spears I, Weston M. The effects of repeated-sprint training on field-based fitness measures: a meta-analysis of controlled and non-controlled trials. *Sports Med*. 2015;45(6):881–891. doi:10.1007/s40279-015-0324-9
 16. Gist NH, Fedewa MV, Dishman RK, Cureton KJ. Sprint interval training effects on aerobic capacity: a systematic review and meta-analysis. *Sports Med*. 2014;44(2):269–279. doi:10.1007/s40279-013-0115-0

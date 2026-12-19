@@ -18,10 +18,10 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 
 | Fact | Consequence | Evidence |
 |---|---|---|
-| Lower GPS sampling rates are less accurate for fast, short efforts. At 1 Hz, distance on a team-sport circuit was underestimated by 5.7 % (5 Hz: 3.7 %), and 1 Hz was poor for brief high-intensity efforts [Jennings 2010]. Even 5 Hz had 7.5–23.2 % error on high-speed distance. Accuracy "increased with a higher sampling rate, but decreased with increasing speed" [Rampinini 2015]. 10 Hz units were 2–3 times more accurate than 5 Hz for instantaneous velocity [Varley 2012]. | Total distance and m/min from the watch are usable. HSR, sprint distance, sprint counts, peak speed and accelerations are **biased low and noisy**. Literature values from 10 Hz vests are not directly comparable. | High (direction). Size for Apple Watch: **unknown**. I found no Apple Watch validation for speed or sprints (searched 2026-11-29). |
-| Apple Watch optical HR during a workout arrives about every 5 s. A BLE chest strap gives 1 Hz plus RR intervals (project docs, `SENSORS_AND_SAMPLING.md` §1.1). | The brief's "HR 1 Hz (optical)" holds only for a strap. With optical HR, 1-s pairing of HR to speed is not available, and HR peaks are smoothed and can lag. | High (Apple docs, project docs) |
+| Lower GPS sampling rates are less accurate for fast, short efforts. At 1 Hz, distance on a team-sport circuit was underestimated by 5.7 % (5 Hz: 3.7 %), and 1 Hz was poor for brief high-intensity efforts [Jennings 2010]. Even 5 Hz had 7.5–23.2 % error on high-speed distance. Accuracy "increased with a higher sampling rate, but decreased with increasing speed" [Rampinini 2015]. 10 Hz units were 2–3 times more accurate than 5 Hz for instantaneous velocity [Varley 2012]. | Total distance and m/min from the watch are usable. HSR, sprint distance, sprint counts, peak speed and accelerations are **biased low and noisy**. Literature values from 10 Hz vests are not directly comparable. | High (direction). Size for Apple Watch: **unknown**. I found no Apple Watch validation for speed, HSR, sprints or accelerations (searched 2026-11-29). Update Dec 2026: Apple Watch Series 4 has one independent validation, for distance only (track +92 m on 2104 m, about +4.4 % by my arithmetic, MAE 4.1 %; city MAE 5.1 %, forest 6.9 %) [Gilgen-Ammann 2020]. The only speed check of a 1 Hz wrist watch against a geodetic reference is a Garmin 920XT on skiers: instantaneous-speed error about 0.5 m/s, IQR 0.66 m/s against 0.07 m/s for a 10 Hz unit [Gløersen 2018]. Confidence: high that football validation is missing, medium that the numbers carry over to newer Apple Watches. |
+| Apple Watch optical HR during a workout arrives about every 5 s: one value, chosen by quality, not an average, and Apple withholds values when motion corrupts the signal ([Apple white paper, 11/2024](https://www.apple.com/health/pdf/Heart_Rate_Calorimetry_Activity_on_Apple_Watch_November_2024.pdf); research note 27). A BLE chest strap gives 1 Hz plus RR intervals (project docs, `SENSORS_AND_SAMPLING.md` §1.1). | The brief's "HR 1 Hz (optical)" holds only for a strap. With optical HR, 1-s pairing of HR to speed is not available, and HR peaks are smoothed and can lag. | High (Apple docs, project docs) |
 | Chest straps beat wrist/arm optical sensors when movement is erratic and intensity high. One armband over-read by about 5 bpm at high intensity. Wrist devices were worst at high intensity. | Gate HR-derived verdicts on the source. Never compare strap tests with optical tests. | Moderate (lab protocols, not football) [MDPI 2024; ACC 2017 press summary] |
-| There is no consensus on the definition of a sprint or acceleration. The 2.78 m/s² acceleration threshold "was determined arbitrarily" [Sweeting 2017]. HSR entry is 19.8 km/h and sprint entry 25.2 km/h most often in male pros, but the range is 19.8–30 km/h [Gualtieri 2023]. | Any threshold the app uses is a convention. Label it and keep it stable so the player's own history stays comparable. | High |
+| There is no consensus on the definition of a sprint or acceleration. The 2.78 m/s² acceleration threshold "was determined arbitrarily" [Sweeting 2017]. HSR entry is 19.8 km/h and sprint entry 25.2 km/h most often in male pros, but there is no agreement: in men the HSR entry ranges 14.4–21.1 km/h and the sprint entry 19.8–30 km/h [Gualtieri 2023]. (19.8–30 km/h is the sprint range, not the HSR range; an earlier version of this row said otherwise.) | Any threshold the app uses is a convention. Label it and keep it stable so the player's own history stays comparable. | High |
 | Match-to-match variability of high-speed activities is large even in pros: CV about 16–30 % [Gregson 2010]. | A single match cannot show a real change in HSR or sprints. Trends need several matches. | High [pro] |
 
 ---
@@ -60,10 +60,10 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 **Weaknesses**
 
 1. **Two-point comparison.** One noisy test, or a first test with poor pacing, decides the verdict for the whole history.
-2. **Threshold below the noise of a difference.** The typical error of HRex is about 3 % for a single test [Buchheit 2014, Table 1]. A difference between two tests carries about √2 × 3 ≈ 4.2 % noise [Inferred, Hopkins 2000 logic]. In 225 test comparisons in pros, a 4.5 % change in HR at 12 km/h was the optimal threshold for a true fitness change [Altmann et al., replication study, IJSPP] [pro]. 3.5 % will produce false "fitter/less fit" calls.
+2. **Threshold below the noise of a difference.** The typical error of HRex is about 3 % for a single test [Buchheit 2014, Table 1]. Dec 2026 update: that is conservative. A meta-analysis gives a typical error of 1.6 points of HRmax (95 % CI 1.4–1.9, prediction interval 0.9–3.0), ICC 0.88; the 90 % limit for an individual change is ±3.7 points, which is about 4.4 % at HRex ≈ 160 bpm and HRmax 190 (my conversion) [Shushan 2023]. In club practice the residual SD between tests was 2.0 points [Shushan 2026]. The thresholds 3 % and 4.5 % still fit. A difference between two tests carries about √2 × 3 ≈ 4.2 % noise [Inferred, Hopkins 2000 logic]. In 225 test comparisons in pros, a 4.5 % change in HR at 12 km/h was the optimal threshold for a true fitness change [Altmann et al., replication study, IJSPP] [pro]. 3.5 % will produce false "fitter/less fit" calls.
 3. **Pace error is not removed.** ±0.7 km/h at 12 km/h is ±5.8 % speed. At a typical submaximal slope of several bpm per km/h, that alone moves HR by roughly the size of the threshold [Inferred]. The test already records three speeds, so the player's own slope is available.
 4. **HRR is computed but has a typical error of about 25 % (HRR60) and an SWC of about +7 %** [Buchheit 2014]. It cannot carry an individual verdict from single tests. With optical HR at about one sample per 5 s, its timing is also coarse.
-5. **Intensity is not controlled.** Day-to-day HR variation is lowest when the last stage elicits about 85–90 % HRmax (3 ± 1 bpm at the end of the last stage) [Lamberts & Lambert 2009]. Fixed 10/11/12 km/h can be about 75 % HRmax for a fit player and over 90 % for an unfit one [Inferred].
+5. **Intensity is not controlled.** Day-to-day HR variation is lowest when the last stage elicits about 85–90 % HRmax (3 ± 1 bpm at the end of the last stage) [Lamberts & Lambert 2009]. Fixed 10/11/12 km/h can be about 75 % HRmax for a fit player and over 90 % for an unfit one [Inferred]. Dec 2026: the meta-analysis of Shushan 2023 weakens this point (see the note at proposal C).
 
 **Proposed algorithm**
 
@@ -73,7 +73,7 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 2. If ≥ 2 stages are valid, fit `h = a + b·v` by least squares over the valid stages. Require b between 2 and 12 bpm per km/h, otherwise fall back to step 3. That band is a sanity range [Inferred].
 3. Score `HR@11 = a + b·11` (the middle speed: least extrapolation). With one valid stage only: `HR@v_target = h_i + b_hist·(v_target − v_i)`, using the player's median slope from earlier tests (default b = 5 bpm per km/h until 2 tests exist [Inferred]).
 4. Also store `%HRmax@11 = HR@11 / HRmax`. Buchheit notes that HRex expressed as %HRmax marks relative intensity [Buchheit 2014].
-5. Temperature: store it and flag it. Optional correction of `HR@11_corr = HR@11 − 0.001·HRmax·(T − 15 °C)`, from "HRex increased by approximately one percentage point (of HRmax) for every 10 °C". That figure is cited in a 2026 multi-centre female football study, which attributes it to Lacome et al. [SMF 2026]. Evidence: Moderate–Low. Keep the existing "conditions differ" flag above 8 °C.
+5. Temperature: store it and flag it. Optional correction of `HR@11_corr = HR@11 − 0.001·HRmax·(T − 15 °C)`, from "HRex increased by approximately one percentage point (of HRmax) for every 10 °C". The source is a 2026 multi-centre female football study (Shushan, Lovell, McLaren, Buchheit) [Shushan 2026]: +1.0 point of HRmax per +10 °C of wet-bulb (not air) temperature, 90 % CI 0.1–1.9, individual slopes differ (SD 2.2 points), observational, 84 players. An earlier version attributed it to Lacome and to air temperature; that was wrong. The effect is smaller than the test-to-test noise (2.0 points), so a correction is not worth building. Evidence: Moderate–Low. Keep the existing "conditions differ" flag above 8 °C.
 
 *B. Trend across tests*
 
@@ -86,7 +86,7 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
   - Mirror these for "less fit". A rise in HRex "doesn't necessarily indicate decreased performance capacity" [Buchheit 2014, Table 2], so word a rise softly.
 - Different sources (strap vs optical): no verdict, show both values.
 
-*C. Individualise the test speeds (optional, after the first test)* [Inferred, from Lamberts & Lambert 2009]
+*C. Individualise the test speeds (optional, after the first test)* [Inferred, from Lamberts & Lambert 2009] **Withdrawn, Dec 2026:** a meta-analysis found that test intensity 80 % against 85 % HRmax hardly changes the typical error (1.48 against 1.57 points of HRmax), and recommends a continuous 3–4 min run at 10–14 km/h (about 75–85 % HRmax) [Shushan 2023]. Not implemented. Confidence: medium.
 
 - If the last-stage HR in test 1 was below 80 % or above 92 % HRmax, suggest a fixed personal speed triple (for example 9/10/11 or 11/12/13 km/h) that puts the last stage near 85–90 % HRmax.
 - Keep it fixed for all later tests. Changing speeds breaks the trend.
@@ -108,7 +108,7 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 - Per test: ≥ 2 valid stages for a pace-corrected score. 1 valid stage gives a value marked "less precise".
 - Trend: ≥ 2 complete tests with the same HR source, ≥ 14 days apart.
 - Robust trend: ≥ 3 tests.
-- Recommended spacing: every 3–6 weeks, same time of day ±2 h, ≥ 48 h after a match [Inferred; confounders listed in Shushan 2022 (project docs)].
+- Recommended spacing: every 3–6 weeks, same time of day ±2 h, ≥ 48 h after a match [Inferred; confounders listed in Shushan 2022 (project docs)]. Dec 2026: the 3–6 weeks are unnecessarily sparse; a submaximal test can be run even weekly in the warm-up with minimal load, and results are sensitive to preparation (research note 06, from MacKenzie et al. 2025, IJSPP 20(4):592–599, doi 10.1123/ijspp.2024-0376, abstract only; the weekly use is my reading, medium confidence). The code keeps its own rule (≥ 14 days apart).
 
 **Error handling (1 Hz GPS, optical HR)**
 
@@ -158,7 +158,7 @@ Date: 2026-11-29. Scope: aerobic-fitness tracking, intensity zones, sprint/HSR/a
 3. Per player, fit a reference line `HR = a + b·v` over all segments in the last 12 weeks (robust regression, for example Huber). Fix the player's reference speed `v_ref` as the median speed of their first 5 segments, rounded to 0.5 km/h. Each segment is converted to `HR@v_ref = HR_seg + b·(v_ref − v_seg)`.
 4. Store temperature and session type. Exclude segments taken in the first 10 min after a sprint-dense period (≥ 2 sprints in the preceding 3 min) [Inferred].
 5. Noise estimate: `s_seg` = SD of `HR@v_ref` residuals over the last 12 weeks. Default 5 bpm until ≥ 8 segments [Inferred].
-6. Trend: mean of the last 28 days (n1 segments) against the previous 28 days (n2). Call it a change only if |Δ| > 2·s_seg·√(1/n1 + 1/n2) **and** |Δ| > 3 % of HR. That applies Hopkins' rule (when noise exceeds the smallest signal, interpret only changes > 2 × noise) [Hopkins 2004] with Buchheit's 3 % TE as a floor.
+6. Trend: mean of the last 28 days (n1 segments) against the previous 28 days (n2). Call it a change only if |Δ| > 2·s_seg·√(1/n1 + 1/n2) **and** |Δ| > 3 % of HR. That applies Hopkins' rule (when noise exceeds the smallest signal, interpret only changes > 2 × noise) [Hopkins 2017] with Buchheit's 3 % TE as a floor. (Earlier versions cited Hopkins 2004 for the 2 × noise rule; the rule for a trend of one athlete is in Hopkins 2017.)
 
 *Tier B: predicted-vs-actual HR per drill (experimental, opt-in)*
 
@@ -229,7 +229,7 @@ Two sets, both always computed. The UI chooses which one leads.
 - `MAS_est = VIFT − 2.0 km/h`.
   - Source: in collegiate soccer players (n = 20, pilot study), 30-15 IFT end speed exceeded continuous-test end velocity by +2.0 km/h, with limits of agreement 0.4 to 3.6 [Cheng 2025].
   - Buchheit reports VIFT is "generally 2 to 5 km/h faster than vVO2max" [Buchheit 2010 review].
-  - Uncertainty: about ±1.6 km/h. Store it and show it in Settings.
+  - Uncertainty: about ±1.6 km/h. Store it and show it in Settings. Dec 2026: this understates the uncertainty. Cheng compared VIFT with the end of a treadmill run in 20 collegiate players (a pilot study), not with field MAS; Buchheit's profiles give 1.5–3.0 km/h [Buchheit 2021]; elite women +4.0 km/h [Thron 2024]. A direct MAS test would remove the guess. The code still shows ±1.6 (`MetricStrings`): changing it needs code.
 - `MSS = robust personal top speed` (§2.9).
 - Zones:
   - Low < 0.8 · MAS_est
@@ -276,7 +276,7 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 **Weaknesses**
 
 - %HRmax bands are a defensible convention, and football studies report %HRmax:
-  - Pros averaged 80 ± 8 % HRmax with 57 ± 14 % of match time above 80 % [Mohr 2003, pro].
+  - Veteran amateurs (over 35 years, n = 91, 12 matches of 11 v 11, chest strap) averaged 80 ± 8 % HRmax with 57 ± 14 % of playing time above 80 % [Egger 2025]. (Earlier versions gave these numbers for pros and cited Mohr 2003; Mohr 2003 reports no heart rate.)
   - Recreational small-sided games spent 11–48 % of time above 90 % HRmax [Randers 2010 (project docs)].
 - But every zone edge inherits the HRmax error. The age formula has an SEE of about 10.8 bpm (about ±5–6 % of HRmax) [Nes 2013].
 - Individual lactate-anchored zones exist for team sports [Stagno 2007, modified TRIMP anchored at 1.5 and 4 mmol/L] but need lab testing. Not available here.
@@ -285,8 +285,8 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 
 - Keep the five %HRmax bands, using the robust HRmax from §2.5.
 - Add two football-meaningful numbers per session: **minutes above 85 % HRmax** and **minutes above 90 % HRmax**.
-  - Mohr reports >80 %; Randers reports >90 %. The 85 % cut is [Inferred] as a middle anchor; drop it if the product owner prefers only literature cuts.
-- Optional %HRR (Karvonen) mode when HealthKit has resting HR on ≥ 7 mornings in the last 30 days: `HR_zone_edge = HRrest + k·(HRmax − HRrest)` [Karvonen 1957]. This does not clearly beat %HRmax for football, so it is not the default.
+  - Egger reports >80 % (veterans); Randers reports >90 %. The 85 % cut is [Inferred] as a middle anchor; drop it if the product owner prefers only literature cuts.
+- Optional %HRR (Karvonen) mode when HealthKit has resting HR on ≥ 7 mornings in the last 30 days (`RestingHeartRateBaseline.minimumDays`; the load model needs ≥ 14 days, `LoadCalibration.restingMinimumDays`, see IMPLEMENTED_LOAD.md; the two differ in the code and neither is justified in the sources, minor): `HR_zone_edge = HRrest + k·(HRmax − HRrest)` [Karvonen 1957]. This does not clearly beat %HRmax for football, so it is not the default.
 - While HRmax is age-estimated only, label the zones "estimated: edges may be off by about ±10 bpm" [Nes 2013].
 
 **Error handling (optical)** [Inferred]
@@ -322,7 +322,7 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - No expiry. HRmax falls with age (the slope in the formula is 0.7 bpm per year).
 - The 5-sample median spans about 25 s with optical HR but only 5 s with a strap, so robustness depends on the source.
 - Age-predicted HRmax: Tanaka 208 − 0.7·age (project docs, R50). HUNT: 211 − 0.64·age, **SEE 10.8 bpm**, n = 3,320 healthy adults with verified maximal effort, no interaction with sex, activity, VO2max or BMI [Nes 2013]. Between ages 18 and 45 the two formulas differ by 3–6 bpm [Inferred arithmetic].
-- In soccer players, measured HRmax averaged 197.6 ± 9.4 bpm (adults 195 ± 10). Match HRmax has been reported higher than test HRmax in several studies (ResearchGate abstract of "Maximal heart rate in soccer players: measured versus age-predicted"; secondary, Low).
+- In soccer players, measured HRmax averaged 197.6 ± 9.4 bpm (adults 195 ± 10) [Nikolaidis 2015, abstract only]. An earlier version added that match HRmax is higher than test HRmax in several studies; that sentence is not in the abstract, and a field study of recreational football warns against using the match peak and found a large difference from test HRmax, with snippets suggesting the match peak is rather lower [Póvoas 2020, abstract only]. The claim is unsupported and probably misleading for amateurs; do not rely on it.
 - 30-15 IFT peak HR was 3.9 bpm lower than treadmill HRmax on average (limits of agreement −11.9 to +4.1) [Cheng 2025, pilot].
 
 *Phase (a): the profile now uses the last 12 months only, and a value above the age estimate counts only when a second session came within 3 bpm of it (`PlayerProfile`). The rest of the proposal below is open.*
@@ -421,10 +421,11 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - Both as metres and m/min of played time.
 - Compute from fixes with accuracy ≤ 10 m. Report the excluded share; hide the value if > 25 % excluded [Inferred].
   - As built (analysis version 12): a segment the sprint gates reject (accuracy > 10 m, or a speed that jumps from or falls to a touching neighbour by more than 6 m/s²) is counted at its slower touching neighbour's speed and always below the lower edge of the high-speed band (so never in HSR or sprint), so one jumped or inaccurate fix cannot add metres to HSR or sprint distance (`MovementAnalyzer.summarize`, `zoneSpeed`). Total distance still counts it. The excluded share is not shown yet.
-- Trend rule [Inferred, Hopkins 2004 2×-noise rule]:
+- Trend rule [Inferred, Hopkins 2017 2×-noise rule]:
   - Compare the rolling mean of the last 4 matches with the previous 4.
   - Default within-player CV is 20 % (inside Gregson's range), replaced by the player's own CV after ≥ 6 matches.
   - Real change only if |Δ%| > 2·CV·√(2/4) ≈ 28 % with the default CV.
+  - Dec 2026 research note (topic 01, confidence low to medium; sources Coutts & Duffield 2010 and Rampinini 2015 there): a default CV of 20 % is optimistic for watches; 25–30 % is suggested until the player has their own. The code uses 20 %. Changing it needs code (decision C3), not done here.
 
 **Minimum data:** per-match values always. Trend after 8 matches with ≥ 30 played minutes each.
 
@@ -489,7 +490,7 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 - The inconsistency above.
 - 1 Hz under-reads true peak speed in short sprints and over-reads on jumps.
 - The all-time max ratchets.
-- I found no Apple Watch validation of peak speed (search 2026-11-29).
+- I found no Apple Watch validation of peak speed (search 2026-11-29). Dec 2026: an Apple Watch Series 4 validation exists for distance only [Gilgen-Ammann 2020], and a 1 Hz Garmin wrist watch showed an instantaneous-speed error of about 0.5 m/s against a geodetic reference [Gløersen 2018] (skiers, not football; medium confidence for newer Apple Watches).
 - References (10–20 Hz): amateur match peak about 28–29 km/h, pros about 31 km/h, top-division season peak 32.9 ± 1.4 km/h (project docs, `PLAYER_CARD.md`; partly from abstracts only).
 
 **Proposed algorithm** [Inferred]
@@ -587,7 +588,7 @@ VIFT 18.0 → MAS ≈ 16.0 km/h. MSS 28.0 → sprint ≥ 22.4 km/h. Personal HSR
 | Speed capacity | robust MSS (§2.9) | Amateur match peak 29.1 ± 2.1 km/h (JASC summary; 10+ Hz, project docs). 1 Hz offset unknown, so label it | Low |
 | Work rate | m/min of played time (per-90 display) | Miguel 2022 position means and SDs, for example central midfielder 112.7 ± 7.5 and central defender 96.5 ± 5.2 m/min (10 Hz). Distance at 1 Hz is closer to 10 Hz than HSR is (−5.7 % on a circuit [Jennings 2010]) | Moderate (one team, n = 20) |
 | Fast running | HSR_standard per 90 | Miguel 2022: 503 ± 198 m (19.8–25.2) + 148 ± 111 m (> 25.2). **Not device-matched**: use the community percentile when N ≥ 50 per position, otherwise show raw only | Low |
-| Sprints | standard sprints per 90 | No amateur sprint *counts* found. Community percentile only | – |
+| Sprints | standard sprints per 90 | Amateur sprint counts exist, from 10 Hz vests: 2–16 per match above 25.2 km/h by position (Greek amateur league, 18 players) [Michailidis 2024]; 12.1 ± 8.0 in recreational 9-a-side (n = 102) [Everard 2026]. They are not comparable with a 1 Hz watch. Community percentile only | – |
 | Bursts | speed bursts per 90 | App-specific. Community percentile only | – |
 
 *B. Score*
@@ -604,7 +605,7 @@ If the product owner wants the familiar "70s for a decent amateur" look, a cosme
   - `n` = qualifying matches
 - Defaults:
   - HSR: σ_w = 20 % of the mean [Gregson 2010 range], σ_b = 39 % (Miguel 503 ± 198). B = 0.21 at n = 1, 0.08 at n = 3.
-  - Distance: σ_w about 4 % [Inferred; sub-elite total-distance CV about 3.6 % reported in a maximal-mean study, not checked in full], σ_b = 9.4 % (Miguel 10,265 ± 963 m). B = 0.15 at n = 1.
+  - Distance: σ_w about 4 % [Inferred; the figure 3.6 % earlier attributed to a maximal-mean study of sub-elite players is not in that study's abstract (Lord 2020: sprint distance CV 36–44 %, maximal mean speed CV 4.9–7.0 %), so the source of about 4 % is unverified], σ_b = 9.4 % (Miguel 10,265 ± 963 m). B = 0.15 at n = 1.
 - Replace σ_w with the player's own value after ≥ 6 matches.
 - Show "provisional" until n ≥ 3 matches *and* the T-score's 68 % band (±10·SE/σ_ref) is ≤ ±5.
 
@@ -713,7 +714,7 @@ What players get from steps 1–3 is mostly *fewer wrong statements*. Steps 4–
 - That watch HSR, sprints or accelerations equal GPS-vest or pro statistics. They don't: different sampling, smoothing and thresholds.
 - Any injury prediction from these metrics. A rising HRex or falling HSR is not a risk alarm.
 - A validated "overall rating". None exists. The card is a transparent summary.
-- An amateur VIFT norm, or amateur sprint *counts*. Not found.
+- An amateur VIFT norm. Not found. (Amateur sprint counts exist from 10 Hz vests, see §5: 2–16 per match [Michailidis 2024], 12.1 ± 8.0 [Everard 2026]; not comparable with a watch.)
 - Apple Watch accuracy for peak speed or sprints. Not studied as far as I could find.
 
 ---
@@ -722,13 +723,13 @@ What players get from steps 1–3 is mostly *fewer wrong statements*. Steps 4–
 
 Opened or found via an indexed record in this session (title, authors, year, journal, DOI/URL). "(project docs)" = verified in an earlier research pass and not reopened now.
 
-1. Buchheit M. 2014. Monitoring training status with HR measures: do all roads lead to Rome? *Front Physiol* 5:73. https://doi.org/10.3389/fphys.2014.00073. Table 1 read in full text on PMC3936188: HRex TE ≈ 3 %, signal-to-noise ratio 1.6, SWC ≈ −1 %; HRR TE ≈ 25 % (HRR60) to 35 %, SWC ≈ +7 %; 3–4 min to steady state; last 30–60 s averaged.
-2. Altmann S, Neumann R, Härtel S, Woll A, Buchheit M. Using submaximal exercise heart rate for monitoring cardiorespiratory fitness changes in professional soccer players: a replication study. *Int J Sports Physiol Perform* (in press as of Aug 2020; volume and DOI not verified). Summary page: https://martin-buchheit.net/2020/08/20/using-submaximal-exercise-heart-rate-for-monitoring-cardiorespiratory-fitness-changes-in-professional-soccer-players-a-replication-study/. 97 pros, 225 comparisons; optimal threshold 4.5 % for HR at 12 km/h.
+1. Buchheit M. 2014. Monitoring training status with HR measures: do all roads lead to Rome? *Front Physiol* 5:73. https://doi.org/10.3389/fphys.2014.00073. Table 1 read in full text on PMC3936188: HRex TE ≈ 3 % (later meta-analysis: 1.6 points of HRmax, see source 43), signal-to-noise ratio 1.6, SWC ≈ −1 %; HRR TE ≈ 25 % (HRR60) to 35 %, SWC ≈ +7 %; 3–4 min to steady state; last 30–60 s averaged.
+2. Altmann S, Neumann R, Härtel S, Woll A, Buchheit M. Using submaximal exercise heart rate for monitoring cardiorespiratory fitness changes in professional soccer players: a replication study. *Int J Sports Physiol Perform* 2021;16(8):1096–1102. https://doi.org/10.1123/ijspp.2020-0554 (abstract). Summary page: https://martin-buchheit.net/2020/08/20/using-submaximal-exercise-heart-rate-for-monitoring-cardiorespiratory-fitness-changes-in-professional-soccer-players-a-replication-study/. 97 pros (1st, 2nd and 4th division), 225 comparisons; optimal threshold 4.5 % for HR at 12 km/h; agreement with the lactate-based fitness change only 60–78 %.
 3. Lamberts RP, Lambert MI. 2009. Day-to-day variation in heart rate at different levels of submaximal exertion: implications for monitoring training. *J Strength Cond Res* 23(3):1005–1010. https://doi.org/10.1519/JSC.0b013e3181a2dcdc
 4. Vesterinen V, Hokka L, Hynynen E, Mikkola J, Häkkinen K, Nummela A. 2014. Heart rate–running speed index may be an efficient method of monitoring endurance training adaptation. *J Strength Cond Res* 28(4):902–908. https://doi.org/10.1519/JSC.0000000000000349. The r = 0.43–0.61 figure is as reported by the same group in a later paper (secondary).
 5. Lacome M, Simpson B, Broad N, Buchheit M. 2018. Monitoring players' readiness using predicted heart-rate responses to soccer drills. *Int J Sports Physiol Perform* 13(10):1273–1280. https://doi.org/10.1123/ijspp.2018-0026 (abstract-level details).
 6. Buchheit M, Simpson MB, Al Haddad H, Bourdon PC, Mendez-Villanueva A. 2012. Monitoring changes in physical performance with heart rate measures in young soccer players. *Eur J Appl Physiol* 112:711–723. https://link.springer.com/article/10.1007/s00421-011-2014-0
-7. Environmental associations with heart-rate responses during field-based submaximal fitness testing in female football players: an exploratory multi-centre study. *Science and Medicine in Football* 2026. https://doi.org/10.1080/24733938.2026.2747385. Authors not checked. Abstract-level: about +1 percentage point HRex per 10 °C, citing Lacome et al.
+7. Shushan T, Lovell R, McLaren SJ, Buchheit M. Environmental associations with heart-rate responses during field-based submaximal fitness testing in female football players: an exploratory multi-centre study. *Science and Medicine in Football* 2026:1–9. https://doi.org/10.1080/24733938.2026.2747385. Abstract-level: +1.0 point of HRmax per 10 °C wet-bulb temperature (90 % CI 0.1–1.9), residual SD 2.0 points; 84 female players, 971 measurements.
 8. Shushan T, et al. 2022. Submaximal fitness tests in team sports. *Sports Med* 52(11):2605–2626. https://doi.org/10.1007/s40279-022-01712-0 (project docs).
 9. Nes BM, Janszky I, Wisløff U, Støylen A, Karlsen T. 2013. Age-predicted maximal heart rate in healthy subjects: the HUNT Fitness Study. *Scand J Med Sci Sports* 23(6):697–704. PMID 22376273. https://www.semanticscholar.org/paper/f7fa7a5215cde8b3b619cc136292f355e4b7ad43
 10. Tanaka H, Monahan KD, Seals DR. 2001. Age-predicted maximal heart rate revisited. *J Am Coll Cardiol* 37(1):153–156. https://doi.org/10.1016/S0735-1097(00)01054-8 (project docs).
@@ -761,11 +762,22 @@ Opened or found via an indexed record in this session (title, authors, year, jou
 37. Hopkins WG. 2004. How to interpret changes in an athletic performance test. *Sportscience* 8:1–7. https://www.sportsci.org/jour/04/wghtests.htm
 38. Heart rate measurement accuracy during intermittent efforts under laboratory conditions: chest straps vs armband. *Appl Sci* 2024;14(24):11872. https://www.mdpi.com/2076-3417/14/24/11872
 39. American College of Cardiology press release, 2017: wrist-worn heart rate monitors less accurate than standard chest strap. https://www.acc.org/about-acc/press-releases/2017/03/08/14/02/wrist-worn-heart-rate-monitors-less-accurate-than-standard-chest-strap (secondary).
-40. Maximal heart rate in soccer players: measured versus age-predicted. https://www.researchgate.net/publication/261265580 (abstract-level, secondary).
+40. Nikolaidis PT. 2015. Maximal heart rate in soccer players: measured versus age-predicted. *Biomed J* 38:84–89. https://doi.org/10.4103/2319-4170.131397 (PMID 25179696; abstract only). Replaces the earlier ResearchGate citation.
+41. Gilgen-Ammann R, Schweizer T, Wyss T. 2020. Accuracy of distance recordings in eight positioning-enabled sport watches: instrument validation study. *JMIR mHealth uHealth* 8(6):e17118. https://pmc.ncbi.nlm.nih.gov/articles/PMC7381051/
+42. Gløersen Ø, Kocbach J, Gilgien M. 2018. Tracking performance in endurance racing sports: evaluation of the accuracy offered by three commercial GNSS receivers aimed at the sports market. *Front Physiol* 9:1425. https://pmc.ncbi.nlm.nih.gov/articles/PMC6189485/
+43. Shushan T, Lovell R, Buchheit M, Scott TJ, Barrett S, Norris D, McLaren SJ. 2023. Submaximal fitness test in team sports: a systematic review and meta-analysis of exercise heart rate measurement properties. *Sports Med Open* 9:21. https://pmc.ncbi.nlm.nih.gov/articles/PMC10039193/
+44. Hopkins WG. 2017. A spreadsheet for monitoring an individual's changes and trend. *Sportscience* 21:5–9. https://www.sportsci.org/2017/wghtrend.htm
+45. Buchheit M. 2021. The 30-15 Intermittent Fitness Test: two decades of learnings. *Sport Perform Sci Rep* 148(v1). https://martin-buchheit.net/wp-content/uploads/2021/11/SPSR148_Buchheit.pdf
+46. Thron M, Düking P, Ruf L, Härtel S, Woll A, Altmann S. 2024. Assessing anaerobic speed reserve: a systematic review on the validity and reliability of methods to determine maximal aerobic speed and maximal sprinting speed in running-based sports. *PLoS One* 19(1):e0296866. https://pmc.ncbi.nlm.nih.gov/articles/PMC10802961/
+47. Egger F, Graf V, Kotecha S, Saleh S, Meyer T. 2025. Physical demands and movement characteristics of veterans football players. *Front Sports Act Living* 7:1602127. https://doi.org/10.3389/fspor.2025.1602127
+48. Michailidis Y, Bagkos T, Kaldaras V, Gissis I, Metaxas TI. 2024. The profile of the internal load of amateur soccer players during official matches with formation 1-4-3-3 and relationships with indexes of external load. *Appl Sci* 14(1):258. https://doi.org/10.3390/app14010258
+49. Everard E, Carroll P, Doherty S, Harrison M, Krustrup P. 2026. Normative data for physical activity and heart rate metrics of recreational football among the general male population: the Football Cooperative Initiative. *J Strength Cond Res* 40(4):e366–e372. https://pmc.ncbi.nlm.nih.gov/articles/PMC13007903/
+50. Lord C, Blazevich AJ, Abbiss CR, Ma'ayah F. 2020. A reduction in match-to-match variability using maximal mean analyses in sub-elite soccer. *Int J Sports Med* 41(5):300–305. https://doi.org/10.1055/a-1073-7851 (abstract only).
+51. Póvoas S, Krustrup P, Castagna C. 2020. Estimation of maximal heart rate in recreational football: a field study. *Eur J Appl Physiol* 120(4):925–933. https://doi.org/10.1007/s00421-020-04334-4 (abstract only).
 
 ### Searched but not found (gaps)
 
-- Apple Watch, or any smartwatch, validation for peak speed, HSR, sprints or accelerations in team sports.
+- Apple Watch, or any smartwatch, validation for peak speed, HSR, sprints or accelerations in team sports. (Distance for Apple Watch Series 4 has been validated, see §0.)
 - Amateur norms for VIFT and for sprint counts.
 - A validated composite physical rating from tracking data.
 - The typical error of predicted-vs-actual HR in Lacome 2018 (full text not machine-readable here).
@@ -825,7 +837,7 @@ Branch `feature/metrics-zones-card`. Constants marked [Inferred] above stay app 
 `CommunityStrings`, `SeasonStrings`):
 
 - Settings › Speed zones › Personal: "Fast running from 16.0 km/h: your aerobic speed, from your 30-15 test on 2 Nov (18.0 km/h minus 2 km/h, about ±1.6 km/h)." "Sprinting from 22.4 km/h: 80 % of your top speed of 28.0 km/h (second best of the last 12 months, held for 2 s)."
-- Session: "Personal zones: fast running from 16.0 km/h, sprints from 22.4 km/h." Tiles "Above 85 % of max 18:20", "Above 90 % of max 6:05" and "Estimated from your age: zone edges may be off by about ±11 bpm. The estimate rises to your measured maximum once two sessions of the last 12 months measure more, within 3 bpm of each other." (the second sentence with the automatic source only).
+- Session: "Personal zones: fast running from 16.0 km/h, sprints from 22.4 km/h." Tiles "Above 85 % of max 18:20", "Above 90 % of max 6:05" and "Estimated from your age: zone edges may be off by about ±11 bpm. The estimate rises to your measured maximum once two sessions of the last 12 months measure more, within 3 bpm of each other." (the second sentence with the automatic source only). Dec 2026 research note (topic 02): 10.8 bpm is a SEE (about one standard deviation), not a range; 95 % of people fall within about ±18 to ±23 bpm [Nes 2013; research note 02 sources 33 and 34]. Suggested wording: "usually within ±10, for some up to ±20 bpm". The app still says ±11: changing it needs code (a string).
 - Season: "Distance 10.21 km ± 0.40 km" until 5 matches; "Last 4 matches: 410 m per 90 minutes (330–450 m), within your normal range. Changes under 28 % are match-to-match noise."
 - Card editor: "Stamina 86 · T-score 61"; "Bursts 32/90", "Regularity 1.3/wk".
 - Compare: "2=" in the table, "Place 2 of 5 · level", "Clearly above the group (+0.9 SD)".

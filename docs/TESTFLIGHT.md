@@ -93,6 +93,8 @@ připraví Claude na Macu, až bude první nahrání ověřené.
    nainstaluješ z aplikace Watch v iPhonu, pokud se nenainstaluje sama.
 3. Test podle `docs/DEVICE_CHECKLIST.md`.
 
+Externí testování (rešerše 12/2026, téma 24, jistota vysoká; [TestFlight overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview)): externě může testovat až 10 000 lidí, pozvaných e-mailem nebo přes veřejný odkaz. Review projde jen první build dané verze (podle rešerše; dál neověřeno), build platí 90 dní. Jestli Apple dlouhodobou betu místo vydání toleruje, rešerše neověřila. Pro externí skupinu platí GDPR úvaha v `docs/PRIVACY.md` (data testerů, která dostaneš, zpracováváš jako správce).
+
 Text do pole „What to Test“ u buildu:
 
 > První build. Projdi docs/DEVICE_CHECKLIST.md: oprávnění Zdraví a polohy, trénink s hodinkami bez iPhonu
