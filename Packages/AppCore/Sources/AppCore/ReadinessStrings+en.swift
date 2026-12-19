@@ -61,7 +61,7 @@ extension ReadinessStrings {
         needGoodRange: { "Your good nights: \($0)–\($1)." },
         planBanking: { "Match in two days: \($0) minutes earlier tonight and tomorrow banks a little extra sleep." },
         planEveningMatchTonight: "Evening match today: a later night is normal afterwards, so tomorrow's plan makes up for it.",
-        planAfterEveningMatch: { "After yesterday's evening match: \($0) minutes earlier tonight, and a 20–30 minute early-afternoon nap helps if your day allows." },
+        planAfterEveningMatch: { "After yesterday's evening match: \($0) minutes earlier tonight, and a 20–45 minute early-afternoon nap helps if your day allows." },
         planWeekDebt: { "Over the last 7 nights you slept \($0) less than your need. Studies suggest about four days of slightly longer nights make up 1 hour." },
         planEarlyKickoff: "Go to bed earlier rather than cutting the end of the night: waking early costs more performance than a late bedtime.",
 

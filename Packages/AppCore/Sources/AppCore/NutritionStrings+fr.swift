@@ -69,7 +69,7 @@ extension NutritionStrings {
         weighInDrinksNote: "Ce que tu bois pendant la séance ou avant la deuxième pesée fait paraître la perte plus faible.",
         saltNote: "Un repas salé aide ton corps à garder ce que tu bois.",
         alcoholNote: "De grandes quantités d'alcool ralentissent la récupération des muscles et la réhydratation. Si tu bois, mange et bois de l'eau d'abord.",
-        caffeineNote: "Plus de café ni de boissons énergisantes aujourd'hui : la caféine si près du coucher raccourcit le sommeil.",
+        caffeineNote: "Plus de café ni de boissons énergisantes aujourd'hui : la caféine si près du coucher peut raccourcir le sommeil.",
         portion: { food, n in
             switch food {
             case .rice: "\(n) g de riz cuit"
@@ -109,7 +109,7 @@ extension NutritionStrings {
             "Pas de chiffres d'énergie : les montres estiment la dépense d'énergie avec des erreurs de plus de 20 % (Shcherbina 2017).",
         ],
         whyAlcohol: "Alcool : environ 1–1,5 g par kg (4 à 6 bières de 0,5 L pour 75 kg) a ralenti la récupération musculaire dans de petites études en laboratoire ; environ 0,5 g/kg n'a pas eu d'effet (Barnes 2010, 2011 ; Parr 2014). UEFA 2021 : 2 unités au plus, de temps en temps.",
-        whyCaffeine: "La caféine prise dans les 9 heures environ avant le coucher raccourcit le sommeil (Gardiner 2023).",
+        whyCaffeine: "Dans un essai, une tasse de café (environ 100 mg de caféine) n’a pas changé le sommeil, même 4 heures avant le coucher. Une forte dose (400 mg) a retardé l’endormissement même 12 heures avant, et les participants ne l’ont pas remarqué (Gardiner 2025, hommes uniquement).",
         whyMinor: [
             "Avant 18 ans, Football Buddy n'affiche aucune quantité par kilo et rien sur l'alcool ou la caféine : à la place, l'assiette et des aliments simples.",
             "Des féculents sur une partie de chaque assiette, plus les jours de match ; des protéines à chaque repas, le premier dans les 2 heures après l'entraînement (Sports Dietitians Australia 2014 ; IOC 2010).",

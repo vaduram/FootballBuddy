@@ -340,6 +340,7 @@ extension RecoveryNutrition {
         "Barnes MJ, Mündel T, Stannard SR. A low dose of alcohol does not impact skeletal muscle performance after exercise-induced muscle damage. Eur J Appl Physiol 2011;111(4):725–729.",
         "Parr EB, Camera DM, Areta JL, et al. Alcohol ingestion impairs maximal post-exercise rates of myofibrillar protein synthesis. PLoS One 2014;9(2):e88384.",
         "Gardiner C, Weakley J, Burke LM, et al. The effect of caffeine on subsequent sleep: a systematic review and meta-analysis. Sleep Med Rev 2023;69:101764.",
+        "Gardiner CL, Weakley J, Burke LM, et al. Dose and timing effects of caffeine on subsequent sleep: a randomized clinical crossover trial. Sleep 2025;48(4):zsae230.",
         "Shcherbina A, Mattsson CM, Waggott D, et al. Accuracy in wrist-worn, sensor-based measurements of heart rate and energy expenditure in a diverse cohort. J Pers Med 2017;7(2):3.",
         "USOC Sport Dietitians and UCCS Sport Nutrition Graduate Program. Athlete's Plate.",
         "USDA Agricultural Research Service. FoodData Central, SR Legacy.",

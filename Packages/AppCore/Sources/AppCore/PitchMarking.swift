@@ -1,6 +1,6 @@
 import Foundation
 
-/// Averages GPS fixes taken while the player stands on a corner flag.
+/// Weighted mean of GPS fixes taken while the player stands on a corner flag. It smooths the noise of single fixes, not an offset they all share, so the corner can stay off by that offset.
 public struct CornerAverager: Sendable {
     public let maxAccuracy: Double
     public let requiredFixes: Int

@@ -47,13 +47,13 @@ public enum MetricGuide {
         let checkIn = MetricExplanation(
             id: "checkIn",
             title: "Morning check-in",
-            summary: "Five questions about how you feel: the most sensitive sign of fatigue in team sports.",
+            summary: "Five questions about how you feel, compared only with your own usual values.",
             what: "Every morning you rate fatigue, sleep quality, muscle soreness, stress and mood from 1 to 5, where 5 is the best. Together that is 5 to 25 points. An optional \"I feel ill\" switch keeps sick days out of your usual values.",
             why: "In team sports, how you feel in the morning reacts to training and matches more clearly than heart rate data. In a Premier League team, morning fatigue, sleep quality and soreness were 35–40 % worse the day after a match and improved over the following days, while heart rate signs hardly moved.",
             howItWorks: "Today's total is compared with your average over the last \(ReadinessCalculator.wellnessWindowDays) days, once you have at least \(ReadinessCalculator.wellnessMinEntries) check-ins over \(ReadinessCalculator.wellnessMinSpanDays) days. The two days after a match and days marked ill stay out of that average. The sign is off when today is at least one standard deviation and at least \(Int(ReadinessCalculator.wellnessMinimumDrop)) points below your usual, or when one answer is \(ReadinessCalculator.wellnessLowItem) or lower and \(Int(ReadinessCalculator.wellnessMinimumDrop)) points under its usual. The day after a match, once you have \(ReadinessCalculator.postMatchMinMatches) earlier matches, today is compared with your own post-match mornings: within that range it counts as expected, not off.",
             whatToDo: "Answer at the same time every morning, before you look at anything else, and be honest: it is only for you. A low score the day after a match is normal; several low days in a row are a good reason for a lighter week.",
             limits: "It is only as good as your honesty and regularity. It measures how you feel, not what is happening inside your muscles.",
-            evidence: "Strong: a review of 56 studies found subjective measures more sensitive to training load than objective ones."
+            evidence: "A review of 56 studies found subjective measures, often several questions combined, more sensitive to training load than objective ones. These five questions are not a validated scale: compare them only with your own usual values."
         )
 
         let sleep = MetricExplanation(
@@ -61,11 +61,11 @@ public enum MetricGuide {
             title: "Sleep",
             summary: "Total sleep last night: the main time your body recovers.",
             what: "How long you slept in the 24 hours up to waking, naps included, from Apple Watch or another device that writes sleep to Apple Health (for example a smart ring).",
-            why: "Sleep is when your body repairs and your brain recovers. In a large analysis of studies, sleeping 6 hours or less lowered sports performance by about 7.6 % on average, most of all in afternoon and evening sessions.",
+            why: "Sleep is when your body repairs and your brain recovers. In a large analysis of studies, sleeping 6 hours or less lowered sports performance by about 7.6 % on average, most of all in afternoon and evening sessions. Waking early cost more than falling asleep late (about 7.4 % against 5.9 %, the latter not significant; Craven 2022).",
             howItWorks: "The sign is off after \(hours(ReadinessCalculator.acuteShortNightHours)) hours or less, the level at which studies found lower performance; or under \(hours(ReadinessCalculator.shortNightHours)) hours when that is also more than \(hours(ReadinessCalculator.personalSleepMarginHours)) hour below your usual night (the middle value of your last \(ReadinessCalculator.sleepWindowNights) nights; needs at least \(ReadinessCalculator.sleepMinNights)); or when the last \(ReadinessCalculator.debtNights) nights together fell at least \(hours(ReadinessCalculator.debtHours)) hours short of your sleep need. A shorter night after an evening match counts as expected when it is within your own usual for such nights. That excuses only that night: the shortfall over the last \(ReadinessCalculator.debtNights) nights still counts. Sleeping under 7 hours as a habit shows as a trend message, not as a daily warning. After a night of \(hours(DayPlanner.veryShortNightHours)) hours or less, today's suggestion also becomes shorter and easier.",
             whatToDo: "One short night is no reason to skip training: keep it shorter and less intense. After several short nights, protect your sleep before adding more training. Wear the watch at night with Sleep turned on, or nights are missing.",
             limits: "Watches measure total sleep well but sleep stages (deep, REM) much less accurately, so the readiness sign uses total sleep only and stages are shown only against your own usual range. For adults, a link between sleep and injuries is not proven.",
-            evidence: "Strong for lower performance after 6 hours or less (a meta-analysis of 69 publications). The 7-hour line is an expert consensus for habitual sleep; the personal margin and the debt rule are the app's own choices. Weak for injuries in adults."
+            evidence: "Moderate for lower performance after 6 hours or less (a meta-analysis of 69 publications, mostly men). The 7-hour line is an expert consensus for habitual sleep; the personal margin and the debt rule are the app's own choices. Weak for injuries in adults."
         )
 
         let restingHeartRate = MetricExplanation(
@@ -99,7 +99,7 @@ public enum MetricGuide {
             what: "After each session you rate your effort from 1 to 10. The load of the session is effort × minutes; your weekly load adds up the sessions of the last 7 days, today included. Sessions without a rating count with an estimate from heart rate or duration, and the card says so.",
             why: "Effort × minutes is the best-tested way to measure training load. It works for any session, even one without the watch, and it shows how a week compares with what your body is used to.",
             howItWorks: "The last 7 days are compared with your usual week, the average week of the four weeks before them. Above \(percent(ReadinessCalculator.wellAboveUsualLoad)) of your usual week, the app says so and today's suggestion avoids an extra hard session.",
-            whatToDo: "Rate the whole session about 30 minutes after it ends, not just the last drill. Raise your weekly load step by step rather than in big jumps.",
+            whatToDo: "Rate the whole session right after it ends, not just the last drill. Raise your weekly load step by step rather than in big jumps.",
             limits: "Load ratios do not predict injuries for an individual player, so the app only describes your week. Your usual week appears after four weeks of sessions.",
             evidence: "Strong for effort × minutes as a measure of load; weak for any injury threshold."
         )
@@ -119,13 +119,13 @@ public enum MetricGuide {
         let warmUp = MetricExplanation(
             id: "warmUp",
             title: "FIFA 11+ warm-up",
-            summary: "A 20-minute warm-up that cut injuries in amateur football.",
+            summary: "A 20-minute warm-up that studies, mostly in youth and college football, link to fewer injuries.",
             what: "A 20-minute warm-up in three parts: running exercises, then strength, jumping and balance, then faster running. Before a match only the running parts.",
-            why: "In randomised trials in recreational and lower-level football, teams doing FIFA 11+ had about 39 % fewer injuries. Nordic hamstring curls, part of it, reduced hamstring injuries in amateur players.",
+            why: "In randomised trials, mostly in youth and college football, teams doing FIFA 11+ had fewer injuries. In adult amateurs the results are mixed: in veterans aged 43–45 doing it once a week, total injuries did not fall, only severe ones (Hammes 2015). Nordic hamstring curls, part of it, may reduce hamstring injuries in amateur players.",
             howItWorks: "The app counts the warm-ups you mark as done this week; the aim is \(FIFA11Plus.sessionsPerWeek). With the reminder on, it reminds you on your training days until you reach that.",
             whatToDo: "Do it at least twice a week, ideally at the start of training. Choose the level for part 2 that you can do with good form.",
             limits: "It helps only when done regularly and well; the app cannot check your technique. The FIFA 11+ manual shows each exercise.",
-            evidence: "Strong: a meta-analysis of randomised trials in amateur football."
+            evidence: "Moderate for adults: most studies are in youth and college players, and the effect depends on doing it regularly. Moderate for Nordic curls, which may reduce hamstring injuries."
         )
         return [readiness, checkIn, sleep, restingHeartRate, hrv, load, dayAdvice, warmUp]
     }

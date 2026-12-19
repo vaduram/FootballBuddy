@@ -394,7 +394,7 @@ struct ZonesScenarioTests {
         }
         for language in AppLanguage.allCases {
             let note = L10n.metrics(language).maxHeartRateNote(.ageEstimate, source: .automatic) ?? ""
-            #expect(note.contains("±\(MaxHeartRateBasis.ageEstimateErrorBpm)"), "\(language): \(note)")
+            #expect(note.contains("±10") && note.contains("±20"), "\(language): \(note)")
             let measured = L10n.metrics(language).maxHeartRateNote(.measured, source: .automatic)
             #expect(measured == nil)
         }

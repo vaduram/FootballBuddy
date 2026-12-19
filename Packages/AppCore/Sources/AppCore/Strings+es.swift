@@ -73,7 +73,7 @@ extension Strings {
         itemFatigue: "cansancio",
         itemSleepQuality: "calidad del sueño",
         itemSoreness: "dolor muscular",
-        itemStress: "estrés",
+        itemStress: "tensión",
         itemMood: "ánimo",
         sleepMissing: "No hay sueño registrado anoche.",
         sleepDetail: { last, usual in "Anoche \(last)" + (usual.map { ", normalmente \($0)" } ?? "") + "." },
@@ -178,24 +178,24 @@ extension MetricGuide {
             MetricExplanation(
                 id: "checkIn",
                 title: "Cuestionario matinal",
-                summary: "Cinco preguntas sobre cómo te sientes: el indicador de cansancio más sensible en los deportes de equipo.",
+                summary: "Cinco preguntas sobre cómo te sientes, comparadas solo con tus propios valores habituales.",
                 what: "Cada mañana valoras tu cansancio, la calidad del sueño, el dolor muscular, el estrés y el ánimo del 1 al 5, donde 5 es lo mejor. En total, de 5 a 25 puntos. Un interruptor opcional «No me encuentro bien» deja los días de enfermedad fuera de tus valores habituales.",
                 why: "En los deportes de equipo, cómo te sientes por la mañana reacciona a entrenamientos y partidos con más claridad que los datos del pulso. En un equipo de la Premier League, el cansancio, la calidad del sueño y el dolor muscular matinales eran un 35–40 % peores el día después del partido y mejoraban en los días siguientes, mientras que los indicadores de pulso apenas se movían.",
                 howItWorks: "El total de hoy se compara con tu media de los últimos \(r.wellnessWindowDays) días, en cuanto tienes al menos \(r.wellnessMinEntries) cuestionarios en \(r.wellnessMinSpanDays) días. Los dos días después de un partido y los días de enfermedad no cuentan para esa media. El indicador está fuera de lo normal cuando hoy está al menos una desviación estándar y al menos \(Int(r.wellnessMinimumDrop)) puntos por debajo de lo habitual, o cuando una respuesta es \(r.wellnessLowItem) o menos y está \(Int(r.wellnessMinimumDrop)) puntos por debajo de su valor habitual. El día después de un partido, en cuanto tienes \(r.postMatchMinMatches) partidos anteriores, hoy se compara con tus propias mañanas después de partido: dentro de ese rango cuenta como esperado, no como fuera de lo normal.",
                 whatToDo: "Responde cada mañana a la misma hora, antes de mirar cualquier otra cosa, y con sinceridad: es solo para ti. Una puntuación baja el día después del partido es normal; varios días bajos seguidos son una buena razón para una semana más suave.",
                 limits: "Solo es tan bueno como tu sinceridad y tu constancia. Mide cómo te sientes, no lo que pasa dentro de tus músculos.",
-                evidence: "Sólida: una revisión de 56 estudios vio que las medidas subjetivas responden a la carga de entrenamiento con más sensibilidad que las objetivas."
+                evidence: "Una revisión de 56 estudios encontró que las medidas subjetivas, a menudo de varias preguntas combinadas, son más sensibles a la carga de entrenamiento que las objetivas. Estas cinco preguntas no son una escala validada: compáralas solo con tus propios valores habituales."
             ),
             MetricExplanation(
                 id: "sleep",
                 title: "Sueño",
                 summary: "El sueño total de anoche: el momento principal en que tu cuerpo se recupera.",
                 what: "Cuánto dormiste en las 24 horas hasta despertarte, siestas incluidas, según el Apple Watch u otro dispositivo que guarde el sueño en Salud (por ejemplo, un anillo inteligente).",
-                why: "Durante el sueño el cuerpo se repara y el cerebro se recupera. En un gran análisis de estudios, dormir 6 horas o menos redujo el rendimiento deportivo en un 7,6 % de media, sobre todo por la tarde y por la noche.",
+                why: "Durante el sueño el cuerpo se repara y el cerebro se recupera. En un gran análisis de estudios, dormir 6 horas o menos redujo el rendimiento deportivo en un 7,6 % de media, sobre todo por la tarde y por la noche. Despertarse pronto costó más que dormirse tarde (alrededor de un 7,4 % frente a un 5,9 %, este último no significativo; Craven 2022).",
                 howItWorks: "El indicador está fuera de lo normal tras \(hours(r.acuteShortNightHours)) horas de sueño o menos, el nivel en el que los estudios vieron menor rendimiento; o con menos de \(hours(r.shortNightHours)) horas si además es más de \(hours(r.personalSleepMarginHours)) hora menos que tu noche habitual (el valor central de tus últimas \(r.sleepWindowNights) noches; hacen falta al menos \(r.sleepMinNights)); o cuando en las últimas \(r.debtNights) noches te faltaron en total al menos \(hours(r.debtHours)) horas respecto a tu necesidad de sueño. Una noche más corta tras un partido nocturno cuenta como esperada si está dentro de tu rango habitual para esas noches. Eso solo excusa esa noche: el sueño que falta en las últimas \(r.debtNights) noches sigue contando. Dormir menos de 7 horas como hábito aparece como un mensaje de tendencia, no como un aviso diario. Tras una noche de \(hours(DayPlanner.veryShortNightHours)) horas o menos, la sugerencia de hoy también se vuelve más corta y suave.",
                 whatToDo: "Una noche corta no es motivo para saltarte el entrenamiento: hazlo más corto y menos intenso. Tras varias noches cortas, protege tu sueño antes de añadir más entrenamiento. Lleva el reloj por la noche con el modo Sueño activado; si no, faltarán noches.",
                 limits: "Los relojes miden bien la duración total del sueño, pero las fases (profundo, REM) con mucha menos precisión, así que el indicador de estado solo usa la duración total y las fases se muestran solo frente a tu rango habitual. En adultos no está demostrada una relación entre sueño y lesiones.",
-                evidence: "Sólida para un menor rendimiento tras 6 horas o menos (un metaanálisis de 69 publicaciones). La línea de 7 horas es un consenso de expertos para el sueño habitual; el margen personal y la regla de deuda son decisiones de la app. Débil para lesiones en adultos."
+                evidence: "Moderada para un menor rendimiento tras 6 horas o menos (un metaanálisis de 69 publicaciones, sobre todo hombres). La línea de 7 horas es un consenso de expertos para el sueño habitual; el margen personal y la regla de deuda son decisiones de la app. Débil para lesiones en adultos."
             ),
             MetricExplanation(
                 id: "restingHeartRate",
@@ -226,7 +226,7 @@ extension MetricGuide {
                 what: "Después de cada sesión valoras tu esfuerzo del 1 al 10. La carga de la sesión es esfuerzo × minutos; la carga semanal suma tus sesiones de los últimos 7 días, hoy incluido. Las sesiones sin valoración cuentan con una estimación según la frecuencia cardiaca o la duración, y la tarjeta lo indica.",
                 why: "Esfuerzo × minutos es la forma mejor validada de medir la carga de entrenamiento. Sirve para cualquier sesión, incluso sin reloj, y muestra cómo se compara una semana con lo que tu cuerpo está acostumbrado.",
                 howItWorks: "Los últimos 7 días se comparan con tu semana habitual, la semana media de las cuatro semanas anteriores. Por encima del \(percent(r.wellAboveUsualLoad)) de tu semana habitual, la app te lo dice y la sugerencia de hoy evita otra sesión dura.",
-                whatToDo: "Valora la sesión entera unos 30 minutos después de terminar, no solo el último ejercicio. Sube tu carga semanal poco a poco en lugar de a grandes saltos.",
+                whatToDo: "Valora la sesión entera justo al terminar, no solo el último ejercicio. Sube tu carga semanal poco a poco en lugar de a grandes saltos.",
                 limits: "Los cocientes de carga no predicen las lesiones de un jugador concreto, así que la app solo describe tu semana. Tu semana habitual aparece tras cuatro semanas de sesiones.",
                 evidence: "Sólida para esfuerzo × minutos como medida de carga; débil para cualquier umbral de lesiones."
             ),
@@ -244,13 +244,13 @@ extension MetricGuide {
             MetricExplanation(
                 id: "warmUp",
                 title: "Calentamiento FIFA 11+",
-                summary: "Un calentamiento de 20 minutos que redujo las lesiones en el fútbol aficionado.",
+                summary: "Un calentamiento de 20 minutos asociado, en estudios sobre todo de fútbol juvenil y universitario, a menos lesiones.",
                 what: "Un calentamiento de 20 minutos en tres partes: ejercicios de carrera, después fuerza, saltos y equilibrio, y al final carreras más rápidas. Antes de un partido, solo las partes de carrera.",
-                why: "En ensayos aleatorizados en fútbol recreativo y de categorías inferiores, los equipos que hacían el FIFA 11+ tuvieron alrededor de un 39 % menos de lesiones. Los nórdicos de isquios, que forman parte del programa, redujeron las lesiones de isquiotibiales en jugadores aficionados.",
+                why: "En ensayos aleatorizados, sobre todo en fútbol juvenil y universitario, los equipos que hacían el FIFA 11+ tuvieron menos lesiones. En aficionados adultos los resultados son mixtos: en veteranos de 43–45 años que lo hacían una vez por semana, el total de lesiones no bajó, solo las graves (Hammes 2015). Los nórdicos de isquios, que forman parte del programa, pueden reducir las lesiones de isquiotibiales en jugadores aficionados.",
                 howItWorks: "La app cuenta los calentamientos que marcas como hechos esta semana; el objetivo es \(FIFA11Plus.sessionsPerWeek). Con el recordatorio activado, te avisa en tus días de entrenamiento hasta que lo consigues.",
                 whatToDo: "Hazlo al menos dos veces por semana, idealmente al inicio del entrenamiento. Elige para la parte 2 el nivel que puedas hacer con buena técnica.",
                 limits: "Solo ayuda si lo haces con regularidad y bien; la app no puede comprobar tu técnica. El manual del FIFA 11+ muestra cada ejercicio.",
-                evidence: "Sólida: un metaanálisis de ensayos aleatorizados en fútbol aficionado."
+                evidence: "Moderada en adultos: la mayoría de los estudios son con jóvenes y universitarios, y el efecto depende de la regularidad. Moderada también para los nórdicos de isquios, que pueden reducir las lesiones de isquiotibiales."
             ),
         ]
     }

@@ -73,7 +73,7 @@ extension Strings {
         itemFatigue: "zmęczenie",
         itemSleepQuality: "jakość snu",
         itemSoreness: "bolesność mięśni",
-        itemStress: "stres",
+        itemStress: "napięcie",
         itemMood: "nastrój",
         sleepMissing: "Brak zapisu snu z ostatniej nocy.",
         sleepDetail: { last, usual in "Ostatnia noc \(last)" + (usual.map { ", zwykle \($0)" } ?? "") + "." },
@@ -178,24 +178,24 @@ extension MetricGuide {
             MetricExplanation(
                 id: "checkIn",
                 title: "Poranna ankieta",
-                summary: "Pięć pytań o samopoczucie: w sportach drużynowych najczulszy wskaźnik zmęczenia.",
+                summary: "Pięć pytań o samopoczucie, porównywanych tylko z twoimi własnymi zwykłymi wartościami.",
                 what: "Każdego ranka oceniasz zmęczenie, jakość snu, bolesność mięśni, stres i nastrój w skali od 1 do 5, gdzie 5 to najlepiej. Razem od 5 do 25 punktów. Opcjonalny przełącznik „Źle się czuję” wyłącza dni choroby z twojej normy.",
                 why: "W sportach drużynowych poranne samopoczucie reaguje na treningi i mecze wyraźniej niż dane z tętna. W drużynie z Premier League poranne zmęczenie, jakość snu i bolesność mięśni były dzień po meczu gorsze o 35–40 % i poprawiały się w kolejnych dniach, a wskaźniki tętna prawie się nie zmieniały.",
                 howItWorks: "Dzisiejsza suma jest porównywana z twoją średnią z ostatnich \(r.wellnessWindowDays) dni, gdy masz co najmniej \(r.wellnessMinEntries) ankiet z \(r.wellnessMinSpanDays) dni. Dwa dni po meczu i dni choroby nie wliczają się do tej średniej. Wskaźnik odbiega od normy, gdy dziś jest co najmniej o jedno odchylenie standardowe i co najmniej o \(Int(r.wellnessMinimumDrop)) punkty poniżej twojej normy, albo gdy jedna odpowiedź wynosi \(r.wellnessLowItem) lub mniej i jest o \(Int(r.wellnessMinimumDrop)) punkty poniżej swojej normy. Dzień po meczu, gdy masz \(r.postMatchMinMatches) wcześniejsze mecze, dzisiejszy wynik jest porównywany z twoimi własnymi porankami po meczu: w tym zakresie liczy się jako oczekiwany, a nie jako odchylenie.",
                 whatToDo: "Odpowiadaj codziennie rano o tej samej porze, zanim spojrzysz na cokolwiek innego, i szczerze: to tylko dla ciebie. Niski wynik dzień po meczu jest normalny; kilka niskich dni z rzędu to dobry powód na lżejszy tydzień.",
                 limits: "Jest tak dobra, jak twoja szczerość i regularność. Mierzy samopoczucie, a nie to, co dzieje się w mięśniach.",
-                evidence: "Mocne: przegląd 56 badań wykazał, że wskaźniki subiektywne reagują na obciążenie treningowe czulej niż obiektywne."
+                evidence: "Przegląd 56 badań wykazał, że miary subiektywne, często złożone z kilku pytań, są czulsze na obciążenie treningowe niż obiektywne. Te pięć pytań to nie zwalidowana skala: porównuj je tylko z własnymi zwykłymi wartościami."
             ),
             MetricExplanation(
                 id: "sleep",
                 title: "Sen",
                 summary: "Całkowity sen z ostatniej nocy: główny czas, w którym ciało się regeneruje.",
                 what: "Długość snu z 24 godzin do przebudzenia, z drzemkami, według Apple Watch albo innego urządzenia, które zapisuje sen w aplikacji Zdrowie (na przykład inteligentnego pierścienia).",
-                why: "We śnie ciało się naprawia, a mózg odpoczywa. W dużej analizie badań sen trwający 6 godzin lub krócej obniżał wydolność sportową średnio o około 7,6 %, najbardziej po południu i wieczorem.",
+                why: "We śnie ciało się naprawia, a mózg odpoczywa. W dużej analizie badań sen trwający 6 godzin lub krócej obniżał wydolność sportową średnio o około 7,6 %, najbardziej po południu i wieczorem. Wczesne przebudzenie kosztowało więcej niż późne zaśnięcie (około 7,4 % wobec 5,9 %, to drugie nieistotne; Craven 2022).",
                 howItWorks: "Wskaźnik odbiega od normy po śnie trwającym \(hours(r.acuteShortNightHours)) godzin lub krócej, od tego poziomu badania wykazały niższą wydolność; albo poniżej \(hours(r.shortNightHours)) godzin, jeśli to także o ponad \(hours(r.personalSleepMarginHours)) godzinę krócej niż twoja zwykła noc (wartość środkowa z ostatnich \(r.sleepWindowNights) nocy; potrzeba co najmniej \(r.sleepMinNights)); albo gdy w ostatnich \(r.debtNights) nocach łącznie zabrakło co najmniej \(hours(r.debtHours)) godzin do twojej potrzeby snu. Krótsza noc po wieczornym meczu liczy się jako oczekiwana, jeśli mieści się w twoim zwykłym zakresie dla takich nocy. To usprawiedliwia tylko tę jedną noc: brak snu z ostatnich \(r.debtNights) nocy nadal się liczy. Sen poniżej 7 godzin jako nawyk pojawia się jako komunikat o trendzie, a nie codzienne ostrzeżenie. Po nocy trwającej \(hours(DayPlanner.veryShortNightHours)) godzin lub krócej także dzisiejsza propozycja jest krótsza i lżejsza.",
                 whatToDo: "Jedna krótka noc to nie powód, by opuścić trening: zrób go krócej i mniej intensywnie. Po kilku krótkich nocach najpierw zadbaj o sen, a dopiero potem dokładaj treningu. Noś zegarek w nocy z włączonym trybem Sen, inaczej brakuje nocy.",
                 limits: "Zegarki dobrze mierzą całkowity czas snu, ale fazy snu (głęboki, REM) znacznie mniej dokładnie, dlatego wskaźnik gotowości korzysta tylko z całkowitego czasu, a fazy aplikacja pokazuje tylko na tle twojego zwykłego zakresu. U dorosłych związek snu z kontuzjami nie jest udowodniony.",
-                evidence: "Silne dla niższej wydolności po 6 godzinach lub mniej (metaanaliza 69 publikacji). Granica 7 godzin to konsensus ekspertów dotyczący zwykłego snu; osobisty margines i reguła długu snu to wybór aplikacji. Słabe dla kontuzji u dorosłych."
+                evidence: "Umiarkowane dla niższej wydolności po 6 godzinach lub mniej (metaanaliza 69 publikacji, głównie mężczyźni). Granica 7 godzin to konsensus ekspertów dotyczący zwykłego snu; osobisty margines i reguła długu snu to wybór aplikacji. Słabe dla kontuzji u dorosłych."
             ),
             MetricExplanation(
                 id: "restingHeartRate",
@@ -226,7 +226,7 @@ extension MetricGuide {
                 what: "Po każdym treningu oceniasz wysiłek w skali od 1 do 10. Obciążenie jednostki to wysiłek × minuty; obciążenie tygodniowe sumuje twoje jednostki z ostatnich 7 dni, łącznie z dzisiejszym. Treningi bez oceny liczą się z szacunkiem według tętna lub czasu trwania, a karta to zaznacza.",
                 why: "Wysiłek × minuty to najlepiej zweryfikowany sposób mierzenia obciążenia treningowego. Działa dla każdego treningu, także bez zegarka, i pokazuje, jak tydzień wypada na tle tego, do czego twoje ciało jest przyzwyczajone.",
                 howItWorks: "Ostatnie 7 dni są porównywane z twoim zwykłym tygodniem, czyli średnim tygodniem z czterech poprzednich tygodni. Powyżej \(percent(r.wellAboveUsualLoad)) twojego zwykłego tygodnia aplikacja o tym powie, a dzisiejsza propozycja uniknie kolejnego ciężkiego treningu.",
-                whatToDo: "Oceniaj cały trening około 30 minut po jego zakończeniu, a nie tylko ostatnie ćwiczenie. Zwiększaj obciążenie tygodniowe stopniowo, a nie dużymi skokami.",
+                whatToDo: "Oceniaj cały trening zaraz po jego zakończeniu, a nie tylko ostatnie ćwiczenie. Zwiększaj obciążenie tygodniowe stopniowo, a nie dużymi skokami.",
                 limits: "Wskaźniki proporcji obciążenia nie przewidują kontuzji pojedynczego zawodnika, dlatego aplikacja tylko opisuje twój tydzień. Twój zwykły tydzień pojawi się po czterech tygodniach treningów.",
                 evidence: "Mocne dla wysiłku × minut jako miary obciążenia; słabe dla jakiegokolwiek progu związanego z kontuzjami."
             ),
@@ -244,13 +244,13 @@ extension MetricGuide {
             MetricExplanation(
                 id: "warmUp",
                 title: "Rozgrzewka FIFA 11+",
-                summary: "Dwudziestominutowa rozgrzewka, która w piłce amatorskiej zmniejszyła liczbę kontuzji.",
+                summary: "Dwudziestominutowa rozgrzewka, przy której badania, głównie z piłki młodzieżowej i uniwersyteckiej, wykazały mniej kontuzji.",
                 what: "Dwudziestominutowa rozgrzewka w trzech częściach: ćwiczenia biegowe, potem siła, skoki i równowaga, na koniec szybszy bieg. Przed meczem tylko części biegowe.",
-                why: "W randomizowanych badaniach w piłce rekreacyjnej i niższych ligach drużyny wykonujące FIFA 11+ miały o około 39 % mniej kontuzji. Nordyckie uginanie, będące jej częścią, zmniejszyło u amatorów liczbę urazów mięśni tylnej strony uda.",
+                why: "W randomizowanych badaniach, głównie w piłce młodzieżowej i uniwersyteckiej, drużyny wykonujące FIFA 11+ miały mniej kontuzji. U dorosłych amatorów wyniki są mieszane: u weteranów w wieku 43–45 lat przy jednym treningu tygodniowo łączna liczba kontuzji nie spadła, spadła tylko liczba ciężkich (Hammes 2015). Nordyckie uginanie, będące jej częścią, może u amatorów zmniejszać liczbę urazów mięśni tylnej strony uda.",
                 howItWorks: "Aplikacja liczy rozgrzewki, które w tym tygodniu oznaczysz jako zrobione; cel to \(FIFA11Plus.sessionsPerWeek). Z włączonym przypomnieniem przypomni ci o niej w dni treningowe, dopóki go nie osiągniesz.",
                 whatToDo: "Wykonuj ją co najmniej dwa razy w tygodniu, najlepiej na początku treningu. W części 2 wybierz poziom, który robisz technicznie poprawnie.",
                 limits: "Pomaga tylko wtedy, gdy wykonujesz ją regularnie i dobrze; aplikacja nie sprawdzi twojej techniki. Każde ćwiczenie pokazuje podręcznik FIFA 11+.",
-                evidence: "Mocne: metaanaliza badań randomizowanych w piłce amatorskiej."
+                evidence: "Umiarkowane u dorosłych: większość badań dotyczy młodzieży i studentów, a efekt zależy od regularności. Umiarkowane także dla nordyckiego uginania, które może zmniejszać liczbę urazów mięśni tylnej strony uda."
             ),
         ]
     }
