@@ -44,10 +44,12 @@ public enum RunningTrendCalculator {
     public static let minimumVariation = 0.10
     /// The own CV looks at most this many recent matches.
     static let variationMatches = 20
-    /// Default within-player CV: high-speed running 20 %, inside the 16–30 % Gregson 2010 found in
-    /// professionals; sprint counts 30 %, the top of that range, because 1 Hz counts are noisier [Inferred].
+    /// Default within-player CV, 30 % for both metrics: the top of the 16–30 % Gregson 2010 found in professionals,
+    /// because a watch adds its own noise (1 Hz CV 11–32 % at high speed, Coutts & Duffield 2010; research Dec 2026,
+    /// topic 01, suggests 25–30 %). The notes give only that range, so 30 % is our cautious choice until the
+    /// validation day gives a measured value [Inferred]. Was 20 % for high-speed running before.
     public static func defaultVariation(_ metric: RunningTrend.Metric) -> Double {
-        metric == .highSpeed ? 0.20 : 0.30
+        0.30
     }
 
     /// Two matches use the same zones when both entries differ by less than this (km/h).

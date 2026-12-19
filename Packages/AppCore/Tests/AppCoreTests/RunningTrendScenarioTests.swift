@@ -97,7 +97,7 @@ struct RunningTrendScenarioTests {
             #expect(isClose(t.recentLow, recent.min()!, tolerance: 1e-6))
             #expect(isClose(t.recentHigh, recent.max()!, tolerance: 1e-6))
             if qualifying.count < RunningTrendCalculator.ownVariationMatches {
-                #expect(isClose(t.thresholdPercent, 2 * 0.20 * 0.5.squareRoot() * 100))
+                #expect(isClose(t.thresholdPercent, 2 * 0.30 * 0.5.squareRoot() * 100))
                 #expect(!t.ownVariation)
             } else {
                 #expect(t.thresholdPercent >= 2 * RunningTrendCalculator.minimumVariation * 0.5.squareRoot() * 100 - 1e-9)
