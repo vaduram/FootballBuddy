@@ -34,8 +34,15 @@ struct RunningTrendTests {
         #expect(trend.recentLow == 300)
         #expect(trend.recentHigh == 500)
         #expect(trend.verdict == nil)
-        // Default CV 20 % → 2 · 0.2 · √0.5 ≈ 28 %.
-        #expect(isClose(trend.thresholdPercent, 28.28, tolerance: 0.01))
+        // Default CV 30 % → 2 · 0.3 · √0.5 ≈ 42 %.
+        #expect(isClose(trend.thresholdPercent, 42.43, tolerance: 0.01))
+        let sprints = try #require(RunningTrendCalculator.trend(.sprints, summaries: summaries))
+        #expect(isClose(sprints.thresholdPercent, trend.thresholdPercent))
+    }
+
+    @Test func theDefaultNoiseOfHighSpeedRunningIs30Percent() {
+        #expect(RunningTrendCalculator.defaultVariation(.highSpeed) == 0.30)
+        #expect(RunningTrendCalculator.defaultVariation(.sprints) == 0.30)
     }
 
     /// A relative change from nothing has no size: no "0 % more" line.

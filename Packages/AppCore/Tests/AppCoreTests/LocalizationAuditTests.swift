@@ -21,6 +21,8 @@ struct LocalizationAuditTests {
         Table(name: "WidgetStrings", fields: { fields(of: WidgetStrings.strings($0)) }, instance: { WidgetStrings.strings($0) }),
         Table(name: "PitchStrings", fields: { fields(of: PitchStrings.strings($0)) }, instance: { PitchStrings.strings($0) }),
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
+        Table(name: "GPSQualityStrings", fields: { fields(of: GPSQualityStrings.strings($0)) },
+              instance: { GPSQualityStrings.strings($0) }),
         Table(name: "DayPlanStrings", fields: { fields(of: L10n.plan($0)) }, instance: { L10n.plan($0) }),
         Table(name: "FitnessStrings", fields: { fields(of: L10n.fitness($0)) }, instance: { L10n.fitness($0) }),
         Table(name: "MotivationStrings", fields: { fields(of: L10n.motivation($0)) }, instance: { L10n.motivation($0) }),
@@ -946,6 +948,17 @@ extension LocalizationAuditTests {
             "trendPreviousSeason": probe(s.trendPreviousSeason),
             "trendFirstHalf": probe(s.trendFirstHalf),
             "versus": probe(s.versus),
+        ]
+    }
+
+    static func fields(of s: GPSQualityStrings) -> [String: [String]] {
+        [
+            "good": probe(s.good),
+            "weak": probe(s.weak),
+            "whyTitle": probe(s.whyTitle),
+            "why": probe(s.why),
+            "wearAdvice": probe(s.wearAdvice),
+            "wearWhy": probe(s.wearWhy),
         ]
     }
 

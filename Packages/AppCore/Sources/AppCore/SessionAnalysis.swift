@@ -47,7 +47,11 @@ public struct SessionAnalysis: Sendable {
     /// The outline the heatmap, the zones and the sprint arrows share: the saved pitch, else the estimate from
     /// the played fixes. `nil` without either.
     public var pitchProjector: PitchProjector?
-    /// Time and distance by third and channel; `nil` without any outline.
+    /// The outline is a guess from the player's own track (no marked, remembered or mapped pitch). Such an outline
+    /// draws no lines, thirds or zones and says nothing about where on the pitch the player played (research Dec 2026,
+    /// topic 25: a guess from the track makes every player a midfielder).
+    public var pitchIsEstimated = false
+    /// Time and distance by third and channel; `nil` without any outline and on an estimated one.
     public var pitchZones: PitchZones?
     /// Session RPE × active minutes (Foster's sRPE), when the player entered an effort.
     public var load: Double?
@@ -139,7 +143,8 @@ public struct SessionAnalysis: Sendable {
             let flipped = record.details.attackingDirectionFlipped == true
             heatmap = Heatmap.build(samples: played, projector: projector) { record.isPitchMirrored(at: $0) }
             let estimated = pitch == nil || pitch?.source == .estimated
-            pitchZones = PitchZones.build(record: record, projector: projector, estimatedPitch: estimated, flipped: flipped)
+            pitchIsEstimated = estimated
+            pitchZones = estimated ? nil : PitchZones.build(record: record, projector: projector, estimatedPitch: false, flipped: flipped)
         } else {
             heatmap = nil
             pitchZones = nil
