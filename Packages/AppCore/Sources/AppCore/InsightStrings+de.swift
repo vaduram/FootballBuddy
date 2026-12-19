@@ -49,7 +49,7 @@ extension InsightStrings {
         ciLearning: { "Ich lerne deinen Normalwert: noch \($0) \(simplePlural($0, "Check-in", "Check-ins"))" },
         ciAfterMatch: "Ein Tief bis zu zwei Tage nach einem Spiel ist normal: dein Körper erholt sich noch.",
         ciShortNight: { "Die letzte Nacht war kurz (\($0)), das drückt den Check-in oft nach unten." },
-        ciNoReason: "Weder Spiel noch kurze Nacht erklären es. Auch Stress, eine beginnende Krankheit oder zu wenig Essen können eine Rolle spielen.",
+        ciNoReason: "Weder Spiel noch kurze Nacht erklären es. Die App sieht in deinen Daten keinen Grund.",
         ciInRange: "Du liegst im üblichen Bereich: im Check-in bremst dich heute nichts.",
         ciItemLine: { "\($0) \($1)/5 – sonst \($2)" },
         ciStreak: { "\($0) Morgen in Folge unter deinem Normalwert." },

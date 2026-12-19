@@ -51,7 +51,7 @@ extension InsightStrings {
         ciLearning: { "Uczę się twojej normy: jeszcze \($0) \(slavicPlural($0, one: "ankieta", few: "ankiety", many: "ankiet"))" },
         ciAfterMatch: "Spadek do dwóch dni po meczu jest normalny: organizm wciąż się regeneruje.",
         ciShortNight: { "Ostatnia noc była krótka (\($0)), co często obniża ankietę." },
-        ciNoReason: "Ani mecz, ani krótka noc tego nie tłumaczą. Swoją rolę mogą też grać stres, zaczynająca się choroba lub zbyt mało jedzenia.",
+        ciNoReason: "Ani mecz, ani krótka noc tego nie tłumaczą. Aplikacja nie widzi w twoich danych żadnego powodu.",
         ciInRange: "Jesteś w zwykłym zakresie: w ankiecie nic cię dziś nie hamuje.",
         ciItemLine: { "\($0) \($1)/5 – zwykle \($2)" },
         ciStreak: { "\($0) \(slavicPlural($0, one: "poranek", few: "poranki", many: "poranków")) z rzędu poniżej twojej normy." },

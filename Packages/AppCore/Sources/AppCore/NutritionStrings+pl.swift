@@ -109,7 +109,7 @@ extension NutritionStrings {
             "Bez liczb o energii: zegarki szacują wydatek energii z błędem powyżej 20 % (Shcherbina 2017).",
         ],
         whyAlcohol: "Alkohol: około 1–1,5 g na kg (4–6 piw 0,5 l przy 75 kg) spowolniło regenerację mięśni w małych badaniach laboratoryjnych; około 0,5 g/kg nie miało wpływu (Barnes 2010, 2011; Parr 2014). UEFA 2021: najwyżej 2 jednostki alkoholu od czasu do czasu.",
-        whyCaffeine: "Filiżanka kawy po południu zwykle nie zmienia snu. Duża dawka może go skrócić, nawet jeśli wypijesz ją 12 godzin wcześniej, i możesz tego nie zauważyć (Gardiner 2025).",
+        whyCaffeine: "W jednym badaniu filiżanka kawy (około 100 mg kofeiny) nie zmieniła snu nawet 4 godziny przed snem. Duża dawka (400 mg) opóźniła zasypianie nawet 12 godzin wcześniej, a uczestnicy tego nie zauważyli (Gardiner 2025, tylko mężczyźni).",
         whyMinor: [
             "Poniżej 18 lat Football Buddy nie pokazuje ilości na kilogram ani niczego o alkoholu czy kofeinie: zamiast tego talerz i zwykłe produkty.",
             "Produkty skrobiowe na części każdego talerza, w dniu meczu więcej; białko w każdym posiłku, pierwszy w ciągu 2 godzin po treningu (Sports Dietitians Australia 2014; IOC 2010).",

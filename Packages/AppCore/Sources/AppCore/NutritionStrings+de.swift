@@ -109,7 +109,7 @@ extension NutritionStrings {
             "Keine Energiezahlen: Uhren schätzen den Energieverbrauch mit Fehlern über 20 % (Shcherbina 2017).",
         ],
         whyAlcohol: "Alkohol: etwa 1–1,5 g pro kg (4–6 Bier à 0,5 l bei 75 kg) bremsten in kleinen Laborstudien die Erholung der Muskeln; etwa 0,5 g/kg zeigten keinen Effekt (Barnes 2010, 2011; Parr 2014). UEFA 2021: ab und zu höchstens 2 Standardgläser.",
-        whyCaffeine: "Eine Tasse Kaffee am Nachmittag verändert den Schlaf meist nicht. Eine große Dosis kann ihn verkürzen, selbst wenn du sie 12 Stunden vorher trinkst, und du merkst es vielleicht nicht (Gardiner 2025).",
+        whyCaffeine: "In einer Studie veränderte eine Tasse Kaffee (etwa 100 mg Koffein) den Schlaf selbst 4 Stunden vor dem Schlafen nicht. Eine große Dosis (400 mg) verzögerte das Einschlafen noch 12 Stunden vorher, und die Teilnehmer bemerkten es nicht (Gardiner 2025, nur Männer).",
         whyMinor: [
             "Unter 18 zeigt Football Buddy keine Mengen pro Kilogramm und nichts zu Alkohol oder Koffein: stattdessen den Teller und einfache Lebensmittel.",
             "Beilage auf einem Teil jedes Tellers, am Spieltag mehr; Eiweiß in jeder Mahlzeit, die erste innerhalb von 2 Stunden nach dem Training (Sports Dietitians Australia 2014; IOC 2010).",

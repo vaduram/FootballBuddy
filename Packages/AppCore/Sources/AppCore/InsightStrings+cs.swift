@@ -51,7 +51,7 @@ extension InsightStrings {
         ciLearning: { "Učím se tvůj normál: ještě \($0) \(czechPlural($0, one: "dotazník", few: "dotazníky", many: "dotazníků"))" },
         ciAfterMatch: "Pokles do dvou dnů po zápase je normální: tělo se ještě zotavuje.",
         ciShortNight: { "Poslední noc byla krátká (\($0)) a to dotazník často stáhne dolů." },
-        ciNoReason: "Zápas ani krátká noc to nevysvětlují. Může se na tom podílet i stres, začínající nemoc nebo málo jídla.",
+        ciNoReason: "Zápas ani krátká noc to nevysvětlují. Aplikace ve tvých datech žádný důvod nevidí.",
         ciInRange: "Jsi v obvyklém rozmezí: v dotazníku tě dnes nic nebrzdí.",
         ciItemLine: { "\($0) \($1)/5 – obvykle \($2)" },
         ciStreak: { "\($0) \(czechPlural($0, one: "ráno", few: "rána", many: "rán")) po sobě pod tvým normálem." },

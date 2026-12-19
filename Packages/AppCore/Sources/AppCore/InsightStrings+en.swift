@@ -50,7 +50,7 @@ extension InsightStrings {
         ciLearning: { "Learning your usual: \(s($0, "more check-in"))" },
         ciAfterMatch: "A dip within two days of a match is normal: your body is still recovering.",
         ciShortNight: { "Last night was short (\($0)), which often pulls the check-in down." },
-        ciNoReason: "Neither a match nor a short night explains it. Stress, an illness coming on or too little food can also play a part.",
+        ciNoReason: "Neither a match nor a short night explains it. The app sees no reason in your data.",
         ciInRange: "You're in your usual range: nothing in the check-in holds you back today.",
         ciItemLine: { "\($0) \($1)/5 – usually \($2)" },
         ciStreak: { "\($0) mornings in a row below your usual." },

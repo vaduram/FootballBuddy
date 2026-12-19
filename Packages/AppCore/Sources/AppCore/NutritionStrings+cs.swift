@@ -109,7 +109,7 @@ extension NutritionStrings {
             "Žádná čísla o energii: hodinky odhadují výdej energie s chybou přes 20 % (Shcherbina 2017).",
         ],
         whyAlcohol: "Alkohol: asi 1–1,5 g na kg (4–6 piv 0,5 l při 75 kg) zpomalilo v malých laboratorních studiích obnovu svalů; asi 0,5 g/kg vliv nemělo (Barnes 2010, 2011; Parr 2014). UEFA 2021: příležitostně nejvýš 2 jednotky.",
-        whyCaffeine: "Šálek kávy odpoledne spánek většinou nezmění. Velká dávka ho může zkrátit, i když ji vypiješ 12 hodin předem, a nemusíš to poznat (Gardiner 2025).",
+        whyCaffeine: "V jednom pokusu šálek kávy (asi 100 mg kofeinu) nezměnil spánek ani 4 hodiny před spaním. Velká dávka (400 mg) zpozdila usínání i 12 hodin předem a lidé si toho nevšimli (Gardiner 2025, jen muži).",
         whyMinor: [
             "Do 18 let Football Buddy neukazuje množství na kilogram ani nic o alkoholu a kofeinu: místo toho talíř a obyčejné potraviny.",
             "Příloha na části každého talíře, v den zápasu víc; bílkoviny v každém jídle, první do 2 hodin po tréninku (Sports Dietitians Australia 2014; IOC 2010).",

@@ -111,7 +111,7 @@ extension NutritionStrings {
             "Sin cifras de energía: los relojes estiman el gasto de energía con errores de más del 20 % (Shcherbina 2017).",
         ],
         whyAlcohol: "Alcohol: alrededor de 1–1,5 g por kg (4–6 cervezas de 0,5 l con 75 kg) frenó la recuperación muscular en estudios pequeños de laboratorio; alrededor de 0,5 g/kg no tuvo efecto (Barnes 2010, 2011; Parr 2014). UEFA 2021: como mucho 2 unidades de vez en cuando.",
-        whyCaffeine: "Una taza de café por la tarde normalmente no cambia el sueño. Una dosis grande puede acortarlo aunque la tomes 12 horas antes, y puede que no lo notes (Gardiner 2025).",
+        whyCaffeine: "En un ensayo, una taza de café (unos 100 mg de cafeína) no cambió el sueño ni siquiera 4 horas antes de dormir. Una dosis grande (400 mg) retrasó el inicio del sueño incluso 12 horas antes, y los participantes no lo notaron (Gardiner 2025, solo hombres).",
         whyMinor: [
             "Con menos de 18 años, Football Buddy no muestra cantidades por kilo ni nada sobre alcohol o cafeína: en su lugar, el plato y alimentos sencillos.",
             "Alimentos ricos en almidón en parte de cada plato, más los días de partido; proteínas en cada comida, la primera en las 2 horas después del entrenamiento (Sports Dietitians Australia 2014; IOC 2010).",
