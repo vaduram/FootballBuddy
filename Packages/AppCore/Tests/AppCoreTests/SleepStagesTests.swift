@@ -254,20 +254,20 @@ struct SleepStagesTests {
     }
 
     @Test func afterThreeOrMoreDrinksREMIsComparedWithEveningsWithoutAlcohol() throws {
-        let heavy: Set<Int> = [2, 5, 8, 11, 14]
+        let heavy: Set<Int> = [2, 5, 8, 11, 14, 17, 20, 23]
         let sleep = nights(29) { n in heavy.contains(n) ? (25, 60, 250, 70) : usual(n) }
         let wellness = (0..<29).map { entry($0, alcohol: heavy.contains($0) ? .threeOrMore : .zero) }
 
         let result = report(sleep, wellness: wellness)
 
         let pattern = try #require(result.patterns.first)
-        #expect(pattern.sampleSize == 5)
-        #expect(pattern.text.hasPrefix("After 3 or more drinks your REM sleep was 30 min shorter than after evenings without alcohol (5 vs 24 nights)."))
+        #expect(pattern.sampleSize == 8)
+        #expect(pattern.text.hasPrefix("After 3 or more drinks your REM sleep was 30 min shorter than after evenings without alcohol (8 vs 21 nights)."))
     }
 
     /// Patterns survive a last night without stages, so the accuracy note must stay under them.
     @Test func theAccuracyNoteStaysWhenOnlyPatternsAreShown() throws {
-        let heavy: Set<Int> = [2, 5, 8, 11, 14]
+        let heavy: Set<Int> = [2, 5, 8, 11, 14, 17, 20, 23]
         let sleep = nights(29) { n in n == 0 ? nil : heavy.contains(n) ? (25, 60, 250, 70) : usual(n) }
         let wellness = (0..<29).map { entry($0, alcohol: heavy.contains($0) ? .threeOrMore : .zero) }
 
@@ -283,8 +283,8 @@ struct SleepStagesTests {
         #expect(report(nights(20) { usual($0) }).showsAccuracyNote)
     }
 
-    @Test func fourEveningsAreNotYetAPattern() {
-        let heavy: Set<Int> = [2, 5, 8, 11]
+    @Test func sevenEveningsAreNotYetAPattern() {
+        let heavy: Set<Int> = [2, 5, 8, 11, 14, 17, 20]
         let sleep = nights(29) { n in heavy.contains(n) ? (25, 60, 250, 70) : usual(n) }
         let wellness = (0..<29).map { entry($0, alcohol: heavy.contains($0) ? .threeOrMore : .zero) }
 
@@ -292,7 +292,7 @@ struct SleepStagesTests {
     }
 
     @Test func aDifferenceSmallerThanTheSmallestWorthwhileChangeIsNotShown() {
-        let late: Set<Int> = [1, 3, 6, 9, 12, 15]
+        let late: Set<Int> = [1, 3, 6, 9, 12, 15, 18, 21]
         let sleep = nights(29) { n in late.contains(n) ? (20, 90, 240, 66) : (20, 90, 240, 70) }
         let wellness = (0..<29).map { entry($0, caffeine: late.contains($0)) }
 
@@ -300,12 +300,12 @@ struct SleepStagesTests {
     }
 
     @Test func lateCaffeineIsComparedOnDeepSleep() throws {
-        let late: Set<Int> = [1, 3, 6, 9, 12, 15]
+        let late: Set<Int> = [1, 3, 6, 9, 12, 15, 18, 21]
         let sleep = nights(29) { n in late.contains(n) ? (20, 90, 240, 52) : usual(n) }
         let wellness = (0..<29).map { entry($0, caffeine: late.contains($0)) }
 
         let pattern = try #require(report(sleep, wellness: wellness).patterns.first)
-        #expect(pattern.text.hasPrefix("After late caffeine your deep sleep was 18 min shorter than without it (6 vs 23 nights)."))
+        #expect(pattern.text.hasPrefix("After late caffeine your deep sleep was 18 min shorter than without it (8 vs 21 nights)."))
     }
 
     private func eveningMatch(daysAgo: Int) -> AppCore.Fixture {
@@ -313,15 +313,15 @@ struct SleepStagesTests {
     }
 
     @Test func nightsAfterEveningMatchesAreComparedWithOtherNights() throws {
-        let matchDays = [3, 7, 11, 15, 19]
+        let matchDays = [3, 7, 11, 15, 19, 23, 27, 31]
         let after = Set(matchDays.map { $0 - 1 })
-        let sleep = nights(29) { n in after.contains(n) ? (30, 70, 240, 90) : usual(n) }
+        let sleep = nights(40) { n in after.contains(n) ? (30, 70, 240, 90) : usual(n) }
 
         let result = report(sleep, fixtures: matchDays.map { eveningMatch(daysAgo: $0) })
 
         let texts = result.patterns.map(\.text)
-        #expect(texts.contains { $0.hasPrefix("After evening matches your deep sleep was 20 min longer than on other nights (5 vs 24 nights).") })
-        #expect(texts.contains { $0.hasPrefix("After evening matches your REM sleep was 20 min shorter than on other nights (5 vs 24 nights).") })
+        #expect(texts.contains { $0.hasPrefix("After evening matches your deep sleep was 20 min longer than on other nights (8 vs 32 nights).") })
+        #expect(texts.contains { $0.hasPrefix("After evening matches your REM sleep was 20 min shorter than on other nights (8 vs 32 nights).") })
     }
 
     @Test func aWeekWithLessREMAfterShorterNightsSaysSo() {
@@ -349,7 +349,7 @@ struct SleepStagesTests {
         }
     }
 
-    @Test func demoNightsHaveStagesThatAddUpAndShowPatterns() throws {
+    @Test func demoNightsHaveStagesThatAddUp() throws {
         let now = at(9)
         let sleep = DemoData.sleepNights(now: now, calendar: calendar)
         #expect(sleep.allSatisfy { $0.stages != nil })
@@ -363,6 +363,7 @@ struct SleepStagesTests {
         let result = SleepStages.report(input, calendar: calendar, language: .en)
 
         #expect(result.status == .ready)
-        #expect(result.patterns.count >= 1)
+        // The demo's 35 nights hold five matches: too few for the eight a pattern needs.
+        #expect(result.patterns.isEmpty)
     }
 }

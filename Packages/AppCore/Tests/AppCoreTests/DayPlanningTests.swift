@@ -310,20 +310,20 @@ struct DayPlanningTests {
     }
 
     @Test func alcoholEveningsAreComparedWithTheirNights() {
-        let entries = habitEntries(15, alcohol: { $0 < 5 ? .oneOrTwo : .zero })
-        let sleep = nights((0..<15).map { $0 < 5 ? 6.8 : 7.8 })
+        let entries = habitEntries(20, alcohol: { $0 < 8 ? .oneOrTwo : .zero })
+        let sleep = nights((0..<20).map { $0 < 8 ? 6.8 : 7.8 })
         let alcohol = pattern(.alcohol, entries, sleep)
         #expect(alcohol.metric == .sleepHours)
-        #expect(alcohol.nightsWith == 5)
-        #expect(alcohol.nightsWithout == 10)
-        #expect(alcohol.text == "Sleep: after alcohol 6 h 48 min (5 nights), without 7 h 48 min (10 nights).")
+        #expect(alcohol.nightsWith == 8)
+        #expect(alcohol.nightsWithout == 12)
+        #expect(alcohol.text == "Sleep: after alcohol 6 h 48 min (8 nights), without 7 h 48 min (12 nights).")
         let czech = pattern(.alcohol, entries, sleep, language: .cs)
-        #expect(czech.text == "Spánek: po alkoholu 6 h 48 min (5 nocí), bez něj 7 h 48 min (10 nocí).")
+        #expect(czech.text == "Spánek: po alkoholu 6 h 48 min (8 nocí), bez něj 7 h 48 min (12 nocí).")
     }
 
     @Test func aFragmentUnderThreeHoursIsNoNightForTheHabits() {
-        let entries = habitEntries(15, alcohol: { $0 < 5 ? .oneOrTwo : .zero })
-        var hours = (0..<15).map { $0 < 5 ? 6.8 : 7.8 }
+        let entries = habitEntries(20, alcohol: { $0 < 8 ? .oneOrTwo : .zero })
+        var hours = (0..<20).map { $0 < 8 ? 6.8 : 7.8 }
         let before = pattern(.alcohol, entries, nights(hours))
         hours[2] = 1.5
         let after = pattern(.alcohol, entries, nights(hours))
@@ -335,19 +335,19 @@ struct DayPlanningTests {
         let entries = habitEntries(12, alcohol: { $0 < 2 ? .threeOrMore : .zero })
         let alcohol = pattern(.alcohol, entries, nights(Array(repeating: 7.5, count: 12)))
         #expect(!alcohol.hasEnoughData)
-        #expect(alcohol.text == "Not enough mornings yet: at least 5 with and 5 without (now 2 and 10).")
+        #expect(alcohol.text == "Not enough mornings yet: at least 8 with and 8 without (now 2 and 10).")
     }
 
     @Test func withoutTheWatchTheCheckInSleepQualityIsCompared() {
-        let entries = habitEntries(10, caffeine: { $0 < 5 }, quality: { $0 < 5 ? 3 : 4 })
+        let entries = habitEntries(16, caffeine: { $0 < 8 }, quality: { $0 < 8 ? 3 : 4 })
         let caffeine = pattern(.lateCaffeine, entries, [])
         #expect(caffeine.metric == .sleepQuality)
-        #expect(caffeine.text == "Sleep quality: after late caffeine 3.0 of 5 (5 nights), without 4.0 of 5 (5 nights).")
+        #expect(caffeine.text == "Sleep quality: after late caffeine 3.0 of 5 (8 nights), without 4.0 of 5 (8 nights).")
     }
 
     @Test func smallDifferencesAreCalledNoClearDifference() {
-        let entries = habitEntries(10, caffeine: { $0 % 2 == 0 })
-        let caffeine = pattern(.lateCaffeine, entries, nights((0..<10).map { $0 % 2 == 0 ? 7.4 : 7.5 }))
+        let entries = habitEntries(16, caffeine: { $0 % 2 == 0 })
+        let caffeine = pattern(.lateCaffeine, entries, nights((0..<16).map { $0 % 2 == 0 ? 7.4 : 7.5 }))
         #expect(caffeine.text.hasSuffix("No clear difference in your data so far."))
     }
 
@@ -386,8 +386,8 @@ struct DayPlanningTests {
             .pl: ["powinieneś", "powinnaś", "unikaj", "zły", "za dużo"],
         ]
         let risk = ["risk", "riziko", "risiko", "risque", "riesgo", "ryzyko"]
-        let entries = habitEntries(15, alcohol: { $0 < 5 ? .oneOrTwo : .zero }, caffeine: { $0 < 5 }, stress: { $0 % 5 + 1 })
-        let sleep = nights((0..<15).map { $0 < 5 ? 6.8 : 7.8 })
+        let entries = habitEntries(20, alcohol: { $0 < 8 ? .oneOrTwo : .zero }, caffeine: { $0 < 8 }, stress: { $0 % 5 + 1 })
+        let sleep = nights((0..<20).map { $0 < 8 ? 6.8 : 7.8 })
         let statusSessions = (0..<8).map { session(-30 - $0 * 3, steadyRunBpm: 160) } + (0..<12).map { session(-1 - $0 * 2, steadyRunBpm: 150) }
         let match = AppCore.Fixture(kickoff: day(1, hour: 9), opponent: "FK Dubina", isHome: true)
 

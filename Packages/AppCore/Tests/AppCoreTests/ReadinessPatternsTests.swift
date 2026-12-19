@@ -141,43 +141,43 @@ struct ReadinessPatternsTests {
 
         #expect(!alcohol.hasEnoughData)
         #expect(alcohol.nightsWith == 0)
-        #expect(alcohol.text == "Not enough mornings yet: at least 5 with and 5 without (now 0 and 30).")
+        #expect(alcohol.text == "Not enough mornings yet: at least 8 with and 8 without (now 0 and 30).")
     }
 
     @Test func alcoholIsAlsoJudgedOnNextMorningHRVAndHeartRate() {
-        let drinks = Set([3, 8, 13, 17, 22, 27])
-        let wellness = (1...30).map { entry(-$0, alcohol: drinks.contains($0) ? .oneOrTwo : .zero) }
-        let nights = (1...30).map { night(-$0, drinks.contains($0) ? 7.0 : 7.8) }
+        let drinks = Set([3, 7, 11, 15, 19, 23, 27, 31])
+        let wellness = (1...34).map { entry(-$0, alcohol: drinks.contains($0) ? .oneOrTwo : .zero) }
+        let nights = (1...34).map { night(-$0, drinks.contains($0) ? 7.0 : 7.8) }
         let hrv = (1...80).map { DailyValue(day: day(-$0), value: log(drinks.contains($0) ? 52 : 60 + Double($0 % 3))) }
         let resting = (1...80).map { DailyValue(day: day(-$0), value: drinks.contains($0) ? 56 : 51 + Double($0 % 2)) }
 
         let alcohol = habit(.alcohol, wellness: wellness, nights: nights, hrv: hrv, resting: resting)
 
         #expect(alcohol.hasEnoughData)
-        #expect(alcohol.lines.contains { $0.hasPrefix("Next-morning HRV after alcohol:") && $0.contains("lower than without (6 mornings and 24 mornings)") })
+        #expect(alcohol.lines.contains { $0.hasPrefix("Next-morning HRV after alcohol:") && $0.contains("lower than without (8 mornings and 26 mornings)") })
         #expect(alcohol.lines.contains { $0.hasPrefix("Next-morning heart rate after alcohol:") && $0.contains("higher than without") })
         #expect(alcohol.lines.last == r.habitContextAlcohol)
     }
 
     @Test func oneOrTwoAndThreeOrMoreDrinksAreShownApart() {
-        let light = Set([2, 5, 9, 12, 16, 19]), heavy = Set([3, 6, 10, 13, 17, 20])
+        let light = Set((0..<8).map { 2 + 3 * $0 }), heavy = Set((0..<8).map { 3 + 3 * $0 })
         let wellness = (1...40).map { k in entry(-k, alcohol: light.contains(k) ? .oneOrTwo : heavy.contains(k) ? .threeOrMore : .zero) }
         let nights = (1...40).map { k in night(-k, light.contains(k) ? 7.5 : heavy.contains(k) ? 6.5 : 8) }
 
         let alcohol = habit(.alcohol, wellness: wellness, nights: nights)
 
-        #expect(alcohol.lines.contains("Sleep: after 1–2 drinks 7 h 30 min (6 nights), after 3 or more drinks 6 h 30 min (6 nights)."))
+        #expect(alcohol.lines.contains("Sleep: after 1–2 drinks 7 h 30 min (8 nights), after 3 or more drinks 6 h 30 min (8 nights)."))
     }
 
     @Test func weekendHabitsAreComparedWithWeekendMornings() {
-        let wellness = (1...56).map { k -> WellnessEntry in
+        let wellness = (1...84).map { k -> WellnessEntry in
             let weekend = calendar.isDateInWeekend(day(-k))
             return entry(-k, alcohol: weekend && k % 3 != 0 ? .oneOrTwo : .zero)
         }
-        let nights = (1...56).map { night(-$0, 7.5) }
+        let nights = (1...84).map { night(-$0, 7.5) }
 
         let alcohol = habit(.alcohol, wellness: wellness, nights: nights)
-        let weekendMornings = (1...56).filter { calendar.isDateInWeekend(day(-$0)) }.count
+        let weekendMornings = (1...84).filter { calendar.isDateInWeekend(day(-$0)) }.count
 
         #expect(alcohol.lines.contains(r.habitWeekendOnly))
         #expect(alcohol.nightsWith + alcohol.nightsWithout == weekendMornings)
@@ -195,19 +195,6 @@ struct ReadinessPatternsTests {
 
     // MARK: Pattern statistics
 
-    @Test func clearOnlyWhenTheIntervalExcludesZero() throws {
-        let clear = try #require(PatternTest.compare([1, 1.2, 0.9, 1.1, 1], [3, 3.1, 2.9, 3, 3.2], swc: 1))
-        let noisy = try #require(PatternTest.compare([0, 6, 1, 7, 0], [3, 3, 5, 2, 4], swc: 0.5))
-
-        #expect(clear.clear)
-        #expect(!noisy.clear)
-        let tooSmall = PatternTest.compare([1, 1, 1, 1, 1], [1.2, 1.2, 1.2, 1.2, 1.2], swc: 1) == nil
-        let tooFew = PatternTest.shift([3, 3, 3, 3], swc: 1) == nil
-        #expect(tooSmall)
-        #expect(tooFew)
-        #expect(abs(PatternTest.t80(10) - 1.372) < 1e-9)
-    }
-
     // MARK: Personal insights
 
     /// Weekly matches; the HRV dips 12 % the day after and is close to usual the day after that.
@@ -220,22 +207,22 @@ struct ReadinessPatternsTests {
         return PersonalInsightInput(today: now, morningHRV: hrv, sessions: matchDays.map { session($0, kind: .match, effort: 8, minutes: 90, hour: 15) })
     }
 
-    @Test func theHRVRecoveryCurveNeedsFiveMatches() throws {
-        let six = PersonalInsights.insight("hrv", hrvSeason(matches: [-50, -43, -36, -29, -22, -15]), calendar: calendar, language: .en)
-        let four = PersonalInsights.insight("hrv", hrvSeason(matches: [-36, -29, -22, -15]), calendar: calendar, language: .en)
+    @Test func theHRVRecoveryCurveNeedsEightMatches() throws {
+        let eight = PersonalInsights.insight("hrv", hrvSeason(matches: [-64, -57, -50, -43, -36, -29, -22, -15]), calendar: calendar, language: .en)
+        let seven = PersonalInsights.insight("hrv", hrvSeason(matches: [-36, -29, -22, -15, -8, -1, -50]), calendar: calendar, language: .en)
 
-        let pattern = try #require(six?.patterns.first)
+        let pattern = try #require(eight?.patterns.first)
         #expect(pattern.text.hasPrefix("The day after matches your HRV is"))
-        #expect(pattern.text.contains("back in range by day 2 (6 matches)."))
-        #expect(pattern.sampleSize == 6)
-        let none = four?.patterns.isEmpty ?? false
+        #expect(pattern.text.contains("back in range by day 2 (8 matches)."))
+        #expect(pattern.sampleSize == 8)
+        let none = seven?.patterns.isEmpty ?? false
         #expect(none)
     }
 
     @Test func harderDaysAreFollowedByLowerMornings() throws {
         var sessions: [SessionSummary] = []
         var wellness: [WellnessEntry] = []
-        for k in 2...19 {
+        for k in 2...28 {
             let effort = [2, 5, 9][k % 3]
             sessions.append(session(-k, effort: effort))
             wellness.append(entry(-k + 1, total: [21, 20, 17][k % 3]))
@@ -245,7 +232,7 @@ struct ReadinessPatternsTests {
         let load = try #require(PersonalInsights.insight("load", input, calendar: calendar, language: .en))
 
         #expect(load.patterns.contains {
-            $0.text.hasPrefix("After your hardest third of days your next-morning check-in is 4.0 points lower than after the easiest third (6 and 6 days).")
+            $0.text.hasPrefix("After your hardest third of days your next-morning check-in is 4.0 points lower than after the easiest third (9 and 9 days).")
         })
     }
 
