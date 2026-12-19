@@ -200,8 +200,6 @@ extension WorkoutStrings {
         timingAfterTeam: "Po treningu drużyny.",
         timingAfterTeamOrApart: "Po treningu drużyny albo co najmniej 6 godzin od niego.",
         timingAfterTeamWithoutSprints: "Po treningu drużyny i tylko jeśli nie było na nim sprintów.",
-        noteBreaststroke: "Pachwina jest oznaczona jako obolała: pomiń kopnięcie żabką.",
-        noteShortLever: "Kolano jest oznaczone jako obolałe: trzymaj krótką dźwignię (kolano na ławce).",
         noteConsiderBike: "Siła nóg w ostatnich 24 godzinach: wersja na rowerze mniej przeszkadza sile.",
         noteFirstSessions: "Nowe ćwiczenie: pierwsze dwa treningi zostają na poziomie 1.",
         noteKeepUpWeek: "Twój plan nie ma w tym tygodniu interwałów ani sprintów, bo chcesz dotrzymać kroku swoim rozgrywkom. Ten trening możesz jednak zrobić.",

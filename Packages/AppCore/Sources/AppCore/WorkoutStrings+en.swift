@@ -200,8 +200,6 @@ extension WorkoutStrings {
         timingAfterTeam: "After team training.",
         timingAfterTeamOrApart: "After team training, or at least 6 hours apart.",
         timingAfterTeamWithoutSprints: "After team training, and only if it had no sprints.",
-        noteBreaststroke: "Your groin is marked as sore: skip the breaststroke kick.",
-        noteShortLever: "Your knee is marked as sore: keep the short lever (knee on the bench).",
         noteConsiderBike: "You did leg strength in the last 24 hours: the bike version gets in the way of strength less.",
         noteFirstSessions: "New exercise: the first two sessions stay at level 1.",
         noteKeepUpWeek: "Your plan this week has no intervals or sprints because you chose to keep up with your competition. You can still do this one.",
