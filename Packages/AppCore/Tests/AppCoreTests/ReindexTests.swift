@@ -55,6 +55,23 @@ struct ReindexTests {
         }
     }
 
+    /// Version 15 took the decelerations out of the mechanical load: a summary of version 14 is recomputed once.
+    @Test func aSummaryOfVersion14IsRecomputedUnderVersion15() throws {
+        #expect(SessionSummary.currentAnalysisVersion == 15)
+        let store = InMemorySessionStore()
+        let library = SessionLibrary(store: store, calendar: PerfData.calendar)
+        let start = PerfData.now.addingTimeInterval(-86_400)
+        let record = PerfData.session(kind: .training, startDate: start, minutes: 4, seed: 940)
+        var summary = try library.save(record, settings: Self.settings, now: start.addingTimeInterval(3600))
+        summary.analysisVersion = 14
+        try store.save(record, summary: summary)
+        #expect(try library.summaries().allSatisfy(\.isOutdated))
+
+        #expect(try library.reindexIfOutdated(settings: Self.settings, now: PerfData.now))
+        #expect(try library.summaries().allSatisfy { $0.analysisVersion == 15 && !$0.isOutdated })
+        #expect(try !library.reindexIfOutdated(settings: Self.settings, now: PerfData.now))
+    }
+
     @Test func aStoppedReindexContinuesToTheSummariesOfOneRun() async throws {
         let (reference, _) = try PerfGuardTests.outdatedLibrary()
         try PerfGuardTests.referenceReindex(reference, settings: Self.settings, now: PerfData.now)

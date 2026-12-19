@@ -242,8 +242,8 @@ blocks   : easy x < 0.6, moderate 0.6–0.8, hard x ≥ 0.8 (≈ 86 % HRmax for 
 
 ```
 ME_HSR = HSR_m / ref_HSR       ref = median HSR (≥ 19.8 km/h) of the player's last ≤ 8 matches with ≥ 60 active min; needs ≥ 3
-ME_AD  = (acc + dec) / ref_AD  same reference rule
-M      = 0.6·ME_HSR + 0.4·ME_AD   (only ME_HSR if acc/dec is missing)
+ME_A   = acc / ref_A           same reference rule (decelerations left out since Dec 2026: 1 Hz GPS cannot measure them)
+M      = 0.6·ME_HSR + 0.4·ME_A    (only ME_HSR if acc is missing)
 fallback ref_HSR before 3 matches: 500 m
 ```
 
