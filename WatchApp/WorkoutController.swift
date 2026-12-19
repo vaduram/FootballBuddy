@@ -546,6 +546,7 @@ final class WorkoutController {
             plannedPeriods: kind == .match ? halves : 1,
             plannedPeriodMinutes: kind == .match ? halfMinutes : nil,
             capabilities: capabilities,
+            watchModel: HardwareProbe.model(),
             sprintRule: liveSprintRule
         )
         recorder.start(at: 0)
@@ -801,7 +802,9 @@ final class WorkoutController {
             let sample = LocationSample(
                 time: fix.timestamp.timeIntervalSince(startDate),
                 coordinate: GeoCoordinate(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude),
-                horizontalAccuracy: fix.horizontalAccuracy
+                horizontalAccuracy: fix.horizontalAccuracy,
+                receiverSpeed: fix.speed, receiverSpeedAccuracy: fix.speedAccuracy,
+                receiverCourse: fix.course, receiverCourseAccuracy: fix.courseAccuracy
             )
             recorder?.add(location: sample)
             buffer.add(location: sample)
