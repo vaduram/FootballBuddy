@@ -79,6 +79,8 @@ extension PainStrings {
         referralToday: "Get it checked today.",
         headKnockTitle: "Knock to the head",
         headKnockBody: "After a knock to the head, a doctor or physio should check you before you train or play again and tell you when you may return. Football Buddy won't suggest any training until then.",
+        headKnockTimeline: "UK guidelines for amateur sport (Concussion Guidelines for Non-Elite (Grassroots) Sport, 2024 update): no sport or training for at least 24 hours. Training in which the head can be hit only after 14 days without symptoms, and a match no earlier than day 21 (the day of the knock is day 0). Symptoms for more than 28 days: see a doctor. A doctor or physio decides; Football Buddy cannot.",
+        headKnockSigns: "Warning signs that need urgent medical help, an ambulance if needed (same guidelines): loss of consciousness, consciousness getting worse, memory loss, increasing confusion or irritability, a change in behaviour, new problems with speech, feeling, balance, strength or double vision, a seizure, a severe or worsening headache, repeated vomiting, severe neck pain, a suspected skull fracture, earlier brain surgery, a clotting disorder, blood thinners, intoxication.",
         clearButton: "A doctor or physio has checked it and said I may train",
         clearNote: "Only your word is stored, nothing about the visit.",
         restTitle: "Recovery only today",

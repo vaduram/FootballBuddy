@@ -79,6 +79,8 @@ extension PainStrings {
         referralToday: "Lass es noch heute ansehen.",
         headKnockTitle: "Schlag auf den Kopf",
         headKnockBody: "Nach einem Schlag auf den Kopf sollte dich ein Arzt oder Physiotherapeut ansehen, bevor du wieder trainierst oder spielst, und dir sagen, wann du zurückkehren darfst. Football Buddy schlägt bis dahin kein Training vor.",
+        headKnockTimeline: "Britische Leitlinien für den Amateursport (Concussion Guidelines for Non-Elite (Grassroots) Sport, Aktualisierung 2024): mindestens 24 Stunden kein Sport und kein Training. Training, bei dem der Kopf getroffen werden kann, erst nach 14 Tagen ohne Beschwerden, ein Spiel frühestens am Tag 21 (der Tag des Schlags ist Tag 0). Beschwerden länger als 28 Tage: geh zum Arzt. Ein Arzt oder Physiotherapeut entscheidet; Football Buddy kann das nicht.",
+        headKnockSigns: "Warnzeichen, die sofort ärztliche Hilfe brauchen, bei Bedarf einen Krankenwagen (dieselben Leitlinien): Bewusstlosigkeit, sich verschlechterndes Bewusstsein, Gedächtnisverlust, zunehmende Verwirrung oder Gereiztheit, verändertes Verhalten, neue Probleme mit Sprache, Gefühl, Gleichgewicht, Kraft oder Doppelbilder, ein Krampfanfall, starke oder zunehmende Kopfschmerzen, wiederholtes Erbrechen, starke Nackenschmerzen, Verdacht auf einen Schädelbruch, eine frühere Hirnoperation, eine Gerinnungsstörung, Blutverdünner, Rausch oder Drogen.",
         clearButton: "Ein Arzt oder Physiotherapeut hat es angesehen und ich darf trainieren",
         clearNote: "Gespeichert wird nur deine Angabe, nichts über den Termin.",
         restTitle: "Heute nur Regeneration",

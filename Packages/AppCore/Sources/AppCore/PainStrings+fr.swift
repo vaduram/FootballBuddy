@@ -80,6 +80,8 @@ extension PainStrings {
         referralToday: "Fais-le voir aujourd’hui.",
         headKnockTitle: "Coup à la tête",
         headKnockBody: "Après un coup à la tête, un médecin ou un kiné devrait te voir avant que tu t’entraînes ou joues à nouveau, et te dire quand tu peux reprendre. Football Buddy ne propose aucun entraînement d’ici là.",
+        headKnockTimeline: "Recommandations britanniques pour le sport amateur (Concussion Guidelines for Non-Elite (Grassroots) Sport, mise à jour 2024) : au moins 24 heures sans sport ni entraînement. Un entraînement où la tête peut être touchée seulement après 14 jours sans symptômes, et un match au plus tôt le jour 21 (le jour du coup est le jour 0). Symptômes pendant plus de 28 jours : va voir un médecin. Un médecin ou un kiné décide ; Football Buddy ne le peut pas.",
+        headKnockSigns: "Signes d’alerte qui demandent une aide médicale urgente, une ambulance si besoin (mêmes recommandations) : perte de connaissance, conscience qui se dégrade, perte de mémoire, confusion ou irritabilité croissantes, changement de comportement, nouveaux troubles de la parole, de la sensibilité, de l’équilibre, de la force ou vision double, convulsions, mal de tête sévère ou qui s’aggrave, vomissements répétés, forte douleur au cou, fracture du crâne suspectée, opération du cerveau antérieure, trouble de la coagulation, anticoagulants, intoxication.",
         clearButton: "Un médecin ou un kiné l’a vu et je peux m’entraîner",
         clearNote: "Seule ta déclaration est enregistrée, rien sur la consultation.",
         restTitle: "Récupération seulement aujourd’hui",
