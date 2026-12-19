@@ -35,7 +35,7 @@
 | VO2max | Odhad jen po venkovní chůzi, běhu a turistice [D15] | Z fotbalu **nic** | – | vlastní test (submax. běh, Yo-Yo); zápis s `HKMetadataKeyVO2MaxTestType` [D15, D16] | vysoká |
 | Zotavení TF (HRR) | „Cardio recovery“: 3 min po konci workoutu, *predikce* 60s HRR při 85 % TFmax, strop 55 bpm [D1]; `HKLiveWorkoutBuilder` vzorek ukládá automaticky [D22] | Vlastní HRR z 5s tepu, pokud session běží i po hře | rozlišení ~5 s | pás: 1 Hz | střední |
 | Klidová TF | 1 hodnota denně, na konci dne [D1] | čtení | 1× / den | – | vysoká |
-| GPS | – | `CLLocation` | ~1 Hz, Apple rychlost negarantuje [F11, F12] | Ultra (všechny generace) dvoufrekvenční [W20, D39, D40] | střední |
+| GPS | – | `CLLocation` | ~1 Hz, Apple rychlost negarantuje [F11, F12] | Ultra (všechny generace) dvoufrekvenční [W20, W23, D39, D40] | vysoká (dvoufrekvenční), střední (rychlost 1 Hz) |
 | Pohyb | – | `CMMotionManager` ≤ 100 Hz (všechny); `CMBatchedSensorManager` 800 Hz akcelerometr, 200 Hz device motion (Series 8, Ultra a novější, jen ve workoutu); `CMSensorRecorder` 50 Hz [D24, D26] | jak uvedeno; batch 1× / s | – | vysoká |
 
 ---
@@ -95,7 +95,8 @@
 ### 1.9 GPS
 
 - **Rychlost:** Apple DTS (2024): „The update rate of the GPS module in iOS devices is 1Hz“ a varuje, ať aplikace nepovažuje převzorkovaná data za skutečná [F12]. Jiný inženýr Apple (2023): „the Core Location API does not commit to a particular update rate“ [F11]. Pro hodinky Apple číslo neuvádí; 1 Hz je **[odvozeno]** z iOS. *Jistota: střední.* Doporučení Apple: měřit skutečný rozestup a `horizontalAccuracy` za běhu [F11].
-- **Dvoufrekvenční GPS (L1 + L5)** mají jen Ultra: Ultra 4 „Precision dual-frequency GPS“ [D39]; srovnávací stránka uvádí L1+L5 u Ultra 3 a 4 [D40]; podle the5krunner všechny Ultra od první generace [W20]. Series 11 a 12 mají „Precision L1 GPS“ [D38, D40]. **[ověřeno]** pro Series 12, Ultra 3/4; Ultra 1/2 jen z [W20], *jistota střední.*
+- **Dvoufrekvenční GPS (L1 + L5)** mají jen Ultra: Ultra 4 „Precision dual-frequency GPS“ [D39]; srovnávací stránka uvádí L1+L5 u Ultra 3 a 4 [D40]; podle Apple (tisková zpráva k Ultra, 9/2022) má dvoufrekvenční L1 + L5 už Ultra 1 [W23] a podle the5krunner všechny Ultra od první generace [W20]. Series/SE ji nemají. „Precision L1 GPS“ mají Series 10, 11 a 12 [D38, D40]. **[ověřeno]** pro všechny Ultra (Apple); *jistota vysoká.*
+- **Přesnost polohy (ne jen rychlosti), rešerše 12/2026:** šest hodinek proti geodetickému přijímači (pěší trasa): na otevřené louce průměrná odchylka asi 2,5 m, nejlepší Apple Watch SE 2 s 1,46 m; v uliční „soutěsce“ mezi budovami 6,7–13 m a místy přes 25 m [W21]. U Garminu byla směrodatná odchylka 1,2 m při RMSE 2,8 m, tedy chyba je hlavně pomalu se měnící posun, ne šum [W22]. Pro nás: poloha z hodinek je pod otevřeným nebem v řádu metrů, u budov v řádu desítek metrů; průměrování bodů na místě posun neodstraní. *Jistota: střední (malé studie, jiné hodinky).*
 - Omezení 1 Hz GPS u sprintů a krátkých úseků popisuje `SPORTS_SCIENCE.md [R70]`.
 
 ### 1.10 Pohyb (CoreMotion)
@@ -221,9 +222,9 @@
 
 | Odvozená veličina | Ze 5s tepu hodinek | S RR z pásu | Hodnocení |
 |---|---|---|---|
-| **TRIMP (Edwards, Banister), čas v zónách** | Ano. Zóny i TRIMP potřebují jen tepovou křivku; 5 s rozlišení stačí. Vzorce a validita jsou v `SPORTS_SCIENCE.md` kap. 1. Od iOS/watchOS 27 počítá čas v zónách i HealthKit (`zoneGroupsByType`, živě `didUpdateWorkoutZone`, vlastní zóny 3–9, nastavit před `beginCollection`) [D23] | Ano, přesněji | **Valídní**, *jistota vysoká* (princip); vlastní zóny z watchOS 27 vyžadují SDK 27 a Series 9+ |
+| **TRIMP (Edwards, Banister), čas v zónách** | Ano. Zóny i TRIMP potřebují jen tepovou křivku; 5 s rozlišení stačí. Vzorce a validita jsou v `SPORTS_SCIENCE.md` kap. 1. Od iOS/watchOS 27 počítá čas v zónách i HealthKit (`zoneGroupsByType`, živě `didUpdateWorkoutZone`, vlastní zóny 3–9, nastavit před `beginCollection`) [D23] | Ano, přesněji | **Valídní**, *jistota vysoká* (princip); vlastní zóny z watchOS 27 vyžadují SDK 27 a Series 9+, Ultra 2+ nebo SE 3 |
 | **HRR po tréninku** | Ano, pokud po závěrečném hvizdu workout ještě 60–120 s poběží („fáze vydýchání“ uvnitř `HKWorkoutSession`). HRR60 = TF na konci − TF za 60 s, s nejistotou ~±5 s v časování. Hodnota závisí na intenzitě posledních minut, teplotě a věku (`SPORTS_SCIENCE.md [R27, R28]`) | Ano, 1 Hz | **Valídní jako vlastní trend**, *jistota střední*. Nesrovnávat s „Cardio Recovery“ od Apple, ta je standardizovaná predikce [D1] |
-| **HRV (RMSSD, SDNN)** | **Ne.** HRV je definována z intervalů mezi jednotlivými údery [D10]; foreground algoritmus vydává jednu průměrnou bpm za 5s okno [D1]. Variabilita 5s tepu není HRV a nesmí se tak jmenovat. Varuje před tím i [W1] | Ano. V klidu (ráno, před tréninkem vsedě, ve fázi vydýchání) je RMSSD z H10 validní [P1]. Během hry s kontaktem nevím; i ve studii při vysoké intenzitě rostla chyba nelineárních metrik [P1] | *Jistota: vysoká*, že ze 5s tepu ne |
+| **HRV (RMSSD, SDNN)** | **Ne.** HRV je definována z intervalů mezi jednotlivými údery [D10]; foreground algoritmus vybere v každém 5s okně jednu hodnotu s nejvyšší kvalitou (ne průměr) a hodnoty při pohybu zadržuje, když je signál poškozený [D1]. Variabilita 5s tepu není HRV a nesmí se tak jmenovat. Varuje před tím i [W1] | Ano. V klidu (ráno, před tréninkem vsedě, ve fázi vydýchání) je RMSSD z H10 validní [P1]. Během hry s kontaktem nevím; i ve studii při vysoké intenzitě rostla chyba nelineárních metrik [P1] | *Jistota: vysoká*, že ze 5s tepu ne |
 | **Dechová frekvence** | **Ne.** Algoritmy potřebují průběh EKG/PPG signálu nebo detekci jednotlivých úderů (modulace AM, FM, BW) [P2]. Při cvičení je signál „greatly contaminated with motion artifact“ a cvičení je „a particularly challenging setting“ [P2] | Teoreticky z RR (respirační sinusová arytmie) v klidu; pro fotbal nevalidováno. Validní výsledky měl jen pás s tenzometrem na hrudníku, testovaný na běžícím pásu u hráčů Serie A (MAE 1,85 dechu/min, meze shody ±4,7) [P3] | *Jistota: vysoká*, že ze 5s tepu ne; *nízká*, že z RR během hry |
 | **SpO2, teplota** | Ne | Ne | Nelze; navíc App Review 1.4.1 [D36] |
 | **VO2max** | Z fotbalových dat validní metodu neznám: tep a rychlost nejsou v ustáleném stavu. **[odvozeno]** Možnosti: poměr TFmax/TFklid (Uth, *jistota nízká*), standardizovaný submaximální běh (trend HRex) nebo Yo-Yo IR1 / 30-15 IFT (`SPORTS_SCIENCE.md` kap. 4) | stejné | Zapisovat do HealthKitu jen výsledky testu s odpovídajícím `HKVO2MaxTestType` [D15, D16], jinak riziko 5.1.3(ii) |
@@ -237,10 +238,10 @@
 
 1. **Tep z `HKLiveWorkoutBuilder` po ~5 s.** Ukládat jednotlivé vzorky s `startDate`/`endDate` (anchored query na `heartRate` za dobu workoutu) do vlastního úložiště. Na displeji ukazovat stáří poslední hodnoty a mezery delší než ~15 s zaznamenat do diagnostiky. Důvod jsou výpadky hlášené na watchOS 27 [F3]. **Hotovo jen displej:** živý tep starší než 15 s hodinky ukážou jako „--“ (`SessionRecorder.heartRateStaleSeconds`). **Mezery:** do záznamu se nic nového neukládá; mezera se odvodí z časů uložených vzorků tepu (`HeartRateGaps`, `SessionAnalysis.heartRateGaps`): úsek odehraného času bez vzorku delší než 15 s (stejný práh jako displej, volba návrhu podle „~15 s“ výše), včetně začátku a konce úseku. Pauza a poločas se nepočítají. Obrazovka záznamu zatím mezery neukazuje (chybí vhodný text). Čtení jednotlivých vzorků anchored query zatím chybí.
 2. **Fáze vydýchání po zápase/tréninku:** po „Konec“ nechat session běžet 120 s (uživatel stojí nebo jde), spočítat HRR60 a HRR120 a ukazovat je jako vlastní trend. Pokud Apple zapíše `heartRateRecoveryOneMinute` [D22], ukázat ho odděleně s popiskem „odhad Apple“.
-3. **sRPE + Edwards TRIMP + čas v zónách** (detaily v `SPORTS_SCIENCE.md`). Až bude Xcode 27, nabídnout na watchOS 27 (Series 9+) zóny HealthKitu [D23], na starších hodinkách vlastní výpočet.
+3. **sRPE + Edwards TRIMP + čas v zónách** (detaily v `SPORTS_SCIENCE.md`). Až bude Xcode 27, nabídnout na watchOS 27 (Series 9+, Ultra 2+ a SE 3) zóny HealthKitu [D23], na starších hodinkách vlastní výpočet.
 4. **Ranní připravenost z dat Apple:** číst `heartRateVariabilitySDNN` a `HKHeartbeatSeriesSample` (vlastní RMSSD), `restingHeartRate`, `respiratoryRate`, `appleSleepingWristTemperature`, `oxygenSaturation`. Volitelně nabídnout návod: „ráno vsedě spusť 1–3 min Dýchání v aplikaci Všímavost“. Uživatel ho spouští sám; API pro spuštění jsem nenašel a podle Altiniho žádná aplikace třetí strany měření HRV spustit neumí [W14]. S Xcode 27 přidat `heartRateVariabilityRMSSD` [D11] pro Series 12/Ultra 4.
-5. **Pohyb:** na Series 8+/Ultra `CMBatchedSensorManager` (800 Hz) pro kopy a změny směru, jinak `CMMotionManager` 100 Hz; podporu vždy ověřit za běhu. Hlídat CPU, ať watchOS session nepozastaví [D19].
-6. **GPS:** počítat s ~1 Hz a měřit skutečné rozestupy a `horizontalAccuracy` [F11]. Sprinty a HSR prezentovat jako vlastní trend.
+5. **Pohyb:** pro kopy a změny směru 100–200 Hz device motion s gyroskopem (rozhodnuto 19. 12. 2026, C6); 800 Hz ze zápěstí nic nepřidá a kopy a změny směru se ze zápěstí v literatuře spolehlivě rozpoznat nedaří. Device motion jde i na starších hodinkách (`CMMotionManager`); `CMBatchedSensorManager` (Series 8+/Ultra) jen jako volba; podporu vždy ověřit za běhu. Hlídat CPU, ať watchOS session nepozastaví [D19].
+6. **GPS:** počítat s ~1 Hz a měřit skutečné rozestupy a `horizontalAccuracy` [F11]. Ukládat i `speed` a `speedAccuracy` (kód je dnes zahazuje; rozhodnuto 19. 12. 2026, C1). Sprinty a HSR prezentovat jako vlastní trend.
 7. **Zrcadlení na iPhone** (`startMirroringToCompanionDevice`, watchOS 10+) pro trenéra nebo spoluhráče u lajny [D20].
 
 ### 6.2 S externím senzorem (fáze 2)
@@ -264,10 +265,10 @@
 |---|---|---|---|---|---|---|---|
 | Series 4, 5 | 10 (watchOS 11 až od Series 6 [D5]) | ne | ne | ano | ne | ne | ne |
 | Series 6, 7 | 26 (watchOS 27 až od Series 9 [D3]) | ano | ne | ano | ne | ne | ne |
-| SE (2. gen.) | 26 | ne | ne | ne | ne | ne | ne |
-| Series 8, Ultra (1) | 26 | ano | ano | ano | ano | Ultra ano [W20] | ne |
-| Series 9–11, Ultra 2–3, SE 3 | 27 | ano (ne SE 3) | ano | ano (ne SE 3) | Series 9+/Ultra 2+ pravděpodobně, ověřit za běhu | Ultra ano | ne (watchOS 27 dá typ RMSSD, ale „Recovery HRV“ jen na Series 12/Ultra 4 [D2]) |
-| Series 12, Ultra 4 | 27 | ano | ano | ano | pravděpodobně | Ultra 4 ano, Series 12 ne (L1) [D38, D39] | ano [D2, D3] |
+| SE (2. gen.) | 26 | ne | ne | ne | ověřit za běhu (čip S8, high-g 256 g jako Series 8) | ne | ne |
+| Series 8, Ultra (1) | 26 | ano | ano | ano | ano | Ultra ano [W20, W23] | ne |
+| Series 9–11, Ultra 2–3, SE 3 | 27 | ano (ne SE 3) | ano | ano (ne SE 3) | Series 9+/Ultra 2+ pravděpodobně, ověřit za běhu | Ultra ano; Precision L1 u Series 10, 11 [D38, D40] | ne (watchOS 27 dá typ RMSSD, ale „Recovery HRV“ jen na Series 12/Ultra 4 [D2]) |
+| Series 12, Ultra 4 | 27 | ano | ano | ano | pravděpodobně | Ultra 4 ano, Series 12 ne (L1) [D38, D39]; Apple potvrzuje dvoufrekvenční GPS u všech Ultra | ano [D2, D3] |
 
 Zdroje: SpO2 [D7], teplota [D14, D40], EKG [D2], 800 Hz [D24], GPS [D38–D40, W20], podpora watchOS [D3, D5]. U SpO2 v USA viz [D6, D7]. *Jistota: vysoká, kromě sloupce „800 Hz“ u modelů po Series 8 (střední).*
 
@@ -281,7 +282,7 @@ Zdroje: SpO2 [D7], teplota [D14, D40], EKG [D2], 800 Hz [D24], GPS [D38–D40, W
 - Zda systém zapíše `heartRateRecoveryOneMinute` i po workoutu typu `soccer`.
 - Podpora `CMBatchedSensorManager` na Series 9+, Ultra 2+ a SE 3 (WWDC23 jmenuje jen Series 8 a Ultra).
 - Zda SensorKit PPG pokrývá i workouty třetích stran a s jakou frekvencí.
-- Stav chyby FB24834050 (výpadky tepu na watchOS 27) a zda se týká jen některých modelů.
+- Stav chyby FB24834050 (výpadky tepu na watchOS 27) a zda se týká jen některých modelů. Mezitím vyšly watchOS 27.2, 27.2.1 a 27.3; stav chyby je dál neověřený (vlákno fóra vrátilo 429).
 - Data o komfortu a ochotě nosit hrudní pás ve fotbale a pravidla konkrétních amatérských soutěží (např. FAČR) pro hodinky a pásy.
 - Implementace protokolu Polar PMD (EKG) na watchOS.
 - Odpovědi na Stack Overflow (stránky nešly otevřít).
@@ -369,6 +370,9 @@ Zdroje: SpO2 [D7], teplota [D14, D40], EKG [D2], 800 Hz [D24], GPS [D38–D40, W
 - [W18] Elite HRV – FAQ. https://elitehrv.com/faq
 - [W19] Bevel Help – *Common Questions.* https://help.bevel.health/en/articles/11257601
 - [W20] the5krunner. *Apple Watch Ultra 4 upgrade guide* (9–10/2026). https://the5krunner.com/apple-watch/ultra-4-upgrade-guide/
+- [W21] Antoń K, Nosidlak T, Abazeed A, Maciuk K. 2026. Accuracy of satellite positioning using GNSS smartwatches. Applied Geomatics. https://doi.org/10.1007/s12518-026-00807-x (plný text preprintu: https://doi.org/10.21203/rs.3.rs-9446244/v1)
+- [W22] Alkan RM, Erol S, Mutlu B, Cihan B. 2026. GNSS positioning performance analysis of smartwatches. ISPRS Archives XLVIII-4/W17-2025:21–. https://doi.org/10.5194/isprs-archives-XLVIII-4-W17-2025-21-2026 (plný text)
+- [W23] Apple Newsroom. 2022. Introducing Apple Watch Ultra. https://www.apple.com/newsroom/2022/09/introducing-apple-watch-ultra/ (plný text)
 
 **Odborné články**
 - [P1] Schaffarczyk M, Rogers B, Reer R, Gronwald T. Validity of the Polar H10 Sensor for Heart Rate Variability Analysis during Resting State and Incremental Exercise in Recreational Men and Women. *Sensors* 2022;22(17):6536. https://pmc.ncbi.nlm.nih.gov/articles/PMC9459793/ (obsahuje shrnutí Gilgen-Ammann et al. 2019, *Eur J Appl Physiol* 119:1525–1532; originál jsem neotevřel)
