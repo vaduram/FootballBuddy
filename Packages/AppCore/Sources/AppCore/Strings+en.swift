@@ -71,7 +71,7 @@ extension Strings {
         itemFatigue: "fatigue",
         itemSleepQuality: "sleep quality",
         itemSoreness: "muscle soreness",
-        itemStress: "stress",
+        itemStress: "tension",
         itemMood: "mood",
         sleepMissing: "No sleep recorded last night.",
         sleepDetail: { last, usual in "Last night \(last)" + (usual.map { ", usually \($0)" } ?? "") + "." },

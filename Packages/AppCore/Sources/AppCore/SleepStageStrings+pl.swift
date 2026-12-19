@@ -80,7 +80,7 @@ extension SleepStageStrings {
             "Sypialnia, w której nie jest gorąco i duszno (Okamoto-Mizuno 2012, przegląd).",
         ],
         deepDisrupts: [
-            "Kofeina późno w ciągu dnia: średnio o 11 min mniej snu głębokiego i o 45 min mniej snu w sumie. Kawa co najmniej około 9 godzin przed snem, napój przedtreningowy około 13 godzin (Gardiner 2023, metaanaliza).",
+            "Kofeina późno w ciągu dnia: średnio o 11 min mniej snu głębokiego i o 45 min mniej snu w sumie. Szacunek z modelu daje dla kawy (około 107 mg) około 9 godzin przed snem, a dla napoju przedtreningowego (około 220 mg) około 13 godzin; duża dawka może zaburzyć sen nawet 12 godzin wcześniej (Gardiner 2023, metaanaliza; Gardiner 2025, badanie).",
             "Upał z wilgocią w sypialni (Okamoto-Mizuno 2012, przegląd).",
             "Alkohol dodaje snu głębokiego na początku nocy, ale zaburza drugą połowę (Ebrahim 2013, przegląd).",
         ],

@@ -69,7 +69,7 @@ extension NutritionStrings {
         weighInDrinksNote: "Pití během tréninku nebo před druhým vážením úbytek zmenšuje.",
         saltNote: "Slané jídlo pomůže vodu v těle udržet.",
         alcoholNote: "Větší množství alkoholu zpomaluje obnovu svalů i doplnění tekutin. Když piješ, nejdřív se najez a napij vody.",
-        caffeineNote: "Dnes už bez kávy a energetických nápojů: kofein takhle blízko spánku spánek zkracuje.",
+        caffeineNote: "Dnes už bez kávy a energetických nápojů: kofein takhle blízko spánku může spánek zkrátit.",
         portion: { food, n in
             switch food {
             case .rice: "\(n) g vařené rýže"
@@ -109,7 +109,7 @@ extension NutritionStrings {
             "Žádná čísla o energii: hodinky odhadují výdej energie s chybou přes 20 % (Shcherbina 2017).",
         ],
         whyAlcohol: "Alkohol: asi 1–1,5 g na kg (4–6 piv 0,5 l při 75 kg) zpomalilo v malých laboratorních studiích obnovu svalů; asi 0,5 g/kg vliv nemělo (Barnes 2010, 2011; Parr 2014). UEFA 2021: příležitostně nejvýš 2 jednotky.",
-        whyCaffeine: "Kofein do asi 9 hodin před spaním spánek zkracuje (Gardiner 2023).",
+        whyCaffeine: "Šálek kávy odpoledne spánek většinou nezmění. Velká dávka ho může zkrátit, i když ji vypiješ 12 hodin předem, a nemusíš to poznat (Gardiner 2025).",
         whyMinor: [
             "Do 18 let Football Buddy neukazuje množství na kilogram ani nic o alkoholu a kofeinu: místo toho talíř a obyčejné potraviny.",
             "Příloha na části každého talíře, v den zápasu víc; bílkoviny v každém jídle, první do 2 hodin po tréninku (Sports Dietitians Australia 2014; IOC 2010).",

@@ -80,7 +80,7 @@ extension SleepStageStrings {
             "A bedroom that isn't hot and humid (Okamoto-Mizuno 2012, review).",
         ],
         deepDisrupts: [
-            "Caffeine late in the day: on average 11 min less deep sleep and 45 min less sleep in total. A coffee at least about 9 hours before bed, a pre-workout drink about 13 hours (Gardiner 2023, meta-analysis).",
+            "Caffeine late in the day: on average 11 min less deep sleep and 45 min less sleep in total. A model estimate puts a coffee (about 107 mg) at about 9 hours before bed and a pre-workout drink (about 220 mg) at about 13 hours; a large dose can disturb sleep even 12 hours before (Gardiner 2023, meta-analysis; Gardiner 2025, trial).",
             "Heat with humidity in the bedroom (Okamoto-Mizuno 2012, review).",
             "Alcohol adds deep sleep early in the night but breaks up the second half (Ebrahim 2013, review).",
         ],

@@ -73,7 +73,7 @@ extension Strings {
         itemFatigue: "fatigue",
         itemSleepQuality: "qualité du sommeil",
         itemSoreness: "courbatures",
-        itemStress: "stress",
+        itemStress: "tension",
         itemMood: "humeur",
         sleepMissing: "Aucun sommeil enregistré la nuit dernière.",
         sleepDetail: { last, usual in "Nuit dernière : \(last)" + (usual.map { ", d’habitude \($0)" } ?? "") + "." },
@@ -178,24 +178,24 @@ extension MetricGuide {
             MetricExplanation(
                 id: "checkIn",
                 title: "Questionnaire du matin",
-                summary: "Cinq questions sur ton ressenti : le signe de fatigue le plus sensible dans les sports collectifs.",
+                summary: "Cinq questions sur ton ressenti, comparées seulement à tes propres valeurs habituelles.",
                 what: "Chaque matin, tu notes ta fatigue, la qualité de ton sommeil, tes courbatures, ton stress et ton humeur de 1 à 5, 5 étant le mieux. Au total, de 5 à 25 points. Un interrupteur facultatif « Je me sens malade » garde les jours de maladie hors de tes valeurs habituelles.",
                 why: "Dans les sports collectifs, le ressenti du matin réagit plus nettement aux entraînements et aux matchs que les données cardiaques. Dans une équipe de Premier League, la fatigue, la qualité du sommeil et les courbatures du matin étaient 35 à 40 % moins bonnes le lendemain d’un match puis s’amélioraient les jours suivants, alors que les signes cardiaques bougeaient à peine.",
                 howItWorks: "Le total du jour est comparé à ta moyenne des \(r.wellnessWindowDays) derniers jours, dès que tu as au moins \(r.wellnessMinEntries) questionnaires sur \(r.wellnessMinSpanDays) jours. Les deux jours après un match et les jours de maladie ne comptent pas dans cette moyenne. Le signe est inhabituel quand aujourd’hui est au moins un écart-type et au moins \(Int(r.wellnessMinimumDrop)) points sous ta valeur habituelle, ou quand une réponse vaut \(r.wellnessLowItem) ou moins et \(Int(r.wellnessMinimumDrop)) points de moins que d’habitude. Le lendemain d’un match, dès que tu as \(r.postMatchMinMatches) matchs antérieurs, aujourd’hui est comparé à tes propres lendemains de match : dans cette plage, il compte comme attendu, pas comme inhabituel.",
                 whatToDo: "Réponds chaque matin à la même heure, avant de regarder autre chose, et honnêtement : c’est seulement pour toi. Un score bas le lendemain d’un match est normal ; plusieurs jours bas d’affilée sont une bonne raison d’alléger la semaine.",
                 limits: "Il ne vaut que par ton honnêteté et ta régularité. Il mesure ton ressenti, pas ce qui se passe dans tes muscles.",
-                evidence: "Solide : une revue de 56 études a montré que les mesures subjectives réagissent plus finement à la charge d’entraînement que les mesures objectives."
+                evidence: "Une revue de 56 études a trouvé que les mesures subjectives, souvent composées de plusieurs questions, réagissent plus à la charge d’entraînement que les mesures objectives. Ces cinq questions ne forment pas une échelle validée : compare-les seulement à tes propres valeurs habituelles."
             ),
             MetricExplanation(
                 id: "sleep",
                 title: "Sommeil",
                 summary: "Le sommeil total de la nuit dernière : le moment principal où ton corps récupère.",
                 what: "La durée de ton sommeil sur les 24 heures jusqu’au réveil, siestes comprises, mesurée par l’Apple Watch ou un autre appareil qui enregistre le sommeil dans Santé (par exemple une bague connectée).",
-                why: "Pendant le sommeil, le corps se répare et le cerveau récupère. Dans une grande analyse d’études, dormir 6 heures ou moins a réduit la performance sportive d’environ 7,6 % en moyenne, surtout l’après-midi et le soir.",
+                why: "Pendant le sommeil, le corps se répare et le cerveau récupère. Dans une grande analyse d’études, dormir 6 heures ou moins a réduit la performance sportive d’environ 7,6 % en moyenne, surtout l’après-midi et le soir. Se réveiller tôt a coûté plus que s’endormir tard (environ 7,4 % contre 5,9 %, ce dernier non significatif ; Craven 2022).",
                 howItWorks: "Le signe est inhabituel après \(hours(r.acuteShortNightHours)) heures de sommeil ou moins, seuil où les études trouvent une performance plus faible ; ou sous \(hours(r.shortNightHours)) heures si c’est aussi plus de \(hours(r.personalSleepMarginHours)) heure de moins que ta nuit habituelle (la valeur médiane de tes \(r.sleepWindowNights) dernières nuits ; il en faut au moins \(r.sleepMinNights)) ; ou quand tes \(r.debtNights) dernières nuits cumulent au moins \(hours(r.debtHours)) heures de moins que ton besoin. Une nuit plus courte après un match du soir compte comme attendue si elle reste dans ta plage habituelle pour ces nuits-là. Cela n’excuse que cette nuit-là : le manque de sommeil des \(r.debtNights) dernières nuits compte toujours. Dormir moins de 7 heures par habitude apparaît comme un message de tendance, pas comme une alerte quotidienne. Après une nuit de \(hours(DayPlanner.veryShortNightHours)) heures ou moins, la suggestion du jour devient aussi plus courte et plus facile.",
                 whatToDo: "Une nuit courte n’est pas une raison de sauter l’entraînement : fais plus court et moins intense. Après plusieurs nuits courtes, protège ton sommeil avant d’ajouter de l’entraînement. Porte la montre la nuit avec le mode Sommeil activé, sinon des nuits manquent.",
                 limits: "Les montres mesurent bien la durée totale du sommeil, mais les phases (profond, paradoxal) beaucoup moins précisément : le signe de forme n’utilise donc que la durée totale, et l’app montre les phases seulement par rapport à ta plage habituelle. Chez l’adulte, le lien entre sommeil et blessures n’est pas démontré.",
-                evidence: "Solide pour une performance plus faible après 6 heures ou moins (une méta-analyse de 69 publications). La limite de 7 heures est un consensus d’experts pour le sommeil habituel ; la marge personnelle et la règle de dette sont des choix de l’app. Faible pour les blessures chez l’adulte."
+                evidence: "Moyenne pour une performance plus faible après 6 heures ou moins (une méta-analyse de 69 publications, surtout des hommes). La limite de 7 heures est un consensus d’experts pour le sommeil habituel ; la marge personnelle et la règle de dette sont des choix de l’app. Faible pour les blessures chez l’adulte."
             ),
             MetricExplanation(
                 id: "restingHeartRate",
@@ -226,7 +226,7 @@ extension MetricGuide {
                 what: "Après chaque séance, tu notes ton effort de 1 à 10. La charge de la séance est effort × minutes ; la charge hebdomadaire additionne tes séances des 7 derniers jours, aujourd’hui compris. Les séances sans note comptent avec une estimation d’après la fréquence cardiaque ou la durée, et la carte le précise.",
                 why: "Effort × minutes est la méthode la mieux validée pour mesurer la charge d’entraînement. Elle fonctionne pour n’importe quelle séance, même sans montre, et montre comment une semaine se situe par rapport à ce dont ton corps a l’habitude.",
                 howItWorks: "Les 7 derniers jours sont comparés à ta semaine habituelle, la semaine moyenne des quatre semaines précédentes. Au-delà de \(percent(r.wellAboveUsualLoad)) de ta semaine habituelle, l’app te le dit et la suggestion du jour évite une séance dure de plus.",
-                whatToDo: "Note la séance entière environ 30 minutes après la fin, pas seulement le dernier exercice. Augmente ta charge hebdomadaire progressivement plutôt que par grands sauts.",
+                whatToDo: "Note la séance entière juste après la fin, pas seulement le dernier exercice. Augmente ta charge hebdomadaire progressivement plutôt que par grands sauts.",
                 limits: "Les ratios de charge ne prédisent pas les blessures d’un joueur, donc l’app se contente de décrire ta semaine. Ta semaine habituelle apparaît après quatre semaines de séances.",
                 evidence: "Solide pour effort × minutes comme mesure de charge ; faible pour tout seuil lié aux blessures."
             ),
@@ -244,13 +244,13 @@ extension MetricGuide {
             MetricExplanation(
                 id: "warmUp",
                 title: "Échauffement FIFA 11+",
-                summary: "Un échauffement de 20 minutes qui a réduit les blessures dans le football amateur.",
+                summary: "Un échauffement de 20 minutes associé, dans des études surtout en football de jeunes et universitaire, à moins de blessures.",
                 what: "Un échauffement de 20 minutes en trois parties : exercices de course, puis force, sauts et équilibre, enfin des courses plus rapides. Avant un match, seulement les parties de course.",
-                why: "Dans des essais randomisés en football de loisir et de divisions inférieures, les équipes pratiquant le FIFA 11+ ont eu environ 39 % de blessures en moins. Les ischios nordiques, qui en font partie, ont réduit les blessures aux ischio-jambiers chez les joueurs amateurs.",
+                why: "Dans des essais randomisés, surtout en football de jeunes et universitaire, les équipes pratiquant le FIFA 11+ ont eu moins de blessures. Chez les amateurs adultes, les résultats sont mitigés : chez des vétérans de 43–45 ans, à raison d’une fois par semaine, le nombre total de blessures n’a pas baissé, seulement celui des blessures graves (Hammes 2015). Les ischios nordiques, qui en font partie, peuvent réduire les blessures aux ischio-jambiers chez les joueurs amateurs.",
                 howItWorks: "L’app compte les échauffements que tu marques comme faits cette semaine ; l’objectif est de \(FIFA11Plus.sessionsPerWeek). Avec le rappel activé, elle te le rappelle les jours d’entraînement jusqu’à ce que tu l’atteignes.",
                 whatToDo: "Fais-le au moins deux fois par semaine, idéalement en début d’entraînement. Choisis pour la partie 2 le niveau que tu exécutes proprement.",
                 limits: "Il n’aide que s’il est fait régulièrement et correctement ; l’app ne peut pas vérifier ta technique. Le manuel FIFA 11+ montre chaque exercice.",
-                evidence: "Solide : une méta-analyse d’essais randomisés dans le football amateur."
+                evidence: "Moyenne chez les adultes : la plupart des études portent sur des jeunes et des étudiants, et l’effet dépend de la régularité. Moyenne aussi pour les ischios nordiques, qui peuvent réduire les blessures aux ischio-jambiers."
             ),
         ]
     }

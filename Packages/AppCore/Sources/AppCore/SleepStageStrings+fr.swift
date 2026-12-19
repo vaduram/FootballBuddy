@@ -80,7 +80,7 @@ extension SleepStageStrings {
             "Une chambre ni chaude ni humide (Okamoto-Mizuno 2012, revue).",
         ],
         deepDisrupts: [
-            "La caféine tard dans la journée : en moyenne 11 min de sommeil profond et 45 min de sommeil total en moins. Un café au moins environ 9 heures avant le coucher, une boisson pré-entraînement environ 13 heures (Gardiner 2023, méta-analyse).",
+            "La caféine tard dans la journée : en moyenne 11 min de sommeil profond et 45 min de sommeil total en moins. Une estimation par modèle donne environ 9 heures avant le coucher pour un café (environ 107 mg) et environ 13 heures pour une boisson pré-entraînement (environ 220 mg) ; une forte dose peut perturber le sommeil même 12 heures avant (Gardiner 2023, méta-analyse ; Gardiner 2025, essai).",
             "La chaleur humide dans la chambre (Okamoto-Mizuno 2012, revue).",
             "L’alcool ajoute du sommeil profond en début de nuit mais perturbe la seconde moitié (Ebrahim 2013, revue).",
         ],

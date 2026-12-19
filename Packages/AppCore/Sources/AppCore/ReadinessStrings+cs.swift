@@ -59,7 +59,7 @@ extension ReadinessStrings {
         needGoodRange: { "Tvoje dobré noci: \($0)–\($1)." },
         planBanking: { "Zápas za dva dny: dnes i zítra o \($0) minut dřív do postele, uložíš si trochu spánku navíc." },
         planEveningMatchTonight: "Dnes večerní zápas: pozdější usínání po něm je normální, zítřejší plán ho dožene.",
-        planAfterEveningMatch: { "Po včerejším večerním zápase: dnes o \($0) minut dřív, a když to den dovolí, pomůže 20–30minutový šlofík brzy odpoledne." },
+        planAfterEveningMatch: { "Po včerejším večerním zápase: dnes o \($0) minut dřív, a když to den dovolí, pomůže 20–45minutový šlofík brzy odpoledne." },
         planWeekDebt: { "Za posledních 7 nocí ti do potřeby chybělo \($0). Studie naznačují, že 1 hodinu doženeš zhruba čtyřmi dny o něco delších nocí." },
         planEarlyKickoff: "Raději dřív do postele než kratší konec noci: brzké vstávání ubírá výkon víc než pozdní usínání.",
 

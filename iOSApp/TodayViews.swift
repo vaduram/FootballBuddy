@@ -434,7 +434,7 @@ struct CheckInView: View {
         (String(localized: "Fatigue"), String(localized: "Very tired"), String(localized: "Fresh")),
         (String(localized: "Sleep quality"), String(localized: "Poor"), String(localized: "Great")),
         (String(localized: "Muscle soreness"), String(localized: "Very sore"), String(localized: "None")),
-        (String(localized: "Stress"), String(localized: "Very stressed"), String(localized: "Relaxed")),
+        (String(localized: "Tension, nervousness"), String(localized: "Very stressed"), String(localized: "Relaxed")),
         (String(localized: "Mood"), String(localized: "Low"), String(localized: "Great")),
     ]
 

@@ -80,7 +80,7 @@ extension SleepStageStrings {
             "Ein Schlafzimmer, das nicht heiß und schwül ist (Okamoto-Mizuno 2012, Übersicht).",
         ],
         deepDisrupts: [
-            "Koffein spät am Tag: im Schnitt 11 Min. weniger Tiefschlaf und 45 Min. weniger Schlaf insgesamt. Kaffee mindestens etwa 9 Stunden vor dem Schlafen, ein Pre-Workout-Getränk etwa 13 Stunden (Gardiner 2023, Metaanalyse).",
+            "Koffein spät am Tag: im Schnitt 11 Min. weniger Tiefschlaf und 45 Min. weniger Schlaf insgesamt. Eine Modellschätzung nennt für einen Kaffee (etwa 107 mg) etwa 9 Stunden vor dem Schlafen und für ein Pre-Workout-Getränk (etwa 220 mg) etwa 13 Stunden; eine große Dosis kann den Schlaf noch 12 Stunden vorher stören (Gardiner 2023, Metaanalyse; Gardiner 2025, Studie).",
             "Hitze mit Feuchtigkeit im Schlafzimmer (Okamoto-Mizuno 2012, Übersicht).",
             "Alkohol bringt früh in der Nacht mehr Tiefschlaf, stört aber die zweite Nachthälfte (Ebrahim 2013, Übersicht).",
         ],
