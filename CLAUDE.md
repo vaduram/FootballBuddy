@@ -7,13 +7,13 @@
 - **Bundle ID:** `com.martin.footballbuddy`, hodinky `com.martin.footballbuddy.watchkitapp`
 - **Podporovaná zařízení:** iOS 17+, watchOS 10+ (Apple Watch Series 4 a novější, SE, Ultra). Series 3 končí na watchOS 8, a aktuální Xcode ji už neumí, proto ji nepodporujeme.
 - **Funkce podle hardwaru:** každé hodinky dostanou maximum, které zvládnou. Hodinkové aplikace zjistí schopnosti za běhu (`HardwareProbe`) a `DeviceCapabilities` v AppCore z nich odvodí dostupné funkce.
-- **watchOS:** start, pauza, poločas a konec; živě tep, čas a vzdálenost; záznam přes `HKWorkoutSession` (typ soccer, venku) s GPS trasou. Na Series 8+ a Ultra navíc experimentální záznam pohybu (800 Hz akcelerometr, 200 Hz device motion přes `CMBatchedSensorManager`) pro detekci kopů.
+- **watchOS:** start, pauza, poločas a konec; živě tep, čas a vzdálenost; záznam přes `HKWorkoutSession` (typ soccer, venku) s GPS trasou. Na Series 8+ a Ultra navíc experimentální záznam pohybu pro detekci kopů: kód bere jen akcelerometr (`accelerometerUpdates` z `CMBatchedSensorManager`, 800 Hz), device motion ani gyroskop se zatím neukládají. Rešerše (prosinec 2026, téma 17) pro zápěstí doporučuje 100–200 Hz device motion s gyroskopem; v kódu to zatím není.
 - **iOS:** souhrn, tepové a rychlostní zóny, sprinty, heatmapa, poločasy, srovnání tréninku a zápasu, trendy.
 - **Data:** HealthKit (workout se do telefonu dostane sám) a WatchConnectivity pro vlastní data (poločasy, značky, pohybová data). Backend zatím žádný.
 - **Co nejde:** teplota těla během hry (Series 8+ měří jen v noci), měření SpO₂, HRV nebo dechu na vyžádání (jen čteme, co změřil systém). Okolní teplotu bereme z počasí podle GPS.
 - **Jazyk UI:** základ angličtina, čeština přibude jako lokalizace.
 - **Repo:** veřejné na GitHubu, dokud není Mac (macOS minuty v CI jsou pro veřejné repo zdarma). Po příchodu Macu (cca 17.–18. 12. 2026) se přepne na soukromé. Proto: žádná tajemství v repu (klíče, certifikáty, tokeny patří do GitHub Secrets) a žádný soubor LICENSE.
-- **Použití:** tréninky a přátelské zápasy. V mistrovských zápasech hodinky podle Law 4 nejspíš neprojdou.
+- **Použití:** tréninky a přátelské zápasy. V mistrovských zápasech hodinky nejspíš neprojdou: IFAB Law 4 zakazuje hráčům elektronická zařízení mimo EPTS povolený soutěží, FAČR (Soutěžní řád §47) nechává přípustnost výstroje na rozhodčím, DFB (Regel 4) elektroniku výslovně zakazuje. Chytré hodinky jsou elektronika, výklad je ale střední jistoty (rešerše, témata 18, 22, 30).
 
 ## Prostředí a omezení
 
