@@ -57,6 +57,7 @@ Na 90 minut přepočítáváme všechno, co se sčítá (vzdálenost, rychlý b�
 4. **z metriky:** (hodnota − medián) / (1,4826 · MAD), pod 5 hráči průměr a SD; smrštěné podle minut jako na kartě hráče (n = minuty / 90).
 5. **Skóre:** 50 + 10 × vážený průměr z (výchozí váhy stejné), oříznuté na 1–99. Hráči do 3 bodů od sebe sdílí místo („2=“). Rozpad ukazuje u každé metriky hodnotu na 90 minut a slovy, jak je daleko od skupiny („jasně nad skupinou, +0,9 SO“).
 6. **„Co zlepšit“:** nejmenší zvýšení jedné metriky (po půl SD skupiny, nejvýš 2 SD), které hráče posune před nejbližšího hráče jasně před ním.
+   **Riziko (rešerše 12/2026, téma 14, jistota střední):** je to cíl srovnání vzhůru. Srovnání vzhůru může inspirovat i srazit a velká vzdálenost od lepších odrazuje ([Arigo et al. 2020, JMIR](https://doi.org/10.2196/15642); [Edenne et al. 2026, Digit Health](https://doi.org/10.1177/20552076261490728): po zhlédnutí žebříčku mělo nízkou motivaci asi 21 %, prostřední pořadí se odpojují). Proto před zapnutím držet informaci v procentech a bez hodnocení „nestačíš“ a nabízet žebříček na přání, výchozí jsou kamarádi a malé skupiny.
 
 Je to **srovnání běžeckého výkonu, ne zdraví ani kondice**. Žádný text netvrdí nic o zranění nebo zdraví, hlídá to test `communityTextMakesNoHealthClaims`.
 
@@ -95,11 +96,12 @@ obrazovka `iOSApp/Community/LevelsView.swift` (z karty, z editoru karty, demo `l
 
 ### Soukromí a GDPR (výklad, ne právní rada)
 
-- **Zdravotní data:** jestli jsou kroky nebo vzdálenost zdravotní údaj, záleží na kontextu. Ve spojení s tepem nebo hodnocením zdraví se jimi stávají ([GDPRhub čl. 9](https://gdprhub.eu/Article_9_GDPR), [GDPR Local](https://gdprlocal.com/gdpr-for-wearable-technology/)). Proto **nesdílíme tep, HRV, spánek ani dotazníky** a sdílené metriky neprovazujeme se zdravím.
+- **Zdravotní data:** jestli jsou kroky nebo vzdálenost zdravotní údaj, záleží na kontextu. Ve spojení s tepem nebo hodnocením zdraví se jimi stávají (GDPR čl. 9 a bod odůvodnění 35 „bez ohledu na zdroj“, [znění](https://www.legislation.gov.uk/eur/2016/679/pdfs/eur_20160679_adopted_en.pdf); stačí, že údaje mohou zdravotní stav odhalit „prostřednictvím intelektuální operace spočívající ve spojení nebo dedukci“, SDEU C-21/23, bod 83, [rozsudek](https://collab.dpa.gr/wp-content/uploads/2024/10/CJEU_C-21.23-Lindenapotheke_en.pdf); rešerše 12/2026, téma 18). Proto **nesdílíme tep, HRV, spánek ani dotazníky** a sdílené metriky neprovazujeme se zdravím.
 - **Výslovný souhlas:** obrazovka přesně vyjmenuje, co se sdílí a co ne (přezdívka, země, klub, soutěž, pozice; za týden minuty, vzdálenost, rychlý běh, sprinty, top rychlost, zrychlení, počet tréninků a zápasů a zvlášť součty ze zápasů; mediány soutěže). Co `WeekStats` obsahuje, musí souhlas jmenovat; změna schématu mění i text souhlasu. Bez souhlasu se nic neodešle.
 - **Minimalizace:** jen týdenní součty a profil (přezdívka, země, klub, soutěž, pozice). Nesdílí se jméno, datum narození, poloha, trasy, hřiště, názvy tréninků ani soupeři.
 - **Smazání na žádost:** „Přestat sdílet a smazat sdílená data“ odstraní vše, co hráč vytvořil (profil, týdny, žádosti, odpovědi). Co o něm vytvořili jiní, smazat nesmí; podrobně v kapitole „Smazání sdílených dat“ níže.
-- Obecné zásady GDPR (souhlas, minimalizace, právo na výmaz) uvádím z obecné znalosti. Před vydáním je potřeba ověřit znění a připravit informaci o zpracování.
+- Souhlas a minimalizace: GDPR čl. 5, čl. 7 a čl. 9 odst. 2 písm. a) (výslovný souhlas), informace subjektům čl. 13 ([znění](https://www.legislation.gov.uk/eur/2016/679/pdfs/eur_20160679_adopted_en.pdf)). U práva na výmaz číslo článku rešerše neověřila. Před vydáním je potřeba připravit informaci o zpracování, záznamy o činnostech a screening DPIA (rešerše 12/2026, téma 18, jistota střední).
+- **Veřejná komunita je hostingová služba podle DSA:** potřebuje mechanismus „oznámení a opatření“ (čl. 16); mikropodniky a malé podniky jsou vyňaty z dalších povinností online platforem (čl. 19), kromě čl. 24 odst. 3 ([DSA čl. 16, neoficiální zrcadlo](https://www.eu-digital-services-act.com/Digital_Services_Act_Article_16.html)). Apple u obsahu od uživatelů chce filtr, nahlášení, blokování a zveřejněný kontakt (pravidlo 1.2, [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), znění z 16. 10. 2026). Jistota vysoká u textu, nejde o právní posouzení.
 
 ## Datový model (AppCore)
 
