@@ -2,6 +2,8 @@
 
 Až bude mít Martin Mac (asi 17.–18. 12. 2026). Položky jsou seskupené podle sezení. V každé skupině jsou nahoře riziková místa (⚠): ztráta dat, špatně uložená data, pády. U položky je v závorce zdroj (číslo PR nebo ID rozhodnutí).
 
+Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrávky s pásem) je v `docs/VALIDATION_DAY.md`.
+
 ## Co je potřeba
 
 - Apple Watch Series 4 nebo novější s watchOS 10+. Ovládací prvky (Control Center) potřebují watchOS 26.
