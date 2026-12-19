@@ -1,5 +1,7 @@
 # Zálohy a iCloud
 
+**Stav 19. 12. 2026 (rozhodnutí V1, rešerše 12/2026, témata 16 a 18; jistota výkladu střední, nejde o právní posouzení):** zdravotní data zůstávají jen v zařízení, záloha je ruční export `.footballbuddy`. Plán níže (SwiftData + CloudKit, automatická kopie v iCloud Drive) pro zdravotní data zastavují pravidla App Review 5.1.3(ii) („may not store personal health information in iCloud“, [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), znění z 16. 10. 2026) a licenční smlouva Applu 3.3.3(D), která jmenuje iCloud i CloudKit a bez písemného svolení Applu zakazuje přes ně „create, receive, maintain or transmit“ citlivé zdravotní informace ([DPLA](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/), aktualizovaná 29. 10. 2026). Apple veřejně nerozhodl, zda to platí i pro soukromou databázi CloudKitu. Písemný dotaz Applu je úkol Martina; do odpovědi se nic nestaví. Případná synchronizace se omezí na nezdravotní data (rozpis, hřiště, rozcvičky, nastavení). Za zdravotní se v rešerši počítá tep, HRV, klidový tep, spánek, dotazníky, deník bolesti a váha; vzdálenost a sprinty spíš ne.
+
 ## Co funguje hned (bez placeného účtu)
 
 - **Záloha do souboru:** Nastavení → Backup → „Back up all data“ uloží jeden soubor `.footballbuddy`
@@ -52,7 +54,7 @@ Bez iCloud entitlementu vrací `FileManager.url(forUbiquityContainerIdentifier:)
 zálohu ani nesestaví (dřív při tom 30 s po každém spuštění a každé změně přečetla všechny tréninky). Když složka existuje, hlavní vlákno jen načte bajty tréninků po 20; dekódování, kódování zálohy a zápis běží mimo něj (PERFORMANCE.md V5).
 
 Až přejdou data iPhonu na SwiftData + CloudKit (samostatná větev `feature/swiftdata`), budou se zařízení
-na stejném Apple ID synchronizovat sama. Záloha do iCloud Drive pak zůstane jen jako pojistka pro čistou
+na stejném Apple ID synchronizovat sama. **Pro zdravotní data to po V1 neplatí** (viz Stav nahoře). Záloha do iCloud Drive pak zůstane jen jako pojistka pro čistou
 instalaci a jako soubor, který jde zkopírovat na jiný účet.
 
 ### Proč je vypnutá
@@ -99,12 +101,14 @@ Názvy klíčů entitlementů odpovídají dokumentaci Apple (iCloud Services En
 iCloud Container Identifiers, Ubiquity Container Identifiers); obsah stránek se mi nepodařilo
 strojově načíst, před zapnutím je ověř v Xcode (Signing & Capabilities → iCloud vygeneruje stejné klíče).
 
-3. Na zařízení ověřit: po novém tréninku vznikne v iCloud Drive `Football Buddy/Latest.footballbuddy`;
+3. Pozor: automatická kopie dnes obsahuje i HRV, tep, spánek a dotazníky. Před zapnutím z ní zdravotní data vynechat, jinak narazí na 5.1.3(ii) a 3.3.3(D) (Stav nahoře). Na zařízení ověřit: po novém tréninku vznikne v iCloud Drive `Football Buddy/Latest.footballbuddy`;
    na druhém iPhonu se stejným Apple ID nabídne úvodní obrazovka „Restore from iCloud backup“.
 4. Upravit texty, které dnes slibují, že data iPhone neopustí (seznam v docs/PRIVACY.md, kap. 6), a doplnit
    privacy manifest a štítky soukromí v App Store Connect.
 
 ## SwiftData a CloudKit (synchronizace mezi zařízeními)
+
+**Po V1 platí jen pro nezdravotní data.** Zdravotní modely (ranní dotazník, HRV, klidový tep, spánek, deník bolesti, váha a měření, série tepu a zóny z tréninků) by musely ležet v lokální konfiguraci (`cloudKitDatabase: .none`), ostatní by se synchronizovaly; kompromis: na druhém zařízení by chyběl tep a připravenost a po přeinstalaci by je vrátila jen ruční záloha nebo znovu načtení z Apple Zdraví (rešerše 12/2026, téma 18, kap. 3.12). Dnes se nic nesynchronizuje.
 
 Data iPhonu leží ve SwiftData (`iOSApp/Persistence`), zatím jen lokálně:
 `Persistence.cloudKitDatabase = .none`. Modely jsou připravené na CloudKit, synchronizace se zapne
@@ -140,7 +144,7 @@ ještě čekají na zápis do Apple Zdraví v tomto telefonu (`pendingHealthEffo
    `static let cloudKitDatabase: ModelConfiguration.CloudKitDatabase = .private("iCloud.com.martin.footballbuddy")`
    (nebo `.automatic`, který vezme první kontejner z entitlementů).
 3. Na dvou zařízeních se stejným Apple ID ověřit, že se tréninky, dotazník, HRV, rozpis, rozcvičky
-   a nastavení objeví na obou; v CloudKit Dashboard zkontrolovat záznamy `CD_SessionEntity` atd.
+   a nastavení objeví na obou (po V1 jen ty, které nejsou zdravotní data: dotazník a HRV ne, tréninky bez tepu ano); v CloudKit Dashboard zkontrolovat záznamy `CD_SessionEntity` atd.
 4. Před vydáním v CloudKit Dashboard nasadit schéma do produkce („Deploy Schema Changes“). Další změny
    schématu pak smějí jen přidávat (nový volitelný atribut nebo entitu), nic nemazat ani nepřejmenovávat.
 
@@ -181,7 +185,8 @@ prvním přepsáním zkopíruje pod klíč `<klíč>-unreadable` (první kopie z
    kopii nezmění (bez tréninků se nezapisuje), takže smazaná data v iCloudu zůstanou. Doporučení: soubor pro
    každé zařízení zvlášť (`Latest-<zařízení>.footballbuddy`), obnovu nabízet z nejnovějšího souboru jiného
    zařízení a po „Smazat všechna data“ kopii tohoto zařízení smazat. Dnes je kopie vypnutá (P3), nic se neděje.
-2. **Měření z váhy a přibližná hmotnost v automatické kopii (k rozhodnutí):** Deník bolesti automatická
-   kopie vynechává, měření z váhy a hmotnost ne: se zapnutou volbou „Zahrnout do záloh“ půjdou samy do
-   iCloud Drive, i když text volby mluví o záložních souborech. Doporučení: vynechat je z automatické kopie
-   stejně jako deník bolesti a v ručním souboru je nechat.
+2. **Zdravotní data v automatické kopii (k rozhodnutí):** Deník bolesti automatická kopie vynechává, ale
+   měření z váhy (se zapnutou volbou „Zahrnout do záloh“), HRV, tep, spánek a dotazníky by šly samy do
+   iCloud Drive, i když text volby mluví o záložních souborech; to naráží na 5.1.3(ii) a 3.3.3(D) (Stav nahoře).
+   Doporučení rešerše: z automatické kopie vynechat všechna zdravotní data, nebo ji nechat vypnutou. Po V1
+   (19. 12. 2026) zůstává kopie vypnutá a záloha je ruční soubor, v něm zdravotní data zůstávají.
