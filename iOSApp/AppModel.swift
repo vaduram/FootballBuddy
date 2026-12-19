@@ -233,7 +233,7 @@ final class AppModel {
         demo = arguments.contains("-demo")
         community = CommunityModel(demo: arguments.contains("-demo"))
         let screen = arguments.firstIndex(of: "-screen").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1] : nil }
-        onboardingStartStep = !demo ? 0 : screen == "lookupstep" ? 3 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
+        onboardingStartStep = !demo ? 0 : screen == "watchstep" ? 4 : screen == "lookupstep" ? 3 : screen == "clubstep" ? 2 : screen == "access" ? 1 : 0
         demoScreen = demo ? screen : nil
 
         let stores = demo ? Persistence.makeDemo() : Persistence.make()
@@ -245,11 +245,12 @@ final class AppModel {
 
         if demo {
             var settings = AppSettings()
-            settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep"].contains(screen)
+            settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep", "watchstep"].contains(screen)
             settings.birthYear = 1992
             settings.position = .midfielder
             settings.foot = .right
-            settings.pitches = DemoData.pitches
+            // The `...estimated` screens show a session whose pitch is only guessed from the track.
+            settings.pitches = screen?.hasSuffix("estimated") == true ? [] : DemoData.pitches
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
             if screen != "routine" {
@@ -2299,7 +2300,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) {
             tab = .sessions
         }
@@ -2405,14 +2406,14 @@ final class AppModel {
         case "sleepstages":
             shownExplanation = MetricGuide.sleep
             scrollToSleepStages = true
-        case "summary": if let latest { sessionsPath = [.summary(latest)] }
+        case "summary", "summaryestimated": if let latest { sessionsPath = [.summary(latest)] }
         case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }
         case "summarycharts":
             if let latest {
                 sessionsPath = [.summary(latest)]
                 scrollToHeartRate = true
             }
-        case "pitch": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
+        case "pitch", "pitchestimated": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
         case "pitchzones":
             if let latest {
                 sessionsPath = [.summary(latest), .pitch(latest)]
@@ -2428,7 +2429,7 @@ final class AppModel {
                 sessionsPath = [.summary(match)]
                 diaryEntry = DiaryEntryTarget(id: match)
             }
-        case "share", "sharesquare":
+        case "share", "sharesquare", "shareestimated":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]
                 shareCard = .session(match)
