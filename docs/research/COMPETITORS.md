@@ -1,6 +1,6 @@
 # Football Buddy – rozbor konkurence a co nám chybí
 
-Stav k 28. 11. 2026. Cíl: zjistit, co hráči oceňují na Stravě, Nike Run Club, Garmin Connect, Apple Fitness/Zdraví, Oura, Whoop, Ultrahuman a fotbalových trackerech, a co z toho dává smysl pro jednu aplikaci pro amatérské fotbalisty.
+Stav k 28. 11. 2026, opraveno 19. 12. 2026 podle velké rešerše (témata 15, 23, 24, 26; úpravy jsou označené „12/2026“). Cíl: zjistit, co hráči oceňují na Stravě, Nike Run Club, Garmin Connect, Apple Fitness/Zdraví, Oura, Whoop, Ultrahuman a fotbalových trackerech, a co z toho dává smysl pro jednu aplikaci pro amatérské fotbalisty.
 
 **Metoda a jistota:** webové vyhledávání a čtení stránek v listopadu 2026. Oficiální stránky výrobců se často nenačetly, proto většina údajů pochází z recenzí a srovnávacích webů. U každé aplikace je jistota uvedená. Ceny a rozdělení funkcí mezi tarify se mění, před rozhodnutím je potřeba je ověřit u výrobce. Žádnou funkci jsem si nevymyslel; co se nepodařilo ověřit, je tak označené.
 
@@ -16,7 +16,7 @@ Záznam zápasu a tréninku na Apple Watch (GPS, tep, poločasy, hrudní pás 1 
 
 ### Strava
 - **Co hráči oceňují:** sociální vrstva (kudos, kluby, sledování přátel), segmenty a žebříčky, osobní rekordy, výzvy, heatmapy, plánovač tras. Záznam a sdílení aktivit jsou zdarma [S1, S2].
-- **Placené (Individual cca 80 USD/rok):** plné žebříčky segmentů, Live Segments, tvorba tras, offline mapy, podrobná analýza tréninku, osobní heatmapy; Athlete Intelligence (AI shrnutí) podle většiny zdrojů v placené verzi [S1, S2, S3]. Tréninkové plány se podle jednoho zdroje přesunuly do balíčku s Runna [S2].
+- **Placené (Individual cca 80 USD/rok):** plné žebříčky segmentů, Live Segments, tvorba tras, offline mapy, podrobná analýza tréninku, osobní heatmapy; Athlete Intelligence (AI shrnutí) podle většiny zdrojů v placené verzi [S1, S2, S3]. Tréninkové plány se podle jednoho zdroje přesunuly do balíčku s Runna [S2]. Strava Runnu koupila (oznámeno 4/2025, dokončeno; Runna 119,99 USD/rok, balíček Strava + Runna; 12/2026).
 - **Pro fotbalisty:** sociální motivace, výzvy s kamarády a sdílení výsledku; segmenty a trasy pro fotbal smysl nemají.
 - **Jistota:** vysoká u bezplatného základu a segmentů, nízká až střední u Athlete Intelligence a globální heatmapy.
 
@@ -34,9 +34,9 @@ Záznam zápasu a tréninku na Apple Watch (GPS, tep, poločasy, hrudní pás 1 
 
 ### Apple Fitness a Zdraví (watchOS 26, podle jednoho zdroje i 27)
 - **Co nabízí:** Training Load (posledních 7 dní proti 28, pětistupňová škála) a hodnocení náročnosti od watchOS 11, Vitals, Sleep Score (délka 50 b., pravidelnost 30 b., přerušení 20 b.), Workout Buddy s hlasovým povzbuzováním (Apple Intelligence) [A1, A2, A3].
-- **Novinka podle Mac Observer (neověřeno jinde):** skóre Readiness na Series 12 a Ultra 4, ze Sleep Score a Training Load [A3].
-- **Pro fotbalisty:** základní zátěž a spánek zdarma v systému; fotbal je jen typ cvičení, bez fotbalové analýzy. Pro nás je to konkurence i zdroj dat (Zdraví).
-- **Jistota:** vysoká u watchOS 26 (Apple Support, MacRumors), nízká u Readiness ve watchOS 27.
+- **Readiness (watchOS 27):** skóre ve nové aplikaci Readiness jen na Series 12 a Ultra 4, ze Sleep Score a Training Load [A3]. Potvrzeno Apple Support (12/2026): „use the new Readiness app to view a score“, jen tyto dva modely.
+- **Pro fotbalisty:** základní zátěž a spánek zdarma v systému; fotbal je typ cvičení bez fotbalové analýzy (od watchOS 11 ale měří vzdálenost přes GPS; podle dvou vývojářů bez trasy, bez sprintů a heatmapy; 12/2026). Pro nás je to konkurence i zdroj dat (Zdraví).
+- **Jistota:** vysoká u watchOS 26 (Apple Support, MacRumors) i u Readiness ve watchOS 27 (Apple Support, 12/2026).
 
 ### Oura
 - **Zdarma:** tři denní skóre (spánek, připravenost, aktivita) jako čísla [O1, O2].
@@ -59,15 +59,15 @@ Záznam zápasu a tréninku na Apple Watch (GPS, tep, poločasy, hrudní pás 1 
 
 | Produkt | Forma | Co nabízí | Cena / model | Jistota |
 |---|---|---|---|---|
-| STATSports (Apex Athlete Series, nově Academy) | GPS vesta | 24 metrik, heatmapa, zóny třetin hřiště, srovnání s profesionály, týmy a žebříčky, tréninkové plány, AI koučink, 200+ video drilů, síla, výživa | jednorázový nákup, bez předplatného [F1, F2] | střední (přejmenování na Academy odvozené z přesměrování) |
-| Catapult One | GPS vesta 10 Hz | vzdálenost, sprinty, top rychlost, intenzita, heatmapa, plány | podle jednoho zdroje už jen týmové členství; dříve 179 USD/rok [F3, F4] | střední až nízká |
-| PlayerData EDGE | GPS pro týmy | týmové metriky, hráči vidí svá data, export | předplatné [F5] | nízká |
-| Playermaker | senzory na kopačkách | doteky míče (noha, typ), přihrávky, střely, první dotek, obě nohy, rychlost kopu; týdenní cíle; srovnání s akademiemi a profesionály | cena neověřena [F6] | vysoká u funkcí (oficiální web) |
-| Footbar Meteor | senzor na lýtku | přihrávky, střely (podle studie KNVB F1 93 % u střel – údaj výrobce), karta hráče, žebříčky | 59 € + 39,99 €/rok [F7, F8] | střední |
-| Tracktics | GPS na opasku | vzdálenost, sprinty, top rychlost, heatmapa; bez tepu | 149 € (model se měnil) [F9] | střední |
+| STATSports (Apex Athlete Series, nově Academy) | GPS vesta | 24 metrik, heatmapa, zóny třetin hřiště, srovnání s profesionály, týmy a žebříčky, tréninkové plány, AI koučink, 200+ video drilů, síla, výživa | jednorázový nákup, bez předplatného [F1, F2]; 12/2026: Academy 320 USD / 220 GBP, Pro 340 USD, Elite 360 USD; aplikace Academy nahradila Apex Athlete Series 10/2025 bez přenosu starší historie | střední (přejmenování na Academy odvozené z přesměrování) |
+| Catapult One | GPS vesta 10 Hz | vzdálenost, sprinty, top rychlost, intenzita, heatmapa, plány | podle jednoho zdroje už jen týmové členství; dříve 179 USD/rok [F3, F4]. 12/2026: výrobce podle e-mailu citovaného v recenzi ukončil prodej jednotlivcům v 11/2024, recenze 2026 ale jednotlivce v aplikaci za ~179 USD/rok stále uvádí; stav sporný | střední až nízká |
+| PlayerData EDGE | GPS pro týmy | týmové metriky, hráči vidí svá data, export | předplatné [F5]; 12/2026: EDGE Air (19 g), cena jen na poptávku, AI asistent CoachMate, seed kolo 9/2025 | nízká |
+| Playermaker | senzory na kopačkách | doteky míče (noha, typ), přihrávky, střely, první dotek, obě nohy, rychlost kopu; týdenní cíle; srovnání s akademiemi a profesionály | 199 USD (2.0), 229 USD (CITYPLAY), obnova ~149,99 GBP/rok (podle recenze; 12/2026) [F6] | vysoká u funkcí (oficiální web) |
+| Footbar Meteor | senzor na lýtku | přihrávky, střely (podle studie KNVB F1 93 % u střel – údaj výrobce), karta hráče, žebříčky | 59 € + 39,99 €/rok [F7, F8]; web 12/2026: senzor 59 €, s ročním Gold 89 €, s doživotním Gold 179 €, samostatnou roční cenu neuvádí | střední |
+| Tracktics | GPS na opasku | vzdálenost, sprinty, top rychlost, heatmapa; bez tepu | 149 € (model se měnil) [F9]; 12/2026: web je z roku 2021 a má vložené spamové odkazy, produkt je pravděpodobně opuštěný (u firmy neověřeno) | střední |
 | Scorza | vesta pro hodinky | heatmapa, sprinty, vzdálenost, tepové zóny, zápasový deník (soupeř, skóre, hřiště), sync do Zdraví, týmy | předplatné, vesta zdarma v 1. roce [F10] | střední (hlavně vlastní web) |
 
-**Pro nás:** přímý konkurent je hlavně Scorza (stejný princip: hodinky místo vesty). Fotbaloví hráči oceňují technické metriky (doteky, přihrávky, střely), kartu hráče, srovnání a žebříčky, zónovou analýzu a tréninkové plány s videi.
+**Pro nás:** Scorza není jediný konkurent. Rešerše 12/2026 našla nejméně 29 hodinkových fotbalových aplikací bez hardwaru; obsahem je nám nejblíž Soccer Fitness Tracker (zátěž, regenerace, import FIT, „Data Not Collected“). Štítek „Data Not Collected“ má nejméně 11 těchto aplikací, takže nás neodlišuje. Fotbaloví hráči oceňují technické metriky (doteky, přihrávky, střely), kartu hráče, srovnání a žebříčky, zónovou analýzu a tréninkové plány s videi.
 
 ---
 
@@ -93,7 +93,7 @@ Ano, spánek a další data z prstenu umíme načíst, pokud je zařízení zapi
 | Odznaky, série, osobní milníky | NRC, Strava | ne | vysoká (motivace) | S | ne |
 | Výzvy s kamarády | NRC, Strava | ne | vysoká | M | ano (CloudKit, placený účet) |
 | Týmový režim pro trenéra | STATSports, PlayerData, Catapult Team, Scorza | ne | vysoká pro kluby | L | ano |
-| Tréninkové plány pro fotbalisty | STATSports, Catapult, Garmin Coach, NRC | ne (jen doporučení dne) | vysoká | M | ne |
+| Tréninkové plány pro fotbalisty | STATSports, Catapult, Garmin Coach, NRC, Ballers Club („Train“), Soccer Plus, Footly | ne (jen doporučení dne) | vysoká | M | ne |
 | Knihovna cviků s videem/animací | STATSports | jen FIFA 11+ text | střední | M (obsah, licence) | ne |
 | Hlasové vedení individuálního kondičního běhu | NRC, Apple Workout Buddy | ne | střední | M | ne |
 | Deník návyků a jejich vliv | Whoop Journal, Oura tagy | ne | vysoká | M | ne |
@@ -104,7 +104,7 @@ Ano, spánek a další data z prstenu umíme načíst, pokud je zařízení zapi
 | Technické metriky: střely, přihrávky, doteky | Playermaker, Footbar | ne (sběr dat beta) | velmi vysoká | L | ne, ale data a zařízení |
 | Zónová analýza hřiště (třetiny, strany) | STATSports | ne (jen heatmapa) | střední | S | ne |
 | Benchmarky podle pozice a úrovně | STATSports, Playermaker | ne | střední | M | ne (data z literatury) |
-| Zápasový deník (minuty, góly, asistence, hodnocení) | Scorza | částečně (soupeř, skóre) | vysoká | S | ne |
+| Zápasový deník (minuty, góly, asistence, hodnocení) | dnes standard: Scorza, FullPitch, MatchDay, Heatiz, KickLog, MyGoal, Memo, JoGi, SoccerTrackr | ano (soupeř, skóre, minuty, pozice, góly, asistence, hodnocení) | vysoká | S | ne |
 | Sdílecí karta tréninku (Instagram) | Strava, NRC | ne | střední | S | ne |
 | Volba zdroje spánku (prsten) | – | ne | střední | S | ne |
 | Sync do Stravy | (přes Apple Zdraví automaticky) | nepřímo | střední | S | ne |
@@ -128,6 +128,7 @@ Seřazeno podle hodnoty a náročnosti. Formát je připravený jako GitHub user
 3. **Zápasový deník** · vysoká · S · bez serveru
    Jako hráč chci k zápasu zapsat minuty, góly, asistence a vlastní hodnocení výkonu, abych měl přehled o sezóně, nejen o běhání.
    *Kritéria:* předvyplněno z rozpisu (soupeř, doma/venku), jedno klepnutí po zápase, statistiky v kartě hráče.
+   *Stav 12/2026:* hotovo, deník má minuty, pozici, góly, asistence a hodnocení.
 
 4. **Cílová zátěž na dnešek** · vysoká · S · bez serveru
    Jako hráč chci vidět rozsah zátěže na dnešek (např. 300–450 jednotek) podle připravenosti a rozpisu, abych věděl, jak moc zabrat.
@@ -183,7 +184,7 @@ Seřazeno podle hodnoty a náročnosti. Formát je připravený jako GitHub user
 
 ## 6. Co nesmíme převzít (pravidla zdravotních tvrzení)
 
-- **Ukazatele rizika zranění:** jeden affiliate článek uvádí u Catapult One „Injury Risk Indicator“ (neověřeno) [F11]. U nás zakázané (SPORTS_SCIENCE.md 3.4 a 9.1).
+- **Ukazatele rizika zranění:** jeden affiliate článek uvádí u Catapult One „Injury Risk Indicator“ (neověřeno) [F11]. Ověřeno u jiného výrobce (12/2026): OLIVER otevřeně nabízí „injury risk“ a Return-to-Play index. U nás zakázané (SPORTS_SCIENCE.md 3.4 a 9.1).
 - **„Biologický věk“ a zdravotní skóre** (Oura Cardiovascular Age, Whoop Healthspan, Ultrahuman Ultra Age): mimo fitness/wellness rámec a bez validace pro nás; nepřebírat.
 - **EKG, krevní tlak, nepravidelný rytmus** (Whoop Life, Ultrahuman AFib PowerPlug): regulované zdravotnické funkce, nepřebírat.
 - **Výzvy a odznaky odměňující nejvíc zátěže**: v rozporu s naším popisným přístupem k zátěži; odměňovat pravidelnost a prevenci, ne objem.
@@ -193,11 +194,11 @@ Seřazeno podle hodnoty a náročnosti. Formát je připravený jako GitHub user
 
 ## 7. Nejsilnější rozdíly Football Buddy
 
-1. **Fotbalový kontext regenerace:** připravenost a doporučení dne se plánují podle rozpisu zápasů (MD±n, nahuštěné týdny). Oura, Whoop ani Garmin zápasy neznají.
-2. **Bez vesty a bez předplatného hardwaru:** jen Apple Watch, kterou hráč má (podobně Scorza, ale ta vyžaduje vestu a předplatné).
+1. **Fotbalový kontext regenerace:** připravenost a doporučení dne se plánují podle rozpisu zápasů (MD±n, nahuštěné týdny). Oura, Whoop ani Garmin zápasy neznají. Fotbalové aplikace to ale už začínají (12/2026): Heatiz (readiness ke každému zápasu), Ballers Club (týdenní plán kolem zápasů), KickLog (4týdenní zátěž), takže to není unikát.
+2. **Bez vesty a bez předplatného hardwaru:** jen Apple Watch, kterou hráč má. Rozdíl to ale není (12/2026): watch-only je celá kategorie hodinkových fotbalových aplikací; Scorza vyžaduje vestu a předplatné.
 3. **Transparentnost:** každé číslo má vysvětlení z rešerše a osobní rozbor z vlastních dat, žádné tajné skóre (Oura rozpad skóre zpoplatňuje).
-4. **Srovnání v rámci vlastní soutěže:** žebříček kluků z téže ligy s přepočtem na 90 minut a pozici; fotbalové trackery srovnávají hlavně s profesionály nebo celosvětově.
-5. **Sjednocení dat:** spánek z prstenu, zátěž z hodinek, rozpis z kalendáře a import z Garminu či Corosu na jednom místě.
+4. **Srovnání v rámci vlastní soutěže:** žebříček kluků z téže ligy s přepočtem na 90 minut a pozici; fotbalové trackery srovnávají hlavně s profesionály nebo celosvětově. Rozdíl jen částečný (12/2026): žebříčky mají i Scorza (podle hřiště), Hoof, Pitch Pulse a KickOff.
+5. **Sjednocení dat:** spánek z prstenu, zátěž z hodinek, rozpis z kalendáře a import z Garminu či Corosu na jednom místě. Import samotný už dělají i Soccer Fitness Tracker a KickHeroes (12/2026).
 
 ---
 
