@@ -43,7 +43,7 @@ u součtu SD neuvádím (studie nedávají kovarianci). Sprinty jsou **vzdáleno
 | **Nižší profesionální** | Sæterbakken 2019 [1]: Norsko, 2. liga, týž klub, 95 pozorování **[pro]** | ZXY 20 Hz | 11 037 ± 788 | 814 (679 ± 247 + 135 ± 76) | 135 ± 76 | – |
 | **Poloprofesionální** | Jackson 2025 [5]: Anglie, 6. úroveň (National League North), tým s hráči na plný úvazek v soutěži plno- i částečně profesionálních klubů, 311 celých zápasů | Polar Team Pro GPS 10 Hz | 10 479 ± 421 | 530 (431 ± 62 + 99 ± 26) | 99 ± 26 (práh 25,1 km/h) | – |
 | **Regionální amatéři** | Miguel 2022 [6]: Portugalsko, regionální liga, 1 tým, 23 zápasů, 155 pozorování | PlayerTek GPS 10 Hz | 10 265 ± 963 | 651 (503 ± 198 + 148 ± 111) | 148 ± 111 | – |
-| – (rychlost) | Gordon et al. [7]: „high-level amateur“, 12 zápasů | v abstraktu neuveden | – | – | – | 29,1 ± 2,1 km/h (průměrná zápasová špička) |
+| – (rychlost) | Gordon et al. [7]: „high-level amateur“, 17 hráčů, 12 zápasů | GPS 10 Hz (podle abstraktu) | – | – | – | 29,1 ± 2,1 km/h (průměrná zápasová špička) |
 | – (jen kontext) | Sæterbakken 2019 [1]: Norsko, 4. úroveň, rezerva téhož klubu (amatéři), 76 pozorování | ZXY 20 Hz | 11 057 ± 953 | 846 (702 ± 309 + 144 ± 103) | 144 ± 103 | – |
 
 **Mediány:** žádná z otevřených studií mediány neuvádí, všude jsou průměry ± SD (Collins 2025
@@ -81,6 +81,7 @@ a obrazovka studie stejně označuje jako přibližné.
   sprintů **0–25 %**, nejvyšší rychlost **0 %**. Horní meze jsou největší rozdíly změřené stejným
   systémem (Norsko pro rychlý běh, Bundesliga pro sprinty, Bundesliga pro vzdálenost); dolní mez 0,
   protože v Anglii a ve Španělsku po přepočtu na efektivní čas rozdíl mizel nebo se otáčel.
+  Poznámka k nejvyšší rychlosti (rešerše 12/2026): 0 % platí pro rychlost naměřenou v zápase (Djaoui 2017 [15]). Ve sprintovém testu se úrovně liší o 1–4 % (Haugen TA, Tønnessen E, Seiler S. Int J Sports Physiol Perform 2013;8(2):148–156, https://doi.org/10.1123/ijspp.8.2.148, jen abstrakt), takže „0 %“ je spíš podhodnocení. Kód (`LeagueLevels.swift`) drží 0, změna čeká na kód.
 - Co rozlišuje úrovně, je spíš vysoká intenzita než celková vzdálenost (Bangsbo 2014 to píše
   i jako hlavní bod přehledu [9]), ale nižší soutěž nemusí být „méně náročná“: delší míč, víc
   přechodů a míč víc ve hře mohou znamenat víc rychlého běhu (Bradley 2013 to tak vysvětluje [14]).

@@ -26,7 +26,7 @@ Podklad pro zobrazení fází spánku (bdění / REM / core / hluboký) z Apple 
    - *Jistota: střední.*
 5. **Co fáze spolehlivě mění:**
    - **Alkohol** zkracuje REM už od dávky asi dvou standardních nápojů, s dávkou se to zhoršuje [S58].
-   - **Kofein** zkracuje hluboký spánek o 11,4 min a celkový spánek o 45 min. Kávu je potřeba vypít nejméně 8,8 h před spaním [S59].
+   - **Kofein** zkracuje hluboký spánek o 11,4 min a celkový spánek o 45 min. Doba před spaním závisí na dávce: 8,8 h je modelový odhad z metaanalýzy pro kávu se 107 mg [S59]; randomizovaný pokus (Gardiner 2025, Sleep 48(4):zsae230) ukázal, že 100 mg ani 4 h před spaním spánek v průměru nezměnilo, kdežto 400 mg 4 h před spaním ho zkrátilo o 50,6 min.
    - **Zkrácená noc** bere hlavně REM a N2, hluboký spánek se zachová [S39].
    - **Teplo s vlhkostí** ubírá hluboký spánek [S67].
    - **Večerní cvičení** spánku obecně neškodí [S60]. Intenzivní trénink končící 0,5–4 h před spaním snížil REM o 2,34 % [S61].
@@ -72,6 +72,7 @@ Ověřeno na developer.apple.com, stránky jsem četl přes jejich JSON verzi [S
 
 ### 1.2 Které hodinky a verze watchOS fáze zapisují
 
+- **Dýchací poruchy ve spánku (zmínka, nepoužívat):** HealthKit má typ `appleSleepingBreathingDisturbances` (iOS 18 / watchOS 11, https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/applesleepingbreathingdisturbances) a Apple Watch umí upozornit na možnou spánkovou apnoi (zdravotnická funkce Apple, bez diagnózy; https://support.apple.com/en-us/120031). Aplikace je nečte a nepoužívá; apnoe a její upozornění jsou zdravotnická věc.
 - **watchOS 9 (12. 9. 2022):** „Apple Watch can estimate when users are in REM, Core, or Deep sleep, and when they are awake.“ Vyžaduje Apple Watch Series 4 nebo novější a iPhone s iOS 16 [S12]. **Ověřeno.** *Jistota: vysoká.*
 - **Historie podle Apple [S15]:**
   - watchOS 7 (2020) rozlišoval jen spánek a bdění. Funguje od Series 3.
@@ -298,7 +299,7 @@ Jen pro kontrolu věrohodnosti dat, **ne jako cíl pro hráče** (kapitola 5). P
 | Faktor | Vliv na fáze | Dávka a podmínky | Typ důkazu | Jistota | Zdroj |
 |---|---|---|---|---|---|
 | **Alkohol** | REM nastupuje později a je ho méně; hluboký spánek v první polovině noci přibývá; druhá polovina noci je neklidnější | REM narušený už při ≤ 0,50 g/kg (asi 2 standardní nápoje), s dávkou hůř; usínání a nástup N3 se zkrátí až od ≥ 0,85 g/kg (asi 5 nápojů); vliv na celkový spánek nejistý | metaanalýza 27 studií + přehled laboratorních studií | vysoká | [S58], [S57] = [D2] |
-| **Kofein** | hluboký spánek (N3) −11,4 min (−1,4 % spánku), N1 +6,1 min (+1,7 %); celkový spánek −45 min, účinnost spánku −7 %, usínání +9 min, WASO +12 min | káva (107 mg / 250 ml) aspoň 8,8 h před spaním; předtréninkový nápoj (217,5 mg) aspoň 13,2 h před spaním | metaanalýza 24 studií | vysoká pro směr, střední pro přesné hranice | [S59] |
+| **Kofein** | hluboký spánek (N3) −11,4 min (−1,4 % spánku), N1 +6,1 min (+1,7 %); celkový spánek −45 min, účinnost spánku −7 %, usínání +9 min, WASO +12 min | modelový odhad (podle dávky): káva (107 mg / 250 ml) 8,8 h před spaním, aby celkový spánek neklesl; předtréninkový nápoj (217,5 mg) 13,2 h před spaním | metaanalýza 24 studií | vysoká pro směr, střední pro přesné hranice | [S59] |
 | **Večerní cvičení** | SWS +1,3 p. b., stadium 1 −0,9 p. b., REM nastupuje o 7,7 min později | intenzivní cvičení končící ≤ 1 h před spaním může prodloužit usínání a zhoršit celkový spánek a účinnost spánku | metaanalýza 23 experimentů | střední až vysoká | [S60] |
 | **Večerní intenzivní trénink** | REM −2,34 %, jinak beze změny | intenzivní trénink končící 0,5–4 h před spaním; 2–4 h před spaním spánek nenarušil; pravidelný večerní intenzivní trénink spánek nenarušil | metaanalýza 15 akutních studií, 194 lidí 18–50 let | střední | [S61] |
 | **Cvičení obecně** | jednorázové cvičení: malý příznivý vliv na SWS, stadium 1 a celkový spánek, „small effect“ na REM (směr v abstraktu neuveden) | – | metaanalýza 66 studií | střední | [S62] |
@@ -312,7 +313,7 @@ Jen pro kontrolu věrohodnosti dat, **ne jako cíl pro hráče** (kapitola 5). P
 ### 4.2 Poznámky k jednotlivým faktorům
 
 - **Alkohol a definice „standardního nápoje“:** převod na nápoje (≤ 0,50 g/kg ≈ 2, ≥ 0,85 g/kg ≈ 5) je od autorů [S58]. V různých zemích se standardní nápoj liší. *Odvozeno:* kategorie „3 a víc“ z deníku návyků (DAY_PLANNING.md, kapitola 4) leží nad dávkou, kde už metaanalýza vidí úbytek REM.
-- **Kofein a hranice „po 14:00“:** DAY_PLANNING.md původně používal hranici 14:00; kód dnes bere osobní čas (obvyklé usínání − 9 h, 14:00 jen bez dat). Při usínání ve 22:45 je to 8,75 h, tedy zhruba odpovídá 8,8 h z [S59] pro kávu. Pro předtréninkové nápoje (13,2 h) by hranice musela být dřív. *Odvozeno.* O vlivu kofeinu na REM abstrakt [S59] nic neříká, takže to nevím.
+- **Kofein a hranice „po 14:00“:** DAY_PLANNING.md původně používal hranici 14:00; kód dnes bere osobní čas (obvyklé usínání − 9 h, 14:00 jen bez dat). Při usínání ve 22:45 je to 8,75 h, tedy zhruba odpovídá modelovému odhadu 8,8 h z [S59] pro kávu se 107 mg (pro menší dávku neplatí tak přísně, pro větší nestačí). Pro předtréninkové nápoje (13,2 h) by hranice musela být dřív. *Odvozeno.* O vlivu kofeinu na REM abstrakt [S59] nic neříká, takže to nevím.
 - **Večerní zápasy ve fotbale:**
   - Nédélec 2019: po zápasech s výkopem po 18:00 klesl čas v posteli o 1:39 h a celkový spánek o 1:32 h proti tréninkovým dnům. 90 % hráčů hlásilo horší spánek [S54]. Měřeno **jen aktigrafií, bez fází**.
   - Fullagar 2016: 20 vysoce trénovaných amatérů, výkop ve 20:45. Bez zvláštní spánkové hygieny měli v noci po zápase kratší spánek než obvykle. Krátká spánková hygiena spánek prodloužila, ale fyzickou regeneraci nezlepšila [S55]. Spánek se měřil objektivně, metodu abstrakt neuvádí, fáze ne.
@@ -390,7 +391,7 @@ Všechna čísla v této kapitole jsou **naše volba**. Pro amatérské fotbalis
 
 - **Výpočet:** pro každou fázi medián a mezikvartilové rozpětí (25.–75. percentil) z posledních **28 nocí** s fázemi ze stejného zdroje. Rozsah se ukáže až od **14 nocí**, do té doby „sbíráme data (9/14 nocí)“.
 - **Proč IQR:** je odolné vůči odlehlým nocím a dá se vysvětlit větou „polovina tvých nocí byla v tomto rozmezí“.
-- **Nová řada:** když se změní typ hodinek (`productType`) nebo hlavní verze watchOS překročí hranici 26 (`operatingSystemVersion`) [S10, S11, S15], obvyklý rozsah se začne počítat znovu. Starší rozsah se ukáže s poznámkou „změnil se algoritmus hodinek, srovnání nemusí sedět“.
+- **Nová řada:** když se změní typ hodinek (`productType`) nebo se změní hlavní verze watchOS (`operatingSystemVersion`; nejen přechod přes 26) [S10, S11, S15], obvyklý rozsah se začne počítat znovu. Totéž platí pro každou další hlavní verzi, i watchOS 27 (Apple hlásí další změnu měření spánku, jak, neřekl; rešerše 12/2026). Starší rozsah se ukáže s poznámkou „změnil se algoritmus hodinek, srovnání nemusí sedět“.
 
 ### 6.3 Kdy upozornit na odchylku (naše pravidlo)
 
@@ -449,7 +450,7 @@ Kód: `Packages/AppCore/Sources/AppCore/SleepStages.swift`, texty `SleepStageStr
 - **Poznámka o přesnosti** (5.2, bod 4) je vidět vždy, když sekce ukazuje minuty fází: u pruhu minulé noci i u vzorců, také když minulá noc fáze nemá (`SleepStageReport.showsAccuracyNote`).
 - **Vzorce (aspoň 5 nocí v každé skupině, 90 dní):** REM po 3 a více drincích proti večerům bez alkoholu, při méně než 5 takových nocích po jakémkoli alkoholu; hluboký spánek a REM po večerních zápasech (výkop od 18:00), při méně než 5 po zápasových dnech; hluboký spánek po pozdním kofeinu. Alkohol a kofein vynechávají noci po zápase jako deník návyků. Vzorec se ukáže jen při rozdílu aspoň 10 min (core 20 min), v obou směrech, se štítkem „jasné / náznak“ z `PatternTest`. Věta „zatím žádný jasný rozdíl“ (6.4) se neukazuje, aby sekce nerostla.
 - **Karty fází:** k čemu fáze je, co pomáhá, co ji narušuje (se štítky zdrojů z 6.6 a dalších: Ebrahim 2013, Chang 2015, Walker 2002, Pan a Rickard 2015, Boulos 2019, Halson 2014), jak přesné to je a síla důkazů.
-- **Nezavedeno (otevřené):** přepínač na skrytí fází (5.2, bod 10), nová řada rozsahu po změně hodinek nebo přechodu na watchOS 26 (6.2), vzorec „trénink těsně před spaním“ (6.4).
+- **Nezavedeno (otevřené):** přepínač na skrytí fází (5.2, bod 10), nová řada rozsahu po změně hodinek nebo hlavní verze watchOS (26, 27 i další; 6.2), vzorec „trénink těsně před spaním“ (6.4).
 - **Hodinky a prsten zároveň (rozhodnuto 4. 12. 2026, Z10):** délka noci se dál vybírá podle nejdelšího hlavního spánku (hodinky vyhrají při rozdílu do 10 min). Fáze se berou zvlášť: ze zvoleného zdroje spánku, pokud tu noc fáze zapsal, jinak z hodinek, které je zapsaly, jinak z jiného zařízení s fázemi (nejdelší hlavní spánek). Kdo nosí obojí, má fáze každou noc z hodinek.
 
 ---

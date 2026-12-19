@@ -18,9 +18,9 @@ Konvence (stejné jako DAY_PLANNING.md):
 
 ## 0. Shrnutí pro Martina
 
-1. **Před tréninkem a zápasem: dynamicky.** Statická výdrž ≥ 60 s na sval sníží sílu a výbušnost o několik procent. Kratší výdrže skoro nic nedělají a v plné rozcvičce s dynamickým pohybem potom je vliv zanedbatelný [Y1, Y2, Y3, Y5]. *Jistota: vysoká.*
+1. **Před tréninkem a zápasem: dynamicky.** Statická výdrž ≥ 60 s na sval sníží sílu izolovaného svalu (ES −0,84 při ≥ 60 s), ale skok a sprint ne (skok ES +0,15; Warneke 2024 [Y35]). Kratší výdrže skoro nic nedělají a v plné rozcvičce s dynamickým pohybem potom je vliv zanedbatelný [Y1, Y2, Y3, Y5]. *Jistota: vysoká.*
 2. **Po tréninku strečink regeneraci neurychlí.** Na sílu ani na bolest svalů za 24–72 h nepomohl [Y6]. Panel expertů ho jako regeneraci nedoporučuje, ale nechává ho na chuti hráče [Y5]. *Jistota: střední (málo studií, nízká kvalita).*
-3. **Rozsah pohybu dlouhodobě roste,** když se protahuje pravidelně aspoň 2 týdny. Statický strečink a PNF víc než dynamický [Y8]. Dávka: aspoň 5 min týdně na sval a aspoň 5 dní v týdnu [Y9]; panel expertů radí 2–3 série denně po 30–120 s [Y5]. *Jistota: vysoká, že roste; střední pro přesnou dávku.*
+3. **Rozsah pohybu dlouhodobě roste,** když se protahuje pravidelně aspoň 2 týdny. Statický strečink a PNF víc než dynamický [Y8]. Dávka: aspoň 5 min týdně na sval a aspoň 5 dní v týdnu [Y9] (jen Thomas 2018; větší a novější Konrad 2024 [Y36] vliv frekvence, objemu ani intenzity nenašel, Arntz 2023 [Y37] našel vliv počtu opakování a času pod tahem); panel expertů radí 2–3 série denně po 30–120 s [Y5]. *Jistota: vysoká, že roste; střední pro přesnou dávku.*
 4. **Zranění: nic neslibovat.** Nejnovější velká metaanalýza (15 studií v analýze, přes 9 000 lidí) účinek strečinku na zranění nenašla, jistota důkazů velmi nízká [Y12]. Menší metaanalýza našla méně svalových zranění, ale jen ze 3 studií [Y13]. Ve fotbale samotný strečink zadních stehen nepomohl, Nordic ano [Y14]. *Jistota: střední, že spolehlivý účinek není prokázán.*
 5. **Jóga:** v malé studii u sportovců zlepšila ohebnost a rovnováhu [Y16]. Mobilitní trénink obecně výkon sportovců nezhoršuje [Y18]. U profi fotbalistů 12 týdnů jógy 2× týdně nezhoršilo sprint ani změny směru (jen konferenční abstrakt) [Y17]. V randomizovaných studiích je stejně bezpečná jako běžné cvičení [Y19]. *Jistota: nízká až střední.*
 6. **Dýchání:** pomalé dýchání (kolem 6 dechů za minutu) zvedá HRV během cvičení a krátce po něm [Y20]. 15 min před spaním po 30 dní zlepšilo subjektivní spánek oproti sociálním sítím [Y21]. Po sprintových intervalech ale 10 min dýchání nepřineslo nic [Y22]. *Jistota: nízká až střední.* Nabízet jako zklidnění, ne jako lék na spánek.
@@ -50,7 +50,7 @@ Konvence (stejné jako DAY_PLANNING.md):
 - **Strečink po zátěži [Y6]:** metaanalýza 10 RCT (229 lidí). Na obnovu síly nic (ES −0,08). Na bolest svalů za 24, 48 a 72 h nic (ES −0,09 až −0,24, CI −0,70 až 0,28). Jistota důkazů velmi nízká. Autoři radí doporučení nedávat. **Ověřeno** (abstrakt). *Jistota: střední.*
 - **Panel expertů [Y5]** (100 % shody): strečink jako regeneraci nedoporučuje, „může být ponechán na individuální preferenci“. **Ověřeno.**
 - **Vyklusání obecně** regeneraci neurychluje (Van Hooren & Peake 2018, ve WORKOUTS.md).
-- **Pěnový válec [Y26]:** metaanalýza. Před výkonem malé krátkodobé zlepšení ohebnosti a sprintu bez ztráty síly. Po výkonu malé snížení bolesti svalů. **Ověřeno** (plný text, závěry); přesná procenta jen sekundárně. *Jistota: střední.*
+- **Pěnový válec [Y26]:** metaanalýza. Před výkonem malé krátkodobé zlepšení ohebnosti a sprintu bez ztráty síly. Po výkonu malé snížení bolesti svalů. **Ověřeno** (plný text): před výkonem ohebnost +4,0 % (g 0,34), sprint +0,7 % (g 0,28); po výkonu bolest −6 % (g 0,47), sprint a síla beze změny. *Jistota: střední.*
 
 **Pro aplikaci:** sety po zápase jsou „pro pocit a pohyb“. Text nesmí slibovat rychlejší regeneraci.
 
@@ -82,6 +82,7 @@ Konvence (stejné jako DAY_PLANNING.md):
 - **Vysokoškolští sportovci [Y16]:** 26 mužů, nerandomizovaně. 10 týdnů jógy 2× týdně. Lepší předklon v sedu (p = 0,01), ohebnost ramen (p = 0,03) a stoj na jedné noze (p = 0,05). Kontrola beze změny. **Ověřeno** (abstrakt přes více zdrojů). *Jistota: nízká.*
 - **Profesionální fotbalisté [Y17]:** 21 hráčů (U23 a B tým), 12 týdnů, 2 jógové lekce po 60 min týdně navíc (pránájáma, ásany, jóga nidra). Sprint na 5, 10 a 20 m, zigzag ani deficit změny směru se proti kontrole nezhoršily. Jde o konferenční abstrakt ECSS 2023, malý vzorek, nízká síla testu. *Jistota: nízká.*
 - **Systematický přehled jógy u profi fotbalistů** ([RBFF 2024](https://www.rbff.com.br/index.php/rbff/en/article/view/1433), 15 článků) hlásí zlepšení ohebnosti, rovnováhy i rychlosti. Časopis je malý a v abstraktu chybí hodnocení zkreslení. Necituji ho jako důkaz.
+- **Ragbisté [Y40]:** 8 týdnů jógy u mužů, jen udržení ohebnosti zadní strany stehen, sprint beze změny. Jen abstrakt. *Jistota: nízká.*
 - **Bezpečnost [Y19]:** 94 RCT, 8 430 lidí. Jóga měla stejně nežádoucích příhod jako běžná péče nebo cvičení. Jen 31 % studií je vůbec hlásilo. **Ověřeno** (abstrakt). *Jistota: střední.*
 - **Spánek [Y24]:** u žen s poruchami spánku jóga zlepšila kvalitu spánku (PSQI, SMD −0,54, 16 RCT). Na nespavost (ISI) účinek nebyl. Jiná populace než fotbalisté. *Jistota: nízká pro přenos.*
 
@@ -89,7 +90,7 @@ Konvence (stejné jako DAY_PLANNING.md):
 
 ### 1.6 Dýchání a uvolnění: regenerace a spánek
 
-- **Pomalé dýchání a HRV [Y20]:** metaanalýza. Vagová HRV roste během pomalého dýchání, po jedné jednotce i po vícetýdenním programu. **Ověřeno** jen přes zvýraznění vydavatele, čísla jsem neviděl. *Jistota: střední.*
+- **Pomalé dýchání a HRV [Y20]:** metaanalýza. Vagová HRV roste během pomalého dýchání, po jedné jednotce i po vícetýdenním programu. **Ověřeno** v abstraktu (223 studií; HRV roste během dýchání, po jednom sezení i po programu). *Jistota: střední.*
 - **Spánek [Y21]:** zdraví mladí lidé, 6 dechů za minutu 15 min před spaním, 30 dní. Lepší subjektivní spánek (PSQI) a vyšší noční vagová aktivita než ve skupině se sociálními sítěmi. Kontrola nebyla neutrální (autoři to připouštějí). **Ověřeno** (abstrakt). *Jistota: nízká až střední.*
 - **Regenerace po intervalech [Y22]:** RCT, 34 lidí, 4 týdny sprintových intervalů. Pomalé dýchání po každém tréninku a každý večer nezlepšilo výkon ani regeneraci. Noční tep vyšel o 3,1 tepu/min vyšší (neočekávaně). Autoři: 10min jednotky po náročném tréninku mají „omezenou hodnotu“. **Ověřeno** (abstrakt). *Jistota: střední.*
 - **Stres [Y23]:** metaanalýza RCT, malý až střední účinek na stres (g ≈ 0,35), úzkost (g −0,32) a depresivní příznaky (g −0,40). Údaj pro stres je z navazující práce stejných autorů. *Jistota: střední.*
@@ -336,8 +337,8 @@ Záměrně chybí stoj na hlavě, svíčka, pluh, kolo (záklon do mostu z lehu)
 |---|---|---|---|---|---|
 | BR1 | Slow breathing, 6/min / Pomalé dýchání 6 za minutu | dýchání | 4 s nádech + 6 s výdech = 10 s | — | [Y20, Y21] |
 | BR2 | Extended exhale 4–8 / Dlouhý výdech 4–8 | dýchání | 4 s + 8 s = 12 s (5 za min) | — | D (blízké BR1) |
-| BR3 | Box breathing / Dýchání do čtverce | dýchání | 4 + 4 + 4 + 4 s = 16 s | — | D (studii jsem neověřoval) |
-| BR4 | Body scan, short / Skenování těla | uvolnění | 180 s, klepnutí každých 30 s | podložka | D (studii jsem neověřoval) |
+| BR3 | Box breathing / Dýchání do čtverce | dýchání | 4 + 4 + 4 + 4 s = 16 s | — | [Y38] (RCT; dávka a délka D) |
+| BR4 | Body scan, short / Skenování těla | uvolnění | 180 s, klepnutí každých 30 s | podložka | [Y39] (RCT progresivní svalové relaxace, podobná technika; body scan sám neověřen; dávka D) |
 
 - **BR1** Jak: Sed nebo leh. Nádech nosem 4 s do břicha, výdech 6 s. Hodinky klepnou na začátku nádechu i výdechu. Chyba: velké nádechy silou, zvedání ramen. Upozornění: U6.
 - **BR2** Jak: Jako BR1, výdech delší. Když je 8 s moc, zkrať ho na 6 s. Upozornění: U6.
@@ -712,6 +713,12 @@ Přístup: **plný** = plný text; **abs** = abstrakt; **vyhl.** = abstrakt a ú
 32. [Y32] Apple. HKCategoryTypeIdentifier.mindfulSession. https://developer.apple.com/documentation/healthkit/hkcategorytypeidentifier/mindfulsession (oficiální; iOS 10+, watchOS 3+)
 33. [Y33] Apple. WKHapticType. https://developer.apple.com/documentation/watchkit/wkhaptictype (oficiální)
 34. [Y34] Apple. Using extended runtime sessions. https://developer.apple.com/documentation/watchkit/using-extended-runtime-sessions (oficiální)
+35. [Y35] Warneke K, Lohmann LH. Revisiting the stretch-induced force deficit: a systematic review with multilevel meta-analysis of acute effects. *J Sport Health Sci*. 2024;13(6):805–819. https://doi.org/10.1016/j.jshs.2024.05.002 (jen abstrakt)
+36. [Y36] Konrad A, Alizadeh S, Daneshjoo A, et al. Chronic effects of stretching on range of motion with consideration of potential moderating variables: a systematic review with meta-analysis. *J Sport Health Sci*. 2024;13(2):186–194. https://doi.org/10.1016/j.jshs.2023.06.002 (jen abstrakt)
+37. [Y37] Arntz F, Markov A, Behm DG, et al. Chronic effects of static stretching exercises on muscle strength and power in healthy individuals across the lifespan: a systematic review with multi-level meta-analysis. *Sports Med*. 2023;53(3):723–745. https://doi.org/10.1007/s40279-022-01806-9 (jen abstrakt)
+38. [Y38] Balban MY, Neri E, Kogon MM, et al. Brief structured respiration practices enhance mood and reduce physiological arousal. *Cell Rep Med*. 2023;4(1):100895. https://doi.org/10.1016/j.xcrm.2022.100895 (jen abstrakt)
+39. [Y39] Toussaint L, Nguyen QA, Roettger C, et al. Effectiveness of progressive muscle relaxation, deep breathing, and guided imagery in promoting psychological and physiological states of relaxation. *Evid Based Complement Alternat Med*. 2021;2021:5924040. https://doi.org/10.1155/2021/5924040 (jen abstrakt)
+40. [Y40] Raj T, Hamlin MJ, Elliot CA. Association between hamstring flexibility and sprint speed after 8 weeks of yoga in male rugby players. *Int J Yoga*. 2021;14(1):71–74. https://doi.org/10.4103/ijoy.ijoy_79_20 (jen abstrakt)
 
 Převzato z repa a zde znovu neověřeno: Thorborg 2017 (FIFA 11+, PLANNING.md §2.5), Van Hooren & Peake 2018 a Lauersen 2014 (WORKOUTS.md §8), pravidla MD z WEEK_PLANNING.md, hranice MDR z PAIN.md §4.
 
@@ -721,5 +728,5 @@ Převzato z repa a zde znovu neověřeno: Thorborg 2017 (FIFA 11+, PLANNING.md �
 - Přesnou délku jógové lekce v [Y16].
 - Jakoukoli studii dýchání nebo jógy po zápase u fotbalistů.
 - Tempo dynamických cviků, výměnu strany 5 s, přechod 15 s a hodnoty připomínek: vše D.
-- Účinek box breathing (BR3) a body scanu (BR4).
+- Účinek body scanu (BR4) samotného: je jen RCT podobné techniky (progresivní svalová relaxace). Box breathing (BR3) testovalo RCT [Y38].
 - Zda jsou haptiky `navigationLeftTurn` a `navigationRightTurn` na zápěstí dost odlišné.

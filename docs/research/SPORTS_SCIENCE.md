@@ -14,12 +14,12 @@ Rešerše pro budoucí funkce aplikace. Stav k 28. 11. 2026. Nejde o návrh kód
 ## Shrnutí pro rychlé čtení
 
 1. **Nejlépe podložená a nejsnáze implementovatelná metrika zátěže je sRPE (RPE × minuty).** Je validovaná v desítkách studií včetně fotbalu, funguje i bez senzorů (tedy i když hodinky chybí) a hráč ji zadává po tréninku. Tepové TRIMP a GPS metriky jsou doplněk, ne náhrada. *Jistota: vysoká* [R1, R3, R4, R8].
-2. **ACWR (poměr akutní a chronické zátěže) nepoužívat jako „predikci zranění“.** Původní „sweet spot 0,8–1,3 / nebezpečí nad 1,5“ [R29, R30] má vážné statistické a koncepční vady: matematická provázanost čitatele a jmenovatele, studie s náhodným jmenovatelem dávají stejné výsledky, chybí kauzální důkaz a prediktivní hodnota [R31–R35]. Obhajitelné je jen popisné sdělení typu „tento týden máš výrazně víc zátěže než obvykle“. *Jistota: vysoká, že ACWR není validní prediktor; střední, že rychlé nárůsty zátěže mohou být rizikové.*
+2. **ACWR (poměr akutní a chronické zátěže) nepoužívat jako „predikci zranění“.** Původní „sweet spot 0,8–1,3 / nebezpečí nad 1,5“ [R29, R30] má vážné statistické a koncepční vady: matematická provázanost čitatele a jmenovatele, studie s náhodným jmenovatelem dávají stejné výsledky, chybí kauzální důkaz a prediktivní hodnota [R31–R35]. Obhajitelné je jen popisné sdělení typu „tento týden máš výrazně víc zátěže než obvykle“. *Jistota: vysoká, že ACWR není validní prediktor; střední, že rychlé nárůsty zátěže mohou být rizikové.* Upřesnění (rešerše 12/2026): u běžců byl rizikový skok jedné jednotky, ne týdenní nárůst; metaanalýza 2026 ukazuje jen malou asociaci s obrovskou heterogenitou (I² 95,8 %).
 3. **U týmových sportů jsou subjektivní dotazníky (únava, spánek, bolest svalů, stres, nálada) citlivější na zátěž než objektivní tepové ukazatele.** Ve fotbale ranní pocit únavy sledoval objem rychlého běhu lépe než HRV [R16–R19]. Krátký denní dotazník je proto pro „připravenost“ hodnotnější než jakékoli skóre z hodinek. *Jistota: vysoká (přehled 56 studií + studie z Premier League).*
 4. **HRV z Apple Watch je slabé místo.** HealthKit dlouhodobě nabízí jen SDNN měřené nahodile na pozadí; nezávislá validace (Series 9 / Ultra 2) ukázala MAPE 28,9 % a podhodnocení o 8,3 ms proti hrudnímu pásu, tedy neekvivalentní [R47]. Klidová tepová frekvence je výrazně spolehlivější (MAPE 5,9 %) [R47]. Nově existuje `heartRateVariabilityRMSSD` (iOS/watchOS 27) a „Recovery HRV“, ale podle Apple jen na Series 12 a Ultra 4 [R74, A2]. HRV tedy jen jako opatrný trendový ukazatel s klouzavým průměrem, ne jako denní verdikt. *Jistota: střední až vysoká.*
 5. **VO2max od Apple u fotbalu prakticky nevznikne.** Apple jej počítá jen z venkovní chůze, běhu a turistiky (a z chůze venku mimo trénink) [A5, R42, R43]. Nezávislé studie ukazují systematické podhodnocení o ~6 ml/kg/min a široké meze shody [R44, R45]. Pro sledování kondice fotbalisty je lepší vlastní standardizovaný submaximální běh (tep při dané rychlosti) nebo terénní test (Yo-Yo IR1, 30-15 IFT) [R28, R51–R53]. *Jistota: vysoká.*
 6. **Spánek: celková délka spánku z Apple Watch je použitelná, minuty hlubokého/REM spánku ne.** Apple uvádí citlivost na spánek ~97 % a kappa 0,63→0,68 pro čtyři stadia [R59]; nezávislá studie (Series 8) zjistila podhodnocení hlubokého spánku o 43 min a nadhodnocení lehkého o 45 min [R60]. Akutní nedostatek spánku zhoršuje výkon v průměru o 7,6 % [R55]. Souvislost spánku se zraněním je u dospělých nedostatečně doložená [R58], u adolescentů mírná [R57]. *Jistota: vysoká pro výkon, nízká až střední pro zranění.*
-7. **Nejsilnější důkaz o prevenci zranění v amatérském fotbale není monitoring, ale cvičení:** program FIFA 11+ snížil počet zranění o 39 % (IRR 0,61) v rekreačním a nižším soutěžním fotbale [R40], nordické hamstringy u amatérů snížily zranění hamstringů (OR 0,28) [R41]. Aplikace může tyto programy doporučovat. *Jistota: vysoká (randomizované studie a metaanalýza).*
+7. **Nejsilnější důkaz o prevenci zranění v amatérském fotbale není monitoring, ale cvičení:** program FIFA 11+ snížil počet zranění o 39 % (IRR 0,61) v rekreačním a nižším soutěžním fotbale [R40], nordické hamstringy u amatérů snížily zranění hamstringů (OR 0,28) [R41]. Aplikace může tyto programy doporučovat. *Jistota: střední pro dospělé amatéry, nízká pro 35+ (studie 11+ jsou převážně z mládeže a NCAA).*
 8. **Pro „co dnes trénovat“ neexistuje validovaný rozhodovací model pro amatéry.** Lze ale složit transparentní pravidla z dobře podložených dílů: struktura týdne podle zápasu (MD+1 regenerace, nejvyšší zátěž ~MD-4/MD-3, MD-1 nejnižší) [R61, R62], doba návratu po zápase 48–72+ h [R18, R20], semafor z dotazníku, spánku a trendu HRV/klidového tepu. Kompozitní skóre „readiness“ komerčních výrobců nejsou veřejně popsaná ani validovaná [R26], takže je lepší ukazovat jednotlivé složky. *Jistota pravidel: nízká až střední (odvozeno).*
 9. **Regulace:** „fitness/wellness“ aplikace v EU nejsou zdravotnický prostředek [R72], v USA FDA od ledna 2026 výslovně povoluje u wellness produktů zobrazovat HRV, trendy, baseline a vztahovat je k zátěži, spánku a regeneraci [R71]. Hranice leží u tvrzení o diagnóze, monitoringu, predikci či léčbě nemoci a v EU i u diagnózy, monitoringu a léčby zranění [R72]. „Riziko zranění X %“ ani „předcházíme zraněním“ aplikace tvrdit nesmí. *Jistota: střední (právní výklad, ne právní rada).*
 
@@ -67,7 +67,7 @@ Ověřeno na developer.apple.com (stránky dokumentace jsem četl přes jejich J
 
 **sRPE (session RPE, Foster).** Zátěž tréninku = RPE celé jednotky (stupnice CR-10) × délka v minutách, výsledek v arbitrárních jednotkách (AU). Foster et al. 2001 ukázali konzistentní vztah k tepové metodě v cyklistice i basketbalu a označili metodu za validní pro široké spektrum aktivit [R1]. Ve fotbale (19 mladých hráčů, 479 jednotek) korelovala sRPE se třemi tepovými TRIMP metodami r = 0,50–0,85 [R3]. Přehled 36 validačních studií potvrdil validitu, reliabilitu a vnitřní konzistenci napříč sporty, pohlavími, věkem i úrovní [R4]. Konsenzus o monitoringu zátěže (Bourdon et al. 2017) je rámcem, do kterého sRPE patří jako měřítko vnitřní zátěže [R8]. *Jistota: vysoká.*
 
-- Kdy se RPE ptát: ve validačních studiích typicky 30 min po tréninku (např. [R5]). V abstraktu Foster 2001 načasování uvedené není a plný text jsem nepřečetl (PDF je sken). *Jistota načasování: střední.*
+- Kdy se RPE ptát: ve validačních studiích typicky 30 min po tréninku (např. [R5]). Rešerše 12/2026 (téma 3): ve fotbale je hodnocení hned po konci stejné jako za 30 min, sRPE je robustní od 1 min do 14 dní a vybavení do 24 h je validní, takže 30 min není nutných. V abstraktu Foster 2001 načasování uvedené není a plný text jsem nepřečetl (PDF je sken). *Jistota načasování: střední.*
 
 **TRIMP – tepové varianty** (vzorce ověřené v [R5], srovnání se sRPE v [R3, R4]):
 
@@ -92,7 +92,7 @@ Ověřeno na developer.apple.com (stránky dokumentace jsem četl přes jejich J
 
 ### 1.3 Implementovatelná metoda (návrh)
 
-1. **Zátěž jednotky:** `TL = RPE (1–10) × minuty` (čas bez poločasové přestávky). Ptát se cca 30 min po konci; dovolit zadání později, ale uložit čas zadání (*odvozeno*).
+1. **Zátěž jednotky:** `TL = RPE (1–10) × minuty` (čas bez poločasové přestávky). Ptát se hned po konci (stejné jako za 30 min); dovolit zadání později (do 24 h platné), ale uložit čas zadání (*odvozeno*).
 2. **Doplňková vnitřní zátěž:** Edwards TRIMP z existujících tepových zón aplikace (pásma vztažená k TFmax) a Banister TRIMP, pokud známe klidovou TF (HealthKit `restingHeartRate`) a TFmax (nejvyšší naměřená ve hře nebo testu; jinak Tanaka 208 − 0,7 × věk [R50]).
 3. **Vnější zátěž:** celková vzdálenost, vysokorychlostní běh, sprinty. Pozor: 1 Hz GPS má omezenou přesnost u vysokých rychlostí a krátkých úseků [R70] – zobrazovat jako vlastní trend, ne jako absolutní srovnání s profesionály.
 4. **Denní řada:** součet zátěže jednotek za den. Rozlišit **0 = potvrzený den volna** a **neznámo = nic nezaznamenáno**. Aplikace by se měla zeptat („Trénoval jsi bez hodinek?“), než den uloží jako nulu (*odvozeno*).
@@ -114,7 +114,7 @@ Ověřeno na developer.apple.com (stránky dokumentace jsem četl přes jejich J
 
 - **Index:** v terénu dávat přednost časové doméně, konkrétně lnRMSSD (logaritmus RMSSD); spektrální indexy autor v terénu nedoporučuje [R9]. SDNN v terénním monitoringu v tomto přehledu hodnocen nebyl. *Jistota: vysoká.*
 - **Šum:** denní variabilita lnRMSSD CV ≈ 10–20 %; typická chyba klidové TF ~10 %, klidové lnRMSSD ~12 %; SWC (nejmenší smysluplná změna) pro pozitivní adaptace přibližně −2 % klidové TF a +3 % klidové vagové HRV; autor zároveň upozorňuje, že pro prahy typu „násobek CV“ chybí důkaz [R9]. *Jistota: střední (čísla z tabulky jednoho přehledu).*
-- **Měření:** ráno po probuzení 5–10 min vleže (nebo vsedě); noční záznam je teoreticky nejlepší, ale „noisy“ [R9]. Průměrovat aspoň 3–4 dny [R9]. Plews et al. 2014: stačí **alespoň 3 náhodně vybrané platné dny v týdnu** [R11]; Flatt & Esco 2015 (fotbalistky): pro odraz týdenní hodnoty **aspoň 5 dní** [R13]. *Jistota: střední.*
+- **Měření:** ráno po probuzení 5–10 min vleže (nebo vsedě); noční záznam je teoreticky nejlepší, ale „noisy“ [R9]. Průměrovat aspoň 3–4 dny [R9]. Plews et al. 2014: stačí **alespoň 3 náhodně vybrané platné dny v týdnu** [R11] (platí pro vysoce trénované triatlonisty; pro rekreační sportovce aspoň 5 dní); Flatt & Esco 2015 (fotbalistky): pro odraz týdenní hodnoty **aspoň 5 dní** [R13]. *Jistota: střední.*
 - **Klouzavý průměr a jeho variabilita:** u elitních triatlonistů klesal 7denní klouzavý průměr lnRMSSD i jeho CV směrem k nefunkčnímu přetížení [R12] (případová studie, 2 sportovci – *jistota nízká*). U fotbalistek pokles CV lnRMSSD během přípravy koreloval se zlepšením Yo-Yo (r = −0,74, n = 12) [R14]; vyšší CV souvisel s větší únavou a nižší kondicí [R15]. *Jistota: nízká až střední (malé vzorky).*
 - **Noc vs. ráno:** u 24 rekreačních běžců korelovaly noční a ranní hodnoty v klidovém období r = 0,42–0,91, ale **změny při zvýšené zátěži si odpovídaly špatně** (r −0,11 až 0,79); noční segmenty byly citlivé na zátěž [R23]. *Jistota: střední.*
 - **Řízení tréninku podle HRV:** metaanalýza: lepší udržení vagové HRV (SMD 0,50), ale u VO2max (SMD 0,20) a výkonu (SMD 0,20) jen malý, nesignifikantní rozdíl proti předem plánovanému tréninku [R24]. Studie u cyklistů ukázala zlepšení jen ve skupině řízené HRV, bez signifikantního rozdílu mezi skupinami [R25]. *Jistota: vysoká, že přínos je nanejvýš malý.*
@@ -140,6 +140,7 @@ Ověřeno na developer.apple.com (stránky dokumentace jsem četl přes jejich J
   - McLean et al. 2010 (ragby) [R20]: v navazující literatuře se jejich dotazník popisuje jako pět položek – únava, kvalita spánku, bolest svalů, stres, nálada – na škále 1–5, kde 5 je nejlepší stav. Stejných pět položek měří i studie z profesionálního fotbalu [R22]. Původní znění položek a škály jsem v McLean et al. neověřil (četl jsem jen abstrakt). Po zápase deficity nejméně 48 h, návrat k baseline zhruba do 4 dnů [R20].
   - Hooper et al. 1995 (plavci): hodnocení pohody předpovídala „staleness“ [R21]. Konkrétní položky a škála (běžně uváděné 4 položky na stupnici 1–7) v abstraktu nejsou, **v originále neověřeno**.
   - *Jistota: střední* (validace dotazníků je hlavně praktická, ne psychometrická).
+  - **Výhrada (rešerše 12/2026):** jednopoložkové sportovní wellness otázky nejsou validované (podle kritérií COSMIN) a hodnoty jsou mezi hráči nesrovnatelné; mají smysl jen proti vlastnímu normálu hráče.
 
 ### 2.5 Kompozitní skóre „readiness“
 
@@ -147,17 +148,17 @@ Rozbor 14 kompozitních skóre od 10 výrobců (Garmin, Oura, WHOOP, Polar, Fitb
 
 ### 2.6 Implementovatelná metoda (návrh, odvozeno)
 
-1. **Denní dotazník** (ráno, 5 položek McLean, 1–5). Uložit součet (5–25) i položky. Osobní baseline = průměr a SD za posledních 28 dní s aspoň 10 odpověďmi. Odchylka = z-skóre. Bez odpovědi nic nedopočítávat.
+1. **Denní dotazník** (ráno, 5 položek McLean, 1–5; položky nejsou validované, viz 2.4, srovnávat jen s vlastním normálem). Uložit součet (5–25) i položky. Osobní baseline = průměr a SD za posledních 28 dní s aspoň 10 odpověďmi. Odchylka = z-skóre. Bez odpovědi nic nedopočítávat.
 2. **Spánek** (kapitola 5): celková doba spánku vs. osobní baseline.
 3. **Klidová TF:** denní `restingHeartRate`; 7denní průměr vs. 30denní baseline. Neobvyklý nárůst = nad průměr + 1 SD baseline (práh *odvozený*, nevalidovaný).
-4. **HRV (SDNN, později RMSSD):** ln(SDNN) ze vzorků ve spánkovém okně, denní medián; 7denní klouzavý průměr, jen pokud má ≥ 3 platné noci (lépe ≥ 5) [R11, R13]; „normální pásmo“ = průměr ± 0,5 SD z posledních 60 dní. *Poznámka:* ±0,5 SD je konvence z praxe, Buchheit výslovně píše, že pro tyto prahy chybí důkaz [R9]; pro SDNN z Apple Watch neexistuje žádná validace.
+4. **HRV (SDNN, později RMSSD):** ln(SDNN) ze vzorků ve spánkovém okně, denní medián (návrh je překonaný: aplikace bere HRV jen z pásu, a pro Apple Watch v noci vyšla ICC jen 0,67); 7denní klouzavý průměr, jen pokud má ≥ 3 platné noci (lépe ≥ 5) [R11, R13]; „normální pásmo“ = průměr ± 0,5 SD z posledních 60 dní. *Poznámka:* ±0,5 SD je konvence z praxe, Buchheit výslovně píše, že pro tyto prahy chybí důkaz [R9]; pro SDNN z Apple Watch neexistuje žádná validace.
 5. **Výstup:** semafor podle počtu odchylek (např. 0 = zelená, 1 = oranžová, ≥ 2 = červená). Precedentem je Apple Vitals, který upozorní, když jsou mimo běžné pásmo **dvě a více** veličin [R76]; nejde o vědeckou validaci.
 6. **Chybějící data:** každá složka má vlastní stav „nedostatek dat“; semafor se počítá jen z dostupných složek a aplikace řekne, z čeho vychází.
 
 ### 2.7 Otevřené otázky
 
 - Jak dobře koreluje SDNN z nočních vzorků Apple Watch s lnRMSSD z pásu u stejného člověka v čase (ne v jednom dni)? Nevím o studii.
-- Zapisuje Apple Watch tepové řady (`HKHeartbeatSeriesSample`) k HRV vzorkům na pozadí? Pokud ano, šlo by RMSSD počítat samostatně. Neověřeno.
+- Zapisuje Apple Watch tepové řady (`HKHeartbeatSeriesSample`) k HRV vzorkům na pozadí? Pokud ano, šlo by RMSSD počítat samostatně. Částečně ověřeno (rešerše 12/2026): v roce 2018 šly RR intervaly z aplikace Dýchání číst ze zdravotních dat; dokumentace 2026 mlčí. Pořád ověřit na zařízení.
 - Dechová frekvence a teplota zápěstí jako signál nemoci/únavy u sportovců: v této rešerši jsem neotevřel žádnou studii, která by to u sportovců validovala.
 
 ---
@@ -183,9 +184,9 @@ Rozbor 14 kompozitních skóre od 10 výrobců (Garmin, Oura, WHOOP, Polar, Fitb
 
 ### 3.3 Co prokazatelně pomáhá (intervence, ne predikce)
 
-- **FIFA 11+:** metaanalýza 6 klastrových RCT (rekreační a nižší soutěžní fotbal): FIFA 11+ IRR 0,61 (0,48–0,77), tj. o 39 % méně zranění; starší FIFA 11 bez efektu [R40]. *Jistota: vysoká.*
-- **Nordické hamstringy u amatérů:** RCT, 579 hráčů ze 40 týmů, 25 jednotek za 13 týdnů: 0,25 vs. 0,8 zranění hamstringů na 1 000 h, OR 0,282 (0,110–0,721), compliance 91 % [R41]. *Jistota: vysoká (jedna velká RCT).*
-- **Spánek a zranění:** adolescenti – chronicky špatný spánek OR 1,58 (1,05–2,37; 7 studií) [R57], v jedné škole < 8 h spánku 1,7× vyšší pravděpodobnost zranění [R56]; dospělí – „current evidence does not support poor sleep as an independent risk factor“ [R58]. *Jistota: nízká až střední.*
+- **FIFA 11+:** metaanalýza 6 klastrových RCT (rekreační a nižší soutěžní fotbal): 2 studie FIFA 11 a 4 studie FIFA 11+ (souhrnně RR 0,75); FIFA 11+ IRR 0,61 (0,48–0,77), tj. o 39 % méně zranění; starší FIFA 11 bez efektu [R40]. Studie 11+ jsou převážně z mládeže a NCAA. *Jistota: střední pro dospělé amatéry, nízká pro 35+.*
+- **Nordické hamstringy u amatérů:** RCT, 579 hráčů ze 40 týmů, 25 jednotek za 13 týdnů: 0,25 vs. 0,8 zranění hamstringů na 1 000 h, OR 0,282 (0,110–0,721), compliance 91 % [R41]. *Jistota: střední (jedna velká RCT).*
+- **Spánek a zranění:** adolescenti – chronicky špatný spánek OR 1,58 (1,05–2,37; 7 studií) [R57], v jedné škole < 8 h spánku 1,7× vyšší pravděpodobnost zranění [R56] (CI 1,0–3,0, retrospektivní záznamy, jedna škola, adolescenti); dospělí – „current evidence does not support poor sleep as an independent risk factor“ [R58]. *Jistota: nízká až střední.*
 
 ### 3.4 Co může aplikace obhajitelně říkat (odvozeno)
 
@@ -193,7 +194,7 @@ Rozbor 14 kompozitních skóre od 10 výrobců (Garmin, Oura, WHOOP, Polar, Fitb
 |---|---|
 | „Tento týden máš o 60 % víc zátěže než je tvůj průměr za poslední 4 týdny.“ | „Tvoje riziko zranění je 23 %.“ / „Jsi v červené zóně zranění.“ |
 | „Za posledních 7 dní jsi odehrál dva zápasy. Po zápase se pocit únavy u profesionálů vrací k normálu 3–4 dny.“ | „Hrozí ti natažený sval.“ |
-| „Program FIFA 11+ snížil v randomizovaných studiích počet zranění amatérských hráčů.“ | „S Football Buddy se nezraníš.“ / „Předcházíme zraněním.“ |
+| „Program FIFA 11+ snížil v randomizovaných studiích počet zranění amatérských hráčů, hlavně mladých hráčů a hráček.“ | „S Football Buddy se nezraníš.“ / „Předcházíme zraněním.“ |
 | „Tvůj spánek byl 3 noci po sobě kratší než obvykle.“ | „Kvůli spánku máš vyšší riziko zranění.“ |
 
 ---
@@ -216,7 +217,7 @@ Rozbor 14 kompozitních skóre od 10 výrobců (Garmin, Oura, WHOOP, Polar, Fitb
 ### 4.3 Terénní testy
 
 - **Yo-Yo IR1:** odráží kapacitu pro přerušovanou zátěž s vysokým zapojením aerobního systému, je citlivější na změny výkonu než VO2max a lépe hodnotí vyšší soutěžní úroveň [R51]. *Jistota: vysoká.*
-- **30-15 IFT:** maximální rychlost testu (VIFT) je vhodná referenční rychlost pro individualizaci intervalového tréninku [R52]; s Yo-Yo IR1 koreluje r = 0,75 a má podobnou citlivost na trénink (ES +1,2 vs. +1,1) [R53]. *Jistota: střední.*
+- **30-15 IFT:** maximální rychlost testu (VIFT) je vhodná referenční rychlost pro individualizaci intervalového tréninku [R52]; s Yo-Yo IR1 koreluje r = 0,75 a má podobnou citlivost na trénink (ES +1,2 vs. +1,1) [R53]. Spolehlivost: systematický přehled, ICC 0,80–0,99, CV 1,5–6,0 % (Grgic J, Lazinica B, Pedisic Z. 2021. J Sport Health Sci 10(4):413–418). *Jistota: vysoká.*
 - **Odhad VO2max z poměru TF:** VO2max ≈ 15,3 × TFmax / TFklid (ml/kg/min); SEE 2,7 ml/kg/min s naměřenou TFmax, 4,7 ml/kg/min s odhadnutou; ověřeno jen u 46 dobře trénovaných mužů [R49]. *Jistota: nízká pro amatéry.*
 - **TFmax:** 208 − 0,7 × věk (metaanalýza 351 studií + laboratorní ověření na 514 lidech), lepší než 220 − věk [R50]. *Odvozeno:* pro zóny použít nejvyšší TF naměřenou v zápase nebo testu, pokud je vyšší; při rekreačním malém fotbale tráví hráči nad 90 % TFmax 11–48 % času [R69], takže maximum se v praxi objeví.
 
@@ -250,7 +251,7 @@ Rozbor 14 kompozitních skóre od 10 výrobců (Garmin, Oura, WHOOP, Polar, Fitb
 ### 5.3 Implementovatelná metoda (návrh, odvozeno)
 
 1. **Celková doba spánku (TST)** za noc = součet intervalů `asleepCore + asleepDeep + asleepREM + asleepUnspecified` ze zdroje Apple Watch, bez překryvů (při více zdrojích vzít jeden, např. hodinky). Noc přiřadit ke dni probuzení.
-2. **Baseline:** medián TST za posledních 28 nocí (minimálně 14). Upozornit na „krátkou noc“ při TST < 7 h (hranice z konsensu [R54]) **nebo** výrazně pod osobním mediánem; prahy pro osobní odchylku nejsou ve studiích dané.
+2. **Baseline:** medián TST za posledních 28 nocí (minimálně 14). Upozornit na „krátkou noc“ podle pravidla v `algorithms/READINESS.md` 3.3 (≤ 6 h za 24 h, a „pod obvyklým“ při < 7 h a zároveň o víc než hodinu pod osobním mediánem; 7 h je hranice z konsensu [R54] pro obvyklý spánek); prahy pro osobní odchylku nejsou ve studiích dané.
 3. **Neukazovat jako hodnocení** podíl hlubokého a REM spánku (přesnost stadií je nízká [R60]). Lze je zobrazit informativně „podle Apple“.
 4. **Pravidelnost:** čas usnutí a probuzení (rozptyl) jako doplňkový údaj – *odvozeno*, v otevřených zdrojích jsem nevalidoval vztah pravidelnosti k výkonu.
 5. **Kontext pro doporučení:** po krátké noci posunout náročný trénink na později není pro amatéra praktické; spíš „dnes kratší/nižší intenzita“. Craven ukazuje horší odpolední výkon po zkrácení spánku [R55].
@@ -258,7 +259,7 @@ Rozbor 14 kompozitních skóre od 10 výrobců (Garmin, Oura, WHOOP, Polar, Fitb
 ### 5.4 Otevřené otázky
 
 - Spánek na watchOS 10 bez režimu Spánek se nezaznamená; kolik hráčů hodinky v noci nosí (nabíjení)?
-- Sleep Score z watchOS 26 jsem mezi `HKQuantityTypeIdentifier` nenašel; zda je v HealthKit jinde, neověřeno.
+- Sleep Score z watchOS 26 není v seznamu typů HealthKitu a číst ho nejde (ověřeno, Apple DTS 9/2025).
 
 ---
 
@@ -312,7 +313,7 @@ Pravidla mají být vidět v aplikaci („Doporučuji lehký trénink, protože:
 
 *Jistota:* vysoká pro řády hodnot, nízká pro přímé srovnání. Důvody:
 - Prahy rychlosti se liší (např. 19 vs. 19,8 km/h, 25 vs. 25,2 km/h) [R67].
-- Výzkumné systémy jsou 10 Hz GPS nebo optické sledování; **1 Hz a 5 Hz GPS mají omezení u vysokých rychlostí a krátkých běhů** [R70]. *Odvozeno:* sprinty a HSR z Apple Watch budou spíš podhodnocené. V aplikaci srovnávat hlavně s vlastní historií a srovnání s literaturou ukazovat jen jako orientační rozpětí s upozorněním.
+- Výzkumné systémy jsou 10 Hz GPS nebo optické sledování; **1 Hz a 5 Hz GPS mají omezení u vysokých rychlostí a krátkých běhů** [R70]. *Odvozeno:* sprinty a HSR z Apple Watch budou nepřesné; směr chyby u hodinek je neznámý (nikdo ho nezměřil). V aplikaci srovnávat hlavně s vlastní historií a srovnání s literaturou ukazovat jen jako orientační rozpětí s upozorněním.
 - Amatérská data jsou z jediného mladého regionálního týmu; pro starší rekreační hráče jsem 11v11 data nenašel.
 
 ---

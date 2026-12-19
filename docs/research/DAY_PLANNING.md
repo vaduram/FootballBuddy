@@ -33,6 +33,7 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 
 - **Personalizace podle typu dne:** předchozí jednotky roztřídíme stejnými pravidly rozpisu (MD+1, MD-1, MD+2, MD-2, ostatní). Pokud jich má hráč v daném typu dne aspoň 3, použije se jeho medián ± 15 %, ale jen uvnitř pásma z tabulky. Když by průnik byl užší než 10 % obvyklé jednotky, zůstane pásmo. Tím se respektuje, jak hráč obvykle trénuje, a zároveň se drží tvar týdne.
 - **Červená připravenost** navíc ponechá jen spodní polovinu rozsahu.
+- **Úder do hlavy, doporučení z rešerše 12/2026 (v kódu zatím není, rozhodnutí C19):** „žádný trénink“ jen ten den nestačí. Britská pravidla pro amatérský sport (UK 2024) chtějí aspoň 24 h bez sportu, trénink s rizikem nárazu hlavy až po 14 dnech bez příznaků a zápas nejdřív 21. den, nad 28 dní lékař [D9]. Aplikace má ukázat časovou osu a varovné příznaky, nikdy „můžeš hrát“; texty patří před zveřejněním k právní kontrole.
 - **Den bez tréninku nemá cíl** (oprava 2. 12. 2026): když se hráč v check-inu označí za nemocného („dnes odpočívej“)
   nebo deník bolesti hlásí naléhavou odpověď či úder do hlavy („žádný trénink“), řádek „Odpočinek, nebo zátěž do …,
   nebo až 30 min velmi lehce“ se neukáže. Knihovna doplňků v ty dny také nic nenabízí.
@@ -56,12 +57,12 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 - **Osobní potřeba:** medián délky spánku za 60 dní z nocí, po kterých měl hráč v ranním dotazníku kvalitu spánku 4 nebo 5 (aspoň 5 takových nocí).
   - Jinak se použije medián všech nocí (aspoň 7).
   - Jinak 8 h.
-  - Hodnota nikdy neklesne pod **7 h** (hranice z [R54]) a nepřekročí 10 h.
+  - Hodnota nikdy neklesne pod **7 h** (hranice z [R54]) a nepřekročí 10 h. Pro 13–18 let doporučuje AASM 8–10 h [D8], takže u nezletilých je dolní mez 7 h příliš nízká (rešerše 12/2026; kód zatím 7 h má, úprava čeká na režim pro mládež, rozhodnutí V10 a R4).
   - Noci kratší než 3 h jsou chybný záznam a nepočítají se.
 - **Vstávání:** medián konců spánku za 28 dní, zvlášť pro pracovní dny a víkendy (aspoň 3 rána daného druhu, jinak všechna). Bez dat se počítá s 7:00.
   - Pokud je zítra zápas se známým výkopem, vstávání je nejpozději 3 h před výkopem. *Odvozeno.*
 - **Čas do postele** = vstávání − potřeba − 15 min na usnutí, zaokrouhleno dolů na 5 min.
-  - Před zápasem navíc **o 30 min dřív**, ve dvou nocích před ním (`SleepPlan`; původně jen v jedné, viz [READINESS.md](algorithms/READINESS.md) §3.7 a [IMPLEMENTED_READINESS.md](algorithms/IMPLEMENTED_READINESS.md) §5). Opírá se o [D1] a [R55], konkrétní hodnota 30 min a dvě noci jsou naše volba.
+  - Před zápasem navíc **o 30 min dřív**, ve dvou nocích před ním (`SleepPlan`; původně jen v jedné, viz [READINESS.md](algorithms/READINESS.md) §3.7 a [IMPLEMENTED_READINESS.md](algorithms/IMPLEMENTED_READINESS.md) §5). Opírá se o [D1] a o studie prodloužení spánku před jeho ztrátou [D4], [D5]; [R55] (Craven 2022) to nepodporuje, ten je o akutní ztrátě spánku, ne o „banking“. Konkrétní hodnota 30 min a dvě noci jsou naše volba.
 - **Spánkový dluh:** pokud poslední 3 noci chyběla do potřeby v součtu aspoň 1,5 h, karta to popíše a doporučí dřívější večer. Bez hodnocení a bez varování.
 - **Připomínka:** volitelná, ve výchozím stavu vypnutá. Přijde 30 min před časem do postele, plánuje se na 7 večerů dopředu (`SleepPlanner.reminderNights`) a přepočítá se při každém obnovení dat. Klepnutí otevře Dnes večer. Noc změny času viz docs/AUTOMATION.md §6 (NT4).
 
@@ -93,8 +94,9 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 
 ### Co říká evidence
 
-- **Alkohol (Ebrahim et al. 2013, přehled 27 studií):** u zdravých lidí alkohol v každé dávce zkracuje usínání. Ve vyšších dávkách prohlubuje spánek první poloviny noci, potlačuje REM spánek v první polovině a ve druhé polovině noci spánek narušuje [D2]. *Jistota: střední až vysoká (přehled laboratorních studií).*
+- **Alkohol (Gardiner et al. 2025, metaanalýza 27 studií u zdravých dospělých):** REM spánek začíná později a je kratší už po nízké dávce (≤ 0,5 g/kg, asi 2 nápoje) a s dávkou se zhoršuje. Rychlejší usnutí a dřívější hluboký spánek jen po vysoké dávce (≥ 0,85 g/kg, asi 5 nápojů). Vliv na celkovou délku spánku nešlo určit (velká nejistota) [D6]. Starší přehled Ebrahim et al. 2013 [D2] („v každé dávce zkracuje usínání“) je tím překonaný a odporoval by `SLEEP_STAGES.md`. *Jistota: střední až vysoká (jen abstrakt, laboratorní studie).*
 - **Kofein (Drake et al. 2013):** 400 mg kofeinu 0, 3 i 6 h před spaním narušilo spánek. I 6 h před spaním zkrátilo celkový spánek o víc než hodinu (objektivně měřeno doma). Subjektivně to účastníci často nepoznali [D3]. *Jistota: střední (12 lidí, vysoká dávka).*
+  - **Rozhoduje dávka** (Gardiner et al. 2025, dvojitě slepý zkřížený RCT, 23 mužů s obvyklým příjmem pod 300 mg denně, domácí částečná polysomnografie): 100 mg ani 4 h před spaním spánek v průměru nezměnilo; 400 mg 4 h před spaním zkrátilo celkový spánek o 50,6 min; 400 mg do 12 h před spaním pozdější usnutí [D7]. Hranice níže tedy není špatná, ale neplatí, že každá káva po ní vadí. *Jistota: střední (jen muži, střední konzumenti).*
   - Hranice „po 14:00“ byla původní praktická volba (8 h před spaním při usínání kolem 22–23 h). Dnes aplikace bere osobní čas: obvyklé usínání − 9 h, zaokrouhleno dolů na půlhodinu; 14:00 platí jen bez dat o usínání (READINESS.md §3.9, IMPLEMENTED_READINESS.md §5). *Odvozeno.*
 - **Stres mimo fotbal:** subjektivní stres patří mezi rušivé vlivy tepových ukazatelů [R28] a je položkou wellness dotazníků [R20]. Pro vztah ke spánku amatérských hráčů jsem studii nehledal. Proto jen popis v datech hráče.
 
@@ -109,8 +111,8 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
   - po alkoholu proti bez alkoholu,
   - po pozdním kofeinu proti bez něj,
   - stres 1–2 proti 4–5; trojky se nepočítají.
-- **Metrika:** medián délky spánku z hodinek. Bez hodinek průměr hodnocení kvality spánku.
-- **Podmínky zobrazení:** aspoň **5 nocí v každé skupině** (`PatternTest.minimumPerGroup`), za posledních 90 dní. Vždy se uvádějí počty nocí.
+- **Metrika:** medián délky spánku z hodinek. Bez hodinek průměr hodnocení kvality spánku. Výhrada: vliv alkoholu na délku spánku je podle metaanalýzy nejistý [D6], takže „zatím žádný jasný rozdíl“ u alkoholu může hráče mylně uklidnit. Lepší signál je noční tep a HRV (rozhodnuto 19. 12. 2026, C18; v kódu zatím není).
+- **Podmínky zobrazení:** aspoň **5 nocí v každé skupině** (`PatternTest.minimumPerGroup`), za posledních 90 dní. Vždy se uvádějí počty nocí. Výhrada: `PatternTest` je jako ochrana před náhodou slabý, viz [algorithms/READINESS.md](algorithms/READINESS.md) 3.8 (vlastní simulace: asi 19 % falešně „jasný“ vzor u jednoho testu, asi 55 % hráčů za 90 dní).
 - **Formulace:** rozdíl pod nejmenším smysluplným rozdílem signálu (u spánku 20 min; `PatternTest`, IMPLEMENTED_READINESS.md §6) se označí „zatím žádný jasný rozdíl“. Texty jsou neutrální: žádné „měl bys“, „špatné“, „vyhni se“. Hlídá to test ve všech jazycích. Pod kartou je poznámka, že jde o vzorce, ne o důkaz příčiny.
 
 ---
@@ -120,3 +122,10 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 - [D1] Mah CD, Mah KE, Kezirian EJ, Dement WC. 2011. The effects of sleep extension on the athletic performance of collegiate basketball players. Sleep 34(7):943–950. https://doi.org/10.5665/SLEEP.1132 [abstrakt]
 - [D2] Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB. 2013. Alcohol and sleep I: effects on normal sleep. Alcohol Clin Exp Res 37(4):539–549. https://doi.org/10.1111/acer.12006 [abstrakt]
 - [D3] Drake C, Roehrs T, Shambroom J, Roth T. 2013. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. J Clin Sleep Med 9(11):1195–1200. https://doi.org/10.5664/jcsm.3170 [abstrakt]
+- [D2] výše je v části o alkoholu nahrazen [D6]; zůstává jen kvůli odkazům z jiných dokumentů.
+- [D4] Rupp TL, Wesensten NJ, Bliese PD, Balkin TJ. 2009. Banking sleep: realization of benefits during subsequent sleep restriction and recovery. Sleep 32(3):311–321. https://doi.org/10.1093/sleep/32.3.311 [abstrakt]
+- [D5] Arnal PJ, Lapole T, Erblang M, Guillard M, Bourrilhon C, Léger D, Chennaoui M, Millet GY. 2016. Sleep extension before sleep loss: effects on performance and neuromuscular function. Med Sci Sports Exerc 48(8). https://doi.org/10.1249/MSS.0000000000000925 [abstrakt]
+- [D6] Gardiner C, Weakley J, Burke LM, Roach GD, Sargent C, Maniar N, Huynh M, Miller DJ, Townshend A, Halson SL. 2025. The effect of alcohol on subsequent sleep in healthy adults: a systematic review and meta-analysis. Sleep Med Rev 80:102030. https://doi.org/10.1016/j.smrv.2024.102030 [abstrakt]
+- [D7] Gardiner CL, Weakley J, Burke LM, Fernandez F, Johnston RD, Leota J, Russell S, Munteanu G, Townshend A, Halson SL. 2025. Dose and timing effects of caffeine on subsequent sleep: a randomized clinical crossover trial. Sleep 48(4):zsae230. https://doi.org/10.1093/sleep/zsae230 [plný text]
+- [D8] Paruthi S, Brooks LJ, D'Ambrosio C, et al. 2016. Recommended Amount of Sleep for Pediatric Populations: A Consensus Statement of the American Academy of Sleep Medicine. J Clin Sleep Med 12(6):785–786. https://doi.org/10.5664/jcsm.5866 [plný text]
+- [D9] Sport and Recreation Alliance / UK Government. 2024. UK Concussion Guidelines for Non-Elite (Grassroots) Sport, November 2024 update. https://sportandrecreation.org.uk/files/uk-concussion-guidelines-for-non-elite-grassroots-sport---november-2024-update-accessible-version-061124084259.pdf [plný text]

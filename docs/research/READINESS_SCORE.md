@@ -77,12 +77,12 @@ Navazuje na [READINESS.md](algorithms/READINESS.md) (rešerše čtyř ukazatelů
 
 | Skóre | Škála a pásma | Vstupy | Váhy zveřejněné? | Části pro uživatele |
 |---|---|---|---|---|
-| Oura Readiness [K26] | 0–100. 85+ optimal, 70–84 good, pod 70 pay attention (podpora uvádí ještě 60–69 fair). „100s are designed to be rare.“ | Spánek, spánková bilance, pravidelnost spánku, aktivita včera, bilance aktivity, klidový tep, bilance HRV, teplota, recovery index | Ne. Jen „the sum of these daily Readiness Contributors make up your Readiness Score“. | Přispěvatelé zvlášť |
+| Oura Readiness [K26] | 0–100. 85–100 optimal, 70–84 good, 60–69 fair, 0–59 pay attention (Oura podpora, 12/2026). „100s are designed to be rare.“ | Podle Oura podpory 12/2026 tři skupiny: Recovery (HRV balance, klidový tep, čas ve stavu zotavení), Sleep (regenerace, délka, souvislost), Body balance (teplota, dech, noční dýchání). Předchozí den aktivity, bilance aktivity a bilance spánku už přispěvateli nejsou (dřívější popis výše v [K26] je zastaralý). | Ne. Jen „the sum of these daily Readiness Contributors make up your Readiness Score“. | Přispěvatelé zvlášť |
 | WHOOP Recovery [K27] | 0–100 %. Zelená 67–99, žlutá 34–66, červená 1–33 ([úryvek]). | HRV, klidový tep, dech, spánek; u WHOOP 4.0 i SpO2 a teplota kůže | Ne | Nečetl jsem |
 | Garmin Training Readiness [K28] | 1–100. Prime 95–100, High 75–94, Moderate 50–74, Low 25–49, Poor 1–24 | Spánkové skóre, doba zotavení, stav HRV, akutní zátěž, spánek 3 nocí, stres 3 dnů | Ne | Manuál to neuvádí |
 | Polar Nightly Recharge [K29] | 6 stavů. ANS charge −10 až +10, normál −2 až +2 (průměr a násobky SD za 28 dní). Sleep charge = spánkové skóre vs. průměr 28 dní ± asi 3. | Tep, HRV (RMSSD) a dech v prvních 4 h spánku; spánkové skóre | Jen pořadí: nejvíc tep, nejméně dech; nervová soustava víc než spánek | Obě části zvlášť. Nervová soustava hodně pod normálem = červená bez ohledu na spánek. |
 | Google / Fitbit [K30] | 1–100. High ≥ 65, moderate 30–64, low ≤ 29 | Spánek, HRV, klidový tep (aktivitu odstranili) | Ne | Po klepnutí „co skóre ovlivnilo“ |
-| Apple Readiness [K31] | 0–10. Go for it 8–10, Ready 5–7, Pace Yourself 2–4, Recover 0–1. Jen Apple Watch Series 12 a Ultra 4. | Aktivita a Training Load, denní a noční vitální funkce, spánkové skóre | Ne | Podpora nepopisuje |
+| Apple Readiness [K31] | 0–10. Go for it 8–10, Ready 5–7, Pace Yourself 2–4, Recover 0–1. Jen Apple Watch Series 12 a Ultra 4. | Aktivita a Training Load, denní a noční vitální funkce, spánkové skóre | Ne | Aplikace Připravenost má části Aktivita, Vitální funkce a Spánek se stavy Typical, Favorable, Slightly off a Notably off; vyšší HRV může skóre zvednout (Apple Support 128112 a Apple Watch User Guide watchOS 27, 12/2026) |
 
 - Přehled 14 skóre od 10 výrobců: nejčastější vstupy HRV (86 %), klidový tep (79 %), aktivita (71 %) a délka spánku (71 %). Velké rozdíly v časových oknech a vážení. „None of the manufacturers disclosed their exact algorithmic formulas, and few provided empirical validation“ [K25]. **Ověřeno.** *Jistota: vysoká.*
 - Polar sám píše, že pro zotavení neexistuje zlatý standard, a proto je těžké Nightly Recharge vědecky validovat. Kdo začne měřit ve stresovém období, má „normál“, který je ve skutečnosti nenormální [K29]. **Ověřeno.**
@@ -189,7 +189,7 @@ Semafor bere dotazník den po zápase jako v normálu, pokud je v hráčově obv
 
 ### 2.9 Nejistota
 
-- **Odhad denního šumu: SD asi 5 bodů** u zelených dnů. Předpoklady: ukazatele jsou nezávislé [K1]; SD polohy t je u dotazníku 1, u spánku 0,8, u HRV 0,75 (7denní průměr) a u tepu 0,4 (7denní průměr). Spočítáno simulací. *Odvozeno, jistota nízká.* Dva dny po sobě se tak mohou lišit o 7 bodů bez skutečného důvodu.
+- **Odhad denního šumu: SD asi 5 bodů** u zelených dnů. Předpoklady: ukazatele jsou nezávislé [K1]; SD polohy t je u dotazníku 1, u spánku 0,8, u HRV 0,75 (7denní průměr) a u tepu 0,4 (7denní průměr). Spočítáno simulací. *Odvozeno, jistota nízká.* Dva dny po sobě se tak mohou lišit o 7 bodů bez skutečného důvodu. Věta o změně od 10 bodů může náhodou vyjít zhruba v 1 z 6 dnů (horní mez, protože 7denní průměry jsou autokorelované; můj odhad, ověřit měřením v 4.2). *Jistota: nízká.*
 - Proto celá čísla, ale věty o změně („o 15 víc než včera“) až od 10 bodů nebo při změně barvy. *Odvozeno.*
 - Vždy ukázat, z kolika ukazatelů číslo je, a „předběžné“ bez dotazníku.
 - Poznámka „HRV tento týden jen 3 měření“ zůstává u HRV.
@@ -264,7 +264,7 @@ Martinův příklad z #284 („dobře ses vyspal, dobrý dotazník, tep vyšší
 
 - **Dnes, karta Připravenost:** velké číslo v kruhu barvy semaforu místo dnešního odznaku, pod ním „běžný den 85“. Řádek podílů jako vodorovné pruhy doleva a doprava od nuly, s čísly. Věta z 3.2. Pod tím dnešní řádky ukazatelů beze změny. Info tlačítko: vzorec slovy, šum, co číslo netvrdí.
 - **Widget iPhone:** malý ukáže číslo, symbol semaforu (barva nesmí nést informaci sama) a radu na den. Střední navíc dva největší podíly. Zamykací obrazovka: kulatý `Gauge` 0–100 s číslem, obdélník a řádek „82 · Lehký trénink“.
-- **Hodinky:** kulatá a rohová komplikace s číslem a barvou, Smart Stack jako obdélník. Nemoc: postel místo čísla. Předběžné číslo odlišit (např. tečkovaný kruh).
+- **Hodinky:** kulatá a rohová komplikace s číslem a barvou, Smart Stack jako obdélník. Nemoc: postel místo čísla. Předběžné číslo odlišit (např. tečkovaný kruh a k tomu slovo nebo symbol „předběžné“: tečkovaný kruh je jen grafický styl a nestačí).
 - **`ReadinessSnapshot`:** přidat jen surové hodnoty (skóre, předběžné ano/ne, podíly jako id a body). Texty si widget skládá sám ve svém jazyce, jako dnes.
 - **VoiceOver:** „Připravenost 82 ze 100, zelená, podle 4 ze 4 ukazatelů.“
 - **Apple Readiness:** hráč se Series 12 nebo Ultra 4 má i Apple Readiness 0–10 [K31]. Návrh: vždy „ze 100“ nebo „/100“ a v názvu ne holé „Readiness“ (rozhodnutí 10).
