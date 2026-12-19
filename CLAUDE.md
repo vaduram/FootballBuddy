@@ -38,6 +38,7 @@ docs/research/                  # rešerše sportovní vědy pro budoucí funkce
 scripts/sim-screenshot.sh       # spuštění v simulátoru + screenshot
 scripts/ci.sh                   # spuštění CI, čekání, logy a screenshoty bez gh
 scripts/bump-build.sh           # číslo buildu před nahráním do TestFlightu (docs/TESTFLIGHT.md)
+tools/ValidationReport/          # samostatný nástroj pro Windows: čte zálohu a píše CSV a report ověřovacího dne (docs/VALIDATION_DAY.md); mimo aplikaci a CI
 .github/workflows/ci-core.yml   # Linux: swift test na AppCore (levné)
 .github/workflows/ci-apple.yml  # macOS: build + simulátor + screenshoty (drahé)
 ```
