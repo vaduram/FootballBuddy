@@ -257,8 +257,7 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 13: a heart-rate sample outside `HeartRateProfile.validBpm` (25-250) is ignored by every heart-rate figure, as the
     ///     compact codec already drops it.
     /// 14: the same rule for the heart rate of steady runs and of the submax test phases.
-    /// 15: decelerations leave the mechanical load (1 Hz GPS cannot measure them); the stored count stays as data only.
-    public static let currentAnalysisVersion = 15
+    public static let currentAnalysisVersion = 14
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
