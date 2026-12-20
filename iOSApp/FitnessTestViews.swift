@@ -241,6 +241,7 @@ struct FitnessResultCard: View {
                     .foregroundStyle(Theme.accent)
                     .accessibilityLabel(Text(verbatim: s.vift(Spoken.measurement(vift, UnitSpeed.kilometersPerHour, digits: 1))))
                 Text(verbatim: s.viftNote).font(.footnote).foregroundStyle(Theme.secondary)
+                IFTMaxHeartRateLines(summary: summary, outcome: outcome)
             }
             Label {
                 Text(verbatim: outcome.effectiveHeartRateSource == .strap ? s.sourceStrap : s.sourceWatch)
@@ -251,6 +252,27 @@ struct FitnessResultCard: View {
             .foregroundStyle(Theme.secondary)
             Divider()
             WeatherConditionsView(id: summary.id, leading: s.timeOfDay(hour: Calendar.current.component(.hour, from: summary.startDate)))
+        }
+    }
+}
+
+/// After a 30-15 test: the highest heart rate held in it and what the zones do with it. The decision is `IFTMaxHeartRateNote`.
+struct IFTMaxHeartRateLines: View {
+    @Environment(AppModel.self) private var model
+    let summary: SessionSummary
+    let outcome: FitnessTestOutcome
+
+    var body: some View {
+        let note = IFTMaxHeartRateNote.make(
+            outcome: outcome, peak: summary.sustainedMaxHeartRate ?? summary.maxHeartRate, testDate: summary.startDate, now: Date(),
+            settings: model.settings, profileMaximum: model.measuredMaxHeartRate,
+            currentYear: Calendar.current.gregorian.component(.year, from: Date()))
+        if let note {
+            let t = IFTMaxStrings.current
+            Divider()
+            Text(verbatim: t.peakLine(note.peak)).font(.subheadline.weight(.semibold))
+            Text(verbatim: t.effect(note)).font(.footnote)
+            Text(verbatim: t.caution(note)).font(.footnote).foregroundStyle(Theme.secondary)
         }
     }
 }
