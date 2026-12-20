@@ -162,6 +162,17 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
         return copy
     }
 
+    /// What the "Full recording for analysis" file holds: the record without the receiver data and without the match format,
+    /// type and enjoyment answer, which stay on the device and in the player's own backup (package B7a: nothing new leaves
+    /// the device without a decision).
+    public var forSharing: SessionRecord {
+        var copy = withoutReceiverData
+        copy.details.diary?.format = nil
+        copy.details.diary?.type = nil
+        copy.details.diary?.enjoyment = nil
+        return copy
+    }
+
     public init(
         id: UUID = UUID(),
         kind: SessionKind,
