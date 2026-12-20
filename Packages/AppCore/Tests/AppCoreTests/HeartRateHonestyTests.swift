@@ -246,6 +246,12 @@ struct HeartRateHonestyTests {
         #expect(HeartRateAnalyzer.sustainedMaximum(samples, skippingJumps: true) == 150)
     }
 
+    @Test func aRecordingWithAJumpInEveryWindowKeepsThePlainRule() {
+        let samples = wrist([120, 160, 120, 160, 120, 160, 120])
+        #expect(HeartRateAnalyzer.sustainedMaximum(samples, skippingJumps: true) == 160)
+        #expect(HeartRateAnalyzer.sustainedMaximum(samples) == 160)
+    }
+
     @Test func aJumpOfExactly25IsStillACandidate() {
         let samples = wrist([150, 150, 175, 175, 175, 175, 175])
         #expect(HeartRateAnalyzer.sustainedMaximum(samples, skippingJumps: true) == 175)

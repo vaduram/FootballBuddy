@@ -61,7 +61,7 @@ extension LoadStrings {
         sessionHighSpeed: { "Rychlý běh: \($0) tvého běžného zápasu." },
         sessionHighSpeedTypical: { "Rychlý běh: \($0) běžného amatérského zápasu (tvého po třech zápasech)." },
         sensorOptical: "Tepová zátěž ze zápěstí je přibližná: snímač je při vysoké intenzitě méně přesný.",
-        sensorOpticalWhy: "Chyba tepu se v zátěži zesiluje: se stejným EKG senzorem ve vestě místo hrudního pásu se chyba tepu 3,3 % změnila v chybu 9,0 % v tepové zátěži, TRIMP (Parak 2021). Hodnocení námahy zůstává hlavním číslem zátěže.",
+        sensorOpticalWhy: "Chyba tepu se v zátěži zesiluje: se stejným EKG senzorem ve vestě místo hrudního pásu se chyba tepu 3,3 % změnila v chybu 9,0 % v tepové zátěži, TRIMP (Parak 2021, jedna studie výrobce senzoru). Hodnocení námahy zůstává hlavním číslem zátěže.",
         restingAssumed: "Klidový tep počítám jako 60 tepů/min, dokud ho Zdraví nemá dva týdny.",
 
         metrics: { LoadStrings.czechMetrics($0) },

@@ -59,7 +59,7 @@ extension LoadStrings {
         sessionHighSpeed: { "Courses rapides : \($0) de ton match type." },
         sessionHighSpeedTypical: { "Courses rapides : \($0) d’un match amateur type (le tien après trois matchs)." },
         sensorOptical: "La charge cardiaque mesurée au poignet est approximative : le capteur est moins précis à haute intensité.",
-        sensorOpticalWhy: "Les erreurs de fréquence cardiaque grossissent dans la charge : avec le même capteur ECG dans un gilet au lieu d’une ceinture cardio, une erreur de 3,3 % sur la fréquence cardiaque est devenue 9,0 % sur la charge cardiaque, le TRIMP (Parak 2021). La note d’effort reste le chiffre principal de la charge.",
+        sensorOpticalWhy: "Les erreurs de fréquence cardiaque grossissent dans la charge : avec le même capteur ECG dans un gilet au lieu d’une ceinture cardio, une erreur de 3,3 % sur la fréquence cardiaque est devenue 9,0 % sur la charge cardiaque, le TRIMP (Parak 2021, une étude du fabricant du capteur). La note d’effort reste le chiffre principal de la charge.",
         restingAssumed: "La fréquence cardiaque au repos est prise à 60 bpm jusqu’à ce que Santé en ait deux semaines.",
 
         metrics: { LoadStrings.frenchMetrics($0) },

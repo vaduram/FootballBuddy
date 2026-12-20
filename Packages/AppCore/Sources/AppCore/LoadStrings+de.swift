@@ -59,7 +59,7 @@ extension LoadStrings {
         sessionHighSpeed: { "Schnelle Läufe: \($0) deines typischen Spiels." },
         sessionHighSpeedTypical: { "Schnelle Läufe: \($0) eines typischen Amateurspiels (deines nach drei Spielen)." },
         sensorOptical: "Die Herzfrequenz-Belastung vom Handgelenk ist ungefähr: Der Sensor ist bei hoher Intensität weniger genau.",
-        sensorOpticalWhy: "Fehler bei der Herzfrequenz wachsen in der Belastung: Mit demselben EKG-Sensor in einer Weste statt eines Brustgurts wurde ein Fehler von 3,3 % bei der Herzfrequenz zu 9,0 % in der Herzfrequenz-Belastung, dem TRIMP (Parak 2021). Die Anstrengungsbewertung bleibt die Hauptzahl der Belastung.",
+        sensorOpticalWhy: "Fehler bei der Herzfrequenz wachsen in der Belastung: Mit demselben EKG-Sensor in einer Weste statt eines Brustgurts wurde ein Fehler von 3,3 % bei der Herzfrequenz zu 9,0 % in der Herzfrequenz-Belastung, dem TRIMP (Parak 2021, eine Studie des Sensorherstellers). Die Anstrengungsbewertung bleibt die Hauptzahl der Belastung.",
         restingAssumed: "Als Ruhepuls gilt 60 Schläge/min, bis Health zwei Wochen davon hat.",
 
         metrics: { LoadStrings.germanMetrics($0) },

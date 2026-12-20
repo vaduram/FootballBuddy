@@ -59,7 +59,7 @@ extension LoadStrings {
         sessionHighSpeed: { "Carrera rápida: \($0) de tu partido típico." },
         sessionHighSpeedTypical: { "Carrera rápida: \($0) de un partido amateur típico (el tuyo tras tres partidos)." },
         sensorOptical: "La carga cardiaca desde la muñeca es aproximada: el sensor es menos exacto a alta intensidad.",
-        sensorOpticalWhy: "Los errores de la frecuencia cardiaca crecen en la carga: con el mismo sensor ECG en un chaleco en vez de una banda de pecho, un error del 3,3 % en la frecuencia cardiaca pasó a un 9,0 % en la carga cardiaca, el TRIMP (Parak 2021). La valoración del esfuerzo sigue siendo el número principal de la carga.",
+        sensorOpticalWhy: "Los errores de la frecuencia cardiaca crecen en la carga: con el mismo sensor ECG en un chaleco en vez de una banda de pecho, un error del 3,3 % en la frecuencia cardiaca pasó a un 9,0 % en la carga cardiaca, el TRIMP (Parak 2021, un estudio del fabricante del sensor). La valoración del esfuerzo sigue siendo el número principal de la carga.",
         restingAssumed: "La frecuencia cardiaca en reposo se toma como 60 lpm hasta que Salud tenga dos semanas de datos.",
 
         metrics: { LoadStrings.spanishMetrics($0) },

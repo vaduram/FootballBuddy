@@ -61,7 +61,7 @@ extension LoadStrings {
         sessionHighSpeed: { "Szybki bieg: \($0) twojego typowego meczu." },
         sessionHighSpeedTypical: { "Szybki bieg: \($0) typowego meczu amatorskiego (twojego po trzech meczach)." },
         sensorOptical: "Obciążenie tętnem z nadgarstka jest przybliżone: czujnik jest mniej dokładny przy wysokiej intensywności.",
-        sensorOpticalWhy: "Błędy tętna rosną w obciążeniu: z tym samym czujnikiem EKG w kamizelce zamiast w pasie piersiowym błąd tętna 3,3 % zamienił się w błąd 9,0 % w obciążeniu tętnem, czyli TRIMP (Parak 2021). Ocena wysiłku zostaje główną liczbą obciążenia.",
+        sensorOpticalWhy: "Błędy tętna rosną w obciążeniu: z tym samym czujnikiem EKG w kamizelce zamiast w pasie piersiowym błąd tętna 3,3 % zamienił się w błąd 9,0 % w obciążeniu tętnem, czyli TRIMP (Parak 2021, jedno badanie producenta czujnika). Ocena wysiłku zostaje główną liczbą obciążenia.",
         restingAssumed: "Tętno spoczynkowe przyjmuję jako 60 ud./min, dopóki Zdrowie nie ma go z dwóch tygodni.",
 
         metrics: { LoadStrings.polishMetrics($0) },

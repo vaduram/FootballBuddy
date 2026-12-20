@@ -507,7 +507,7 @@ struct HeartRateWhyRow: View {
         } label: {
             HStack(spacing: 8) {
                 if let label {
-                    Text(verbatim: label).font(.subheadline.weight(.semibold))
+                    Text(verbatim: label).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
                 }
                 Text(verbatim: whyTitle).font(.footnote).foregroundStyle(Theme.accent)

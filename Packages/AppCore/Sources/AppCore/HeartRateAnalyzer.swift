@@ -8,7 +8,7 @@ public struct HeartRateSummary: Sendable, Hashable {
     public var maximum: Double
     /// Highest median of `sustainedWindow` consecutive samples: a single optical-sensor spike
     /// (e.g. locking onto running cadence) cannot set it, and with the wrist sensor (readings about 5 s apart) neither can a
-    /// window that holds a jump of more than `artefactJumpBpm`. `nil` with too few samples.
+    /// window that holds a jump of more than `artefactJumpBpm`, unless every window holds one. `nil` with too few samples.
     public var sustainedMaximum: Double?
     public var zones: [ZoneDuration]
 }
@@ -45,11 +45,12 @@ public enum HeartRateAnalyzer {
 
     /// The highest median of `window` consecutive readings. With `skippingJumps` a window that holds a step over
     /// `artefactJumpBpm` between two neighbours is no candidate (used for the wrist sensor, whose maximum the player's
-    /// zones may learn).
+    /// zones may learn). When every window holds such a step the plain rule answers: `nil` would send
+    /// `PlayerProfile` to the raw maximum of the session, the one value a spike does set.
     public static func sustainedMaximum(_ sorted: [HeartRateSample], window: Int = sustainedWindow,
                                         skippingJumps: Bool = false) -> Double? {
         guard sorted.count >= window else { return nil }
-        return (0...(sorted.count - window)).compactMap { start -> Double? in
+        let best = (0...(sorted.count - window)).compactMap { start -> Double? in
             let slice = sorted[start..<start + window]
             if skippingJumps, zip(slice, slice.dropFirst()).contains(where: { abs($1.bpm - $0.bpm) > artefactJumpBpm }) {
                 return nil
@@ -57,6 +58,7 @@ public enum HeartRateAnalyzer {
             let values = slice.map(\.bpm).sorted()
             return values[window / 2]
         }.max()
+        return best ?? (skippingJumps ? sustainedMaximum(sorted, window: window) : nil)
     }
 
     /// The stretches of time the player ran at `aboveKmh` or faster, from the GPS segments. A segment counts at its own
@@ -102,9 +104,10 @@ public enum HeartRateAnalyzer {
     /// Each sample holds until the next one, but at most `maxHold` seconds,
     /// so a sensor dropout does not stretch one reading over minutes.
     ///
-    /// The zones follow one more rule (our choice: the research gives the direction, not the number). The wrist sensor holds
-    /// readings back exactly when the player moves hard (note 27, report 4.1), so carrying the last reading across such a
-    /// gap understates the load. Time inside a gap (longer than `HeartRateGaps.minimumSeconds` between two readings) during
+    /// The zones follow one more rule (our choice: the research gives the direction, not the number). The watch holds back
+    /// readings that movement has spoiled (Apple's white paper as note 27 cites it), so the gaps most likely sit where the
+    /// player moves hardest (the note's inference, confidence medium), and carrying the last reading across such a gap
+    /// understates the load. Time inside a gap (longer than `HeartRateGaps.minimumSeconds` between two readings) during
     /// which the player ran inside `fastRunning` is not assigned to any zone; it counts as no heart rate. Everywhere else the
     /// `maxHold` rule stands. The average, the maximum and `secondsAtOrAbove` keep the plain holding rule, so what is stored
     /// with the session does not change.

@@ -69,7 +69,7 @@ extension LoadStrings {
         sessionHighSpeed: { "High-speed running: \($0) of your typical match." },
         sessionHighSpeedTypical: { "High-speed running: \($0) of a typical amateur match (yours after three matches)." },
         sensorOptical: "Heart-rate load from the wrist sensor is approximate: the sensor is less exact at high intensity.",
-        sensorOpticalWhy: "Errors in heart rate grow in the load: with the same ECG sensor in a vest instead of a chest strap, a 3.3 % error in heart rate became a 9.0 % error in the heart-rate load, the TRIMP (Parak 2021). The effort rating stays the main load number.",
+        sensorOpticalWhy: "Errors in heart rate grow in the load: with the same ECG sensor in a vest instead of a chest strap, a 3.3 % error in heart rate became a 9.0 % error in the heart-rate load, the TRIMP (Parak 2021, one study by the sensor's maker). The effort rating stays the main load number.",
         restingAssumed: "Resting heart rate is taken as 60 bpm until Health has two weeks of it.",
 
         metrics: { LoadStrings.englishMetrics($0) },
