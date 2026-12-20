@@ -51,8 +51,8 @@ public struct ReminderPlanStrings: Sendable {
     public let planNotificationTitle: String
 
     // The heatmap legend
-    /// The share of the player's time on the pitch the brightest square holds, formatted: "4.2".
-    public let heatLegend: @Sendable (String) -> String
+    /// The share of the player's time on the pitch the brightest square holds, formatted: "4.2", and the number of squares in the grid.
+    public let heatLegend: @Sendable (String, Int) -> String
 
     // The steady-run chart
     /// Low, high, the runs behind them.
@@ -109,12 +109,12 @@ public struct ReminderPlanStrings: Sendable {
     static let en = ReminderPlanStrings(
         remindersTitle: "Reminders",
         remindersCounts: { "Reminders: \($0) sent, \($1) acted on, in the last 4 weeks" },
-        remindersActed: "Acted on means you opened the reminder, or filled in that day's check-in.",
+        remindersActed: "Acted on means you opened the reminder or did what it asks: filled in that day's check-in, did the warm-up, rated the session or opened the weekly review.",
         remindersOnDevice: "Counted on this iPhone only. Nothing is sent anywhere, and the counts are not in your backups or exports.",
-        remindersThinning: "A reminder you leave alone three times in a row comes half as often, until you open one. It never comes more often.",
+        remindersThinning: "A check-in, warm-up, effort or weekly review reminder you leave alone three times in a row comes half as often until you act on one. Bedtime and plan reminders are never thinned: the app cannot see whether you followed them. No reminder ever comes more often.",
         remindersThinnedNow: { "Coming half as often now: \($0)." },
-        kindCheckIn: "Check-in",
-        kindWarmUp: "Warm-up",
+        kindCheckIn: "Morning check-in",
+        kindWarmUp: "FIFA 11+ on training days",
         kindBedtime: "Bedtime",
         kindWeeklyReview: "Weekly review",
         kindEffort: "Effort rating",
@@ -142,25 +142,25 @@ public struct ReminderPlanStrings: Sendable {
         planFallbackLine: { "If not then: \($0), \($1)" },
         planNote: "One quiet reminder a week, on the day you chose, and no more. On a match day or the day before, it moves to the fallback. The app's rules for the day still apply when you open the exercise.",
         planNotificationTitle: "Your plan for this week",
-        heatLegend: { "Brighter means more time. The brightest square holds \($0) % of your time on the pitch." },
+        heatLegend: { "Brighter means more time. The brightest of the \($1) squares of the grid holds \($0) % of your time on the pitch." },
         usualBand: { "Shaded: your usual range, \($0)–\($1) bpm, from your runs in 12 weeks." }
     )
 
     static let cs = ReminderPlanStrings(
         remindersTitle: "Připomínky",
         remindersCounts: { "Připomínky: \($0) odesláno, \($1) využito, za poslední 4 týdny" },
-        remindersActed: "Využito znamená, že jsi připomínku otevřel, nebo jsi ten den vyplnil dotazník.",
+        remindersActed: "Využito znamená otevřenou připomínku, nebo splněné to, o co žádala: dotazník vyplněný ten den, hotová rozcvička, ohodnocená jednotka nebo otevřené shrnutí týdne.",
         remindersOnDevice: "Počítá se jen v tomto iPhonu. Nic se nikam neposílá a čísla nejsou v zálohách ani exportech.",
-        remindersThinning: "Připomínka, kterou třikrát za sebou necháš být, chodí poloviční rychlostí, dokud jednu neotevřeš. Nikdy nechodí častěji.",
-        remindersThinnedNow: { "Teď chodí poloviční rychlostí: \($0)." },
-        kindCheckIn: "Dotazník",
-        kindWarmUp: "Rozcvička",
-        kindBedtime: "Večerka",
-        kindWeeklyReview: "Týdenní přehled",
+        remindersThinning: "Připomínka dotazníku, rozcvičky, hodnocení nebo shrnutí týdne, kterou třikrát za sebou necháš být, chodí o polovinu méně často, dokud na jednu nezareaguješ. Připomínky času do postele a plánu se neředí: aplikace nevidí, jestli se jimi řídíš. Žádná připomínka nikdy nechodí častěji.",
+        remindersThinnedNow: { "Teď chodí o polovinu méně často: \($0)." },
+        kindCheckIn: "Ranní dotazník",
+        kindWarmUp: "FIFA 11+ v tréninkové dny",
+        kindBedtime: "Čas do postele",
+        kindWeeklyReview: "Shrnutí týdne",
         kindEffort: "Hodnocení náročnosti",
         kindPlan: "Tvůj plán",
         planTitle: "Plán pro jednu věc",
-        planIntro: "Vyber jednu věc navíc, na kterou rád zapomínáš, a rozhodni, kdy a kde ji uděláš. Ve studiích pohybu takový plán pomáhá jen málo. Aplikace nic neslibuje.",
+        planIntro: "Vyber jednu věc navíc, na kterou často zapomínáš, a rozhodni, kdy a kde ji uděláš. Ve studiích pohybu takový plán pomáhá jen málo. Aplikace nic neslibuje.",
         planWhat: "Co",
         planWhen: "Kdy",
         planWhere: "Kde",
@@ -180,21 +180,21 @@ public struct ReminderPlanStrings: Sendable {
         planSave: "Uložit plán",
         planSummary: { "\($0) · \($1), \($2) · \($3)" },
         planFallbackLine: { "Když to nevyjde: \($0), \($1)" },
-        planNote: "Jedna tichá připomínka týdně, v den, který sis vybral, a nic navíc. V den zápasu a den před ním se přesune na náhradní termín. Pravidla aplikace pro daný den platí dál, i když cvik otevřeš.",
+        planNote: "Jedna tichá připomínka týdně, ve vybraný den, a nic navíc. V den zápasu a den před ním se přesune na náhradní termín. Pravidla aplikace pro daný den platí dál, i když cvik otevřeš.",
         planNotificationTitle: "Tvůj plán na tento týden",
-        heatLegend: { "Jasnější znamená víc času. Nejjasnější čtverec drží \($0) % tvého času na hřišti." },
+        heatLegend: { "Jasnější znamená víc času. Nejjasnější z \($1) políček mřížky drží \($0) % tvého času na hřišti." },
         usualBand: { "Stínované: tvé obvyklé rozpětí, \($0)–\($1) tepů/min, z tvých běhů za 12 týdnů." }
     )
 
     static let de = ReminderPlanStrings(
         remindersTitle: "Erinnerungen",
         remindersCounts: { "Erinnerungen: \($0) gesendet, \($1) genutzt, in den letzten 4 Wochen" },
-        remindersActed: "Genutzt heißt: Du hast die Erinnerung geöffnet oder an dem Tag den Check-in ausgefüllt.",
+        remindersActed: "Genutzt heißt: Du hast die Erinnerung geöffnet oder getan, worum sie bittet: den Check-in des Tages ausgefüllt, das Aufwärmen gemacht, die Einheit bewertet oder den Wochenrückblick geöffnet.",
         remindersOnDevice: "Nur auf diesem iPhone gezählt. Nichts wird irgendwohin gesendet, und die Zahlen sind nicht in deinen Backups oder Exporten.",
-        remindersThinning: "Eine Erinnerung, die du dreimal hintereinander ignorierst, kommt nur noch halb so oft, bis du eine öffnest. Sie kommt nie öfter.",
+        remindersThinning: "Eine Erinnerung an Check-in, Aufwärmen, Belastungsbewertung oder Wochenrückblick, die du dreimal hintereinander ignorierst, kommt nur noch halb so oft, bis du auf eine reagierst. Erinnerungen an Schlafenszeit und Plan werden nie seltener: Die App sieht nicht, ob du sie befolgt hast. Keine Erinnerung kommt je öfter.",
         remindersThinnedNow: { "Kommt jetzt halb so oft: \($0)." },
-        kindCheckIn: "Check-in",
-        kindWarmUp: "Aufwärmen",
+        kindCheckIn: "Morgen-Check-in",
+        kindWarmUp: "FIFA 11+ an Trainingstagen",
         kindBedtime: "Schlafenszeit",
         kindWeeklyReview: "Wochenrückblick",
         kindEffort: "Belastungsbewertung",
@@ -222,19 +222,19 @@ public struct ReminderPlanStrings: Sendable {
         planFallbackLine: { "Wenn nicht, dann: \($0), \($1)" },
         planNote: "Eine leise Erinnerung pro Woche, an dem Tag, den du gewählt hast, und nicht mehr. An einem Spieltag und am Tag davor wechselt sie auf den Ersatztermin. Die Regeln der App für den Tag gelten weiter, wenn du die Übung öffnest.",
         planNotificationTitle: "Dein Plan für diese Woche",
-        heatLegend: { "Heller heißt mehr Zeit. Das hellste Feld enthält \($0) % deiner Zeit auf dem Platz." },
+        heatLegend: { "Heller heißt mehr Zeit. Das hellste der \($1) Felder des Rasters enthält \($0) % deiner Zeit auf dem Platz." },
         usualBand: { "Schattiert: dein üblicher Bereich, \($0)–\($1) bpm, aus deinen Läufen in 12 Wochen." }
     )
 
     static let fr = ReminderPlanStrings(
         remindersTitle: "Rappels",
         remindersCounts: { "Rappels : \($0) envoyés, \($1) suivis, ces 4 dernières semaines" },
-        remindersActed: "Suivi veut dire que tu as ouvert le rappel, ou rempli le check-in ce jour-là.",
+        remindersActed: "Suivi veut dire que tu as ouvert le rappel ou fait ce qu'il demande : rempli le check-in du jour, fait l'échauffement, noté la séance ou ouvert le bilan de la semaine.",
         remindersOnDevice: "Compté uniquement sur cet iPhone. Rien n'est envoyé nulle part, et ces chiffres ne sont pas dans tes sauvegardes ni tes exports.",
-        remindersThinning: "Un rappel que tu ignores trois fois de suite arrive deux fois moins souvent, jusqu'à ce que tu en ouvres un. Il n'arrive jamais plus souvent.",
+        remindersThinning: "Un rappel de check-in, d'échauffement, de note d'effort ou de bilan de la semaine que tu ignores trois fois de suite arrive deux fois moins souvent, jusqu'à ce que tu y donnes suite. Les rappels de l'heure du coucher et du plan ne sont jamais espacés : l'app ne voit pas si tu les as suivis. Aucun rappel n'arrive jamais plus souvent.",
         remindersThinnedNow: { "Deux fois moins souvent maintenant : \($0)." },
-        kindCheckIn: "Check-in",
-        kindWarmUp: "Échauffement",
+        kindCheckIn: "Check-in du matin",
+        kindWarmUp: "FIFA 11+ les jours d'entraînement",
         kindBedtime: "Heure du coucher",
         kindWeeklyReview: "Bilan de la semaine",
         kindEffort: "Note d'effort",
@@ -262,19 +262,19 @@ public struct ReminderPlanStrings: Sendable {
         planFallbackLine: { "Sinon : \($0), \($1)" },
         planNote: "Un seul rappel discret par semaine, le jour que tu as choisi, pas plus. Un jour de match ou la veille, il passe au créneau de secours. Les règles de l'app pour ce jour s'appliquent toujours quand tu ouvres l'exercice.",
         planNotificationTitle: "Ton plan pour cette semaine",
-        heatLegend: { "Plus clair veut dire plus de temps. Le carré le plus clair contient \($0) % de ton temps sur le terrain." },
+        heatLegend: { "Plus clair veut dire plus de temps. La plus claire des \($1) cases de la grille contient \($0) % de ton temps sur le terrain." },
         usualBand: { "En grisé : ta plage habituelle, \($0)–\($1) bpm, d'après tes courses en 12 semaines." }
     )
 
     static let es = ReminderPlanStrings(
         remindersTitle: "Recordatorios",
         remindersCounts: { "Recordatorios: \($0) enviados, \($1) atendidos, en las últimas 4 semanas" },
-        remindersActed: "Atendido significa que abriste el recordatorio o rellenaste el check-in ese día.",
+        remindersActed: "Atendido significa que abriste el recordatorio o hiciste lo que pide: rellenar el check-in del día, hacer el calentamiento, valorar la sesión o abrir el resumen semanal.",
         remindersOnDevice: "Se cuenta solo en este iPhone. No se envía nada a ninguna parte y las cifras no están en tus copias ni exportaciones.",
-        remindersThinning: "Un recordatorio que dejas pasar tres veces seguidas llega la mitad de veces, hasta que abras uno. Nunca llega más a menudo.",
+        remindersThinning: "Un recordatorio de check-in, calentamiento, valoración del esfuerzo o resumen semanal que dejas pasar tres veces seguidas llega la mitad de veces, hasta que atiendas uno. Los de la hora de dormir y del plan nunca se espacian: la app no ve si los seguiste. Ningún recordatorio llega nunca más a menudo.",
         remindersThinnedNow: { "Ahora llega la mitad de veces: \($0)." },
-        kindCheckIn: "Check-in",
-        kindWarmUp: "Calentamiento",
+        kindCheckIn: "Check-in matutino",
+        kindWarmUp: "FIFA 11+ los días de entrenamiento",
         kindBedtime: "Hora de dormir",
         kindWeeklyReview: "Resumen semanal",
         kindEffort: "Valoración del esfuerzo",
@@ -302,21 +302,21 @@ public struct ReminderPlanStrings: Sendable {
         planFallbackLine: { "Si no, entonces: \($0), \($1)" },
         planNote: "Un recordatorio discreto por semana, el día que elegiste, y nada más. En día de partido o el día antes, pasa al plan alternativo. Las reglas de la app para ese día siguen valiendo cuando abres el ejercicio.",
         planNotificationTitle: "Tu plan para esta semana",
-        heatLegend: { "Más claro significa más tiempo. El cuadrado más claro tiene el \($0) % de tu tiempo en el campo." },
+        heatLegend: { "Más claro significa más tiempo. La más clara de las \($1) casillas de la cuadrícula tiene el \($0) % de tu tiempo en el campo." },
         usualBand: { "Sombreado: tu rango habitual, \($0)–\($1) lpm, según tus carreras en 12 semanas." }
     )
 
     static let pl = ReminderPlanStrings(
         remindersTitle: "Przypomnienia",
         remindersCounts: { "Przypomnienia: \($0) wysłanych, \($1) wykorzystanych, w ostatnich 4 tygodniach" },
-        remindersActed: "Wykorzystane znaczy, że otworzyłeś przypomnienie albo tego dnia wypełniłeś ankietę.",
+        remindersActed: "Wykorzystane znaczy, że przypomnienie zostało otwarte albo zrobiono to, o co prosi: tego dnia wypełniono ankietę, zrobiono rozgrzewkę, oceniono jednostkę lub otwarto podsumowanie tygodnia.",
         remindersOnDevice: "Liczone tylko na tym iPhonie. Nic nie jest nigdzie wysyłane, a liczby nie trafiają do kopii zapasowych ani eksportów.",
-        remindersThinning: "Przypomnienie, które trzy razy z rzędu zignorujesz, przychodzi dwa razy rzadziej, dopóki jednego nie otworzysz. Nigdy nie przychodzi częściej.",
+        remindersThinning: "Przypomnienie o ankiecie, rozgrzewce, ocenie wysiłku lub podsumowaniu tygodnia, które trzy razy z rzędu zignorujesz, przychodzi dwa razy rzadziej, dopóki nie zareagujesz na jedno. Przypomnienia o porze snu i planie nigdy nie są rzadsze: aplikacja nie widzi, czy je wykonujesz. Żadne przypomnienie nie przychodzi częściej.",
         remindersThinnedNow: { "Teraz przychodzi dwa razy rzadziej: \($0)." },
-        kindCheckIn: "Ankieta",
-        kindWarmUp: "Rozgrzewka",
+        kindCheckIn: "Poranna ankieta",
+        kindWarmUp: "FIFA 11+ w dni treningowe",
         kindBedtime: "Pora snu",
-        kindWeeklyReview: "Przegląd tygodnia",
+        kindWeeklyReview: "Podsumowanie tygodnia",
         kindEffort: "Ocena wysiłku",
         kindPlan: "Twój plan",
         planTitle: "Plan na jedną rzecz",
@@ -340,9 +340,9 @@ public struct ReminderPlanStrings: Sendable {
         planSave: "Zapisz plan",
         planSummary: { "\($0) · \($1), \($2) · \($3)" },
         planFallbackLine: { "Jeśli nie wyjdzie: \($0), \($1)" },
-        planNote: "Jedno ciche przypomnienie tygodniowo, w dniu, który wybrałeś, i nic więcej. W dniu meczu i dzień przed nim przesuwa się na termin zapasowy. Zasady aplikacji na dany dzień obowiązują dalej, gdy otworzysz ćwiczenie.",
+        planNote: "Jedno ciche przypomnienie tygodniowo, w wybranym dniu, i nic więcej. W dniu meczu i dzień przed nim przesuwa się na termin zapasowy. Zasady aplikacji na dany dzień obowiązują dalej, gdy otworzysz ćwiczenie.",
         planNotificationTitle: "Twój plan na ten tydzień",
-        heatLegend: { "Jaśniej znaczy więcej czasu. Najjaśniejszy kwadrat zawiera \($0) % twojego czasu na boisku." },
+        heatLegend: { "Jaśniej znaczy więcej czasu. Najjaśniejsze z \($1) pól siatki zawiera \($0) % twojego czasu na boisku." },
         usualBand: { "Zacieniowane: twój zwykły zakres, \($0)–\($1) uderzeń/min, z twoich biegów w 12 tygodni." }
     )
 }

@@ -82,6 +82,7 @@ struct WeekReviewView: View {
         .background(Theme.background)
         .navigationTitle(w.title)
         .sheet(item: $addingSession) { AddSessionSheet(prefill: $0) }
+        .onAppear { model.reminderOpened(.weeklyReview) }
         // The `weekplan` demo screen: scroll to the plan once.
         .task {
             guard model.scrollToPlan else { return }

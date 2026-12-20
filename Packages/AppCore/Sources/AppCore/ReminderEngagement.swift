@@ -3,7 +3,8 @@ import Foundation
 // The iPhone's reminders count themselves and thin out (P36, decided 19 Dec 2026; docs/research/algorithms/REMINDERS.md).
 // What the app counts is only its own reminders: how many came and how many the player acted on. It stays on the phone
 // (UserDefaults, outside the settings, so it is in no backup and no export) and is shown to the player on one settings
-// screen. A kind of reminder the player leaves alone three times in a row comes half as often until the player acts on one.
+// screen. A kind of reminder the player leaves alone three times in a row comes half as often until the player acts on one;
+// bedtime and plan reminders never thin, as the app cannot see whether they were followed.
 // Nothing here ever makes a reminder come more often.
 
 /// The kinds of reminder the iPhone schedules.
@@ -17,6 +18,15 @@ public enum ReminderKind: String, Codable, CaseIterable, Sendable {
         case .checkIn, .bedtime: 1
         case .weeklyReview, .plan: 7
         case .warmUp, .effort: 3
+        }
+    }
+
+    /// Whether the kind can come less often. Bedtime and the plan cannot: the app cannot see whether the player went to bed
+    /// or did the exercise, so it cannot tell a followed reminder from an ignored one. Our choice. They are still counted.
+    public var canThin: Bool {
+        switch self {
+        case .bedtime, .plan: false
+        case .checkIn, .warmUp, .weeklyReview, .effort: true
         }
     }
 
@@ -121,9 +131,10 @@ public struct ReminderEngagement: Codable, Sendable, Equatable {
         if hour == nil { repeatingSettledThrough = nil }
     }
 
-    /// Moves what has come due into the history. `didCheckIn` says whether a check-in was saved on the day of a check-in
-    /// reminder: that counts as acting on it, tapped or not.
-    public mutating func settle(now: Date, calendar: Calendar, didCheckIn: (Date) -> Bool = { _ in false }) {
+    /// Moves what has come due into the history. `followed` says whether the player did what a reminder asks (filled in the
+    /// check-in, did the warm-up, rated the session): that counts as acting on it, tapped or not. It is asked of every
+    /// reminder not acted on yet.
+    public mutating func settle(now: Date, calendar: Calendar, followed: (Sent) -> Bool = { _ in false }) {
         let due = pending.filter { $0.fires <= now }
         pending.removeAll { $0.fires <= now }
         for item in due where !sent.contains(where: { $0.identifier == item.identifier && $0.at == item.fires }) {
@@ -143,7 +154,7 @@ public struct ReminderEngagement: Codable, Sendable, Equatable {
                 day = next
             }
         }
-        for index in sent.indices where sent[index].kind == .checkIn && !sent[index].acted && didCheckIn(sent[index].at) {
+        for index in sent.indices where !sent[index].acted && followed(sent[index]) {
             sent[index].acted = true
         }
         sent.sort { $0.at < $1.at }
@@ -162,6 +173,15 @@ public struct ReminderEngagement: Codable, Sendable, Equatable {
             sent.append(Sent(kind: kind, identifier: identifier, at: firedAt, acted: true))
         }
         sent.sort { $0.at < $1.at }
+    }
+
+    /// The player opened a screen that is what a reminder of `kind` asks for (the weekly review): the reminders of the kind
+    /// that came in the last `within` and were not acted on count as acted on.
+    public mutating func opened(_ kind: ReminderKind, now: Date, within: TimeInterval = 24 * 3600) {
+        for index in sent.indices where sent[index].kind == kind && !sent[index].acted
+            && sent[index].at <= now && now.timeIntervalSince(sent[index].at) <= within {
+            sent[index].acted = true
+        }
     }
 
     private mutating func trim(now: Date) {
@@ -187,7 +207,7 @@ public struct ReminderEngagement: Codable, Sendable, Equatable {
         return count
     }
 
-    public func isThinned(_ kind: ReminderKind) -> Bool { ignoredInARow(kind) >= Self.ignoredInARow }
+    public func isThinned(_ kind: ReminderKind) -> Bool { kind.canThin && ignoredInARow(kind) >= Self.ignoredInARow }
 
     public var thinnedKinds: [ReminderKind] { ReminderKind.allCases.filter(isThinned) }
 

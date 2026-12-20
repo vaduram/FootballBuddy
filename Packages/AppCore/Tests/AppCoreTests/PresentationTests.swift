@@ -66,7 +66,8 @@ struct PresentationTests {
     @Test func theLegendAndTheBandSayTheirNumbers() {
         for language in AppLanguage.allCases {
             let s = ReminderPlanStrings.strings(language)
-            #expect(s.heatLegend("4.2").contains("4.2"))
+            let legend = s.heatLegend("4.2", 294)
+            #expect(legend.contains("4.2") && legend.contains("294"))
             let band = s.usualBand(148, 158)
             #expect(band.contains("148") && band.contains("158"))
             let counts = s.remindersCounts(12, 5)
@@ -114,7 +115,7 @@ extension LocalizationAuditTests {
             "planFallbackLine": [s.planFallbackLine(Probe.texts[0], Probe.texts[1])],
             "planNote": [s.planNote],
             "planNotificationTitle": [s.planNotificationTitle],
-            "heatLegend": [s.heatLegend(Probe.texts[0])],
+            "heatLegend": [s.heatLegend(Probe.texts[0], Probe.ints[0])],
             "usualBand": [s.usualBand(Probe.ints[0], Probe.ints[1])],
         ]
     }

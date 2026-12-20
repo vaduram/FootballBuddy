@@ -151,7 +151,7 @@ struct PitchCanvas: View {
     }
 }
 
-/// What the shades mean in absolute terms: brighter is more time, and the brightest square holds this share of the time on the pitch.
+/// What the shades mean in absolute terms: brighter is more time, and the brightest square of the grid holds this share of the time on the pitch.
 struct HeatmapLegend: View {
     let heatmap: Heatmap
 
@@ -170,13 +170,13 @@ struct HeatmapLegend: View {
                     Text(verbatim: "\(peak) %")
                 }
                 .font(.caption.monospacedDigit())
-                Text(verbatim: ReminderPlanStrings.current.heatLegend(peak))
+                Text(verbatim: ReminderPlanStrings.current.heatLegend(peak, heatmap.columns * heatmap.rows))
                     .font(.footnote)
             }
             .foregroundStyle(Theme.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: ReminderPlanStrings.current.heatLegend(peak)))
+            .accessibilityLabel(Text(verbatim: ReminderPlanStrings.current.heatLegend(peak, heatmap.columns * heatmap.rows)))
         }
     }
 }

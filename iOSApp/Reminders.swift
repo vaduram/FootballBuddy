@@ -274,14 +274,44 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
 }
 
 extension AppModel {
-    /// P36: counts the reminders whose time has come since the app was last open. A check-in filled in on the day of a
-    /// check-in reminder counts as acting on it.
+    /// P36: counts the reminders whose time has come since the app was last open. A reminder counts as acted on when the player
+    /// did what it asks, tapped or not: a check-in saved that day, a warm-up logged within 24 hours, the session rated (a
+    /// recorded one or a guided workout the watch logged). The weekly review is marked when its screen opens
+    /// (`reminderOpened`); bedtime and the plan cannot be seen and are never thinned.
     func settleReminders() {
         guard !demo else { return }
-        let days = Set(wellness.map { Calendar.current.startOfDay(for: $0.day) })
+        let calendar = Calendar.current
+        let days = Set(wellness.map { calendar.startOfDay(for: $0.day) })
+        let warmUpTimes = self.warmUps
+        let rated = Set(summaries.filter { $0.effort != nil }.map(\.id))
+        let log = activityLog
         ReminderEngagementStore.shared.update { engagement in
-            engagement.settle(now: Date(), calendar: .current) { days.contains(Calendar.current.startOfDay(for: $0)) }
+            engagement.settle(now: Date(), calendar: calendar) { sent in
+                switch sent.kind {
+                case .checkIn:
+                    return days.contains(calendar.startOfDay(for: sent.at))
+                case .warmUp:
+                    return warmUpTimes.contains { $0 >= sent.at && $0.timeIntervalSince(sent.at) <= 24 * 3600 }
+                case .effort:
+                    switch PhoneReminder(identifier: sent.identifier) {
+                    case .effort(let id)?: return rated.contains(id)
+                    case .guidedEffort(let workout, let end)?:
+                        return log.contains { $0.workout == workout && abs($0.day.timeIntervalSince(end)) < 1 && !$0.awaitsEffort }
+                    default: return false
+                    }
+                case .weeklyReview, .bedtime, .plan:
+                    return false
+                }
+            }
         }
+    }
+
+    /// The weekly review screen was opened: the reminder for it that came in the last 24 hours is acted on. What has come due
+    /// is settled first.
+    func reminderOpened(_ kind: ReminderKind) {
+        guard !demo else { return }
+        settleReminders()
+        ReminderEngagementStore.shared.update { $0.opened(kind, now: Date()) }
     }
 
     /// The `remindercounts` demo screen: made-up counts, never written down.
@@ -293,8 +323,8 @@ extension AppModel {
             for day in 1...12 {
                 let fires = Calendar.current.date(bySettingHour: 22, minute: 0, second: 0,
                                                   of: now.addingTimeInterval(-Double(day) * 86_400)) ?? now
-                let id = PhoneReminder.identifier(PhoneReminder.bedtimePrefix, at: fires)
-                engagement.addPending(.bedtime, identifier: id, fires: fires)
+                let id = PhoneReminder.identifier(PhoneReminder.warmUpPrefix, at: fires)
+                engagement.addPending(.warmUp, identifier: id, fires: fires)
                 if (4...8).contains(day) { engagement.acted(identifier: id, firedAt: fires, now: fires) }
             }
             engagement.settle(now: now, calendar: .current)

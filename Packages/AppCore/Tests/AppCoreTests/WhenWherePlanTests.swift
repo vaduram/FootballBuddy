@@ -44,7 +44,7 @@ struct WhenWherePlanTests {
         #expect(weeks.count == dates.count)
     }
 
-    @Test func thePlanReminderThinsLikeTheOthers() {
+    @Test func thePlanReminderIsNeverThinned() {
         var e = ReminderEngagement()
         for week in 0..<3 {
             let fires = at(7 + 7 * week, 8, month: 7)
@@ -53,8 +53,7 @@ struct WhenWherePlanTests {
         e.settle(now: at(7, 9), calendar: Self.utc)
         let dates = WhenWherePlan.reminderDates(plan, now: at(7, 9), calendar: Self.utc, weeks: 8)
         let kept = e.thinned(.plan, dates)
-        #expect(kept.count == dates.count / 2)
-        #expect(Set(kept).isSubset(of: Set(dates)))
+        #expect(kept == dates)
     }
 
     @Test func aPlanNeedsADifferentFallbackSlot() {
