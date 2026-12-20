@@ -7,13 +7,13 @@ public enum HalfTimeTips {
     public enum Line: Sendable, Equatable {
         /// Drink and, if there is something sweet, eat it. No amount on the watch.
         case drink
-        /// An easy jog and a few short accelerations before the second half; `now` once the break has lasted `nudgeAfter`.
+        /// A few minutes of easy jogging before the second half; `now` once the break has lasted `nudgeAfter`.
         case warmUp(now: Bool)
     }
 
     /// The vibration comes this long after the break began. Our choice: an amateur break lasts 10 to 15 minutes and the watch does
     /// not know when the referee restarts the game, so 7 minutes leaves the player about 3 minutes (the length of the second
-    /// line) before an early restart. Mohr 2004 gives no duration (docs/research/NUTRITION.md 1.9).
+    /// line) before an early restart. The abstract of Mohr 2004 gives no duration (docs/research/NUTRITION.md 1.9).
     public static let nudgeAfter: TimeInterval = 7 * 60
 
     /// No vibration later than this after the break began. Our choice: a watch that came back from a stopped app, or a break
@@ -92,49 +92,49 @@ public struct HalfTimeTipStrings: Sendable {
 
     static let en = HalfTimeTipStrings(
         switchTitle: "Half-time tips on the watch",
-        switchNote: "Shows two short lines on the watch at half-time and vibrates once during the break; matches only.",
+        switchNote: "Shows two short lines on the watch at half-time and vibrates once during the break; matches only. Easy jogging before the second half can help your speed at its start.",
         drink: "Drink, and eat something sweet if you have it.",
-        warmUp: "Before the 2nd half: an easy jog and a few short accelerations, about 3 min. Can help your speed at the start.",
+        warmUp: "Before the 2nd half: about 3 min of easy jogging.",
         now: "Now"
     )
 
     static let cs = HalfTimeTipStrings(
         switchTitle: "Tipy v poločase na hodinkách",
-        switchNote: "Na hodinkách ukáže v poločase dva krátké řádky a během pauzy jednou zavibruje; jen v zápase.",
+        switchNote: "Na hodinkách ukáže v poločase dva krátké řádky a během pauzy jednou zavibruje; jen v zápase. Lehký klus před druhým poločasem může pomoct rychlosti na jeho začátku.",
         drink: "Napij se a dej si něco sladkého, když to máš.",
-        warmUp: "Před 2. poločasem: lehký klus a pár krátkých zrychlení, asi 3 min. Může pomoct rychlosti na začátku.",
+        warmUp: "Před 2. poločasem: asi 3 min lehkého klusu.",
         now: "Teď"
     )
 
     static let de = HalfTimeTipStrings(
         switchTitle: "Halbzeit-Tipps auf der Uhr",
-        switchNote: "Zeigt in der Halbzeit zwei kurze Zeilen auf der Uhr und vibriert in der Pause einmal; nur im Spiel.",
+        switchNote: "Zeigt in der Halbzeit zwei kurze Zeilen auf der Uhr und vibriert in der Pause einmal; nur im Spiel. Lockeres Traben vor der zweiten Halbzeit kann der Schnelligkeit an ihrem Anfang helfen.",
         drink: "Trink etwas und iss etwas Süßes, wenn du es hast.",
-        warmUp: "Vor der 2. Halbzeit: lockeres Traben und ein paar kurze Antritte, etwa 3 Min. Kann der Schnelligkeit am Anfang helfen.",
+        warmUp: "Vor der 2. Halbzeit: etwa 3 Min. locker traben.",
         now: "Jetzt"
     )
 
     static let fr = HalfTimeTipStrings(
         switchTitle: "Conseils de mi-temps sur la montre",
-        switchNote: "Affiche deux lignes courtes sur la montre à la mi-temps et vibre une fois pendant la pause ; seulement en match.",
+        switchNote: "Affiche deux lignes courtes sur la montre à la mi-temps et vibre une fois pendant la pause ; seulement en match. Un footing léger avant la seconde mi-temps peut aider ta vitesse à la reprise.",
         drink: "Bois, et mange quelque chose de sucré si tu en as.",
-        warmUp: "Avant la 2e mi-temps : un petit footing et quelques accélérations courtes, environ 3 min. Peut aider ta vitesse au début.",
+        warmUp: "Avant la 2e mi-temps : environ 3 min de footing léger.",
         now: "Maintenant"
     )
 
     static let es = HalfTimeTipStrings(
         switchTitle: "Consejos del descanso en el reloj",
-        switchNote: "Muestra dos líneas cortas en el reloj durante el descanso y vibra una vez en la pausa; solo en partidos.",
+        switchNote: "Muestra dos líneas cortas en el reloj durante el descanso y vibra una vez en la pausa; solo en partidos. Un trote suave antes de la segunda parte puede ayudar a tu velocidad al reanudar.",
         drink: "Bebe, y come algo dulce si tienes.",
-        warmUp: "Antes de la 2.ª parte: un trote suave y unas aceleraciones cortas, unos 3 min. Puede ayudar a tu velocidad al empezar.",
+        warmUp: "Antes de la 2.ª parte: unos 3 min de trote suave.",
         now: "Ahora"
     )
 
     static let pl = HalfTimeTipStrings(
         switchTitle: "Wskazówki w przerwie na zegarku",
-        switchNote: "Pokazuje na zegarku dwie krótkie linijki w przerwie i raz wibruje podczas przerwy; tylko w meczu.",
+        switchNote: "Pokazuje na zegarku dwie krótkie linijki w przerwie i raz wibruje podczas przerwy; tylko w meczu. Lekki trucht przed drugą połową może pomóc w szybkości na jej początku.",
         drink: "Napij się i zjedz coś słodkiego, jeśli masz.",
-        warmUp: "Przed 2. połową: lekki trucht i kilka krótkich przyspieszeń, ok. 3 min. Może pomóc w szybkości na początku.",
+        warmUp: "Przed 2. połową: ok. 3 min lekkiego truchtu.",
         now: "Teraz"
     )
 }

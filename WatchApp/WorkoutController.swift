@@ -66,8 +66,6 @@ final class WorkoutController {
     @ObservationIgnored private var halftimeBegan: Double?
     /// The one vibration of the current break has played (`HalfTimeTips`).
     @ObservationIgnored private var halftimeNudged = false
-    /// Only the demo screens for the screenshots: the half-time screen scrolls to the tips.
-    var demoScrollsToTips = false
     /// Kept after a low-battery save until the phone confirms, in case the watch dies first.
     @ObservationIgnored private var journalKeptFor: UUID?
     /// The finished session the outbox could not take (storage full): its journal is the only copy.
@@ -293,7 +291,7 @@ final class WorkoutController {
         WKInterfaceDevice.current().play(.notification)
     }
 
-    /// The lines under the numbers on the half-time screen; none unless the player switched them on and this is a match.
+    /// The lines on the half-time screen; none unless the player switched them on and this is a match.
     func halfTimeTipLines(at date: Date) -> [HalfTimeTips.Line] {
         HalfTimeTips.lines(optionOn: phoneSettings?.halfTimeTips, kind: kind, secondsSinceHalfTime: halftimeBegan.map { time(at: date) - $0 } ?? 0)
     }
@@ -940,7 +938,6 @@ final class WorkoutController {
             recorder.endPeriod(at: cut)
             self.recorder = recorder
             halftimeBegan = name == "halftimenow" ? cut - 450 : cut - 90
-            demoScrollsToTips = true
             screen = .halftime
         case "breakprompt":
             self.recorder = recorder

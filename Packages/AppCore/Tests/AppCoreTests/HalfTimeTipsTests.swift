@@ -157,7 +157,7 @@ struct HalfTimeTipsTests {
         for language in AppLanguage.allCases {
             let s = HalfTimeTipStrings.strings(language)
             #expect(s.drink.count <= 60, "\(language) drink \(s.drink.count)")
-            #expect(s.warmUp.count <= 130, "\(language) warmUp \(s.warmUp.count)")
+            #expect(s.warmUp.count <= 60, "\(language) warmUp \(s.warmUp.count)")
             #expect(s.now.count <= 12, "\(language) now \(s.now.count)")
         }
     }
@@ -165,6 +165,6 @@ struct HalfTimeTipsTests {
     @Test func theFrenchLinesAddressThePlayerWithTu() {
         let s = HalfTimeTipStrings.strings(.fr)
         #expect(s.drink.contains("Bois") && s.drink.contains("tu"))
-        #expect(s.warmUp.contains("ta vitesse"))
+        #expect(s.switchNote.contains("ta vitesse"))
     }
 }

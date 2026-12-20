@@ -156,7 +156,7 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 ## Tipy v poločase na hodinkách (balíček D3b)
 
 - [ ] Nastavení → Apple Watch → „Tipy v poločase na hodinkách“ je ve výchozím stavu vypnuté. Vypnuté: obrazovka poločasu je jako dřív (čísla, dvě tlačítka) a nic nezavibruje.
-- [ ] Zapnuté, zápas: po klepnutí na Poločas jsou pod čísly dva řádky (pití a sladké; lehký klus a krátká zrychlení). Čtou se na 41 mm hodinkách v nejdelším jazyce (němčina) i při největší velikosti písma, nic se neusekne a obrazovka jde posunout korunkou.
+- [ ] Zapnuté, zápas: po klepnutí na Poločas jsou hned pod nadpisem dva řádky (pití a sladké; asi 3 min lehkého klusu), pod nimi tlačítko Začít 2. poločas a až pak čísla. Čtou se na 41 mm hodinkách v nejdelším jazyce (němčina) i při největší velikosti písma, nic se neusekne a obrazovka jde posunout korunkou. Je tlačítko Začít 2. poločas na 41 mm vidět bez posouvání, i když je nad druhým řádkem „Teď“?
 - [ ] Zapnuté, trénink: obrazovka poločasu se tipů netýká (trénink Poločas nemá); po zápase nic navíc.
 - [ ] Sedm minut po začátku přestávky hodinky jednou zavibrují (`.notification`) a druhý řádek dostane „Teď“. Přijde to mezi 7:00 a 7:10? Zavibrují hodinky, když je zápěstí dole a aplikace běží na pozadí s pozastaveným tréninkem?
 - [ ] Žádná další vibrace v téže přestávce; žádná, když hráč začne 2. poločas dřív; žádná, když přestávku ukončí tlačítkem Konec.
