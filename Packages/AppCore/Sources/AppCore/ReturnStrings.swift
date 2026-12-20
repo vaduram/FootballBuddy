@@ -27,6 +27,7 @@ public struct ReturnStrings: Sendable {
     public let goalPlaceholder: String
     public let goalOffer: String
     public let goalSave: String
+    public let goalEdit: String
     public let goalPrivacy: String
     /// 1 or 2, then the season's label: "First half 2026/27".
     public let goalHalf: @Sendable (Int, String) -> String
@@ -76,6 +77,7 @@ public struct ReturnStrings: Sendable {
         goalPlaceholder: "e.g. Two trainings a week",
         goalOffer: "Write a goal for this half-season",
         goalSave: "Save",
+        goalEdit: "Edit",
         goalPrivacy: "This goal stays on this iPhone and in your own backup. It is not shared and is in no export. Delete all data removes it.",
         goalHalf: { half, season in half == 1 ? "First half \(season)" : "Second half \(season)" },
         goalEarlier: "Earlier goals",
@@ -111,6 +113,7 @@ public struct ReturnStrings: Sendable {
         goalPlaceholder: "např. Dva tréninky týdně",
         goalOffer: "Napsat cíl na tuto půlsezónu",
         goalSave: "Uložit",
+        goalEdit: "Upravit",
         goalPrivacy: "Tento cíl zůstává v tomto iPhonu a v tvé vlastní záloze. Nikam se nesdílí a není v žádném exportu. Smazat všechna data ho smaže.",
         goalHalf: { half, season in half == 1 ? "První půlka \(season)" : "Druhá půlka \(season)" },
         goalEarlier: "Dřívější cíle",
@@ -146,6 +149,7 @@ public struct ReturnStrings: Sendable {
         goalPlaceholder: "z. B. Zweimal pro Woche trainieren",
         goalOffer: "Ziel für diese Halbsaison eintragen",
         goalSave: "Speichern",
+        goalEdit: "Bearbeiten",
         goalPrivacy: "Dieses Ziel bleibt auf diesem iPhone und in deinem eigenen Backup. Es wird nicht geteilt und steht in keinem Export. „Alle Daten löschen“ entfernt es.",
         goalHalf: { half, season in half == 1 ? "Erste Halbserie \(season)" : "Zweite Halbserie \(season)" },
         goalEarlier: "Frühere Ziele",
@@ -181,6 +185,7 @@ public struct ReturnStrings: Sendable {
         goalPlaceholder: "p. ex. Deux entraînements par semaine",
         goalOffer: "Écrire un objectif pour cette demi-saison",
         goalSave: "Enregistrer",
+        goalEdit: "Modifier",
         goalPrivacy: "Cet objectif reste sur cet iPhone et dans ta propre sauvegarde. Il n’est pas partagé et ne figure dans aucun export. « Supprimer toutes les données » l’efface.",
         goalHalf: { half, season in half == 1 ? "Première moitié \(season)" : "Seconde moitié \(season)" },
         goalEarlier: "Objectifs précédents",
@@ -216,6 +221,7 @@ public struct ReturnStrings: Sendable {
         goalPlaceholder: "p. ej. Dos entrenamientos a la semana",
         goalOffer: "Escribir un objetivo para esta media temporada",
         goalSave: "Guardar",
+        goalEdit: "Editar",
         goalPrivacy: "Este objetivo se queda en este iPhone y en tu propia copia de seguridad. No se comparte y no va en ninguna exportación. «Eliminar todos los datos» lo borra.",
         goalHalf: { half, season in half == 1 ? "Primera mitad \(season)" : "Segunda mitad \(season)" },
         goalEarlier: "Objetivos anteriores",
@@ -251,6 +257,7 @@ public struct ReturnStrings: Sendable {
         goalPlaceholder: "np. Dwa treningi w tygodniu",
         goalOffer: "Zapisz cel na tę połowę sezonu",
         goalSave: "Zapisz",
+        goalEdit: "Edytuj",
         goalPrivacy: "Ten cel zostaje w tym iPhonie i w twojej własnej kopii zapasowej. Nie jest udostępniany i nie ma go w żadnym eksporcie. „Usuń wszystkie dane” go usuwa.",
         goalHalf: { half, season in half == 1 ? "Pierwsza połowa \(season)" : "Druga połowa \(season)" },
         goalEarlier: "Wcześniejsze cele",

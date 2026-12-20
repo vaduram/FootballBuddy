@@ -81,10 +81,12 @@ private struct EarlierGoal: Identifiable {
 }
 
 /// The Season screen's line for the half-season: free text, a hint, nothing that judges it. For a past season only what was written.
+/// Closed, the card is the title with the saved line or one button; the field, the hint and the privacy line show while editing.
 struct SeasonGoalCard: View {
     @Environment(AppModel.self) private var model
     let season: Season
     @State private var draft = ""
+    @State private var editing = false
 
     var body: some View {
         let s = ReturnStrings.current
@@ -97,20 +99,24 @@ struct SeasonGoalCard: View {
             Card {
                 if isCurrent {
                     Text(verbatim: s.goalTitle).font(.headline).accessibilityAddTraits(.isHeader)
-                    if model.currentSeasonGoal == nil {
-                        Text(verbatim: s.goalOffer).font(.subheadline)
+                    if editing {
+                        editor(s, half: current)
+                    } else if let goal = model.currentSeasonGoal {
+                        Text(verbatim: goal)
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(s.goalEdit) {
+                            draft = goal
+                            editing = true
+                        }
+                        .frame(minHeight: 44, alignment: .leading)
+                    } else {
+                        Button(s.goalOffer) {
+                            draft = ""
+                            editing = true
+                        }
+                        .frame(minHeight: 44, alignment: .leading)
                     }
-                    TextField(s.goalPlaceholder, text: $draft)
-                        .textFieldStyle(.roundedBorder)
-                    .submitLabel(.done)
-                    .onSubmit { save(current) }
-                    .onChange(of: draft) { draft = MatchDaySettings.clipped(draft, limit: SeasonGoals.limit) }
-                    Button(s.goalSave) { save(current) }
-                        .disabled(SeasonGoals.clipped(draft) == (model.currentSeasonGoal ?? ""))
-                    Text(verbatim: s.goalHint)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if !earlier.isEmpty {
                     Text(verbatim: isCurrent ? s.goalEarlier : s.goalTitle)
@@ -126,18 +132,39 @@ struct SeasonGoalCard: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
-                Text(verbatim: s.goalPrivacy)
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .onAppear { draft = model.currentSeasonGoal ?? "" }
+            .onAppear {
+                // The `seasongoaledit` demo screen opens the editor.
+                if model.demoScreen == "seasongoaledit" {
+                    draft = model.currentSeasonGoal ?? ""
+                    editing = true
+                }
+            }
         }
     }
 
+    @ViewBuilder private func editor(_ s: ReturnStrings, half: Int) -> some View {
+        TextField(s.goalPlaceholder, text: $draft)
+            .textFieldStyle(.roundedBorder)
+            .submitLabel(.done)
+            .onSubmit { save(half) }
+            .onChange(of: draft) { draft = MatchDaySettings.clipped(draft, limit: SeasonGoals.limit) }
+        Button(s.goalSave) { save(half) }
+            .frame(minHeight: 44, alignment: .leading)
+        Text(verbatim: s.goalHint)
+            .font(.footnote)
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        Text(verbatim: s.goalPrivacy)
+            .font(.caption)
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// An empty line removes the goal (`SeasonGoals.set`).
     private func save(_ half: Int) {
         model.setSeasonGoal(half: half, text: draft)
-        draft = model.currentSeasonGoal ?? ""
+        editing = false
     }
 }
 
@@ -145,7 +172,7 @@ struct SeasonGoalCard: View {
 /// and a season goal. Every other demo screen keeps its own history (`DemoData.library` has no gap of 14 days).
 enum ReturnDemo {
     static let todayScreens: Set<String> = ["welcomeback"]
-    static let screens: Set<String> = ["welcomeback", "returnsbadge", "challengeswap", "seasongoal"]
+    static let screens: Set<String> = ["welcomeback", "returnsbadge", "challengeswap", "seasongoal", "seasongoaledit"]
 
     static func library(_ screen: String?, now: Date) -> [SessionRecord] {
         let records = DemoData.library(now: now)
@@ -159,7 +186,7 @@ enum ReturnDemo {
 
     /// An earlier half-season's goal and this one's.
     static func goals(_ screen: String?) -> [SeasonGoal] {
-        guard screen == "seasongoal" else { return [] }
+        guard let screen, ["seasongoal", "seasongoaledit"].contains(screen) else { return [] }
         let now = Date()
         let current = SeasonGoals.half(containing: now, calendar: .current)
         return [SeasonGoal(half: current - 6, text: "Warm up before every match"),

@@ -2587,7 +2587,7 @@ final class AppModel {
         case "editrecording":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match), .editRecording(match)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
-        case "season", "seasonmirror", "seasongoal": tab = .trends; trendsPath = [.season]
+        case "season", "seasonmirror", "seasongoal", "seasongoaledit": tab = .trends; trendsPath = [.season]
         case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }
         case "summaryfun":
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }

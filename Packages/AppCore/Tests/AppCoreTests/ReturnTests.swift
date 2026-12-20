@@ -349,7 +349,7 @@ struct SeasonGoalTests {
     @Test func goalTextsAreWrittenInEveryLanguageWithoutAStudyOrANumber() {
         for language in AppLanguage.allCases {
             let s = ReturnStrings.strings(language)
-            for text in [s.goalTitle, s.goalHint, s.goalPlaceholder, s.goalOffer, s.goalSave, s.goalPrivacy, s.goalEarlier] {
+            for text in [s.goalTitle, s.goalHint, s.goalPlaceholder, s.goalOffer, s.goalSave, s.goalEdit, s.goalPrivacy, s.goalEarlier] {
                 #expect(!text.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             #expect(!s.goalHint.contains { $0.isNumber }, "the hint quotes no number: \(language)")
@@ -383,6 +383,7 @@ extension LocalizationAuditTests {
             "goalPlaceholder": [s.goalPlaceholder],
             "goalOffer": [s.goalOffer],
             "goalSave": [s.goalSave],
+            "goalEdit": [s.goalEdit],
             "goalPrivacy": [s.goalPrivacy],
             "goalHalf": [s.goalHalf(1, Probe.texts[0]), s.goalHalf(2, Probe.texts[0])],
             "goalEarlier": [s.goalEarlier],
