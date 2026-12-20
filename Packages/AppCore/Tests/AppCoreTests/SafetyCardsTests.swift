@@ -171,6 +171,17 @@ struct SafetyCardsTests {
         #expect(back.illnessReturn == settings.illnessReturn)
     }
 
+    @Test func onlyAColdIsOfferedTheSelfTest() {
+        for language in AppLanguage.allCases {
+            let t = L10n.safety(language)
+            #expect(t.offerBody != t.offerBodyWholeBody, "\(language)")
+            #expect(t.offerText(after: .cold) == t.offerBody)
+            #expect(t.offerText(after: .wholeBody) == t.offerBodyWholeBody)
+            #expect(t.offerText(after: nil) == t.offerBodyWholeBody)
+        }
+        #expect(L10n.safety(.en).offerBodyWholeBody.contains("under the care of a doctor"))
+    }
+
     // MARK: AED
 
     func pitch(_ name: String = "Sokol") -> PitchCalibration {

@@ -1,8 +1,9 @@
 import Foundation
 
 // Illness in two levels and the test session after it (docs/research/SAFETY_CARDS.md, part 1). The levels and the test
-// session follow the IOC consensus on acute respiratory infections (Schwellnus 2022): expert consensus, content certainty
-// high, validation low. The app never says "you can train"; it offers a test session the player may decline.
+// session follow the IOC consensus on acute respiratory infections (Schwellnus 2022): expert consensus, not validated. The
+// consensus describes the self-test for light infections; for whole-body symptoms it puts the return under a doctor's care,
+// and the offer text says so. The app never says "you can train"; the player may decline.
 
 /// What the player picks when "I feel ill" is on.
 public enum IllnessLevel: String, Codable, Sendable, CaseIterable {
@@ -156,6 +157,14 @@ public struct IllnessReturn: Codable, Sendable, Hashable {
         guard stage.holdsBack else { return existing }
         guard let existing else { return .light }
         return existing.intensity <= TrainingType.light.intensity ? existing : .light
+    }
+}
+
+extension SafetyStrings {
+    /// The text of the offer after an illness. The consensus describes the self-test for a light infection only, so only a cold
+    /// gets it; whole-body symptoms, and an illness saved without a level, get the sentence about a doctor's care.
+    public func offerText(after level: IllnessLevel?) -> String {
+        level == .cold ? offerBody : offerBodyWholeBody
     }
 }
 

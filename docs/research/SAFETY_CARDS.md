@@ -34,20 +34,50 @@ day without a level, as before.
 
 Both levels stay a rest day (the "cold" level relaxes nothing; it only changes the text). Whole-body symptoms add: "Whole-body symptoms: no training. With fever, chest symptoms or a pounding heart, see a doctor."
 
-After the switch is off the app offers a test session (`IllnessReturn`). The offer starts the day after the last ill day and lapses
-14 days later (our own choice, not from the source). The planner (`DayPlanner.advise`, `PhoneDay.restCeiling`, the week plan and
-`WorkoutPlanner`) offers at most a light day, no match load and no hard session, until the session is done or declined.
+After the switch is off the app shows a card about the first session (`IllnessReturn`). It starts the day after the last ill day
+and lapses 14 days later (our own choice, not from the source). The planner (`DayPlanner.advise`, `PhoneDay.restCeiling`, the week
+plan and `WorkoutPlanner`) offers at most a light day, no match load and no hard session, until the card is answered.
 
-- Offer: "Test session after your illness". The consensus suggests a first session at 60–70 % of your usual intensity, with a check on how you feel after 10–20 minutes and again after 24 hours. Until then the plan stays light. You can skip it.
+The card's text depends on the level (`SafetyStrings.offerText(after:)`), because the consensus describes the self-test for light
+infections only:
+
+- Title: "First session after your illness".
+- After a cold: "For a light infection of the nose and throat the consensus describes a self-test once no symptoms remain at rest: a first session at 60–70 % of your usual intensity, with a check on how you feel after 10–20 minutes and again after 24 hours. With a long-term illness that is not well controlled it asks for a doctor's clearance first. Until you answer, the plan stays light. You can skip the test."
+- After whole-body symptoms, and after an illness saved without a level: "After an illness with fever or other whole-body symptoms the consensus says the return to training should be under the care of a doctor or another health professional. The self-test at 60–70 % of your usual intensity, with a check after 10–20 minutes and again after 24 hours, is described for light infections of the nose and throat. Until you answer, the plan stays light. You can skip the test."
 - Check after 10-20 minutes: "Did you notice strong tiredness, shortness of breath, chest pain or pressure, dizziness, a pounding heart, muscle or joint pain, a harder effort than usual for the same work, or just not feeling well?"
 - Check after 24 hours: "Look at the same list again, and at very dark urine."
-- A check that names symptoms: "Stop for today. With fever, chest symptoms or a pounding heart, see a doctor. If you are unsure, ask a doctor." The day rests and the test is offered again later.
-- Planner reason: "After an illness the first session is a test session at 60–70 % of your usual intensity. Until it is done or skipped, no match load and no hard session is suggested."
+- A check that names symptoms: "Stop for today. The consensus advises seeing a doctor when any of these symptoms appears." The day rests and the card comes back later.
+- Planner reason: "After an illness the plan stays light: no match load and no hard session is suggested until you answer the card about your first session."
 
-Why line: "Why: the IOC consensus statement on acute respiratory illness in athletes (Schwellnus et al., 2022, Br J Sports Med 56:1066–1088, doi:10.1136/bjsports-2022-105759) separates a light infection of the upper airways from whole-body symptoms, lists the symptoms above and suggests a first test session at 60–70 % of the usual intensity, with a check after 10–20 minutes and again after 24 hours. It is expert consensus: the content is well supported, the procedure itself has not been validated. The 14 days after which an unanswered offer lapses are our own choice."
+Why line: "Why: the IOC consensus statement on acute respiratory illness in athletes (Schwellnus et al., 2022, Br J Sports Med 56:1066–1088, doi:10.1136/bjsports-2022-105759) separates a light infection of the upper airways from an illness with whole-body symptoms. For a light infection it describes a self-test once no symptoms remain at rest: a first session at 60–70 % of the usual intensity, a check after 10–20 minutes and again after 24 hours with the symptoms listed above, and a visit to a doctor if any of them appears. For an illness with whole-body symptoms it says the return should be under the care of a doctor. It is expert consensus: its authors write that little research supports such decisions, and the procedure has not been validated. The 14 days after which an unanswered offer lapses are our own choice."
 
-Source: Schwellnus et al. 2022, Br J Sports Med 56:1066-1088, https://doi.org/10.1136/bjsports-2022-105759 (IOC consensus statement;
-expert consensus, content certainty high, validation low). The neck check of the statement is deliberately not mentioned.
+Source: Schwellnus et al. 2022, Br J Sports Med 56:1066-1088, https://doi.org/10.1136/bjsports-2022-105759 (IOC consensus statement).
+The neck check of the statement is deliberately not mentioned. What the texts rest on, in the statement's own words (read in the
+review, 20 Dec 2026):
+
+- The self-test (box 1): "Choose a moderate exercise intensity (60%–70% of normal exercise intensity)." "Assess your response (how
+  you feel) after 10–20 min of exercise." "Discontinue the exercise challenge test if any of the following symptoms develop during
+  exercise (excessive fatigue/tiredness, shortness of breath/breathlessness, chest pain/discomfort, dizziness, palpitations/racing
+  heart (faster than normal, eg, on heart rate monitor), muscle/joint pain, higher level of effort for the same past exercise load
+  and 'not feeling well')—consult with a medical doctor if any these symptoms develop." The 24-hour list adds "Very dark brown/red
+  urine".
+- Whom the self-test is for: the statement asks that athletes be taught to "safely self-implement an exercise challenge test for
+  asymptomatic or mild ARinf". Mild is "Predominantly upper respiratory symptoms without regional or systemic symptoms" (table 4);
+  systemic symptoms are "fever, chills, excessive fatigue, general muscle aches and pains, skin rash". "The RTS process for moderate
+  or severe ARinf should be under the care of a physician or other healthcare professional." "In cases of severe ARinf a more
+  detailed history and a full clinical assessment by a physician is strongly recommended." The earlier text of this package
+  offered the self-test after any illness and told the player to see a doctor only with fever, chest symptoms or a pounding heart;
+  both are corrected.
+- Before the test (checklist 1): the athlete can continue with a self-administered test with no symptoms at rest and no risk
+  factors; with a chronic condition, "provided: Chronic conditions are well controlled", otherwise with a healthcare practitioner's
+  clearance. The app does not run this checklist; the card names its two conditions in one sentence each.
+- After symptoms: "the athlete should stop training and consult a physician or healthcare professional who will reassess the
+  ARinf."
+- How strong the evidence is: "there is little research available to support a sound scientific approach to RTS after an ARinf";
+  the authors ask future studies to "Validate and/or refine the suggested RTS guidelines". The research note called the content
+  "certainty high"; the app text does not repeat that.
+- Our own mapping, not the statement's: the app's "whole-body symptoms" level also holds shortness of breath and a strong cough,
+  which the statement puts in the moderate grade. Both grades get the same card.
 
 ## 2. AED question and the "Collapse on the pitch" card (C19)
 
@@ -150,13 +180,13 @@ Our own working note on how each source was read. It stays here; the app texts n
 
 | Source | Read |
 |---|---|
-| Schwellnus et al. 2022 (IOC consensus) | full text from a mirror (research); not read again in the review |
+| Schwellnus et al. 2022 (IOC consensus) | full text from a mirror (research); the published PDF from another mirror, the return-to-sport part, tables 4, 6 and 7 and box 1 (review) |
 | Resuscitation Council UK 2025, adult basic life support | the guideline page (review); the ERC 2025 documents it cites were not read |
 | Egger et al. 2022 (FIFA registry) | abstract and the authors' summary in a journal (research and review) |
 | Michelland et al. 2023 | abstract (review); the research had an excerpt and gave the wrong year and "times higher survival" |
 | Ungaro et al. 2026 | full text (research and review) |
 | Marijon et al. 2015 | abstract and the results in the full text (review); the research had an excerpt |
-| Pelliccia et al. 2021 (ESC) | full text from a mirror (research); not read again in the review |
+| Pelliccia et al. 2021 (ESC) | full text from a mirror (research); the prose of the section on people over 35 on the journal's page, not the recommendation table, which is an image (review) |
 | Apple Support 120276 | the page (review) |
 | Perez et al. 2019 | full text (research); abstract (review) |
 | Collins et al. 2021 (UEFA) | as quoted in the research note; not read again in the review |

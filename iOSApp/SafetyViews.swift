@@ -167,7 +167,7 @@ struct IllnessReturnCard: View {
                 switch stage {
                 case .offered:
                     heading(t.offerTitle)
-                    Text(verbatim: t.offerBody).font(.subheadline)
+                    Text(verbatim: t.offerText(after: model.settings.illnessReturn?.level)).font(.subheadline)
                     answer(t.offerStart, filled: true) { model.answerIllness { $0.testSessionDone(at: Date()) } }
                     answer(t.offerDecline, filled: false) { model.answerIllness { $0.declining() } }
                 case .shortCheckDue:

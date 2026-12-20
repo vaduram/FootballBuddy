@@ -2057,6 +2057,7 @@ extension LocalizationAuditTests {
             "illnessWhy": probe(s.illnessWhy),
             "offerTitle": probe(s.offerTitle),
             "offerBody": probe(s.offerBody),
+            "offerBodyWholeBody": probe(s.offerBodyWholeBody),
             "offerStart": probe(s.offerStart),
             "offerDecline": probe(s.offerDecline),
             "shortCheckTitle": probe(s.shortCheckTitle),
