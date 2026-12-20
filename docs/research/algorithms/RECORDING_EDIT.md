@@ -4,7 +4,7 @@ State: 20 Dec 2026, branch `feature/record-trim-and-stretches`. Decisions C16 (s
 
 ## 1. What the player can do
 
-After a match (and after a training: it costs nothing) the player opens "Edit recording" from the session summary and can:
+After a match (and after a training: it costs nothing) the player opens "Edit recording" from the end of the session summary (a match with time off the pitch or an edit shows its stretches in a card on top, with the same link) and can:
 
 1. move the start of the match later (trim the beginning);
 2. move the end earlier (trim the end);
@@ -27,7 +27,7 @@ The app never edits by itself. When the recording begins or ends with several mi
 
 - Stretches are ordered, do not overlap and stay inside the time the watch recorded (first to last reading, and its own stretches).
 - No stretch the edit makes or changes is shorter than `minimumStretchSeconds` = 60 s. **Our choice**, not a measured limit. A stretch the watch itself recorded shorter stays as it is.
-- Every half keeps at least one stretch; an edit that leaves none is refused.
+- Every half keeps at least one stretch; an edit that leaves none is refused. The halves are those the player had before the step, or the watch's own: a match the player split into halves after an edit ("Split into halves", `HalfTimeFinder`) has more halves than the watch recorded and stays editable, and the way back stays open (review 20 Dec 2026).
 - A time counts as recorded when a reading lies within `sampleToleranceSeconds` = 10 s of it and no two neighbouring readings are further apart. **Our choice** (GPS once a second, heart rate every few seconds).
 
 ## 4. The numbers after an edit

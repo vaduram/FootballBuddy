@@ -166,8 +166,6 @@ struct SessionSummaryView: View {
 
                 if RecordingEdit.showsStretches(record) {
                     StretchesCard(id: id, record: record)
-                } else if RecordingEdit.isEditable(record) {
-                    EditRecordingLink(id: id)
                 }
 
                 if record.kind == .match {
@@ -245,6 +243,11 @@ struct SessionSummaryView: View {
                         marks(record)
                     }
                     kicks(record)
+                }
+
+                // Rarely needed, so it closes the summary instead of standing above the numbers.
+                if !RecordingEdit.showsStretches(record), RecordingEdit.isEditable(record) {
+                    EditRecordingLink(id: id)
                 }
             }
             .padding(.horizontal, 20)

@@ -81,6 +81,29 @@ struct RecordingEditTests {
         #expect(throws: RecordingEdit.Refusal.halfWouldBeEmpty) { try basis(record).addTimeOff(record.intervals, from: 0, to: 2700) }
     }
 
+    /// The player trims a match recorded as one half, then accepts "Split into halves": the record now has two halves and
+    /// the watch's stretches one. The next edit and the way back must both still work.
+    @Test func anEditedMatchSplitIntoHalvesAfterwardsStaysEditable() throws {
+        var record = match()
+        let whole = [ActiveInterval(period: 0, start: 0, end: 6300)]
+        record.intervals = whole
+        var split = try RecordingEdit.edited(record, stretches: [ActiveInterval(period: 0, start: 0, end: 6000)])
+        // What `HalfTimeFinder.apply` leaves: two halves in `intervals`, the watch's one stretch untouched.
+        split.intervals = [ActiveInterval(period: 0, start: 0, end: 2700), ActiveInterval(period: 1, start: 3600, end: 6000)]
+
+        let later = try basis(split).trimEnd(split.intervals, to: 5900)
+        let saved = try RecordingEdit.edited(split, stretches: later)
+        #expect(saved.intervals.map(\.end) == [2700, 5900])
+        #expect(saved.watchIntervals == whole)
+
+        let back = try RecordingEdit.edited(split, stretches: split.originalIntervals)
+        #expect(!back.isEdited)
+        #expect(back.intervals == whole)
+
+        // Dropping the first half is still refused: the halves would start at the second.
+        #expect(throws: RecordingEdit.Refusal.halfWouldBeEmpty) { try basis(split).trimStart(split.intervals, to: 3700) }
+    }
+
     @Test func aStretchStaysInsideWhatTheWatchRecorded() {
         let record = match()
 

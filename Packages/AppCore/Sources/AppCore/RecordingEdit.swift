@@ -170,7 +170,12 @@ public enum RecordingEdit {
             for (a, b) in zip(ordered, ordered.dropFirst()) {
                 guard b.start >= a.end, b.period >= a.period else { throw Refusal.overlap }
             }
-            guard Set(ordered.map(\.period)) == Set(watch.map(\.period)) else { throw Refusal.halfWouldBeEmpty }
+            // The halves of the step before, or the watch's own: a match split into halves after an edit (`HalfTimeFinder`) has
+            // more halves than the watch recorded and must stay editable, and the way back must stay open.
+            let halves = Set(ordered.map(\.period))
+            guard halves == Set(previous.map(\.period)) || halves == Set(watch.map(\.period)) else {
+                throw Refusal.halfWouldBeEmpty
+            }
             for stretch in ordered {
                 guard stretch.end > stretch.start else { throw Refusal.stretchTooShort }
                 guard stretch.start >= lowerBound, stretch.end <= upperBound else { throw Refusal.outsideRecording }
