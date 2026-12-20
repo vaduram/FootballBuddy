@@ -281,6 +281,7 @@ struct BodyAccuracyCard: View {
 }
 
 struct BodyMorningNoteCard: View {
+    @Environment(AppModel.self) private var model
     let note: MorningWeightNote
 
     var body: some View {
@@ -293,7 +294,7 @@ struct BodyMorningNoteCard: View {
             }
             .font(.headline)
             Text(verbatim: s.morning(note)).font(.subheadline)
-            Text(verbatim: s.morningInfoOnly)
+            Text(verbatim: BodyComposition.morningExplanation(settings: model.settings))
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
         }

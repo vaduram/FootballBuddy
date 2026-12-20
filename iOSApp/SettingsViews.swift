@@ -19,7 +19,7 @@ struct SettingsView: View {
         NavigationStack(path: $model.settingsPath) {
             ScrollViewReader { proxy in
                 List {
-                    Section("You") {
+                    Section {
                         NavigationLink(value: Route.heartRate) {
                             LabeledContent("Maximum heart rate", value: String(localized: "\(Int(model.currentMaxHeartRate.rounded())) bpm"))
                         }
@@ -37,6 +37,19 @@ struct SettingsView: View {
                             Text("Not set").tag(Foot?.none)
                             ForEach(Foot.allCases, id: \.self) { Text($0.title).tag(Foot?.some($0)) }
                         }
+                        Picker(selection: Binding(
+                            get: { model.settings.referenceValues },
+                            set: { value in model.update { $0.setReferenceValues(value) } }
+                        )) {
+                            ForEach(ReferenceValues.allCases, id: \.self) { Text(verbatim: ValuesStrings.current.name($0)).tag($0) }
+                        } label: {
+                            Text(verbatim: ValuesStrings.current.title)
+                        }
+                        .id("valuesfrom")
+                    } header: {
+                        Text("You")
+                    } footer: {
+                        Text(verbatim: ValuesStrings.current.footer)
                     }
 
                     Section("Zones") {
@@ -448,7 +461,7 @@ struct SpeedZonesView: View {
         let strings = L10n.metrics
         switch model.settings.speedZoneMode {
         case .fixed:
-            return [strings.standardExplanation]
+            return [strings.standardExplanationText(for: model.speedThresholds)]
         case .personal:
             let speeds = model.personalSpeeds
             return [strings.personalExplanation]
