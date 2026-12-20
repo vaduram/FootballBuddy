@@ -23,6 +23,8 @@ struct LocalizationAuditTests {
         Table(name: "SeasonStrings", fields: { fields(of: SeasonStrings.strings($0)) }, instance: { SeasonStrings.strings($0) }),
         Table(name: "WatchPlayStrings", fields: { fields(of: WatchPlayStrings.strings($0)) },
               instance: { WatchPlayStrings.strings($0) }),
+        Table(name: "HalfTimeTipStrings", fields: { fields(of: HalfTimeTipStrings.strings($0)) },
+              instance: { HalfTimeTipStrings.strings($0) }),
         Table(name: "MatchRecordStrings", fields: { fields(of: MatchRecordStrings.strings($0)) },
               instance: { MatchRecordStrings.strings($0) }),
         Table(name: "RecordingEditStrings", fields: { fields(of: RecordingEditStrings.strings($0)) },
@@ -33,6 +35,8 @@ struct LocalizationAuditTests {
               instance: { HeartRateTrustStrings.strings($0) }),
         Table(name: "ReminderPlanStrings", fields: { fields(of: ReminderPlanStrings.strings($0)) },
               instance: { ReminderPlanStrings.strings($0) }),
+        Table(name: "MatchDayStrings", fields: { fields(of: MatchDayStrings.strings($0)) },
+              instance: { MatchDayStrings.strings($0) }),
         Table(name: "DayPlanStrings", fields: { fields(of: L10n.plan($0)) }, instance: { L10n.plan($0) }),
         Table(name: "FitnessStrings", fields: { fields(of: L10n.fitness($0)) }, instance: { L10n.fitness($0) }),
         Table(name: "MotivationStrings", fields: { fields(of: L10n.motivation($0)) }, instance: { L10n.motivation($0) }),
@@ -987,6 +991,16 @@ extension LocalizationAuditTests {
             "goalkeeperWear": probe(s.goalkeeperWear),
             "waterLockTitle": probe(s.waterLockTitle),
             "waterLockNote": probe(s.waterLockNote),
+        ]
+    }
+
+    static func fields(of s: HalfTimeTipStrings) -> [String: [String]] {
+        [
+            "switchTitle": probe(s.switchTitle),
+            "switchNote": probe(s.switchNote),
+            "drink": probe(s.drink),
+            "warmUp": probe(s.warmUp),
+            "now": probe(s.now),
         ]
     }
 

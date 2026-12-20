@@ -126,6 +126,36 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 
 ---
 
+## 6. Karta zápasového dne a „Moje rutina“ (D3a, rozhodnutí C20 a C25)
+
+Jedna karta na obrazovce Dnes v den zápasu z rozpisu a večer před ním. **Ve výchozím stavu vypnutá**: jeden přepínač v Nastavení a jedna řádka na Dnes první zápasový den, která ji nabídne (jde odmítnout navždy). Karta nikdy neukáže číslo o připravenosti, nic o zranění a žádný verdikt o noci. Kroky vybírá čistá funkce v AppCore (`MatchDayCard.steps`: čas, čas výkopu, nastavení a to, co hráč vyplnil). Má nejvýš 5 kroků, kroky, které skončily, zmizí. Texty: `MatchDayStrings` (6 jazyků). Nadpis karty je „Kroky na zápasový den“, aby se nepletl s nadpisem doporučení „Zápasový den“ hned pod ní.
+
+| Krok | Kdy se ukáže | Zdroj a co bylo čteno |
+|---|---|---|
+| Večer před: větší porce přílohy k večeři (příklady rýže, těstoviny, brambory) | zítra je zápas, od 17:00 (naše volba) | Report 4.5 (ř. 989) a poznámka 12 (ř. 391, UEFA [1]); NUTRITION.md 1.2: den před zápasem 6–8 g/kg, Collins 2021 [N2], čteno v autorském rukopisu. V textu žádné gramy. Příklady jídel: NUTRITION.md 4.5, rozhodnutí 9 (obecné potraviny). Jistota střední (poznámka 12, ř. 349). |
+| Ráno: nejdřív ranní dotazník | v den zápasu, dokud není vyplněný a do výkopu zbývá víc než 90 minut | Report 5.2 (ř. 1287): „ráno krátký dotazník před číslem a žádný negativní verdikt o spánku jako první věta“ (poznámky 04 a 05). |
+| Jídlo 3–4 hodiny před výkopem | do 3 hodin před výkopem (okno 3–4 h) | NUTRITION.md 1.2 (UEFA 2021 [N2], rukopis): „jídlo s 1–3 g/kg 3–4 h před výkopem“. V textu jen „3–4 hodiny“, bez gramů. |
+| Pít k jídlu a v hodinách před výkopem | do 2 hodin před výkopem (naše volba) | Poznámka 12 (ř. 85, 349) a report 5.2 uvádějí 5–7 ml/kg 2–4 h před výkopem (UEFA). `NUTRITION.md` toto číslo nemá, proto je text **bez čísla**. |
+| „Jez a pij to, co máš vyzkoušené z tréninku“ | vždy spolu s jídlem nebo pitím | Report 4.5 (ř. 989), poznámka 12 (ř. 391 a 453): „co máš vyzkoušené“, „vyzkoušej v tréninku“. |
+| Kofein | **vynecháno** | Žádná věta v aplikaci k tomu nesedí: `caffeineNote` je o spánku večer po tréninku a `whyCaffeine` obsahuje dávky. Rozhodnutí P24 (kofein jen jako text) zůstává; věta se přidá, až bude schválená. |
+| Moje rutina | od 90 minut před výkopem (naše volba), jen když ji hráč napsal | Poznámka 20 (ř. 147, 268, 301): rutina před výkonem, střední až vysoká jistota. Čísla z Rupprecht 2021/24 (g 0,6–0,7) jsou jen z druhé ruky a průchod 29 je neověřil (report 4.6, ř. 1102), proto **žádné číslo** v aplikaci ani zde. Text je hráčův, zobrazí se tak, jak je napsaný, bez rozboru. |
+| Jeden cíl pro to, jak hraješ, a klíčové slovo | od 4 hodin před výkopem (naše volba); dvě krátká nepovinná pole | Poznámka 20 (ř. 141, 270): procesní cíle, střední jistota; čísla Williamson 2022/24 jsou jen z druhé ruky a neověřená (report ř. 1102), **bez čísel**. Klíčové slovo (v rešerši „slovo-pokyn“): instruktážní sebemluva proti motivační, Xiao 2026, plný text (report ř. 1102). Příklady jsou jen text v poli. |
+| Dvě minuty pomalého dýchání | od 90 minut před výkopem | Poznámka 20 (ř. 41, 149, 294): zklidnění před výkonem Wells 2012, plný text (46 hudebníků); na výkon jsou data slabá (Zhang 2025, plný text), proto věta nic neslibuje. Odkaz vede na stávající cvičení „Dlouhý výdech“ (4 s nádech, 8 s výdech, 10 dechů = 2 minuty; `Mobility.swift`). |
+| Rozcvička tak, aby pauza do výkopu nebyla delší než asi 10–15 minut | od 90 do 10 minut před výkopem (naše volba) | Silva 2018 (přehled 30 studií): jen abstrakt (report ř. 903, poznámka 08 ř. 24 a 283). Odkaz otevře stávající rozcvičku FIFA 11+ (před zápasem části 1 a 3). Bez rozcvičky na den nemoci nebo po nouzovém záznamu deníku bolesti, jako karta „Navrhováno dnes“. |
+| Mistrovský zápas: „Zjisti, co o nošení hodinek říkají pravidla tvé soutěže“ | do 2 hodin před výkopem | Report 4.7 (ř. 1200): IFAB Law 4, plný text; aplikace žádnou asociaci nejmenuje. Odkaz vede na stávající text „Hodinky v ligovém zápase“. Mistrák se pozná podle typu posledního zápasu (`MatchDefaults`, výchozí liga); typ zítřejšího zápasu aplikace nezná. |
+| Po zápase: ohodnotit úsilí, odpovědět na otázky deníku | po konci zápasu (výkop + 2 hodiny) do půlnoci | Nic nového se neptá, předává se tomu, co aplikace má (hodnocení úsilí, deník zápasu, otázky z PR #597). |
+| Večer po pozdním výkopu | po konci zápasu s výkopem od 18:00 (`ReadinessContext.eveningKickoffHour`) | Stávající neutrální věta o večerním zápase a noci, `ReadinessStrings.eveningMatchExpected` (PR #600). Nic o tom, kolik pít. |
+
+Bez času výkopu (celodenní záznam v kalendáři) karta ukáže jen kroky, které hodiny nepotřebují: dotazník, „co máš vyzkoušené“, cíl a slovo, dech a mistrák. Při dvou zápasech v jeden den se karta řídí prvním, po jeho konci (výkop + 2 hodiny) druhým. Během zápasu je karta prázdná, tedy skrytá.
+
+**Moje rutina, cíl a klíčové slovo** jsou vlastní slova hráče. Délky (naše volba): rutina 300 znaků (pár řádků), cíl 80, slovo 24. Leží v `AppSettings.matchDay`, tedy v nastavení a v hráčově vlastní záloze; nikam jinam: ne na hodinky (`WatchSettings` je nebere), ne do komunity (`PlayerShareProfile`), ne do sdílené nahrávky, CSV, GPX ani do analýzy (testy `theWordsGoOnlyIntoThePlayersOwnBackup` a `theWatchTheCommunityAndTheSharedRecordingCarryNothingOfIt`). Starší nastavení a záloha bez nich se načtou s kartou vypnutou. Neukládá se žádná analyzovaná hodnota, verze analýzy zůstává. „Smazat všechna data“ ta slova smaže, přepínač karty nechá.
+
+### Ticho před výkopem
+
+Hodinu před výkopem z rozpisu (od jeho první minuty do výkopu) aplikace v iPhonu nedoručí žádnou vlastní připomínku. Pravidlo je z reportu 5.2 (ř. 1287); poznámka 20 (ř. 306, 331) ho opírá o nález jedné výzkumné skupiny o telefonu před výkonem, jistota nízká až střední. 60 minut je naše volba. Počítají se jen zápasy s časem výkopu. Ranní dotazník a rozcvička se posunou na minutu před hodinou ticha, ostatní připomínky (večerní spaní, týdenní přehled, plán, hodnocení úsilí) se zahodí. Co se přesně mění: [algorithms/REMINDERS.md](algorithms/REMINDERS.md). Hodinky mají vlastní výzvu k zahájení zápasu 20 minut před výkopem (`TrainingPrompts.matchLead`); ta zůstala, protože je to výzva k zahájení záznamu, a hodinky jsou mimo tento balíček.
+
+---
+
 ## Zdroje (nové)
 
 - [D1] Mah CD, Mah KE, Kezirian EJ, Dement WC. 2011. The effects of sleep extension on the athletic performance of collegiate basketball players. Sleep 34(7):943–950. https://doi.org/10.5665/SLEEP.1132 [abstrakt]

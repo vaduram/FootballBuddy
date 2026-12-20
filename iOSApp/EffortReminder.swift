@@ -39,6 +39,9 @@ enum EffortReminder {
         guard change.add else { return }
         // P36: while the player leaves these alone, a rating reminder comes only every sixth day or so.
         let fires = Date().addingTimeInterval(delay)
+        // No reminder in the hour before a kickoff from the schedule: the rating waits for the Sessions tab.
+        let kickoffs = await MainActor.run { Reminders.kickoffs }
+        guard !QuietBeforeKickoff.apply(.effort, to: [fires], kickoffs: kickoffs, now: Date()).isEmpty else { return }
         let skipped = await MainActor.run { ReminderEngagementStore.shared.thinned(.effort, [fires]).isEmpty }
         guard !skipped else { return }
         let content = UNMutableNotificationContent()

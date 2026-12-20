@@ -110,6 +110,16 @@ struct SettingsView: View {
                     }
 
                     Section {
+                        Toggle(HalfTimeTipStrings.current.switchTitle, isOn: Binding(
+                            get: { model.settings.halfTimeTips },
+                            set: { value in model.update { $0.halfTimeTips = value } }
+                        ))
+                        .id("halftimetips")
+                    } footer: {
+                        Text(verbatim: HalfTimeTipStrings.current.switchNote)
+                    }
+
+                    Section {
                         Toggle(MatchRecordStrings.current.funTitle, isOn: Binding(
                             get: { model.settings.playForFun },
                             set: { value in model.update { $0.playForFun = value } }
@@ -197,6 +207,8 @@ struct SettingsView: View {
                     BodySettingsSection()
 
                     NutritionSettingsSection()
+
+                    MatchDaySettingsSection()
 
                     Section {
                         if model.notificationsDenied && remindersOn {

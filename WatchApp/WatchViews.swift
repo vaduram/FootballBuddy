@@ -617,6 +617,9 @@ struct HalftimeView: View {
 
     var body: some View {
         let half = controller.recorder.map { controller.analysis(of: $0.record).periods.last }
+        // With the tips on they come first with the button right under them, so the button stays on the first screen and
+        // the numbers follow. Without the switch the screen has exactly the views it had before.
+        let tips = !controller.halfTimeTipLines(at: Date()).isEmpty
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
@@ -624,6 +627,10 @@ struct HalftimeView: View {
                     Spacer()
                     Text(Format.duration(half??.activeSeconds ?? 0)).font(.caption2).foregroundStyle(Theme.secondary)
                         .accessibilityLabel(Text(verbatim: Spoken.duration(half??.activeSeconds ?? 0)))
+                }
+                if tips {
+                    HalftimeTipsView()
+                    startNextButton
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 6) {
                     Stat(value: ((half??.movement.meters ?? 0) / 1000).formatted(.number.precision(.fractionLength(2))), label: "km",
@@ -634,10 +641,47 @@ struct HalftimeView: View {
                     Stat(value: ((half??.movement.sustainedTopSpeed ?? 0) * 3.6).formatted(.number.precision(.fractionLength(1))), label: "top km/h",
                          spoken: (Text("Top speed"), Spoken.kmh(half??.movement.sustainedTopSpeed ?? 0)))
                 }
-                Button(controller.startNextTitle) { controller.startNextHalf() }
-                    .buttonStyle(.borderedProminent)
-                    .foregroundStyle(Theme.onAccent)
+                if !tips {
+                    startNextButton
+                }
                 Button("End session", role: .destructive) { controller.end() }
+            }
+        }
+    }
+
+    private var startNextButton: some View {
+        Button(controller.startNextTitle) { controller.startNextHalf() }
+            .buttonStyle(.borderedProminent)
+            .foregroundStyle(Theme.onAccent)
+    }
+}
+
+/// The two optional lines under the half-time heading (`HalfTimeTips`, package D3b). The controller decides which lines
+/// there are; the lines wrap and the screen scrolls, so no text is cut at any text size.
+private struct HalftimeTipsView: View {
+    @Environment(WorkoutController.self) private var controller
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: isLuminanceReduced ? 15 : 5)) { context in
+            let lines = controller.halfTimeTipLines(at: context.date)
+            if !lines.isEmpty {
+                let words = HalfTimeTipStrings.current
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                        VStack(alignment: .leading, spacing: 0) {
+                            if case .warmUp(now: true) = line {
+                                Text(verbatim: words.now).font(.caption2.weight(.bold)).foregroundStyle(Theme.accent)
+                            }
+                            Text(verbatim: words.text(for: line))
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
         }
     }

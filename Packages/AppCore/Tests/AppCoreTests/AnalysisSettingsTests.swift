@@ -11,6 +11,7 @@ import Testing
         ("collectKickData", { $0.collectKickData.toggle() }),
         ("collectRepMotion", { $0.collectRepMotion.toggle() }),
         ("waterLockInMatch", { $0.waterLockInMatch.toggle() }),
+        ("halfTimeTips", { $0.halfTimeTips.toggle() }),
         ("checkInReminderHour", { $0.checkInReminderHour = 7 }),
         ("checkInHourChosen", { $0.checkInHourChosen.toggle() }),
         ("sleepSource", { $0.sleepSource = .source("Oura") }),

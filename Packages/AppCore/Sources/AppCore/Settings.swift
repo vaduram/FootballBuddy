@@ -84,6 +84,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Water Lock on the watch while a match records (decision C22): rain, sweat and tackles do not touch the screen. Off by
     /// default, because whether it helps in football is untested and a locked screen cannot be tapped (`WatchPlayPolicy`).
     public var waterLockInMatch = false
+    /// Two short lines on the watch's half-time screen and one vibration during the break (`HalfTimeTips`). Off by default
+    /// (decision C25: every prompt is optional); a match only.
+    public var halfTimeTips = false
     /// Hour of the daily check-in reminder; `nil` means off.
     public var checkInReminderHour: Int?
     /// Days the player usually trains, as `Calendar` weekdays (1 = Sunday).
@@ -152,6 +155,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var body = BodySettings()
     /// The after-training card and its optional approximate body mass (RecoveryNutrition.swift).
     public var nutrition = NutritionSettings()
+    /// The match-day card and the player's own routine, goal and cue word (MatchDay.swift). They stay on the iPhone and in the
+    /// player's own backup.
+    public var matchDay = MatchDaySettings()
     /// When the player agreed to keep a pain log (health data, GDPR art. 9); `nil` = no consent, no log.
     public var painLogConsent: Date?
     /// Matches the player marked as important (start of day): the 7 days before them taper (PLANNING.md R7).
@@ -221,6 +227,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
         collectRepMotion = try c.decodeIfPresent(Bool.self, forKey: .collectRepMotion) ?? d.collectRepMotion
         waterLockInMatch = try c.decodeIfPresent(Bool.self, forKey: .waterLockInMatch) ?? d.waterLockInMatch
+        halfTimeTips = try c.decodeIfPresent(Bool.self, forKey: .halfTimeTips) ?? d.halfTimeTips
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
         trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays
         warmUpReminder = try c.decodeIfPresent(Bool.self, forKey: .warmUpReminder) ?? d.warmUpReminder
@@ -259,6 +266,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         cardName = try c.decodeIfPresent(String.self, forKey: .cardName)
         body = (try? c.decodeIfPresent(BodySettings.self, forKey: .body)) ?? d.body
         nutrition = (try? c.decodeIfPresent(NutritionSettings.self, forKey: .nutrition)) ?? d.nutrition
+        matchDay = (try? c.decodeIfPresent(MatchDaySettings.self, forKey: .matchDay)) ?? d.matchDay
         painLogConsent = try c.decodeIfPresent(Date.self, forKey: .painLogConsent)
         importantMatchDays = (try? c.decodeIfPresent([Date].self, forKey: .importantMatchDays)) ?? d.importantMatchDays
         hardDaysOutside = (try? c.decodeIfPresent([Date].self, forKey: .hardDaysOutside)) ?? d.hardDaysOutside

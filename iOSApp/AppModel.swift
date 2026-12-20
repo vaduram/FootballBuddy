@@ -297,6 +297,7 @@ final class AppModel {
             if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
+            settings.matchDay = MatchDayDemo.settings(screen)
             if screen == "pain" || screen == "painresult" || screen == "painmild" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
@@ -324,6 +325,7 @@ final class AppModel {
                 settings.sleepProfile.needAnswerHours = 9.5
                 if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }
             }
+            if let match = MatchDayDemo.fixture(screen, now: now) { fixtures = [match] }
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
@@ -395,7 +397,9 @@ final class AppModel {
             wellness = stores.state.loadWellness()
             morningHRV = stores.state.loadMorningHRV()
             morningHeartRate = stores.state.loadMorningHeartRate()
-            fixtures = stores.state.loadFixtures()
+            let loadedFixtures = stores.state.loadFixtures()
+            fixtures = loadedFixtures
+            Reminders.kickoffs = QuietBeforeKickoff.kickoffs(loadedFixtures, now: Date())
             warmUps = stores.state.loadWarmUps()
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
@@ -1200,12 +1204,15 @@ final class AppModel {
 
     private func saveFixtures(_ list: [Fixture]) {
         fixtures = list.sorted { $0.kickoff < $1.kickoff }
+        Reminders.kickoffs = QuietBeforeKickoff.kickoffs(fixtures, now: Date())
         state.saveFixtures(fixtures)
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
         rescheduleBedtimeReminders()
         rescheduleWarmUpReminders()
         rescheduleWeeklyReview()
+        rescheduleCheckInReminder()
+        rescheduleWhenWherePlan()
         if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
             reload()
         }
@@ -1571,6 +1578,7 @@ final class AppModel {
         }
         clearBodyData()
         clearNutritionMass()
+        clearMatchDayWords()
         state.deleteUnreadableCopies()
         setPlayerPhoto(nil)
         celebration = nil
@@ -2421,7 +2429,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if let screen, !["today", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
-            && !Self.gymDemoScreens.contains(screen) {
+            && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -2501,6 +2509,7 @@ final class AppModel {
             fixtureTeams = [ClubTeam(name: "TJ Sokol Lipová", matches: 26), ClubTeam(name: "TJ Sokol Lipová B", matches: 24),
                             ClubTeam(name: "TJ Sokol Lipová U19", matches: 22)]
         case "healthsave": tab = .settings; settingsScrollTarget = "data"
+        case "matchdaysettings": tab = .settings; settingsScrollTarget = "matchday"
         case "watchsettings": tab = .settings; settingsScrollTarget = "waterlock"
         case "about": tab = .settings; settingsPath = [.about]
         case "aboutreferee": tab = .settings; settingsPath = [.about, .aboutReferee]
@@ -2565,6 +2574,10 @@ final class AppModel {
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
         case "settingsfun": tab = .settings; settingsScrollTarget = "playforfun"
         case "settingshalf": tab = .settings; settingsScrollTarget = "halfbyformat"
+        case "watchtips":
+            updateWithoutReindex { $0.halfTimeTips = true }
+            tab = .settings
+            settingsScrollTarget = "halftimetips"
         case "weekreview": tab = .trends; trendsPath = [.weekReview]
         case "weekplan":
             updateWithoutReindex {

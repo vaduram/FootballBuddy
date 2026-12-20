@@ -15,10 +15,12 @@ extension AppSettings {
         probe.collectKickData = old.collectKickData
         probe.collectRepMotion = old.collectRepMotion
         probe.waterLockInMatch = old.waterLockInMatch
+        probe.halfTimeTips = old.halfTimeTips
         probe.checkInReminderHour = old.checkInReminderHour
         probe.checkInHourChosen = old.checkInHourChosen
         probe.sleepSource = old.sleepSource
         probe.sleepProfile = old.sleepProfile
+        probe.matchDay = old.matchDay
         return probe != old
     }
 }
