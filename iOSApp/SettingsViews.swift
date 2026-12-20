@@ -265,10 +265,14 @@ struct SettingsView: View {
                             get: { model.settings.habitQuestions },
                             set: { value in model.updateWithoutReindex { $0.habitQuestions = value } }
                         ))
+                        EveningSettingsRows()
                     } header: {
                         Text("Check-in")
                     } footer: {
-                        Text("Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Trends then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.")
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Three optional questions: alcohol, caffeine after 2 pm and stress outside football. Trends then shows how your sleep looks after each. The answers stay on your iPhone and in your own backups and are never sent anywhere.")
+                            EveningSettingsFooter()
+                        }
                     }
 
                     Section {

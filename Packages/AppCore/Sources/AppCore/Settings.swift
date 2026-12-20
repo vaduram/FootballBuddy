@@ -132,6 +132,10 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var bedtimeReminder = false
     /// Three optional extra check-in questions (alcohol, late caffeine, stress outside football).
     public var habitQuestions = false
+    /// The check-in row "Yesterday evening" with cold water and sauna (EveningContext.swift); off by default.
+    public var eveningMarks = false
+    /// The one optional tap "My cycle affects me today" in the check-in; off by default. Nothing else about the cycle is kept.
+    public var cycleMark = false
     /// The training plan the player started; `nil` when none runs.
     public var trainingPlan: TrainingPlan?
     /// The last plan suggestion the player turned down.
@@ -248,6 +252,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
         restingHeartRateSource = (try? c.decodeIfPresent(HealthSourceChoice.self, forKey: .restingHeartRateSource)) ?? d.restingHeartRateSource
         bedtimeReminder = try c.decodeIfPresent(Bool.self, forKey: .bedtimeReminder) ?? d.bedtimeReminder
         habitQuestions = try c.decodeIfPresent(Bool.self, forKey: .habitQuestions) ?? d.habitQuestions
+        eveningMarks = (try? c.decodeIfPresent(Bool.self, forKey: .eveningMarks)) ?? d.eveningMarks
+        cycleMark = (try? c.decodeIfPresent(Bool.self, forKey: .cycleMark)) ?? d.cycleMark
         trainingPlan = try? c.decodeIfPresent(TrainingPlan.self, forKey: .trainingPlan)
         dismissedPlanSuggestion = try? c.decodeIfPresent(PlanDismissal.self, forKey: .dismissedPlanSuggestion)
         checkInHourChosen = try c.decodeIfPresent(Bool.self, forKey: .checkInHourChosen) ?? d.checkInHourChosen

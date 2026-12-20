@@ -77,15 +77,17 @@ extension ReadinessCalculator {
     /// The four signs for `date`; HRV only for players who measure.
     public static func components(_ input: ReadinessInput, at date: Date, context: ReadinessContext,
                                   calendar: Calendar, language: AppLanguage = .current) -> [ReadinessComponent] {
+        let marked = affectedMorning(input, at: date, context: context, calendar: calendar)
         var components = [
             wellness(today: date, entries: input.wellness, context: context, calendar: calendar, language: language),
             sleep(today: date, nights: input.sleep, wellness: input.wellness, context: context, calendar: calendar, language: language),
             restingHeartRate(today: date, apple: input.restingHeartRate, strap: input.morningHeartRate, context: context,
-                             calendar: calendar, language: language),
+                             calendar: calendar, language: language, withCause: !marked.applies),
         ]
         if let sign = hrv(today: date, values: input.morningHRV, context: context, calendar: calendar, language: language) {
             components.append(sign)
         }
+        if marked.applies { return affected(components, marks: marked.marks, language: language) }
         return afterEveningMatch(components, input: input, at: date, context: context, calendar: calendar, language: language)
     }
 
@@ -139,9 +141,15 @@ extension ReadinessCalculator {
                 if context.matchToday && component.id == "sleep" { sleepNotes.append(note) } else { notes.append(note) }
             }
         }
+        let marked = affectedMorning(input, at: input.now, context: context, calendar: calendar)
         if context.followsEveningMatch(day, calendar: calendar) {
-            notes.append(drankLastEvening(input, on: day, calendar: calendar) ? r.eveningMatchWithAlcohol : r.eveningMatchExpected)
+            if marked.applies, marked.marks != [.alcohol] {
+                notes.append(eveningMatchNote(marks: marked.marks, language: language))
+            } else {
+                notes.append(drankLastEvening(input, on: day, calendar: calendar) ? r.eveningMatchWithAlcohol : r.eveningMatchExpected)
+            }
         }
+        if !result.ill { notes += eveningNotes(marked, entry: entry, language: language) }
         if result.provisional, result.level != .unknown { notes.append(r.provisional) }
         if result.level != .unknown { notes.append(r.basedOn(result.judged, result.components.count)) }
         result.notes = notes + sleepNotes
@@ -169,7 +177,9 @@ extension ReadinessCalculator {
         for back in 0..<14 {
             guard let day = calendar.date(byAdding: .day, value: -back, to: start),
                   let date = back == 0 ? input.now : calendar.clockTime(24 * 60 - 1, on: day),
-                  component(id, input: input, at: date, context: context, calendar: calendar)?.status == .deviation else { break }
+                  component(id, input: input, at: date, context: context, calendar: calendar)?.status == .deviation,
+                  !(id == "hrv" || id == "restingHR") || !affectedMorning(input, at: date, context: context, calendar: calendar).applies
+            else { break }
             streak += 1
         }
         return streak

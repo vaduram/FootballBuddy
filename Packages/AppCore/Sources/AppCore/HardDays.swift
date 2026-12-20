@@ -221,7 +221,7 @@ public struct RestDayCall: Sendable, Hashable {
         let level = max(streakLevel, fatigueLevel)
         guard level != .none else { return nil }
         let source: Source = streakLevel >= fatigueLevel ? .streak : .fatigue
-        let known = readiness.components.filter { $0.status != .insufficientData }
+        let known = readiness.components.filter(\.hasVerdict)
         let deviations = known.filter { $0.status == .deviation }.count
         switch level {
         case .recovery where deviations == 0 && known.count >= 2:

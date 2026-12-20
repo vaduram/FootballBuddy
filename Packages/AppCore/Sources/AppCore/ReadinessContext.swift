@@ -37,6 +37,9 @@ public struct ReadinessContext: Sendable {
     public let eveningMatchDays: Set<Date>
     /// Days whose check-in says "I feel ill".
     public let illDays: Set<Date>
+    /// Mornings marked with cold water or alcohol the evening before, or with the cycle mark (`EveningContext`): their HRV
+    /// and resting heart rate stay out of the usual values, unless the guard keeps them in.
+    public internal(set) var affectedDays: Set<Date> = []
     /// Nights the player marked as night shift or unusual, as `calendar.storedDay` reads their day (SleepProfile.swift).
     public internal(set) var unusualNights: Set<Date> = []
     /// The player's answer to "how many hours of sleep do you need to feel rested?".
@@ -48,10 +51,11 @@ public struct ReadinessContext: Sendable {
 
     public static let none = ReadinessContext(matchDays: [], eveningMatchDays: [], illDays: [])
 
-    init(matchDays: Set<Date>, eveningMatchDays: Set<Date>, illDays: Set<Date>) {
+    init(matchDays: Set<Date>, eveningMatchDays: Set<Date>, illDays: Set<Date>, affectedDays: Set<Date> = []) {
         self.matchDays = matchDays
         self.eveningMatchDays = eveningMatchDays
         self.illDays = illDays
+        self.affectedDays = affectedDays
     }
 
     public init(matches: [PlayedMatch] = [], wellness: [WellnessEntry] = [], calendar: Calendar,
@@ -65,6 +69,18 @@ public struct ReadinessContext: Sendable {
             $0.hasKickoffTime && calendar.component(.hour, from: $0.kickoff) >= Self.eveningKickoffHour
         }.map { calendar.startOfDay(for: $0.kickoff) })
         illDays = Set(wellness.filter { $0.ill == true }.map { calendar.storedDay($0.day) })
+        affectedDays = Set(wellness.filter { !EveningContext.marks(of: $0).isEmpty }.map { calendar.storedDay($0.day) })
+    }
+
+    /// The same days without the marked mornings: what the habit patterns compare against, so they stay as they were.
+    var ignoringMarks: ReadinessContext {
+        var plain = self
+        plain.affectedDays = []
+        return plain
+    }
+
+    func isAffected(_ day: Date, calendar: Calendar) -> Bool {
+        affectedDays.contains(calendar.startOfDay(for: day))
     }
 
     /// The night that ended on `day` carries a label of the player's (night shift or unusual).

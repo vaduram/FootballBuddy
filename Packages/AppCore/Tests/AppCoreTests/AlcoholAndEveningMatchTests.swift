@@ -304,11 +304,14 @@ struct EveningMatchMorningTests {
         #expect(ReadinessCalculator.evaluate(input(kickoffHour: 17), calendar: calendar, language: .en).level == .red)
     }
 
-    @Test func withAlcoholLoggedBothFactsAreShownAndTheLightKeepsCounting() {
+    /// Package D2: alcohol logged for the evening makes the heart signs "affected" (EveningContext.swift), so they no longer
+    /// decide the light; the evening-match softening above stays as it was for a morning without a mark.
+    @Test func withAlcoholLoggedBothFactsAreShownAndTheHeartSignsAreAffected() {
         let evening = ReadinessCalculator.evaluate(input(alcohol: .oneOrTwo), calendar: calendar, language: .en)
 
-        #expect(evening.level == .red)
-        #expect(component("hrv", evening)?.status == .deviation)
+        #expect(evening.level == .green)
+        #expect(component("hrv", evening)?.affected == true)
+        #expect(component("restingHR", evening)?.affected == true)
         #expect(evening.notes.contains(r.eveningMatchWithAlcohol))
         #expect(!evening.notes.contains(r.eveningMatchExpected))
     }
