@@ -75,6 +75,12 @@ public struct SessionAnalysis: Sendable {
     public var heartRateProfile: HeartRateProfile?
     /// Stretches of played time with no heart-rate sample, from the sample times; `nil` without heart rate.
     public var heartRateGaps: HeartRateGaps?
+    /// The share of the played time with a heart-rate value, also while running fast; `nil` without heart rate.
+    public var heartRateCoverage: HeartRateCoverage?
+    /// Whether the minutes above 90 % of the maximum may be shown as a number (`HeartRateTrust`).
+    public var showsMinutesAbove90: Bool {
+        HeartRateTrust.showsMinutesAbove90(sensor: heartRateProfile?.sensor, basis: maxHeartRateBasis)
+    }
     /// The player's anchors this analysis used.
     public var context: AnalysisContext
 
@@ -96,14 +102,15 @@ public struct SessionAnalysis: Sendable {
         var report = SessionReport(
             locations: record.locations, heartRates: heartRates, intervals: record.intervals,
             maxHeartRate: maxHeartRate, filter: filter, speedZones: zones, sprintRule: sprintRule,
-            speedChangeRule: speedChange
+            speedChangeRule: speedChange, fastRunningKmh: thresholds.highSpeedKmh
         )
         // Heart rate inside the played intervals only, like the report's own summary.
         let playedHeartRates = record.intervals.isEmpty
             ? heartRates
             : heartRates.filter { sample in record.intervals.contains { $0.contains(sample.time) } }
         if heartZones != .heartRate(maxHeartRate: maxHeartRate) {
-            report.heartRate = HeartRateAnalyzer.summarize(playedHeartRates, zones: heartZones, intervals: record.intervals)
+            report.heartRate = HeartRateAnalyzer.summarize(playedHeartRates, zones: heartZones, intervals: record.intervals,
+                                                           fastRunning: report.fastRunning)
         }
         self.report = report
         maxHeartRateUsed = maxHeartRate
@@ -121,7 +128,8 @@ public struct SessionAnalysis: Sendable {
                 movement: MovementAnalyzer.summarize(
                     MovementAnalyzer.segments(record.locations, within: intervals, filter: filter), zones: zones, sprint: sprintRule, speedChange: speedChange
                 ),
-                heartRate: HeartRateAnalyzer.summarize(periodHeartRates, zones: heartZones, intervals: intervals)
+                heartRate: HeartRateAnalyzer.summarize(periodHeartRates, zones: heartZones, intervals: intervals,
+                                                       fastRunning: report.fastRunning)
             )
         }
 
@@ -177,6 +185,7 @@ public struct SessionAnalysis: Sendable {
             secondsAbove90 = HeartRateAnalyzer.secondsAtOrAbove(playedHeartRates, bpm: 0.90 * maxHeartRate, intervals: record.intervals)
         }
         heartRateGaps = HeartRateGaps.find(samples: heartRates, intervals: record.intervals)
+        heartRateCoverage = HeartRateCoverage.build(samples: heartRates, intervals: record.intervals, fastRunning: report.fastRunning)
         heartRateProfile = HeartRateProfile.build(samples: heartRates, intervals: record.intervals,
                                                   sensor: record.fitnessTest?.heartRateSource.map { $0 == .strap ? .strap : .optical })
     }
@@ -266,7 +275,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     /// 14: the same rule for the heart rate of steady runs and of the submax test phases.
     /// 15: the stored load is effort × the whole recorded session (start to the end of the last active interval), not
     ///     × the active minutes (decisions P13, Q1).
-    public static let currentAnalysisVersion = 15
+    /// 16: the stored sustained maximum heart rate of a wrist recording skips windows that hold a jump of more than
+    ///     `HeartRateAnalyzer.artefactJumpBpm` between neighbouring readings (the personal maximum is learned from it).
+    public static let currentAnalysisVersion = 16
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?
