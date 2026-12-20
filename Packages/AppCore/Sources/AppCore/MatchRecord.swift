@@ -96,7 +96,7 @@ extension AppSettings {
 }
 
 /// The player's average rating after a win, a draw and a loss, with the number of matches behind each (decision P33).
-/// A mirror, not a verdict: the result pulls a rating (Kausel 2019, secondary source).
+/// A mirror, not a verdict: the result pulls a rating (Kausel 2019, abstract: 1,157 players in 43 games rated by reporters).
 public struct RatingByResult: Sendable, Hashable {
     public enum Result: String, Sendable, CaseIterable, Hashable {
         case win, draw, loss
