@@ -18,32 +18,84 @@ enum Reminders {
         }
     }
 
+    /// The reminder counts and the thinning rule (P36) live on the main actor; the schedulers below are not.
+    private static func thin(_ kind: ReminderKind, _ dates: [Date]) async -> [Date] {
+        await MainActor.run { ReminderEngagementStore.shared.thinned(kind, dates) }
+    }
+
+    /// What now waits for `kind` (nothing when the reminder is off or not allowed).
+    private static func record(_ kind: ReminderKind, _ items: [(identifier: String, fires: Date)]) async {
+        await MainActor.run { ReminderEngagementStore.shared.setPending(kind, identifiers: items) }
+    }
+
     /// The daily morning check-in reminder: the check-in only helps when it is filled in regularly. `ask` when the player
     /// turns it on; the top-up when the app opens (`ask: false`) never shows the permission prompt.
     @MainActor static func scheduleCheckIn(hour: Int?, ask: Bool) {
         enqueue(PhoneReminder.checkInIdentifier) { await Reminders.addCheckIn(hour: hour, ask: ask) }
     }
 
+    /// Days of one-off check-in reminders while the daily one is thinned: a repeating trigger cannot skip a day.
+    private static let thinnedCheckInDays = 10
+
     private static func addCheckIn(hour: Int?, ask: Bool) async {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [PhoneReminder.checkInIdentifier])
-        guard let hour else { return }
+        let old = await center.pendingNotificationRequests().map(\.identifier)
+            .filter { $0 == PhoneReminder.checkInIdentifier || $0.hasPrefix(PhoneReminder.checkInOneOffPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        guard let hour else {
+            await MainActor.run {
+                ReminderEngagementStore.shared.update { $0.setRepeatingCheckIn(hour: nil, now: Date()); $0.setPending(.checkIn, []) }
+            }
+            return
+        }
+        var allowed = true
         if ask {
-            let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-            guard granted else { return }
+            allowed = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         } else {
             let status = await center.notificationSettings().authorizationStatus
-            guard status == .authorized || status == .provisional else { return }
+            allowed = status == .authorized || status == .provisional
+        }
+        guard allowed else {
+            await MainActor.run {
+                ReminderEngagementStore.shared.update { $0.setRepeatingCheckIn(hour: nil, now: Date()); $0.setPending(.checkIn, []) }
+            }
+            return
         }
 
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Morning check-in")
         content.body = String(localized: "Five quick questions about how you feel today.")
-        var time = DateComponents()
-        time.hour = hour
-        time.minute = 0
-        let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
-        try? await center.add(UNNotificationRequest(identifier: PhoneReminder.checkInIdentifier, content: content, trigger: trigger))
+        let thinned = await MainActor.run { () -> Bool in
+            let store = ReminderEngagementStore.shared
+            store.update { $0.settle(now: Date(), calendar: .current) }
+            return store.isThinned(.checkIn)
+        }
+        if thinned {
+            let now = Date()
+            let days = (0..<thinnedCheckInDays).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: now) }
+            let candidates = days.compactMap { Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: $0) }.filter { $0 > now }
+            let kept = await thin(.checkIn, candidates)
+            var scheduled: [(identifier: String, fires: Date)] = []
+            for date in kept {
+                let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+                let id = PhoneReminder.identifier(PhoneReminder.checkInOneOffPrefix, at: date)
+                try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+                scheduled.append((identifier: id, fires: date))
+            }
+            await MainActor.run {
+                ReminderEngagementStore.shared.update { $0.setRepeatingCheckIn(hour: nil, now: Date()); $0.setPending(.checkIn, scheduled) }
+            }
+        } else {
+            var time = DateComponents()
+            time.hour = hour
+            time.minute = 0
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+            try? await center.add(UNNotificationRequest(identifier: PhoneReminder.checkInIdentifier, content: content, trigger: trigger))
+            await MainActor.run {
+                ReminderEngagementStore.shared.update { $0.setPending(.checkIn, []); $0.setRepeatingCheckIn(hour: hour, now: Date()) }
+            }
+        }
     }
 
     /// One-off reminders, rebuilt whenever the warm-up count or the training days change. One the evening before an early
@@ -56,11 +108,14 @@ enum Reminders {
         let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.warmUpPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
+        await record(.warmUp, [])
         guard !reminders.isEmpty else { return }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return }
 
-        for reminder in reminders {
+        let kept = await thin(.warmUp, reminders.map(\.date))
+        var scheduled: [(identifier: String, fires: Date)] = []
+        for reminder in reminders where kept.contains(reminder.date) {
             let content = UNMutableNotificationContent()
             content.title = String(localized: "FIFA 11+ warm-up")
             content.body = reminder.eveningBefore
@@ -70,7 +125,9 @@ enum Reminders {
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
             let id = PhoneReminder.identifier(PhoneReminder.warmUpPrefix, at: reminder.date)
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            scheduled.append((identifier: id, fires: reminder.date))
         }
+        await record(.warmUp, scheduled)
     }
 
     /// One-off evening reminders, rebuilt whenever sleep, check-ins or fixtures change the bedtime.
@@ -82,11 +139,14 @@ enum Reminders {
         let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.bedtimePrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
+        await record(.bedtime, [])
         guard !items.isEmpty else { return }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return }
 
-        for item in items {
+        let kept = await thin(.bedtime, items.map(\.date))
+        var scheduled: [(identifier: String, fires: Date)] = []
+        for item in items where kept.contains(item.date) {
             let content = UNMutableNotificationContent()
             content.title = L10n.plan.reminderTitle
             content.body = item.body
@@ -94,7 +154,9 @@ enum Reminders {
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
             let id = PhoneReminder.identifier(PhoneReminder.bedtimePrefix, at: item.date)
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            scheduled.append((identifier: id, fires: item.date))
         }
+        await record(.bedtime, scheduled)
     }
 
     /// One-off Sunday reminders with a fixed text: no numbers that could be stale by Sunday, nothing from the
@@ -108,6 +170,7 @@ enum Reminders {
         let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.weeklyReviewPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
+        await record(.weeklyReview, [])
         guard !dates.isEmpty else { return }
         let status = await center.notificationSettings().authorizationStatus
         guard status != .denied else { return }
@@ -118,7 +181,9 @@ enum Reminders {
         }
 
         let strings = L10n.weekReview
-        for date in dates {
+        let kept = await thin(.weeklyReview, dates)
+        var scheduled: [(identifier: String, fires: Date)] = []
+        for date in dates where kept.contains(date) {
             let content = UNMutableNotificationContent()
             content.title = strings.title
             content.body = strings.notificationBody
@@ -126,7 +191,48 @@ enum Reminders {
             let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
             let id = PhoneReminder.identifier(PhoneReminder.weeklyReviewPrefix, at: date)
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            scheduled.append((identifier: id, fires: date))
         }
+        await record(.weeklyReview, scheduled)
+    }
+
+    /// The one quiet reminder of the "when and where" plan (P52): no sound, passive, one a week at most. Until the player
+    /// allows notifications it is delivered quietly (provisional) instead of asking.
+    @MainActor static func schedulePlan(_ plan: WhenWherePlan?, matchDays: [Date]) {
+        enqueue(PhoneReminder.planPrefix) { await Reminders.addPlan(plan, matchDays: matchDays) }
+    }
+
+    private static func addPlan(_ plan: WhenWherePlan?, matchDays: [Date]) async {
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.planPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        await record(.plan, [])
+        guard let plan else { return }
+        let dates = WhenWherePlan.reminderDates(plan, now: Date(), calendar: Trends.weekCalendar(), matchDays: matchDays)
+        guard !dates.isEmpty else { return }
+        let status = await center.notificationSettings().authorizationStatus
+        guard status != .denied else { return }
+        if status == .notDetermined {
+            let granted = (try? await center.requestAuthorization(options: [.alert, .provisional])) ?? false
+            guard granted else { return }
+        }
+
+        let strings = ReminderPlanStrings.current
+        let kept = await thin(.plan, dates)
+        var scheduled: [(identifier: String, fires: Date)] = []
+        for date in dates where kept.contains(date) {
+            let content = UNMutableNotificationContent()
+            content.title = strings.planNotificationTitle
+            content.body = PlanText.summary(plan, strings) + "\n" + PlanText.fallback(plan, strings)
+            content.sound = nil
+            content.interruptionLevel = .passive
+            let time = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: false)
+            let id = PhoneReminder.identifier(PhoneReminder.planPrefix, at: date)
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+            scheduled.append((identifier: id, fires: date))
+        }
+        await record(.plan, scheduled)
     }
 }
 
@@ -143,7 +249,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let identifier = response.notification.request.identifier
+        let delivered = response.notification.date
+        let opened = response.actionIdentifier == UNNotificationDefaultActionIdentifier
         Task { @MainActor in
+            if opened { ReminderEngagementStore.shared.tapped(identifier: identifier, firedAt: delivered) }
             self.pending = identifier
             self.flush()
             completionHandler()
@@ -165,6 +274,63 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
 }
 
 extension AppModel {
+    /// P36: counts the reminders whose time has come since the app was last open. A reminder counts as acted on when the player
+    /// did what it asks, tapped or not: a check-in saved that day, a warm-up logged within 24 hours, the session rated (a
+    /// recorded one or a guided workout the watch logged). The weekly review is marked when its screen opens
+    /// (`reminderOpened`); bedtime and the plan cannot be seen and are never thinned.
+    func settleReminders() {
+        guard !demo else { return }
+        let calendar = Calendar.current
+        let days = Set(wellness.map { calendar.startOfDay(for: $0.day) })
+        let warmUpTimes = self.warmUps
+        let rated = Set(summaries.filter { $0.effort != nil }.map(\.id))
+        let log = activityLog
+        ReminderEngagementStore.shared.update { engagement in
+            engagement.settle(now: Date(), calendar: calendar) { sent in
+                switch sent.kind {
+                case .checkIn:
+                    return days.contains(calendar.startOfDay(for: sent.at))
+                case .warmUp:
+                    return warmUpTimes.contains { $0 >= sent.at && $0.timeIntervalSince(sent.at) <= 24 * 3600 }
+                case .effort:
+                    switch PhoneReminder(identifier: sent.identifier) {
+                    case .effort(let id)?: return rated.contains(id)
+                    case .guidedEffort(let workout, let end)?:
+                        return log.contains { $0.workout == workout && abs($0.day.timeIntervalSince(end)) < 1 && !$0.awaitsEffort }
+                    default: return false
+                    }
+                case .weeklyReview, .bedtime, .plan:
+                    return false
+                }
+            }
+        }
+    }
+
+    /// The weekly review screen was opened: the reminder for it that came in the last 24 hours is acted on. What has come due
+    /// is settled first.
+    func reminderOpened(_ kind: ReminderKind) {
+        guard !demo else { return }
+        settleReminders()
+        ReminderEngagementStore.shared.update { $0.opened(kind, now: Date()) }
+    }
+
+    /// The `remindercounts` demo screen: made-up counts, never written down.
+    func seedDemoReminderCounts() {
+        let store = ReminderEngagementStore.shared
+        store.isDemo = true
+        let now = Date()
+        store.update { engagement in
+            for day in 1...12 {
+                let fires = Calendar.current.date(bySettingHour: 22, minute: 0, second: 0,
+                                                  of: now.addingTimeInterval(-Double(day) * 86_400)) ?? now
+                let id = PhoneReminder.identifier(PhoneReminder.warmUpPrefix, at: fires)
+                engagement.addPending(.warmUp, identifier: id, fires: fires)
+                if (4...8).contains(day) { engagement.acted(identifier: id, firedAt: fires, now: fires) }
+            }
+            engagement.settle(now: now, calendar: .current)
+        }
+    }
+
     /// `ask` when the player turns the reminder on or picks its hour. The top-up each time the app opens puts it back after
     /// notifications were allowed later in iOS Settings, after the phone was restored and in a newly chosen app language.
     func rescheduleCheckInReminder(ask: Bool = false) {
@@ -197,7 +363,7 @@ extension AppModel {
         case .bedtime:
             tab = .today
             todayPath = [.bedtime]
-        case .weeklyReview:
+        case .weeklyReview, .plan:
             tab = .today
             todayPath = [.weekReview]
         case .effort(let id):

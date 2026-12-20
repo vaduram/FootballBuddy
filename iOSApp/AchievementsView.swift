@@ -5,7 +5,7 @@ extension AchievementKind {
     var symbol: String {
         switch self {
         case .checkIn7: "checklist"
-        case .checkIn30: "calendar.badge.checkmark"
+        case .checkIn4Weeks: "calendar.badge.checkmark"
         case .warmUp4: "figure.cooldown"
         case .activeWeeks4: "calendar"
         case .activeWeeks12: "calendar.badge.clock"

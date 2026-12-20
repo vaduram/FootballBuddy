@@ -59,6 +59,14 @@ struct ReadinessScoreTrendCard: View {
             item(Text(strings.legendNumber)) {
                 Capsule().fill(Theme.accent).frame(width: 14, height: 3)
             }
+            // The shape says the level, so the colour is never the only sign of it.
+            ForEach([ReadinessLevel.green, .orange, .red], id: \.self) { level in
+                if trend.points.contains(where: { $0.level == level }) {
+                    item(Text(ReadinessBadge.title(level, ill: false))) {
+                        LevelMark(level: level, provisional: false)
+                    }
+                }
+            }
             if trend.points.contains(where: \.provisional) {
                 item(Text(strings.legendProvisional)) {
                     Circle().stroke(Theme.secondary, lineWidth: 1.5).frame(width: 7, height: 7)
@@ -139,10 +147,7 @@ struct ReadinessScoreChart: View {
             ForEach(trend.points, id: \.day) { point in
                 PointMark(x: .value("Day", point.day, unit: .day), y: .value(label, point.value))
                     .symbol {
-                        Circle()
-                            .fill(point.provisional ? Theme.surface : point.level.fill)
-                            .overlay(Circle().stroke(point.level.fill, lineWidth: 1.5))
-                            .frame(width: 8, height: 8)
+                        LevelMark(level: point.level, provisional: point.provisional)
                     }
                     .accessibilityLabel(Text(verbatim: Fmt.day(point.day)))
                     .accessibilityValue(Text(verbatim: spoken(point)))
@@ -175,5 +180,40 @@ struct ReadinessScoreChart: View {
             parts.append(String(localized: "Match"))
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// A day of the score chart: a circle for a ready day, a square for a go-easier day and a triangle for an easy day, filled in the
+/// light's colour. The orange and red fills are close, so the shape is what tells them apart.
+private struct LevelMark: View {
+    let level: ReadinessLevel
+    let provisional: Bool
+
+    var body: some View {
+        mark.frame(width: 9, height: 9)
+    }
+
+    @ViewBuilder private var mark: some View {
+        let fill = provisional ? Theme.surface : level.fill
+        switch level {
+        case .green, .unknown:
+            Circle().fill(fill).overlay(Circle().stroke(level.fill, lineWidth: 1.5))
+        case .orange:
+            RoundedRectangle(cornerRadius: 1.5).fill(fill)
+                .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(level.fill, lineWidth: 1.5))
+        case .red:
+            LevelTriangle().fill(fill).overlay(LevelTriangle().stroke(level.fill, lineWidth: 1.5))
+        }
+    }
+}
+
+private struct LevelTriangle: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }

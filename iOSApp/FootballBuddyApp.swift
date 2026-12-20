@@ -97,9 +97,11 @@ struct RootView: View {
                 if phase == .active {
                     model.rollDay()
                     model.openRequestedScreen()
+                    model.settleReminders()
                     model.rescheduleWarmUpReminders()
                     model.rescheduleWeeklyReview()
                     model.rescheduleCheckInReminder()
+                    model.rescheduleWhenWherePlan()
                     model.refreshNotificationStatus()
                     model.syncWatchSettings()
                     model.publishWidgetSnapshot()

@@ -228,6 +228,13 @@ public struct Heatmap: Sendable, Equatable {
         values[row * columns + column]
     }
 
+    /// What the brightest cell means in absolute terms: its share of all the time on the pitch, 0...1. The values are the
+    /// cells divided by the busiest one, so that cell's share is one over their sum. `nil` for an empty map.
+    public var peakShare: Double? {
+        let total = values.reduce(0, +)
+        return total > 0 ? 1 / total : nil
+    }
+
     /// `mirrored` tells for a sample time whether to flip the pitch (teams change ends at half-time),
     /// so attacking always points the same way.
     public static func build(
