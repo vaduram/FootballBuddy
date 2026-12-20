@@ -2420,7 +2420,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
-            && !Self.gymDemoScreens.contains(screen) {
+            && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) {
             tab = .sessions
         }
         switch screen {
