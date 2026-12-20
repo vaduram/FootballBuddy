@@ -122,9 +122,10 @@ struct SafetyCardLink: View {
 
 // MARK: Illness
 
-/// The two levels under "I feel ill" in the check-in.
+/// The two levels under "I feel ill" in the check-in. Nothing is picked for the player: an ill day saved without a level
+/// stays a rest day without one.
 struct IllnessLevelPicker: View {
-    @Binding var level: IllnessLevel
+    @Binding var level: IllnessLevel?
 
     var body: some View {
         let t = L10n.safety
@@ -237,6 +238,7 @@ struct AEDSection: View {
     @Binding var answer: AEDAnswer?
     @Binding var note: String
     var onChange: () -> Void = {}
+    @FocusState private var noteFocused: Bool
 
     var body: some View {
         let t = L10n.safety
@@ -248,8 +250,15 @@ struct AEDSection: View {
                 choice(t.aedNotKnown, .notKnown)
             }
             TextField(t.aedNotePlaceholder, text: $note, axis: .vertical)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit(onChange)
+                .lineLimit(1...3)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(minHeight: 44)
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+                .focused($noteFocused)
+                .onChange(of: noteFocused) { _, focused in
+                    if !focused { onChange() }
+                }
             Text(verbatim: t.aedReminder + " " + t.aedOnDevice).font(.footnote).foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let url = SafetyCards.aedLink(.current) {

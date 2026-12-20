@@ -218,6 +218,18 @@ struct SafetyCardsTests {
         #expect(kept.first?.aedNote == "own note")
     }
 
+    @Test func theSharedRecordingLeavesTheAEDNoteOnTheDevice() {
+        var outline = pitch()
+        outline.setAED(answer: .known, note: "behind the bar")
+        var record = SessionRecord(kind: .match, startDate: now)
+        record.details.pitchOverride = outline
+        let shared = record.forSharing
+        #expect(shared.details.pitchOverride?.corners == outline.corners)
+        #expect(shared.details.pitchOverride?.aedAnswer == nil)
+        #expect(shared.details.pitchOverride?.aedNote == nil)
+        #expect(record.details.pitchOverride?.aedNote == "behind the bar")
+    }
+
     @Test func onlyCzechGetsTheAEDLinkAndEveryLanguageGets112() {
         for language in AppLanguage.allCases {
             #expect(SafetyCards.emergencyNumbers(language).contains("112"))

@@ -436,7 +436,7 @@ struct CheckInView: View {
     @State private var lateCaffeine: Bool?
     @State private var outsideStress: Int?
     @State private var ill = false
-    @State private var illness: IllnessLevel = .cold
+    @State private var illness: IllnessLevel?
     @State private var painSheet: PainSheet?
 
     private let items: [(title: String, low: String, high: String)] = [
@@ -529,7 +529,7 @@ struct CheckInView: View {
                     lateCaffeine = entry.lateCaffeine
                     outsideStress = entry.outsideStress
                     ill = entry.ill ?? false
-                    illness = entry.illness ?? .cold
+                    illness = entry.illness
                 }
             }
         }

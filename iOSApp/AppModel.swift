@@ -2850,7 +2850,9 @@ extension AppModel {
                                                         name: typedName, confirmedByPlayer: true))
             details.pitchOverride = nil
         } else {
-            details.pitchOverride = outline
+            var own = outline
+            own.setAED(answer: nil, note: nil)
+            details.pitchOverride = own
         }
         details.pitchChoice = .player
         updateDetails(id, details: details)
