@@ -54,12 +54,14 @@ extension LoadStrings {
 
         sessionRated: { "Zátěž \($0): námaha \($1) × \($2) min." },
         sessionFromHeartRate: { "Zátěž asi \($0), odhad z tepu: ohodnoť námahu, bude to přesnější." },
+        sessionFromHeartRateApprox: { "Zátěž asi \($0), přibližně, odhad z tepu na zápěstí: ohodnoť námahu, bude to přesnější." },
         sessionFromDuration: { "Zátěž asi \($0), odhad z délky: ohodnoť námahu, bude to přesnější." },
         sessionHardMinutes: { "\($0) těžkých minut tvořilo \($1) % tepové zátěže." },
         sessionNoHardMinutes: "Podle tepu žádné těžké minuty.",
         sessionHighSpeed: { "Rychlý běh: \($0) tvého běžného zápasu." },
         sessionHighSpeedTypical: { "Rychlý běh: \($0) běžného amatérského zápasu (tvého po třech zápasech)." },
-        sensorOptical: "Tep ze zápěstí: při vysoké intenzitě méně přesný.",
+        sensorOptical: "Tepová zátěž ze zápěstí je přibližná: snímač je při vysoké intenzitě méně přesný.",
+        sensorOpticalWhy: "Chyba tepu se v zátěži zesiluje: se stejným EKG senzorem ve vestě místo hrudního pásu se chyba tepu 3,3 % změnila v chybu 9,0 % v tepové zátěži, TRIMP (Parak 2021, jedna studie výrobce senzoru). Hodnocení námahy zůstává hlavním číslem zátěže.",
         restingAssumed: "Klidový tep počítám jako 60 tepů/min, dokud ho Zdraví nemá dva týdny.",
 
         metrics: { LoadStrings.czechMetrics($0) },
@@ -78,7 +80,7 @@ extension LoadStrings {
                 what: "Podle tepu aplikace zváží každou sekundu tréninku: čím výš je tep mezi klidovým a maximálním, tím víc ta minuta počítá. Těžké minuty jsou nad \(n.hardReservePercent) % tohoto rozsahu. S GPS se rychlý běh (19,8 km/h a víc) a zrychlení porovnají s tvým běžným zápasem.",
                 why: "Námaha × minuty je jeden průměr za celý trénink, takže 30 minut taktiky a 20 minut kondičního běhání splynou. V tepovém vážení počítá minuta na 90 % rozsahu skoro čtyřikrát víc než minuta na 50 %. Rychlý běh nejvíc unaví nohy a hodnocení námahy ho zachytí jen zčásti.",
                 howItWorks: "Hlavní zátěží zůstává námaha × minuty. Trénink bez hodnocení námahy dostane odhad z tepu podle tvého vlastního poměru námahy × minut k tepové zátěži (prostřední hodnota tvých ohodnocených tréninků s tepem, jakmile jsou \(LoadCalibration.minimumRatioSessions); do té doby běžná hodnota) a je označený jako odhad. Bez tepu se odhaduje z délky. Tep se počítá jen s malými mezerami a bez nesmyslných špiček. Klidový tep bere aplikace ze Zdraví (60 tepů/min, dokud nemá \(LoadCalibration.restingMinimumDays) dní).",
-                whatToDo: "Dál hodnoť námahu: pořád je to nejspolehlivější číslo. S hrudním pásem jsou těžké minuty přesnější než ze zápěstí.",
+                whatToDo: "Dál hodnoť námahu: pořád je to nejspolehlivější číslo. Když trénuješ podle zón nebo intervalů nebo děláš test kondice, jsou s hrudním pásem nebo pažním optickým senzorem těžké minuty přesnější než ze zápěstí; na všechno ostatní stačí hodinky.",
                 limits: "Senzor na zápěstí je při vysoké intenzitě méně přesný, právě v minutách, které počítají nejvíc, a horko tep zvedá. GPS hodinek měří krátké sprinty a zrychlení níž, takže se srovnávej jen sám se sebou a na stejném zařízení. Vážení je obecný vzorec, ne tvoje vlastní křivka z laboratoře.",
                 evidence: "Silné pro námahu × minuty. Tepové vážení je publikovaný vzorec a sčítání po jednotlivých vzorcích odpovídá publikované metodě. Prahy a srovnání se zápasem jsou výchozí hodnoty aplikace."
             ),

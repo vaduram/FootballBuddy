@@ -551,7 +551,7 @@ struct LoadScenarioTests {
                 let line = hard > 0 ? "\(hard) hard minutes made up \(share) % of the heart-rate load." : "No hard minutes by heart rate."
                 #expect(lines.contains(line))
                 #expect(share >= 0 && share <= 100)
-                #expect(lines.contains("Wrist heart rate: less exact at high intensity.") == (heartRate.sensor == .optical))
+                #expect(lines.contains("Heart-rate load from the wrist sensor is approximate: the sensor is less exact at high intensity.") == (heartRate.sensor == .optical))
                 #expect(lines.contains { $0.hasPrefix("Resting heart rate is taken as 60") } == calibration.restingIsDefault)
             }
             if let share = load.highSpeedShare {
