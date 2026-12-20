@@ -99,8 +99,10 @@ public enum PitchMemory {
     /// Same ground, rule 1: the centres are closer than the larger of `sameGroundMinimumCenterMeters` and this share of the
     /// longer sides' mean. All four values of the rule are our choice (research Dec 2026, note 25, simulation, not a
     /// published result): a watch's corners and the map's outline differ by a few metres whatever the pitch's size, and the
-    /// old rule (the overlap of the two outlines, at least 0.6) put a 37 x 27 m pitch marked 4 m off on another ground in about
-    /// half the cases.
+    /// old rule (the overlap of the two outlines, at least 0.6) put a small pitch marked a few metres off on another ground.
+    /// In the note's Monte Carlo runs a 37 x 27 m pitch with a position error of about 4 m per axis fell under 0.6 in about
+    /// half the cases; a plain shift of the whole outline gives 0.61 at 4 m on both axes and 0.54 at 5 m (a 105 x 68 m
+    /// pitch shifted by 5 m still has 0.79).
     public static let sameGroundCenterShare = 0.15
     public static let sameGroundMinimumCenterMeters = 8.0
     /// Rule 2: the longer sides differ by at most this share of the larger, and so do the shorter sides.
