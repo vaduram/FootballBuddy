@@ -84,7 +84,7 @@ Access: the primary nutrient of each food is from NUTRITION.md 3.5 (USDA API, 30
 
 ## 7. Not done
 
-- Phase 3: pre-match card (MD-1, meal 3–4 h before kickoff), caffeine before matches for adults, one line on the watch.
+- Phase 3 is partly done: the match-day card (package D3a, `MatchDay.swift`, docs/research/DAY_PLANNING.md section 6) says "a meal 3–4 hours before kickoff", "drink with the meal and in the hours before" and "eat and drink what you have tried in training", with no grams and no ml/kg (NUTRITION.md has no drink number). Not done: caffeine before matches for adults (no fitting sentence in the app), grams on the card, one line on the watch.
 - The own-loss rate is net loss (drinks during the session are not subtracted for unweighed sessions); sweat rate is shown only for weighed sessions with drinks noted.
 - Shared family scale (BODY_COMPOSITION.md decision 13) still open: an odd reading can enter the 7-day mean.
 - Not tested on a device; the screenshots come from the simulator's demo data.

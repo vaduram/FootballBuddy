@@ -19,6 +19,7 @@ extension AppSettings {
         probe.checkInHourChosen = old.checkInHourChosen
         probe.sleepSource = old.sleepSource
         probe.sleepProfile = old.sleepProfile
+        probe.matchDay = old.matchDay
         return probe != old
     }
 }
