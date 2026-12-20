@@ -43,7 +43,7 @@ answered (PAIN.md 5.2 row 4; S6, `PainLog.recheckDays`). The log then does exact
 |---|---|---|---|
 | 1 emergency | R5 or R8 | Call 112, full screen | no training, nothing suggested |
 | 2 referral | R1, R2, R3 (90°, pop + swelling, locking/giving way), R4, R6, R7 fall/collision at ≥ 4/10, R9 (≥ 7/10, or ≥ 2 points worse two entries running), R10 | see a doctor or physio; locked | recovery only |
-| 3 head knock | R7 knock to the head | professional decides the return | no training, nothing suggested |
+| 3 head knock | R7 knock to the head | professional decides the return; the screen shows the UK 2024 grassroots timeline (24 h, 14 days, match from day 21) and warning signs, text only (C19) | no training, nothing suggested |
 | 4 sudden, recent | sudden onset ≤ 72 h, ≥ 4/10 | update in two days, when the safety questions come again (S6); physio if not clearly better in a week | recovery only |
 | 6 rest the area | 4–6/10, or ≥ 2 points worse than the last entry, or not settled the morning after training | extras off this area | recovery only |
 | 7 mild | 1–3/10, stable or better, no yes answer | extras off this area, stop above 3/10 | one step lighter; a match day, the day before one or a recovery day stays, and the line, result and status say so ("talk to your coach" before a match; S8) |
@@ -138,13 +138,18 @@ concussion consensus, Silbernagel 2007 pain-monitoring model.
    zápasu a den před ním nadpis „Prober to s trenérem“ a stav „Prober to s trenérem, stop nad 3/10“, v den regenerace
    nadpis „Bez doplňků, které tuhle oblast zatěžují“ a stav „Bez zatěžujících doplňků, stop nad 3/10“; první řádek
    výsledku říká, že dnešní doporučení zůstává stejné.
-10. **Úprava cviku podle bolavého místa (k rozhodnutí):** Knihovna při bolavém koleni radí u Copenhagenu krátkou páku
-    a při bolavých tříslech vynechat prsový kop. Je to úprava cviku podle bolesti, tedy blízko „cvičení pro bolest“.
-    Doporučení: takový cvik raději celý vynechat jako u ostatních zatížených oblastí, nebo to výslovně dát do
-    regulatorní revize (bod 1). **Odloženo 4. 12. 2026 (S9, spolu s odbornou kontrolou S3): zatím beze změny.**
+10. **Úprava cviku podle bolavého místa (rozhodnuto 19. 12. 2026, V8, hotovo):** Knihovna už neradí, jak cvik upravit
+    kvůli bolavému místu (krátká páka u Copenhagenu při bolavém koleni, vynechat prsový kop při bolavých tříslech).
+    Platí jen obecné cviky: Copenhagen při bolavém koleni a plavání při bolavých tříslech se vynechají stejnou
+    neutrální větou jako každá jiná zatížená oblast („… je označeno jako bolavé a tento trénink to místo zatěžuje, teď
+    tedy ne“; `WorkoutRules.evaluate`, `WorkoutBlock.sore`). Nic dalšího v deníku se nemění.
 11. **Deník v záloze celého iPhonu (rozhodnuto 4. 12. 2026, S10, hotovo):** Deník v záloze iPhonu zůstává (při přechodu
     na nový iPhone se neztratí). Souhlas i patička v Nastavení to říkají: „jen v tomhle iPhonu a v záloze tvého
     iPhonu“.
+
+12. **Text o ráně do hlavy (rozhodnuto 19. 12. 2026, C19, hotovo jen jako text):** Výsledek ukazuje časovou osu a varovné
+    příznaky z britské příručky pro amatérský sport (aktualizace 2024); plánovač se nezměnil. Text potřebuje před
+    veřejným vydáním právní kontrolu (V7 je odložené) a kontrolu odborníkem.
 
 ## Code map
 

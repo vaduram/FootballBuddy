@@ -13,9 +13,9 @@ public enum BreakGoal: String, Codable, Sendable, CaseIterable, Identifiable {
     public var id: String { rawValue }
 }
 
-/// Question 3: one main goal (decision 4.5 #7); body only with body measurements on (decision 4.5 #8).
+/// Question 3: one main goal (decision 4.5 #7). The body goal is withdrawn (decision C17); a plan saved with it loads as strength.
 public enum BreakFocus: String, Codable, Sendable, CaseIterable, Identifiable {
-    case endurance, speed, strength, body
+    case endurance, speed, strength
 
     public var id: String { rawValue }
 }
@@ -109,7 +109,8 @@ public struct BreakPlanSetup: Codable, Sendable, Hashable {
         teamStart = try? c.decodeIfPresent(Date.self, forKey: .teamStart)
         firstMatch = try? c.decodeIfPresent(Date.self, forKey: .firstMatch)
         goal = (try? c.decodeIfPresent(BreakGoal.self, forKey: .goal)) ?? d.goal
-        focus = try? c.decodeIfPresent(BreakFocus.self, forKey: .focus)
+        let storedFocus = try? c.decodeIfPresent(String.self, forKey: .focus)
+        focus = storedFocus.flatMap { $0 == "body" ? BreakFocus.strength : BreakFocus(rawValue: $0) }
         weakerFoot = (try? c.decodeIfPresent(Bool.self, forKey: .weakerFoot)) ?? d.weakerFoot
         daysPerWeek = (try? c.decodeIfPresent(Int.self, forKey: .daysPerWeek)) ?? d.daysPerWeek
         weekdays = (try? c.decodeIfPresent([Int].self, forKey: .weekdays)) ?? d.weekdays
@@ -411,7 +412,6 @@ public enum BreakPlanner {
         case .endurance?: rows = [[[h], [h, s]], [[h], [h], [s]], [[h], [h], [s], [e]], [[h], [h], [s], [e], [u]]]
         case .speed?: rows = [[[p, s], [h]], [[p], [s], [h]], [[p], [p, s], [h], [e]], [[p], [p, s], [h], [e], [u]]]
         case .strength?: rows = [[[s], [s, h]], [[s], [s], [h]], [[s], [s], [h], [u]], [[s], [s], [h], [u], [e]]]
-        case .body?: rows = [[[s, h], [s, h]], [[s], [h], [s, e]], [[s], [s], [h], [e]], [[s], [s], [h], [e], [e]]]
         }
         return rows[min(max(days, BreakPlanSetup.days.lowerBound), BreakPlanSetup.days.upperBound) - BreakPlanSetup.days.lowerBound]
     }
@@ -696,7 +696,7 @@ public enum BreakPlanner {
         switch focus {
         case .endurance?: .ift
         case .speed?, .strength?: .camera
-        case .body?, nil: .submax
+        case nil: .submax
         }
     }
 

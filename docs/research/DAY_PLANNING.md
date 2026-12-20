@@ -33,7 +33,7 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
 
 - **Personalizace podle typu dne:** předchozí jednotky roztřídíme stejnými pravidly rozpisu (MD+1, MD-1, MD+2, MD-2, ostatní). Pokud jich má hráč v daném typu dne aspoň 3, použije se jeho medián ± 15 %, ale jen uvnitř pásma z tabulky. Když by průnik byl užší než 10 % obvyklé jednotky, zůstane pásmo. Tím se respektuje, jak hráč obvykle trénuje, a zároveň se drží tvar týdne.
 - **Červená připravenost** navíc ponechá jen spodní polovinu rozsahu.
-- **Úder do hlavy, doporučení z rešerše 12/2026 (v kódu zatím není, rozhodnutí C19):** „žádný trénink“ jen ten den nestačí. Britská pravidla pro amatérský sport (UK 2024) chtějí aspoň 24 h bez sportu, trénink s rizikem nárazu hlavy až po 14 dnech bez příznaků a zápas nejdřív 21. den, nad 28 dní lékař [D9]. Aplikace má ukázat časovou osu a varovné příznaky, nikdy „můžeš hrát“; texty patří před zveřejněním k právní kontrole.
+- **Úder do hlavy, doporučení z rešerše 12/2026 (rozhodnutí C19; od 19. 12. 2026 je v kódu jen text, plánovač se nemění):** „žádný trénink“ jen ten den nestačí. Britská pravidla pro amatérský sport (UK 2024) chtějí aspoň 24 h bez sportu, trénink s rizikem nárazu hlavy až po 14 dnech bez příznaků a zápas nejdřív 21. den, nad 28 dní lékař [D9]. Aplikace má ukázat časovou osu a varovné příznaky, nikdy „můžeš hrát“; texty patří před zveřejněním k právní kontrole.
 - **Den bez tréninku nemá cíl** (oprava 2. 12. 2026): když se hráč v check-inu označí za nemocného („dnes odpočívej“)
   nebo deník bolesti hlásí naléhavou odpověď či úder do hlavy („žádný trénink“), řádek „Odpočinek, nebo zátěž do …,
   nebo až 30 min velmi lehce“ se neukáže. Knihovna doplňků v ty dny také nic nenabízí.

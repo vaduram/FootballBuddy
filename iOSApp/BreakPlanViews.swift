@@ -154,13 +154,12 @@ struct BreakQuestionnaireView: View {
 
     @ViewBuilder
     private func focus(_ s: BreakStrings) -> some View {
-        let bodyOn = model.settings.body.enabled
         Section {
             Picker(s.focusQuestion, selection: Binding(
                 get: { setup.focus ?? .endurance },
                 set: { setup.focus = $0 }
             )) {
-                ForEach(BreakFocus.allCases.filter { $0 != .body || bodyOn }) { focus in
+                ForEach(BreakFocus.allCases) { focus in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.focusTitle(focus))
                         Text(s.focusDetail(focus)).font(.footnote).foregroundStyle(Theme.secondary)
@@ -172,8 +171,6 @@ struct BreakQuestionnaireView: View {
             .labelsHidden()
         } header: {
             Text(s.focusQuestion)
-        } footer: {
-            if !bodyOn { Text(s.bodyNeedsTracking) }
         }
         Section {
             Toggle(isOn: $setup.weakerFoot) {

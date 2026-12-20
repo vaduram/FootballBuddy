@@ -424,6 +424,26 @@ struct BreakPlanTests {
         #expect(BreakPlace.defaults(for: [.gymStrength, .cycling]) == [.pitch, .home, .gym, .bike])
     }
 
+    @Test func aPlanSavedWithTheWithdrawnBodyGoalStillLoadsAsStrength() throws {
+        let old = try JSONDecoder().decode(BreakPlanSetup.self, from: Data(#"{"goal":"improve","focus":"body","daysPerWeek":4}"#.utf8))
+        #expect(old.goal == .improve && old.focus == .strength && old.effectiveFocus == .strength && old.daysPerWeek == 4)
+        #expect(BreakFocus.allCases.map(\.rawValue) == ["endurance", "speed", "strength"])
+        #expect(BreakFocus(rawValue: "body") == nil)
+        let plan = BreakPlanner.plan(old, today: day(-21), calendar: calendar)
+        #expect(!BreakPlanner.timeline(plan, setup: old, calendar: calendar).isEmpty)
+        let unknown = try JSONDecoder().decode(BreakPlanSetup.self, from: Data(#"{"goal":"improve","focus":"weight"}"#.utf8))
+        #expect(unknown.focus == nil)
+    }
+
+    @Test func noBreakTextTalksAboutWeight() {
+        for language in AppLanguage.allCases {
+            let s = BreakStrings.strings(language)
+            let text = (BreakFocus.allCases.flatMap { [s.focusTitle($0), s.focusDetail($0)] }
+                + BreakGoal.allCases.flatMap { [s.goalTitle($0), s.goalDetail($0)] }).joined(separator: " ")
+            #expect(!text.contains("0,7") && !text.contains("0.7"), "\(language)")
+        }
+    }
+
     // MARK: Text
 
     @Test func everyTextIsThereAndMakesNoClaims() {

@@ -124,6 +124,7 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] ⚠ Přepočet (reindex) na iPhonu na pozadí: doba (T1) a aplikace zůstane použitelná; po změně max. tepu nebo zón se spustí (PLAN, #525).
 - [ ] Plán týdne s bolestí: koleno 5/10 všech 7 dní, kotník 2/10 jen dnes (WP7).
 - [ ] Deník bolesti: S6 znovu zeptání po 2 dnech (WP7).
+- [ ] Deník bolesti, rána do hlavy: výsledek ukáže časovou osu a varovné příznaky z britské příručky 2024 ve všech 6 jazycích, nikde nezní jako „můžeš hrát“. ⚠ Tento text potřebuje před veřejným vydáním právní kontrolu (rozhodnutí V7 je odložené; rešerše 2026, kap. 6.4).
 - [ ] Připomínky (dotazník, FIFA 11+, trénink) přijdou ve správný čas (ROADMAP).
 - [ ] Večerní karta spánku (večerka) se chová stejně před půlnocí i po ní (#522).
 
