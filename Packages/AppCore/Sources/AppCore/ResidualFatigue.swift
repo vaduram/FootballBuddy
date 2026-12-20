@@ -195,7 +195,7 @@ public enum FatigueCalibration {
     /// `context` carries the played matches, so the two days after a match stay out of the baseline as in the check-in sign.
     public static func fit(loads: [SessionLoad], wellness: [WellnessEntry], matchLoad: Double, now: Date,
                            calendar: Calendar, context: ReadinessContext? = nil) -> FatigueParameters {
-        let mornings = mornings(loads: loads, wellness: wellness, now: now, calendar: calendar)
+        let mornings = mornings(loads: loads, wellness: wellness, now: now, calendar: calendar).sorted { $0.time < $1.time }
         guard mornings.count >= minimumCheckIns else { return .typical }
         let items = mornings.map { Double($0.entry.fatigue + $0.entry.soreness) }
         func index(_ tau: Double) -> [Double] {
@@ -203,16 +203,28 @@ public enum FatigueCalibration {
                                                basis: .typical)
             return mornings.map { ResidualFatigue.state(loads, at: $0.time, parameters: parameters, matchLoad: matchLoad).index }
         }
-        let correlations = tauGrid.map { (tau: $0, rho: spearman(index($0), items)) }
-        let defaultRho = correlations.first { $0.tau == FatigueParameters.defaultHardTau }?.rho ?? 0
-        var tau = FatigueParameters.defaultHardTau
-        if let best = correlations.compactMap({ c in c.rho.map { (c.tau, $0) } }).min(by: { $0.1 < $1.1 }),
-           best.1 <= minimumCorrelation, best.1 <= defaultRho - minimumImprovement {
-            tau = best.0
+        let indexes = tauGrid.map { (tau: $0, index: index($0)) }
+        /// The grid value the rule picks on the mornings in `range`; the default when none qualifies.
+        func choice(_ range: Range<Int>) -> Double {
+            let correlations = indexes.map { (tau: $0.tau, rho: spearman(Array($0.index[range]), Array(items[range]))) }
+            let defaultRho = correlations.first { $0.tau == FatigueParameters.defaultHardTau }?.rho ?? 0
+            if let best = correlations.compactMap({ c in c.rho.map { (c.tau, $0) } }).min(by: { $0.1 < $1.1 }),
+               best.1 <= minimumCorrelation, best.1 <= defaultRho - minimumImprovement {
+                return best.0
+            }
+            return FatigueParameters.defaultHardTau
+        }
+        var tau = choice(0..<mornings.count)
+        // Stability check (research Dec 2026, topic 03, decision C8): the time constants of fatigue are hard to tell apart
+        // (they compensate each other), so a personal one is adopted only when the earlier and the later half of the
+        // mornings pick the same one. The two-halves rule is the research's suggestion, not a published method.
+        let middle = mornings.count / 2
+        if tau != FatigueParameters.defaultHardTau, choice(0..<middle) != tau || choice(middle..<mornings.count) != tau {
+            tau = FatigueParameters.defaultHardTau
         }
 
         // Check-ins against the same 28-day baseline as the check-in sign, in units of its own line.
-        let fi = index(tau)
+        let fi = indexes.first { $0.tau == tau }?.index ?? index(tau)
         let baselineContext = context ?? ReadinessContext(wellness: wellness, calendar: calendar)
         var x: [Double] = [], deviation: [Double] = []
         for (i, morning) in mornings.enumerated() {

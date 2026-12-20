@@ -101,6 +101,17 @@ public struct WeeklyReview: Sendable {
         public var isEmpty: Bool { fixtures.isEmpty && !manualMatch && teamSessions.isEmpty }
     }
 
+    /// A team training of the schedule on a past day of the week with no recorded session that day (decision C8): the
+    /// review asks whether the player trained without the watch.
+    public struct MissingSession: Sendable, Identifiable, Equatable {
+        public var day: Date
+        /// The planned start, when the schedule has one.
+        public var start: Date?
+        public var minutes: Int
+
+        public var id: Date { day }
+    }
+
     /// Monday 00:00 to the next Monday 00:00.
     public var week: DateInterval
     /// Effort × minutes of the week (rated and estimated sessions and logged extras) against the usual 7 days of the
@@ -122,6 +133,8 @@ public struct WeeklyReview: Sendable {
     /// Monday to Sunday after the reviewed week.
     public var nextWeek: [Day]
     public var highlights: [WeeklyHighlight]
+    /// Planned team trainings of the reviewed week without a recorded session on their day, oldest first.
+    public var missingSessions: [MissingSession] = []
 
     public static let maximumHighlights = 3
     /// Weeks in a row with a session before the run is a highlight: the first active-weeks badge.
@@ -192,7 +205,25 @@ public struct WeeklyReview: Sendable {
             review.plan = planReview(plan, history: history, input: input, week: week, calendar: calendar, language: language)
         }
         review.highlights = highlights(review, input: input, past: past, calendar: calendar)
+        review.missingSessions = missingSessions(input, week: week, sessions: inWeek, calendar: calendar)
         return review
+    }
+
+    /// Team trainings of the schedule on days before today with no session (of any kind) and no logged extra on them; none
+    /// on the days a break plan pauses the team.
+    static func missingSessions(_ input: WeeklyReviewInput, week: DateInterval, sessions: [SessionSummary],
+                                calendar: Calendar) -> [MissingSession] {
+        let today = calendar.startOfDay(for: input.now)
+        return (0..<7).flatMap { offset -> [MissingSession] in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: week.start), day < today,
+                  !TrainingPlanner.pausesTeam(input.plan, today: day, calendar: calendar),
+                  !sessions.contains(where: { calendar.isDate($0.startDate, inSameDayAs: day) }),
+                  !input.extras.contains(where: { $0.done && calendar.isDate($0.day(in: calendar), inSameDayAs: day) }),
+                  !input.fixtures.contains(where: { calendar.isDate($0.kickoff(in: calendar), inSameDayAs: day) }) else { return [] }
+            return input.schedule.sessions(on: day, calendar: calendar).prefix(1).map {
+                MissingSession(day: day, start: input.schedule.start(of: $0, on: day, calendar: calendar), minutes: $0.durationMinutes)
+            }
+        }
     }
 
     static func totals(_ sessions: [SessionSummary]) -> Totals {
