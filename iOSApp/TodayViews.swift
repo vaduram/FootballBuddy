@@ -26,6 +26,8 @@ struct TodayView: View {
                                 .id("readinessCard")
                         } trailing: {
                             checkInCard
+                            IllnessStoppedNote()
+                            IllnessReturnCard()
                             PainTodayCard()
                             loadCard
                             nextMatchCard
@@ -41,6 +43,7 @@ struct TodayView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
+                        SafetyCardLink()
                         Text("Football Buddy describes your training and recovery. It does not predict or diagnose injuries; if something hurts, ask a professional.")
                             .font(.footnote)
                             .foregroundStyle(Theme.secondary)
@@ -297,6 +300,7 @@ struct TodayView: View {
             }
             .buttonStyle(.plain)
             ImportantMatchToggle(day: fixture.kickoff(in: .current))
+            SafetyCardLink(card: .collapse)
         }
     }
 
@@ -329,6 +333,7 @@ struct TodayView: View {
                 Label("Load your club's fixtures", systemImage: "calendar.badge.plus")
                     .font(.subheadline.weight(.semibold))
             }
+            SafetyCardLink(card: .collapse)
         }
     }
 
@@ -431,6 +436,7 @@ struct CheckInView: View {
     @State private var lateCaffeine: Bool?
     @State private var outsideStress: Int?
     @State private var ill = false
+    @State private var illness: IllnessLevel = .cold
     @State private var painSheet: PainSheet?
 
     private let items: [(title: String, low: String, high: String)] = [
@@ -483,6 +489,7 @@ struct CheckInView: View {
                         Text("Cold, fever or an upset stomach. Today stays out of your usual values and readiness says rest.")
                             .font(.caption)
                             .foregroundStyle(Theme.secondary)
+                        if ill { IllnessLevelPicker(level: $illness).padding(.top, 6) }
                     }
                     if model.settings.habitQuestions {
                         Divider().overlay(Theme.divider)
@@ -507,7 +514,8 @@ struct CheckInView: View {
                         model.saveCheckIn(WellnessEntry(
                             day: Calendar.current.startOfDay(for: Date()),
                             fatigue: values[0], sleepQuality: values[1], soreness: values[2], stress: values[3], mood: values[4],
-                            alcohol: alcohol, lateCaffeine: lateCaffeine, outsideStress: outsideStress, ill: ill ? true : nil
+                            alcohol: alcohol, lateCaffeine: lateCaffeine, outsideStress: outsideStress, ill: ill ? true : nil,
+                            illness: ill ? illness : nil
                         ))
                         dismiss()
                     }
@@ -521,6 +529,7 @@ struct CheckInView: View {
                     lateCaffeine = entry.lateCaffeine
                     outsideStress = entry.outsideStress
                     ill = entry.ill ?? false
+                    illness = entry.illness ?? .cold
                 }
             }
         }

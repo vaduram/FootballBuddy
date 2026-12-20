@@ -66,11 +66,14 @@ struct SessionRecoveryCard: View {
     let record: SessionRecord
 
     var body: some View {
-        if RecoveryNutrition.showsOnSummary(end: record.bodySessionWindow.end, now: Date()),
-           let advice = model.recoveryAdvice(for: record.id) {
-            AfterTrainingCard(text: L10n.nutrition.card(advice), whyID: record.id)
-        } else {
-            SessionFluidCard(record: record)
+        VStack(alignment: .leading, spacing: 10) {
+            if RecoveryNutrition.showsOnSummary(end: record.bodySessionWindow.end, now: Date()),
+               let advice = model.recoveryAdvice(for: record.id) {
+                AfterTrainingCard(text: L10n.nutrition.card(advice), whyID: record.id)
+            } else {
+                SessionFluidCard(record: record)
+            }
+            if record.kind == .match { SafetyCardLink(card: .recovery) }
         }
     }
 }

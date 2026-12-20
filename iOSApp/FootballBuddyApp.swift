@@ -186,6 +186,8 @@ struct RouteView: View {
         case .jumpTest: JumpTestView()
         case .sprintTest: SprintTestView()
         case .weekReview: WeekReviewView()
+        case .safetyCards: SafetyLibraryView()
+        case .safetyCard(let id): SafetyCardView(id: id)
         }
     }
 }
