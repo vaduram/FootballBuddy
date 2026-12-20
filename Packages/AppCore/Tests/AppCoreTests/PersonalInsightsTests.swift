@@ -193,9 +193,10 @@ struct PersonalInsightsTests {
         let sleep = PersonalInsights.insight("sleep", input, calendar: local, language: .en)!
         let readiness = PersonalInsights.insight("readiness", input, calendar: local, language: .en)!
 
-        // Five matches are too few for a tested pattern (it needs eight).
+        // Twelve matches are enough for the tested patterns, and the demo builds no difference into them: none is clear.
         #expect(checkIn.patterns.allSatisfy { $0.sampleSize >= PersonalInsights.minimumPatternSample })
-        #expect(sleep.patterns.isEmpty)
+        #expect(!sleep.patterns.isEmpty)
+        #expect(sleep.patterns.allSatisfy { !$0.text.hasSuffix(L10n.readiness(.en).patternClear) })
         #expect(!readiness.patterns.isEmpty)
         #expect(readiness.numbers.count == 4)
     }

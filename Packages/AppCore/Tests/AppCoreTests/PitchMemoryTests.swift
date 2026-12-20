@@ -43,25 +43,126 @@ struct PitchMemoryTests {
         return out
     }
 
-    // MARK: Overlap and dedupe
+    // MARK: Same ground
 
-    @Test func sameGroundMarkedTwiceOverlapsButAHalfOrASmallPitchInsideDoesNot() {
+    @Test func watchCornersAndTheMapOfTheSameFullSizePitchAreOneGround() {
         let full = rectangle(cx: 0, cy: 0)
         let shifted = rectangle(cx: 5, cy: 4, length: 102, width: 66, degrees: 2)
-        let half = rectangle(cx: 26.25, cy: 0, length: 52.5, width: 68)
-        let fiveASide = rectangle(cx: 30, cy: 0, length: 40, width: 20)
-        let neighbour = rectangle(cx: 130, cy: 0)
+        #expect(PitchMemory.isSameGround(full, full))
+        #expect(PitchMemory.isSameGround(full, shifted))
+        #expect(PitchMemory.isSameGround(shifted, full))
+        #expect(PitchMemory.sameGroundDistance(full, full) == 0)
+        #expect(abs(PitchMemory.sameGroundDistance(full, shifted)! - hypot(5, 4)) < 0.5)
+        #expect(!PitchMemory.isSameGround(full, rectangle(cx: 130, cy: 0)))
+    }
 
-        let same = PitchMemory.overlap(full, full)
-        let marked = PitchMemory.overlap(full, shifted)
-        let halfOverlap = PitchMemory.overlap(full, half)
-        let small = PitchMemory.overlap(full, fiveASide)
-        let apart = PitchMemory.overlap(full, neighbour)
-        #expect(abs(same - 1) < 0.001)
-        #expect(marked > PitchMemory.sameGroundOverlap)
-        #expect(abs(halfOverlap - 0.5) < 0.01)
-        #expect(small < 0.15)
-        #expect(apart == 0)
+    @Test func aSmallPitchMarkedFourMetresOffIsStillTheSameGround() {
+        let marked = rectangle(cx: 0, cy: 0, length: 37, width: 27)
+        for (dx, dy) in [(4.0, 0.0), (0.0, 4.0), (-4.0, 0.0), (2.8, 2.8), (-2.8, 2.8)] {
+            let again = rectangle(cx: dx, cy: dy, length: 36, width: 28, degrees: 3)
+            #expect(PitchMemory.isSameGround(marked, again))
+        }
+        let cage = rectangle(cx: 0, cy: 0, length: 25, width: 16)
+        #expect(PitchMemory.isSameGround(cage, rectangle(cx: 2, cy: 0, length: 24, width: 17, degrees: -4)))
+    }
+
+    @Test func aHalfPitchIsItsOwnGround() {
+        let full = rectangle(cx: 0, cy: 0)
+        #expect(!PitchMemory.isSameGround(full, rectangle(cx: 26.25, cy: 0, length: 52.5, width: 68)))
+        #expect(!PitchMemory.isSameGround(full, rectangle(cx: 0, cy: 17, length: 105, width: 34)))
+    }
+
+    @Test func aSmallPitchAcrossTheMiddleOfABigOneIsItsOwnGround() {
+        let full = rectangle(cx: 0, cy: 0)
+        #expect(!PitchMemory.isSameGround(full, rectangle(cx: 0, cy: 0, length: 40, width: 20)))
+        #expect(!PitchMemory.isSameGround(full, rectangle(cx: 30, cy: 0, length: 40, width: 20)))
+    }
+
+    @Test func twoSmallPitchesSideBySideAreTwoGrounds() {
+        let first = rectangle(cx: 0, cy: 0, length: 40, width: 25)
+        #expect(!PitchMemory.isSameGround(first, rectangle(cx: 40, cy: 0, length: 40, width: 25)))
+        #expect(!PitchMemory.isSameGround(first, rectangle(cx: 0, cy: 25, length: 40, width: 25)))
+        let cage = rectangle(cx: 0, cy: 0, length: 25, width: 16)
+        #expect(!PitchMemory.isSameGround(cage, rectangle(cx: 0, cy: 17, length: 25, width: 16)))
+    }
+
+    @Test func aSmallPitchTurnedNinetyDegreesOnTheSameCentreIsItsOwnGround() {
+        let pitch = rectangle(cx: 0, cy: 0, length: 40, width: 25)
+        #expect(!PitchMemory.isSameGround(pitch, rectangle(cx: 0, cy: 0, length: 40, width: 25, degrees: 90)))
+        #expect(!PitchMemory.isSameGround(pitch, rectangle(cx: 0, cy: 0, length: 40, width: 25, degrees: 20)))
+        #expect(PitchMemory.isSameGround(pitch, rectangle(cx: 0, cy: 0, length: 40, width: 25, degrees: 10)))
+        #expect(PitchMemory.isSameGround(pitch, rectangle(cx: 0, cy: 0, length: 40, width: 25, degrees: 180)))
+    }
+
+    @Test func aNearlySquarePitchHasNoReliableAxisSoItIsComparedModuloNinety() {
+        let square = rectangle(cx: 0, cy: 0, length: 40, width: 38)
+        // Marked again with the sides the other way round (the long axis flips by 90 degrees): the same ground.
+        #expect(PitchMemory.isSameGround(square, rectangle(cx: 1, cy: 1, length: 38, width: 40)))
+        #expect(PitchMemory.isSameGround(square, rectangle(cx: 1, cy: 1, length: 39, width: 39, degrees: 7)))
+        // Turned by 45 degrees it is another pitch.
+        #expect(!PitchMemory.isSameGround(square, rectangle(cx: 0, cy: 0, length: 40, width: 38, degrees: 45)))
+        // A pitch that is clearly longer than wide keeps the strict axis rule.
+        let oblong = rectangle(cx: 0, cy: 0, length: 40, width: 30)
+        #expect(!PitchMemory.isSameGround(oblong, rectangle(cx: 0, cy: 0, length: 40, width: 30, degrees: 90)))
+    }
+
+    @Test func theRuleIsSymmetricAndReadsAMappedPolygonByItsEnclosingRectangle() {
+        let marked = rectangle(cx: 0, cy: 0, length: 37, width: 27)
+        let corners = rectangle(cx: 3, cy: 2, length: 38, width: 26)
+        // A mapped outline has extra nodes along its sides.
+        var mapped: [GeoCoordinate] = []
+        for (index, corner) in corners.enumerated() {
+            let next = corners[(index + 1) % 4]
+            mapped.append(corner)
+            mapped.append(GeoCoordinate(latitude: (corner.latitude + next.latitude) / 2, longitude: (corner.longitude + next.longitude) / 2))
+        }
+        #expect(mapped.count == 8)
+        #expect(PitchMemory.isSameGround(marked, mapped))
+        #expect(PitchMemory.isSameGround(mapped, marked))
+        #expect(!PitchMemory.isSameGround(marked, []))
+    }
+
+    @Test func aSavedPitchOnTheSameGroundIsFoundByTheNearestCentre() throws {
+        let near = pitch("Near", cx: 3, length: 37, width: 27)
+        let far = pitch("Far", cx: 7, length: 37, width: 27)
+        let found = PitchMemory.sameGround(as: rectangle(cx: 0, cy: 0, length: 37, width: 27), osmID: nil, among: [far, near])
+        #expect(found?.id == near.id)
+        #expect(PitchMemory.sameGround(as: rectangle(cx: 500, cy: 0, length: 37, width: 27), osmID: nil, among: [far, near]) == nil)
+    }
+
+    @Test func twoSavedPitchesTheRuleCallsOneGroundStayTwoUntilThePlayerMergesThem() {
+        // Saved before the rule changed: one small pitch marked twice, 5 m apart. Nothing is merged on its own.
+        let first = pitch("First", cx: 0, length: 37, width: 27)
+        let second = pitch("Second", cx: 5, length: 37, width: 27)
+        #expect(PitchMemory.isSameGround(first.corners, second.corners))
+
+        let result = PitchMemory.remember(ConfirmedOutline(corners: rectangle(cx: 4, cy: 0, length: 37, width: 27), source: .watch,
+                                                           confirmedByPlayer: false),
+                                          into: [first, second], now: now, strings: english)
+        #expect(result.pitches.count == 2)
+        #expect(result.pitchID == second.id)
+        let merged = PitchMemory.merge(second.id, into: first.id, in: result.pitches)
+        #expect(merged.count == 1)
+    }
+
+    @Test func aSmallPitchMarkedAgainDoesNotMakeASecondSavedPitch() {
+        let saved = pitch("Small", cx: 0, length: 37, width: 27)
+        let outline = rectangle(cx: 4, cy: 0, length: 37, width: 27)
+        let result = PitchMemory.remember(ConfirmedOutline(corners: outline, source: .watch, confirmedByPlayer: true),
+                                          into: [saved], now: now, strings: english)
+        #expect(result.pitches.count == 1)
+        #expect(result.pitchID == saved.id)
+        #expect(result.pitches[0].corners == outline)
+    }
+
+    @Test func theMemoryOfDeletedPitchesUsesTheSameRule() {
+        let small = rectangle(cx: 0, cy: 0, length: 37, width: 27)
+        let deleted = [DeletedPitch(corners: small, osmIDs: [], deletedAt: now)]
+        let sameGround = OSMPitch(id: 60, name: nil, outline: rectangle(cx: 4, cy: 0, length: 37, width: 27))
+        let neighbour = OSMPitch(id: 61, name: nil, outline: rectangle(cx: 37, cy: 0, length: 37, width: 27))
+        #expect(PitchMemory.notDeleted([sameGround, neighbour], deleted: deleted).map(\.id) == [61])
+        #expect(PitchMemory.restoring(rectangle(cx: 4, cy: 0, length: 37, width: 27), osmID: nil, in: deleted).isEmpty)
+        #expect(PitchMemory.restoring(rectangle(cx: 37, cy: 0, length: 37, width: 27), osmID: nil, in: deleted) == deleted)
     }
 
     @Test func aConfirmedOutlineOnASavedGroundUpdatesItInsteadOfDuplicating() throws {
@@ -407,8 +508,8 @@ struct PitchMemoryTests {
         let usage = PitchMemory.usage(of: settings.pitches, summaries: try library.summaries())
         let home = try #require(usage[DemoData.pitch.id])
         let training = try #require(usage[DemoData.trainingPitch.id])
-        #expect(home.sessions == 4)
-        #expect(training.sessions == 4)
+        #expect(home.sessions == 13)
+        #expect(training.sessions == 21)
         let homeLast = try #require(home.lastUsed)
         let trainingLast = try #require(training.lastUsed)
         #expect(homeLast > trainingLast)

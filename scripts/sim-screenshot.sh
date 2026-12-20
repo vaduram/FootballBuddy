@@ -56,15 +56,20 @@ for screen in "$@"; do
     else
         shot="$PREFIX-$screen.png"
         xcrun simctl io "$UDID" screenshot "$shot" >/dev/null 2>&1
-        # An all-black iPhone frame compresses to about 70 KB, a real screen to 170 KB or more; a slow runner
-        # sometimes captures before the first frame. Watch screens are legitimately small, so only iPhones retry.
-        for _ in 1 2; do
-            [[ "$KIND" != iPhone* ]] && break
-            [ "$(wc -c < "$shot")" -ge 100000 ] && break
-            sleep 3
-            xcrun simctl io "$UDID" screenshot "$shot" >/dev/null 2>&1
-            stamp "$screen: retook a blank screenshot"
-        done
+        # An all-black iPhone frame compresses to about 70 KB, a real screen to 170 KB or more. The demo analyses its
+        # whole history before the first frame, which takes a slow runner 10 s or more, so a blank frame is retaken
+        # for up to 18 s. Watch screens are legitimately small, so only iPhones retry.
+        if [[ "$KIND" == iPhone* ]]; then
+            for _ in 1 2 3 4 5 6; do
+                [ "$(wc -c < "$shot")" -ge 100000 ] && break
+                sleep 3
+                xcrun simctl io "$UDID" screenshot "$shot" >/dev/null 2>&1
+                stamp "$screen: retook a blank screenshot"
+            done
+            if [ "$(wc -c < "$shot")" -lt 100000 ]; then
+                echo "::warning::$screen: the screenshot is still blank 22 s after launch"
+            fi
+        fi
     fi
     stamp "$screen"
 done

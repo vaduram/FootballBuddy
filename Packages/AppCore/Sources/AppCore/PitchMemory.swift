@@ -96,10 +96,22 @@ public struct ConfirmedOutline: Sendable {
 /// Pitch memory: every outline the player confirms becomes a saved pitch, each ground once; a
 /// session started on a saved pitch gets it without asking; the list keeps count of their use.
 public enum PitchMemory {
-    /// Two outlines overlapping at least this much (intersection over union) are the same ground.
-    /// Watch corners and OpenStreetMap differ by a few metres (IoU about 0.8 on a full-size pitch, lower on a small one); a half pitch or a
-    /// small pitch inside a big one stays a pitch of its own (IoU 0.5 or less).
-    public static let sameGroundOverlap = 0.6
+    /// Same ground, rule 1: the centres are closer than the larger of `sameGroundMinimumCenterMeters` and this share of the
+    /// longer sides' mean. All four values of the rule are our choice (research Dec 2026, note 25, simulation, not a
+    /// published result): a watch's corners and the map's outline differ by a few metres whatever the pitch's size, and the
+    /// old rule (the overlap of the two outlines, at least 0.6) put a small pitch marked a few metres off on another ground.
+    /// In the note's Monte Carlo runs a 37 x 27 m pitch with a position error of about 4 m per axis fell under 0.6 in about
+    /// half the cases; a plain shift of the whole outline gives 0.61 at 4 m on both axes and 0.54 at 5 m (a 105 x 68 m
+    /// pitch shifted by 5 m still has 0.79).
+    public static let sameGroundCenterShare = 0.15
+    public static let sameGroundMinimumCenterMeters = 8.0
+    /// Rule 2: the longer sides differ by at most this share of the larger, and so do the shorter sides.
+    public static let sameGroundSizeShare = 0.25
+    /// Rule 3: the long axes differ by at most this many degrees (modulo 180).
+    public static let sameGroundAxisDegrees = 15.0
+    /// An outline whose longer side is under this multiple of its shorter one has no reliable long axis (a few metres of
+    /// error turn it by 90 degrees): the axes are then compared modulo 90. Our choice.
+    public static let nearlySquareRatio = 1.1
     /// The watch preselects a saved pitch when the session starts on it or this close to its lines
     /// (players warm up and leave their bag beside the pitch).
     public static let recognitionRadiusMeters = 100.0
@@ -122,28 +134,66 @@ public enum PitchMemory {
 
     // MARK: Same ground
 
-    /// Intersection over union of two outlines, 0...1 (each taken as its convex hull).
-    public static func overlap(_ a: [GeoCoordinate], _ b: [GeoCoordinate]) -> Double {
-        guard a.count >= 3, b.count >= 3 else { return 0 }
-        let projection = LocalProjection(origin: a[0])
-        let pa = PitchGeometry.convexHull(a.map { point(projection.meters($0)) })
-        let pb = PitchGeometry.convexHull(b.map { point(projection.meters($0)) })
-        let areaA = PitchGeometry.area(pa), areaB = PitchGeometry.area(pb)
-        guard areaA > 0, areaB > 0 else { return 0 }
-        let common = PitchGeometry.area(clip(pa, to: pb))
-        return common / (areaA + areaB - common)
+    /// The ground an outline stands on, as the rectangle around it: centre, sides and long axis.
+    private struct Footprint {
+        var x: Double
+        var y: Double
+        var longSide: Double
+        var shortSide: Double
+        /// 0..<180 from east.
+        var axisDegrees: Double
+
+        init?(_ corners: [GeoCoordinate], in projection: LocalProjection) {
+            guard corners.count >= 3,
+                  let rectangle = PitchGeometry.minimumAreaRectangle(corners.map { PitchMemory.point(projection.meters($0)) }),
+                  rectangle.count == 4 else { return nil }
+            let first = (x: rectangle[1].x - rectangle[0].x, y: rectangle[1].y - rectangle[0].y)
+            let second = (x: rectangle[2].x - rectangle[1].x, y: rectangle[2].y - rectangle[1].y)
+            let a = hypot(first.x, first.y), b = hypot(second.x, second.y)
+            guard a > 0, b > 0 else { return nil }
+            x = rectangle.map(\.x).reduce(0, +) / 4
+            y = rectangle.map(\.y).reduce(0, +) / 4
+            let long = a >= b ? first : second
+            longSide = max(a, b)
+            shortSide = min(a, b)
+            var degrees = (atan2(long.y, long.x) * 180 / .pi).truncatingRemainder(dividingBy: 180)
+            if degrees < 0 { degrees += 180 }
+            axisDegrees = degrees
+        }
+
+        var isNearlySquare: Bool { longSide < PitchMemory.nearlySquareRatio * shortSide }
+    }
+
+    /// How far apart the centres of two outlines are when they are the same ground (all three rules above hold), else `nil`.
+    /// The same rule for finding the saved pitch of an outline, for the memory of deleted pitches and for forgetting one.
+    public static func sameGroundDistance(_ a: [GeoCoordinate], _ b: [GeoCoordinate]) -> Double? {
+        guard let first = a.first else { return nil }
+        let projection = LocalProjection(origin: first)
+        guard let p = Footprint(a, in: projection), let q = Footprint(b, in: projection) else { return nil }
+        let distance = hypot(p.x - q.x, p.y - q.y)
+        let longer = (p.longSide + q.longSide) / 2
+        guard distance < max(sameGroundMinimumCenterMeters, sameGroundCenterShare * longer) else { return nil }
+        guard abs(p.longSide - q.longSide) <= sameGroundSizeShare * max(p.longSide, q.longSide),
+              abs(p.shortSide - q.shortSide) <= sameGroundSizeShare * max(p.shortSide, q.shortSide) else { return nil }
+        let period = p.isNearlySquare || q.isNearlySquare ? 90.0 : 180.0
+        var turn = abs(p.axisDegrees - q.axisDegrees).truncatingRemainder(dividingBy: period)
+        turn = min(turn, period - turn)
+        return turn <= sameGroundAxisDegrees ? distance : nil
+    }
+
+    public static func isSameGround(_ a: [GeoCoordinate], _ b: [GeoCoordinate]) -> Bool {
+        sameGroundDistance(a, b) != nil
     }
 
     /// The saved pitch an outline belongs to: the same OpenStreetMap way or relation (its own or one merged
-    /// into it), else the one overlapping most, if it reaches `sameGroundOverlap`.
+    /// into it), else the one on the same ground (`sameGroundDistance`) with the nearest centre.
     public static func sameGround(as corners: [GeoCoordinate], osmID: Int64?, among pitches: [PitchCalibration]) -> PitchCalibration? {
         if let osmID, let mapped = pitches.first(where: { $0.osmID == osmID }) ?? pitches.first(where: { $0.answers(toOSM: osmID) }) {
             return mapped
         }
         return pitches
-            .map { ($0, overlap(corners, $0.corners)) }
-            .filter { $0.1 >= sameGroundOverlap }
-            .max { $0.1 < $1.1 }?.0
+            .compactMap { pitch in sameGroundDistance(corners, pitch.corners).map { (pitch, $0) } }
+            .min { $0.1 < $1.1 }?.0
     }
 
     // MARK: Remembering
@@ -297,11 +347,11 @@ public enum PitchMemory {
     }
 
     /// The map's pitches the app may add on its own after a session: none on the ground of a deleted pitch (one of its
-    /// OpenStreetMap ids, or an overlap of at least `sameGroundOverlap`).
+    /// OpenStreetMap ids, or the same ground by `sameGroundDistance`).
     public static func notDeleted(_ mapped: [OSMPitch], deleted: [DeletedPitch]) -> [OSMPitch] {
         guard !deleted.isEmpty else { return mapped }
         return mapped.filter { pitch in
-            !deleted.contains { $0.osmIDs.contains(pitch.id) || overlap(pitch.outline, $0.corners) >= sameGroundOverlap }
+            !deleted.contains { $0.osmIDs.contains(pitch.id) || isSameGround(pitch.outline, $0.corners) }
         }
     }
 
@@ -309,7 +359,7 @@ public enum PitchMemory {
     public static func restoring(_ corners: [GeoCoordinate], osmID: Int64?, in deleted: [DeletedPitch]) -> [DeletedPitch] {
         deleted.filter { entry in
             let sameWay = osmID.map { entry.osmIDs.contains($0) } ?? false
-            return !sameWay && overlap(corners, entry.corners) < sameGroundOverlap
+            return !sameWay && !isSameGround(corners, entry.corners)
         }
     }
 
@@ -438,38 +488,6 @@ public enum PitchMemory {
 
     private static func point(_ meters: (x: Double, y: Double)) -> PitchGeometry.Point {
         PitchGeometry.Point(x: meters.x, y: meters.y)
-    }
-
-    /// Sutherland–Hodgman: the part of `subject` inside the convex polygon `window` (both anticlockwise).
-    static func clip(_ subject: [PitchGeometry.Point], to window: [PitchGeometry.Point]) -> [PitchGeometry.Point] {
-        var output = subject
-        for i in window.indices {
-            guard !output.isEmpty else { break }
-            let a = window[i], b = window[(i + 1) % window.count]
-            func inside(_ p: PitchGeometry.Point) -> Bool {
-                (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= 0
-            }
-            func crossing(_ p: PitchGeometry.Point, _ q: PitchGeometry.Point) -> PitchGeometry.Point {
-                let dx = q.x - p.x, dy = q.y - p.y
-                let denominator = (b.x - a.x) * dy - (b.y - a.y) * dx
-                guard abs(denominator) > 1e-12 else { return q }
-                let side = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
-                let t = -side / denominator
-                return PitchGeometry.Point(x: p.x + t * dx, y: p.y + t * dy)
-            }
-            let input = output
-            output = []
-            for j in input.indices {
-                let current = input[j], previous = input[(j + input.count - 1) % input.count]
-                if inside(current) {
-                    if !inside(previous) { output.append(crossing(previous, current)) }
-                    output.append(current)
-                } else if inside(previous) {
-                    output.append(crossing(previous, current))
-                }
-            }
-        }
-        return output
     }
 
     private static func cleaned(_ text: String?) -> String? {

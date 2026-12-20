@@ -17,9 +17,10 @@ struct AnalysisBughuntTests {
 
     @Test func heatmapIgnoresFixesInsideTheSplitOffBreak() throws {
         var locations: [LocationSample] = []
-        for t in 0..<600 { locations.append(LocationSample(time: Double(t), coordinate: Self.at(10, 20 + Double(t % 10)))) }
+        // Off the 5 m cell borders of this 100 x 60 m pitch, and mirror images of each other (60 - 12.5 = 47.5, 100 - 22.5 = 77.5).
+        for t in 0..<600 { locations.append(LocationSample(time: Double(t), coordinate: Self.at(12.5, 22.5 + 0.4 * Double(t % 10)))) }
         for t in 600..<1500 { locations.append(LocationSample(time: Double(t), coordinate: Self.at(30, 50))) }
-        for t in 1500..<2100 { locations.append(LocationSample(time: Double(t), coordinate: Self.at(50, 80 - Double(t % 10)))) }
+        for t in 1500..<2100 { locations.append(LocationSample(time: Double(t), coordinate: Self.at(47.5, 77.5 - 0.4 * Double(t % 10)))) }
         var record = SessionRecord(kind: .match, startDate: Date(), plannedPeriods: 2, locations: locations)
         record.intervals = [ActiveInterval(period: 0, start: 0, end: 2100)]
         record.details.pitchOverride = Self.pitch
