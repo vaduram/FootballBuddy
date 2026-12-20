@@ -18,6 +18,19 @@ enum Reminders {
         }
     }
 
+    /// The kickoffs of the schedule the quiet hour counts for (`QuietBeforeKickoff`); the model sets them when the fixtures change.
+    @MainActor static var kickoffs: [Date] = []
+
+    private static func quietKickoffs() async -> [Date] {
+        await MainActor.run { Reminders.kickoffs }
+    }
+
+    /// `dates` of `kind` without any inside the hour before a kickoff: moved earlier or dropped as the kind says.
+    private static func outsideQuietHour(_ kind: ReminderKind, _ dates: [Date]) async -> [Date] {
+        let kickoffs = await quietKickoffs()
+        return QuietBeforeKickoff.apply(kind, to: dates, kickoffs: kickoffs, now: Date())
+    }
+
     /// The reminder counts and the thinning rule (P36) live on the main actor; the schedulers below are not.
     private static func thin(_ kind: ReminderKind, _ dates: [Date]) async -> [Date] {
         await MainActor.run { ReminderEngagementStore.shared.thinned(kind, dates) }
@@ -70,10 +83,14 @@ enum Reminders {
             store.update { $0.settle(now: Date(), calendar: .current) }
             return store.isThinned(.checkIn)
         }
-        if thinned {
-            let now = Date()
-            let days = (0..<thinnedCheckInDays).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: now) }
-            let candidates = days.compactMap { Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: $0) }.filter { $0 > now }
+        // A repeating trigger cannot skip or move a day: while a kickoff's quiet hour holds the check-in time, the days are one-off.
+        let now = Date()
+        let days = (0..<thinnedCheckInDays).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: now) }
+        let everyDay = days.compactMap { Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: $0) }.filter { $0 > now }
+        let kickoffs = await quietKickoffs()
+        let quietDay = everyDay.contains { QuietBeforeKickoff.isQuiet($0, kickoffs: kickoffs) }
+        if thinned || quietDay {
+            let candidates = QuietBeforeKickoff.apply(.checkIn, to: everyDay, kickoffs: kickoffs, now: now)
             let kept = await thin(.checkIn, candidates)
             var scheduled: [(identifier: String, fires: Date)] = []
             for date in kept {
@@ -109,6 +126,8 @@ enum Reminders {
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.warmUpPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         await record(.warmUp, [])
+        let kickoffs = await quietKickoffs()
+        let reminders = QuietBeforeKickoff.apply(warmUps: reminders, kickoffs: kickoffs, now: Date())
         guard !reminders.isEmpty else { return }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return }
@@ -140,6 +159,9 @@ enum Reminders {
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.bedtimePrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         await record(.bedtime, [])
+        let outside = await outsideQuietHour(.bedtime, items.map(\.date))
+        let allowed = Set(outside)
+        let items = items.filter { allowed.contains($0.date) }
         guard !items.isEmpty else { return }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return }
@@ -171,6 +193,7 @@ enum Reminders {
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(PhoneReminder.weeklyReviewPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         await record(.weeklyReview, [])
+        let dates = await outsideQuietHour(.weeklyReview, dates)
         guard !dates.isEmpty else { return }
         let status = await center.notificationSettings().authorizationStatus
         guard status != .denied else { return }
@@ -208,7 +231,7 @@ enum Reminders {
         center.removePendingNotificationRequests(withIdentifiers: old)
         await record(.plan, [])
         guard let plan else { return }
-        let dates = WhenWherePlan.reminderDates(plan, now: Date(), calendar: Trends.weekCalendar(), matchDays: matchDays)
+        let dates = await outsideQuietHour(.plan, WhenWherePlan.reminderDates(plan, now: Date(), calendar: Trends.weekCalendar(), matchDays: matchDays))
         guard !dates.isEmpty else { return }
         let status = await center.notificationSettings().authorizationStatus
         guard status != .denied else { return }

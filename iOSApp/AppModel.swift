@@ -293,6 +293,7 @@ final class AppModel {
             if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
+            if let words = MatchDayDemo.settings(screen) { settings.matchDay = words }
             if screen == "pain" || screen == "painresult" || screen == "painmild" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
@@ -307,7 +308,7 @@ final class AppModel {
                 activityLog.append(ActivityLogEntry(day: now.addingTimeInterval(-2 * 3600), kind: WorkoutID.fourByFour.workout.logKind,
                                                     done: true, workout: .fourByFour, minutes: 38))
             }
-            fixtures = DemoData.fixtures(now: now)
+            fixtures = MatchDayDemo.fixture(screen, now: now).map { [$0] } ?? DemoData.fixtures(now: now)
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
@@ -367,7 +368,9 @@ final class AppModel {
             wellness = stores.state.loadWellness()
             morningHRV = stores.state.loadMorningHRV()
             morningHeartRate = stores.state.loadMorningHeartRate()
-            fixtures = stores.state.loadFixtures()
+            let loadedFixtures = stores.state.loadFixtures()
+            fixtures = loadedFixtures
+            Reminders.kickoffs = QuietBeforeKickoff.kickoffs(loadedFixtures, now: Date())
             warmUps = stores.state.loadWarmUps()
             activityLog = stores.state.loadActivityLog()
             dismissedSplits = Set(stores.state.loadDismissedHalfTimeSplits())
@@ -1159,12 +1162,15 @@ final class AppModel {
 
     private func saveFixtures(_ list: [Fixture]) {
         fixtures = list.sorted { $0.kickoff < $1.kickoff }
+        Reminders.kickoffs = QuietBeforeKickoff.kickoffs(fixtures, now: Date())
         state.saveFixtures(fixtures)
         receiver.watchSettings = currentWatchSettings(settings)
         publishWidgetSnapshot()
         rescheduleBedtimeReminders()
         rescheduleWarmUpReminders()
         rescheduleWeeklyReview()
+        rescheduleCheckInReminder()
+        rescheduleWhenWherePlan()
         if fillFromFixtures(summaries.filter { $0.kind == .match }.map(\.id)) {
             reload()
         }
@@ -2443,6 +2449,7 @@ final class AppModel {
             fixtureTeams = [ClubTeam(name: "TJ Sokol Lipová", matches: 26), ClubTeam(name: "TJ Sokol Lipová B", matches: 24),
                             ClubTeam(name: "TJ Sokol Lipová U19", matches: 22)]
         case "healthsave": tab = .settings; settingsScrollTarget = "data"
+        case "matchdaysettings": tab = .settings; settingsScrollTarget = "matchday"
         case "watchsettings": tab = .settings; settingsScrollTarget = "waterlock"
         case "about": tab = .settings; settingsPath = [.about]
         case "aboutreferee": tab = .settings; settingsPath = [.about, .aboutReferee]

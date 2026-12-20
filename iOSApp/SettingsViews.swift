@@ -190,6 +190,8 @@ struct SettingsView: View {
 
                     NutritionSettingsSection()
 
+                    MatchDaySettingsSection()
+
                     Section {
                         if model.notificationsDenied && remindersOn {
                         NotificationsOffRow()
