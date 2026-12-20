@@ -352,6 +352,23 @@ struct RecordingEditTests {
         #expect(SeasonCalculator.exclusion(summary(record)) == nil)
     }
 
+    /// The card and the comparison read `SeasonCalculator.playedMinutes` (the active seconds of the stretches), so an edited
+    /// match counts with its minutes on the pitch, not with the minutes the watch recorded.
+    @Test func theCardUsesTheMinutesOnThePitchOfAnEditedMatch() throws {
+        let record = match()
+        let edited = try RecordingEdit.edited(record, stretches: basis(record).addTimeOff(record.intervals, from: 1200, to: 2400))
+        let after = summary(edited)
+        let minutes = SeasonCalculator.playedMinutes(of: after)
+
+        let per90 = try #require(SeasonCalculator.per90([after, after]))
+        let card = PlayerRatingCalculator.rating(matches: [after, after], sessionsPerWeek: nil, position: .midfielder)
+
+        #expect(isClose(minutes, 70))
+        #expect(isClose(per90.kilometres, after.meters / 1000 / minutes * 90, tolerance: 1e-6))
+        #expect(isClose(try #require(card.score(.stamina)).value, per90.kilometres))
+        #expect(SeasonCalculator.qualifyingMatches([after]).count == 1)
+    }
+
     @Test func savingAnEditAnalysesAgainWithoutANewAnalysisVersion() throws {
         let library = SessionLibrary(store: InMemorySessionStore())
         let record = match()
