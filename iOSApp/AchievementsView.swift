@@ -17,6 +17,7 @@ extension AchievementKind {
         case .firstHRV: "waveform.path.ecg"
         case .wholePitch: "square.grid.3x3"
         case .fullMonth: "star.circle"
+        case .returns: "arrow.uturn.backward"
         case .communityJoined: "person.3"
         case .firstFriend: "hand.wave"
         case .competitionComparison: "list.number"
@@ -119,6 +120,12 @@ struct AchievementsView: View {
             .task {
                 // Friends and the comparison change outside the app's own events.
                 model.refreshAchievements()
+                if let badge = model.scrollToBadge {
+                    model.scrollToBadge = nil
+                    try? await Task.sleep(for: .milliseconds(400))
+                    withAnimation { proxy.scrollTo("badge-\(badge)", anchor: .center) }
+                    return
+                }
                 guard model.scrollToLevels else { return }
                 model.scrollToLevels = false
                 try? await Task.sleep(for: .milliseconds(400))
@@ -159,7 +166,7 @@ struct AchievementsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     AchievementSectionLabel(text: strings.category(category))
                     LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(items) { AchievementTile(achievement: $0) }
+                        ForEach(items) { AchievementTile(achievement: $0).id("badge-\($0.id)") }
                     }
                     if category == .streak {
                         Text(verbatim: strings.streakPauseNote)
@@ -225,10 +232,19 @@ struct ChallengesCard: View {
 }
 
 struct ChallengeRow: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirmingSwap = false
     let challenge: ChallengeStatus
 
     var body: some View {
         let strings = L10n.motivation
+        VStack(alignment: .leading, spacing: 6) {
+            row(strings)
+            swap
+        }
+    }
+
+    private func row(_ strings: MotivationStrings) -> some View {
         HStack(alignment: .top, spacing: 12) {
             ProgressRing(fraction: challenge.fraction, done: challenge.isDone, symbol: challenge.kind.symbol)
             VStack(alignment: .leading, spacing: 3) {
@@ -246,10 +262,37 @@ struct ChallengeRow: View {
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if let why = challenge.whyLine() {
+                    Text(verbatim: why)
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// One swap a month; offered only while `ChallengeStatus.swapTo` names a replacement.
+    @ViewBuilder private var swap: some View {
+        if let replacement = challenge.swapTo {
+            let s = ReturnStrings.current
+            Button {
+                confirmingSwap = true
+            } label: {
+                Label(s.swapAction, systemImage: "arrow.triangle.2.circlepath")
+                    .font(.footnote.weight(.semibold))
+                    .frame(minHeight: 44, alignment: .leading)
+            }
+            .padding(.leading, 56)
+            .confirmationDialog(s.swapConfirmTitle(L10n.motivation.challengeTitle(replacement)), isPresented: $confirmingSwap,
+                                titleVisibility: .visible) {
+                Button(s.swapConfirm) { model.swapChallenge(challenge.kind) }
+            } message: {
+                Text(verbatim: s.swapConfirmMessage)
+            }
+        }
     }
 }
 
