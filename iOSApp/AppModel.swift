@@ -2574,6 +2574,10 @@ final class AppModel {
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
         case "settingsfun": tab = .settings; settingsScrollTarget = "playforfun"
         case "settingshalf": tab = .settings; settingsScrollTarget = "halfbyformat"
+        case "watchtips":
+            updateWithoutReindex { $0.halfTimeTips = true }
+            tab = .settings
+            settingsScrollTarget = "halftimetips"
         case "weekreview": tab = .trends; trendsPath = [.weekReview]
         case "weekplan":
             updateWithoutReindex {
