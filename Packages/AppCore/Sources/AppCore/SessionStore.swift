@@ -225,13 +225,15 @@ public final class SessionLibrary {
 
     /// Takes a session as it arrives from the watch. The watch sends again until it sees the
     /// phone's confirmation, so a known session keeps the details the player entered since,
-    /// the halves if the player split it afterwards and the kind chosen in Details (decision Z16).
+    /// the halves if the player split it afterwards, the edit of the time on the pitch and the kind chosen in Details
+    /// (decision Z16).
     @discardableResult
     public func ingest(_ data: Data, settings: AppSettings, now: Date) throws -> SessionSummary {
         var record = try SessionCodec.decode(data)
         if let saved = try? store.record(record.id) {
             record.details = saved.details
             record.intervals = saved.intervals
+            record.watchIntervals = saved.watchIntervals
             record.kind = saved.kind
         }
         return try save(record, settings: settings, now: now)

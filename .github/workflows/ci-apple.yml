@@ -188,6 +188,8 @@ jobs:
           ALL_IOS="$ALL_IOS illnessoffer safetylibrary safetycollapse safetyheart safetyrecovery safetyankle"
           ALL_IOS="$ALL_IOS watchsettings about aboutreferee"
           ALL_IOS="$ALL_IOS widgettap widgettapgym notificationsoff healthsave fixtureteams"
+          ALL_IOS="$ALL_IOS editrecording matchstretches"
+          ALL_WATCH="$ALL_WATCH liveoff controlsoff"
           ALL_IOS="$ALL_IOS weekplan remindercounts"
           ALL_IOS="$ALL_IOS cardgk cardfun"
           ALL_IOS="$ALL_IOS sleepsettings matchmorning"
