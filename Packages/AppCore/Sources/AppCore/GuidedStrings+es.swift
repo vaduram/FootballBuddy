@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Ritmo",
         paceNone: "Sin objetivo",
-        paceHint: "Para las carreras de la parte principal: el reloj vibra cuando te alejas de este ritmo.",
+        paceHint: "Para las carreras de la parte principal: la pantalla muestra cuándo te alejas de este ritmo. Los toques son opcionales, abajo.",
         paceTaps: "Toques de ritmo",
         paceStyleRhythm: "Toques que aceleran: más rápido · que frenan: más lento",
         paceStyleOff: "Solo en pantalla",

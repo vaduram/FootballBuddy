@@ -37,6 +37,8 @@ enum Route: Hashable {
     case habits
     case plans
     case healthSources
+    case about
+    case aboutReferee
     case addTraining
     case trainingGoals(WorkoutActivity)
     case trainingOptions(WorkoutGoal)
@@ -2405,6 +2407,9 @@ final class AppModel {
             fixtureTeams = [ClubTeam(name: "TJ Sokol Lipová", matches: 26), ClubTeam(name: "TJ Sokol Lipová B", matches: 24),
                             ClubTeam(name: "TJ Sokol Lipová U19", matches: 22)]
         case "healthsave": tab = .settings; settingsScrollTarget = "data"
+        case "watchsettings": tab = .settings; settingsScrollTarget = "waterlock"
+        case "about": tab = .settings; settingsPath = [.about]
+        case "aboutreferee": tab = .settings; settingsPath = [.about, .aboutReferee]
         case "notificationsoff":
             tab = .settings
             notificationsDenied = true

@@ -41,7 +41,7 @@ on:
         default: iphone
         options: [iphone, duo, ipad]
       extra_screens:
-        description: "More iPhone demo screens on top of the chosen set, separated by spaces (e.g. score recovery)"
+        description: "More demo screens on top of the chosen set, separated by spaces; a watch screen as watch:name (e.g. score recovery watch:referee)"
         type: string
         default: ""
 
@@ -182,9 +182,10 @@ jobs:
           ALL_IOS="$ALL_IOS summarycharts"
           ALL_IOS="$ALL_IOS reindexing"
           ALL_IOS="$ALL_IOS guidedeffort"
-          ALL_WATCH="$ALL_WATCH guidedupdate guidedeffort"
+          ALL_WATCH="$ALL_WATCH guidedupdate guidedeffort referee"
           ALL_IOS="$ALL_IOS lookupstep lookupask weatherfailed"
           ALL_IOS="$ALL_IOS painmild"
+          ALL_IOS="$ALL_IOS watchsettings about aboutreferee"
           ALL_IOS="$ALL_IOS widgettap widgettapgym notificationsoff healthsave fixtureteams"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
@@ -192,7 +193,13 @@ jobs:
             watch) IOS_SCREENS="";       WATCH_SCREENS=$ALL_WATCH ;;
             *)     IOS_SCREENS="today explain sessions summary pitch trends"; WATCH_SCREENS="start live controls" ;;
           esac
-          if [ -n "$EXTRA_SCREENS" ]; then IOS_SCREENS="$IOS_SCREENS $EXTRA_SCREENS"; fi
+          # A word "watch:name" is a watch screen, any other word an iPhone one.
+          for screen in $EXTRA_SCREENS; do
+            case "$screen" in
+              watch:*) WATCH_SCREENS="$WATCH_SCREENS ${screen#watch:}" ;;
+              *)       IOS_SCREENS="$IOS_SCREENS $screen" ;;
+            esac
+          done
           # iPhone Duo: display 1 is the outer screen, 3 the inner one (black while the simulator is folded).
           if [ "$DEVICE" = "duo" ]; then export SIM_DISPLAYS="1 3"; fi
           if [ "$DEVICE" != "iphone" ]; then WATCH_SCREENS=""; fi

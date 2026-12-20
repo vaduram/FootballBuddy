@@ -133,6 +133,21 @@ public enum GuidedHeartStatus: Sendable, Equatable {
     case noSignal, below, inRange, above
 }
 
+/// The system haptic for a heart rate off the band, by Apple's meaning of the two direction types: "Up" is an important
+/// value that rose above a threshold, "Down" one that fell below it (Apple HIG, Playing haptics; decision C22). So a heart
+/// rate below the band plays Down and one above it plays Up. The words on the screen ("speed up", "slow down") say what to do.
+public enum GuidedHaptic: Sendable, Equatable {
+    case up, down
+
+    public init?(_ status: GuidedHeartStatus) {
+        switch status {
+        case .above: self = .up
+        case .below: self = .down
+        case .inRange, .noSignal: return nil
+        }
+    }
+}
+
 /// Heart rate and pace against the step's target.
 public enum GuidedGuide {
     /// Heart rate lags: a bout of 3 min or more is judged in its last 2 min (WORKOUTS.md R3), a long
@@ -190,6 +205,7 @@ public enum GuidedGuide {
 ///   band again (hysteresis), so a reading wobbling at the edge never taps;
 /// - two taps are at least `minimumGapSeconds` apart, and the same direction again needs `repeatSeconds`
 ///   unless the heart rate came back onto the band in between.
+/// The tap's direction follows Apple's meaning of the types, not the advice: `GuidedHaptic`.
 public struct GuidedNudger: Sendable {
     public static let marginBpm = 3.0
     public static let holdSeconds = 15.0

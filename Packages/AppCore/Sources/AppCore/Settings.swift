@@ -81,6 +81,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Keep the wrist motion of counted strength sets with the confirmed count, to tune rep counting (beta). Off by
     /// default: storing it waits for Martin's decision 10 in GYM.md §6.6. Stays on the watch and iPhone.
     public var collectRepMotion = false
+    /// Water Lock on the watch while a match records (decision C22): rain, sweat and tackles do not touch the screen. Off by
+    /// default, because whether it helps in football is untested and a locked screen cannot be tapped (`WatchPlayPolicy`).
+    public var waterLockInMatch = false
     /// Hour of the daily check-in reminder; `nil` means off.
     public var checkInReminderHour: Int?
     /// Days the player usually trains, as `Calendar` weekdays (1 = Sunday).
@@ -206,6 +209,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
         collectRepMotion = try c.decodeIfPresent(Bool.self, forKey: .collectRepMotion) ?? d.collectRepMotion
+        waterLockInMatch = try c.decodeIfPresent(Bool.self, forKey: .waterLockInMatch) ?? d.waterLockInMatch
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
         trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays
         warmUpReminder = try c.decodeIfPresent(Bool.self, forKey: .warmUpReminder) ?? d.warmUpReminder
