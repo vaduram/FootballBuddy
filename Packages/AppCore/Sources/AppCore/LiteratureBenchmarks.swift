@@ -12,7 +12,9 @@ public enum LiteratureBenchmarks {
     public enum Metric: String, Sendable, CaseIterable {
         /// Kilometres in a full match.
         case distanceKm
-        /// Metres per minute of play. Substitutes cover more metres per minute, so it is not fully comparable for partial matches.
+        /// Metres per minute of play. Every reference is from whole matches and substitutes cover more fast running per
+        /// minute (+15–25 %, note 11), so a short appearance is not comparable: only matches of `minComparisonMinutes`
+        /// or more are compared.
         case metersPerMinute
     }
 
@@ -60,13 +62,18 @@ public enum LiteratureBenchmarks {
         return ranges.first { $0.position == position && $0.metric == metric && $0.level == level }
     }
 
-    /// Matches shorter than this give a m/min that mostly reflects fresh legs; no context then.
+    /// Matches shorter than this stay out of the card, the per-90 numbers and the trends (the player's own sums).
     public static let minMatchMinutes = 30.0
+
+    /// Matches shorter than this are not compared with a reference: a short appearance gives a m/min that mostly
+    /// reflects fresh legs, and the references are whole matches. The limit is the research's estimate (note 11), not a
+    /// measured threshold (decision C16).
+    public static let minComparisonMinutes = 60.0
 
     /// The context line for one match, or `nil` when there is no fair comparison.
     public static func matchContext(position: PlayingPosition?, meters: Double, activeSeconds: Double,
                                     language: AppLanguage = .current) -> String? {
-        guard activeSeconds >= minMatchMinutes * 60, meters > 0,
+        guard activeSeconds >= minComparisonMinutes * 60, meters > 0,
               let range = range(position: position, metric: .metersPerMinute), let position else { return nil }
         let strings = L10n.fitness(language)
         let yours = Int((meters / (activeSeconds / 60)).rounded())
@@ -98,7 +105,7 @@ public enum LiteratureBenchmarks {
     /// Season context: the player's average m/min over matches against the published range.
     public static func seasonContext(position: PlayingPosition?, matches: [SessionSummary],
                                      language: AppLanguage = .current) -> String? {
-        let counted = SeasonCalculator.qualifyingMatches(matches).filter { ReferenceRule.isComparable($0) }
+        let counted = PlayerRatingCalculator.comparisonMatches(matches)
         guard !counted.isEmpty, let range = range(position: position, metric: .metersPerMinute), let position else { return nil }
         let meters = counted.reduce(0) { $0 + $1.meters }
         let minutes = counted.reduce(0) { $0 + $1.activeSeconds } / 60

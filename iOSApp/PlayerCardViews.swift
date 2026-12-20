@@ -11,6 +11,8 @@ struct PlayerCardData {
     var summary: SeasonSummary
     var rating: PlayerRating
     var position: PlayingPosition?
+    /// False with "I play for fun": the card then shows the numbers without any comparison.
+    var comparing = true
     var club: String?
     /// The competition from Club & fixtures, printed under the club; empty when unknown.
     var competition: String?
@@ -39,6 +41,7 @@ struct PlayerCard: View {
 
     var body: some View {
         let strings = PlayerCardStrings.current
+        let honest = CardHonestStrings.current
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 portrait
@@ -96,7 +99,8 @@ struct PlayerCard: View {
                 ForEach(0..<Self.rows.count, id: \.self) { row in
                     GridRow {
                         ForEach(Self.rows[row], id: \.self) { attribute in
-                            stat(strings.cardText(data.rating, attribute), strings.name(attribute))
+                            stat(strings.cardText(data.rating, attribute), strings.name(attribute),
+                                 band: data.rating.score(attribute)?.rangeBand.map { honest.bandShort($0) })
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(Text(verbatim: strings.name(attribute)))
                                 .accessibilityValue(Text(verbatim: spokenStat(attribute)))
@@ -112,7 +116,7 @@ struct PlayerCard: View {
                     .opacity(0.75)
                 Spacer()
                 if data.rating.isProvisional {
-                    (Text("Provisional") + Text(verbatim: " · \(MatchRecordStrings.current.matchesCount(data.summary.matches))"))
+                    (Text("Provisional") + Text(verbatim: " · \(MatchRecordStrings.current.matchesCount(data.rating.matches))"))
                         .font(.caption2.weight(.heavy))
                         .textCase(.uppercase)
                         .padding(.horizontal, 6)
@@ -138,13 +142,16 @@ struct PlayerCard: View {
         Self.spokenStat(data.rating, attribute)
     }
 
-    /// "23 per 90 minutes" for "23/90", the scored 1–99 number as it is.
+    /// "23 per 90 minutes" for "23/90", the scored 1–99 number as it is, a banded number with its band in words.
     static func spokenStat(_ rating: PlayerRating, _ attribute: CardAttribute) -> String {
         if let card = rating.value(attribute) { return "\(card)" }
         guard let score = rating.score(attribute) else { return "—" }
-        return attribute == .regularity
-            ? String(localized: "\(Fmt.number(score.value, digits: 1)) per week")
-            : String(localized: "\(Fmt.number(score.value, digits: 0)) per 90 minutes")
+        if let spoken = CardHonestStrings.current.spoken(score) { return spoken }
+        switch attribute {
+        case .regularity: return String(localized: "\(Fmt.number(score.value, digits: 1)) per week")
+        case .bursts: return String(localized: "\(Fmt.number(score.value, digits: 0)) per 90 minutes")
+        default: return PlayerCardStrings.current.cardText(rating, attribute) ?? "—"
+        }
     }
 
     @ViewBuilder
@@ -189,8 +196,9 @@ struct PlayerCard: View {
         }
     }
 
-    /// A scored attribute prints its 1–99 number; an unscored one its value with a unit ("23/90").
-    private func stat(_ value: String?, _ label: String) -> some View {
+    /// A scored attribute prints its 1–99 number; a banded one its metres with the band in words; an unscored one its
+    /// value with a unit ("23/90").
+    private func stat(_ value: String?, _ label: String, band: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value ?? "—")
                 .font(.system(size: (value?.count ?? 0) > 3 ? 18 : 24, weight: .heavy, design: .rounded))
@@ -208,6 +216,13 @@ struct PlayerCard: View {
                 .minimumScaleFactor(oneWord ? 0.6 : 0.85)
                 .fixedSize(horizontal: false, vertical: true)
                 .opacity(0.7)
+            if let band {
+                Text(band)
+                    .font(.caption2.weight(.heavy))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .foregroundStyle(Theme.accentFill)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -294,12 +309,18 @@ struct PlayerCardEditor: View {
     var body: some View {
         let card = model.currentPlayerCard
         let strings = PlayerCardStrings.current
+        let honest = CardHonestStrings.current
         NavigationStack {
             List {
                 Section {
                     PlayerCard(data: card)
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
+                }
+                Section {
+                    RunningTrendsContent()
+                } header: {
+                    Text(honest.developmentTitle)
                 }
                 Section {
                     PhotosPicker(selection: $pickedItem, matching: .images) {
@@ -346,6 +367,13 @@ struct PlayerCardEditor: View {
                                 if let t = card.rating.score(attribute)?.tScore {
                                     Text(strings.tScore(Int(t.rounded()))).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
                                 }
+                                if let score = card.rating.score(attribute), let band = score.rangeBand {
+                                    Text(honest.bandPhrase(band)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondary)
+                                }
+                                if let score = card.rating.score(attribute), score.z != nil,
+                                   let range = score.range ?? CardReferences.range(attribute, position: card.position) {
+                                    Text(honest.rangeText(attribute, range)).font(.footnote).foregroundStyle(Theme.secondary)
+                                }
                             }
                             Spacer()
                             Text(strings.cardText(card.rating, attribute) ?? "—")
@@ -359,14 +387,19 @@ struct PlayerCardEditor: View {
                     Text("How the numbers work")
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(strings.scaleNote)
-                        if card.position == .goalkeeper {
+                        if !card.comparing {
+                            Text(honest.funNote)
+                        } else if card.position == .goalkeeper {
                             Text(strings.goalkeeperNote)
+                        } else if card.rating.comparison == .noComparableMatches {
+                            Text(honest.noComparableNote)
                         } else {
+                            Text(strings.scaleNote)
                             Text(strings.overallNote)
+                            Text(strings.reference(for: card.position))
+                            Text(honest.whyBands)
                         }
-                        Text(strings.reference(for: card.position))
-                        if card.rating.attributes.isEmpty {
+                        if card.rating.scores.keys.allSatisfy({ $0 == .regularity }) {
                             Text(strings.notEnoughData)
                         } else if let note = card.rating.provisionalNote(strings) {
                             Text(note)
