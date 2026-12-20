@@ -174,6 +174,9 @@ public struct PitchProjector: Sendable {
     /// Whether the corners run so that the raw width coordinate grows to the left of a player
     /// facing increasing u (outlines come clockwise or anticlockwise); `project` turns it round.
     let widthRunsLeft: Bool
+    /// The pitch's length (along u) and width (along v) in metres: the means of the opposite sides of the outline.
+    public let lengthMeters: Double
+    public let widthMeters: Double
 
     public init?(calibration: PitchCalibration) {
         var corners = calibration.corners
@@ -193,6 +196,8 @@ public struct PitchProjector: Sendable {
         let ab = (source[1].x - source[0].x, source[1].y - source[0].y)
         let ad = (source[3].x - source[0].x, source[3].y - source[0].y)
         widthRunsLeft = ab.0 * ad.1 - ab.1 * ad.0 > 0
+        lengthMeters = (Geo.distanceMeters(corners[0], corners[1]) + Geo.distanceMeters(corners[2], corners[3])) / 2
+        widthMeters = (Geo.distanceMeters(corners[1], corners[2]) + Geo.distanceMeters(corners[3], corners[0])) / 2
     }
 
     /// Without a calibrated pitch: the rectangle around the track, aligned with its main direction.
@@ -207,6 +212,35 @@ public struct PitchProjector: Sendable {
         let p = projection.meters(coordinate)
         let (u, v) = homography.apply(p.x, p.y)
         return (u, widthRunsLeft ? 1 - v : v)
+    }
+}
+
+/// How many cells a heat map has: the cell side is as close to `cellMeters` as divides the pitch evenly. The 5 m is our
+/// choice (research Dec 2026, note 25, simulation, not a published result): a watch's position error is about 1.5-3 m
+/// under open sky and much more beside buildings, so a finer cell shows noise as detail. The limits keep a tiny or a huge
+/// outline readable; a 105 x 68 m pitch stays 21 x 14.
+public struct HeatmapGrid: Sendable, Equatable {
+    public static let cellMeters = 5.0
+    public static let minimumColumns = 3
+    public static let minimumRows = 2
+    public static let maximumColumns = 24
+    public static let maximumRows = 18
+
+    public let columns: Int
+    public let rows: Int
+
+    public init(length: Double, width: Double) {
+        columns = Self.count(length, minimum: Self.minimumColumns, maximum: Self.maximumColumns)
+        rows = Self.count(width, minimum: Self.minimumRows, maximum: Self.maximumRows)
+    }
+
+    public init(projector: PitchProjector) {
+        self.init(length: projector.lengthMeters, width: projector.widthMeters)
+    }
+
+    private static func count(_ meters: Double, minimum: Int, maximum: Int) -> Int {
+        guard meters.isFinite else { return minimum }
+        return min(maximum, max(minimum, Int((meters / cellMeters).rounded())))
     }
 }
 
@@ -236,15 +270,19 @@ public struct Heatmap: Sendable, Equatable {
     }
 
     /// `mirrored` tells for a sample time whether to flip the pitch (teams change ends at half-time),
-    /// so attacking always points the same way.
+    /// so attacking always points the same way. Without `columns` and `rows` the grid follows the pitch's size in
+    /// metres (`HeatmapGrid`).
     public static func build(
         samples: [LocationSample],
         projector: PitchProjector,
-        columns: Int = 21,
-        rows: Int = 14,
+        columns: Int? = nil,
+        rows: Int? = nil,
         maxWeight: Double = 5,
         mirrored: (Double) -> Bool = { _ in false }
     ) -> Heatmap {
+        let grid = HeatmapGrid(projector: projector)
+        let columns = columns ?? grid.columns
+        let rows = rows ?? grid.rows
         var cells = Array(repeating: 0.0, count: columns * rows)
         let sorted = samples.sorted { $0.time < $1.time }
         for (index, sample) in sorted.enumerated() {

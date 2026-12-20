@@ -17,7 +17,8 @@ struct PitchArrow: Hashable {
     }
 }
 
-/// A football pitch in normalized coordinates: u along the length (own goal at 0), v across.
+/// A football pitch in normalized coordinates: u along the length (own goal at 0), v across. Its proportions and lines
+/// come from `PitchDrawing` (AppCore): the real length-to-width ratio, and the full markings only on a full-size pitch.
 struct PitchCanvas: View {
     enum Orientation {
         /// Attacking to the right.
@@ -29,11 +30,7 @@ struct PitchCanvas: View {
     let heatmap: Heatmap?
     var arrows: [PitchArrow] = []
     let orientation: Orientation
-    /// `false` on an outline guessed from the track: no lines, so no thirds or ends are implied.
-    var showsLines = true
-
-    private let length = 105.0
-    private let width = 68.0
+    var drawing = PitchDrawing.fullSize
 
     /// The lightest shade that is drawn still stands out from the pitch at 3 : 1 (calculated for `Theme.pitch`; our choice),
     /// and the steps up to the brightest differ in lightness, so the scale holds for the common kinds of colour-blindness.
@@ -63,21 +60,25 @@ struct PitchCanvas: View {
                 }
             }
 
-            if showsLines {
+            if drawing.showsOutline {
+                let length = drawing.lengthMeters
+                let width = drawing.widthMeters
                 var lines = Path()
                 lines.addPath(rectPath(u0: 0, v0: 0, u1: 1, v1: 1, size: size))
                 lines.move(to: point(u: 0.5, v: 0, size: size))
                 lines.addLine(to: point(u: 0.5, v: 1, size: size))
-                lines.addEllipse(in: rectFor(u0: 0.5 - 9.15 / length, v0: 0.5 - 9.15 / width,
-                                             u1: 0.5 + 9.15 / length, v1: 0.5 + 9.15 / width, size: size))
-                for end in [0.0, 1.0] {
-                    for (depth, span) in [(16.5, 40.32), (5.5, 18.32)] {
-                        let du = depth / length
-                        let v0 = 0.5 - span / width / 2
-                        let v1 = 0.5 + span / width / 2
-                        lines.addPath(end == 0
-                            ? rectPath(u0: 0, v0: v0, u1: du, v1: v1, size: size)
-                            : rectPath(u0: 1 - du, v0: v0, u1: 1, v1: v1, size: size))
+                if drawing.showsMarkings {
+                    lines.addEllipse(in: rectFor(u0: 0.5 - 9.15 / length, v0: 0.5 - 9.15 / width,
+                                                 u1: 0.5 + 9.15 / length, v1: 0.5 + 9.15 / width, size: size))
+                    for end in [0.0, 1.0] {
+                        for (depth, span) in [(16.5, 40.32), (5.5, 18.32)] {
+                            let du = depth / length
+                            let v0 = 0.5 - span / width / 2
+                            let v1 = 0.5 + span / width / 2
+                            lines.addPath(end == 0
+                                ? rectPath(u0: 0, v0: v0, u1: du, v1: v1, size: size)
+                                : rectPath(u0: 1 - du, v0: v0, u1: 1, v1: v1, size: size))
+                        }
                     }
                 }
                 context.stroke(lines, with: .color(Theme.onPitch.opacity(0.4)), lineWidth: 1)
@@ -100,7 +101,7 @@ struct PitchCanvas: View {
                 context.fill(Path(ellipseIn: CGRect(x: start.x - 4, y: start.y - 4, width: 8, height: 8)), with: .color(Theme.heat))
             }
         }
-        .aspectRatio(orientation == .horizontal ? length / width : width / length, contentMode: .fit)
+        .aspectRatio(orientation == .horizontal ? drawing.aspect : 1 / drawing.aspect, contentMode: .fit)
         .accessibilityLabel(arrows.isEmpty ? Text("Heatmap of time spent on the pitch") : Text("The longest sprints drawn on the pitch"))
         .accessibilityValue(Text(verbatim: spokenSummary))
         .accessibilityAddTraits(.isImage)
@@ -109,7 +110,7 @@ struct PitchCanvas: View {
     /// "Defensive third 30 %, middle third 45 %, attacking third 25 %", from the heatmap cells.
     private var spokenSummary: String {
         if !arrows.isEmpty { return String(localized: "Sprints drawn: \(arrows.count)") }
-        guard showsLines, let heatmap, heatmap.columns > 0 else { return "" }
+        guard drawing.showsOutline, let heatmap, heatmap.columns > 0 else { return "" }
         var thirds = [0.0, 0.0, 0.0]
         for row in 0..<heatmap.rows {
             for column in 0..<heatmap.columns {
@@ -214,7 +215,7 @@ struct PitchView: View {
 
                         PitchCanvas(heatmap: showSprints ? nil : session.analysis.heatmap,
                                     arrows: showSprints ? arrows : [], orientation: .vertical,
-                                    showsLines: !session.analysis.pitchIsEstimated)
+                                    drawing: session.analysis.pitchDrawing)
                             .overlay(alignment: .topLeading) {
                                 if !session.analysis.pitchIsEstimated {
                                     Text("Attacking ↑").font(.caption.bold()).foregroundStyle(Theme.onPitch.opacity(0.75)).padding(10)
