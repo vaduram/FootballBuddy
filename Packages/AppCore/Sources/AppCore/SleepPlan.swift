@@ -138,6 +138,9 @@ public enum SleepPlanner {
     /// Earlier the evening after an evening match, to make up the short night (our choice).
     public static let afterEveningMatchMinutes = 30
     public static let wakeBeforeKickoffMinutes = 180
+    /// Up at least this long before the player leaves for an away match: time to get ready (our choice; the research only
+    /// says an early departure means an earlier wake-up).
+    public static let wakeBeforeDepartureMinutes = 60
     public static let reminderLeadMinutes = 30
     /// The bedtime reminders reach this many evenings ahead; new sleep, check-ins or fixtures rebuild them.
     public static let reminderNights = 7
@@ -203,7 +206,9 @@ public enum SleepPlanner {
     /// The evening of `day`: bed in time to sleep the need before tomorrow's wake-up.
     public static func plan(night day: Date, nights: [SleepNight], wellness: [WellnessEntry], fixtures: [Fixture],
                             today: Date, calendar: Calendar, context: ReadinessContext = .none) -> BedtimePlan? {
-        let nights = nights.filter { $0.countsAsNight && !context.isUnusualNight($0.day, calendar: calendar) }
+        // The nights the player marked stay out of the need and the usual wake-up; the hours they lacked still count.
+        let counted = nights.filter(\.countsAsNight)
+        let nights = counted.filter { !context.isUnusualNight($0.day, calendar: calendar) }
         let evening = calendar.startOfDay(for: day)
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: evening),
               let dayAfter = calendar.date(byAdding: .day, value: 2, to: evening) else { return nil }
@@ -237,12 +242,12 @@ public enum SleepPlanner {
             // The departure counts only where it is earlier than the kickoff.
             var leaves = context.departureMinutes[match.id]
             if let departure = leaves, let kickoffMinutes, departure >= kickoffMinutes { leaves = nil }
-            if let anchor = [kickoffMinutes, leaves].compactMap({ $0 }).min() {
-                let latest = anchor - wakeBeforeKickoffMinutes
-                if latest < wakeMinutes {
-                    wakeMinutes = max(0, latest)
-                    if let leaves, anchor == leaves { wakeFromDeparture = leaves } else { wakeFromKickoff = true }
-                }
+            let byKickoff = kickoffMinutes.map { $0 - wakeBeforeKickoffMinutes }
+            let byDeparture = leaves.map { $0 - wakeBeforeDepartureMinutes }
+            if let latest = [byKickoff, byDeparture].compactMap({ $0 }).min(), latest < wakeMinutes {
+                wakeMinutes = max(0, latest)
+                // A tie goes to the kickoff rule, the one with a source.
+                if let leaves, let byDeparture, byDeparture < (byKickoff ?? Int.max) { wakeFromDeparture = leaves } else { wakeFromKickoff = true }
             }
         }
         guard let wake = calendar.clockTime(wakeMinutes, on: tomorrow) else { return nil }
@@ -257,7 +262,7 @@ public enum SleepPlanner {
         func shortfall(nightsBack: Int) -> Double {
             (0..<nightsBack).compactMap { calendar.date(byAdding: .day, value: -$0, to: lastNight) }
                 .reduce(0.0) { sum, day in
-                    guard let night = nights.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else { return sum }
+                    guard let night = counted.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else { return sum }
                     return sum + max(0, need.hours - night.hours)
                 }
         }

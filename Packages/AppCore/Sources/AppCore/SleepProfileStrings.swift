@@ -35,8 +35,8 @@ public struct SleepProfileStrings: Sendable {
     public let labelNightShift: String
     public let labelUnusual: String
     public let labelNone: String
-    /// The night's hours, formatted.
-    public let markedNight: @Sendable (String) -> String
+    /// After the sentence with the night's hours, when the player marked the night.
+    public let markedNight: String
     public let regularityTitle: String
     public let regularityLearning: String
     /// Average fall-asleep and wake-up time, formatted.

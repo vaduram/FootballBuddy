@@ -485,16 +485,14 @@ public enum ReadinessCalculator {
         guard let night = nights.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else {
             return ReadinessComponent(id: "sleep", title: s.signSleep, status: .insufficientData, detail: s.sleepMissing)
         }
-        // A night the player marked is neither judged nor counted: the sign has no result and the others share its weight.
-        if context.isUnusualNight(night.day, calendar: calendar) {
-            return ReadinessComponent(id: "sleep", title: s.signSleep, status: .insufficientData,
-                                      detail: L10n.sleepProfile(language).markedNight(Self.hoursText(night.hours, language: language)))
-        }
+        // A night the player marked stays out of the usual values and is not compared with them; 6 hours or less is still a
+        // short night and the hours it lacked still count (SLEEP_STAGES.md 6.8).
+        let marked = context.isUnusualNight(night.day, calendar: calendar)
         let verdict = sleepVerdict(day: day, nights: nights, wellness: wellness, context: context, calendar: calendar)
         let hoursText = { (hours: Double) in Self.hoursText(hours, language: language) }
         let last = hoursText(night.hours)
-        let usual = verdict.median.map { hoursText($0) }
-        let detail: String
+        let usual = marked ? nil : verdict.median.map { hoursText($0) }
+        var detail: String
         let evening = verdict.eveningRange.map { (hoursText($0.lowerBound), hoursText($0.upperBound)) } ?? (last, last)
         switch verdict.status {
         case .expected:
@@ -511,6 +509,7 @@ public enum ReadinessCalculator {
         default:
             detail = s.sleepDetail(last, usual)
         }
+        if marked { detail += " " + L10n.sleepProfile(language).markedNight }
         return ReadinessComponent(id: "sleep", title: s.signSleep, status: verdict.status,
                                   detail: withSource(detail.singleFullStops, night.source, language: language), findings: verdict.findings)
     }
@@ -527,7 +526,7 @@ public enum ReadinessCalculator {
     /// The same rules for the Today verdict and the Recovery chart.
     static func sleepVerdict(day: Date, nights: [SleepNight], wellness: [WellnessEntry], context: ReadinessContext,
                              calendar: Calendar) -> SleepVerdict {
-        let nights = nights.filter { $0.countsAsNight && !context.isUnusualNight($0.day, calendar: calendar) }
+        let nights = nights.filter(\.countsAsNight)
         let byDay = Dictionary(nights.map { (calendar.storedDay($0.day), $0.hours) }, uniquingKeysWith: max)
         let hours = byDay[day] ?? 0
         let median = sleepMedian(day: day, nights: nights, context: context, calendar: calendar)
@@ -539,7 +538,10 @@ public enum ReadinessCalculator {
         var findings: [SignFinding] = []
         // On the minutes the sentence shows: a night shown as "6 h 0 min" is 6 hours or less.
         if isShortNight(hours) { findings.append(.shortNight) }
-        if let median, isBelowUsualNight(hours, median: median) { findings.append(.belowUsual) }
+        // A night the player marked is not compared with the usual nights (decision P22).
+        if let median, !context.isUnusualNight(day, calendar: calendar), isBelowUsualNight(hours, median: median) {
+            findings.append(.belowUsual)
+        }
         if debt >= debtHours - 1e-9 { findings.append(.sleepDebt) }
         guard !findings.isEmpty else {
             return SleepVerdict(status: .normal, findings: [], median: median, need: need, debt: debt)
@@ -548,6 +550,7 @@ public enum ReadinessCalculator {
             let earlier = nights.filter {
                 let d = calendar.storedDay($0.day)
                 return d < day && context.followsEveningMatch(d, calendar: calendar) && !context.illDays.contains(d)
+                    && !context.isUnusualNight(d, calendar: calendar)
             }.map(\.hours)
             if earlier.count >= eveningMatchMinNights, let stats = Stats(earlier) {
                 let margin = max(stats.sd, sleepSWCHours)

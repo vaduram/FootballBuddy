@@ -159,16 +159,35 @@ struct SleepPresentationTests {
         #expect(usual == nil || usual == 7.5)
     }
 
-    @Test func aMarkedNightIsNotJudgedAndCatchingUpIsNeverAMistake() {
-        let input = ReadinessInput(now: now, sleep: nights([4.5] + Array(repeating: 7.5, count: 20)),
-                                   sleepProfile: { var p = SleepProfile(); p.setLabel(.nightShift, ofNight: day(0), calendar: calendar); return p }())
-        let sign = ReadinessCalculator.sleep(today: now, nights: input.sleep, wellness: [], context: input.context(calendar: calendar),
-                                             calendar: calendar, language: .en)
-        #expect(sign.status == .insufficientData)
-        #expect(sign.detail == "Last night 4 h 30 min: marked by you, so it is not compared with your usual and not counted.")
-        let plain = ReadinessCalculator.sleep(today: now, nights: input.sleep, wellness: [], context: .none, calendar: calendar,
-                                              language: .en)
-        #expect(plain.status == .deviation)
+    func sleepSign(_ hours: Double, marked: Bool) -> ReadinessComponent {
+        var profile = SleepProfile()
+        if marked { profile.setLabel(.nightShift, ofNight: day(0), calendar: calendar) }
+        let input = ReadinessInput(now: now, sleep: nights([hours] + Array(repeating: 8, count: 20)), sleepProfile: profile)
+        return ReadinessCalculator.sleep(today: now, nights: input.sleep, wellness: [], context: input.context(calendar: calendar),
+                                         calendar: calendar, language: .en)
+    }
+
+    @Test func aMarkedNightIsNotComparedWithTheUsualAndCatchingUpIsNeverAMistake() {
+        // 6 h 30 min against a usual 8 h is below the usual; marked, it is not compared.
+        #expect(sleepSign(6.5, marked: false).status == .deviation)
+        let below = sleepSign(6.5, marked: true)
+        #expect(below.status == .normal)
+        #expect(below.detail == "Last night 6 h 30 min. You marked this night, so it is not compared with your usual nights and stays out of your usual range.")
+        #expect(sleepSign(10.5, marked: true).status == .normal)
+    }
+
+    @Test func aMarkedShortNightIsStillAShortNight() {
+        // A label must not hide four and a half hours of sleep from the readiness light.
+        let short = sleepSign(4.5, marked: true)
+        #expect(short.status == .deviation && short.findings.contains(.shortNight))
+        #expect(short.detail.hasPrefix("Last night 4 h 30 min. Nights of 6 hours or less"))
+        #expect(short.detail.hasSuffix("stays out of your usual range."))
+        // The chart and the score see the night's real hours, not a missing night.
+        var profile = SleepProfile()
+        profile.setLabel(.unusual, ofNight: day(0), calendar: calendar)
+        let long = ReadinessInput(now: now, sleep: nights([9.5] + Array(repeating: 8, count: 20)), sleepProfile: profile)
+        let point = RecoveryTrends.sleep(long, calendar: calendar).points.last
+        #expect(point?.value == 9.5 && point?.status == .normal)
     }
 
     @Test func theLabelsAreStoredByTheDayTheNightEnded() {
@@ -205,28 +224,34 @@ struct SleepPresentationTests {
     @Test func aDepartureMovesTheWakeUpAndTheBedtimeWithTheKickoffRule() throws {
         let without = try plan(departure: nil)
         #expect(without.wake == day(1, hour: 7) && without.departure == nil && !without.wakeFromKickoff)
-        let early = try plan(departure: 8 * 60)
-        #expect(early.wake == day(1, hour: 5), "3 h before the departure at 08:00")
-        #expect(early.departure == 8 * 60 && !early.wakeFromKickoff)
-        #expect(early.bedtime == without.bedtime.addingTimeInterval(-2 * 3600))
+        let early = try plan(departure: 6 * 60 + 30)
+        #expect(early.wake == day(1, hour: 5, minute: 30), "an hour before the departure at 06:30")
+        #expect(early.departure == 6 * 60 + 30 && !early.wakeFromKickoff)
+        #expect(early.bedtime == without.bedtime.addingTimeInterval(-1.5 * 3600))
         let lines = early.lines(calendar: calendar, language: .en)
-        #expect(lines.contains { $0.contains("probably needs an earlier wake-up") && $0.contains("estimate, not a tested rule") })
+        #expect(lines.contains { $0.contains("wakes you an hour before that") && $0.contains("is an estimate") })
+        // A departure at 08:00 asks for 07:00, the usual wake-up: nothing moves and nothing is said.
+        let usual = try plan(departure: 8 * 60)
+        #expect(usual.wake == without.wake && usual.departure == nil && usual.bedtime == without.bedtime)
     }
 
     @Test func aDepartureCountsOnlyWhereItIsEarlierThanTheKickoffRule() throws {
-        // Departure 11:00 → latest wake 08:00, which is after the usual 07:00: nothing moves.
+        // Departure 11:00 → latest wake 10:00, which is after the usual 07:00: nothing moves.
         let late = try plan(departure: 11 * 60)
         #expect(late.wake == day(1, hour: 7) && late.departure == nil)
         // A departure at or after the kickoff is ignored; the kickoff rule keeps working.
         let after = try plan(departure: 16 * 60, kickoffHour: 9)
         #expect(after.wake == day(1, hour: 6) && after.wakeFromKickoff && after.departure == nil)
-        // A departure earlier than the kickoff wins over the kickoff.
-        let before = try plan(departure: 7 * 60, kickoffHour: 9)
-        #expect(before.wake == day(1, hour: 4) && before.departure == 7 * 60 && !before.wakeFromKickoff)
+        // Kickoff 09:00 asks for 06:00. A departure at 07:00 asks for the same 06:00: the kickoff rule keeps the wake-up.
+        let tie = try plan(departure: 7 * 60, kickoffHour: 9)
+        #expect(tie.wake == day(1, hour: 6) && tie.wakeFromKickoff && tie.departure == nil)
+        // A departure at 06:00 asks for 05:00 and wins over the kickoff.
+        let before = try plan(departure: 6 * 60, kickoffHour: 9)
+        #expect(before.wake == day(1, hour: 5) && before.departure == 6 * 60 && !before.wakeFromKickoff)
     }
 
     @Test func theDepartureNeedsNoNewReminderAndKeepsTheBedtimeComputation() throws {
-        let early = try plan(departure: 8 * 60)
+        let early = try plan(departure: 6 * 60)
         let reminders = SleepPlanner.reminderDates([early], now: now)
         #expect(reminders.count == 1)
         #expect(reminders[0].date == early.bedtime.addingTimeInterval(-Double(SleepPlanner.reminderLeadMinutes) * 60))
@@ -375,7 +400,7 @@ struct SleepPresentationTests {
         for language in AppLanguage.allCases {
             let t = L10n.sleepProfile(language)
             let texts = [t.needQuestion, t.needQuestionNote, t.needAnswered, t.needCheck("9", "7"), t.worksShifts, t.worksShiftsNote,
-                         t.markNightNote, t.markedNight("7"), t.regularityAverages("23:00", "07:00"), t.regularityVariation(41),
+                         t.markNightNote, t.markedNight, t.regularityAverages("23:00", "07:00"), t.regularityVariation(41),
                          t.regularityVariationLater, t.regularityShiftNote, t.departureNote, t.planDeparture("08:00"),
                          t.stagesNewAlgorithm("27", "1"), t.matchDayOff("a", 70)]
             for text in texts { #expect(!text.isEmpty, "\(language)") }
