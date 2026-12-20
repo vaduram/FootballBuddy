@@ -96,7 +96,7 @@ extension ReadinessStrings {
         habitWeekendOnly: "La mayoría de estas mañanas fueron en fin de semana, así que solo se comparan con mañanas de fin de semana.",
         habitContextAlcohol: "En estudios grandes, más alcohol se siguió de una VFC nocturna más baja y un pulso más alto, incluso en cantidades pequeñas.",
         habitNeedMore: { "Aún pocas mañanas: al menos \($2) con y \($2) sin (ahora \($0) y \($1))." },
-        habitExcluded: "Los días de enfermedad quedan fuera de ambos grupos. Las mañanas después de un partido también, salvo que la mayoría de las noches con alcohol sigan a un partido.",
+        habitExcluded: "Los días de enfermedad quedan fuera de ambos grupos. Las mañanas después de un partido también, salvo que la mayoría de las noches con alcohol sigan a un partido y haya suficientes de esas mañanas con y sin alcohol.",
         condAlcoholAfterMatch: "tras un partido con alcohol",
         condNoAlcoholAfterMatch: "tras un partido sin él",
         habitAfterMatchOnly: "La mayoría de las noches con alcohol siguieron a un partido, así que las mañanas después de un partido se comparan solo entre sí.",

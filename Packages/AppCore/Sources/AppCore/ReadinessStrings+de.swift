@@ -96,7 +96,7 @@ extension ReadinessStrings {
         habitWeekendOnly: "Die meisten dieser Morgen waren am Wochenende, deshalb werden sie nur mit Wochenendmorgen verglichen.",
         habitContextAlcohol: "In großen Studien folgte auf mehr Alkohol eine niedrigere nächtliche HRV und ein höherer Puls, schon bei kleinen Mengen.",
         habitNeedMore: { "Noch zu wenige Morgen: mindestens \($2) mit und \($2) ohne (jetzt \($0) und \($1))." },
-        habitExcluded: "Krankheitstage sind in beiden Gruppen ausgelassen. Morgen nach einem Spiel auch, außer die meisten Abende mit Alkohol folgen auf ein Spiel.",
+        habitExcluded: "Krankheitstage sind in beiden Gruppen ausgelassen. Morgen nach einem Spiel auch, außer die meisten Abende mit Alkohol folgen auf ein Spiel und es gibt genug solche Morgen mit und ohne Alkohol.",
         condAlcoholAfterMatch: "nach einem Spiel mit Alkohol",
         condNoAlcoholAfterMatch: "nach einem Spiel ohne",
         habitAfterMatchOnly: "Die meisten Abende mit Alkohol folgten auf ein Spiel, deshalb werden die Morgen nach Spielen nur untereinander verglichen.",

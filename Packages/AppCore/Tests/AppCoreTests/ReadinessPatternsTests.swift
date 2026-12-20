@@ -147,16 +147,20 @@ struct ReadinessPatternsTests {
         #expect(alcohol.nightsWithout == 20)
     }
 
-    @Test func whenMostAlcoholFollowsMatchesTheMorningsAfterMatchesAreComparedAmongThemselves() {
+    /// Most alcohol follows matches, but the mornings after matches cannot fill both groups yet: the other mornings stay the
+    /// pattern and a line says how many mornings after matches there are.
+    @Test func whenMostAlcoholFollowsMatchesButTheGroupsAreNotFilledTheOtherMorningsStay() {
         let matchDays = [-30, -24, -18, -12, -6]
         let wellness = (1...35).map { k in entry(-k, alcohol: matchDays.contains(-k - 1) ? .oneOrTwo : .zero) }
         let nights = (1...35).map { night(-$0, 7.5) }
 
         let alcohol = habit(.alcohol, wellness: wellness, nights: nights, matches: matchDays.map { PlayedMatch(kickoff: day($0, hour: 15)) })
 
-        #expect(alcohol.afterMatch)
+        #expect(!alcohol.afterMatch)
         #expect(!alcohol.hasEnoughData)
-        #expect(alcohol.text == "Not enough mornings after matches yet: at least 8 with alcohol and 8 without (now 5 and 0).")
+        #expect(alcohol.nightsWith == 0)
+        #expect(alcohol.text == "Not enough mornings yet: at least 8 with and 8 without (now 0 and 30).")
+        #expect(alcohol.lines == ["Not enough mornings after matches yet: at least 8 with alcohol and 8 without (now 5 and 0)."])
     }
 
     @Test func alcoholIsJudgedOnNextMorningHeartRateWithHRVAsASecondLine() {

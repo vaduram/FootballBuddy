@@ -119,8 +119,7 @@ public enum HabitPatterns {
         }
     }
 
-    /// With alcohol logged, the post-match mornings replace the other mornings when they hold more of the evenings with
-    /// alcohol, so the pattern is still one comparison (PatternTest's list stays as it is).
+    /// More of the evenings with alcohol fall on mornings after a match than on the other mornings.
     static func mostlyAfterMatch(entries: [WellnessEntry], afterMatch: [WellnessEntry]) -> Bool {
         func drinks(_ list: [WellnessEntry]) -> Int { list.filter { group(.alcohol, $0) == true }.count }
         return drinks(afterMatch) > drinks(entries)
@@ -130,8 +129,17 @@ public enum HabitPatterns {
                         outcomes: Outcomes, calendar: Calendar, language: AppLanguage) -> HabitPattern {
         let s = L10n.plan(language)
         let r = L10n.readiness(language)
-        let afterMatch = kind == .alcohol && mostlyAfterMatch(entries: plain, afterMatch: matchMornings)
+        // For a player who drinks mostly after matches the post-match mornings replace the other mornings, so the pattern is
+        // still one comparison (PatternTest's list stays as it is). They replace them only once both groups are filled: 90
+        // days of one match a week do not hold 8 and 8, and until then the other mornings stay the pattern, with a line that
+        // says how many post-match mornings there are.
+        let drinksAfterMatches = kind == .alcohol && mostlyAfterMatch(entries: plain, afterMatch: matchMornings)
+        let matchWith = matchMornings.filter { group(.alcohol, $0) == true }.count
+        let matchWithout = matchMornings.filter { group(.alcohol, $0) == false }.count
+        let afterMatch = drinksAfterMatches && matchWith >= minimumNights && matchWithout >= minimumNights
         let entries = afterMatch ? matchMornings : plain
+        let lead = afterMatch ? [r.habitAfterMatchOnly]
+            : drinksAfterMatches ? [r.habitNeedMoreAfterMatch(matchWith, matchWithout, minimumNights)] : []
         let (title, condWith, condWithout) = switch kind {
         case .alcohol: (s.habitTitleAlcohol, afterMatch ? r.condAlcoholAfterMatch : s.condAlcohol,
                         afterMatch ? r.condNoAlcoholAfterMatch : s.condNoAlcohol)
@@ -139,8 +147,7 @@ public enum HabitPatterns {
         case .outsideStress: (s.habitTitleStress, s.condStressHigh, s.condStressLow)
         }
         var answered = entries.compactMap { entry in Self.group(kind, entry).map { (entry: entry, with: $0) } }
-        var lines: [String] = []
-        if afterMatch { lines.append(r.habitAfterMatchOnly) }
+        var lines = lead
         let withMornings = answered.filter(\.with)
         let weekendWith = withMornings.filter { calendar.isDateInWeekend(Days.noon($0.entry.day)) }.count
         let weekendWithout = answered.filter { !$0.with && calendar.isDateInWeekend(Days.noon($0.entry.day)) }.count
@@ -182,7 +189,7 @@ public enum HabitPatterns {
             let missing = afterMatch ? r.habitNeedMoreAfterMatch : r.habitNeedMore
             return HabitPattern(kind: kind, title: title, metric: metric, nightsWith: valuesWith.count, nightsWithout: valuesWithout.count,
                                 valueWith: nil, valueWithout: nil, text: missing(valuesWith.count, valuesWithout.count, minimumNights),
-                                lines: afterMatch ? [r.habitAfterMatchOnly] : [], afterMatch: afterMatch)
+                                lines: lead, afterMatch: afterMatch)
         }
 
         if metric == .morningHeartRate {
@@ -196,6 +203,7 @@ public enum HabitPatterns {
                                 valueWith: valueWith, valueWithout: valueWithout, text: text, lines: lines, afterMatch: afterMatch)
         }
 
+        // The heart-rate headline returned above; its cases below only keep the switches complete.
         func format(_ value: Double) -> String {
             switch metric {
             case .sleepHours: ReadinessCalculator.hoursText(value, language: language)

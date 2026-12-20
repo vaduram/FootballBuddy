@@ -95,7 +95,7 @@ extension ReadinessStrings {
         habitWeekendOnly: "Většina těchto rán připadla na víkend, proto je porovnávám jen s víkendovými rány.",
         habitContextAlcohol: "Ve velkých studiích po větším množství alkoholu klesala noční HRV a rostl tep, i při malých dávkách.",
         habitNeedMore: { "Zatím málo rán: aspoň \($2) s a \($2) bez (teď \($0) a \($1))." },
-        habitExcluded: "Dny nemoci jsou z obou skupin vynechané. Rána po zápase také, pokud většina večerů s alkoholem nenásleduje po zápase.",
+        habitExcluded: "Dny nemoci jsou z obou skupin vynechané. Rána po zápase také; mezi sebou se porovnávají, jen když většina večerů s alkoholem následuje po zápase a takových rán s alkoholem i bez něj je dost.",
         condAlcoholAfterMatch: "po zápase s alkoholem",
         condNoAlcoholAfterMatch: "po zápase bez něj",
         habitAfterMatchOnly: "Většina večerů s alkoholem následovala po zápase, proto porovnávám jen rána po zápase mezi sebou.",

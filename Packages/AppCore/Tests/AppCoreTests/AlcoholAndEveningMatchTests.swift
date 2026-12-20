@@ -165,14 +165,30 @@ struct AlcoholAfterMatchTests {
         #expect(alcohol.lines.first == r.habitAfterMatchOnly)
     }
 
-    @Test func belowTheMinimumTheTextSaysHowManyNightsAreMissing() {
+    @Test func belowTheMinimumTheOtherMorningsStayAndALineSaysHowManyNightsAreMissing() {
         let s = season(drinkAfter: { $0 < 5 })
 
         let alcohol = habits(s.wellness, matches: s.matches, heart: s.heart)
 
-        #expect(alcohol.afterMatch)
+        #expect(!alcohol.afterMatch)
         #expect(!alcohol.hasEnoughData)
-        #expect(alcohol.text == "Not enough mornings after matches yet: at least 8 with alcohol and 8 without (now 5 and 24).")
+        #expect(alcohol.text.hasPrefix("Not enough mornings yet: at least 8 with and 8 without (now 0 and "))
+        #expect(alcohol.lines == ["Not enough mornings after matches yet: at least 8 with alcohol and 8 without (now 5 and 24)."])
+    }
+
+    /// One match a week: 90 days never hold 8 and 8 mornings after matches, so the other mornings must stay the pattern.
+    @Test func aPlayerWhoDrinksAfterEveryMatchKeepsTheComparisonOfTheOtherMornings() {
+        let plain = Set(stride(from: 3, through: 30, by: 3))
+        let s = season(drinkAfter: { _ in true }, plainDrinks: plain)
+
+        let alcohol = habits(s.wellness, matches: s.matches, heart: s.heart)
+
+        #expect(!alcohol.afterMatch)
+        #expect(alcohol.hasEnoughData)
+        #expect(alcohol.metric == .morningHeartRate)
+        #expect(alcohol.text.hasPrefix("Next-morning heart rate after alcohol:"))
+        #expect(alcohol.lines.first == "Not enough mornings after matches yet: at least 8 with alcohol and 8 without (now 29 and 0).")
+        #expect(!alcohol.lines.contains(r.habitAfterMatchOnly))
     }
 
     @Test func atTheMinimumTheComparisonIsShown() {
@@ -190,8 +206,9 @@ struct AlcoholAfterMatchTests {
 
         let alcohol = habits(s.wellness, matches: s.matches, heart: s.heart)
 
+        #expect(!alcohol.afterMatch)
         #expect(!alcohol.hasEnoughData)
-        #expect(alcohol.text.hasSuffix("(now 7 and 22)."))
+        #expect(alcohol.lines.first?.hasSuffix("(now 7 and 22).") == true)
     }
 
     @Test func whenMostAlcoholIsAwayFromMatchesTheOtherMorningsAreCompared() {
@@ -220,9 +237,9 @@ struct AlcoholAfterMatchTests {
         let s = season(drinkAfter: { $0 < 5 })
         for language in AppLanguage.allCases {
             let alcohol = habits(s.wellness, matches: s.matches, heart: s.heart, language: language)
-            #expect(alcohol.afterMatch)
-            #expect(alcohol.text.contains("8"), "\(language): \(alcohol.text)")
-            #expect(alcohol.text == L10n.readiness(language).habitNeedMoreAfterMatch(5, 24, 8))
+            #expect(!alcohol.afterMatch)
+            #expect(alcohol.lines.first?.contains("8") == true, "\(language): \(alcohol.lines)")
+            #expect(alcohol.lines == [L10n.readiness(language).habitNeedMoreAfterMatch(5, 24, 8)])
         }
     }
 }
