@@ -187,6 +187,7 @@ extension LocalizationAuditTests {
             "settingsTitle": [s.settingsTitle], "settingsToggle": [s.settingsToggle], "settingsFooter": [s.settingsFooter],
             "massTitle": [s.massTitle], "massNotSet": [s.massNotSet], "massValue": count(s.massValue), "massFooter": [s.massFooter],
             "massSetOn": text(s.massSetOn), "massBackupToggle": [s.massBackupToggle], "alcoholToggle": [s.alcoholToggle],
+            "vegetarianToggle": [s.vegetarianToggle], "vegetarianFooter": [s.vegetarianFooter],
             "minorSettingsNote": [s.minorSettingsNote],
             "ownLossRate": [s.ownLossRate(t1, n1)] + Probe.counts.map { s.ownLossRate(t1, $0) },
         ]
