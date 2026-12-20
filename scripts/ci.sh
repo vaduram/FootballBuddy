@@ -10,7 +10,8 @@
 #                                     TESTS=yes also runs the iPhone persistence tests
 #                                     PAID_RUN=true allows a (billed) macOS run once the repository is private
 #                                     DEVICE=duo (iPhone Duo, Xcode 27.1) or DEVICE=ipad (regular-width proxy)
-#                                     EXTRA_SCREENS="score recovery" adds iPhone demo screens to the chosen set
+#                                     EXTRA_SCREENS="score recovery watch:referee" adds demo screens to the chosen set
+#                                     (a watch screen as watch:name, any other word is an iPhone screen)
 #   scripts/ci.sh latest [workflow]   newest run of a workflow (default ci-apple.yml)
 #   scripts/ci.sh wait <run-id>       poll until the run finishes, print its conclusion; gives up (exit 1) after
 #                                     WAIT_MAX_ERRORS (15) failed polls in a row or WAIT_MAX_MINUTES (120) in total

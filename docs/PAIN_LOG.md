@@ -66,6 +66,7 @@ Entries older than a year are deleted.
   a yes answer. A negative screen says: "Nothing on the safety list applies … It can't tell what is wrong."
 - No words treat/treatment, heal, rehab/rehabilitation, therapy, relieve pain, cure, diagnosis in any language;
   `PainLogTests` checks every pain text in en, cs, de, fr, es, pl.
+- It never offers a library card of the safety cards (docs/research/SAFETY_CARDS.md: collapse, heart, recovery, ankle sprain) because of an entry. Those cards are opened by the player only, and `SafetyCardsTests` checks that no pain code mentions them.
 - No pain charts, trend alerts or "insights" (PAIN.md 4.2: "monitoring … of an injury" is risky).
 - Nothing leaves the phone except in a backup file or CSV the player makes and in the iPhone's own backup (iCloud or a
   computer), which the agreement names (S10). Community, league, friends and the

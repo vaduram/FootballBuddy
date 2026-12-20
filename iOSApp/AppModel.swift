@@ -37,6 +37,8 @@ enum Route: Hashable {
     case habits
     case plans
     case healthSources
+    case about
+    case aboutReferee
     case addTraining
     case trainingGoals(WorkoutActivity)
     case trainingOptions(WorkoutGoal)
@@ -56,6 +58,8 @@ enum Route: Hashable {
     case jumpTest
     case sprintTest
     case weekReview
+    case safetyCards
+    case safetyCard(SafetyCardID)
 }
 
 extension Route {
@@ -419,6 +423,8 @@ final class AppModel {
             wellness.removeAll { $0.day < cutoff }
         }
         state.saveWellness(wellness)
+        let record = IllnessReturn.updated(settings.illnessReturn, with: entry, calendar: calendar)
+        updateWithoutReindex { $0.illnessReturn = record }
         publishWidgetSnapshot()
         refreshAchievements()
         rescheduleBedtimeReminders()
@@ -728,7 +734,8 @@ final class AppModel {
             schedule: schedule, readiness: state.level,
             lastNightHours: ReadinessCalculator.lastNightHours(sleepNights, on: now, calendar: calendar),
             soreness: wellness.first { calendar.isStoredDay($0.day, sameDayAs: now) }?.soreness,
-            restCeiling: RestDayCall.decide(memory, readiness: state)?.ceiling, fatigueLevel: memory.fatigue.level,
+            restCeiling: phoneDay.restCeiling(RestDayCall.decide(memory, readiness: state)?.ceiling, readiness: state),
+            fatigueLevel: memory.fatigue.level,
             hardDayStreak: memory.hardDays.streak, hardStreakLimit: memory.limits.light, loadRatio: loadTrend.ratio,
             lowLoadTwoWeeks: history.lowLoadTwoWeeks, lastMatch: memory.lastMatch, pain: currentPainLevels, log: activityLog,
             redMornings: history.redMornings
@@ -1748,6 +1755,25 @@ final class AppModel {
     }
 
     /// Day-plan settings change nothing in the session analysis, so they skip the reindex.
+    // MARK: Illness and the test session after it (docs/research/SAFETY_CARDS.md)
+
+    /// Where the player is in the test session after an illness today.
+    var illnessStage: IllnessReturn.Stage { phoneDay.illnessStage(readiness: readiness) }
+
+    func answerIllness(_ change: (IllnessReturn) -> IllnessReturn) {
+        guard let record = settings.illnessReturn else { return }
+        let next = change(record)
+        updateWithoutReindex { $0.illnessReturn = next }
+    }
+
+    /// The player's answer to the AED question of a saved pitch; the note stays on the device with the pitch.
+    func setPitchAED(_ id: UUID, answer: AEDAnswer?, note: String?) {
+        updateWithoutReindex { settings in
+            guard let index = settings.pitches.firstIndex(where: { $0.id == id }) else { return }
+            settings.pitches[index].setAED(answer: answer, note: note)
+        }
+    }
+
     func updateWithoutReindex(_ change: (inout AppSettings) -> Void) {
         var next = settings
         change(&next)
@@ -2332,7 +2358,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) {
             tab = .sessions
         }
@@ -2360,6 +2386,14 @@ final class AppModel {
         case "aftertraining": if let latest { todayPath = [.afterTraining(latest)] }
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "gym", "gymswap", "gymsession", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
+        case "illnessoffer":
+            let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date()))!
+            updateWithoutReindex { $0.illnessReturn = IllnessReturn(lastIllDay: yesterday, level: .wholeBody) }
+        case "safetylibrary": todayPath = [.safetyCards]
+        case "safetycollapse": todayPath = [.safetyCards, .safetyCard(.collapse)]
+        case "safetyheart": todayPath = [.safetyCards, .safetyCard(.heart)]
+        case "safetyrecovery": todayPath = [.safetyCards, .safetyCard(.recovery)]
+        case "safetyankle": todayPath = [.safetyCards, .safetyCard(.ankleSprain)]
         case "mobility": todayPath = [.addTraining, .mobilityAreas]
         case "mobilityset": todayPath = [.addTraining, .mobilitySets, .mobilitySet(.evening)]
         case "workoutmobility": todayPath = [.addTraining, .trainingGoals(.mobility), .trainingOptions(.mobility), .workout(.mobility)]
@@ -2405,6 +2439,9 @@ final class AppModel {
             fixtureTeams = [ClubTeam(name: "TJ Sokol Lipová", matches: 26), ClubTeam(name: "TJ Sokol Lipová B", matches: 24),
                             ClubTeam(name: "TJ Sokol Lipová U19", matches: 22)]
         case "healthsave": tab = .settings; settingsScrollTarget = "data"
+        case "watchsettings": tab = .settings; settingsScrollTarget = "waterlock"
+        case "about": tab = .settings; settingsPath = [.about]
+        case "aboutreferee": tab = .settings; settingsPath = [.about, .aboutReferee]
         case "notificationsoff":
             tab = .settings
             notificationsDenied = true
@@ -2813,7 +2850,9 @@ extension AppModel {
                                                         name: typedName, confirmedByPlayer: true))
             details.pitchOverride = nil
         } else {
-            details.pitchOverride = outline
+            var own = outline
+            own.setAED(answer: nil, note: nil)
+            details.pitchOverride = own
         }
         details.pitchChoice = .player
         updateDetails(id, details: details)

@@ -81,6 +81,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Keep the wrist motion of counted strength sets with the confirmed count, to tune rep counting (beta). Off by
     /// default: storing it waits for Martin's decision 10 in GYM.md §6.6. Stays on the watch and iPhone.
     public var collectRepMotion = false
+    /// Water Lock on the watch while a match records (decision C22): rain, sweat and tackles do not touch the screen. Off by
+    /// default, because whether it helps in football is untested and a locked screen cannot be tapped (`WatchPlayPolicy`).
+    public var waterLockInMatch = false
     /// Hour of the daily check-in reminder; `nil` means off.
     public var checkInReminderHour: Int?
     /// Days the player usually trains, as `Calendar` weekdays (1 = Sunday).
@@ -174,6 +177,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
     /// Community IDs whose shared data the player deleted: a backup made before never brings one back, so the next
     /// opt-in starts under a new ID (`CommunityIdentity.retire`, docs/COMMUNITY.md).
     public var communityRetiredIDs: Set<UUID> = []
+    /// The last illness and the player's answers about the test session after it (IllnessReturn.swift). Stays on the device.
+    public var illnessReturn: IllnessReturn?
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -206,6 +211,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         nextMatchDate = try c.decodeIfPresent(Date.self, forKey: .nextMatchDate)
         collectKickData = try c.decodeIfPresent(Bool.self, forKey: .collectKickData) ?? d.collectKickData
         collectRepMotion = try c.decodeIfPresent(Bool.self, forKey: .collectRepMotion) ?? d.collectRepMotion
+        waterLockInMatch = try c.decodeIfPresent(Bool.self, forKey: .waterLockInMatch) ?? d.waterLockInMatch
         checkInReminderHour = try c.decodeIfPresent(Int.self, forKey: .checkInReminderHour)
         trainingDays = try c.decodeIfPresent(Set<Int>.self, forKey: .trainingDays) ?? d.trainingDays
         warmUpReminder = try c.decodeIfPresent(Bool.self, forKey: .warmUpReminder) ?? d.warmUpReminder
@@ -255,6 +261,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         communityPlayerID = try? c.decodeIfPresent(UUID.self, forKey: .communityPlayerID)
         communityBlocked = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityBlocked)) ?? d.communityBlocked
         communityRetiredIDs = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityRetiredIDs)) ?? d.communityRetiredIDs
+        illnessReturn = try? c.decodeIfPresent(IllnessReturn.self, forKey: .illnessReturn)
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

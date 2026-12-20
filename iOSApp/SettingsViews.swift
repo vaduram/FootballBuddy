@@ -82,7 +82,7 @@ struct SettingsView: View {
                         Text("Sharing and friends live in the Community tab.")
                     }
 
-                    Section("Apple Watch") {
+                    Section {
                         let status = model.watchStatus
                         LabeledContent("Status", value: status.installed ? String(localized: "App installed")
                                         : status.paired ? String(localized: "App not installed") : String(localized: "Not paired"))
@@ -93,6 +93,15 @@ struct SettingsView: View {
                             LabeledContent("Half length", value: String(localized: "\(model.settings.defaultHalfMinutes) min"))
                         }
                         halfLengthByFormat
+                        Toggle(WatchPlayStrings.current.waterLockTitle, isOn: Binding(
+                            get: { model.settings.waterLockInMatch },
+                            set: { value in model.update { $0.waterLockInMatch = value } }
+                        ))
+                        .id("waterlock")
+                    } header: {
+                        Text("Apple Watch")
+                    } footer: {
+                        Text(verbatim: WatchPlayStrings.current.waterLockNote)
                     }
 
                     Section {
@@ -106,6 +115,10 @@ struct SettingsView: View {
                             Text(verbatim: MatchRecordStrings.current.funDetail)
                             Text(verbatim: MatchRecordStrings.current.funWhy)
                         }
+                    }
+
+                    Section {
+                        NavigationLink(WatchPlayStrings.current.aboutTitle, value: Route.about)
                     }
 
                     Section("Data") {
@@ -593,6 +606,9 @@ struct PitchesView: View {
             } footer: {
                 Text("Sorted by last use. Football Buddy remembers every pitch you confirm and picks it by itself when you play there again. You can also mark the corners on the watch with Mark a pitch.")
             }
+            Section {
+                SafetyCardLink(card: .collapse)
+            }
         }
         .scrollContentBackground(.hidden)
         .readableWidth()
@@ -672,6 +688,7 @@ struct PitchesView: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondary)
             PitchSourceText(pitch: pitch).font(.footnote).foregroundStyle(Theme.secondary)
+            SavedPitchAED(pitchID: pitch.id)
             PitchOutline(pitch: pitch)
                 .frame(height: 160)
                 .contentShape(Rectangle())

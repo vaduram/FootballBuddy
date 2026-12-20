@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Allure",
         paceNone: "Sans objectif",
-        paceHint: "Pour les courses de la partie principale : la montre tapote quand tu t'écartes de l'allure.",
+        paceHint: "Pour les courses de la partie principale : l'écran montre quand tu t'écartes de l'allure. Les tapotements sont facultatifs, ci-dessous.",
         paceTaps: "Tapotements d'allure",
         paceStyleRhythm: "Tapotements qui accélèrent : plus vite · qui ralentissent : plus lent",
         paceStyleOff: "Écran seulement",

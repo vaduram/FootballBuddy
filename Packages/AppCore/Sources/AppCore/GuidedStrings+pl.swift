@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Bez celu",
-        paceHint: "Dla biegów w części głównej: zegarek stuknie, gdy odejdziesz od tempa.",
+        paceHint: "Dla biegów w części głównej: ekran pokazuje, gdy odejdziesz od tempa. Stuknięcia są opcjonalne, poniżej.",
         paceTaps: "Stuknięcia tempa",
         paceStyleRhythm: "Stuknięcia przyspieszają: szybciej · zwalniają: wolniej",
         paceStyleOff: "Tylko na ekranie",

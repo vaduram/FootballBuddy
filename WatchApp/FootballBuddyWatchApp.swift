@@ -102,6 +102,7 @@ struct WatchRootView: View {
                 switch controller.screen {
                 case .start: StartView()
                 case .setup: SetupView()
+                case .refereeNotice: RefereeNoticeView()
                 case .workout: WorkoutPagesView()
                 case .halftime: HalftimeView()
                 case .effort: EffortView()

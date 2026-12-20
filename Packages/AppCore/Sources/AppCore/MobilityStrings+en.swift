@@ -46,6 +46,7 @@ extension MobilityStrings {
             case .evening: "Evening wind-down"
             case .yoga: "Yoga"
             case .breathing: "Breathing"
+            case .roller: "Foam roller"
             default: id.area.map(englishArea) ?? ""
             }
         },
@@ -66,6 +67,7 @@ extension MobilityStrings {
             case .evening: "Floor positions and slow breathing before bed."
             case .yoga: "Yoga for a day off: flow, standing poses, floor poses and rest."
             case .breathing: "Slow breathing, about 6 breaths a minute."
+            case .roller: "Rolling calves, thighs and upper back, for feel."
             }
         },
         setWhy: { id in
@@ -82,6 +84,8 @@ extension MobilityStrings {
                 "In a small study of college athletes, 10 weeks of yoga twice a week improved flexibility and balance. In professional footballers, 12 weeks of extra yoga didn't make sprints or changes of direction slower (conference abstract). In trials, yoga was as safe as usual exercise."
             case .breathing:
                 "Breathing about 6 times a minute raises heart rate variability during and shortly after. In one study, 15 min before bed for 30 days improved rated sleep. After hard intervals it didn't speed up recovery, so the app offers it for calming down, not for recovery."
+            case .roller:
+                "A foam roller raised range of motion about as much as stretching and didn't lower strength before exercise. This set is for feel only: the studies show no prevention and no faster recovery."
             default:
                 "Any stretching gives more range of motion right after it. Range grows over weeks when you stretch regularly for at least 2 weeks; static holds and contract–relax grow it more than swings. About 5 min a week per muscle, on at least 5 days, worked in studies. Studies show nothing more, so the app promises nothing more."
             }

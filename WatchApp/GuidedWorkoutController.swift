@@ -505,8 +505,9 @@ final class GuidedWorkoutController {
             }
         case .work:
             if let nudge = nudger.check(heartRate, target: step.heartRate, elapsedInBlock: elapsed, blockSeconds: block.seconds,
-                                        now: time) {
-                play(nudge == .below ? .directionUp : .directionDown)
+                                        now: time), let haptic = GuidedHaptic(nudge) {
+                // Apple's meaning (decision C22): Up = rose above a threshold, Down = fell below it; the screen says what to do.
+                play(haptic == .up ? .directionUp : .directionDown)
             }
         case .rest:
             // Plain rests only show their band.
