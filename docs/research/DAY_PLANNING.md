@@ -59,8 +59,10 @@ Typ dne určuje DayPlanner (SPORTS_SCIENCE.md 6.2). Připravenost se do typu pro
   - Jinak 8 h.
   - Hodnota nikdy neklesne pod **7 h** (hranice z [R54]) a nepřekročí 10 h. Pro 13–18 let doporučuje AASM 8–10 h [D8], takže u nezletilých je dolní mez 7 h příliš nízká (rešerše 12/2026; kód zatím 7 h má, úprava čeká na režim pro mládež, rozhodnutí V10 a R4).
   - Noci kratší než 3 h jsou chybný záznam a nepočítají se.
+  - **Odpověď hráče (B10b, C10):** otázka „kolik hodin spánku potřebuješ“ (5 až 10 h po půlhodinách) je výchozí odhad, dokud není dost dobrých nocí; potom se ukáže vedle spočtené hodnoty jako kontrola, když se liší o 1 h a víc (**naše volba**). Podklad: Walsh 2021 [R54], Sargent 2021 (potřeba jednou otázkou, 8,3 h proti 6,7 h). Noci označené jako noční směna / neobvyklé se do potřeby nepočítají (P22).
 - **Vstávání:** medián konců spánku za 28 dní, zvlášť pro pracovní dny a víkendy (aspoň 3 rána daného druhu, jinak všechna). Bez dat se počítá s 7:00.
   - Pokud je zítra zápas se známým výkopem, vstávání je nejpozději 3 h před výkopem. *Odvozeno.*
+  - **Zápas venku s časem odjezdu (B10b, P23):** stejné pravidlo se použije na odjezd, když je dřívější než výkop; je to odhad (naše rozšíření, jistota nízká až střední, text říká „pravděpodobně“). Bez nové notifikace a bez připomínky nabíjení; připomínky jen přes stávající výpočet.
 - **Čas do postele** = vstávání − potřeba − 15 min na usnutí, zaokrouhleno dolů na 5 min.
   - Před zápasem navíc **o 30 min dřív**, ve dvou nocích před ním (`SleepPlan`; původně jen v jedné, viz [READINESS.md](algorithms/READINESS.md) §3.7 a [IMPLEMENTED_READINESS.md](algorithms/IMPLEMENTED_READINESS.md) §5). Opírá se o [D1] a o studie prodloužení spánku před jeho ztrátou [D4], [D5]; [R55] (Craven 2022) to nepodporuje, ten je o akutní ztrátě spánku, ne o „banking“. Konkrétní hodnota 30 min a dvě noci jsou naše volba.
 - **Spánkový dluh:** pokud poslední 3 noci chyběla do potřeby v součtu aspoň 1,5 h, karta to popíše a doporučí dřívější večer. Bez hodnocení a bez varování.

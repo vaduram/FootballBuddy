@@ -145,6 +145,10 @@ struct SettingsView: View {
                                     .foregroundStyle(Theme.secondary)
                             }
                         }
+                        NavigationLink(value: Route.sleepSettings) {
+                            LabeledContent(L10n.sleepProfile.sleepSettingsTitle, value: model.settings.sleepProfile.needAnswerHours
+                                .map { L10n.strings.hours(Int($0 * 60)) } ?? L10n.sleepProfile.needNotSure)
+                        }
                         NavigationLink {
                             HealthSourcesView()
                         } label: {

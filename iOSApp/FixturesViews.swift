@@ -182,6 +182,7 @@ struct FixtureTeamSection: View {
 struct FixturesView: View {
     @Environment(AppModel.self) private var model
     @State private var editing: Fixture?
+    @State private var departureFor: Fixture?
     @State private var adding = false
 
     var body: some View {
@@ -226,6 +227,7 @@ struct FixturesView: View {
         }
         .sheet(isPresented: $adding) { FixtureEditor(fixture: nil) }
         .sheet(item: $editing) { FixtureEditor(fixture: $0) }
+        .sheet(item: $departureFor) { DepartureSheet(fixture: $0) }
     }
 
     @ViewBuilder
@@ -244,6 +246,14 @@ struct FixturesView: View {
                     Label("Delete", systemImage: "trash")
                 }
             }
+        } else if fixture.isHome != true && fixture.kickoff > Date() {
+            // A calendar match is not edited here, but an away match can get a departure time for the sleep plan.
+            Button {
+                departureFor = fixture
+            } label: {
+                FixtureRow(fixture: fixture)
+            }
+            .buttonStyle(.plain)
         } else {
             FixtureRow(fixture: fixture)
         }
@@ -325,6 +335,8 @@ struct FixtureEditor: View {
     @State private var side = 0
     @State private var repeats = false
     @State private var weeks = 10
+    @State private var departs = false
+    @State private var departure = DepartureFields.date(minutes: nil)
 
     var body: some View {
         NavigationStack {
@@ -338,6 +350,13 @@ struct FixtureEditor: View {
                     }
                     .pickerStyle(.segmented)
                     DatePicker("Kickoff", selection: $kickoff)
+                }
+                if side != 0 && !repeats {
+                    Section {
+                        DepartureFields(departs: $departs, departure: $departure)
+                    } footer: {
+                        Text(verbatim: L10n.sleepProfile.departureNote)
+                    }
                 }
                 if let fixture {
                     Section {
@@ -377,6 +396,10 @@ struct FixtureEditor: View {
                 kickoff = fixture.kickoff
                 opponent = fixture.opponent
                 side = fixture.isHome.map { $0 ? 0 : 1 } ?? 2
+                if let minutes = model.settings.sleepProfile.departureMinutes[fixture.id] {
+                    departs = true
+                    departure = DepartureFields.date(minutes: minutes)
+                }
             }
         }
     }
@@ -384,17 +407,21 @@ struct FixtureEditor: View {
     private func save() {
         let name = opponent.trimmingCharacters(in: .whitespaces)
         let isHome: Bool? = side == 2 ? nil : side == 0
+        let departureMinutes = side != 0 && departs ? DepartureFields.minutes(departure) : nil
         if var existing = fixture {
             existing.kickoff = kickoff
             existing.hasKickoffTime = true
             existing.opponent = name
             existing.isHome = isHome
             model.saveFixture(existing)
+            model.updateSleepProfile { $0.setDeparture(minutes: departureMinutes, fixture: existing.id) }
         } else if repeats {
             model.addFixtures(Fixtures.weekly(first: kickoff, weeks: weeks, opponent: name.isEmpty ? String(localized: "Match") : name,
                                               isHome: isHome, competition: model.settings.competition))
         } else {
-            model.saveFixture(Fixture(kickoff: kickoff, opponent: name, isHome: isHome, competition: model.settings.competition))
+            let added = Fixture(kickoff: kickoff, opponent: name, isHome: isHome, competition: model.settings.competition)
+            model.saveFixture(added)
+            if let departureMinutes { model.updateSleepProfile { $0.setDeparture(minutes: departureMinutes, fixture: added.id) } }
         }
         dismiss()
     }

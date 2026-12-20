@@ -168,6 +168,7 @@ struct RouteView: View {
         case .habits: HabitPatternsView()
         case .plans: PlansView()
         case .healthSources: HealthSourcesView()
+        case .sleepSettings: SleepSettingsView()
         case .about: AboutAppView()
         case .aboutReferee: WatchNoticeView(title: WatchPlayStrings.current.refereeTitle, text: WatchPlayStrings.current.referee)
         case .addTraining: AddTrainingView()

@@ -37,6 +37,7 @@ enum Route: Hashable {
     case habits
     case plans
     case healthSources
+    case sleepSettings
     case about
     case aboutReferee
     case addTraining
@@ -306,6 +307,18 @@ final class AppModel {
                                                     done: true, workout: .fourByFour, minutes: 38))
             }
             fixtures = DemoData.fixtures(now: now)
+            if screen == "bedtime" || screen == "sleepsettings" || screen == "matchmorning" {
+                // An away match tomorrow at 15:00 with the player leaving at 9:00, and an answer to the need question.
+                let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))!
+                if let kickoff = Calendar.current.date(bySettingHour: 15, minute: 0, second: 0, of: tomorrow) {
+                    let away = Fixture(id: "demo-fixture-away-tomorrow", kickoff: kickoff, opponent: "FK Horní Lhota", isHome: false,
+                                       competition: DemoData.competition, source: .calendarLink)
+                    fixtures = (fixtures + [away]).sorted { $0.kickoff < $1.kickoff }
+                    if screen == "bedtime" { settings.sleepProfile.setDeparture(minutes: 9 * 60, fixture: away.id) }
+                }
+                settings.sleepProfile.needAnswerHours = 9.5
+                if screen == "sleepsettings" { settings.sleepProfile.worksShifts = true }
+            }
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
@@ -351,6 +364,7 @@ final class AppModel {
                 if Self.gymDemoScreens.contains(screen ?? "") { gymLog = DemoData.gymLog(now: now) }
                 wellness = DemoData.wellness(now: now).filter { screen != "checkin" || !Calendar.current.isStoredDay($0.day, sameDayAs: now) }
                 sleepNights = DemoData.sleepNights(now: now)
+                if screen == "matchmorning", !sleepNights.isEmpty { sleepNights[0].asleepSeconds = 5.2 * 3600 }
                 restingHeartRate = DemoData.restingHeartRate(now: now)
                 library.restingHeartRate = RestingHeartRateBaseline.value(restingHeartRate, now: now)
                 morningHRV = DemoData.morningHRV(now: now)
@@ -544,7 +558,17 @@ final class AppModel {
 
     var readinessInput: ReadinessInput {
         ReadinessInput(now: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
-                       morningHeartRate: morningHeartRate, morningHRV: morningHRV, matches: playedMatches)
+                       morningHeartRate: morningHeartRate, morningHRV: morningHRV, matches: playedMatches,
+                       sleepProfile: settings.sleepProfile, matchToday: matchToday)
+    }
+
+    /// A match is today: a fixture or a recorded match with today's date, or the date the player typed in.
+    var matchToday: Bool {
+        let calendar = Calendar.current
+        let now = Date()
+        if let manual = settings.nextMatchDate, calendar.isDate(manual, inSameDayAs: now) { return true }
+        if fixtures.contains(where: { calendar.isDate($0.kickoff, inSameDayAs: now) }) { return true }
+        return summaries.contains { $0.kind == .match && calendar.isDate($0.startDate, inSameDayAs: now) }
     }
 
     var readinessContext: ReadinessContext {
@@ -585,7 +609,8 @@ final class AppModel {
                 now: input.now, wellness: input.wellness,
                 sleep: HealthSourceSelector.sleepNights(sleep, choice: settings.sleepSource, calendar: calendar),
                 restingHeartRate: HealthSourceSelector.restingHeartRate(resting, choice: settings.restingHeartRateSource, calendar: calendar),
-                morningHeartRate: input.morningHeartRate, morningHRV: input.morningHRV, matches: input.matches
+                morningHeartRate: input.morningHeartRate, morningHRV: input.morningHRV, matches: input.matches,
+                sleepProfile: input.sleepProfile, matchToday: false
             )
         }
         let period = input
@@ -914,7 +939,8 @@ final class AppModel {
     var insightInput: PersonalInsightInput {
         PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
                              morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
-                             warmUpReminder: settings.warmUpReminder, advice: advice, morningHeartRate: morningHeartRate, memory: trainingMemory, load: loadTrend)
+                             warmUpReminder: settings.warmUpReminder, advice: advice, morningHeartRate: morningHeartRate, memory: trainingMemory, load: loadTrend,
+                             sleepProfile: settings.sleepProfile, matchToday: matchToday)
     }
 
     func personalInsight(_ id: String) -> PersonalInsight? {
@@ -926,14 +952,15 @@ final class AppModel {
     func personalHint(component id: String) -> String? {
         let input = PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, restingHeartRate: restingHeartRate,
                                          morningHRV: morningHRV, sessions: summaries, fixtures: fixtures, warmUps: warmUps,
-                                         warmUpReminder: settings.warmUpReminder, morningHeartRate: morningHeartRate)
+                                         warmUpReminder: settings.warmUpReminder, morningHeartRate: morningHeartRate,
+                                         sleepProfile: settings.sleepProfile, matchToday: matchToday)
         return PersonalInsights.rowHint(component: id, input, calendar: .current)
     }
 
     /// Last night's sleep stages against the player's usual range, for the Sleep sheet.
     var sleepStageReport: SleepStageReport {
         SleepStages.report(PersonalInsightInput(today: Date(), wellness: wellness, sleep: sleepNights, sessions: summaries,
-                                                fixtures: fixtures), calendar: .current)
+                                                fixtures: fixtures, sleepProfile: settings.sleepProfile), calendar: .current)
     }
 
     // MARK: Achievements
@@ -2358,7 +2385,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) {
             tab = .sessions
         }
@@ -2472,6 +2499,8 @@ final class AppModel {
         case "plans", "breakquiz", "breakplan": tab = .settings; settingsPath = [.plans]
         case "healthsources": tab = .settings; settingsPath = [.healthSources]
         case "insights": shownExplanation = MetricGuide.sleep
+        case "sleepsettings": tab = .settings; settingsPath = [.sleepSettings]
+        case "matchmorning": scrollToReadiness = true
         case "sleepstages":
             shownExplanation = MetricGuide.sleep
             scrollToSleepStages = true
