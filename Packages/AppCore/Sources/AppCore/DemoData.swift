@@ -318,8 +318,11 @@ extension DemoData {
             let wake = demoWakeMinutes(weekend: calendar.isDateInWeekend(day), &wakes)
             let stages = demoStages(asleepMinutes: hours * 60, lastNight: offset == 0, alcohol: drink || afterMatch,
                                     afterMatch: afterMatch, lateCaffeine: lateCaffeine.contains(offset), &stageDraws)
-            return SleepNight(day: day, asleepSeconds: hours * 3600,
-                              endedAt: calendar.date(byAdding: .minute, value: wake, to: day), stages: stages)
+            let endedAt = calendar.date(byAdding: .minute, value: wake, to: day)
+            var night = SleepNight(day: day, asleepSeconds: hours * 3600, endedAt: endedAt, stages: stages)
+            night.startedAt = endedAt?.addingTimeInterval(-hours * 3600 - 15 * 60)
+            night.stagesOSMajor = offset >= 18 ? 26 : 27
+            return night
         }
     }
 

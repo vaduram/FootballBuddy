@@ -20,8 +20,14 @@ enum HealthReader {
         let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
         return samples.map {
             HealthSleepSample(source: source(of: $0), start: $0.startDate, end: $0.endDate, isAsleep: asleep.contains($0.value),
-                              stage: stage(of: $0.value))
+                              stage: stage(of: $0.value), osMajor: osMajor(of: $0))
         }
+    }
+
+    /// The operating system major version that wrote the sample; `nil` when HealthKit does not say (0).
+    private static func osMajor(of sample: HKSample) -> Int? {
+        let major = sample.sourceRevision.operatingSystemVersion.majorVersion
+        return major > 0 ? major : nil
     }
 
     /// `nil` for "in bed" and for sleep without a stage.

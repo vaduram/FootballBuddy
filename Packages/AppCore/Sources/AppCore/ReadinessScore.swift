@@ -212,6 +212,9 @@ public enum ReadinessScoring {
             let nights = input.sleep.filter(\.countsAsNight)
             guard let night = nights.first(where: { calendar.isStoredDay($0.day, sameDayAs: day) }) else { return nil }
             let verdict = r.sleepVerdict(day: day, nights: nights, wellness: input.wellness, context: context, calendar: calendar)
+            // A night the player marked is not compared with the usual nights: it counts only when a rule that needs no usual
+            // puts it off (6 hours or less, the 3-night debt).
+            if context.isUnusualNight(night.day, calendar: calendar), verdict.status != .deviation { return nil }
             if !afterMatchAgainstUsualDay, verdict.status == .expected, let range = verdict.eveningRange {
                 let half = (range.upperBound - range.lowerBound) / 2
                 return half > 0 ? (night.hours - (range.lowerBound + half)) / half : 0
