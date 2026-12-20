@@ -85,6 +85,20 @@ struct HonestCardTests {
         #expect(mixed.matches == 2 && mixed.comparison == .compared)
     }
 
+    /// A season without any match has nothing to explain: no "none of your matches is comparable" note for a new player.
+    @Test func anEmptySeasonDoesNotClaimThatMatchesAreNotComparable() {
+        let season = Season.containing(date(2026, 9, 1), calendar: calendar)
+        let card = PlayerRatingCalculator.rating(summaries: [], season: season, position: .midfielder,
+                                                 now: date(2026, 10, 1), calendar: calendar)
+        #expect(card.comparison == .compared && card.matches == 0 && card.overall == nil)
+        let keeper = PlayerRatingCalculator.rating(summaries: [], season: season, position: .goalkeeper,
+                                                   now: date(2026, 10, 1), calendar: calendar)
+        #expect(keeper.comparison == .goalkeeper)
+        let fun = PlayerRatingCalculator.rating(summaries: [], season: season, position: .midfielder,
+                                                now: date(2026, 10, 1), compare: false, calendar: calendar)
+        #expect(fun.comparison == .playForFun)
+    }
+
     /// A veterans, small-sided or substitute player keeps the card: values, no scores, no bands, no overall.
     @Test func aSeasonWithoutComparisonMatchesStillHasTheOwnNumbers() throws {
         let season = Season.containing(date(2026, 9, 1), calendar: calendar)

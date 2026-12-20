@@ -191,9 +191,10 @@ public enum PlayerRatingCalculator {
         let inSeason = summaries.filter { season.contains($0.startDate) }
         let comparable = comparisonMatches(inSeason)
         let perWeek = sessionsPerWeek(summaries, now: regularityEnd(season: season, now: now), calendar: calendar)
-        if comparable.isEmpty {
-            // A veterans, small-sided or substitute player keeps a card: their own numbers, without a comparison.
-            let own = SeasonCalculator.qualifyingMatches(inSeason)
+        // A veterans, small-sided or substitute player keeps a card: their own numbers, without a comparison. A season
+        // without any qualifying match has nothing to explain yet and stays on the usual path.
+        let own = SeasonCalculator.qualifyingMatches(inSeason)
+        if comparable.isEmpty, !own.isEmpty {
             return rating(matches: own, sessionsPerWeek: perWeek, position: position, compare: false,
                           reason: !compare ? .playForFun : (position == .goalkeeper ? .goalkeeper : .noComparableMatches))
         }
