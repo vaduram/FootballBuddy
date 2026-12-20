@@ -153,6 +153,17 @@ Protokol terénního ověřovacího dne (drift, rychlost, tep, kontrolní nahrá
 - [ ] Water Lock v zápase (Nastavení → Apple Watch, výchozí vypnuto): hodinky ho zapnou po začátku zápasu i po začátku druhého poločasu; šlo to z popředí aplikace při běžícím tréninku? Na hodinkách s odolností jen IPX7 se nezapne nic; na Apple Watch Ultra (WR100) ověřit, že se zapne (dokumentace Applu jmenuje jen WR50). Pauza, Poločas a Konec na dotek nereagují, dokud hráč nepodrží korunku; Action button a Double Tap při zapnutém Water Lock Apple v dokumentaci neuvádí, ověřit.
 - [ ] Upozornění na rozhodčího se ukáže před prvním zápasem, i při startu ze Siri nebo Action buttonu, a pak už ne. Zápas se po „Začít zápas“ opravdu spustí; ťuknutí na nadpis se šipkou vrátí na úvodní obrazovku a nic nenahrává.
 
+## Tipy v poločase na hodinkách (balíček D3b)
+
+- [ ] Nastavení → Apple Watch → „Tipy v poločase na hodinkách“ je ve výchozím stavu vypnuté. Vypnuté: obrazovka poločasu je jako dřív (čísla, dvě tlačítka) a nic nezavibruje.
+- [ ] Zapnuté, zápas: po klepnutí na Poločas jsou hned pod nadpisem dva řádky (pití a sladké; asi 3 min lehkého klusu), pod nimi tlačítko Začít 2. poločas a až pak čísla. Čtou se na 41 mm hodinkách v nejdelším jazyce (němčina) i při největší velikosti písma, nic se neusekne a obrazovka jde posunout korunkou. Je tlačítko Začít 2. poločas na 41 mm vidět bez posouvání, i když je nad druhým řádkem „Teď“?
+- [ ] Zapnuté, trénink: obrazovka poločasu se tipů netýká (trénink Poločas nemá); po zápase nic navíc.
+- [ ] Sedm minut po začátku přestávky hodinky jednou zavibrují (`.notification`) a druhý řádek dostane „Teď“. Přijde to mezi 7:00 a 7:10? Zavibrují hodinky, když je zápěstí dole a aplikace běží na pozadí s pozastaveným tréninkem?
+- [ ] Žádná další vibrace v téže přestávce; žádná, když hráč začne 2. poločas dřív; žádná, když přestávku ukončí tlačítkem Konec.
+- [ ] Když je „Mimo hřiště“ zapnuté a hráč pak klepne na Poločas, začíná přestávka klepnutím (ne dřívějším zastavením). Obrazovka poločasu je stejná jako jindy.
+- [ ] Water Lock zapnutý v přestávce: zavibrují hodinky? Aplikace ho nikdy neodemyká, jen vibruje; že vibrace při zámku projde, Apple v dokumentaci neuvádí, ověřit. Hráč musí zámek odemknout, aby klepl na Začít 2. poločas; tady se čte, jestli ho tipy nebo vibrace nezmátly.
+- [ ] Aplikace restartovaná uprostřed přestávky (obnova ze žurnálu): tipy se ukážou znovu; vibrace přijde jen do 20 minut od začátku přestávky.
+
 ## Co dělat při chybě
 
 - Aplikace loguje jen na iPhonu přes `os.Logger`, subsystém `com.martin.footballbuddy`, kategorie sync, backup, persistence, pitch, weather a reindex. Hodinky a widgety nelogují. Při chybě na hodinkách se tedy dívej do logu iPhonu a do Zdraví (docs/PRIVACY.md kap. 4).

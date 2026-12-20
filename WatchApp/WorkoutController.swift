@@ -61,6 +61,11 @@ final class WorkoutController {
     @ObservationIgnored private var batteryGuard = BatteryGuard()
     /// The stillness the player answered "Not now" to; a new one is asked about again.
     @ObservationIgnored private var dismissedBreakSince: Double?
+    /// When the current break began, in seconds since the recording started: the tap on Half-time, or where the stillness
+    /// began when the player confirmed the prompt. `nil` outside a break.
+    @ObservationIgnored private var halftimeBegan: Double?
+    /// The one vibration of the current break has played (`HalfTimeTips`).
+    @ObservationIgnored private var halftimeNudged = false
     /// Kept after a low-battery save until the phone confirms, in case the watch dies first.
     @ObservationIgnored private var journalKeptFor: UUID?
     /// The finished session the outbox could not take (storage full): its journal is the only copy.
@@ -246,6 +251,7 @@ final class WorkoutController {
                 self.log(self.buffer.drain())
                 self.flushCount += 1
                 self.checkBattery()
+                self.checkHalftimeNudge()
                 if self.flushCount % 3 == 0 {
                     self.checkForBreak()
                 }
@@ -269,6 +275,25 @@ final class WorkoutController {
             finish(at: time(at: Date()), askEffort: false, durable: true)
             WKInterfaceDevice.current().play(.failure)
         }
+    }
+
+    /// The one vibration of a break the player switched tips on for. `.notification` is the type this app already uses for a notice
+    /// (the break prompt, the battery warning); Apple's direction types (`.directionUp`, `.directionDown`) mean a value crossing a
+    /// threshold and `.start` and `.stop` mean an activity starting or stopping, none of which this is.
+    private func checkHalftimeNudge() {
+        guard let recorder, let began = halftimeBegan else { return }
+        let input = HalfTimeTips.NudgeInput(
+            optionOn: phoneSettings?.halfTimeTips, kind: recorder.record.kind, state: recorder.state,
+            secondsSinceHalfTime: time(at: Date()) - began, breakPromptOpen: breakSuggestion != nil, alreadyPlayed: halftimeNudged
+        )
+        guard HalfTimeTips.shouldNudge(input) else { return }
+        halftimeNudged = true
+        WKInterfaceDevice.current().play(.notification)
+    }
+
+    /// The lines on the half-time screen; none unless the player switched them on and this is a match.
+    func halfTimeTipLines(at date: Date) -> [HalfTimeTips.Line] {
+        HalfTimeTips.lines(optionOn: phoneSettings?.halfTimeTips, kind: kind, secondsSinceHalfTime: halftimeBegan.map { time(at: date) - $0 } ?? 0)
     }
 
     private func checkForBreak() {
@@ -327,6 +352,8 @@ final class WorkoutController {
         // GPS and motion run through half-time too (the recorder ignores samples between
         // periods); nothing restarts them when the next half begins.
         if case .betweenPeriods = recovered.state {
+            halftimeBegan = recovered.record.intervals.last?.end
+            halftimeNudged = false
             screen = .halftime
         } else {
             screen = .workout
@@ -617,6 +644,8 @@ final class WorkoutController {
 
     private func halftime(at time: Double) {
         breakSuggestion = nil
+        halftimeBegan = time
+        halftimeNudged = false
         recorder?.endPeriod(at: time)
         log(buffer.drain(then: .endPeriod, at: time))
         health.pause()
@@ -625,6 +654,7 @@ final class WorkoutController {
 
     func startNextHalf() {
         let now = time(at: Date())
+        halftimeBegan = nil
         recorder?.startNextPeriod(at: now)
         log(buffer.drain(then: .startNextPeriod, at: now))
         health.resume()
@@ -861,7 +891,7 @@ final class WorkoutController {
 
     private func setUpDemo(screen name: String?) {
         let record = DemoData.session(kind: .match, startDate: Date(timeIntervalSince1970: 1_795_870_800), effort: 7, seed: 18)
-        let cut: Double = name == "halftime" || name == "breakprompt" ? 2700 : 1421
+        let cut: Double = ["halftime", "breakprompt", "halftimetips", "halftimenow"].contains(name ?? "") ? 2700 : 1421
         var recorder = SessionRecorder(
             kind: .match, startDate: record.startDate, plannedPeriods: 2, plannedPeriodMinutes: 45, capabilities: capabilities
         )
@@ -901,6 +931,14 @@ final class WorkoutController {
             finishedRecord = record
             effort = 7
             screen = .effort
+        case "halftimetips", "halftimenow":
+            var settings = WatchSettings(maxHeartRate: maxHeartRate, halfMinutes: halfMinutes)
+            settings.halfTimeTips = true
+            phoneSettings = settings
+            recorder.endPeriod(at: cut)
+            self.recorder = recorder
+            halftimeBegan = name == "halftimenow" ? cut - 450 : cut - 90
+            screen = .halftime
         case "breakprompt":
             self.recorder = recorder
             page = .metrics
