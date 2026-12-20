@@ -75,6 +75,8 @@ extension ReadinessCalculator {
         if let sign = hrv(today: date, values: input.morningHRV, context: context, calendar: calendar, language: language) {
             components.append(sign)
         }
+        let marked = affectedMorning(input, at: date, context: context, calendar: calendar)
+        if marked.applies { return affected(components, marks: marked.marks, language: language) }
         return afterEveningMatch(components, input: input, at: date, context: context, calendar: calendar, language: language)
     }
 
@@ -122,9 +124,15 @@ extension ReadinessCalculator {
             let days = deviationStreak(component.id, input: input, context: context, calendar: calendar)
             if days >= persistentDays { notes.append(r.offForDays(r.signName(component.id) ?? component.title, days)) }
         }
+        let marked = affectedMorning(input, at: input.now, context: context, calendar: calendar)
         if context.followsEveningMatch(day, calendar: calendar) {
-            notes.append(drankLastEvening(input, on: day, calendar: calendar) ? r.eveningMatchWithAlcohol : r.eveningMatchExpected)
+            if marked.applies, marked.marks != [.alcohol] {
+                notes.append(eveningMatchNote(marks: marked.marks, language: language))
+            } else {
+                notes.append(drankLastEvening(input, on: day, calendar: calendar) ? r.eveningMatchWithAlcohol : r.eveningMatchExpected)
+            }
         }
+        if !result.ill { notes += eveningNotes(marked, entry: entry, language: language) }
         if result.provisional, result.level != .unknown { notes.append(r.provisional) }
         if result.level != .unknown { notes.append(r.basedOn(result.judged, result.components.count)) }
         result.notes = notes
@@ -152,7 +160,9 @@ extension ReadinessCalculator {
         for back in 0..<14 {
             guard let day = calendar.date(byAdding: .day, value: -back, to: start),
                   let date = back == 0 ? input.now : calendar.clockTime(24 * 60 - 1, on: day),
-                  component(id, input: input, at: date, context: context, calendar: calendar)?.status == .deviation else { break }
+                  component(id, input: input, at: date, context: context, calendar: calendar)?.status == .deviation,
+                  !(id == "hrv" || id == "restingHR") || !affectedMorning(input, at: date, context: context, calendar: calendar).applies
+            else { break }
             streak += 1
         }
         return streak

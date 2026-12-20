@@ -37,13 +37,17 @@ public struct ReadinessContext: Sendable {
     public let eveningMatchDays: Set<Date>
     /// Days whose check-in says "I feel ill".
     public let illDays: Set<Date>
+    /// Mornings marked with cold water or alcohol the evening before, or with the cycle mark (`EveningContext`): their HRV
+    /// and resting heart rate stay out of the usual values, unless the guard keeps them in.
+    public let affectedDays: Set<Date>
 
     public static let none = ReadinessContext(matchDays: [], eveningMatchDays: [], illDays: [])
 
-    init(matchDays: Set<Date>, eveningMatchDays: Set<Date>, illDays: Set<Date>) {
+    init(matchDays: Set<Date>, eveningMatchDays: Set<Date>, illDays: Set<Date>, affectedDays: Set<Date> = []) {
         self.matchDays = matchDays
         self.eveningMatchDays = eveningMatchDays
         self.illDays = illDays
+        self.affectedDays = affectedDays
     }
 
     public init(matches: [PlayedMatch] = [], wellness: [WellnessEntry] = [], calendar: Calendar) {
@@ -52,6 +56,16 @@ public struct ReadinessContext: Sendable {
             $0.hasKickoffTime && calendar.component(.hour, from: $0.kickoff) >= Self.eveningKickoffHour
         }.map { calendar.startOfDay(for: $0.kickoff) })
         illDays = Set(wellness.filter { $0.ill == true }.map { calendar.storedDay($0.day) })
+        affectedDays = Set(wellness.filter { !EveningContext.marks(of: $0).isEmpty }.map { calendar.storedDay($0.day) })
+    }
+
+    /// The same days without the marked mornings: what the habit patterns compare against, so they stay as they were.
+    var ignoringMarks: ReadinessContext {
+        ReadinessContext(matchDays: matchDays, eveningMatchDays: eveningMatchDays, illDays: illDays)
+    }
+
+    func isAffected(_ day: Date, calendar: Calendar) -> Bool {
+        affectedDays.contains(calendar.startOfDay(for: day))
     }
 
     func isIll(_ day: Date, calendar: Calendar) -> Bool {

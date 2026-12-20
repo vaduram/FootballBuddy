@@ -58,7 +58,7 @@ public enum HabitPatterns {
                            restingHeartRate: [DailyValue] = [], morningHeartRate: [DailyValue] = []) -> [HabitPattern] {
         let day = calendar.startOfDay(for: today)
         let start = calendar.date(byAdding: .day, value: -windowDays, to: day) ?? day
-        let context = ReadinessContext(matches: matches, wellness: wellness, calendar: calendar)
+        let context = ReadinessContext(matches: matches, wellness: wellness, calendar: calendar).ignoringMarks
         // Post-match mornings and ill days would mix the habit with match fatigue or illness. The alcohol pattern
         // compares the post-match mornings among themselves when most evenings with alcohol follow a match.
         let inWindow = wellness.filter {

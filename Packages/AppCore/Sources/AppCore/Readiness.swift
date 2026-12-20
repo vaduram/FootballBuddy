@@ -23,10 +23,16 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
     public var ill: Bool?
     /// The level picked with "I feel ill" (IllnessReturn.swift); `nil` on days saved before the two levels.
     public var illness: IllnessLevel?
+    /// Yesterday evening: ice bath, cold tub or cold plunge (not a cold shower). `nil` = not asked, never "no" (EveningContext.swift).
+    public var coldWater: Bool?
+    /// Yesterday evening: sauna. `nil` = not asked.
+    public var sauna: Bool?
+    /// The player tapped "My cycle affects me today". Only this tap is kept: no dates, no phase. `nil` = not tapped.
+    public var cycleAffects: Bool?
 
     public init(day: Date, fatigue: Int, sleepQuality: Int, soreness: Int, stress: Int, mood: Int,
                 alcohol: AlcoholAmount? = nil, lateCaffeine: Bool? = nil, outsideStress: Int? = nil, ill: Bool? = nil,
-                illness: IllnessLevel? = nil) {
+                illness: IllnessLevel? = nil, coldWater: Bool? = nil, sauna: Bool? = nil, cycleAffects: Bool? = nil) {
         self.day = day
         self.fatigue = fatigue
         self.sleepQuality = sleepQuality
@@ -38,6 +44,9 @@ public struct WellnessEntry: Codable, Sendable, Hashable {
         self.outsideStress = outsideStress
         self.ill = ill
         self.illness = illness
+        self.coldWater = coldWater
+        self.sauna = sauna
+        self.cycleAffects = cycleAffects
     }
 
     public var total: Int { fatigue + sleepQuality + soreness + stress + mood }
@@ -133,16 +142,20 @@ public struct ReadinessComponent: Sendable, Equatable, Identifiable {
     public var status: ComponentStatus
     public var detail: String
     public var findings: [SignFinding]
+    /// Shown with its values and the word "affected", without a colour, and not counted: the morning is marked (EveningContext.swift).
+    public var affected: Bool
 
-    public init(id: String, title: String, status: ComponentStatus, detail: String, findings: [SignFinding] = []) {
+    public init(id: String, title: String, status: ComponentStatus, detail: String, findings: [SignFinding] = [],
+                affected: Bool = false) {
         self.id = id
         self.title = title
         self.status = status
         self.detail = detail
         self.findings = findings
+        self.affected = affected
     }
 
-    public var hasVerdict: Bool { status != .insufficientData }
+    public var hasVerdict: Bool { status != .insufficientData && !affected }
 }
 
 public enum ReadinessLevel: String, Sendable, Equatable {
@@ -769,31 +782,50 @@ public enum ReadinessCalculator {
     /// The last 7 days up to `day` and the baseline days −37…−8 without ill days.
     static func restingWindows(day: Date, days: [DailyValue], context: ReadinessContext = .none,
                                calendar: Calendar) -> (recent: [DailyValue], baseline: [Double]) {
-        let w = windows(day: day, values: days, recentDays: restingRecentDays, baselineEnd: restingBaselineEnd,
-                        baselineDays: restingBaselineDays, context: context, calendar: calendar)
+        let w = restingWindowsChecked(day: day, days: days, context: context, calendar: calendar)
         return (w.recent, w.baseline.map(\.value))
+    }
+
+    static func restingWindowsChecked(day: Date, days: [DailyValue], context: ReadinessContext,
+                                      calendar: Calendar) -> (recent: [DailyValue], baseline: [DailyValue], guardKeptMarked: Bool) {
+        windows(day: day, values: days, recentDays: restingRecentDays, baselineEnd: restingBaselineEnd,
+                baselineDays: restingBaselineDays, context: context, calendar: calendar) { $0.count >= restingBaselineMin }
     }
 
     /// The last 7 days up to `day` and the baseline days −60…−8 without ill days.
     static func hrvWindows(day: Date, values: [DailyValue], context: ReadinessContext = .none,
                            calendar: Calendar) -> (recent: [DailyValue], baseline: [DailyValue]) {
-        windows(day: day, values: values, recentDays: hrvRecentDays, baselineEnd: hrvBaselineEnd,
-                baselineDays: hrvBaselineDays - hrvBaselineEnd + 1, context: context, calendar: calendar)
+        let w = hrvWindowsChecked(day: day, values: values, context: context, calendar: calendar)
+        return (w.recent, w.baseline)
     }
 
+    static func hrvWindowsChecked(day: Date, values: [DailyValue], context: ReadinessContext,
+                                  calendar: Calendar) -> (recent: [DailyValue], baseline: [DailyValue], guardKeptMarked: Bool) {
+        windows(day: day, values: values, recentDays: hrvRecentDays, baselineEnd: hrvBaselineEnd,
+                baselineDays: hrvBaselineDays - hrvBaselineEnd + 1, context: context, calendar: calendar) {
+            $0.count >= hrvBaselineMin && spanDays($0.map { Days.noon($0.day) }, calendar: calendar) >= hrvBaselineSpanDays
+        }
+    }
+
+    /// The baseline leaves out ill days and marked mornings (`ReadinessContext.affectedDays`). The guard: when leaving the
+    /// marked mornings out would drop the baseline below what `reachesUsual` asks, they stay in (`guardKeptMarked`).
     private static func windows(day: Date, values: [DailyValue], recentDays: Int, baselineEnd: Int, baselineDays: Int,
-                                context: ReadinessContext, calendar: Calendar) -> (recent: [DailyValue], baseline: [DailyValue]) {
+                                context: ReadinessContext, calendar: Calendar, reachesUsual: ([DailyValue]) -> Bool)
+        -> (recent: [DailyValue], baseline: [DailyValue], guardKeptMarked: Bool) {
         guard let recentStart = calendar.date(byAdding: .day, value: -(recentDays - 1), to: day),
               let end = calendar.date(byAdding: .day, value: 1, to: day),
               let last = calendar.date(byAdding: .day, value: -baselineEnd, to: day),
               let lastEnd = calendar.date(byAdding: .day, value: 1, to: last),
-              let first = calendar.date(byAdding: .day, value: -(baselineDays - 1), to: last) else { return ([], []) }
+              let first = calendar.date(byAdding: .day, value: -(baselineDays - 1), to: last) else { return ([], [], false) }
         let recent = values.filter { Days.noon($0.day) >= recentStart && Days.noon($0.day) < end }
-        let baseline = values.filter {
+        let wellDays = values.filter {
             let noon = Days.noon($0.day)
             return noon >= first && noon < lastEnd && !context.isIll(noon, calendar: calendar)
         }
-        return (recent, baseline)
+        guard !context.affectedDays.isEmpty else { return (recent, wellDays, false) }
+        let unmarked = wellDays.filter { !context.isAffected(Days.noon($0.day), calendar: calendar) }
+        guard unmarked.count < wellDays.count, reachesUsual(wellDays), !reachesUsual(unmarked) else { return (recent, unmarked, false) }
+        return (recent, wellDays, true)
     }
 
     /// Days from the first to the last date, both included.
