@@ -509,7 +509,10 @@ struct HeartRateSettingsView: View {
             } header: {
                 Text("Maximum heart rate")
             } footer: {
-                if let note = strings.maxHeartRateNote(model.maxHeartRateBasis, source: model.settings.maxHeartRateSource) { Text(note) }
+                VStack(alignment: .leading, spacing: 6) {
+                    if let note = strings.maxHeartRateNote(model.maxHeartRateBasis, source: model.settings.maxHeartRateSource) { Text(note) }
+                    Text(verbatim: IFTMaxStrings.current.settingsLine)
+                }
             }
 
             Section {

@@ -6,7 +6,8 @@ extension DemoData {
         (45, [147, 157, 169], 12, 31), (24, [144, 154, 165], 15, 32), (4, [139, 148, 158], 10, 33),
     ]
 
-    public static func fitnessTests(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {
+    /// `iftPeak` gives the demo 30-15 test a heart rate climbing to that value; without it the test has none.
+    public static func fitnessTests(now: Date, calendar: Calendar = Trends.weekCalendar(), iftPeak: Double? = nil) -> [SessionRecord] {
         let today = calendar.startOfDay(for: now)
         func start(_ daysAgo: Int, hour: Int) -> Date? {
             calendar.date(byAdding: .day, value: -daysAgo, to: today)
@@ -24,6 +25,12 @@ extension DemoData {
             let seconds = IFT3015.stageStart(20) + IFT3015.runSeconds / 2
             ift.intervals = [ActiveInterval(period: 0, start: 0, end: seconds)]
             ift.fitnessTest = FitnessTestRecord(kind: .ift3015, start: 0, completedStages: 19)
+            if let iftPeak {
+                for second in stride(from: 0, through: Int(seconds), by: 5) {
+                    let bpm = min(iftPeak, 100 + (iftPeak - 95) * Double(second) / seconds)
+                    ift.heartRates.append(HeartRateSample(time: Double(second), bpm: bpm.rounded()))
+                }
+            }
             records.append(ift)
         }
         return records

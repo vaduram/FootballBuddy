@@ -69,6 +69,7 @@ struct SessionSummaryView: View {
     /// Taller at large text sizes so the axis labels do not run into each other.
     @ScaledMetric(relativeTo: .caption) private var heartRateChartHeight: CGFloat = 140
     private static let heartRateCard = "heartRate"
+    private static let fitnessCard = "fitnessResult"
 
     var body: some View {
         Group {
@@ -76,6 +77,12 @@ struct SessionSummaryView: View {
                 ScrollViewReader { proxy in
                     content(record: session.record, analysis: session.analysis, summary: summary)
                         .task {
+                            if model.scrollToFitnessResult {
+                                model.scrollToFitnessResult = false
+                                try? await Task.sleep(for: .milliseconds(400))
+                                withAnimation { proxy.scrollTo(Self.fitnessCard, anchor: .top) }
+                                return
+                            }
                             guard model.scrollToHeartRate else { return }
                             model.scrollToHeartRate = false
                             try? await Task.sleep(for: .milliseconds(400))
@@ -192,7 +199,7 @@ struct SessionSummaryView: View {
                 }
 
                 if let outcome = summary.fitnessTest {
-                    FitnessResultCard(summary: summary, outcome: outcome)
+                    FitnessResultCard(summary: summary, outcome: outcome).id(Self.fitnessCard)
                 } else if WeatherConditionsView.shows(record, wait: model.weatherWait(record)) {
                     Card { WeatherConditionsView(id: id) }
                 }
