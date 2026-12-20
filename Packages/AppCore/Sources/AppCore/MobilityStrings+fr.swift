@@ -46,6 +46,7 @@ extension MobilityStrings {
             case .evening: "Retour au calme du soir"
             case .yoga: "Yoga"
             case .breathing: "Respiration"
+            case .roller: "Rouleau de massage"
             default: id.area.map(frenchArea) ?? ""
             }
         },
@@ -66,6 +67,7 @@ extension MobilityStrings {
             case .evening: "Des positions au sol et une respiration lente avant de dormir."
             case .yoga: "Du yoga pour un jour de repos : flow, postures debout, postures au sol et relaxation."
             case .breathing: "Respiration lente, environ 6 respirations par minute."
+            case .roller: "Rouler les mollets, les cuisses et le haut du dos, pour le confort."
             }
         },
         setWhy: { id in
@@ -82,6 +84,8 @@ extension MobilityStrings {
                 "Dans une petite étude chez des sportifs universitaires, 10 semaines de yoga 2 fois par semaine ont amélioré la souplesse et l’équilibre. Chez des footballeurs professionnels, 12 semaines de yoga en plus n’ont pas ralenti les sprints ni les changements de direction (résumé de congrès). Dans les essais, le yoga était aussi sûr que l’exercice habituel."
             case .breathing:
                 "Respirer environ 6 fois par minute augmente la variabilité de la fréquence cardiaque pendant et juste après. Dans une étude, 15 min avant le coucher pendant 30 jours ont amélioré le sommeil ressenti. Après des intervalles durs, ça n’a pas accéléré la récupération, alors l’app le propose pour te calmer, pas pour récupérer."
+            case .roller:
+                "Un rouleau de massage a augmenté l'amplitude de mouvement à peu près autant que l'étirement et n'a pas réduit la force avant l'effort. Cette série est seulement pour la sensation : les études ne montrent ni prévention ni récupération plus rapide."
             default:
                 "Tout étirement donne plus d’amplitude juste après. Sur des semaines, elle augmente si tu t’étires régulièrement pendant au moins 2 semaines ; le maintien statique et contracter–relâcher plus que les balancements. Dans les études, environ 5 min par semaine et par muscle, sur au moins 5 jours, ont marché. Les études ne montrent rien de plus, alors l’app ne promet rien de plus."
             }
