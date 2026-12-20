@@ -216,6 +216,15 @@ struct MatchDayTests {
         #expect(MatchDaySettings.clipped(String(repeating: "x", count: 100), limit: MatchDaySettings.goalLimit).count == 80)
     }
 
+    @Test func deleteAllDataTakesTheWordsAndLeavesTheSwitch() {
+        var s = marked.matchDay
+        s.offerDismissed = true
+        s.clearWords()
+        #expect(s.routine.isEmpty && s.processGoal.isEmpty && s.cueWord.isEmpty)
+        #expect(!s.hasRoutine && !s.hasGoalOrCue)
+        #expect(s.enabled && s.offerDismissed)
+    }
+
     @Test func settingsSavedBeforeTheCardLoadWithItOff() throws {
         var settings = AppSettings()
         settings.onboardingDone = true

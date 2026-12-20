@@ -74,7 +74,7 @@ public struct MatchDayStrings: Sendable {
     }
 
     static let en = MatchDayStrings(
-        title: "Match day",
+        title: "Match-day steps",
         eveningBefore: "Dinner tonight: a bigger portion of the side dish, such as rice, pasta or potatoes.",
         checkIn: "Start with the morning check-in.",
         checkInAction: "Open the check-in",
@@ -104,14 +104,14 @@ public struct MatchDayStrings: Sendable {
         goalPlaceholder: "e.g. Look up before every pass",
         cueHeader: "Cue word",
         cuePlaceholder: "e.g. Calm",
-        privacy: "These words stay on this iPhone and in your own backup. They are not shared and are in no export.",
+        privacy: "These words stay on this iPhone and in your own backup. They are not shared and are in no export. Delete all data removes them.",
         settingsToggle: "Match day card",
         settingsFooter: "On Today: a few steps for the evening before a match and for the match day, timed by the kickoff in your fixtures. Off by default. Not medical advice.",
         settingsRoutineRow: "My routine, goal and cue word"
     )
 
     static let cs = MatchDayStrings(
-        title: "Zápasový den",
+        title: "Kroky na zápasový den",
         eveningBefore: "K večeři dnes větší porce přílohy, třeba rýže, těstovin nebo brambor.",
         checkIn: "Začni ranním dotazníkem.",
         checkInAction: "Otevřít ranní dotazník",
@@ -120,8 +120,8 @@ public struct MatchDayStrings: Sendable {
         tried: "Jez a pij to, co máš vyzkoušené z tréninku.",
         routineTitle: "Moje rutina",
         goalLabel: "Cíl",
-        cueLabel: "Slovo-pokyn",
-        goalPrompt: "Přidej jeden cíl k tomu, jak hraješ, který máš ve svých rukou, a jedno slovo-pokyn.",
+        cueLabel: "Klíčové slovo",
+        goalPrompt: "Přidej jeden cíl k tomu, jak hraješ, který máš ve svých rukou, a jedno klíčové slovo.",
         breathing: "Dvě minuty pomalého dýchání: výdech ať je delší než nádech.",
         breathingAction: "Otevřít dechové cvičení",
         warmUp: "Naplánuj rozcvičku tak, aby pauza mezi jejím koncem a výkopem nebyla delší než asi 10–15 minut.",
@@ -133,22 +133,22 @@ public struct MatchDayStrings: Sendable {
         offer: "Zapnout kartu zápasového dne? Pár kroků na večer před zápasem a na den zápasu.",
         offerTurnOn: "Zapnout",
         offerDismiss: "Už se neptat",
-        editRow: "Upravit mou rutinu, cíl a slovo-pokyn",
+        editRow: "Upravit mou rutinu, cíl a klíčové slovo",
         editTitle: "Zápasový den: má slova",
         routineHint: "Pár řádků vlastními slovy. Karta je ukáže tak, jak je napíšeš, od 90 minut před výkopem.",
         routinePlaceholder: "např. Kopačky obuté, hudba vypnutá, tři hluboké nádechy, první slovo do kabiny.",
         goalHeader: "Cíl k tomu, jak hraješ",
         goalPlaceholder: "např. Před každou přihrávkou zvednout hlavu",
-        cueHeader: "Slovo-pokyn",
+        cueHeader: "Klíčové slovo",
         cuePlaceholder: "např. Klid",
-        privacy: "Tato slova zůstávají v tomto iPhonu a v tvé vlastní záloze. Nikam se nesdílejí a nejsou v žádném exportu.",
+        privacy: "Tato slova zůstávají v tomto iPhonu a v tvé vlastní záloze. Nikam se nesdílejí a nejsou v žádném exportu. Smazat všechna data je smaže.",
         settingsToggle: "Karta zápasového dne",
         settingsFooter: "Na Dnes: pár kroků na večer před zápasem a na den zápasu podle času výkopu v tvém rozpisu. Ve výchozím stavu vypnuto. Není to lékařská rada.",
-        settingsRoutineRow: "Moje rutina, cíl a slovo-pokyn"
+        settingsRoutineRow: "Moje rutina, cíl a klíčové slovo"
     )
 
     static let de = MatchDayStrings(
-        title: "Spieltag",
+        title: "Schritte für den Spieltag",
         eveningBefore: "Zum Abendessen heute eine größere Portion Beilage, etwa Reis, Nudeln oder Kartoffeln.",
         checkIn: "Beginne mit dem Morgen-Check-in.",
         checkInAction: "Check-in öffnen",
@@ -178,14 +178,14 @@ public struct MatchDayStrings: Sendable {
         goalPlaceholder: "z. B. Vor jedem Pass den Kopf heben",
         cueHeader: "Schlüsselwort",
         cuePlaceholder: "z. B. Ruhe",
-        privacy: "Diese Worte bleiben auf diesem iPhone und in deinem eigenen Backup. Sie werden nicht geteilt und stehen in keinem Export.",
+        privacy: "Diese Worte bleiben auf diesem iPhone und in deinem eigenen Backup. Sie werden nicht geteilt und stehen in keinem Export. „Alle Daten löschen“ entfernt sie.",
         settingsToggle: "Spieltag-Karte",
         settingsFooter: "Auf Heute: ein paar Schritte für den Abend vor einem Spiel und den Spieltag, nach der Anstoßzeit in deinem Spielplan. Standardmäßig aus. Keine medizinische Beratung.",
         settingsRoutineRow: "Meine Routine, mein Ziel und mein Schlüsselwort"
     )
 
     static let fr = MatchDayStrings(
-        title: "Jour de match",
+        title: "Étapes du jour de match",
         eveningBefore: "Ce soir, prends une part plus grosse d’accompagnement au dîner, par exemple du riz, des pâtes ou des pommes de terre.",
         checkIn: "Commence par le check-in du matin.",
         checkInAction: "Ouvrir le check-in",
@@ -215,14 +215,14 @@ public struct MatchDayStrings: Sendable {
         goalPlaceholder: "p. ex. Lever la tête avant chaque passe",
         cueHeader: "Mot-clé",
         cuePlaceholder: "p. ex. Calme",
-        privacy: "Ces mots restent sur cet iPhone et dans ta propre sauvegarde. Ils ne sont pas partagés et ne figurent dans aucun export.",
+        privacy: "Ces mots restent sur cet iPhone et dans ta propre sauvegarde. Ils ne sont pas partagés et ne figurent dans aucun export. « Supprimer toutes les données » les efface.",
         settingsToggle: "Carte du jour de match",
         settingsFooter: "Dans Aujourd’hui : quelques étapes pour la veille au soir et le jour d’un match, selon l’heure du coup d’envoi de ton calendrier. Désactivée par défaut. Pas un avis médical.",
         settingsRoutineRow: "Ma routine, mon objectif et mon mot-clé"
     )
 
     static let es = MatchDayStrings(
-        title: "Día de partido",
+        title: "Pasos para el día de partido",
         eveningBefore: "En la cena de hoy, una ración más grande de guarnición, por ejemplo arroz, pasta o patatas.",
         checkIn: "Empieza con el check-in matutino.",
         checkInAction: "Abrir el check-in",
@@ -252,14 +252,14 @@ public struct MatchDayStrings: Sendable {
         goalPlaceholder: "p. ej. Levantar la cabeza antes de cada pase",
         cueHeader: "Palabra clave",
         cuePlaceholder: "p. ej. Calma",
-        privacy: "Estas palabras se quedan en este iPhone y en tu propia copia de seguridad. No se comparten y no van en ninguna exportación.",
+        privacy: "Estas palabras se quedan en este iPhone y en tu propia copia de seguridad. No se comparten y no van en ninguna exportación. «Eliminar todos los datos» las borra.",
         settingsToggle: "Tarjeta del día de partido",
         settingsFooter: "En Hoy: unos pasos para la noche anterior a un partido y para el día del partido, según la hora del saque inicial de tu calendario. Desactivada por defecto. No es consejo médico.",
         settingsRoutineRow: "Mi rutina, objetivo y palabra clave"
     )
 
     static let pl = MatchDayStrings(
-        title: "Dzień meczu",
+        title: "Kroki na dzień meczu",
         eveningBefore: "Na dzisiejszą kolację większa porcja dodatku, na przykład ryżu, makaronu lub ziemniaków.",
         checkIn: "Zacznij od porannej ankiety.",
         checkInAction: "Otwórz poranną ankietę",
@@ -289,7 +289,7 @@ public struct MatchDayStrings: Sendable {
         goalPlaceholder: "np. Podnieść głowę przed każdym podaniem",
         cueHeader: "Słowo-klucz",
         cuePlaceholder: "np. Spokój",
-        privacy: "Te słowa zostają w tym iPhonie i w twojej własnej kopii zapasowej. Nie są udostępniane i nie ma ich w żadnym eksporcie.",
+        privacy: "Te słowa zostają w tym iPhonie i w twojej własnej kopii zapasowej. Nie są udostępniane i nie ma ich w żadnym eksporcie. „Usuń wszystkie dane” je usuwa.",
         settingsToggle: "Karta dnia meczu",
         settingsFooter: "W Dziś: kilka kroków na wieczór przed meczem i na dzień meczu, według godziny rozpoczęcia z twojego terminarza. Domyślnie wyłączona. To nie jest porada medyczna.",
         settingsRoutineRow: "Moja rutyna, cel i słowo-klucz"

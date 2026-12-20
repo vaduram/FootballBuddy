@@ -295,7 +295,7 @@ final class AppModel {
             if screen == "settingshalf" { settings.setHalfMinutes(25, for: .fiveASide) }
             settings.nutrition.approximateMassKg = 75
             settings.nutrition.approximateMassSetAt = now.addingTimeInterval(-20 * 86_400)
-            if let words = MatchDayDemo.settings(screen) { settings.matchDay = words }
+            settings.matchDay = MatchDayDemo.settings(screen)
             if screen == "pain" || screen == "painresult" || screen == "painmild" { settings.painLogConsent = now.addingTimeInterval(-20 * 86_400) }
             self.settings = settings
             let demoLog: [(Int, ActivityKind)] = [(0, .gymStrength), (1, .easyRun), (2, .mobility), (3, .gymStrength), (4, .swimming),
@@ -1570,6 +1570,7 @@ final class AppModel {
         }
         clearBodyData()
         clearNutritionMass()
+        clearMatchDayWords()
         state.deleteUnreadableCopies()
         setPlayerPhoto(nil)
         celebration = nil

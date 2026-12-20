@@ -15,8 +15,7 @@ struct TodayView: View {
                             .foregroundStyle(Theme.secondary)
                             .id("todayTop")
                         AdaptiveColumns {
-                            MatchDayCardView()
-                            adviceCard
+                            MatchDayAbove { adviceCard }
                             TodayAfterTrainingCard()
                             WeekReviewCard()
                             TeamWeekCard()

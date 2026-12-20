@@ -6,6 +6,7 @@ import Foundation
 
 /// The match-day card's switch and the player's own words. The routine, the goal and the cue word stay on the iPhone and in
 /// the player's own backup (they are part of the settings); no export, no sharing and nothing for the watch carries them.
+/// "Delete all data" removes them (`clearWords`).
 public struct MatchDaySettings: Codable, Sendable, Hashable {
     /// Our choices: a few lines for the routine, one line each for the goal and the cue word.
     public static let routineLimit = 300
@@ -42,6 +43,13 @@ public struct MatchDaySettings: Codable, Sendable, Hashable {
 
     public var hasRoutine: Bool { Self.filled(routine) }
     public var hasGoalOrCue: Bool { Self.filled(processGoal) || Self.filled(cueWord) }
+
+    /// "Delete all data" takes the player's own words; the switch and the turned-down offer are settings and stay.
+    public mutating func clearWords() {
+        routine = ""
+        processGoal = ""
+        cueWord = ""
+    }
 }
 
 /// One step of the card, each one sentence in `MatchDayStrings`.

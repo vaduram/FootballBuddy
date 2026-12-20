@@ -35,6 +35,11 @@ extension AppModel {
         updateWithoutReindex { $0.matchDay.offerDismissed = true }
     }
 
+    /// "Delete all data": the player's own words go, the switch stays.
+    func clearMatchDayWords() {
+        updateWithoutReindex { $0.matchDay.clearWords() }
+    }
+
     func setMatchDayWords(routine: String, goal: String, cue: String) {
         updateWithoutReindex {
             $0.matchDay.routine = MatchDaySettings.clipped(routine, limit: MatchDaySettings.routineLimit)
@@ -44,13 +49,22 @@ extension AppModel {
     }
 }
 
-/// On Today, at the top: the card, or the one line that offers it on a match day.
-struct MatchDayCardView: View {
+/// On Today, at the top: the card, or the one line that offers it on a match day, above `content`. The minute clock wraps
+/// both, so a day with neither adds no row and no spacing to the column.
+struct MatchDayAbove<Content: View>: View {
     @Environment(AppModel.self) private var model
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            MatchDayCardBody(now: model.matchDayNow(context.date))
+            VStack(alignment: .leading, spacing: 14) {
+                MatchDayCardBody(now: model.matchDayNow(context.date))
+                content
+            }
         }
     }
 }
@@ -338,9 +352,13 @@ struct MatchDaySettingsSection: View {
 enum MatchDayDemo {
     static let screens: Set<String> = ["matchdaymorning", "matchdayoffer", "matchdaykickoff", "matchdayedit", "matchdaysettings"]
 
-    static func settings(_ screen: String?) -> MatchDaySettings? {
-        guard let screen, screens.contains(screen) else { return nil }
+    /// The other demo screens keep Today as it was: the offer is the `matchdayoffer` screen's.
+    static func settings(_ screen: String?) -> MatchDaySettings {
         var words = MatchDaySettings()
+        guard let screen, screens.contains(screen) else {
+            words.offerDismissed = true
+            return words
+        }
         words.enabled = screen != "matchdayoffer"
         if ["matchdaykickoff", "matchdayedit", "matchdaysettings"].contains(screen) {
             words.routine = "Boots on, music off.\nThree slow breaths.\nFirst word to the team."
