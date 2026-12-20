@@ -79,10 +79,45 @@ struct HonestCardTests {
         #expect(compared.map(\.startDate) == [ok.startDate, friendly.startDate])
         #expect(PlayerRatingCalculator.minimumComparisonMinutes == 60)
         let season = Season.containing(date(2026, 9, 1), calendar: calendar)
-        let card = PlayerRatingCalculator.rating(summaries: [short, seven, veterans], season: season, position: .midfielder,
-                                                 now: date(2026, 10, 1), calendar: calendar)
-        #expect(card.matches == 0 && card.overall == nil)
-        #expect(card.scores.keys.allSatisfy { $0 == .regularity })
+        // A season with both kinds: scores from the comparison matches only.
+        let mixed = PlayerRatingCalculator.rating(summaries: all, season: season, position: .midfielder,
+                                                  now: date(2026, 10, 1), calendar: calendar)
+        #expect(mixed.matches == 2 && mixed.comparison == .compared)
+    }
+
+    /// A veterans, small-sided or substitute player keeps the card: values, no scores, no bands, no overall.
+    @Test func aSeasonWithoutComparisonMatchesStillHasTheOwnNumbers() throws {
+        let season = Season.containing(date(2026, 9, 1), calendar: calendar)
+        let seasons: [String: [SessionSummary]] = [
+            "7 a side": (0..<3).map { match(date(2026, 9, 1 + 7 * $0), diary: MatchDiary(format: .sevenASide)) },
+            "veterans": (0..<3).map { match(date(2026, 9, 1 + 7 * $0), diary: MatchDiary(type: .veterans)) },
+            "45 minutes": (0..<4).map { match(date(2026, 9, 1 + 7 * $0), minutes: 45, km: 5, fast: 200, sprint: 40) },
+        ]
+        for (name, list) in seasons {
+            let card = PlayerRatingCalculator.rating(summaries: list, season: season, position: .midfielder,
+                                                     now: date(2026, 10, 1), calendar: calendar)
+            #expect(card.comparison == .noComparableMatches, "\(name)")
+            #expect(card.overall == nil && !card.isProvisional, "\(name)")
+            for attribute in [CardAttribute.speed, .stamina, .fastRunning, .sprints] {
+                let score = try #require(card.score(attribute), "\(name) \(attribute)")
+                #expect(score.z == nil && score.card == nil && score.rangeBand == nil, "\(name) \(attribute)")
+            }
+            #expect(card.matches == list.count, "\(name)")
+            #expect(PlayerCardStrings.strings(.en).cardText(card, .stamina, language: .en) != nil)
+            // The running season keeps its own card while it has qualifying matches.
+            #expect(PlayerRatingCalculator.cardSeason(for: season, summaries: list, now: date(2026, 10, 1), calendar: calendar) == season)
+        }
+        let fun = PlayerRatingCalculator.rating(summaries: seasons["veterans"]!, season: season, position: .midfielder,
+                                                now: date(2026, 10, 1), compare: false, calendar: calendar)
+        #expect(fun.comparison == .playForFun)
+        let keeper = PlayerRatingCalculator.rating(summaries: seasons["veterans"]!, season: season, position: .goalkeeper,
+                                                   now: date(2026, 10, 1), calendar: calendar)
+        #expect(keeper.comparison == .goalkeeper)
+        for language in AppLanguage.allCases {
+            let s = CardHonestStrings.strings(language)
+            #expect(s.noComparableNote.contains("60") && s.noComparableNote.contains("11"), "\(language)")
+            #expect(PlayerCardStrings.strings(language).notEnoughData.contains("30"), "\(language)")
+        }
     }
 
     // MARK: Part 3: the sprint spread
@@ -146,7 +181,7 @@ struct HonestCardTests {
 
     @Test func theBandWordsExistInEverySupportedLanguage() throws {
         let en = CardHonestStrings.strings(.en)
-        #expect(en.bandShort(.below) == "Below range" && en.bandPhrase(.above) == "Above the usual range")
+        #expect(en.bandShort(.below) == "Below averages" && en.bandPhrase(.above) == "Above the averages of both amateur studies")
         for language in AppLanguage.allCases {
             let s = CardHonestStrings.strings(language)
             let words = CardReferences.Band.allCases.map { s.bandShort($0) } + CardReferences.Band.allCases.map { s.bandPhrase($0) }
@@ -157,9 +192,11 @@ struct HonestCardTests {
             let text = s.rangeText(.sprints, range, language: language)
             #expect(text.contains(Format.number(range.low, digits: 0, language: language)), "\(language)")
             #expect(!s.whyBands.lowercased().contains("better than"), "\(language)")
+            #expect(s.whyBands.contains("148") && s.whyBands.contains("84"), "\(language)")
         }
         let range = CardReferences.range(.sprints, position: .midfielder)!
-        #expect(en.rangeText(.sprints, range, language: .en) == "Two amateur studies: 84–\(Int(range.high.rounded())) m per 90 minutes")
+        #expect(en.rangeText(.sprints, range, language: .en) == "Averages of two amateur studies: 84 m and \(Int(range.high.rounded())) m per 90 minutes")
+        for word in ["usual", "range"] { #expect(!en.bandBelow.lowercased().contains(word) && !en.bandWithinShort.lowercased().contains(word)) }
     }
 
     // MARK: Part 6: the overall

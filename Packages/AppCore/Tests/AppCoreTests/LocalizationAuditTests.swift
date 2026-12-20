@@ -1313,6 +1313,7 @@ extension LocalizationAuditTests {
             "spokenBanded": probe(s.spokenBanded),
             "whyBands": probe(s.whyBands),
             "funNote": probe(s.funNote),
+            "noComparableNote": probe(s.noComparableNote),
             "developmentTitle": probe(s.developmentTitle),
             "comparisonTitle": probe(s.comparisonTitle),
         ]

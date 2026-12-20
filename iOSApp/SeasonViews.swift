@@ -29,7 +29,7 @@ struct SeasonView: View {
                 Text(honest.developmentTitle).font(.headline)
                 runningTrends
 
-                if card.comparing {
+                if card.rating.comparison == .compared {
                     Text(honest.comparisonTitle).font(.headline)
                 }
                 VStack(spacing: 8) {

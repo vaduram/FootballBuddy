@@ -643,7 +643,7 @@ If the product owner wants the familiar "70s for a decent amateur" look, a cosme
 **Dec 2026 update (package B7b, decisions C16, P37, Q3; details in `docs/research/PLAYER_CARD.md`, "Revision B7b")**
 
 - The card is built from the T-score design above, not from the anchors under "Today". The card compares only matches of at least 60 played minutes that are 11 a side and not veterans matches (the 60 minutes are the research's estimate; the player's own sums stay from 30). Goalkeepers get values without T-score, band or overall.
-- Fast running and sprints are shown as metres with a band (below, in, above) against the range between Miguel 2022 and Tojo 2023 (halves doubled), not as a T-score: their distribution is strongly skewed. Edges and words are our choice.
+- Fast running and sprints are shown as metres with a band (below both averages, between them, above both) against the averages of Miguel 2022 and Tojo 2023 (halves doubled), not as a T-score: their distribution is strongly skewed. Edges and words are our choice.
 - The default sprint within-player spread of the card is 40 % (Lord 2020, sprint distance CV 36–44 %, abstract only); computed when the card is shown, so no analysis version.
 - Overall = mean of three dimensions with equal weight (stamina, top speed, fast running with sprints); a band counts as -1, 0 or +1 SD (our choice). Not validated.
 

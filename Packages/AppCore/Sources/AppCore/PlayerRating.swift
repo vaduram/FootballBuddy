@@ -59,6 +59,19 @@ public struct PlayerRating: Hashable, Sendable {
     public var isProvisional: Bool
     /// Qualifying matches behind the per-90 attributes.
     public var matches: Int
+    /// Whether and why the card compares the numbers with a reference.
+    public var comparison: Comparison = .compared
+
+    public enum Comparison: String, Hashable, Sendable {
+        case compared
+        /// "I play for fun": the player asked for no comparison.
+        case playForFun
+        /// The running references of outfield players say nothing about a goalkeeper.
+        case goalkeeper
+        /// The season has qualifying matches but none that is 11 a side, 60 minutes or more and not a veterans match:
+        /// the card shows the player's own numbers.
+        case noComparableMatches
+    }
 
     /// The card numbers of the scored attributes.
     public var attributes: [CardAttribute: Int] { scores.compactMapValues(\.card) }
@@ -107,7 +120,8 @@ public enum PlayerRatingCalculator {
     /// Card points per reference standard deviation.
     public static let cardPointsPerSD = 12.0
     /// The reference compares only matches of at least this many played minutes: every reference is from whole
-    /// matches, and substitutes cover more fast running per minute (note 11, row "Per-90 jen ze zápasů od 60 min").
+    /// matches, and substitutes cover more fast running per minute (note 11, the row on per-90 numbers from matches of
+    /// 30 minutes, which advises 60 minutes for the comparison).
     /// The limit itself is the research's estimate, not a measured threshold. The player's own season sums keep
     /// `SeasonCalculator.minimumAppearanceMinutes`.
     public static let minimumComparisonMinutes = LiteratureBenchmarks.minComparisonMinutes
@@ -169,13 +183,21 @@ public enum PlayerRatingCalculator {
     }
 
     /// The card for `season`: its comparison matches (`comparisonMatches`) for the running attributes, sessions per week
-    /// over the six weeks up to `regularityEnd` for regularity. `compare` false ("I play for fun") leaves the numbers
+    /// over the six weeks up to `regularityEnd` for regularity. Without a comparison match the qualifying matches give
+    /// the player's own numbers (`Comparison.noComparableMatches`). `compare` false ("I play for fun") leaves the numbers
     /// without a reference.
     public static func rating(summaries: [SessionSummary], season: Season, position: PlayingPosition?, now: Date,
                               compare: Bool = true, calendar: Calendar = Trends.weekCalendar()) -> PlayerRating {
-        let matches = comparisonMatches(summaries.filter { season.contains($0.startDate) })
+        let inSeason = summaries.filter { season.contains($0.startDate) }
+        let comparable = comparisonMatches(inSeason)
         let perWeek = sessionsPerWeek(summaries, now: regularityEnd(season: season, now: now), calendar: calendar)
-        return rating(matches: matches, sessionsPerWeek: perWeek, position: position, compare: compare)
+        if comparable.isEmpty {
+            // A veterans, small-sided or substitute player keeps a card: their own numbers, without a comparison.
+            let own = SeasonCalculator.qualifyingMatches(inSeason)
+            return rating(matches: own, sessionsPerWeek: perWeek, position: position, compare: false,
+                          reason: !compare ? .playForFun : (position == .goalkeeper ? .goalkeeper : .noComparableMatches))
+        }
+        return rating(matches: comparable, sessionsPerWeek: perWeek, position: position, compare: compare)
     }
 
     /// Where the six weeks of regularity end (decision O7, 4 Dec 2026): `now` in the running season, the last second
@@ -191,17 +213,18 @@ public enum PlayerRatingCalculator {
     public static func cardSeason(for season: Season, summaries: [SessionSummary], now: Date,
                                   calendar: Calendar = Trends.weekCalendar()) -> Season {
         guard season.contains(now) else { return season }
-        let own = comparisonMatches(summaries.filter { season.contains($0.startDate) })
+        let own = SeasonCalculator.qualifyingMatches(summaries.filter { season.contains($0.startDate) })
         guard SeasonCalculator.per90(own) == nil else { return season }
         let previous = season.previous(calendar: calendar)
-        let before = comparisonMatches(summaries.filter { previous.contains($0.startDate) })
+        let before = SeasonCalculator.qualifyingMatches(summaries.filter { previous.contains($0.startDate) })
         return before.isEmpty ? season : previous
     }
 
     /// `matches` are the comparison matches (`comparisonMatches`); per-90 attributes appear once they add up to 90
-    /// minutes. `compare` false leaves every number without a reference and the card without an overall.
+    /// minutes. `compare` false leaves every number without a reference and the card without an overall; `reason`
+    /// says why (the player's choice unless the caller names another).
     public static func rating(matches: [SessionSummary], sessionsPerWeek: Double?, position: PlayingPosition?,
-                              compare: Bool = true) -> PlayerRating {
+                              compare: Bool = true, reason: PlayerRating.Comparison = .playForFun) -> PlayerRating {
         var scores: [CardAttribute: AttributeScore] = [:]
         let speeds = matches.compactMap(\.sustainedTopSpeed).filter { $0 > 0 }.map { $0 * 3.6 }
         if !speeds.isEmpty {
@@ -240,9 +263,10 @@ public enum PlayerRatingCalculator {
             overallT = tScore(meanZ)
         }
         let uncertain = counted.values.contains { ($0.band ?? 0) > settledBand }
+        let comparison: PlayerRating.Comparison = !compare ? reason : (position == .goalkeeper ? .goalkeeper : .compared)
         return PlayerRating(overall: overall, overallT: overallT, scores: scores,
                             isProvisional: compare && position != .goalkeeper && !matches.isEmpty && (matches.count < settledMatches || uncertain),
-                            matches: matches.count)
+                            matches: matches.count, comparison: comparison)
     }
 
     /// The mean of the three dimensions with equal weight (decision Q3): stamina z, top-speed z and the high-speed

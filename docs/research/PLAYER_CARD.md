@@ -167,25 +167,28 @@ hodnocení ze tří rozměrů). Podklad: poznámky 11, 23, 30 k rešerši 12/202
    a na kartě 12–22 (výpočet poznámky 23 ze vzorce výše).
 2. **Které zápasy se srovnávají.** Jen od 60 odehraných minut (`PlayerRatingCalculator.minimumComparisonMinutes`), 11 na 11,
    ne veteráni. Prahem 60 minut je odhad rešerše, ne naměřená hranice: střídající mají o 15–25 % víc rychlého běhu na minutu
-   (poznámka 11, bod „Per-90 jen ze zápasů od 30 min“) a všechny reference jsou z celých zápasů. Kdo hraje jen 7 na 7 nebo
-   po 45 minutách, kartu s čísly nemá; text pod kartou to říká. Komentář „comparable for partial matches too“ v
+   (poznámka 11, bod „Per-90 jen ze zápasů od 30 min“) a všechny reference jsou z celých zápasů. Kdo v sezóně nemá žádný
+   srovnatelný zápas (jen 7 na 7, jen veteráni, jen střídání pod 60 minut), kartu neztrácí: ukáže se z kvalifikovaných zápasů
+   (od 30 minut) jako jeho vlastní čísla bez T-skóre, pásem, celkového hodnocení a „Předběžné“ (`PlayerRating.comparison` =
+   `noComparableMatches`), a editor řekne proč. Začátek sezóny (`cardSeason`) se rozhoduje podle kvalifikovaných zápasů jako dřív. Komentář „comparable for partial matches too“ v
    `LiteratureBenchmarks` byl příliš optimistický a je opravený. Stejné pravidlo (60 minut) platí pro větu o zápase a o sezóně
    (`LiteratureBenchmarks.minComparisonMinutes`).
-3. **Rozptyl sprintů.** `CardReferences.withinShare(.sprints)` 0,30 → 0,40 (Lord 2020 [15]: 36,3–43,6 %, 20 hráčů sub-elitní
-   australské ligy, jen abstrakt). Je to hodnota počítaná při zobrazení karty, v souhrnu relace se neukládá: verze analýzy
+3. **Rozptyl sprintů.** `CardReferences.withinShare(.sprints)` 0,30 → 0,40 (Lord 2020 [15]: 36,3–43,6 %, sub-elitní hráči National
+   Premier League, jen abstrakt). Je to hodnota počítaná při zobrazení karty, v souhrnu relace se neukládá: verze analýzy
    se nemění (zůstává 16).
 4. **Rychlý běh a sprinty jako pásmo.** Rozložení těchto metrů je silně šikmé (SD zhruba 0,75× průměru a víc, poznámka 11
    bod 13), takže T-skóre na koncích nefunguje (hráč s nulou sprintu dostal 56). Karta ukáže metry na 90 minut a slovo
-   „Pod rozsahem“ / „V rozsahu“ / „Nad rozsahem“ (v editoru „… obvyklým rozsahem“). Poznámka 11 nechává volbu mezi logaritmem,
+   „Pod průměry“ / „Mezi průměry“ / „Nad průměry“ (v editoru „… průměry obou amatérských studií“). Hranice pásem jsou dva
+   průměry studií, ne rozsah, kde hráči obvykle jsou: asi polovina hráčů vyšší studie je nad horním průměrem. Poznámka 11 nechává volbu mezi logaritmem,
    percentily a pásmy; pásma jsou její možnost (c) a nejlépe sedí k rozsahu ze dvou zdrojů. Tři slova a hranice jsou naše volba.
    Nikde se nepíše „lepší než X %“.
 5. **Rozsah ze dvou amatérských referencí.** Od průměru Miguel 2022 (pozice aplikace, na 90 min, viz tabulka referencí) k
    průměru Tojo 2023 [10] (vzdálenost 4 481 m, 19,8–25,2 km/h 170 m, nad 25,2 km/h 41,8 m na 45minutový poločas, hodnoty
    zdvojnásobené námi, tedy 8,96 km, 340 m, 83,6 m). Z Tojo se bere jen průměr: SD poločasu o SD zápasu nic bezpečně neříká.
-   Tojo nemá průměry podle pozice, proto se porovnává s průměrem všech hráčů v poli; rozsah obránce a útočníka je tak širší.
-   Rozsah se ukazuje u výdrže (jen informačně, T-skóre dál proti Miguel), rychlého běhu a sprintů. Rychlost zůstává u jediné
-   reference (Gordon): druhou amatérskou zápasovou špičku poznámky nemají. „Proč?“ pojmenovává obě studie a říká, že se
-   liší až asi dvojnásobně (poznámka 30: sprint asi 84 proti 148 m).
+   Tojo (6 přáteláků, poločas 45 minut hrubého času, podmínka T45 v práci) nemá průměry podle pozice, proto se porovnává s průměrem všech hráčů v poli; rozsah obránce a útočníka je tak širší.
+   Dva průměry se ukazují u výdrže (jen informačně, T-skóre dál proti Miguel), rychlého běhu a sprintů. Rychlost zůstává u jediné
+   reference (Gordon): druhou amatérskou zápasovou špičku poznámky nemají. „Proč?“ pojmenovává obě studie a uvádí, že průměry týmů sprintu jsou asi 148 a 84 m na 90 minut (poznámka 30), u některých
+   pozic dál od sebe, protože Tojo pozice nerozlišuje.
 6. **Celkové hodnocení (Q3).** Průměr tří rozměrů se stejnou vahou: výdrž (z), rychlost (z), rychlý běh se sprinty. Pásma
    nemají číslo, proto se v celkovém hodnocení počítají jako −1, 0, +1 SD (naše volba), dvě pásma se zprůměrují. Pásmo tak
    nikdy nepřispěje víc než jednou SD, takže šikmé konce nic nenafouknou. Bez všech tří rozměrů, u brankáře a při
@@ -193,7 +196,7 @@ hodnocení ze tří rozměrů). Podklad: poznámky 11, 23, 30 k rešerši 12/202
    srovnání uvnitř skupiny; Oliva-Lozano 2024: index La Ligy souvisí s odehraným časem r = 0,76; poznámka 11): říká to „Proč?“.
    Poznámka 11 navrhla dvě až tři rozměry (jak našla PCA u profesionálů); my jsme vzali tři podle rozhodnutí Q3.
 7. **Vývoj nahoře (P37).** Obrazovka Sezóna začíná blokem „Tvůj vývoj“ (trendy rychlého běhu a sprintů z vlastních zápasů,
-   `RunningTrendsContent`), pod ním je „Srovnání s amatérskými zápasy“ a karta. Editor karty začíná stejným blokem.
+   `RunningTrendsContent`), pod ním je „Srovnání s amatérskými zápasy“ a karta. Editor karty ukazuje nejdřív kartu a „Tvůj vývoj“ pod ní.
 8. **Normy testů (P38).** Aplikace dnes u testů kondice žádnou normu neukazuje (VIFT a tep se čtou jen proti vlastní historii a
    typické chybě testu), takže nebylo co měnit.
 9. **„Hraju pro radost“.** Karta dřív s přepínačem nic nedělala. Teď bez srovnání: hodnoty bez T-skóre, pásem a celkového
@@ -231,8 +234,8 @@ Na sdíleném obrázku karty jsou stejná pole jako dřív (jméno, klub, soutě
 13. Quick H, Lochbaum M. 2026. Situational and dispositional achievement goals' relationships with measures of state and trait sport confidence: a systematic review and meta-analysis. Eur J Investig Health Psychol Educ 16(2):18. https://doi.org/10.3390/ejihpe16020018 [abstrakt]
 14. Edenne N, Harsora R, Rivera AR, Nuss K, König LM, Arigo D. 2026. Perceptions of physical activity leaderboards: a mixed methods analysis across two studies. Digit Health 12. https://doi.org/10.1177/20552076261490728 [plný text]
 
-15. Lord C, Blazevich AJ, Abbiss CR, Ma'ayah F. 2020. A Reduction in Match-to-match Variability Using Maximal Mean Analyses in Sub-elite Soccer. Int J Sports Med 41(5):300–305. https://doi.org/10.1055/a-1073-7851 [abstrakt: 20 hráčů australské National Premier League, 10 zápasů v analýze; CV sprintové vzdálenosti 36–44 %, maximální průměrné rychlosti 4,9–7,0 %]
-16. White A, Hills SP, Cooke CB, et al. 2018. Match-play and performance test responses of soccer goalkeepers: a review of current literature. Sports Med 48:2497–2516. https://doi.org/10.1007/s40279-018-0977-2 [abstrakt, profesionální brankáři; přes poznámku 23]
+15. Lord C, Blazevich AJ, Abbiss CR, Ma'ayah F. 2020. A Reduction in Match-to-match Variability Using Maximal Mean Analyses in Sub-elite Soccer. Int J Sports Med 41(5):300–305. https://doi.org/10.1055/a-1073-7851 [abstrakt: National Premier League (podle působiště autorů australská), 20 hráčů, 26 zápasů nahráno, 10 v analýze; CV sprintové vzdálenosti 36–44 %, maximální průměrné rychlosti 4,9–7,0 %]
+16. White A, Hills SP, Cooke CB, et al. 2018. Match-play and performance test responses of soccer goalkeepers: a review of current literature. Sports Med 48:2497–2516. https://doi.org/10.1007/s40279-018-0977-2 [abstrakt, přehled 26 záznamů, profesionální brankáři; brankáři uběhnou asi 4–6 km, asi 50 % vzdálenosti hráčů v poli; přes poznámku 23]
 
 ## Co není ověřené
 

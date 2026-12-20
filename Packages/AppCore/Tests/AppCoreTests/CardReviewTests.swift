@@ -134,7 +134,7 @@ struct CardReviewTests {
         let compared = "\(Int(PlayerRatingCalculator.minimumComparisonMinutes))"
         for language in AppLanguage.allCases {
             let card = PlayerCardStrings.strings(language), season = SeasonStrings.strings(language)
-            #expect(card.notEnoughData.contains(compared) && card.notEnoughData.contains(total), "\(language)")
+            #expect(card.notEnoughData.contains(minimum) && card.notEnoughData.contains(total), "\(language)")
             #expect(card.provisional(PlayerRatingCalculator.settledMatches).contains(compared), "\(language)")
             #expect(season.noMatchYet.contains(minimum) && season.noMatchYet.contains(total), "\(language)")
             for text in [card.notEnoughData, card.provisional(3), season.noMatchYet] {
