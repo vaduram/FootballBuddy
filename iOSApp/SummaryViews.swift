@@ -336,6 +336,11 @@ struct SessionSummaryView: View {
                                       + ", " + Spoken.duration(zone.seconds))
                     }
                 }
+                if let coverage = analysis.heartRateCoverage {
+                    let strings = HeartRateTrustStrings.current
+                    HeartRateWhyRow(label: strings.coverageLine(coverage), whyTitle: strings.whyTitle,
+                                    why: [strings.coverageWhy, strings.wearAdvice, strings.wearWhy])
+                }
                 highHeartRate(analysis)
             }
         }
@@ -345,16 +350,21 @@ struct SessionSummaryView: View {
         String(localized: "average \(Int(heartRate.average.rounded())), maximum \(Spoken.bpm(heartRate.maximum))")
     }
 
-    /// Minutes above 85 % and 90 % of maximum: the football-relevant intensity numbers. The 90 %
-    /// line is greyed out while the maximum is only an estimate.
+    /// Minutes above 85 % and 90 % of maximum: the football-relevant intensity numbers. The 90 % number is shown only
+    /// with a chest strap or a measured maximum (`HeartRateTrust`); otherwise the tile stays, muted, and says what is needed.
     @ViewBuilder
     private func highHeartRate(_ analysis: SessionAnalysis) -> some View {
         let strings = L10n.metrics
-        let estimated = analysis.maxHeartRateBasis.isEstimated
+        let trust = HeartRateTrustStrings.current
+        let shows90 = analysis.showsMinutesAbove90
         if let above85 = analysis.secondsAbove85, let above90 = analysis.secondsAbove90 {
             AdaptiveStack(spacing: 10) {
-                highHeartRateTile(strings.aboveShare(85), seconds: above85, dimmed: false)
-                highHeartRateTile(strings.aboveShare(90), seconds: above90, dimmed: estimated)
+                highHeartRateTile(strings.aboveShare(85), seconds: above85, mutedHint: nil)
+                highHeartRateTile(strings.aboveShare(90), seconds: shows90 ? above90 : nil, mutedHint: trust.minutesNeed)
+            }
+            if !shows90 {
+                Text(trust.minutesNeed).font(.footnote).foregroundStyle(Theme.secondary)
+                HeartRateWhyRow(label: nil, whyTitle: trust.whyTitle, why: [trust.minutesWhy])
             }
         }
         if let note = strings.maxHeartRateNote(analysis.maxHeartRateBasis, source: model.settings.maxHeartRateSource) {
@@ -362,14 +372,15 @@ struct SessionSummaryView: View {
         }
     }
 
-    private func highHeartRateTile(_ title: String, seconds: Double, dimmed: Bool) -> some View {
+    /// `seconds == nil` is the muted tile: a dash instead of the number, read aloud as `mutedHint`.
+    private func highHeartRateTile(_ title: String, seconds: Double?, mutedHint: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.footnote).foregroundStyle(Theme.secondary)
-            Text(Format.duration(seconds)).scaledFont(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()
-                .accessibilityLabel(Text(verbatim: Spoken.duration(seconds)))
+            Text(seconds.map { Format.duration($0) } ?? "--").scaledFont(size: 22, weight: .bold, relativeTo: .title2).monospacedDigit()
+                .accessibilityLabel(Text(verbatim: seconds.map { Spoken.duration($0) } ?? mutedHint ?? ""))
         }
         .accessibilityElement(children: .combine)
-        .opacity(dimmed ? 0.5 : 1)
+        .opacity(seconds == nil ? 0.5 : 1)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -473,6 +484,37 @@ struct HeartRatePoint: Identifiable {
     let minute: Double
     let bpm: Double
     let period: Int
+}
+
+/// A line with a "Why?" that opens the reasons under it: the heart-rate coverage and the muted minutes above 90 %.
+struct HeartRateWhyRow: View {
+    let label: String?
+    let whyTitle: String
+    let why: [String]
+    @State private var showsWhy = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $showsWhy) {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(why, id: \.self) { text in
+                    Text(verbatim: text)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.top, 6)
+        } label: {
+            HStack(spacing: 8) {
+                if let label {
+                    Text(verbatim: label).font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 8)
+                }
+                Text(verbatim: whyTitle).font(.footnote).foregroundStyle(Theme.accent)
+            }
+        }
+        .tint(Theme.secondary)
+    }
 }
 
 /// The GPS quality of the recording next to its numbers, with a "Why?" line that tells why a position error matters.
