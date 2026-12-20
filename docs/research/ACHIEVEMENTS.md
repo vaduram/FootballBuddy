@@ -21,7 +21,7 @@ Not found: any study of badges, levels or challenges in amateur footballers, or 
 3. **Records are recognition, not targets.** Top speed and longest sprint stay as personal bests that "come on their own" (beat the best by about 1 km/h or 5 m after 5 sessions); no level or challenge asks for a record.
 4. **Illness and pain pause, they never break.** A day is paused when the check-in says "ill", when the pain log leaves the day at recovery (4/10 or more, or a yes to a safety question; from the day it started until a pain-free update, a doctor's clearance or 14 days without an update), and on every day of a season-break plan, also after the player stops or replaces the plan: its past days stay paused (decided 4 Dec 2026, O2). A paused day neither counts nor breaks a daily streak; a week with 3 or more paused days does the same for weekly streaks (follows Silverman & Barasch: an outside cause should not cost the streak). In a challenge month, paused days lower count targets proportionally (6 mobility days with 10 ill days in 30 → 4; not check-ins, as the check-in is where the player marks the day ill), and a mostly paused week counts as done for weekly challenges. The pain log is only read on the phone; nothing about it is shown in the achievements beyond "adjusted for N days of illness, pain or a break" (O5).
 5. **The game never ends.** Levels continue for ever: hand-picked first levels, then a fixed step (`LadderKind.levels`). Names: Bronze, Silver, Gold, Platinum, then "Level 5", "Level 6" …
-6. **Short streaks only, long counts.** Streak badges stay short (7 days, 30 days, 4 and 12 weeks). Everything endless is a cumulative count that a missed day never lowers (Lally 2010; Silverman & Barasch 2023).
+6. **Short streaks only, long counts.** Streak badges stay short (7 days, 4 and 12 weeks). Everything endless is a cumulative count that a missed day never lowers (Lally 2010; Silverman & Barasch 2023).
 7. **Community without pressure.** Community badges and the friends level exist only while the player already shares (opted in); a player who does not share never sees a badge that asks them to. Nothing rewards a rank or beating someone.
 8. **Celebrate only what just happened.** The toast on Today shows the newest unlock dated within 3 days; restored backups and the first evaluation after an update are saved quietly.
 
@@ -31,7 +31,7 @@ Not found: any study of badges, levels or challenges in amateur footballers, or 
 
 | Area | Badges |
 |---|---|
-| Streaks | Check-in week (7 days), check-in month (30), FIFA 11+ habit (twice a week, 4 weeks), every week (4), season rhythm (12 weeks), sleep week (7 nights of 7 h+) |
+| Streaks | Check-in week (7 days), check-in 4 weeks (at least 5 check-ins in each of 4 weeks in a row), FIFA 11+ habit (twice a week, 4 weeks), every week (4), season rhythm (12 weeks), sleep week (7 nights of 7 h+) |
 | Milestones | First match, first check-in, first FIFA 11+, home ground (first pitch), first morning HRV, whole pitch (≥ 30 s in each of the 9 zones in one session on a saved outline; not for goalkeepers), full month (every challenge of a month) |
 | Community (only while sharing) | Community member, first friend, in your competition |
 | Personal bests | Top speed record, longest sprint record |
@@ -99,3 +99,10 @@ Choice: each kind gets a need score from the player's own data (for example the 
 - Days, Monday weeks, months and seasons are Gregorian in the phone's time zone, also when the phone runs another calendar (Japanese, Buddhist, Hebrew…).
 - Rozhodnuto 4. 12. 2026 (O5): poznámka u výzvy zní „Upraveno: N dní s nemocí, bolestí nebo pauzou“ (en „Adjusted for N days of illness, pain or a break“) ve všech 6 jazycích, protože dny pozastavuje i plán přestávky.
 - Rozhodnutí: výzva „Hodnoť jednotky“ se teď nenabízí hráči, který má obvykle méně než asi 4 jednotky za měsíc (dřív dostal cíl 3 i při 2 jednotkách měsíčně, a musel by tedy trénovat víc než obvykle). Druhá možnost: nabídnout mu menší cíl 1–2. Doporučení: nechat, jak je teď (výzvu nenabízet).
+
+## Check-in badge: 4 weeks with at least 5 days (C21, Dec 2026)
+
+- Before: "check-in month" needed 30 days in a row; one missed morning sent the count to 0. Now `checkIn4Weeks` needs at least 5 check-ins (distinct days, Monday weeks) in each of 4 weeks in a row. The 5 days and the 4 weeks are our choice. It follows the weekly counting that Silverman and Barasch (2023) recommend instead of a daily chain: a missed day costs nothing as long as the week still has 5. Ill, pain and break weeks still pause as in rule 4.
+- Players who already earned "check-in month" keep it: the stored key `checkIn30` is migrated to `checkIn4Weeks` with its date (`renamedKeys`).
+- No text in the app says a series was "broken" or "lost" (searched all six languages; guard test in `PresentationTests`).
+- "Swap one challenge per month" (C21) is NOT built: challenges are generated per month and stored in the ledger, and there is no choice mechanism. A swap needs decisions on what replaces the challenge, what it does to the "full month" badge and the challenge level, and how a backup merge treats a swapped month.

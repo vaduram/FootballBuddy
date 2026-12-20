@@ -313,7 +313,7 @@ struct Engine {
             case .green: headline = t.rdGreen; tone = .good
             case .orange: headline = t.rdOneOff(off.first ?? ""); tone = .caution
             case .red: headline = t.rdSeveralOff(off.count, off.joined(separator: ", ")); tone = .caution
-            case .unknown: headline = t.rdLearning; tone = .learning
+            case .unknown: headline = t.rdLearning(result.judged, parts.count); tone = .learning
             }
         }
         let numbers = parts.map { component -> InsightNumber in
@@ -465,7 +465,7 @@ struct Engine {
         // Off for one very low answer: the sign's own sentence names it, the total itself is not below.
         let focal = verdict?.findings == [.focalItem]
         let headline = focal ? (verdict?.detail ?? t.ciLow(today.total, usualTotal))
-            : low ? t.ciLow(today.total, usualTotal) : expected ? (verdict?.detail ?? t.ciOK(today.total)) : t.ciOK(today.total)
+            : low ? t.ciLow(today.total, usualTotal) : expected ? (verdict?.detail ?? t.ciOK(today.total, usualTotal)) : t.ciOK(today.total, usualTotal)
         return PersonalInsight(
             id: "checkIn", headline: headline, tone: low ? .caution : expected ? .neutral : .good,
             numbers: numbers, meaning: meaning, watchOut: watchOut, improve: improve, patterns: checkInPatterns()
