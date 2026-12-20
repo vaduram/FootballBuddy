@@ -160,6 +160,7 @@ final class PhoneMirror {
         hasher.combine(restingHeartRate)
         hasher.combine(currentMaxHeartRate)
         hasher.combine(settings.position)
+        hasher.combine(settings.loadWeighting)
         hasher.combine(calendar.component(.hour, from: now))
         hasher.combine(calendar.startOfDay(for: now))
         return hasher.finalize()
@@ -171,7 +172,7 @@ final class PhoneMirror {
         if let loadCache, loadCache.key == key { return (loadCache.calibration, loadCache.memory) }
         count("loadState")
         let calibration = LoadCalibration.learn(sessions: summaries, restingHeartRates: restingHeartRate,
-                                                maxHeartRate: currentMaxHeartRate, position: settings.position,
+                                                maxHeartRate: currentMaxHeartRate, weighting: settings.loadWeighting, position: settings.position,
                                                 wellness: wellness, fixtures: fixtures, now: now, calendar: calendar)
         let memory = TrainingMemory.build(sessions: summaries, calibration: calibration, now: now, calendar: calendar,
                                           extras: WorkoutLoad.sessionLoads(activityLog))
