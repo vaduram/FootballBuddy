@@ -140,6 +140,8 @@ extension NutritionStrings {
         massSetOn: { "Zadáno \($0)." },
         massBackupToggle: "Zahrnout hmotnost do záloh",
         alcoholToggle: "Poznámka o alkoholu po zápasech",
+        vegetarianToggle: "Vegetariánské příklady",
+        vegetarianFooter: "Vegetariánské příklady: jídla na kartě vynechají maso. Mění se jen příklady; množství a rady zůstávají stejné.",
         minorSettingsNote: "Do 18 let karta neukazuje množství na kilogram ani nic o alkoholu a kofeinu.",
         ownLossRate: { "Tvoje obvyklá ztráta: asi \($0) za hodinu hry, z posledních \($1) vážení." }
     )

@@ -57,6 +57,10 @@ extension AppModel {
         updateWithoutReindex { $0.nutrition.alcoholNote = on }
     }
 
+    func setVegetarianExamples(_ on: Bool) {
+        updateWithoutReindex { $0.nutrition.vegetarianExamples = on }
+    }
+
     /// Delete all data: the approximate body mass is body data too.
     func clearNutritionMass() {
         updateWithoutReindex {

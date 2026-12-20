@@ -129,6 +129,8 @@ public struct NutritionStrings: Sendable {
     public let massSetOn: @Sendable (String) -> String
     public let massBackupToggle: String
     public let alcoholToggle: String
+    public let vegetarianToggle: String
+    public let vegetarianFooter: String
     public let minorSettingsNote: String
     /// The litres range with its unit, the number of weigh-ins (3 or more).
     public let ownLossRate: @Sendable (String, Int) -> String
@@ -241,7 +243,7 @@ extension NutritionStrings {
             add(.protein, proteinLabel, [proteinGrams(perMeal.lowerBound, perMeal.upperBound, perDay.lowerBound, perDay.upperBound)])
         case .gramsWithoutMass(let perMeal):
             let grams = RecoveryNutrition.proteinExampleGrams
-            let foods = MealExamples.proteinPortions(grams).map { portion($0.food, $0.amount) }
+            let foods = MealExamples.proteinPortions(grams, vegetarian: advice.vegetarianExamples).map { portion($0.food, $0.amount) }
             add(.protein, proteinLabel, [proteinPlain(perMeal.lowerBound, perMeal.upperBound, Int(grams), or(foods))])
         case .everyMeal:
             add(.protein, proteinLabel, [proteinEveryMeal])
@@ -307,7 +309,7 @@ extension NutritionStrings {
         var sections = [RecoveryWhySection(title: whyRulesTitle, lines: rules)]
         if !advice.isMinor {
             let carbs = MealExamples.carbohydrateTable().map { portion($0.food, $0.amount) }
-            let protein = MealExamples.proteinTable().map { portion($0.food, $0.amount) }
+            let protein = MealExamples.proteinTable(vegetarian: advice.vegetarianExamples).map { portion($0.food, $0.amount) }
             sections.append(RecoveryWhySection(title: whyFoodsTitle,
                                                lines: [foods100Carbs(or(carbs)), foods25Protein(or(protein)), whyFoodSource]))
         }

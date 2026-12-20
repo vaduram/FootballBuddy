@@ -16,6 +16,9 @@ public struct NutritionSettings: Codable, Sendable, Hashable {
     public var massInBackups = false
     /// The neutral alcohol sentence after matches (4.5/5 a).
     public var alcoholNote = true
+    /// Meal examples without meat (NUTRITION.md 4.6). A food preference: it changes only the examples,
+    /// stays on the device and in the player's own backup.
+    public var vegetarianExamples = false
     /// The session whose card the player closed on Today.
     public var dismissedSessionID: UUID?
 
@@ -29,6 +32,7 @@ public struct NutritionSettings: Codable, Sendable, Hashable {
         approximateMassSetAt = try? c.decodeIfPresent(Date.self, forKey: .approximateMassSetAt)
         massInBackups = (try? c.decodeIfPresent(Bool.self, forKey: .massInBackups)) ?? d.massInBackups
         alcoholNote = (try? c.decodeIfPresent(Bool.self, forKey: .alcoholNote)) ?? d.alcoholNote
+        vegetarianExamples = (try? c.decodeIfPresent(Bool.self, forKey: .vegetarianExamples)) ?? d.vegetarianExamples
         dismissedSessionID = try? c.decodeIfPresent(UUID.self, forKey: .dismissedSessionID)
     }
 }
@@ -188,6 +192,7 @@ public struct RecoveryContext: Sendable, Hashable {
     public var bedtime: Date?
     public var bodyTrackingOn: Bool
     public var alcoholNote: Bool
+    public var vegetarianExamples: Bool
     public var massCheckDue: Bool
 
     public init(sessionID: UUID, kind: SessionKind, start: Date, end: Date, activeSeconds: Double, effort: Double? = nil,
@@ -196,7 +201,7 @@ public struct RecoveryContext: Sendable, Hashable {
                 next: UpcomingSession? = nil, temperatureC: Double? = nil, weighIn: SweatLoss? = nil,
                 ownLossPerHour: ClosedRange<Double>? = nil, bodyMassKg: Double? = nil, massSource: MassSource? = nil,
                 isMinor: Bool = false, birthYearKnown: Bool = true, bedtime: Date? = nil, bodyTrackingOn: Bool = false,
-                alcoholNote: Bool = true, massCheckDue: Bool = false) {
+                alcoholNote: Bool = true, vegetarianExamples: Bool = false, massCheckDue: Bool = false) {
         self.sessionID = sessionID
         self.kind = kind
         self.start = start
@@ -222,6 +227,7 @@ public struct RecoveryContext: Sendable, Hashable {
         self.bedtime = bedtime
         self.bodyTrackingOn = bodyTrackingOn
         self.alcoholNote = alcoholNote
+        self.vegetarianExamples = vegetarianExamples
         self.massCheckDue = massCheckDue && !isMinor
     }
 }
@@ -315,6 +321,8 @@ public struct RecoveryAdvice: Sendable, Hashable {
     public var alcohol: Bool
     public var caffeineBeforeSleep: Bool
     public var examples: [MealExample]
+    /// The examples (and the protein foods named without a body mass) leave out meat.
+    public var vegetarianExamples: Bool
     public var massSource: MassSource?
     public var isMinor: Bool
     /// A known adult: the alcohol and caffeine lines of the "Why" screen too.
@@ -348,9 +356,11 @@ extension RecoveryNutrition {
         let days: BandDays = today == .heavy ? (tomorrowHeavy ? .todayAndTomorrow : .today) : (tomorrowHeavy ? .tomorrow : .today)
         let dailyDay: CarbDay = heavyDays ? .heavy : today
         // The examples never carry more than the amounts the card names.
+        let vegetarian = c.vegetarianExamples
         func meal(_ starch: Food, _ proteinFood: Food, mass: Double) -> MealExample {
             MealExamples.meal(starch, protein: proteinFood, carbs: mealCarbsPerKg * mass, protein: proteinPerKgMid * mass,
-                              carbsCap: aboutCap(round5(mealCarbsPerKg * mass)), proteinCap: proteinPerMeal(mass).upperBound)
+                              carbsCap: aboutCap(round5(mealCarbsPerKg * mass)), proteinCap: proteinPerMeal(mass).upperBound,
+                              proteinFloor: proteinPerMeal(mass).lowerBound)
         }
 
         switch gap {
@@ -367,7 +377,7 @@ extension RecoveryNutrition {
         case .again(_, let tomorrow, let morning):
             if let mass {
                 carbs = .meal(carbs: round5(mealCarbsPerKg * mass), protein: proteinPerMeal(mass))
-                examples = [meal(.rice, .chicken, mass: mass), meal(.potatoes, .eggs, mass: mass)]
+                examples = [meal(.rice, vegetarian ? .greekYogurt : .chicken, mass: mass), meal(.potatoes, .eggs, mass: mass)]
             } else {
                 carbs = .mealPlate(share)
             }
@@ -386,13 +396,13 @@ extension RecoveryNutrition {
                                   firstMeal: mass.map { round5(mealCarbsPerKg * $0) })
                 carbs = .daily
                 if let mass {
-                    examples = [meal(.pasta, .chicken, mass: mass),
+                    examples = [meal(.pasta, vegetarian ? .greekYogurt : .chicken, mass: mass),
                                 MealExamples.light(carbs: mealCarbsPerKg * mass, cap: aboutCap(round5(mealCarbsPerKg * mass)))]
                 }
             } else {
                 carbs = .usualMeals(share)
                 if let mass {
-                    examples = [meal(.pasta, .chicken, mass: mass)]
+                    examples = [meal(.pasta, vegetarian ? .greekYogurt : .chicken, mass: mass)]
                 }
             }
         }
@@ -415,7 +425,7 @@ extension RecoveryNutrition {
             carbs: carbs, daily: daily, breakfast: breakfast,
             breakfastCarbs: breakfast ? mass.map { round5(mealCarbsPerKg * $0) } : nil,
             protein: protein, fluid: fluid(c, gap: gap), alcohol: alcohol, caffeineBeforeSleep: caffeine,
-            examples: c.isMinor ? [] : examples, massSource: mass == nil ? nil : c.massSource, isMinor: c.isMinor,
+            examples: c.isMinor ? [] : examples, vegetarianExamples: c.vegetarianExamples, massSource: mass == nil ? nil : c.massSource, isMinor: c.isMinor,
             knownAdult: c.knownAdult, bodyTrackingOn: c.bodyTrackingOn, massCheckDue: c.massCheckDue && c.massSource == .manual
         )
     }
@@ -662,6 +672,7 @@ extension RecoveryNutrition {
             temperatureC: temperatureC, weighIn: weighIn, ownLossPerHour: own?.litresPerHour,
             bodyMassKg: mass?.kg, massSource: mass?.source, isMinor: isMinor, birthYearKnown: settings.birthYear != nil,
             bedtime: bedtime, bodyTrackingOn: settings.body.enabled, alcoholNote: settings.nutrition.alcoholNote,
+            vegetarianExamples: settings.nutrition.vegetarianExamples,
             massCheckDue: checkDue
         )
     }
@@ -748,6 +759,9 @@ public enum Food: String, Sendable, Hashable, CaseIterable {
         }
     }
 
+    /// Meat; the examples leave it out when the player asks for vegetarian ones.
+    public var isMeat: Bool { self == .chicken }
+
     /// Bananas and eggs come in pieces, milk in millilitres, the rest in grams.
     public var countsPieces: Bool { self == .banana || self == .eggs }
 }
@@ -786,9 +800,11 @@ public struct MealExample: Sendable, Hashable {
 /// the top of the protein range per meal.
 public enum MealExamples {
     /// A starch and a protein food: the starch carries the carbohydrate, the protein food tops the
-    /// protein up to `protein` grams. Smaller portions when that would carry more than the caps.
+    /// protein up to `protein` grams. Smaller portions when that would carry more than the caps; a
+    /// protein food that carries carbohydrate too (Greek yogurt) then takes it from the starch, so the
+    /// example stays at `proteinFloor` or above when it can.
     static func meal(_ starch: Food, protein proteinFood: Food, carbs: Double, protein: Double, carbsCap: Int,
-                     proteinCap: Int) -> MealExample {
+                     proteinCap: Int, proteinFloor: Int = 0) -> MealExample {
         let role: MealExample.Role = proteinFood == .eggs ? .alternative : .meal
         let step = proteinFood.countsPieces ? 1 : 10
         func example(_ starchGrams: Int) -> MealExample {
@@ -806,7 +822,7 @@ public enum MealExamples {
                 MealExample(role: role, portions: [Portion(starch, grams), Portion(proteinFood, $0)])
             }
         }
-        return capped(primary, smaller, carbs: carbsCap, protein: proteinCap)
+        return capped(primary, smaller, carbs: carbsCap, protein: proteinCap, proteinFloor: proteinFloor)
     }
 
     /// Small appetite after a match: half a litre of milk and bananas [N2][N19]; less milk when that
@@ -857,19 +873,25 @@ public enum MealExamples {
     }
 
     /// `primary` when it carries at most `carbs` and `protein` grams; otherwise the smaller example
-    /// that comes closest to the caps from below, or the smallest of all when none fits.
-    static func capped(_ primary: MealExample, _ smaller: [MealExample], carbs: Int, protein: Int = .max) -> MealExample {
+    /// that comes closest to the caps from below (one with `proteinFloor` grams of protein or more
+    /// when there is one), or the smallest of all when none fits.
+    static func capped(_ primary: MealExample, _ smaller: [MealExample], carbs: Int, protein: Int = .max,
+                       proteinFloor: Int = 0) -> MealExample {
         func fits(_ example: MealExample) -> Bool { example.carbs <= carbs && example.protein <= protein }
         if fits(primary) { return primary }
-        if let best = smaller.filter(fits).max(by: { ($0.carbs, $0.protein) < ($1.carbs, $1.protein) }) { return best }
+        let fitting = smaller.filter(fits)
+        let reaching = fitting.filter { $0.protein >= proteinFloor }
+        if let best = (reaching.isEmpty ? fitting : reaching).max(by: { ($0.carbs, $0.protein) < ($1.carbs, $1.protein) }) {
+            return best
+        }
         return ([primary] + smaller).min { ($0.carbs, $0.protein) < ($1.carbs, $1.protein) } ?? primary
     }
 
     /// The amount of each food that carries `grams` of protein (eggs in pieces), for the line without body mass.
-    public static func proteinPortions(_ grams: Double) -> [Portion] {
-        [Portion(.chicken, round10(grams / Food.chicken.per100g.protein * 100)),
-         Portion(.eggs, Int((grams / (Food.eggs.gramsPerUnit * Food.eggs.per100g.protein / 100)).rounded())),
-         Portion(.greekYogurt, round10(grams / Food.greekYogurt.per100g.protein * 100))]
+    public static func proteinPortions(_ grams: Double, vegetarian: Bool = false) -> [Portion] {
+        let meat = vegetarian ? [] : [Portion(.chicken, round10(grams / Food.chicken.per100g.protein * 100))]
+        return meat + [Portion(.eggs, Int((grams / (Food.eggs.gramsPerUnit * Food.eggs.per100g.protein / 100)).rounded())),
+                       Portion(.greekYogurt, round10(grams / Food.greekYogurt.per100g.protein * 100))]
     }
 
     /// What 100 g of carbohydrate or 25 g of protein looks like (the "Why?" table of NUTRITION.md 3.5).
@@ -878,8 +900,8 @@ public enum MealExamples {
             + [Portion(.banana, Int((grams / Portion(.banana, 1).carbs).rounded()))]
     }
 
-    public static func proteinTable(_ grams: Double = 25) -> [Portion] {
-        proteinPortions(grams) + [Portion(.milk, Int((grams / (Food.milk.gramsPerUnit * Food.milk.per100g.protein / 100) / 50).rounded()) * 50)]
+    public static func proteinTable(_ grams: Double = 25, vegetarian: Bool = false) -> [Portion] {
+        proteinPortions(grams, vegetarian: vegetarian) + [Portion(.milk, Int((grams / (Food.milk.gramsPerUnit * Food.milk.per100g.protein / 100) / 50).rounded()) * 50)]
     }
 
     static func round10(_ grams: Double) -> Int { Int((grams / 10).rounded()) * 10 }
