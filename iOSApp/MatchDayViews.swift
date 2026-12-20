@@ -98,8 +98,9 @@ private struct MatchDayCardBody: View {
             }
             .font(.headline)
             .accessibilityAddTraits(.isHeader)
+            let lastTime = model.matchDayLastTime(now: now)
             ForEach(plan.steps, id: \.self) { (step: MatchDayStep) in
-                MatchDayStepRow(step: step)
+                MatchDayStepRow(step: step, lastTime: lastTime)
             }
             Button {
                 editing = true
@@ -142,6 +143,8 @@ private struct MatchDayCardBody: View {
 private struct MatchDayStepRow: View {
     @Environment(AppModel.self) private var model
     let step: MatchDayStep
+    /// "Last time you wrote: ..." from the newest match's "next time" answer; shown under the goal, never copied into it.
+    var lastTime: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -176,18 +179,24 @@ private struct MatchDayStepRow: View {
     @ViewBuilder private var goalAndCueText: some View {
         let s = MatchDayStrings.current
         let words = model.settings.matchDay
-        if words.hasGoalOrCue {
-            VStack(alignment: .leading, spacing: 4) {
-                if MatchDaySettings.filled(words.processGoal) {
-                    Text(verbatim: "\(s.goalLabel): \(words.processGoal)").font(.subheadline)
+        VStack(alignment: .leading, spacing: 4) {
+            if words.hasGoalOrCue {
+                VStack(alignment: .leading, spacing: 4) {
+                    if MatchDaySettings.filled(words.processGoal) {
+                        Text(verbatim: "\(s.goalLabel): \(words.processGoal)").font(.subheadline)
+                    }
+                    if MatchDaySettings.filled(words.cueWord) {
+                        Text(verbatim: "\(s.cueLabel): \(words.cueWord)").font(.subheadline)
+                    }
                 }
-                if MatchDaySettings.filled(words.cueWord) {
-                    Text(verbatim: "\(s.cueLabel): \(words.cueWord)").font(.subheadline)
-                }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                sentence(s.goalPrompt)
             }
-            .fixedSize(horizontal: false, vertical: true)
-        } else {
-            sentence(s.goalPrompt)
+            if let lastTime {
+                Text(verbatim: lastTime).font(.footnote).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
