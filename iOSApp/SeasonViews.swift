@@ -25,6 +25,13 @@ struct SeasonView: View {
                     .pickerStyle(.menu)
                 }
 
+                let honest = CardHonestStrings.current
+                Text(honest.developmentTitle).font(.headline)
+                runningTrends
+
+                if card.comparing {
+                    Text(honest.comparisonTitle).font(.headline)
+                }
                 VStack(spacing: 8) {
                     PlayerCard(data: card)
                     cardButtons
@@ -59,7 +66,6 @@ struct SeasonView: View {
                         resultsCard(summary)
                     }
                 } trailing: {
-                    runningTrends
                     bestMatches(summary)
                     let seasonMatches = model.summaries.filter { season.contains($0.startDate) }
                     if let line = LiteratureBenchmarks.seasonContext(position: model.settings.position, matches: seasonMatches) {
@@ -184,27 +190,7 @@ struct SeasonView: View {
 
     /// Fast running and sprints over the last matches, judged against match-to-match noise.
     private var runningTrends: some View {
-        let strings = L10n.metrics
-        let trends = RunningTrend.Metric.allCases.compactMap { RunningTrendCalculator.trend($0, summaries: model.summaries) }
-        return Card {
-            if trends.isEmpty {
-                Text(strings.trendHighSpeedTitle).font(.headline)
-                Text(strings.trendLearning(0, RunningTrendCalculator.minimumMatches))
-                    .font(.subheadline).foregroundStyle(Theme.secondary)
-            }
-            ForEach(trends, id: \.metric) { trend in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(strings.trendTitle(trend.metric)).font(.headline)
-                        Spacer()
-                        Text(trend.personalZones ? strings.trendZonesPersonal : strings.trendZonesStandard)
-                            .font(.footnote).foregroundStyle(Theme.secondary)
-                    }
-                    Text(strings.trendText(trend)).font(.subheadline)
-                }
-            }
-            Text(strings.trendNote).font(.footnote).foregroundStyle(Theme.secondary)
-        }
+        Card { RunningTrendsContent() }
     }
 
     private func row(_ title: LocalizedStringKey, _ value: String) -> some View {
@@ -318,5 +304,32 @@ struct SeasonCompactCard: View {
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The player's own running history (high-speed and sprint trends); the card screen opens with it (decision P37).
+struct RunningTrendsContent: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let strings = L10n.metrics
+        let trends = RunningTrend.Metric.allCases.compactMap { RunningTrendCalculator.trend($0, summaries: model.summaries) }
+        if trends.isEmpty {
+            Text(strings.trendHighSpeedTitle).font(.headline)
+            Text(strings.trendLearning(0, RunningTrendCalculator.minimumMatches))
+                .font(.subheadline).foregroundStyle(Theme.secondary)
+        }
+        ForEach(trends, id: \.metric) { trend in
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(strings.trendTitle(trend.metric)).font(.headline)
+                    Spacer()
+                    Text(trend.personalZones ? strings.trendZonesPersonal : strings.trendZonesStandard)
+                        .font(.footnote).foregroundStyle(Theme.secondary)
+                }
+                Text(strings.trendText(trend)).font(.subheadline)
+            }
+        }
+        Text(strings.trendNote).font(.footnote).foregroundStyle(Theme.secondary)
     }
 }
