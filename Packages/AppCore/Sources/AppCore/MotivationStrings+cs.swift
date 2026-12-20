@@ -55,7 +55,7 @@ extension MotivationStrings {
         title: { kind in
             switch kind {
             case .checkIn7: "Týden s dotazníkem"
-            case .checkIn30: "Měsíc s dotazníkem"
+            case .checkIn4Weeks: "Měsíc s dotazníkem"
             case .warmUp4: "Návyk FIFA 11+"
             case .activeWeeks4: "Každý týden"
             case .activeWeeks12: "Rytmus sezóny"
@@ -77,7 +77,7 @@ extension MotivationStrings {
         rule: { kind in
             switch kind {
             case .checkIn7: "Vyplň ranní dotazník 7 dní po sobě."
-            case .checkIn30: "Vyplň ranní dotazník 30 dní po sobě."
+            case .checkIn4Weeks: "Vyplň ranní dotazník alespoň 5 dní v týdnu, 4 týdny po sobě."
             case .warmUp4: "Udělej rozcvičku FIFA 11+ dvakrát týdně, 4 týdny po sobě."
             case .activeWeeks4: "Zaznamenej aspoň jednu jednotku každý týden, 4 týdny po sobě."
             case .activeWeeks12: "Zaznamenej aspoň jednu jednotku každý týden, 12 týdnů po sobě."
