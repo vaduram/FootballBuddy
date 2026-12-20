@@ -170,6 +170,31 @@ struct PatternTestTests {
         #expect(share(newSet, players) < share(oldSet, players) / 4)
     }
 
+    /// The alcohol pattern is one test now (next-morning heart rate; sleep length only where there are too few heart-rate
+    /// mornings; HRV and the dose split are numbers without a verdict), so the set of a player is the one above without
+    /// the alcohol sleep and HRV tests. Same data, same rule: it can only be rarer.
+    @Test func theAlcoholPatternAddsNoTestToTheSet() {
+        var rng = Generator(state: 20_261_220)
+        let players = 1500
+        var oldSet = 0, newSet = 0
+        let alcoholSleepAndHRV: Set<PatternTest.Pattern> = [.habitSleep, .habitNextHRV]
+        for _ in 0..<players {
+            let d = diary(90, rng: &rng)
+            var oldAny = false, newAny = false
+            for test in Self.set {
+                let (with, without) = split(d, habit: test.habit, outcome: test.outcome)
+                let clear = PatternTest.compare(test.pattern, with, without, swc: test.swc)?.clear == true
+                if clear { oldAny = true }
+                if clear && !(test.habit == 0 && alcoholSleepAndHRV.contains(test.pattern)) { newAny = true }
+            }
+            if oldAny { oldSet += 1 }
+            if newAny { newSet += 1 }
+        }
+        print("SIM alcohol as one test: set90 before=\(Double(oldSet) / Double(players)) after=\(Double(newSet) / Double(players))")
+        #expect(newSet <= oldSet)
+        #expect(Double(newSet) / Double(players) < 0.15)
+    }
+
     @Test func aRealLargeDifferenceIsStillFound() {
         var rng = Generator(state: 77)
         let players = 400

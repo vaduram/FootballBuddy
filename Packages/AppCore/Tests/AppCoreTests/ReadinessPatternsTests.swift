@@ -134,17 +134,36 @@ struct ReadinessPatternsTests {
 
     @Test func morningsAfterAMatchStayOutOfTheHabits() {
         let matchDays = [-30, -24, -18, -12, -6]
+        let plainDrinks = Set([2, 3, 8, 9, 14, 15, 20, 21, 26, 27])
+        let wellness = (1...35).map { k in
+            entry(-k, alcohol: matchDays.contains(-k - 1) || plainDrinks.contains(k) ? .oneOrTwo : .zero)
+        }
+        let nights = (1...35).map { night(-$0, 7.5) }
+
+        let alcohol = habit(.alcohol, wellness: wellness, nights: nights, matches: matchDays.map { PlayedMatch(kickoff: day($0, hour: 15)) })
+
+        #expect(!alcohol.afterMatch)
+        #expect(alcohol.nightsWith == 10)
+        #expect(alcohol.nightsWithout == 20)
+    }
+
+    /// Most alcohol follows matches, but the mornings after matches cannot fill both groups yet: the other mornings stay the
+    /// pattern and a line says how many mornings after matches there are.
+    @Test func whenMostAlcoholFollowsMatchesButTheGroupsAreNotFilledTheOtherMorningsStay() {
+        let matchDays = [-30, -24, -18, -12, -6]
         let wellness = (1...35).map { k in entry(-k, alcohol: matchDays.contains(-k - 1) ? .oneOrTwo : .zero) }
         let nights = (1...35).map { night(-$0, 7.5) }
 
         let alcohol = habit(.alcohol, wellness: wellness, nights: nights, matches: matchDays.map { PlayedMatch(kickoff: day($0, hour: 15)) })
 
+        #expect(!alcohol.afterMatch)
         #expect(!alcohol.hasEnoughData)
         #expect(alcohol.nightsWith == 0)
         #expect(alcohol.text == "Not enough mornings yet: at least 8 with and 8 without (now 0 and 30).")
+        #expect(alcohol.lines == ["Not enough mornings after matches yet: at least 8 with alcohol and 8 without (now 5 and 0)."])
     }
 
-    @Test func alcoholIsAlsoJudgedOnNextMorningHRVAndHeartRate() {
+    @Test func alcoholIsJudgedOnNextMorningHeartRateWithHRVAsASecondLine() {
         let drinks = Set([3, 7, 11, 15, 19, 23, 27, 31])
         let wellness = (1...34).map { entry(-$0, alcohol: drinks.contains($0) ? .oneOrTwo : .zero) }
         let nights = (1...34).map { night(-$0, drinks.contains($0) ? 7.0 : 7.8) }
@@ -154,8 +173,9 @@ struct ReadinessPatternsTests {
         let alcohol = habit(.alcohol, wellness: wellness, nights: nights, hrv: hrv, resting: resting)
 
         #expect(alcohol.hasEnoughData)
+        #expect(alcohol.metric == .morningHeartRate)
+        #expect(alcohol.text.hasPrefix("Next-morning heart rate after alcohol:") && alcohol.text.contains("higher than without (8 mornings and 26 mornings)"))
         #expect(alcohol.lines.contains { $0.hasPrefix("Next-morning HRV after alcohol:") && $0.contains("lower than without (8 mornings and 26 mornings)") })
-        #expect(alcohol.lines.contains { $0.hasPrefix("Next-morning heart rate after alcohol:") && $0.contains("higher than without") })
         #expect(alcohol.lines.last == r.habitContextAlcohol)
     }
 

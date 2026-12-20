@@ -75,7 +75,27 @@ extension ReadinessCalculator {
         if let sign = hrv(today: date, values: input.morningHRV, context: context, calendar: calendar, language: language) {
             components.append(sign)
         }
-        return components
+        return afterEveningMatch(components, input: input, at: date, context: context, calendar: calendar, language: language)
+    }
+
+    /// The morning after an evening match the resting heart rate and the HRV are expected to move together (Leota 2025), so
+    /// when both are off they count as one sign: the HRV becomes `expected` and the heart rate stays off. The check-in and
+    /// the sleep count as before, and so does everything when alcohol is logged for the evening, which moves both the same
+    /// way and is not the match (READINESS.md 3.5).
+    static func afterEveningMatch(_ components: [ReadinessComponent], input: ReadinessInput, at date: Date, context: ReadinessContext,
+                                  calendar: Calendar, language: AppLanguage) -> [ReadinessComponent] {
+        let day = calendar.startOfDay(for: date)
+        guard context.followsEveningMatch(day, calendar: calendar), !drankLastEvening(input, on: day, calendar: calendar),
+              components.first(where: { $0.id == "restingHR" })?.status == .deviation,
+              let index = components.firstIndex(where: { $0.id == "hrv" && $0.status == .deviation }) else { return components }
+        var softened = components
+        softened[index].status = .expected
+        softened[index].detail += " " + L10n.readiness(language).hrvExpectedAfterEveningMatch
+        return softened
+    }
+
+    static func drankLastEvening(_ input: ReadinessInput, on day: Date, calendar: Calendar) -> Bool {
+        input.wellness.first { calendar.isStoredDay($0.day, sameDayAs: day) }?.alcohol.map { $0 != .zero } ?? false
     }
 
     /// The Today light: the count of signs off, plus the lines that explain it. Ill days rest
@@ -101,6 +121,9 @@ extension ReadinessCalculator {
         for component in off {
             let days = deviationStreak(component.id, input: input, context: context, calendar: calendar)
             if days >= persistentDays { notes.append(r.offForDays(r.signName(component.id) ?? component.title, days)) }
+        }
+        if context.followsEveningMatch(day, calendar: calendar) {
+            notes.append(drankLastEvening(input, on: day, calendar: calendar) ? r.eveningMatchWithAlcohol : r.eveningMatchExpected)
         }
         if result.provisional, result.level != .unknown { notes.append(r.provisional) }
         if result.level != .unknown { notes.append(r.basedOn(result.judged, result.components.count)) }
