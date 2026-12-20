@@ -248,6 +248,9 @@ struct TodayView: View {
             if trend.includesEstimate {
                 Text(verbatim: L10n.insights.ldIncludesEstimate).font(.footnote).foregroundStyle(Theme.secondary)
             }
+            if trend.lateRated > 0 {
+                Text(verbatim: L10n.srpe.lateCount(trend.lateRated)).font(.footnote).foregroundStyle(Theme.secondary)
+            }
             Divider().overlay(Theme.divider)
             HStack(spacing: 0) {
                 Text(L10n.load.hardDaysTitle).font(.subheadline.weight(.semibold))

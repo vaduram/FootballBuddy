@@ -314,6 +314,11 @@ final class AppModel {
                         record.details.diary?.format = .indoor
                         record.details.diary?.type = .friendly
                     }
+                    // The newest session's rating was entered days later, and its day carries the label (decision C8).
+                    if ["details", "weekreview"].contains(screen ?? ""), record.id == newest {
+                        record.details.effortRatedAt = record.startDate.addingTimeInterval(4 * 86_400)
+                        settings.setHardDayOutside(record.startDate, true)
+                    }
                     try? library.save(record, settings: settings, now: now)
                 }
                 if screen == "seasonmirror" {
@@ -321,6 +326,7 @@ final class AppModel {
                         try? library.save(record, settings: settings, now: now)
                     }
                 }
+                self.settings = settings
                 if ["fitnesstest", "addtraining", "workout"].contains(screen) {
                     for record in DemoData.fitnessTests(now: now) {
                         try? library.save(record, settings: settings, now: now)

@@ -55,6 +55,8 @@ enum LoadScenario {
         s.kind = kind
         s.startDate = start
         s.activeSeconds = minutes * 60
+        // No end of its own: the whole recorded session is the active time, exactly (`SessionSummary.recordedSeconds`).
+        s.endDate = nil
         s.effort = effort
         s.load = effort.map { Double($0) * minutes }
         s.meters = meters

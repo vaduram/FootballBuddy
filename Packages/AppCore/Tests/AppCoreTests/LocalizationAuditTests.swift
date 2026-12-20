@@ -55,6 +55,7 @@ struct LocalizationAuditTests {
         Table(name: "MobilityStrings", fields: { fields(of: L10n.mobility($0)) }, instance: { L10n.mobility($0) }),
         Table(name: "RepStrings", fields: { fields(of: L10n.reps($0)) }, instance: { L10n.reps($0) }),
         Table(name: "ScoreStrings", fields: { fields(of: L10n.score($0)) }, instance: { L10n.score($0) }),
+        Table(name: "SRPEStrings", fields: { fields(of: L10n.srpe($0)) }, instance: { L10n.srpe($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -1996,6 +1997,27 @@ extension LocalizationAuditTests {
             "legendNumber": probe(s.legendNumber),
             "legendProvisional": probe(s.legendProvisional),
             "metrics": probe(s.metrics),
+        ]
+    }
+
+    static func fields(of s: SRPEStrings) -> [String: [String]] {
+        [
+            "lateMark": probe(s.lateMark),
+            "lateWhy": probe(s.lateWhy),
+            "lateCount": probe(s.lateCount),
+            "unrecordedTitle": probe(s.unrecordedTitle),
+            "unrecordedBody": probe(s.unrecordedBody),
+            "unrecordedPlanned": probe(s.unrecordedPlanned),
+            "addSession": probe(s.addSession),
+            "addSessionTitle": probe(s.addSessionTitle),
+            "sessionStart": probe(s.sessionStart),
+            "sessionLength": probe(s.sessionLength),
+            "sessionEffort": probe(s.sessionEffort),
+            "minutesValue": probe(s.minutesValue),
+            "byHand": probe(s.byHand),
+            "returnShare": probe(s.returnShare),
+            "hardDayOutside": probe(s.hardDayOutside),
+            "hardDayOutsideNote": probe(s.hardDayOutsideNote),
         ]
     }
 }

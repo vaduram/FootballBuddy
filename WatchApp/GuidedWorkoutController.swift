@@ -382,6 +382,11 @@ final class GuidedWorkoutController {
         date.timeIntervalSince(sessionStart) - pausedTotal - (pausedAt.map { date.timeIntervalSince($0) } ?? 0)
     }
 
+    /// The whole recorded workout, the player's pauses included: the minutes in effort × minutes (decisions P13 and Q1).
+    private func recordedTime(at date: Date) -> Double {
+        date.timeIntervalSince(sessionStart)
+    }
+
     func start() {
         guard let plan else { return }
         run = GuidedRun(blocks: plan.blocks(restUntil: options.restUntil(plan, fallbackMaxHeartRate: watchMaxHeartRate?())))
@@ -637,10 +642,10 @@ final class GuidedWorkoutController {
         }
         isPaused = false
         let end = Date()
-        let active = demo ? now : activeTime(at: end)
+        let recorded = demo ? now : recordedTime(at: end)
         heartRateSource = strapSamples + watchSamples == 0 ? nil : strapSamples > watchSamples ? .strap : .watch
         let finished = GuidedResult(planID: plan.id, workout: plan.workout, end: end,
-                                    minutes: GuidedResult.minutes(activeSeconds: max(0, active)), effort: nil,
+                                    minutes: GuidedResult.minutes(activeSeconds: max(0, recorded)), effort: nil,
                                     completedWork: run.completedWork, totalWork: run.totalWork, mobility: plan.mobility)
         result = finished
         if !demo {
@@ -654,7 +659,8 @@ final class GuidedWorkoutController {
             screen = .finished
             play(.failure)
         } else {
-            effort = plan.targetEffort.upperBound
+            // The picker starts where a free session's does: a planned target would anchor the rating (decision P12).
+            effort = 5
             screen = .effort
         }
     }
@@ -705,7 +711,7 @@ final class GuidedWorkoutController {
 
     private func saveCheckpoint(at date: Date) {
         guard !demo, let plan else { return }
-        let checkpoint = GuidedCheckpoint(planID: plan.id, workout: plan.workout, activeSeconds: max(0, activeTime(at: date)),
+        let checkpoint = GuidedCheckpoint(planID: plan.id, workout: plan.workout, activeSeconds: max(0, recordedTime(at: date)),
                                           completedWork: run.completedWork, totalWork: run.totalWork, savedAt: date,
                                           mobility: plan.mobility)
         UserDefaults.standard.set(try? JSONEncoder().encode(checkpoint), forKey: Self.checkpointKey)
@@ -862,6 +868,12 @@ final class GuidedWorkoutController {
             let hips = GuidedPlanner.mobilityPlan(MobilityCatalog.set(.hips, .short), created: Date())
             show(hips, block: 6, into: 12)
             heartRate = 84
+        case "guidedeffort":
+            plan = fourByFour
+            result = GuidedResult(planID: fourByFour.id, workout: .fourByFour, end: Date(), minutes: 38, effort: nil,
+                                  completedWork: fourByFour.workBlockCount, totalWork: fourByFour.workBlockCount)
+            effort = 5
+            screen = .effort
         case "guideddone":
             plan = fourByFour
             result = GuidedResult(planID: fourByFour.id, workout: .fourByFour, end: Date(), minutes: 38, effort: 8,

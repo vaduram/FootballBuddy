@@ -181,6 +181,15 @@ public enum LoadPause: Sendable, Equatable {
     case unratedUsual
 }
 
+/// The return after a break as a share of the player's usual week before it (research Dec 2026, topic 03, decision C8):
+/// where the player is, not a prediction and not a limit.
+public struct ReturnShare: Sendable, Equatable {
+    /// The load of the last 7 days as a whole percent of `usualBefore`.
+    public var percent: Int
+    /// The mean 7-day load of the weeks before the break (`ReadinessCalculator.returnShare`).
+    public var usualBefore: Double
+}
+
 /// The session load of the last 7 days compared with the player's usual 7 days. Descriptive only.
 /// Rolling, not a calendar week, so Monday does not start again from zero.
 public struct LoadTrend: Sendable, Equatable {
@@ -196,13 +205,20 @@ public struct LoadTrend: Sendable, Equatable {
     public var estimatedInUsual: Int
     /// Why the comparison is left out although the history is long enough (LOAD.md 3.2); `nil` when it is shown.
     public var pause: LoadPause?
+    /// Sessions of the last 7 days whose rating was entered long after the session (`LateRating`): they count in full.
+    public var lateRated: Int
+    /// While the comparison pauses after a break: the last 7 days against the usual week before the break. Information only.
+    public var returnShare: ReturnShare?
 
-    public init(lastSevenDays: Double, usual: Double?, estimated: Int = 0, estimatedInUsual: Int = 0, pause: LoadPause? = nil) {
+    public init(lastSevenDays: Double, usual: Double?, estimated: Int = 0, estimatedInUsual: Int = 0, pause: LoadPause? = nil,
+                lateRated: Int = 0, returnShare: ReturnShare? = nil) {
         self.lastSevenDays = lastSevenDays
         self.usual = usual
         self.estimated = estimated
         self.estimatedInUsual = estimatedInUsual
         self.pause = pause
+        self.lateRated = lateRated
+        self.returnShare = returnShare
     }
 
     /// An estimate is inside a number the card shows: the last 7 days, or the usual week when there is one.
@@ -237,7 +253,9 @@ public struct LoadTrend: Sendable, Equatable {
     public func pauseSentence(language: AppLanguage = .current) -> String? {
         let t = L10n.insights(language)
         return switch pause {
-        case .afterBreak(let days, let left)?: t.ldAfterBreak(days, left)
+        case .afterBreak(let days, let left)?:
+            [t.ldAfterBreak(days, left), returnShare.map { L10n.srpe(language).returnShare($0.percent) }]
+                .compactMap { $0 }.joined(separator: " ")
         case .onBreak(let days)?: t.ldOnBreak(days)
         case .unratedUsual?: t.ldUnratedUsual
         case nil: nil
@@ -816,9 +834,10 @@ public enum ReadinessCalculator {
         let recent = loads.filter { $0.start >= recentStart && $0.start < recentEnd }
         let lastSevenDays = recent.reduce(0) { $0 + $1.load }
         let estimated = recent.filter(\.isEstimated).count
+        let lateRated = recent.filter(\.ratedLate).count
         // The usual needs history in all four weeks, the first one included.
         guard let first = activity.min(), first < firstUsualWeekEnd else {
-            var learning = LoadTrend(lastSevenDays: lastSevenDays, usual: nil, estimated: estimated)
+            var learning = LoadTrend(lastSevenDays: lastSevenDays, usual: nil, estimated: estimated, lateRated: lateRated)
             let firstDay = activity.min().map { calendar.startOfDay(for: $0) } ?? today
             let daysLeft = (calendar.dateComponents([.day], from: today, to: firstDay).day ?? 0) + 7 * loadUsualWeeks
             learning.learningWeeksLeft = max(1, (daysLeft + 6) / 7)
@@ -826,10 +845,35 @@ public enum ReadinessCalculator {
         }
         let inUsualWeeks = loads.filter { $0.start >= usualStart && $0.start < recentStart }
         let usualLoad = inUsualWeeks.reduce(0) { $0 + $1.load }
-        var pause = loadPause(activity.filter { $0 < recentEnd }, today: today, calendar: calendar)
+        let detail = loadPauseDetail(activity.filter { $0 < recentEnd }, today: today, calendar: calendar)
+        var pause = detail?.pause
         if pause == nil && !inUsualWeeks.isEmpty && inUsualWeeks.allSatisfy(\.isEstimated) { pause = .unratedUsual }
+        var share: ReturnShare?
+        if case .afterBreak? = pause, let before = detail?.dayBeforeBreak {
+            share = returnShare(loads: loads, activity: activity, dayBeforeBreak: before, lastSevenDays: lastSevenDays, calendar: calendar)
+        }
         return LoadTrend(lastSevenDays: lastSevenDays, usual: usualLoad / Double(loadUsualWeeks), estimated: estimated,
-                         estimatedInUsual: inUsualWeeks.filter(\.isEstimated).count, pause: pause)
+                         estimatedInUsual: inUsualWeeks.filter(\.isEstimated).count, pause: pause, lateRated: lateRated,
+                         returnShare: share)
+    }
+
+    /// Weeks of the player's usual week before a break, at most (as the usual week of the load card, `loadUsualWeeks`).
+    static let returnWeeks = loadUsualWeeks
+    /// Days of history before the break needed for a usual week to show a share: our choice, two full weeks.
+    static let returnMinimumDays = 14
+
+    /// The last 7 days as a share of the mean 7-day load over the (at most) four weeks ending on `dayBeforeBreak`; `nil`
+    /// with less than `returnMinimumDays` of history before the break or no load in it.
+    static func returnShare(loads: [SessionLoad], activity: [Date], dayBeforeBreak: Date, lastSevenDays: Double,
+                            calendar: Calendar) -> ReturnShare? {
+        guard let first = activity.min(), let end = calendar.date(byAdding: .day, value: 1, to: dayBeforeBreak) else { return nil }
+        let history = (calendar.dateComponents([.day], from: calendar.startOfDay(for: first), to: end).day ?? 0)
+        let days = min(7 * returnWeeks, history)
+        guard days >= returnMinimumDays, let start = calendar.date(byAdding: .day, value: -days, to: end) else { return nil }
+        let total = loads.filter { $0.start >= start && $0.start < end }.reduce(0) { $0 + $1.load }
+        let usual = total / Double(days) * 7
+        guard usual > 0 else { return nil }
+        return ReturnShare(percent: Int((lastSevenDays / usual * 100).rounded()), usualBefore: usual)
     }
 
     /// The same from summaries and the activity log: each recent summary in its channels with `calibration`, the extras
@@ -837,8 +881,13 @@ public enum ReadinessCalculator {
     public static func loadTrend(_ summaries: [SessionSummary], calibration: LoadCalibration, extras: [ActivityLogEntry],
                                  now: Date, calendar: Calendar = Trends.weekCalendar()) -> LoadTrend {
         let since = now.addingTimeInterval(-40 * 86_400)
-        return loadTrend(loads: summaries.filter { $0.startDate >= since }.map(calibration.load) + WorkoutLoad.sessionLoads(extras),
-                         activity: summaries.map(\.startDate) + extras.filter(\.done).map { $0.day(in: calendar) }, now: now, calendar: calendar)
+        let extraLoads = WorkoutLoad.sessionLoads(extras)
+        let activity = summaries.map(\.startDate) + extras.filter(\.done).map { $0.day(in: calendar) }
+        let trend = loadTrend(loads: summaries.filter { $0.startDate >= since }.map(calibration.load) + extraLoads,
+                              activity: activity, now: now, calendar: calendar)
+        // The weeks before a break lie further back than the window: the share needs them.
+        guard case .afterBreak? = trend.pause else { return trend }
+        return loadTrend(loads: summaries.map(calibration.load) + extraLoads, activity: activity, now: now, calendar: calendar)
     }
 
     /// The typical calibration and no extras: for inputs without the app's calibration (the load insight built from
@@ -855,20 +904,25 @@ public enum ReadinessCalculator {
     /// The break still running after 10+ full days without a session; or the last return after one, while it is less
     /// than 14 days ago.
     static func loadPause(_ activity: [Date], today: Date, calendar: Calendar) -> LoadPause? {
+        loadPauseDetail(activity, today: today, calendar: calendar)?.pause
+    }
+
+    /// `loadPause` and, after a break, the last day with a session before it.
+    static func loadPauseDetail(_ activity: [Date], today: Date, calendar: Calendar) -> (pause: LoadPause, dayBeforeBreak: Date?)? {
         let days = Set(activity.map { calendar.startOfDay(for: $0) }).sorted()
         func count(_ from: Date, _ to: Date) -> Int { calendar.dateComponents([.day], from: from, to: to).day ?? 0 }
         guard let last = days.last else { return nil }
         let idle = count(last, today)
         // Today is not over: it starts counting once a session today would come back after the same gap, so the card
         // does not switch from the break to "lighter than usual" when that session arrives.
-        if idle - 1 >= loadBreakDays { return .onBreak(days: idle) }
+        if idle - 1 >= loadBreakDays { return (.onBreak(days: idle), nil) }
         var i = days.count - 1
         while i > 0 {
             let back = days[i]
             let since = count(back, today)
             guard since < loadAfterBreakDays else { break }
             let gap = count(days[i - 1], back) - 1
-            if gap >= loadBreakDays { return .afterBreak(days: gap, daysLeft: loadAfterBreakDays - since) }
+            if gap >= loadBreakDays { return (.afterBreak(days: gap, daysLeft: loadAfterBreakDays - since), days[i - 1]) }
             i -= 1
         }
         return nil

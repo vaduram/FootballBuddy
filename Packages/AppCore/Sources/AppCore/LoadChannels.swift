@@ -204,6 +204,8 @@ public struct SessionLoad: Sendable, Hashable, Identifiable {
     /// High-speed running alone as a share of the typical match.
     public var highSpeedShare: Double?
     public var intensity: IntensityClass
+    /// The effort was entered long after the session (`LateRating`); the load still counts.
+    public var ratedLate = false
 
     public var isEstimated: Bool { source != .rated }
 }
@@ -338,7 +340,7 @@ public struct LoadCalibration: Sendable, Hashable {
         for kind in SessionKind.allCases {
             let rated = past.filter { $0.kind == kind && $0.startDate >= historyStart && ($0.load ?? 0) > 0 && $0.activeSeconds >= 600 }
             if rated.count >= TargetLoad.minimumSessions, let load = Stats.median(rated.compactMap(\.load)),
-               let minutes = Stats.median(rated.map { $0.activeSeconds / 60 }), minutes > 0 {
+               let minutes = Stats.median(rated.map { $0.recordedSeconds / 60 }), minutes > 0 {
                 calibration.loadPerMinute[kind] = load / minutes
             }
         }
@@ -360,6 +362,7 @@ public struct LoadCalibration: Sendable, Hashable {
     /// The session in all channels: effort × minutes when rated, otherwise estimated and flagged.
     public func load(_ session: SessionSummary) -> SessionLoad {
         let minutes = session.activeSeconds / 60
+        let recordedMinutes = session.recordedSeconds / 60
         let heartRate = heartRate(session)
         let load: Double
         let source: LoadSource
@@ -370,7 +373,7 @@ public struct LoadCalibration: Sendable, Hashable {
             load = heartRate.trimp * ratio
             source = .heartRate
         } else {
-            load = (loadPerMinute[session.kind] ?? Self.defaultLoadPerMinute[.training] ?? 6) * minutes
+            load = (loadPerMinute[session.kind] ?? Self.defaultLoadPerMinute[.training] ?? 6) * recordedMinutes
             source = .duration
         }
         var mechanical: Double?
@@ -389,7 +392,8 @@ public struct LoadCalibration: Sendable, Hashable {
                            load: load, source: source, effort: session.effort, heartRate: heartRate, mechanical: mechanical,
                            highSpeedShare: highSpeed,
                            intensity: Self.intensity(effort: session.load == nil ? nil : session.effort, heartRate: heartRate,
-                                                     kind: session.kind, minutes: minutes))
+                                                     kind: session.kind, minutes: minutes),
+                           ratedLate: session.ratedLate)
     }
 
     /// LOAD.md 3.6, first rule that applies. A match of 45 minutes or more is hard like in the hard-day

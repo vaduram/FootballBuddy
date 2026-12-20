@@ -191,6 +191,12 @@ struct DetailsView: View {
                             .font(.subheadline).foregroundStyle(Theme.secondary)
                     }
                     .accessibilityElement(children: .combine)
+                    if effort != nil, effort == record.details.effort, record.ratedLate {
+                        Text(verbatim: L10n.srpe.lateMark)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.secondary)
+                        Text(verbatim: L10n.srpe.lateWhy).font(.caption).foregroundStyle(Theme.secondary)
+                    }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: typeSize.isAccessibilitySize ? 5 : 10),
                               spacing: 4) {
                         ForEach(1...10, id: \.self) { value in
@@ -219,13 +225,26 @@ struct DetailsView: View {
                     TrailingRow {
                         Text("Training load · effort × minutes").font(.subheadline).foregroundStyle(Theme.secondary)
                     } trailing: {
-                        Text(effort.map { "\(Int((Double($0) * record.activeSeconds / 60).rounded()))" } ?? "--")
+                        Text(effort.map { "\(Int((Double($0) * record.recordedSeconds / 60).rounded()))" } ?? "--")
                             .font(.title3.bold()).monospacedDigit()
                     }
                     .accessibilityElement(children: .combine)
                     ForEach(model.sessionLoadLines(record.id), id: \.self) { line in
                         Text(line).font(.footnote).foregroundStyle(Theme.secondary)
                     }
+                    if record.addedByHand == true {
+                        Text(verbatim: L10n.srpe.byHand).font(.footnote).foregroundStyle(Theme.secondary)
+                    }
+                }
+
+                Card {
+                    Toggle(isOn: Binding(
+                        get: { model.settings.isHardDayOutside(record.startDate) },
+                        set: { model.setHardDayOutside(record.startDate, $0) }
+                    )) {
+                        Text(verbatim: L10n.srpe.hardDayOutside).font(.subheadline.weight(.semibold))
+                    }
+                    Text(verbatim: L10n.srpe.hardDayOutsideNote).font(.footnote).foregroundStyle(Theme.secondary)
                 }
 
                 field("Notes") {

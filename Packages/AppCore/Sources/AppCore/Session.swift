@@ -70,6 +70,9 @@ public struct SessionDetails: Codable, Sendable, Hashable {
     public var fixture: FixtureLink?
     /// Session RPE on the CR-10 scale, 1...10.
     public var effort: Int?
+    /// When the player gave or changed `effort` on the phone (`SessionLibrary.updateDetails`); `nil` for a rating from the
+    /// watch, which comes right after the session. Read by `LateRating`. Optional, so older sessions still decode.
+    public var effortRatedAt: Date?
     public var notes: String
     public var pitchID: UUID?
     /// This session's own outline, adjusted on the map; wins over `pitchID`. Optional, so older
@@ -146,6 +149,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// The hardware identifier of the watch that recorded the session (`hw.machine`, e.g. "Watch7,5"). Optional: files
     /// from before it existed and imported files have none. Nothing reads it yet.
     public var watchModel: String?
+    /// The player added this session by hand (kind, start, length, effort): it has no recording, so no distance, heart rate
+    /// or places (`ManualSession`). Optional: every recorded session decodes without it.
+    public var addedByHand: Bool?
 
     /// The record without what only the device keeps: the receiver fields of the fixes and the watch model. The
     /// payload of anything that leaves the device is built from this, so it stays as it was before those fields.
@@ -197,6 +203,12 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Recorded time without pauses and breaks between periods.
     public var activeSeconds: Double {
         intervals.reduce(0) { $0 + $1.duration }
+    }
+
+    /// The whole recorded session: from its start to the end of its last active interval, pauses and the break between
+    /// periods included. The duration in the product of effort and minutes (decisions P13 and Q1 of the December 2026 research).
+    public var recordedSeconds: Double {
+        SessionDuration.recorded(intervals: intervals)
     }
 
     public var periodCount: Int {
