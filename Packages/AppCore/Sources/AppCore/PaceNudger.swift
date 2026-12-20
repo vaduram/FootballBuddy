@@ -10,11 +10,12 @@ public enum PaceCue: String, Sendable, Equatable {
 
 /// How the wrist says "faster" or "slower" (decision H2, 4 Dec 2026: rhythms instead of 1×/2× taps). watchOS has no custom
 /// haptic patterns (Core Haptics is not on the watch), so a rhythm is a sequence of system haptics the app plays itself.
-/// A stored "count" from before H2 no longer decodes and `GuidedOptions` takes the default, `rhythm`.
+/// Off by default (decision C22): Apple warns that overused and overlapping clicks lose their use, and nobody has tested
+/// whether five clicks can be told apart on a running wrist. The player can turn the rhythm on on the plan screen.
 public enum PaceHapticStyle: String, Codable, Sendable, CaseIterable {
     /// Taps that come faster and faster: speed up. Taps that come slower and slower: slow down.
     case rhythm
-    /// Colour on the screen only.
+    /// Colour on the screen only: the default.
     case off
 }
 

@@ -843,7 +843,7 @@ The mobility and yoga sets (MOBILITY_YOGA.md, docs/MOBILITY.md) are timed differ
 
 ### 5.2 Heart-rate taps on the watch
 
-During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist (up for below, down for above) only by this rule (`GuidedNudger`). Dec 2026 (research note 22): this is the opposite of Apple's meaning of the types, Up = a value rose above a threshold, Down = fell below it ([Apple HIG, Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)); the choice should either be reversed or explicitly justified and tested on a wrist. The code keeps the current direction; reversing it needs code. A block with pace taps (§5.4) gets those instead:
+During a work block with a heart-rate target (R1, R2, R3, R10, X2, X3; X5's 1-min bouts get colour only) the watch shows the band in colour all the time and taps the wrist only by this rule (`GuidedNudger`). The tap follows Apple's meaning of the two direction types, Up = an important value rose above a threshold, Down = fell below it ([Apple HIG, Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)): a heart rate above the band plays Up, one below it plays Down (`GuidedHaptic`, decision C22, Dec 2026). Before that change the watch played them the other way round (Up for below, "speed up"). The words on the screen ("Faster", "Slower") are always there; the haptic is not the only message. Untested on a wrist: whether players read Down as "speed up" or as "you fell below". A block with pace taps (§5.4) gets those instead:
 
 | Rule | Value | Why |
 |---|---|---|
@@ -883,14 +883,14 @@ At 9 km/h this means a tap below 8.0 or above 10.0 km/h held for 30 s. In the te
 
 **One kind of tap per block.** A work block with pace taps does not also get heart-rate taps (§5.2); the heart rate keeps its colour. Pace taps "Off" gives the heart-rate taps back.
 
-**How the taps feel** (decision H2, 4 Dec 2026; the plan screen toggles Rhythm and Screen only, tapping it plays the rhythm: faster, then slower):
+**How the taps feel** (decision H2, 4 Dec 2026; the plan screen toggles Rhythm and Screen only, tapping it plays the rhythm: faster, then slower). Since decision C22 (Dec 2026) the default is **Screen only**: the rhythm is an option, off until the player turns it on, because nobody has tested it on a running wrist (below). `GuidedOptions` stores the choice under its own key, so a watch that kept the old default does not get the rhythm switched on:
 
 | Style | Faster | Slower | Notes |
 |---|---|---|---|
-| **Rhythm** (default) | five clicks coming closer: gaps 0.55, 0.45, 0.37, 0.30 s | five clicks drifting apart: 0.30, 0.37, 0.45, 0.55 s | Martin's design: the rhythm itself speeds up or slows down; 1.67 s in all (`PaceHaptics`) |
-| **Screen only** | — | — | colour on the screen, heart-rate taps as before |
+| **Rhythm** (option, off by default) | five clicks coming closer: gaps 0.55, 0.45, 0.37, 0.30 s | five clicks drifting apart: 0.30, 0.37, 0.45, 0.55 s | Martin's design: the rhythm itself speeds up or slows down; 1.67 s in all (`PaceHaptics`) |
+| **Screen only** (default) | — | — | colour on the screen, heart-rate taps as before (§5.2) |
 
-Dec 2026 (research note 22): for the click type Apple warns that overuse reduces its value and that overlapping clicks confuse; a rhythm of five clicks is exactly that case, so it should be limited and tested on a wrist ([Apple HIG, Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)). The code keeps the five-click rhythm; limiting it needs code.
+Dec 2026 (research note 22): for the click type Apple warns that overuse reduces its value and that overlapping clicks confuse; a rhythm of five clicks is exactly that case, so it should be tested on a wrist before it is the default ([Apple HIG, Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)). It stays as an option; its gaps and clicks are unchanged.
 
 The 1×/2× taps of #311 are gone; a watch that had them set plays the rhythm. The gaps, the click as the tap and the 0.3 s shortest gap are design choices (D): 0.3 s is three times the 100 ms Apple waits before a haptic that cuts a running one, and the click is the shortest system haptic by its purpose (inferred; Apple publishes no durations). To measure on a Series 4+ watch: whether five clicks 0.3 s apart arrive as five, whether a click is felt while running (fallback: the firm `.start` tap and longer gaps, one constant each), and how long the wrist heart rate pauses per rhythm. A rhythm (1.67 s) is over long before another pace tap (≥ 30 s) or a block's own haptic (never in its last 10 s) can come.
 

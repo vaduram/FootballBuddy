@@ -195,7 +195,7 @@ struct PaceNudgerTests {
         #expect(PaceNudger.quietEndSeconds < PaceNudger.minimumGapSeconds)
     }
 
-    /// H2: the 1×/2× style is gone; a stored one reads as nothing (GuidedOptions then takes the rhythm).
+    /// H2: the 1×/2× style is gone; a stored one reads as nothing (GuidedOptions then takes the default, off).
     @Test func onlyTheRhythmAndScreenOnlyRemain() {
         #expect(PaceHapticStyle.allCases == [.rhythm, .off])
         let count = try? JSONDecoder().decode(PaceHapticStyle.self, from: Data(#""count""#.utf8))

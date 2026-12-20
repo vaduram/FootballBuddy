@@ -50,7 +50,7 @@ extension GuidedStrings {
 
         paceSection: "Tempo",
         paceNone: "Kein Ziel",
-        paceHint: "Für die Läufe im Hauptteil: Die Uhr tippt, wenn du vom Tempo abweichst.",
+        paceHint: "Für die Läufe im Hauptteil: Die Anzeige zeigt, wenn du vom Tempo abweichst. Tippen ist optional, unten.",
         paceTaps: "Tempo-Tippen",
         paceStyleRhythm: "Tippen wird schneller: schneller · langsamer: langsamer",
         paceStyleOff: "Nur Anzeige",

@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the player sets on the watch's plan screen, kept on the watch: a target pace per workout for its steady runs,
-/// how pace taps feel, and whether rests end on the heart rate (WORKOUTS.md §5.4–5.5).
+/// how pace taps feel (the click rhythm is off by default), and whether rests end on the heart rate (WORKOUTS.md §5.4–5.5).
 public struct GuidedOptions: Codable, Sendable, Equatable {
     public static let storageKey = "guidedOptions"
     /// The pace picker, in half km/h. From 6 km/h (decision H9, 4 Dec 2026): below 4 km/h counts as stopped
@@ -21,7 +21,7 @@ public struct GuidedOptions: Codable, Sendable, Equatable {
     /// `nil`: `restTargetPercent` of the max heart rate.
     public var restTargetBpm: Int?
 
-    public init(paceKmh: [String: Double] = [:], paceHaptics: PaceHapticStyle = .rhythm, restByHeartRate: Bool = false,
+    public init(paceKmh: [String: Double] = [:], paceHaptics: PaceHapticStyle = .off, restByHeartRate: Bool = false,
                 restTargetBpm: Int? = nil) {
         self.paceKmh = paceKmh
         self.paceHaptics = paceHaptics
@@ -30,7 +30,7 @@ public struct GuidedOptions: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case paceKmh = "p", paceHaptics = "h", restByHeartRate = "r", restTargetBpm = "t"
+        case paceKmh = "p", paceHaptics = "h2", restByHeartRate = "r", restTargetBpm = "t"
     }
 
     /// A field this version does not know (from a newer app) is dropped, not fatal.
@@ -39,8 +39,9 @@ public struct GuidedOptions: Codable, Sendable, Equatable {
         // A pace kept from before H9 (5 or 5.5 km/h) reads as the lowest one offered now.
         paceKmh = ((try? c.decodeIfPresent([String: Double].self, forKey: .paceKmh)) ?? [:])
             .compactMapValues { $0.isFinite ? Self.clampedPace($0) : nil }
-        // "count" (1×/2× taps before H2) or a style from a newer app: the rhythm.
-        paceHaptics = (try? c.decodeIfPresent(PaceHapticStyle.self, forKey: .paceHaptics)) ?? .rhythm
+        // Decision C22: the rhythm is untested on a wrist, so it is off until the player turns it on. The key "h" of earlier
+        // versions is not read: what it held was the default, not a choice. A style from a newer app: off.
+        paceHaptics = (try? c.decodeIfPresent(PaceHapticStyle.self, forKey: .paceHaptics)) ?? .off
         restByHeartRate = (try? c.decodeIfPresent(Bool.self, forKey: .restByHeartRate)) ?? false
         let target: Int? = (try? c.decodeIfPresent(Int.self, forKey: .restTargetBpm)) ?? nil
         restTargetBpm = target.map(Self.clampedRestTarget)
