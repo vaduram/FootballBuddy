@@ -97,6 +97,8 @@ public struct DayContext: Sendable {
     /// Today in a running off-season plan (`PlanSnapshot.breakDay`, L20): on days at least three days from both matches the
     /// day advice takes its type from it. `nil` without a running break plan.
     public var breakDay: BreakDayKind?
+    /// Where the player is in an illness and the test session after it (IllnessReturn.swift); `.none` keeps the rules above.
+    public var illnessStage: IllnessReturn.Stage = .none
 
     public init(today: Date, lastMatch: Date?, nextMatch: Date?, readiness: Readiness, lastNightHours: Double?, load: LoadTrend,
                 nextMatchLabel: String? = nil) {
@@ -128,8 +130,14 @@ public enum DayPlanner {
 
         // An ill day rests, whatever the schedule or the signs say.
         if c.readiness.ill {
-            return TrainingAdvice(type: .recovery, reasons: [L10n.readiness(language).reasonIll], tip: s.warmUpTip)
+            var illReasons = [L10n.readiness(language).reasonIll]
+            if case .ill(.wholeBody) = c.illnessStage { illReasons.append(L10n.safety(language).wholeBodyAdvice) }
+            return TrainingAdvice(type: .recovery, reasons: illReasons, tip: s.warmUpTip)
         }
+        if c.illnessStage == .stoppedToday {
+            return TrainingAdvice(type: .recovery, reasons: [L10n.safety(language).stoppedToday], tip: s.warmUpTip)
+        }
+        let holdBack = c.illnessStage.holdsBack
 
         // Schedule around matches. A match recorded today wins over today's planned date,
         // which stays set after the final whistle.
@@ -140,6 +148,9 @@ public enum DayPlanner {
             var matchReasons = [s.reasonMatchToday(opponent)]
             if let memory = c.memory, memory.hardDays.streak >= memory.limits.light {
                 matchReasons.append(L10n.load(language).reasonMatchAfterStreak(memory.hardDays.streak))
+            }
+            if holdBack {
+                return TrainingAdvice(type: .light, reasons: matchReasons + [L10n.safety(language).testSessionReason], tip: s.warmUpTip)
             }
             return TrainingAdvice(type: .matchDay, reasons: matchReasons, tip: s.warmUpTip)
         } else if sinceMatch == 1 {
@@ -266,6 +277,12 @@ public enum DayPlanner {
                     reasons.append(L10n.load(language).reasonTeamOwnEffort(effort.lowerBound, effort.upperBound))
                 }
             }
+        }
+
+        // After an illness: no match load and no hard session until the test session and its checks are done or declined.
+        if holdBack {
+            if type.intensity > TrainingType.light.intensity { type = .light }
+            reasons.append(L10n.safety(language).testSessionReason)
         }
 
         var advice = TrainingAdvice(type: type, reasons: reasons, tip: s.warmUpTip, matchRoom: matchRoom)
