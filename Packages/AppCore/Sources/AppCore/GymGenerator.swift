@@ -2,7 +2,8 @@ import Foundation
 
 // The set generator and the swap list (docs/research/GYM.md §2.4 and §2.6). A set is a list of slots per body
 // part and variant; each slot takes the first fitting exercise. Compound lifts come first, big muscles before
-// small, heavier before lighter (ACSM 2009 [G22]); the slot lists themselves are the research's design (D).
+// small, heavier before lighter (ACSM 2009 [G22]); the slot lists themselves are the research's design (D). In a strength
+// block the leg strength set gets a jump in front of them (`jumpFirst`).
 // Pain never filters or orders anything here: a sore area blocks the whole set in GymRules (GYM.md §6.3).
 
 public struct GymSetRequest: Codable, Sendable, Hashable {
@@ -96,7 +97,7 @@ public enum GymGenerator {
     /// The set for a request. `recent` (exercise → last done) keeps the player's usual exercises in their slots,
     /// so the load engine can build on them; `progress` gives the Nordic and Copenhagen card doses.
     public static func generate(_ request: GymSetRequest, disliked: Set<Exercise> = [], recent: [Exercise: Date] = [:],
-                                progress: [WorkoutID: WorkoutProgress] = [:]) -> GymSetPlan {
+                                progress: [WorkoutID: WorkoutProgress] = [:], jumpFirst: Bool = false) -> GymSetPlan {
         var chosen: [GymPlannedExercise] = []
         var usedPrimary = false
         for (index, slot) in slots(request).enumerated() {
@@ -114,7 +115,24 @@ public enum GymGenerator {
                                              prescription: GymPrescription.make(info, variant: slot.variant, isPrimary: isPrimary,
                                                                                place: request.place, progress: progress)))
         }
+        if jumpFirst, request.part == .legs, request.variant == .strength {
+            chosen.insert(contentsOf: leadingJump(request, excluding: Set(chosen.map(\.exercise)), disliked: disliked, recent: recent,
+                                                  progress: progress), at: 0)
+        }
         return GymSetPlan(request: request, exercises: capJumpContacts(chosen))
+    }
+
+    /// The jump that opens a strength set for the legs while the player is fresh (research note 09, Dec 2026, decision C13).
+    /// It fills no slot (`slot` -1), so a swap keeps it a jump and the other slots keep their places.
+    static let jumpSlotIndex = -1
+    static func leadingJump(_ request: GymSetRequest, excluding taken: Set<Exercise>, disliked: Set<Exercise>, recent: [Exercise: Date],
+                            progress: [WorkoutID: WorkoutProgress]) -> [GymPlannedExercise] {
+        let slot = GymSlot([.jump], .power, [.countermovementJump, .squatJump, .boxJump])
+        guard let exercise = candidates(slot, request: request, excluding: taken, disliked: disliked, recent: recent).first,
+              let info = GymCatalog.info(exercise) else { return [] }
+        return [GymPlannedExercise(exercise: exercise, slot: jumpSlotIndex, variant: .power,
+                                   prescription: GymPrescription.make(info, variant: .power, isPrimary: false, place: request.place,
+                                                                     progress: progress))]
     }
 
     /// Replaces one exercise, keeping its slot and recalculating its dose.

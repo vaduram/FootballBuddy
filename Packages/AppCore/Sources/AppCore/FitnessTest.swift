@@ -616,8 +616,17 @@ public enum FitnessTestTrend {
 
 // MARK: 30-15 IFT trend
 
-/// The latest VIFT against the previous one, as a plain change in stages. One stage (0.5 km/h)
-/// is the smallest step the test has; no amateur typical error was found, so there is no verdict.
+/// The latest VIFT against the previous one, as a change in stages read in steps (research note 06, Buchheit 2021 and
+/// Thomas 2016, both pro or semi-pro, no amateur value found): one stage (0.5 km/h) is the typical error, 2 stages
+/// (1 km/h) a probable change, 3 stages (1.5 km/h) a clear one. The first IFT test is a trial run that judges nothing,
+/// so the comparison with it has no grade.
+public enum IFTGrade: Sendable, Equatable {
+    case withinError, likely, clear
+
+    public static let likelyStages = 2
+    public static let clearStages = 3
+}
+
 public struct IFTComparison: Sendable, Equatable {
     public var latestKmh: Double
     public var previousKmh: Double
@@ -627,6 +636,16 @@ public struct IFTComparison: Sendable, Equatable {
     public var tests: Int
 
     public var kmhChange: Double { Double(stageChange) * IFT3015.stepKmh }
+
+    /// `nil` while the earlier test is the player's first (the trial run): nothing is judged against it.
+    public var grade: IFTGrade? {
+        guard tests >= 3 else { return nil }
+        switch abs(stageChange) {
+        case ..<IFTGrade.likelyStages: return .withinError
+        case ..<IFTGrade.clearStages: return .likely
+        default: return .clear
+        }
+    }
 }
 
 public enum IFTTrend {

@@ -197,11 +197,12 @@ extension WorkoutStrings {
         deloadWeek: "Leichtere Woche (jede vierte): etwa ein Drittel weniger Umfang, gleiche Intensität.",
         maintenance: "Erhalt: 2 × 5 einmal pro Woche hält die Kraft.",
         speedLite: "Zwei Tage vor dem Spiel nur eine Kurzversion: ein paar flache Antritte mit voller Pause. Dieser Zeitpunkt ist eine Wahl der App, in Studien nicht getestet (abgeleitet).",
+        flyingLite: "Zwei Tage vor einem Spiel nur eine kurze Version: 2 oder 3 fliegende Sprints, 20 m Anlauf und dann 10 bis 20 m voll, mit voller Pause. Manche Spitzenvereine laufen so kurz vor dem Spiel einen kurzen Sprint auf Topspeed; die App bietet das als Wahl neben den Antritten an, nicht als Schutz. Dieser Zeitpunkt ist die Wahl der App, in Studien nicht getestet (geschätzt).",
 
         timingAfterTeam: "Nach dem Mannschaftstraining.",
-        timingAfterTeamOrApart: "Nach dem Mannschaftstraining oder mindestens 6 Stunden Abstand.",
+        timingAfterTeamOrApart: "Nach dem Mannschaftstraining oder mit mindestens 3 Stunden Abstand (besser 6 Stunden).",
         timingAfterTeamWithoutSprints: "Nach dem Mannschaftstraining, und nur wenn es keine Sprints hatte.",
-        noteConsiderBike: "Beinkraft in den letzten 24 Stunden: die Radversion stört die Kraft weniger.",
+        noteConsiderBike: "Beinkraft in den letzten 24 Stunden: die Radversion schont die Beine. Für die Fußballfitness ist Laufen besser, das Rad ist der Ersatz.",
         noteFirstSessions: "Neue Übung: die ersten zwei Einheiten bleiben auf Stufe 1.",
         noteKeepUpWeek: "Dein Plan hat diese Woche keine Intervalle oder Sprints, weil du mit deiner Liga mithalten willst. Diese Einheit kannst du trotzdem machen.",
         minutesToday: { "Heute \($0) Min." },
@@ -231,6 +232,8 @@ extension WorkoutStrings {
         blockLoadHigh: "Diese Woche liegt deutlich über deiner üblichen Belastung: keine zusätzliche harte Einheit.",
         blockOneHardPerDay: "Drei Tage vor dem Spiel reicht eine harte Zusatzeinheit pro Tag.",
         blockWeeklyLimit: { "Diese Woche schon \($0)-mal: das reicht fürs Erste." },
+        blockPreparationOnly: "Nur in einem Vorbereitungsplan: diese vollen Läufe sind hart für die Oberschenkelrückseite.",
+        blockWeeklyLimitElevenPlus: { "Diese Woche schon \($0)-mal Nordic, mit dem Nordic aus dem FIFA 11+: das reicht fürs Erste." },
         blockNewExercise: "Neue Übung: die ersten zwei Einheiten brauchen 4 Tage bis zum Spiel.",
         blockAlreadyDone: "Heute schon erledigt.",
         blockPlanComeback: "Dein Plan hat diese Woche keine Intervalle oder Sprints: du steigst schrittweise wieder ein.",
@@ -280,6 +283,10 @@ private let germanWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Wiederholte Sprints", "Nach kurzen Pausen wieder sprinten.",
         "Jede Wiederholung voll, Anstrengung 9 am Ende einer Serie. Brich die Serie ab, wenn du deutlich langsamer wirst.",
         "Programme mit kurzen Sprints und kurzen Pausen verbesserten die Wiederholungssprintfähigkeit und das intermittierende Laufen. Kombiniere in anderen Wochen Einzelsprints und Intervalle.")
+    case .sprintEndurance: WorkoutText(
+        "Volle 20-s-Läufe", "Sprintausdauer: wiederholte volle Läufe mit langer Pause.",
+        "Voll, Anstrengung 10, mit 2 Minuten Pause. Nur ohne Beschwerden an der Oberschenkelrückseite. Brich die Einheit ab, wenn ein Lauf langsamer wird oder die Oberschenkelrückseite spannt.",
+        "In einer kleinen Studie mit 13 jungen Profis verbesserten 6 bis 8 volle Läufe über 20 s mit 2 Minuten Pause das wiederholte Sprinten und das intermittierende Laufen mehr als dieselben Läufe mit 40 s Pause. Eine zweite kleine Studie, mit 30-s-Läufen bei Universitätsspielern, verbesserte beides ebenfalls. Hart für die Hamstrings, deshalb nur in der Vorbereitung. In den Studien waren es zwei bis drei Einheiten pro Woche; einmal pro Woche ist die Wahl der App (geschätzt).")
     case .sprintIntervals: WorkoutText(
         "30-s-Bergintervalle", "Harte aerobe und anaerobe Einheit in wenig Zeit.",
         "Fast maximal, Anstrengung 9–10, dazwischen langes Gehen. Belastet die Oberschenkelrückseite: die Radversion ist schonender.",
@@ -400,6 +407,7 @@ private let germanExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Flacher Antritt"
     case .repeatedSprint: "Voller Sprint, Start alle 20–25 s"
     case .uphillRun: "Fast maximaler Lauf bergauf"
+    case .allOutRun: "Voller Lauf, 20 s"
     case .smallSidedGame: "Kleinfeldspiel, 3 gegen 3 bis 5 gegen 5"
     case .strides: "Steigerungen"
     case .squat: "Halbe oder tiefe Kniebeuge, oder Trap-Bar-Kreuzheben"

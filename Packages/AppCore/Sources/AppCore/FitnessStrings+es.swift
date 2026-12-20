@@ -99,7 +99,12 @@ extension FitnessStrings {
         viftSame: { "La misma etapa que en la prueba anterior, hace \($0)." },
         viftNeedsMore: "Repite el 30-15 IFT dentro de unas semanas para ver cómo cambia tu capacidad.",
         viftEmpty: "Aún no hay ningún 30-15 IFT. Mide tu capacidad de carrera: en el reloj, Test físico → 30-15 IFT.",
-        viftChangeNote: "Una etapa (0,5 km/h) es el cambio más pequeño que muestra la prueba. Ningún estudio da su variación en aficionados, así que es el cambio en sí, no un veredicto.",
+        viftChangeNote: "Una etapa (0,5 km/h) es el error habitual de la prueba. Un cambio de 1 a 1,5 km/h (2 a 3 etapas) cuenta como real en un jugador. Estos límites vienen de profesionales y semiprofesionales; ningún estudio los da para aficionados.",
+        viftWithinError: "Dentro del error habitual de la prueba: todavía no es un cambio real.",
+        viftLikelyChange: "Probablemente un cambio real (1 km/h, 2 etapas).",
+        viftClearChange: "Un cambio claro (1,5 km/h, 3 etapas o más).",
+        viftFamiliarisation: "Tu primera prueba fue de familiarización y no juzga nada, por eso este cambio no se valora.",
+        viftFirstTest: "Es tu primera prueba, de familiarización: no juzga nada.",
 
         steadyTitle: "Pulso a ritmo de carrera",
         steadyExplain: "De carreras constantes de 3 minutos o más a 7–13 km/h en tus sesiones, como un trote de calentamiento: el pulso del último minuto de cada carrera, convertido a una misma velocidad. Más bajo suele significar mejor forma.",

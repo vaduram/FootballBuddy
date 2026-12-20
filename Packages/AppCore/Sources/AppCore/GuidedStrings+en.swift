@@ -99,6 +99,7 @@ private let englishShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Acceleration"
     case .repeatedSprint: "Sprint"
     case .uphillRun: "Uphill run"
+    case .allOutRun: "All-out run"
     case .smallSidedGame: "Small-sided game"
     case .strides: "Strides"
     case .squat: "Squat"

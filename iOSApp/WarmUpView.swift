@@ -20,10 +20,11 @@ struct WarmUpView: View {
                     Picker("When", selection: $mode) {
                         Text(p.warmUpModeTraining(FIFA11Plus.minutes(mode: .training))).tag(WarmUpMode.training)
                         Text(p.warmUpModeMatch(FIFA11Plus.minutes(mode: .beforeMatch))).tag(WarmUpMode.beforeMatch)
+                        Text(p.warmUpModeSplit(FIFA11Plus.minutes(mode: .beforeTrainingSplit))).tag(WarmUpMode.beforeTrainingSplit)
                         Text(p.warmUpModeAfter(FIFA11Plus.minutes(mode: .afterTraining))).tag(WarmUpMode.afterTraining)
                     }
                     .pickerStyle(.menu)
-                    if mode != .beforeMatch {
+                    if mode != .beforeMatch, mode != .beforeTrainingSplit {
                         Picker("Level for part 2", selection: $level) {
                             ForEach(1...3, id: \.self) { Text("Level \($0)").tag($0) }
                         }
@@ -33,7 +34,7 @@ struct WarmUpView: View {
                                 .foregroundStyle(Theme.accent)
                         }
                     }
-                    if mode == .afterTraining {
+                    if mode == .afterTraining || mode == .beforeTrainingSplit {
                         Text(p.warmUpAfterNote).font(.footnote).foregroundStyle(Theme.secondary)
                         Text(p.postTrainingThisWeek(model.postTrainingWarmUpsThisWeek))
                             .font(.footnote)
@@ -79,6 +80,7 @@ struct WarmUpView: View {
                         switch mode {
                         case .training: model.recordWarmUp()
                         case .afterTraining: model.recordPostTrainingWarmUp()
+                        case .beforeTrainingSplit: model.recordSplitWarmUpBefore()
                         case .beforeMatch: break
                         }
                         dismiss()

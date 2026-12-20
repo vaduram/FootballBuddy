@@ -20,7 +20,7 @@ Konvence (stejné jako DAY_PLANNING.md):
 
 1. **Před tréninkem a zápasem: dynamicky.** Statická výdrž ≥ 60 s na sval sníží sílu izolovaného svalu (ES −0,84 při ≥ 60 s), ale skok a sprint ne (skok ES +0,15; Warneke 2024 [Y35]). Kratší výdrže skoro nic nedělají a v plné rozcvičce s dynamickým pohybem potom je vliv zanedbatelný [Y1, Y2, Y3, Y5]. *Jistota: vysoká.*
 2. **Po tréninku strečink regeneraci neurychlí.** Na sílu ani na bolest svalů za 24–72 h nepomohl [Y6]. Panel expertů ho jako regeneraci nedoporučuje, ale nechává ho na chuti hráče [Y5]. *Jistota: střední (málo studií, nízká kvalita).*
-3. **Rozsah pohybu dlouhodobě roste,** když se protahuje pravidelně aspoň 2 týdny. Statický strečink a PNF víc než dynamický [Y8]. Dávka: aspoň 5 min týdně na sval a aspoň 5 dní v týdnu [Y9] (jen Thomas 2018; větší a novější Konrad 2024 [Y36] vliv frekvence, objemu ani intenzity nenašel, Arntz 2023 [Y37] našel vliv počtu opakování a času pod tahem); panel expertů radí 2–3 série denně po 30–120 s [Y5]. *Jistota: vysoká, že roste; střední pro přesnou dávku.*
+3. **Rozsah pohybu dlouhodobě roste,** když se protahuje pravidelně aspoň 2 týdny. Statický strečink a PNF víc než dynamický [Y8]. Dávka (pravidlo P5, zmírněno 20. 12. 2026, rozhodnutí C14): aspoň 5 min týdně na sval aspoň ve 3 dnech v týdnu (naše volba v rozmezí zdrojů: ACSM 2011 [Y10] aspoň 2–3 dny, Thomas 2018 [Y9] aspoň 5 dní). Původně „aspoň 5 dní“ jen podle Thomas 2018 [Y9]; větší a novější Konrad 2024 [Y36] vliv frekvence, objemu ani intenzity nenašel, Arntz 2023 [Y37] našel vliv počtu opakování a času pod tahem); panel expertů radí 2–3 série denně po 30–120 s [Y5]. *Jistota: vysoká, že roste; střední pro přesnou dávku.*
 4. **Zranění: nic neslibovat.** Nejnovější velká metaanalýza (15 studií v analýze, přes 9 000 lidí) účinek strečinku na zranění nenašla, jistota důkazů velmi nízká [Y12]. Menší metaanalýza našla méně svalových zranění, ale jen ze 3 studií [Y13]. Ve fotbale samotný strečink zadních stehen nepomohl, Nordic ano [Y14]. *Jistota: střední, že spolehlivý účinek není prokázán.*
 5. **Jóga:** v malé studii u sportovců zlepšila ohebnost a rovnováhu [Y16]. Mobilitní trénink obecně výkon sportovců nezhoršuje [Y18]. U profi fotbalistů 12 týdnů jógy 2× týdně nezhoršilo sprint ani změny směru (jen konferenční abstrakt) [Y17]. V randomizovaných studiích je stejně bezpečná jako běžné cvičení [Y19]. *Jistota: nízká až střední.*
 6. **Dýchání:** pomalé dýchání (kolem 6 dechů za minutu) zvedá HRV během cvičení a krátce po něm [Y20]. 15 min před spaním po 30 dní zlepšilo subjektivní spánek oproti sociálním sítím [Y21]. Po sprintových intervalech ale 10 min dýchání nepřineslo nic [Y22]. *Jistota: nízká až střední.* Nabízet jako zklidnění, ne jako lék na spánek.
@@ -58,7 +58,7 @@ Konvence (stejné jako DAY_PLANNING.md):
 
 - **Jednorázově [Y7]:** jakékoli protažení zvětší rozsah hned po cvičení (SMD 0,56). Statický, dynamický i PNF stejně (p = 0,72). **Ověřeno** (plný text). *Jistota: vysoká.*
 - **Dlouhodobě [Y8]:** 77 studií, 186 efektů. Strečink aspoň 2 týdny rozsah zvětší. PNF a statický víc než dynamický nebo švihový. Intenzita, délka a frekvence vyšly jako nevýznamné. **Ověřeno** (abstrakt). Kvadricepsy měly jen 3 měření bez významného zlepšení (sekundárně přes [Y5]). *Jistota: vysoká, že roste.*
-- **Dávka za týden [Y9]:** rozhoduje celkový čas za týden, ne čas v jedné jednotce. Doporučení: aspoň 5 min týdně a aspoň 5 dní v týdnu, statický strečink. **Ověřeno** (abstrakt). *Jistota: střední.*
+- **Dávka za týden [Y9]:** rozhoduje celkový čas za týden, ne čas v jedné jednotce. Doporučení zdroje: aspoň 5 min týdně a aspoň 5 dní v týdnu, statický strečink; aplikace od 20. 12. 2026 žádá aspoň 3 dny (P5, naše volba; ACSM [Y10]: aspoň 2–3 dny). **Ověřeno** (abstrakt). *Jistota: střední.*
 - **ACSM 2011 [Y10]:** výdrž 10–30 s (u starších 30–60 s), celkem 60 s na cvik, 2–4 opakování, aspoň 2–3 dny v týdnu, denně je nejlepší. PNF: stah 3–6 s na 20–75 % maxima, pak 10–30 s protažení. **Ověřeno** (plný text; frekvence jen ze sekundárních souhrnů). *Jistota: vysoká (konsenzus).*
 - **Panel expertů [Y5]:** pro okamžitý rozsah aspoň 2 výdrže po 5–30 s. Dlouhodobě statický nebo PNF, 2–3 série denně po 30–120 s na sval. **Ověřeno.**
 - **PNF [Y11]:** stah 3–10 s, preferuje se 6 s. Studie Feland a Marin (citovaná v [Y11]) našla 20 %, 60 % i 100 % maximální síly stejně účinné. **Ověřeno** (plný text přehledu); původní studii jsem nečetl.
@@ -107,7 +107,7 @@ Konvence (stejné jako DAY_PLANNING.md):
 | Rozcvička, když hráč chce statický (sety aplikace ho nepoužívají, P1) | statický | ≤ 30 s, celkem < 60 s na sval, potom dynamický pohyb | 1 | — | [Y1, Y2, Y5] |
 | Okamžitě víc rozsahu | jakýkoli | 2 × 5–30 s | 2 | — | [Y5, Y7] |
 | Udržet nebo pomalu zlepšit rozsah | statický, jóga | 30 s | 1–2 na stranu | 2–3 dny | [Y10] |
-| Zřetelně zlepšit rozsah partie | statický nebo PNF | 30–60 s, PNF 6 s stah + 20 s protažení | 2–3 na stranu | ≥ 5 dní, ≥ 5 min/sval, ≥ 2 týdny | [Y5, Y8, Y9, Y10, Y11] |
+| Zřetelně zlepšit rozsah partie | statický nebo PNF | 30–60 s, PNF 6 s stah + 20 s protažení | 2–3 na stranu | ≥ 3 dny, ≥ 5 min/sval týdně, ≥ 2 týdny | [Y5, Y8, Y9, Y10, Y11] |
 | Jóga | flow + výdrže | 3–5 dechů na pozici | — | 2× týdně (studie) | [Y16, Y17] |
 | Zklidnění, večer | dýchání 6/min | 4 s nádech, 6 s výdech | 3–15 min | dle chuti | [Y21] |
 | Válec | válec | 30–60 s na sval (D) | 1 | — | [Y26] |
@@ -118,7 +118,7 @@ Konvence (stejné jako DAY_PLANNING.md):
 - **P2** Statické výdrže, PNF a delší jóga patří po tréninku, večer nebo do volného dne. Večer na MD-1 smí krátký večerní set, mobilita za celý den nejvýš 15 min (D; přehled [Y11] popisuje pokles výkonu po PNF nejvýš asi 90 min. Že do druhého dne nic nezůstane, je odvozené.)
 - **P3** Výchozí výdrž 30 s [Y10]. Dlouhé verze setů 2 × 30 s na stranu, tedy 60 s na cvik [Y10]. Večerní sety 45–60 s (D).
 - **P4** PNF: 6 s lehký tlak (asi čtvrtina síly), 3 s povolit, 20 s protahovat, 3 kola [Y10, Y11]. 3 s povolení je D.
-- **P5** Cíl „víc rozsahu v partii“: dlouhá verze setu ≥ 5 dní v týdnu, aspoň 2–4 týdny [Y8, Y9]. Pak stačí udržovat 2–3× týdně (D).
+- **P5** Cíl „víc rozsahu v partii“: dlouhá verze setu aspoň ve 3 dnech v týdnu, dohromady ≥ 5 min na sval týdně, aspoň 2–4 týdny [Y8, Y9, Y10]; původně „≥ 5 dní“, zmírněno 20. 12. 2026 (C14: frekvence vyšla v největší metaanalýze nevýznamná, Konrad 2024 [Y36]; „3 dny“ je naše volba v rozmezí ACSM 2–3 dny a Thomas 5 dní). Pak stačí udržovat 2–3× týdně (D).
 - **P6** Žádné sliby prevence zranění ani rychlejší regenerace [Y6, Y12].
 - **P7** V katalogu nejsou polohy se zátěží na hlavu a krk (stoj na hlavě, svíčka, pluh) ani krouživé záklony hlavy (D, bezpečnost krku).
 - **P8** Dýchání pohodlně, bez zadržování dechu déle než 4 s. Nabídka „zklidnění“, ne „lepší spánek“ [Y21, Y22].
@@ -453,7 +453,7 @@ Poznámky k celým setům:
 | Rozcvičit se před vlastním tréninkem | W-PRE | před tréninkem | P1 |
 | Uvolnit se po zápase | W-POST krátká, MD+1 klidně dlouhá | 1× | jen pocit [Y6] |
 | Lépe usínat, zklidnit se | W-PM nebo W-BR 10–15 min | večer, dle chuti | [Y21], nízká jistota |
-| Víc rozsahu v jedné partii | dlouhá verze partie | ≥ 5× týdně, 2–4 týdny | P5 [Y8, Y9] |
+| Víc rozsahu v jedné partii | dlouhá verze partie | ≥ 3 dny týdně, ≥ 5 min/sval, 2–4 týdny | P5 [Y8, Y9] |
 | Udržet rozsah | krátká verze partie nebo W-AM | 2–3× týdně | [Y10] |
 | Jógu | W-YOGA 20 nebo 30 | 1–2× týdně | [Y16, Y17] |
 | Jen krátce, nemám čas | W-BR 3 min nebo krátká partie | kdykoli | D |
@@ -530,7 +530,7 @@ Poznámky k celým setům:
 
 **Zátěž:** zapisovat jako `ActivityKind.mobility` s výchozí námahou 2 (PLANNING.md), dýchání 1. W-YOGA 30 tak dá 60 AU (D, rozhodnutí 10).
 
-**Cíl „víc rozsahu“ (fáze 4):** hráč vybere partii, aplikace na 4 týdny naplánuje dlouhou verzi ≥ 5× týdně (P5), na MD-1 a před tréninkem ji přesune na večer (P1).
+**Cíl „víc rozsahu“ (fáze 4):** hráč vybere partii, aplikace na 4 týdny naplánuje dlouhou verzi aspoň ve 3 dnech týdně, ≥ 5 min na sval (P5), na MD-1 a před tréninkem ji přesune na večer (P1).
 
 ### 5.2 Hodinky: řízený časovač s haptikou
 

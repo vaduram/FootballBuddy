@@ -129,6 +129,12 @@ public struct FitnessStrings: Sendable {
     public let viftNeedsMore: String
     public let viftEmpty: String
     public let viftChangeNote: String
+    /// The staged reading of the change (see `IFTGrade`); the first test is a trial run and judges nothing.
+    public let viftWithinError: String
+    public let viftLikelyChange: String
+    public let viftClearChange: String
+    public let viftFamiliarisation: String
+    public let viftFirstTest: String
 
     // Heart rate at speed from steady runs in ordinary sessions
     public let steadyTitle: String
@@ -234,6 +240,16 @@ extension FitnessStrings {
         if comparison.stageChange > 0 { return viftFaster(stages, speed, period(comparison.days)) }
         if comparison.stageChange < 0 { return viftSlower(stages, speed, period(comparison.days)) }
         return viftSame(period(comparison.days))
+    }
+
+    /// The change in stages read against the test's typical error; the trial-run sentence while the earlier test is the first.
+    public func viftVerdict(_ comparison: IFTComparison) -> String {
+        switch comparison.grade {
+        case .withinError: viftWithinError
+        case .likely: viftLikelyChange
+        case .clear: viftClearChange
+        case nil: viftFamiliarisation
+        }
     }
 
     /// The steady-run trend in words: the values, then whether the change is beyond the player's own noise.

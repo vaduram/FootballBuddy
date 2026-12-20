@@ -395,6 +395,7 @@ public enum BackupMerge {
         // FIFA 11+ history kept in the settings, like the warm-ups it annotates: both sides, whichever settings are kept.
         mergedSettings.teamWarmUpDays = mergeDates(settings.teamWarmUpDays, backup.settings?.teamWarmUpDays)
         mergedSettings.postTrainingWarmUps = mergeDates(settings.postTrainingWarmUps, backup.settings?.postTrainingWarmUps)
+        mergedSettings.splitWarmUpParts = mergeDates(settings.splitWarmUpParts, backup.settings?.splitWarmUpParts)
         mergedSettings.achievementDates = mergeAchievementDates(settings.achievementDates, backup.settings?.achievementDates)
         mergedSettings.achievementLedger = AchievementLedger.merge(settings.achievementLedger, backup.settings?.achievementLedger)
         // The phone's community ID wins, because its profile publishes under it; a phone without one
