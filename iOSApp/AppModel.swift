@@ -134,6 +134,7 @@ final class AppModel {
     var scrollToSleepStages = false
     /// Set by the `summarycharts` demo screen: the session screen scrolls down to its heart-rate chart once.
     var scrollToHeartRate = false
+    var scrollToFitnessResult = false
     /// Set by the `score` demo screen: Today scrolls down to the readiness card once.
     var scrollToReadiness = false
     /// U3: a widget tap scrolls Today back to its top; each tap counts one up (`TodayView` watches it).
@@ -257,7 +258,7 @@ final class AppModel {
             var settings = AppSettings()
             settings.onboardingDone = !["welcome", "clubstep", "access", "lookupstep", "watchstep"].contains(screen)
             settings.birthYear = 1992
-            settings.position = screen == "cardgk" ? .goalkeeper : .midfielder
+            settings.position = ["cardgk", "matchdaykeeper", "aboutrefereekeeper"].contains(screen ?? "") ? .goalkeeper : .midfielder
             settings.foot = .right
             // The `...estimated` screens show a session whose pitch is only guessed from the track; the `...small` ones a 40 x 25 m pitch.
             let demoPitches = screen?.hasSuffix("small") == true ? DemoData.smallPitches : DemoData.pitches
@@ -380,8 +381,8 @@ final class AppModel {
                     }
                 }
                 self.settings = settings
-                if ["fitnesstest", "addtraining", "workout"].contains(screen) {
-                    for record in DemoData.fitnessTests(now: now) {
+                if ["fitnesstest", "fitnessmax", "addtraining", "workout"].contains(screen) {
+                    for record in DemoData.fitnessTests(now: now, iftPeak: screen == "fitnessmax" ? 189 : nil) {
                         try? library.save(record, settings: settings, now: now)
                     }
                 }
@@ -2516,6 +2517,11 @@ final class AppModel {
             trendsPath = [.recovery, .recoveryDetail("wellness", selected: checkIn?.points.last { $0.status == .deviation }?.day)]
         case "body": tab = .trends; trendsPath = [.body]
         case "fitnesstest": tab = .trends; trendsPath = [.fitnessTests]
+        case "fitnessmax":
+            if let test = summaries.first(where: { $0.fitnessTest?.kind == .ift3015 })?.id {
+                sessionsPath = [.summary(test)]
+                scrollToFitnessResult = true
+            }
         case "jumptest": tab = .trends; trendsPath = [.fitnessTests, .jumpTest]
         case "sprinttest": tab = .trends; trendsPath = [.fitnessTests, .sprintTest]
         case "achievements": tab = .trends; trendsPath = [.achievements]
@@ -2551,7 +2557,7 @@ final class AppModel {
         case "matchdaysettings": tab = .settings; settingsScrollTarget = "matchday"
         case "watchsettings": tab = .settings; settingsScrollTarget = "waterlock"
         case "about": tab = .settings; settingsPath = [.about]
-        case "aboutreferee": tab = .settings; settingsPath = [.about, .aboutReferee]
+        case "aboutreferee", "aboutrefereekeeper": tab = .settings; settingsPath = [.about, .aboutReferee]
         case "notificationsoff":
             tab = .settings
             notificationsDenied = true

@@ -173,7 +173,7 @@ struct RouteView: View {
         case .healthSources: HealthSourcesView()
         case .sleepSettings: SleepSettingsView()
         case .about: AboutAppView()
-        case .aboutReferee: WatchNoticeView(title: WatchPlayStrings.current.refereeTitle, text: WatchPlayStrings.current.referee)
+        case .aboutReferee: RefereeNoticeScreen()
         case .addTraining: AddTrainingView()
         case .trainingGoals(let activity): TrainingGoalsView(activity: activity)
         case .trainingOptions(let goal): TrainingOptionsView(goal: goal)

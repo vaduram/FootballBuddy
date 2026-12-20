@@ -75,6 +75,7 @@ struct LocalizationAuditTests {
         Table(name: "ScoreStrings", fields: { fields(of: L10n.score($0)) }, instance: { L10n.score($0) }),
         Table(name: "SRPEStrings", fields: { fields(of: L10n.srpe($0)) }, instance: { L10n.srpe($0) }),
         Table(name: "SafetyStrings", fields: { fields(of: L10n.safety($0)) }, instance: { L10n.safety($0) }),
+        Table(name: "IFTMaxStrings", fields: { fields(of: IFTMaxStrings.strings($0)) }, instance: { IFTMaxStrings.strings($0) }),
     ]
 
     /// Field and case ("heartRateZone#0") → text.
@@ -994,6 +995,7 @@ extension LocalizationAuditTests {
             "wearLink": probe(s.wearLink),
             "wearTitle": probe(s.wearTitle),
             "goalkeeperWear": probe(s.goalkeeperWear),
+            "goalkeeperNote": probe(s.goalkeeperNote),
             "waterLockTitle": probe(s.waterLockTitle),
             "waterLockNote": probe(s.waterLockNote),
         ]

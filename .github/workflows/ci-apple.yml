@@ -201,6 +201,8 @@ jobs:
           ALL_WATCH="$ALL_WATCH halftimetips halftimenow"
           ALL_IOS="$ALL_IOS welcomeback returnsbadge challengeswap seasongoal seasongoaledit"
           ALL_IOS="$ALL_IOS matchdiarycounters matchdiarykeeper matchdiaryreflect summarydiary seasoncounters"
+          ALL_IOS="$ALL_IOS fitnessmax"
+          ALL_IOS="$ALL_IOS matchdaykeeper aboutrefereekeeper"
           ALL_WATCH="$ALL_WATCH pitchstart pitchdone"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
