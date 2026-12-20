@@ -251,6 +251,7 @@ struct AEDSection: View {
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(onChange)
             Text(verbatim: t.aedReminder + " " + t.aedOnDevice).font(.footnote).foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if let url = SafetyCards.aedLink(.current) {
                 Link(destination: url) {
                     Label(t.aedLinkTitle, systemImage: "link").font(.footnote.weight(.semibold))
