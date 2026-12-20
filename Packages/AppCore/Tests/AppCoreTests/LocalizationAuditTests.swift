@@ -25,6 +25,8 @@ struct LocalizationAuditTests {
               instance: { MatchRecordStrings.strings($0) }),
         Table(name: "GPSQualityStrings", fields: { fields(of: GPSQualityStrings.strings($0)) },
               instance: { GPSQualityStrings.strings($0) }),
+        Table(name: "HeartRateTrustStrings", fields: { fields(of: HeartRateTrustStrings.strings($0)) },
+              instance: { HeartRateTrustStrings.strings($0) }),
         Table(name: "DayPlanStrings", fields: { fields(of: L10n.plan($0)) }, instance: { L10n.plan($0) }),
         Table(name: "FitnessStrings", fields: { fields(of: L10n.fitness($0)) }, instance: { L10n.fitness($0) }),
         Table(name: "MotivationStrings", fields: { fields(of: L10n.motivation($0)) }, instance: { L10n.motivation($0) }),
@@ -997,6 +999,19 @@ extension LocalizationAuditTests {
         ]
     }
 
+    static func fields(of s: HeartRateTrustStrings) -> [String: [String]] {
+        [
+            "whyTitle": probe(s.whyTitle),
+            "minutesNeed": probe(s.minutesNeed),
+            "minutesWhy": probe(s.minutesWhy),
+            "coverage": probe(s.coverage),
+            "coverageFast": probe(s.coverageFast),
+            "coverageWhy": probe(s.coverageWhy),
+            "wearAdvice": probe(s.wearAdvice),
+            "wearWhy": probe(s.wearWhy),
+        ]
+    }
+
     static func fields(of s: DayPlanStrings) -> [String: [String]] {
         [
             "targetRange": probe(s.targetRange),
@@ -1434,12 +1449,14 @@ extension LocalizationAuditTests {
             "freshnessPersonal": probe(s.freshnessPersonal),
             "sessionRated": probe(s.sessionRated),
             "sessionFromHeartRate": probe(s.sessionFromHeartRate),
+            "sessionFromHeartRateApprox": probe(s.sessionFromHeartRateApprox),
             "sessionFromDuration": probe(s.sessionFromDuration),
             "sessionHardMinutes": probe(s.sessionHardMinutes),
             "sessionNoHardMinutes": probe(s.sessionNoHardMinutes),
             "sessionHighSpeed": probe(s.sessionHighSpeed),
             "sessionHighSpeedTypical": probe(s.sessionHighSpeedTypical),
             "sensorOptical": probe(s.sensorOptical),
+            "sensorOpticalWhy": probe(s.sensorOpticalWhy),
             "restingAssumed": probe(s.restingAssumed),
             "metrics": probe(s.metrics),
             "dayAdviceAddendum": probe(s.dayAdviceAddendum),

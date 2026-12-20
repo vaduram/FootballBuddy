@@ -251,6 +251,10 @@ final class AppModel {
             settings.foot = .right
             // The `...estimated` screens show a session whose pitch is only guessed from the track.
             settings.pitches = screen?.hasSuffix("estimated") == true ? [] : DemoData.pitches
+            // `summarygaps`: the wrist heart rate with an age-estimated maximum (the 90 % tile is muted); `summarymeasured`: the same
+            // session with a typed-in maximum (the tile shows the number).
+            if screen == "summarygaps" { settings.maxHeartRateSource = .estimate }
+            if screen == "summarymeasured" { settings.maxHeartRateSource = .custom(190) }
             settings.checkInReminderHour = 8
             settings.warmUpReminder = true
             if screen != "routine" {
@@ -313,6 +317,13 @@ final class AppModel {
                     if ["matchdiaryindoor", "summaryindoor"].contains(screen ?? ""), record.details.opponent == "TJ Slavoj Krásná" {
                         record.details.diary?.format = .indoor
                         record.details.diary?.type = .friendly
+                    }
+                    // `summarygaps`: the watch held back the readings around the first fast efforts of the newest session.
+                    if screen == "summarygaps", record.id == newest {
+                        let fast = HeartRateAnalyzer.fastRunning(MovementAnalyzer.segments(record.locations, within: record.intervals),
+                                                                 aboveKmh: SpeedThresholds.standardHighSpeedKmh)
+                        let dropped = fast.prefix(12).map { ($0.lowerBound - 3)...($0.lowerBound + 40) }
+                        record.heartRates.removeAll { sample in dropped.contains { $0.contains(sample.time) } }
                     }
                     // The newest session's rating was entered days later, and its day carries the label (decision C8).
                     if ["details", "weekreview"].contains(screen ?? ""), record.id == newest {
@@ -2429,7 +2440,7 @@ final class AppModel {
             scrollToSleepStages = true
         case "summary", "summaryestimated": if let latest { sessionsPath = [.summary(latest)] }
         case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }
-        case "summarycharts":
+        case "summarycharts", "summarygaps", "summarymeasured":
             if let latest {
                 sessionsPath = [.summary(latest)]
                 scrollToHeartRate = true

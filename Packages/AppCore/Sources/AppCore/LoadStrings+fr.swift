@@ -52,12 +52,14 @@ extension LoadStrings {
 
         sessionRated: { "Charge \($0) : effort \($1) × \($2) min." },
         sessionFromHeartRate: { "Charge d’environ \($0), estimée d’après la fréquence cardiaque : note l’effort pour plus de précision." },
+        sessionFromHeartRateApprox: { "Charge d’environ \($0), approximative, estimée d’après la fréquence cardiaque au poignet : note l’effort pour plus de précision." },
         sessionFromDuration: { "Charge d’environ \($0), estimée d’après la durée : note l’effort pour plus de précision." },
         sessionHardMinutes: { "\($0) minutes dures ont fait \($1) % de la charge cardiaque." },
         sessionNoHardMinutes: "Aucune minute dure selon la fréquence cardiaque.",
         sessionHighSpeed: { "Courses rapides : \($0) de ton match type." },
         sessionHighSpeedTypical: { "Courses rapides : \($0) d’un match amateur type (le tien après trois matchs)." },
-        sensorOptical: "Fréquence cardiaque au poignet : moins précise à haute intensité.",
+        sensorOptical: "La charge cardiaque mesurée au poignet est approximative : le capteur est moins précis à haute intensité.",
+        sensorOpticalWhy: "Les erreurs de fréquence cardiaque grossissent dans la charge : avec le même capteur ECG dans un gilet au lieu d’une ceinture cardio, une erreur de 3,3 % sur la fréquence cardiaque est devenue 9,0 % sur la charge cardiaque, le TRIMP (Parak 2021, une étude du fabricant du capteur). La note d’effort reste le chiffre principal de la charge.",
         restingAssumed: "La fréquence cardiaque au repos est prise à 60 bpm jusqu’à ce que Santé en ait deux semaines.",
 
         metrics: { LoadStrings.frenchMetrics($0) },
@@ -76,7 +78,7 @@ extension LoadStrings {
                 what: "À partir de ta fréquence cardiaque, l’appli pondère chaque seconde d’une séance : plus elle est haute entre ta fréquence de repos et ta maximale, plus cette minute compte. Les minutes dures sont au-dessus de \(n.hardReservePercent) % de cet écart. Avec le GPS, les courses rapides (19,8 km/h et plus) et les accélérations sont comparées à ton match type.",
                 why: "Effort × minutes est une moyenne sur toute la séance, donc 30 minutes de tactique et 20 minutes de course de condition se confondent. Dans la pondération cardiaque, une minute à 90 % de l’écart compte presque quatre fois plus qu’une minute à 50 %. Les courses rapides fatiguent le plus les jambes, et la note d’effort ne les saisit qu’en partie.",
                 howItWorks: "Effort × minutes reste la charge principale. Une séance sans note d’effort reçoit une estimation d’après la fréquence cardiaque, avec ton propre rapport entre effort × minutes et charge cardiaque (la valeur médiane de tes séances notées avec fréquence cardiaque, dès qu’il y en a \(LoadCalibration.minimumRatioSessions) ; une valeur type avant), et elle est marquée comme estimée. Sans fréquence cardiaque, l’estimation vient de la durée. La fréquence cardiaque ne compte qu’avec peu de trous et sans pics invraisemblables. La fréquence de repos vient d’Apple Santé (60 bpm tant qu’il n’a pas \(LoadCalibration.restingMinimumDays) jours).",
-                whatToDo: "Continue à noter ton effort : c’est toujours le chiffre le plus fiable. Avec une ceinture thoracique, les minutes dures sont plus exactes qu’au poignet.",
+                whatToDo: "Continue à noter ton effort : c’est toujours le chiffre le plus fiable. Si tu t’entraînes avec des zones ou des intervalles ou si tu fais le test de forme, une ceinture thoracique ou un capteur optique de bras rend les minutes dures plus exactes qu’au poignet ; pour tout le reste, la montre suffit.",
                 limits: "Le capteur au poignet est moins précis à haute intensité, justement les minutes qui comptent le plus, et la chaleur fait monter la fréquence cardiaque. Le GPS de la montre sous-estime les sprints courts et les accélérations, compare-toi donc seulement à toi-même, avec le même appareil. La pondération est une formule générale, pas ta propre courbe mesurée en laboratoire.",
                 evidence: "Solide pour effort × minutes. La pondération cardiaque est une formule publiée, et l’addition mesure par mesure suit une méthode publiée. Les seuils et la comparaison au match sont des valeurs par défaut de l’appli."
             ),

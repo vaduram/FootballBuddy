@@ -56,8 +56,9 @@ struct HeartRateAnalyzerTests {
         let summary = try #require(HeartRateAnalyzer.summarize(samples, zones: zones))
 
         #expect(summary.maximum == 214)
-        // windows of five: medians 152, 153, 154, 155, 154
-        #expect(summary.sustainedMaximum == 155)
+        // Readings 5 s apart are the wrist sensor: every window that touches the 214 holds a jump over 25 bpm and is no
+        // candidate, so only the last window counts (median 154).
+        #expect(summary.sustainedMaximum == 154)
     }
 
     @Test func tooFewSamplesHaveNoSustainedMaximum() throws {

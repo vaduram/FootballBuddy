@@ -13,8 +13,9 @@ public struct PlayerProfile: Sendable, Equatable {
     /// Best sustained top speed of the last 12 months, km/h.
     public var topSpeedKmh: Double?
     /// Highest sustained heart rate of the last 12 months the zones may use: a value at or below
-    /// the age estimate as measured, a higher one only once another session came within
-    /// `maxHeartRateConfirmationBpm` of it. Without an age estimate every value needs that.
+    /// the age estimate as measured; a higher one at once when it comes from a chest strap or a 30-15 IFT (the player ran
+    /// to exhaustion), otherwise once another session came within `maxHeartRateConfirmationBpm` of it. Without an age
+    /// estimate every value needs that.
     public var maxHeartRate: Double?
 
     public init(_ summaries: [SessionSummary], now: Date, ageEstimate: Double? = nil) {
@@ -22,10 +23,24 @@ public struct PlayerProfile: Sendable, Equatable {
         let recent = summaries.filter { $0.startDate >= windowStart }
         sessions = summaries.count
         topSpeedKmh = recent.map(\.robustTopSpeed).filter { $0 > 0 }.max().map { $0 * 3.6 }
-        let rates = recent.compactMap { $0.sustainedMaxHeartRate ?? $0.maxHeartRate }.filter { $0 > 0 }
-        maxHeartRate = rates.filter { rate in
-            if let ageEstimate, rate <= ageEstimate { return true }
-            return rates.filter { abs($0 - rate) <= Self.maxHeartRateConfirmationBpm }.count >= 2
-        }.max()
+        let candidates = recent.compactMap { summary -> (rate: Double, direct: Bool)? in
+            guard let rate = summary.sustainedMaxHeartRate ?? summary.maxHeartRate, rate > 0 else { return nil }
+            return (rate, summary.measuresMaximumDirectly)
+        }
+        let rates = candidates.map(\.rate)
+        maxHeartRate = candidates.filter { candidate in
+            if let ageEstimate, candidate.rate <= ageEstimate { return true }
+            if candidate.direct { return true }
+            return rates.filter { abs($0 - candidate.rate) <= Self.maxHeartRateConfirmationBpm }.count >= 2
+        }.map(\.rate).max()
+    }
+}
+
+extension SessionSummary {
+    /// The heart rate comes from a source whose maximum the zones may learn at once (research Dec 2026, note 02, evidence
+    /// low, our choice, decision P44): a chest strap (`HeartRateProfile.sensor`), or a 30-15 IFT, which ends at exhaustion.
+    /// A wrist recording of an ordinary session still needs a second session to confirm it.
+    var measuresMaximumDirectly: Bool {
+        heartRateProfile?.sensor == .strap || fitnessTest?.kind == .ift3015
     }
 }

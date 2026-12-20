@@ -62,12 +62,14 @@ extension LoadStrings {
 
         sessionRated: { "Load \($0): effort \($1) × \($2) min." },
         sessionFromHeartRate: { "Load about \($0), estimated from heart rate: rate the effort for accuracy." },
+        sessionFromHeartRateApprox: { "Load about \($0), approximate, estimated from the wrist heart rate: rate the effort for accuracy." },
         sessionFromDuration: { "Load about \($0), estimated from the duration: rate the effort for accuracy." },
         sessionHardMinutes: { "\($0) hard minutes made up \($1) % of the heart-rate load." },
         sessionNoHardMinutes: "No hard minutes by heart rate.",
         sessionHighSpeed: { "High-speed running: \($0) of your typical match." },
         sessionHighSpeedTypical: { "High-speed running: \($0) of a typical amateur match (yours after three matches)." },
-        sensorOptical: "Wrist heart rate: less exact at high intensity.",
+        sensorOptical: "Heart-rate load from the wrist sensor is approximate: the sensor is less exact at high intensity.",
+        sensorOpticalWhy: "Errors in heart rate grow in the load: with the same ECG sensor in a vest instead of a chest strap, a 3.3 % error in heart rate became a 9.0 % error in the heart-rate load, the TRIMP (Parak 2021, one study by the sensor's maker). The effort rating stays the main load number.",
         restingAssumed: "Resting heart rate is taken as 60 bpm until Health has two weeks of it.",
 
         metrics: { LoadStrings.englishMetrics($0) },
@@ -86,7 +88,7 @@ extension LoadStrings {
                 what: "From your heart rate the app weighs every second of a session: the higher it sits between your resting and maximum heart rate, the more that minute counts. Hard minutes are those above \(n.hardReservePercent) % of that range. With GPS, high-speed running (19.8 km/h and faster) and accelerations are compared with your typical match.",
                 why: "Effort × minutes is one average for the whole session, so 30 minutes of tactics and 20 minutes of conditioning running blur together. In the heart-rate weighting a minute at 90 % of the range counts almost four times as much as a minute at 50 %. Fast running tires the legs most, and effort ratings capture it only partly.",
                 howItWorks: "Effort × minutes stays the headline load. A session without an effort rating gets an estimate from heart rate, using your own ratio of effort × minutes to heart-rate load (the middle value of your rated sessions with heart rate, once there are \(LoadCalibration.minimumRatioSessions); a typical value before that), and is marked as estimated. Without heart rate the estimate comes from the duration. Heart rate counts only with few gaps and no implausible spikes. Resting heart rate comes from Apple Health (60 bpm until it has \(LoadCalibration.restingMinimumDays) days).",
-                whatToDo: "Keep rating your effort: it is still the most reliable number. A chest strap makes the hard minutes more exact than the wrist sensor.",
+                whatToDo: "Keep rating your effort: it is still the most reliable number. If you train with zones or intervals or take the fitness test, a chest strap or an arm-worn optical sensor makes the hard minutes more exact than the wrist sensor; for everything else the watch is enough.",
                 limits: "The wrist sensor is less exact at high intensity, exactly the minutes that count most, and heat raises heart rate. Watch GPS reads short sprints and accelerations low, so compare yourself only with yourself, on the same device. The weighting is a general formula, not a lab-tested curve of your own.",
                 evidence: "Strong for effort × minutes. The heart-rate weighting is a published formula, and adding it up sample by sample follows a published method. The thresholds and the match comparison are the app's own defaults."
             ),
