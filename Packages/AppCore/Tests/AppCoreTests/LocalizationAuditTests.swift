@@ -992,6 +992,7 @@ extension LocalizationAuditTests {
             "wearLink": probe(s.wearLink),
             "wearTitle": probe(s.wearTitle),
             "goalkeeperWear": probe(s.goalkeeperWear),
+            "goalkeeperNote": probe(s.goalkeeperNote),
             "waterLockTitle": probe(s.waterLockTitle),
             "waterLockNote": probe(s.waterLockNote),
         ]

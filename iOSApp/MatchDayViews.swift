@@ -157,6 +157,7 @@ private struct MatchDayStepRow: View {
         switch step {
         case .routine: routineText
         case .goalAndCue: goalAndCueText
+        case .watchRules: watchRulesText
         default: sentence(MatchDayStrings.current.text(step, .current))
         }
     }
@@ -165,6 +166,16 @@ private struct MatchDayStepRow: View {
         Text(verbatim: text)
             .font(.subheadline)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var watchRulesText: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            sentence(MatchDayStrings.current.text(step, .current))
+            if let note = WatchPlayStrings.current.positionNote(for: model.settings.position) {
+                Text(verbatim: note).font(.footnote).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private var routineText: some View {
@@ -359,7 +370,10 @@ struct MatchDaySettingsSection: View {
 
 /// The `matchday…` demo screens: a match at 15:00 today and a fixed clock, so the shot does not depend on the hour CI runs at.
 enum MatchDayDemo {
-    static let screens: Set<String> = ["matchdaymorning", "matchdayoffer", "matchdaykickoff", "matchdayedit", "matchdaysettings"]
+    static let screens: Set<String> = ["matchdaymorning", "matchdayoffer", "matchdaykickoff", "matchdayedit", "matchdaysettings",
+                                       "matchdaykeeper"]
+    /// The screens that show the hour before the kickoff, with the player's own words filled in.
+    private static let kickoffScreens = ["matchdaykickoff", "matchdayedit", "matchdaysettings", "matchdaykeeper"]
 
     /// The other demo screens keep Today as it was: the offer is the `matchdayoffer` screen's.
     static func settings(_ screen: String?) -> MatchDaySettings {
@@ -369,7 +383,7 @@ enum MatchDayDemo {
             return words
         }
         words.enabled = screen != "matchdayoffer"
-        if ["matchdaykickoff", "matchdayedit", "matchdaysettings"].contains(screen) {
+        if kickoffScreens.contains(screen) {
             words.routine = "Boots on, music off.\nThree slow breaths.\nFirst word to the team."
             words.processGoal = "Look up before every pass"
             words.cueWord = "Calm"
@@ -387,7 +401,7 @@ enum MatchDayDemo {
     /// 10:00 on the match day, or 14:00 for the hour before the kickoff.
     static func clock(_ screen: String?, real: Date) -> Date? {
         guard let screen, screens.contains(screen) else { return nil }
-        let hour = ["matchdaykickoff", "matchdayedit", "matchdaysettings"].contains(screen) ? 14 : 10
+        let hour = kickoffScreens.contains(screen) ? 14 : 10
         return Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: real)
     }
 }
