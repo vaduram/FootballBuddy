@@ -221,7 +221,8 @@ public enum ActivitySuggester {
             let eased = c.recoveryWeek(on: day, calendar: calendar) && slot == .conditioning ? 1 : 0
             if let plan = plan(day) { return max(0, plan.count(slot) - eased) }
             switch slot {
-            case .strength: return teamPerWeek >= 2 ? 1 : 2
+            case .strength:
+                return teamPerWeek == 2 && StrengthBlock.isActive(log: c.log, on: day, calendar: calendar, startedOnly: true) ? 2 : teamPerWeek >= 2 ? 1 : 2
             case .conditioning: return teamPerWeek >= 3 ? 0 : max(0, 1 - eased)
             case .upperCore: return 1
             case .mobility: return 3

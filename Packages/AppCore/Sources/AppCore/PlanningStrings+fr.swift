@@ -46,9 +46,10 @@ extension PlanningStrings {
 
         warmUpModeTraining: { "Entraînement · \($0) min" },
         warmUpModeMatch: { "Avant un match · \($0) min" },
+        warmUpModeSplit: { "Avant l’entraînement, scindé · \($0) min" },
         warmUpModeAfter: { "Après l’entraînement · \($0) min" },
         warmUpFooter: "Le FIFA 11+ est l’échauffement de football le mieux étayé par les études chez les joueurs amateurs. Deux fois par semaine avant l’entraînement ; avant un match, seulement les parties de course. Le manuel FIFA 11+ montre chaque exercice.",
-        warmUpAfterNote: "Partie 2 après l’entraînement, 10 minutes, une fois par semaine : un essai avec des amateurs adultes l’a ajoutée à l’échauffement habituel. Elle ne compte pas comme l’une des deux séances complètes.",
+        warmUpAfterNote: "Partie 2 après l’entraînement, 10 minutes. Faite après les parties 1 et 3 avant le même entraînement, elle compte comme l’une des deux séances complètes ; seule, elle ne compte pas. Une étude avec des joueurs semi-professionnels a trouvé que la version scindée marchait aussi bien que les trois parties avant l’entraînement.",
         teamDidWarmUp: "L’équipe a fait le 11+ aujourd’hui",
         teamWarmUpCounted: "Échauffement d’équipe compté pour aujourd’hui",
         postTrainingThisWeek: { "Partie 2 après l’entraînement cette semaine : \($0)" },

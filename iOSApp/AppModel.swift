@@ -718,6 +718,8 @@ final class AppModel {
         planner.ill = state.ill
         planner.fatigueWeekPeak = memory.fatigueWeekPeak
         planner.hardExtrasOffDays = history.hardExtrasOffDays
+        planner.elevenPlusDays = warmUps + settings.postTrainingWarmUps
+        planner.preparationWeeks = planSnapshot?.preparationWeeks(calendar: Trends.weekCalendar()) ?? []
         // G16: the running plan's week reaches the library.
         let snapshot = planSnapshot
         planner.planWeeks = snapshot?.libraryWeeks(calendar: Trends.weekCalendar()) ?? []

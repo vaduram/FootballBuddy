@@ -369,7 +369,7 @@ extension WeeklyReview {
         switch fitness {
         case .test(let comparison): return s.trend(comparison, language: language)
         case .ift(let comparison): return s.vift(FitnessStrings.kmh(comparison.latestKmh, language: language)) + " · "
-            + s.viftChange(comparison, language: language)
+            + s.viftChange(comparison, language: language) + " " + s.viftVerdict(comparison)
         case .steadyRuns(let trend): return s.steadyTrendText(trend, language: language)
         case nil: return nil
         }

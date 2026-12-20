@@ -63,7 +63,7 @@ struct FitnessTestsView: View {
         .navigationTitle("Fitness test")
     }
 
-    /// VIFT is the capacity measure: shown first, with its change in stages and no verdict.
+    /// VIFT is the capacity measure: shown first, with its change in stages read against the test's typical error.
     private func capacityCard(dated: [DatedFitnessTest], strings s: FitnessStrings) -> some View {
         let ift = dated.filter { $0.outcome.kind == .ift3015 && $0.outcome.viftKmh != nil }.sorted { $0.date < $1.date }
         let change = IFTTrend.latest(dated, calendar: .current)
@@ -80,9 +80,11 @@ struct FitnessTestsView: View {
                 }
                 if let change {
                     Text(verbatim: s.viftChange(change, language: .current)).font(.subheadline)
+                    Text(verbatim: s.viftVerdict(change)).font(.subheadline)
                     Text(verbatim: s.viftChangeNote).font(.footnote).foregroundStyle(Theme.secondary)
                 } else {
                     Text(verbatim: s.viftNeedsMore).font(.subheadline).foregroundStyle(Theme.secondary)
+                    Text(verbatim: s.viftFirstTest).font(.footnote).foregroundStyle(Theme.secondary)
                 }
                 if ift.count >= 2 {
                     Chart {

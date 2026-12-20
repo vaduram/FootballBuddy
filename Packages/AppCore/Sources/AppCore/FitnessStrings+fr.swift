@@ -99,7 +99,12 @@ extension FitnessStrings {
         viftSame: { "Le même palier qu'au test précédent, il y a \($0)." },
         viftNeedsMore: "Refais le 30-15 IFT dans quelques semaines pour voir l'évolution de ta capacité.",
         viftEmpty: "Pas encore de 30-15 IFT. Il mesure ta capacité de course : sur la montre, Test physique → 30-15 IFT.",
-        viftChangeNote: "Un palier (0,5 km/h) est le plus petit changement que montre le test. Aucune étude ne donne sa variation chez les amateurs : c'est donc le changement lui-même, pas un verdict.",
+        viftChangeNote: "Un palier (0,5 km/h) est l'erreur habituelle du test. Un changement de 1 à 1,5 km/h (2 à 3 paliers) compte comme réel pour un seul joueur. Ces seuils viennent de joueurs pros et semi-pros ; aucune étude ne les donne pour les amateurs.",
+        viftWithinError: "Dans l'erreur habituelle du test : pas encore un vrai changement.",
+        viftLikelyChange: "Probablement un vrai changement (1 km/h, 2 paliers).",
+        viftClearChange: "Un changement net (1,5 km/h, 3 paliers ou plus).",
+        viftFamiliarisation: "Ton premier test était un test de découverte et ne juge rien : ce changement n'est donc pas évalué.",
+        viftFirstTest: "C'est ton premier test, un test de découverte : il ne juge rien.",
 
         steadyTitle: "FC à vitesse de course",
         steadyExplain: "À partir de courses régulières d'au moins 3 minutes entre 7 et 13 km/h dans tes séances, comme un footing d'échauffement : la FC de la dernière minute de chaque course, ramenée à une même vitesse. Plus basse signifie en général plus en forme.",

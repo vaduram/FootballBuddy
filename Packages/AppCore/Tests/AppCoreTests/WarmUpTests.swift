@@ -16,6 +16,25 @@ struct WarmUpTests {
         #expect(FIFA11Plus.minutes(beforeMatch: true) == 10)
     }
 
+    @Test func aSplitSessionIsOneFullSessionOnlyWithBothHalvesOnTheSameDay() {
+        let calendar = Trends.weekCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        let tuesdayEvening = Date(timeIntervalSince1970: 1_795_608_000 - 86_400 + 8 * 3_600)
+        let tuesdayMorning = tuesdayEvening.addingTimeInterval(-11 * 3_600)
+        let wednesday = tuesdayEvening.addingTimeInterval(24 * 3_600)
+        #expect(FIFA11Plus.splitSessionDone(before: [tuesdayMorning], after: [tuesdayEvening], on: tuesdayEvening, calendar: calendar))
+        // Part 2 alone, or parts 1 and 3 alone, or the halves on different days: not a full session.
+        #expect(!FIFA11Plus.splitSessionDone(before: [], after: [tuesdayEvening], on: tuesdayEvening, calendar: calendar))
+        #expect(!FIFA11Plus.splitSessionDone(before: [tuesdayMorning], after: [], on: tuesdayEvening, calendar: calendar))
+        #expect(!FIFA11Plus.splitSessionDone(before: [tuesdayMorning], after: [wednesday], on: wednesday, calendar: calendar))
+        // The mode shows parts 1 and 3 in every language, like the pre-match warm-up.
+        #expect(FIFA11Plus.minutes(mode: .beforeTrainingSplit) == 10)
+        for language in AppLanguage.allCases {
+            #expect(FIFA11Plus.exercises(mode: .beforeTrainingSplit, in: language).allSatisfy { $0.part != 2 })
+        }
+        // Once credited as a completion, the day counts once in the week's dose.
+        #expect(FIFA11Plus.completionsThisWeek([tuesdayEvening, tuesdayMorning], now: wednesday, calendar: calendar) == 1)
+    }
+
     @Test func levelIsClamped() {
         let plank = FIFA11Plus.exercises[6]
 

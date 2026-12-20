@@ -99,7 +99,12 @@ extension FitnessStrings {
         viftSame: { "Dieselbe Stufe wie beim vorigen Test vor \($0)." },
         viftNeedsMore: "Wiederhole den 30-15 IFT in ein paar Wochen, um zu sehen, wie sich deine Kapazität ändert.",
         viftEmpty: "Noch kein 30-15 IFT. Er misst deine Laufkapazität: auf der Uhr Fitnesstest → 30-15 IFT.",
-        viftChangeNote: "Eine Stufe (0,5 km/h) ist die kleinste Änderung, die der Test zeigt. Keine Studie nennt seine Schwankung bei Amateuren, daher ist das die Änderung selbst, kein Urteil.",
+        viftChangeNote: "Eine Stufe (0,5 km/h) ist der übliche Fehler des Tests. Eine Änderung von 1 bis 1,5 km/h (2 bis 3 Stufen) gilt bei einem einzelnen Spieler als echt. Die Grenzen stammen von Profis und Halbprofis; für Amateure nennt sie keine Studie.",
+        viftWithinError: "Im üblichen Fehlerbereich des Tests: noch keine echte Änderung.",
+        viftLikelyChange: "Wahrscheinlich eine echte Änderung (1 km/h, 2 Stufen).",
+        viftClearChange: "Eine klare Änderung (1,5 km/h, 3 Stufen oder mehr).",
+        viftFamiliarisation: "Dein erster Test war ein Kennenlerntest und bewertet nichts, deshalb wird diese Änderung nicht beurteilt.",
+        viftFirstTest: "Das ist dein erster Test, ein Kennenlerntest: Er bewertet nichts.",
 
         steadyTitle: "Puls bei Lauftempo",
         steadyExplain: "Aus gleichmäßigen Läufen von 3 Minuten oder mehr bei 7–13 km/h in deinen Einheiten, etwa beim Einlaufen: der Puls in der letzten Minute jedes Laufs, auf ein Tempo umgerechnet. Niedriger heißt meist fitter.",

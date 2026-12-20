@@ -46,9 +46,10 @@ extension PlanningStrings {
 
         warmUpModeTraining: { "Training · \($0) min" },
         warmUpModeMatch: { "Before a match · \($0) min" },
+        warmUpModeSplit: { "Before training, split · \($0) min" },
         warmUpModeAfter: { "After training · \($0) min" },
         warmUpFooter: "FIFA 11+ is the football warm-up with the best trial evidence for amateur players. Twice a week before training; before a match only the running parts. The FIFA 11+ manual shows how to do each exercise.",
-        warmUpAfterNote: "Part 2 after training, 10 minutes, once a week: one trial with adult amateur players added it to the usual warm-up. It does not count as one of the two full sessions.",
+        warmUpAfterNote: "Part 2 after training, 10 minutes. Done after parts 1 and 3 before the same training, it counts as one of the two full sessions; on its own it does not. A trial with semi-professional players found the split version worked as well as doing all three parts before training.",
         teamDidWarmUp: "The team did the 11+ today",
         teamWarmUpCounted: "Team warm-up counted for today",
         postTrainingThisWeek: { "Part 2 after training this week: \($0)" },
