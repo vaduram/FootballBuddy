@@ -156,6 +156,7 @@ public struct WorkoutStrings: Sendable {
     public let deloadWeek: String
     public let maintenance: String
     public let speedLite: String
+    public let flyingLite: String
 
     // Today's conditions
     public let timingAfterTeam: String
@@ -202,6 +203,8 @@ public struct WorkoutStrings: Sendable {
     public let blockOneHardPerDay: String
     /// Sessions of this kind done this week.
     public let blockWeeklyLimit: @Sendable (Int) -> String
+    public let blockPreparationOnly: String
+    public let blockWeeklyLimitElevenPlus: @Sendable (Int) -> String
     public let blockNewExercise: String
     public let blockAlreadyDone: String
     /// G16: a comeback week without intervals; a break's rest week.

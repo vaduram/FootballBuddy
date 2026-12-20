@@ -20,9 +20,9 @@ struct WorkoutLibraryTests {
     func w(_ id: WorkoutID) -> Workout { WorkoutCatalog.workout(id) }
 
     func context(to: Int?, since: Int?, team: Bool = false, perWeek: Int = 2, readiness: ReadinessLevel = .green,
-                 offset: Int = 0) -> WorkoutDayContext {
+                 offset: Int = 0, pain: [BodyRegion: Int] = [:]) -> WorkoutDayContext {
         WorkoutDayContext(day: day(0), offset: offset, daysToMatch: to, daysSinceMatch: since, teamSession: team,
-                          teamSessionsPerWeek: perWeek, readiness: readiness)
+                          teamSessionsPerWeek: perWeek, readiness: readiness, pain: pain)
     }
 
     func block(_ id: WorkoutID, _ c: WorkoutDayContext, progress: WorkoutProgress? = nil,
@@ -47,10 +47,10 @@ struct WorkoutLibraryTests {
 
     // MARK: Catalogue
 
-    @Test func catalogueHasAllTwentySevenResearchWorkoutsAndTheBodyAreaProgrammes() {
+    @Test func catalogueHasAllTwentyEightResearchWorkoutsAndTheBodyAreaProgrammes() {
         let codes = Set(WorkoutCatalog.all.filter { !$0.id.code.hasPrefix("B") }.map(\.id.code))
-        let expected = Set((1...10).map { "R\($0)" } + (1...8).map { "S\($0)" } + ["C1", "C2"] + (1...6).map { "X\($0)" } + ["M1"])
-        #expect(expected.count == 27)
+        let expected = Set((1...11).map { "R\($0)" } + (1...8).map { "S\($0)" } + ["C1", "C2"] + (1...6).map { "X\($0)" } + ["M1"])
+        #expect(expected.count == 28)
         #expect(codes == expected)
         #expect(WorkoutCatalog.bodyAreas == [.ankleBalance, .copenhagen, .nordic, .calfStrength, .kneeStrength, .backTrunk])
         for id in WorkoutCatalog.bodyAreas { #expect(w(id).isBodyArea, "\(id.code)") }
@@ -87,7 +87,7 @@ struct WorkoutLibraryTests {
     /// X6 is a hard class, so it keeps 3 days away like the others. R7-lite and
     /// NHE maintenance (low leg cost) are the two exceptions, tested with MD-2.
     @Test func hardWorkoutsKeepThreeDaysFromBothMatches() {
-        for workout in WorkoutCatalog.all where workout.workoutClass.isHard && ![.acceleration, .nordic].contains(workout.id) {
+        for workout in WorkoutCatalog.all where workout.workoutClass.isHard && ![.acceleration, .maxSpeed, .nordic].contains(workout.id) {
             for c in [context(to: 2, since: nil), context(to: 6, since: 2)] {
                 #expect(!WorkoutRules.evaluate(workout, on: c, progress: habituated(workout.id)).isAllowed, "\(workout.id.code)")
             }
@@ -136,7 +136,16 @@ struct WorkoutLibraryTests {
         let later = context(to: 2, since: nil, readiness: .unknown, offset: 1)
         #expect(permit(.acceleration, later)?.variant == .speedLite)
         #expect(block(.acceleration, context(to: 2, since: nil, readiness: .orange, offset: 1)) == .speedLiteNeedsGreen)
-        #expect(block(.maxSpeed, c) == .beforeMatch(needed: 3))
+        // P17 (Dec 2026): flying runs are the other half of the choice, under the same conditions.
+        #expect(permit(.maxSpeed, c)?.variant == .flyingLite)
+        #expect(permit(.maxSpeed, c)?.minutes(for: w(.maxSpeed)) == 20...25)
+        #expect(permit(.maxSpeed, context(to: 2, since: 4))?.variant == .flyingLite)
+        #expect(block(.maxSpeed, context(to: 2, since: nil, readiness: .orange)) == .speedLiteNeedsGreen)
+        #expect(block(.maxSpeed, context(to: 2, since: nil, readiness: .unknown)) == .speedLiteNeedsGreen)
+        #expect(block(.maxSpeed, context(to: 2, since: 2)) != nil)
+        #expect(block(.maxSpeed, context(to: 2, since: nil, pain: [.hamstring: 1])) == .sore(.hamstring))
+        // The repeated sprints and the intervals are still kept three days away.
+        #expect(block(.repeatedSprints, c) == .beforeMatch(needed: 3))
     }
 
     /// The page names the class of the phase: NHE maintenance is no longer "hard on the legs".
@@ -560,7 +569,8 @@ struct WorkoutLibraryTests {
     /// The page's "Up to N× a week" is the cap the rules apply, not the catalogue's number.
     @Test func workoutPageNamesTheWeeklyCapTheRulesApply() {
         let two = WeeklySchedule(sessions: [TeamSession(weekday: 2, startMinutes: 1080), TeamSession(weekday: 4, startMinutes: 1080)])
-        let p = planner(matches: [12], schedule: two)
+        // Strength done seven weeks ago: the block is over and the in-season cap is one a week.
+        let p = planner(matches: [12], schedule: two, log: [done(.heavyLegs, -49)])
         #expect(p.weeklyCap(.heavyLegs) == 1)
         #expect(p.weeklyCap(.heavyLegs, goal: .legStrength) == 2)
         #expect(p.weeklyCap(.copenhagen) == 2)
@@ -584,7 +594,7 @@ struct WorkoutLibraryTests {
     /// the page opened from that goal must evaluate it with the goal too.
     @Test func goalCarriesFromTheListToTheWorkoutPage() {
         let two = WeeklySchedule(sessions: [TeamSession(weekday: 2, startMinutes: 1080), TeamSession(weekday: 4, startMinutes: 1080)])
-        let p = planner(matches: [12], schedule: two, log: [done(.heavyLegs, -1)])
+        let p = planner(matches: [12], schedule: two, log: [done(.heavyLegs, -49), done(.heavyLegs, -1)])
         let listed = p.options(.legStrength).first { $0.id == .heavyLegs }
         #expect(listed?.availability.isAllowed == true)
         #expect(p.availability(.heavyLegs, goal: .legStrength) == listed?.availability)

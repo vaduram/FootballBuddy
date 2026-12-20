@@ -629,7 +629,9 @@ struct GymTests {
         #expect(load.load == 350)
         // Two team sessions a week: one leg-strength session; the second custom set is over the cap.
         let schedule = WeeklySchedule(sessions: [TeamSession(weekday: 3, startMinutes: 18 * 60), TeamSession(weekday: 5, startMinutes: 18 * 60)])
-        let p = planner(matches: [6], schedule: schedule, log: [entry])
+        // A strength base from seven weeks ago: no block, one a week.
+        let base = ActivityLogEntry(day: day(-49, hour: 18), kind: .gymStrength, done: true, workout: .heavyLegs, minutes: 45, effort: 7)
+        let p = planner(matches: [6], schedule: schedule, log: [base, entry])
         #expect(GymRules.evaluate(set, planner: p).availability.block == .weeklyLimit(1))
         #expect(p.availability(.heavyLegs).block == .weeklyLimit(1))
         // The Nordic inside counts toward the Nordic programme: its exposures and its weekly count.

@@ -197,13 +197,14 @@ extension WorkoutStrings {
         deloadWeek: "Semaine allégée (une sur quatre) : environ un tiers de volume en moins, même intensité.",
         maintenance: "Entretien : 2 × 5 une fois par semaine maintient la force.",
         speedLite: "Deux jours avant un match, seulement une version courte : quelques accélérations à plat avec récupération complète. Ce moment est un choix de l’app, non testé dans les études (déduit).",
+        flyingLite: "Deux jours avant un match, seulement une version courte : 2 ou 3 sprints lancés, 20 m d’élan puis 10 à 20 m à fond, avec récupération complète. Certains clubs de haut niveau incluent un court sprint à vitesse maximale si près d’un match ; l’appli le propose comme choix à côté des accélérations, pas comme une protection. Ce moment est un choix de l’appli, non testé dans des études (estimé).",
 
         timingAfterTeam: "Après l’entraînement d’équipe.",
-        timingAfterTeamOrApart: "Après l’entraînement d’équipe, ou au moins 6 heures d’écart.",
+        timingAfterTeamOrApart: "Après l’entraînement d’équipe, ou avec au moins 3 heures d’écart (6 heures, c’est mieux).",
         timingAfterTeamWithoutSprints: "Après l’entraînement d’équipe, et seulement s’il n’y avait pas de sprints.",
         noteBreaststroke: "Ton aine est marquée comme douloureuse : évite les battements de brasse.",
         noteShortLever: "Ton genou est marqué comme douloureux : garde le bras de levier court (genou sur le banc).",
-        noteConsiderBike: "Force des jambes dans les dernières 24 heures : la version à vélo gêne moins la force.",
+        noteConsiderBike: "Force des jambes dans les dernières 24 heures : la version à vélo ménage les jambes. Pour la condition physique du foot, la course est préférable ; le vélo la remplace.",
         noteFirstSessions: "Nouvel exercice : les deux premières séances restent au niveau 1.",
         noteKeepUpWeek: "Ton plan ne prévoit cette semaine ni fractionné ni sprints, car tu veux tenir le rythme de ton championnat. Tu peux quand même faire cette séance.",
         minutesToday: { "Aujourd’hui \($0) min." },
@@ -233,6 +234,8 @@ extension WorkoutStrings {
         blockLoadHigh: "Cette semaine est bien au-dessus de ta charge habituelle : pas de séance dure en plus.",
         blockOneHardPerDay: "Trois jours avant le match, un seul complément dur par jour suffit.",
         blockWeeklyLimit: { "Déjà \($0) fois cette semaine : ça suffit pour l’instant." },
+        blockPreparationOnly: "Seulement dans un plan de préparation : ces courses à fond sont dures pour l’arrière de la cuisse.",
+        blockWeeklyLimitElevenPlus: { "Déjà \($0) fois cette semaine, avec le Nordic du FIFA 11+ : ça suffit pour l’instant." },
         blockNewExercise: "Nouvel exercice : les deux premières séances demandent 4 jours avant un match.",
         blockAlreadyDone: "Déjà fait aujourd’hui.",
         blockPlanComeback: "Ton plan ne prévoit cette semaine ni fractionné ni sprints : tu reprends progressivement.",
@@ -282,6 +285,10 @@ private let frenchWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Sprints répétés", "Resprinter après de courtes pauses.",
         "À fond à chaque répétition, effort 9 à la fin d’une série. Arrête la série si tu ralentis nettement.",
         "Des programmes de sprints courts avec récupérations courtes ont amélioré la capacité à répéter les sprints et la course intermittente. Les autres semaines, ajoute des sprints isolés et des intervalles.")
+    case .sprintEndurance: WorkoutText(
+        "Courses à fond de 20 s", "Endurance de sprint : courses à fond répétées avec de longues pauses.",
+        "À fond, effort 10, avec 2 minutes de pause. Seulement sans gêne à l’arrière de la cuisse. Arrête la séance si une course est plus lente ou si l’arrière de la cuisse se tend.",
+        "Dans deux petites études avec de jeunes pros et des joueurs de divisions inférieures, des courses à fond de 20 s avec de longues pauses ont davantage amélioré la course répétée que les mêmes courses avec de courtes pauses. Dur pour les ischio-jambiers, donc seulement en préparation. La dose est un choix de l’appli (estimé).")
     case .sprintIntervals: WorkoutText(
         "Intervalles de 30 s en côte", "Séance aérobie et anaérobie dure en peu de temps.",
         "Presque à fond, effort 9–10, avec une longue marche entre. Exigeant pour l’arrière de la cuisse : la version à vélo est plus douce.",
@@ -402,6 +409,7 @@ private let frenchExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Accélération à plat"
     case .repeatedSprint: "Sprint à fond, départ toutes les 20–25 s"
     case .uphillRun: "Course en côte presque à fond"
+    case .allOutRun: "Course à fond, 20 s"
     case .smallSidedGame: "Jeu réduit, de 3 contre 3 à 5 contre 5"
     case .strides: "Lignes droites progressives"
     case .squat: "Demi-squat ou squat arrière, ou soulevé de terre à la trap bar"

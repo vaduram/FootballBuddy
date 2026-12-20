@@ -196,13 +196,14 @@ extension WorkoutStrings {
         deloadWeek: "Lżejszy tydzień (co czwarty): ok. jednej trzeciej mniejszej objętości, ta sama intensywność.",
         maintenance: "Utrzymanie: 2 × 5 raz w tygodniu utrzymuje siłę.",
         speedLite: "Dwa dni przed meczem tylko krótka wersja: kilka przyspieszeń po płaskim z pełnym odpoczynkiem. Ten termin to wybór aplikacji, niebadany w pracach naukowych (wywnioskowane).",
+        flyingLite: "Dwa dni przed meczem tylko krótka wersja: 2 lub 3 sprinty lotne, 20 m rozbiegu, potem 10 do 20 m na maksa, z pełną przerwą. Niektóre czołowe kluby robią krótki sprint z maksymalną prędkością tak blisko meczu; aplikacja oferuje to jako wybór obok przyspieszeń, nie jako ochronę. Ten termin to wybór aplikacji, niesprawdzony w badaniach (szacunek).",
 
         timingAfterTeam: "Po treningu drużyny.",
-        timingAfterTeamOrApart: "Po treningu drużyny albo co najmniej 6 godzin od niego.",
+        timingAfterTeamOrApart: "Po treningu drużyny albo co najmniej 3 godziny od niego (lepiej 6 godzin).",
         timingAfterTeamWithoutSprints: "Po treningu drużyny i tylko jeśli nie było na nim sprintów.",
         noteBreaststroke: "Pachwina jest oznaczona jako obolała: pomiń kopnięcie żabką.",
         noteShortLever: "Kolano jest oznaczone jako obolałe: trzymaj krótką dźwignię (kolano na ławce).",
-        noteConsiderBike: "Siła nóg w ostatnich 24 godzinach: wersja na rowerze mniej przeszkadza sile.",
+        noteConsiderBike: "Siła nóg w ostatnich 24 godzinach: wersja na rowerze oszczędza nogi. Dla kondycji piłkarskiej lepszy jest bieg, rower jest zamiennikiem.",
         noteFirstSessions: "Nowe ćwiczenie: pierwsze dwa treningi zostają na poziomie 1.",
         noteKeepUpWeek: "Twój plan nie ma w tym tygodniu interwałów ani sprintów, bo chcesz dotrzymać kroku swoim rozgrywkom. Ten trening możesz jednak zrobić.",
         minutesToday: { "Dziś \($0) min." },
@@ -232,6 +233,8 @@ extension WorkoutStrings {
         blockLoadHigh: "Ten tydzień jest wyraźnie powyżej twojego zwykłego obciążenia: żadnego dodatkowego ciężkiego treningu.",
         blockOneHardPerDay: "Trzy dni przed meczem wystarczy jeden ciężki dodatek dziennie.",
         blockWeeklyLimit: { "W tym tygodniu już \($0) \(slavicPlural($0, one: "taki trening", few: "takie treningi", many: "takich treningów")): na razie wystarczy." },
+        blockPreparationOnly: "Tylko w planie przygotowawczym: te biegi na maksa są ciężkie dla tylnej części uda.",
+        blockWeeklyLimitElevenPlus: { "W tym tygodniu już \($0)× Nordic, razem z Nordic z FIFA 11+: na razie wystarczy." },
         blockNewExercise: "Nowe ćwiczenie: pierwsze dwa treningi wymagają 4 dni przed meczem.",
         blockAlreadyDone: "Dziś już zrobione.",
         blockPlanComeback: "Twój plan nie ma w tym tygodniu interwałów ani sprintów: wracasz stopniowo.",
@@ -281,6 +284,10 @@ private let polishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Powtarzane sprinty", "Sprintować znowu po krótkich przerwach.",
         "Każde powtórzenie na maksa, wysiłek 9 pod koniec serii. Przerwij serię, jeśli mocno zwolnisz.",
         "Programy krótkich sprintów z krótkimi przerwami poprawiły zdolność powtarzania sprintów i bieganie przerywane. W innych tygodniach dodaj pojedyncze sprinty i interwały.")
+    case .sprintEndurance: WorkoutText(
+        "Biegi na maksa po 20 s", "Wytrzymałość sprinterska: powtarzane biegi na maksa z długą przerwą.",
+        "Na maksa, wysiłek 10, z 2 minutami przerwy. Tylko bez dolegliwości z tyłu uda. Przerwij trening, jeśli bieg jest wolniejszy albo tył uda się napina.",
+        "W dwóch małych badaniach z młodymi zawodowcami i graczami niższych lig biegi na maksa po 20 s z długą przerwą poprawiły powtarzany bieg bardziej niż te same biegi z krótką przerwą. To ciężkie dla tylnej strony uda, dlatego tylko w okresie przygotowawczym. Dawka to wybór aplikacji (szacunek).")
     case .sprintIntervals: WorkoutText(
         "30-sekundowe interwały pod górę", "Ciężki trening tlenowy i beztlenowy w krótkim czasie.",
         "Prawie na maksa, wysiłek 9–10, między odcinkami długi marsz. Obciąża tył uda: wersja na rowerze jest łagodniejsza.",
@@ -401,6 +408,7 @@ private let polishExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Przyspieszenie po płaskim"
     case .repeatedSprint: "Sprint na maksa, start co 20–25 s"
     case .uphillRun: "Bieg pod górę prawie na maksa"
+    case .allOutRun: "Bieg na maksa, 20 s"
     case .smallSidedGame: "Gra w małych grupach, od 3 na 3 do 5 na 5"
     case .strides: "Przebieżki"
     case .squat: "Półprzysiad lub przysiad ze sztangą albo martwy ciąg z trap barem"

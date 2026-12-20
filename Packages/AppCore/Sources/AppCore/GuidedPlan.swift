@@ -415,7 +415,7 @@ public enum GuidedPlanner {
         let variant = permit?.variant ?? (progress.phase == .maintenance && workout.id == .nordic ? .maintenance : .standard)
         let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant,
                                               shorterDay: permit?.trimsSets(workout) == true)
-        let warmUp = variant == .speedLite ? WorkoutCatalog.warmUpRuns : workout.warmUp
+        let warmUp = variant.isMatchMinus2Primer ? WorkoutCatalog.warmUpRuns : workout.warmUp
         let convert = { (steps: [WorkoutStep], part: GuidedPart) in
             steps.map { step($0, part: part, activity: workout.activity, anchors: anchors, bodyArea: workout.category == .bodyArea) }
         }
@@ -430,11 +430,11 @@ public enum GuidedPlanner {
             plan.exerciseRest = last.rest.map { restSeconds($0.seconds) }
             plan.roundRest = (last.setRest ?? last.rest).map { restSeconds($0.seconds) } ?? strengthSetRest
         }
-        if workout.usesVIFT, variant != .speedLite, anchors.viftKmh != nil, anchors.viftOld {
+        if workout.usesVIFT, !variant.isMatchMinus2Primer, anchors.viftKmh != nil, anchors.viftOld {
             plan.oldTestDate = anchors.viftDate
         }
         if let permit, permit.minutesCap != nil || permit.minutesScale < 1 {
-            var limit = variant == .speedLite ? permit.minutes(for: workout).upperBound : Int.max
+            var limit = variant.isMatchMinus2Primer ? permit.minutes(for: workout).upperBound : Int.max
             if let cap = permit.minutesCap { limit = min(limit, cap) }
             if permit.minutesScale < 1 {
                 // Set-based workouts already lost a set (L14); the continuous parts of recovery and easy ones take the scale.

@@ -196,13 +196,14 @@ extension WorkoutStrings {
         deloadWeek: "Lehčí týden (každý čtvrtý): asi o třetinu menší objem, stejná intenzita.",
         maintenance: "Udržování: 2 × 5 jednou týdně sílu udrží.",
         speedLite: "Dva dny před zápasem jen krátká verze: pár akcelerací po rovině s plným odpočinkem. Toto načasování je volba aplikace, studie ho netestovaly (odvozeno).",
+        flyingLite: "Dva dny před zápasem jen krátká verze: 2 až 3 letmé sprinty, 20 m rozběh a pak 10 až 20 m naplno, s plnou pauzou. Někteří elitní trenéři dávají krátký sprint na maximum i tak blízko zápasu; aplikace ho nabízí jako volbu vedle akcelerací, ne jako ochranu. Toto načasování je volba aplikace, studie ho neověřily (odhad).",
 
         timingAfterTeam: "Po týmovém tréninku.",
-        timingAfterTeamOrApart: "Po týmovém tréninku, nebo aspoň 6 hodin od něj.",
+        timingAfterTeamOrApart: "Po týmovém tréninku, nebo aspoň 3 hodiny od něj (lépe 6 hodin).",
         timingAfterTeamWithoutSprints: "Po týmovém tréninku, a jen pokud v něm nebyly sprinty.",
         noteBreaststroke: "Třísla máš označená jako bolavá: vynech prsařské kopy.",
         noteShortLever: "Koleno máš označené jako bolavé: drž krátkou páku (koleno na lavičce).",
-        noteConsiderBike: "Za posledních 24 hodin jsi posiloval nohy: verze na kole se se silou tolik nepere.",
+        noteConsiderBike: "Za posledních 24 hodin jsi posiloval nohy: verze na kole nohy šetří. Pro fotbalovou kondici je lepší běh, kolo je náhrada.",
         noteFirstSessions: "Nový cvik: první dva tréninky zůstávají na úrovni 1.",
         noteKeepUpWeek: "Tvůj plán tento týden nemá intervaly ani sprinty, protože chceš držet krok se soutěží. Tenhle trénink ale udělat můžeš.",
         minutesToday: { "Dnes \($0) min." },
@@ -232,6 +233,8 @@ extension WorkoutStrings {
         blockLoadHigh: "Tento týden máš zátěž výrazně nad obvyklou: žádný těžký trénink navíc.",
         blockOneHardPerDay: "Tři dny před zápasem stačí jeden těžký doplněk denně.",
         blockWeeklyLimit: { "Tento týden už máš \($0) \(czechPlural($0, one: "takový trénink", few: "takové tréninky", many: "takových tréninků")): zatím to stačí." },
+        blockPreparationOnly: "Jen v plánu přípravy: tyto běhy naplno jsou tvrdé na zadní stranu stehna.",
+        blockWeeklyLimitElevenPlus: { "Tento týden už máš Nordic \($0)× včetně Nordic z rozcvičky FIFA 11+: zatím to stačí." },
         blockNewExercise: "Nový cvik: první dva tréninky potřebují 4 dny před zápasem.",
         blockAlreadyDone: "Dnes už hotovo.",
         blockPlanComeback: "Tvůj plán tento týden nemá intervaly ani sprinty: vracíš se postupně.",
@@ -281,6 +284,10 @@ private let czechWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Opakované sprinty", "Sprintovat znovu po krátkých pauzách.",
         "Každé opakování naplno, na konci série námaha 9. Když hodně zpomalíš, sérii ukonči.",
         "Programy krátkých sprintů s krátkými pauzami zlepšily schopnost opakovat sprinty i přerušovaný běh. V jiných týdnech přidej jednotlivé sprinty a intervaly.")
+    case .sprintEndurance: WorkoutText(
+        "Běhy naplno 20 s", "Rychlostní vytrvalost: opakované běhy naplno s dlouhou pauzou.",
+        "Naplno, úsilí 10, s pauzou 2 minuty. Jen bez bolavosti zadní strany stehna. Přeruš trénink, když je běh pomalejší nebo se zadní strana stehna napíná.",
+        "Ve dvou malých studiích s mladými profesionály a hráči nižší soutěže zlepšily 20s běhy naplno s dlouhou pauzou opakovaný běh víc než stejné běhy s krátkou pauzou. Je to tvrdé pro zadní stranu stehna, proto jen v přípravě. Dávka je volba aplikace (odhad).")
     case .sprintIntervals: WorkoutText(
         "30s intervaly do kopce", "Těžký aerobní i anaerobní trénink za málo času.",
         "Skoro naplno, námaha 9–10, mezi úseky dlouhá chůze. Zatěžuje zadní stranu stehna: verze na kole je šetrnější.",
@@ -401,6 +408,7 @@ private let czechExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Akcelerace po rovině"
     case .repeatedSprint: "Sprint naplno, start každých 20–25 s"
     case .uphillRun: "Běh do kopce skoro naplno"
+    case .allOutRun: "Běh naplno, 20 s"
     case .smallSidedGame: "Hra v malém počtu, 3 na 3 až 5 na 5"
     case .strides: "Stupňované rovinky"
     case .squat: "Polodřep nebo dřep s činkou, nebo mrtvý tah s trap-bar činkou"

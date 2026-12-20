@@ -12,7 +12,7 @@ Podklad pro `WeeklySchedule` a `ActivitySuggester` (AppCore). Stav k 28. 11. 202
 ## 2. Souběh síly a vytrvalosti (interference)
 
 - V týmových sportech je interference **malá**; když se objeví, týká se hlavně síly a výbušnosti. Zmírní ji delší pauza mezi jednotkami a pořadí ([Seipp 2023, systematický přehled](https://www.researchgate.net/publication/360874675_Concurrent_training_in_team_sports_A_systematic_review); [J Hum Kinet, přehled](https://pmc.ncbi.nlm.nih.gov/articles/PMC12946880/)).
-- Síla před vytrvalostí, nebo **odstup ≥ 6 h**, se doporučuje při husté zátěži ([J Hum Kinet](https://pmc.ncbi.nlm.nih.gov/articles/PMC12946880/)); jiný přehled ale u mladých fotbalistů rozdíl v pořadí nenašel ([semi-systematický přehled](https://pmc.ncbi.nlm.nih.gov/articles/PMC12885173/)). *Jistota: střední, pořadí je sporné.*
+- Síla před vytrvalostí, nebo **odstup ≥ 3 h, lépe 6 h**, se doporučuje při husté zátěži ([J Hum Kinet](https://pmc.ncbi.nlm.nih.gov/articles/PMC12946880/)); jiný přehled ale u mladých fotbalistů rozdíl v pořadí nenašel ([semi-systematický přehled](https://pmc.ncbi.nlm.nih.gov/articles/PMC12885173/)). *Jistota: střední, pořadí je sporné.*
 - Aplikace proto u síly ve stejný den jako týmový trénink píše „po týmovém tréninku, nebo aspoň 6 hodin od něj“ (praxe klubů + bezpečná varianta z přehledu).
 
 ## 3. Regenerace po zápase

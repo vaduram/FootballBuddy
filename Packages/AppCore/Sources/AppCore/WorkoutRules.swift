@@ -44,6 +44,10 @@ public enum WorkoutBlock: Sendable, Hashable {
     case loadHigh
     case oneHardPerDay
     case weeklyLimit(Int)
+    /// R11 (20-s all-out runs) only while a preparation plan runs (P18, decided 19 Dec 2026).
+    case preparationOnly
+    /// The Nordic limit, reached with the Nordic of the FIFA 11+ part 2 counted in (P49, Dec 2026).
+    case weeklyLimitElevenPlus(Int)
     /// MD-1: the mobility sets done today used up this many minutes of mobility for the day.
     case dayLimit(Int)
     case newExercise
@@ -64,7 +68,7 @@ public enum WorkoutBlock: Sendable, Hashable {
     public var isCalendar: Bool {
         switch self {
         case .matchDay, .matchTomorrow, .congested, .teamAfterMatch, .dayAfterMatch, .beforeMatch, .afterMatch,
-             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .jumpsAfterStrength, .dayLimit, .newExercise, .alreadyDone,
+             .speedLiteNeedsGreen, .teamDay, .oneHardPerDay, .weeklyLimit, .weeklyLimitElevenPlus, .preparationOnly, .jumpsAfterStrength, .dayLimit, .newExercise, .alreadyDone,
              .planWeek:
             true
         default:
@@ -77,8 +81,15 @@ public enum WorkoutVariant: String, Sendable, Hashable {
     case standard
     /// R7-lite on MD-2 (product decision; evidence D).
     case speedLite
+    /// R6-lite on MD-2: two or three flying runs, the other half of the choice (P17, decided 19 Dec 2026; evidence D).
+    case flyingLite
     /// NHE after the build-up: 2 × 5 once a week.
     case maintenance
+}
+
+extension WorkoutVariant {
+    /// The short MD-2 speed sessions: accelerations (`speedLite`) or flying runs (`flyingLite`).
+    public var isMatchMinus2Primer: Bool { self == .speedLite || self == .flyingLite }
 }
 
 public enum WorkoutTiming: String, Sendable, Hashable {
@@ -108,7 +119,7 @@ public struct WorkoutPermit: Sendable, Hashable {
             let scaled = Int((Double(value) * minutesScale).rounded())
             return minutesCap.map { min($0, scaled) } ?? scaled
         }
-        if variant == .speedLite { return 20...25 }
+        if variant.isMatchMinus2Primer { return 20...25 }
         let low = adjust(workout.minutes.lowerBound), high = adjust(workout.minutes.upperBound)
         return min(low, high)...high
     }
@@ -171,6 +182,8 @@ public struct WorkoutDayContext: Sendable, Hashable {
     public var ill = false
     /// The day falls in the three days without hard extras after a run of off mornings (PLANNING.md R13).
     public var readinessTrend = false
+    /// The day falls in a running preparation (pre-season) plan: R11 is offered only then.
+    public var inPreparation = false
     /// G16: what the running plan's week leaves out on this day (`WorkoutPlanner.planWeeks`), or `.keepUp` today.
     public var planLimit: PlanLibraryLimit?
 
@@ -225,6 +238,13 @@ public struct WorkoutHistory: Sendable {
     /// parts on one day are one session, and another part on a day that has one joins it. Set by `WorkoutPlanner.history`;
     /// `nil` (a history built by hand) counts every logged upper-body session.
     public var upperBodyDaysBefore: Int?
+    /// P49 (decided 19 Dec 2026): days of the day's calendar week, up to the day itself, with the FIFA 11+ part 2 done
+    /// (a full session or part 2 after training); its exercise 9 is the Nordic, so each day counts as one Nordic
+    /// against the same weekly limit as the library card and a gym set. Set by `WorkoutPlanner.history`.
+    public var elevenPlusNordic = 0
+    /// The day is inside a strength block for a player without a strength base (`StrengthBlock`): two lower-body
+    /// strength sessions a week with two team sessions. Set by `WorkoutPlanner.history`.
+    public var strengthBlock = false
 
     public init(week: [ActivityLogEntry] = [], today: [ActivityLogEntry] = [], lastDay: [ActivityLogEntry] = [],
                 phases: [WorkoutID: WorkoutPhase] = [:], upperBodyDaysBefore: Int? = nil) {
@@ -315,7 +335,7 @@ public enum WorkoutRules {
                                  lowLoadTwoWeeks: Bool, history: WorkoutHistory) -> Int {
         let extra = lowLoadTwoWeeks ? 1 : 0
         switch workout.category {
-        case .lowerStrength: return t <= 1 ? 2 : t == 2 ? (goal == .legStrength ? 2 : 1) : 1
+        case .lowerStrength: return t <= 1 ? 2 : t == 2 ? (goal == .legStrength || history.strengthBlock ? 2 : 1) : 1
         case .hardMetabolic: return (t <= 1 ? 2 : t == 2 ? 1 : 0) + extra
         case .plyometrics: return t <= 1 ? 2 : t == 2 ? 1 : (history.count(.lowerStrength) == 0 ? 1 : 0)
         case .sprints: return t <= 1 ? 2 : 1
@@ -334,6 +354,7 @@ public enum WorkoutRules {
         case .recovery: history.count(.recovery)
         // G15: by day; a part on a day that already has an upper-body session joins it.
         case .upperBody: history.upperBodyDaysBefore ?? history.count(WorkoutCategory.upperBody)
+        case .nordic: history.count(WorkoutCategory.nordic) + history.elevenPlusNordic
         default: history.count(workout.category)
         }
     }
@@ -395,12 +416,12 @@ public enum WorkoutRules {
         if cls == .topUp && !(c.shortAppearance && (1...2).contains(since ?? 0)) { return .blocked(.notShortAppearance) }
         var speedLite = false
         if to == 2 {
-            if workout.id == .acceleration {
+            if workout.id == .acceleration || workout.id == .maxSpeed {
                 // A later day's readiness is not known yet: it fits if that morning turns out green.
                 let morningOK = c.offset == 0 ? c.readiness == .green : ![.orange, .red].contains(c.readiness)
                 guard morningOK, (since ?? 99) >= 3 else { return .blocked(.speedLiteNeedsGreen) }
                 speedLite = true
-                permit.variant = .speedLite
+                permit.variant = workout.id == .acceleration ? .speedLite : .flyingLite
             } else if cls.isHard {
                 return .blocked(.beforeMatch(needed: max(3, window.before)))
             } else if cls == .easy {
@@ -465,6 +486,8 @@ public enum WorkoutRules {
             permit.minutesScale = min(permit.minutesScale, highLoadScale)
         }
 
+        if workout.id == .sprintEndurance && !c.inPreparation { return .blocked(.preparationOnly) }
+
         // D. One hard extra on MD-3, weekly caps, new eccentric work, the same workout twice.
         if to == 3 && hardLike && history.today.contains(where: history.countsAsHard) { return .blocked(.oneHardPerDay) }
         let cap = weeklyCap(workout, teamSessions: c.teamSessionsPerWeek, goal: goal, phase: progress.phase,
@@ -472,7 +495,9 @@ public enum WorkoutRules {
         if cap == 0 && workout.category == .hardMetabolic { return .blocked(.teamCarriesIntervals(teamSessions: c.teamSessionsPerWeek)) }
         if cap == 0 && workout.category == .plyometrics { return .blocked(.jumpsAfterStrength(teamSessions: c.teamSessionsPerWeek)) }
         let usedCount = used(workout, history: history)
-        if usedCount >= cap { return .blocked(.weeklyLimit(usedCount)) }
+        if usedCount >= cap {
+            return .blocked(workout.category == .nordic && history.elevenPlusNordic > 0 ? .weeklyLimitElevenPlus(usedCount) : .weeklyLimit(usedCount))
+        }
         if workout.category == .recovery, history.count(workout.id) >= workout.weeklyMax {
             return .blocked(.weeklyLimit(history.count(workout.id)))
         }
@@ -521,6 +546,11 @@ public struct WorkoutPlanner: Sendable {
     /// G16: "keep up" and no intervals in this week's plan (`PlanLibraryLimit.keepUpWithoutIntervals`): today's interval and
     /// sprint pages say so.
     public var keepUpWithoutIntervals = false
+    /// Days with the FIFA 11+ part 2 done (full sessions, the team's and part 2 after training): each is a Nordic for the
+    /// Nordic limit. The 11+ has no Copenhagen.
+    public var elevenPlusDays: [Date] = []
+    /// The weeks of a running preparation (pre-season) plan (`PlanSnapshot.preparationWeeks`).
+    public var preparationWeeks: [DateInterval] = []
 
     public init(today: Date, calendar: Calendar, matchDays: Set<Date>, schedule: WeeklySchedule,
                 readiness: ReadinessLevel = .unknown, lastNightHours: Double? = nil, soreness: Int? = nil,
@@ -588,6 +618,7 @@ public struct WorkoutPlanner: Sendable {
             lowLoadTwoWeeks: thisWeek && lowLoadTwoWeeks, shortAppearance: short, pain: pain)
         context.ill = offset == 0 && ill
         context.readinessTrend = offset < hardExtrasOffDays
+        context.inPreparation = preparationWeeks.contains { date >= $0.start && date < $0.end }
         context.planLimit = planWeeks.first { $0.contains(date) }?.limit ?? (offset == 0 && keepUpWithoutIntervals ? .keepUp : nil)
         return context
     }
@@ -603,12 +634,16 @@ public struct WorkoutPlanner: Sendable {
         }
         let week = done.filter { sameWeek($0.day(in: calendar), date) && calendar.startOfDay(for: $0.day(in: calendar)) <= date && $0.countsTowardWeeklyLimits }
         let upperBodyDays = Set(week.filter { WorkoutHistory.category($0) == .upperBody }.map { calendar.startOfDay(for: $0.day(in: calendar)) })
-        return WorkoutHistory(
+        let elevenPlus = Set(elevenPlusDays.map { calendar.startOfDay(for: $0) }).filter { sameWeek($0, date) && $0 <= date }.count
+        var history = WorkoutHistory(
             week: week,
             today: today,
             lastDay: done.filter { calendar.isDate($0.day(in: calendar), inSameDayAs: date) || calendar.isDate($0.day(in: calendar), inSameDayAs: yesterday) },
             phases: phases,
             upperBodyDaysBefore: upperBodyDays.filter { $0 < date }.count)
+        history.elevenPlusNordic = elevenPlus
+        history.strengthBlock = StrengthBlock.isActive(log: log, on: date, calendar: calendar)
+        return history
     }
 
     public func progress(_ workout: Workout, offset: Int = 0) -> WorkoutProgress {
@@ -670,7 +705,7 @@ public struct WorkoutPlanner: Sendable {
     /// speed primer. The activity rows and the line under the headline both use it, so they never disagree.
     public func fitsHardToday(_ id: WorkoutID) -> Bool {
         let workout = WorkoutCatalog.workout(id)
-        guard let permit = availability(id).permit, permit.variant != .speedLite else { return false }
+        guard let permit = availability(id).permit, !permit.variant.isMatchMinus2Primer else { return false }
         return WorkoutRules.effective(workout, phase: progress(workout).phase).0.isHard
     }
 

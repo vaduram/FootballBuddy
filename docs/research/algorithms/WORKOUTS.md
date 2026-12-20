@@ -220,7 +220,7 @@ Evaluate every row. The **most restrictive** result wins.
 | A7/U7 > 1.3 (`loadWellAbove`) | No *extra* hard session this week; minutes × 0.9 (LOAD §3.7). Strength 1/week kept as the maintenance dose [Rønnestad 2011; Spiering 2021]. Set-based strength and interval workouts that still fit lose one set per exercise or one bout (L14) |
 | A7/U7 < 0.7 for ≥ 14 days, no break/illness flag | Offer +1 conditioning slot (LOAD §3.7) |
 | Projected week would have ≥ 3 hard days in a row | Move or drop the hard extra (PLANNING R5.2). *Implemented:* today's hard extras are blocked from the player's own light streak limit (`TrainingMemory.limits.light`, 1–3, 2 by default), the same limit the day advice uses |
-| Same day as a team session | Strength allowed "after team training, or ≥ 6 h apart" (existing). HMET extras not on team days (D: the team session usually carries the intensity). If strength and conditioning fall on the same day, do strength first [Eddens 2018: strength before endurance, leg dynamic strength +6.91 % (95 % CI 1.96–11.87), 10 studies, https://doi.org/10.1007/s40279-017-0784-1, abstract only]; one study in elite U18 footballers pointed the other way, not significant [Enright 2015, Eur J Appl Physiol, https://doi.org/10.1007/s00421-015-3218-5, abstract only]. (Earlier versions cited Robineau 2016, which tested the length of the gap, not the order.) |
+| Same day as a team session | Strength allowed "after team training, or ≥ 3 h apart (6 h is better)" (text only; no hour check in code). HMET extras not on team days (D: the team session usually carries the intensity). If strength and conditioning fall on the same day, do strength first [Eddens 2018: strength before endurance, leg dynamic strength +6.91 % (95 % CI 1.96–11.87), 10 studies, https://doi.org/10.1007/s40279-017-0784-1, abstract only]; one study in elite U18 footballers pointed the other way, not significant [Enright 2015, Eur J Appl Physiol, https://doi.org/10.1007/s00421-015-3218-5, abstract only]. (Earlier versions cited Robineau 2016, which tested the length of the gap, not the order.) |
 | A break plan runs (`TrainingPlanner.pausesTeam`) | The team does not train: no team days, and the weekly caps use T = 0, so the break's two hard sessions a week fit (`WeeklySchedule.paused`) |
 | The running plan's week (decided 4 Dec 2026, G16) | A comeback week without intervals (ease-in, rebuild): no HMET or sprint session; a break's rest week: no HMET or HNM. Reason "Your plan this week …" (`WorkoutBlock.planWeek`, `PlanSnapshot.libraryWeeks`). With the ambition "keep up" and no intervals in the week, HMET and sprints stay open with one sentence on their page (`WorkoutNote.keepUpWeek`) |
 
@@ -330,7 +330,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 
 ---
 
-## 4. Workout library (27 workouts)
+## 4. Workout library (28 workouts)
 
 **Shared warm-up W:** 8–10 min easy jog or bike, then 5 min of dynamic drills (skips, lunges with rotation, leg swings, high knees). Before running HMET or sprints, add 3 progressive 60-m runs at about 60/75/90 % effort. FIFA 11+ part 1 is an acceptable alternative warm-up [Thorborg 2017] (D for its use as a warm-up for extras).
 
@@ -426,7 +426,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Duration:** 35–41 min: W, progressive runs and build-ups take about 22 min before the first sprint (§5.1).
 - **Anchors:** "100 % effort, relaxed face and shoulders". Do not gate on watch speed: 1 Hz GPS under-reads short sprints (FITNESS.md). Show top speed only as information.
 - **Frequency:** 1×/week (2× in breaks).
-- **MD window:** ≥ MD-3 and ≥ MD+3. *Optional low-volume MD-2 variant only as R7-lite (PO decision).*
+- **MD window:** ≥ MD-3 and ≥ MD+3. **Flying-lite on MD-2 (Dec 2026, decision P17):** 2–3 flying runs of 10–20 m, 3 min walk-back rest, offered as the alternative to the R7-lite accelerations (the player picks one). Same conditions as R7-lite: readiness green and since ≥ 3; hamstring pain blocks it. The wording makes no injury-prevention claim; the basis is Buchheit 2023 (observational). Code: `WorkoutVariant.flyingLite`.
 - **Progression:** wk 1: 3 × 30 m at ~90–95 %; wk 2: 4 × 30 m max; wk 3: 5 × 40 m; wk 4: back to 3 reps (D, following Haugen 2014's call for strength-training-like progression).
 - **Contraindications:** hamstring/calf/Achilles pain; readiness orange/red; FI ≥ light; cold muscles (never without W).
 - **Why:**
@@ -446,7 +446,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Duration:** 34–39 min (§5.1).
 - **Anchors:** maximal intent, full recovery between reps.
 - **Frequency:** 1×/week; pair with S1 or S3 in the same week.
-- **MD window:** ≥ MD-3 and ≥ MD+3. **R7-lite** (≤ 6 × 10–20 m flat, full rest, no resistance) also on MD-2 if green and since ≥ 3 (for a later day, whose readiness is not known yet, if that morning is not orange or red). This is a PO decision; evidence D. Levels: 6 + 4, 7 + 3 and 8 + 4 sprints.
+- **MD window:** ≥ MD-3 and ≥ MD+3. **R7-lite** (≤ 6 × 10–20 m flat, full rest, no resistance) also on MD-2 if green and since ≥ 3 (for a later day, whose readiness is not known yet, if that morning is not orange or red). This is a PO decision; evidence D. Alternative on the same day: R6 flying-lite (see R6). Levels: 6 + 4, 7 + 3 and 8 + 4 sprints.
 - **Progression:** sets 6 → 8 resisted; distance 10 → 20 m.
 - **Contraindications:** hamstring/groin/calf pain.
 - **Why:** in football-code athletes, free sprinting alone did not improve 0–20 m. Resisted sprints (SMD ≈ 0.5–0.75), strength/plyometrics (≈ 0.4–0.64) and combined training (≈ 0.56–0.92) did [Nicholson 2021].
@@ -509,7 +509,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 - **Duration:** 45–50 min.
 - **Anchors:** RIR 1–2 (reps in reserve); session RPE 7–8. Optional %1RM: ~85–90 % on the main lift.
 - **Frequency:** pre-season 2×/week; in-season 1×/week (2× if T ≤ 1 or a strength goal).
-- **MD window:** ≥ MD-3 and ≥ MD+3. Best after the hardest team session on MD-4/MD-3, or ≥ 6 h from it.
+- **MD window:** ≥ MD-3 and ≥ MD+3. Best after the hardest team session on MD-4/MD-3, or ≥ 3 h from it (6 h better).
 - **Progression:** weeks 1–2 RIR 3 (learning, less DOMS). Then add 2.5–5 kg when all 4 × 4 are done at RIR ≥ 2. Week 4 of each block: 3 × 4.
 - **Contraindications:** back/knee pain flag; first exposure fewer than 4 days before a match; orange/red readiness; FI ≥ light.
 - **Why:** 4 × 4RM half squats twice a week for 8 weeks raised 1RM by 52 % and improved 10-m sprint and CMJ in elite players, without blunting VO2max gains from concurrent 4×4 intervals [Helgerud 2011, pro]. Squat strength correlates strongly with sprint and jump [Wisløff 2004, pro].
@@ -797,7 +797,7 @@ If the chosen goal has no allowed workout today, the app says why ("Intervals ne
 | R3, R4, R5, R8, R9, R10 | HMET | MD-3 | MD+3 | no |
 | R6 max speed | HNM | MD-3 | MD+3 | after team session only if no team sprints that day (D) |
 | R7 acceleration | HNM | MD-3 (R7-lite MD-2, PO decision) | MD+3 | as R6 |
-| S1, S2, S6, S7 | HNM | MD-3 | MD+3 | yes, after team or ≥ 6 h |
+| S1, S2, S6, S7 | HNM | MD-3 | MD+3 | yes, after team or ≥ 3 h (6 h better) |
 | S3 plyometrics | HNM | MD-3 | MD+3 | yes, before strength, after team |
 | S4 NHE build-up / maintenance | HNM / LOWLEG | MD-3 / MD-2 | MD+3 / MD+2 | yes (after team) |
 | S5 Copenhagen first 2 weeks / maintenance | LOWLEG | MD-3 / MD-2 | MD+3 / MD+2 | yes |
@@ -912,13 +912,13 @@ What Apple's documentation allows:
 | Rest | Heart-rate rest? | Shortest / longest | Evidence |
 |---|---|---|---|
 | Max-speed and hill sprints (R6, R7), all-out 30-s efforts (R9, X4) | yes | the planned rest / plan + half (at least + 1 min), on 15 s | Sprint power comes back with phosphocreatine, which takes minutes: 65 % after 1.5 min and 86 % after 6 min following a 30-s sprint (Bogdanis 1995, B). A 5-s sprint hardly lifts the heart rate, so it would be down long before the muscle is ready: the heart rate can only lengthen these rests. Longer recovery (≥ 80 s) let players hold more work in repeated-sprint and sprint-interval sessions (Schoenmakers 2019, C, abstract) |
-| Between series of 15/15 and 30/30 (R4, R5), between sets of repeated sprints (R8) | yes | half the plan (at least 1 min) / plan + half; R8 never below the plan (all-out) | In 6 × 4 min, rests of 1, 2 or 4 min changed the self-chosen pace little; self-chosen rest averaged 118 s (Seiler & Hetlelid 2005, B, trained runners) |
+| Between series of 15/15 and 30/30 (R4, R5), between sets of repeated sprints (R8) | yes | the plan / plan + half (never below the plan, Dec 2026, decision C12) | In 6 × 4 min, rests of 1, 2 or 4 min changed the self-chosen pace little; self-chosen rest averaged 118 s (Seiler & Hetlelid 2005, B, trained runners) |
 | Inside 15/15, 30/30, the repeated-sprint set (15–20 s), the 1:1 minutes of X5 | no, stays on the clock | — | The short rest is the format the studies used: 15-s passive rest [Dupont 2004], sprints with ≤ 60 s recovery [Taylor 2015] |
 | 4×4 jog at ~70 % (R3), its bike version (X3), small-sided game (R10) | no | — | Helgerud's protocol is a 3-min active recovery at about 70 % HRmax; waiting for a lower rate would change it. In 30-s runs, self-chosen rests were longer than fixed ones (51 vs 30 s) and cut the time at ≥ 90 % HRmax (McEwan 2018, B; transfer to 4-min bouts inferred) |
 | Strength, core, mobility, circuits, warm-up, cool-down | no | — | Rest there is about the muscle, not the heart rate (D) |
 | 30-15 IFT and the submaximal test | no | — | Fixed protocols (Buchheit 2008; docs/research/FITNESS_TESTS.md). The submax intro only says to warm up the same way every time and start once breathing has settled, because the heart rate is the result (D; no heart-rate threshold before a test is supported) |
 
-Dec 2026, counter-argument that the section did not give (research notes 10 and 28): the rule of resting until the heart rate is down is supported only by studies like Laursen 2002 and the Freiburg work; the NSCA article describes the heart-rate-based rest as "not very relevant" for these formats, and the NSCA table has a fixed 3-min rest between series. Halving the rest between series ("at least 1 min" above) can shorten the 3 min of the table; the research recommends never going below the plan (3 min). The code allows half the plan, so changing it needs code (decision C12); not done here.
+Dec 2026, counter-argument that the section did not give (research notes 10 and 28): the rule of resting until the heart rate is down is supported only by studies like Laursen 2002 and the Freiburg work; the NSCA article describes the heart-rate-based rest as "not very relevant" for these formats, and the NSCA table has a fixed 3-min rest between series. The code used to allow half the plan between series; since Dec 2026 (decision C12, `GuidedPlan.heartRateRest`) the rest between series is never shorter than planned, so the heart rate can only lengthen it. The rests inside a set are not touched. R4 stays at 95 % VIFT.
 
 The shortest and longest rest, the 5-s hold and lead and the 15-s freshness are design choices (D). Wrist heart rate scatters several bpm (§5.2), and fast changes after hard efforts are where optical readings struggle most (inferred, not checked): the 5-s hold keeps one low reading from starting a rep.
 
@@ -1048,3 +1048,16 @@ During a guided strength set of a counted exercise the watch shows a live rep co
 - Bosquet 2007 (taper), the UKSCA/Buchheit survey, the Rangers FC article (WEEK_PLANNING.md);
 - the sRPE validity papers (SPORTS_SCIENCE.md);
 - GPS sampling limits and Cheng 2025 (FITNESS.md).
+
+### R11. Sprint endurance (20 s all-out runs), added Dec 2026 (decision P18)
+- **What:** 6, 7 or 8 runs of 20 s all-out (level 1, 2, 3), 2 min walk between, after the usual warm-up. Library entry only; the week plan does not suggest it.
+- **Who:** pro and semi-pro. Offered **only inside a running pre-season plan** (`PlanSnapshot.preparationWeeks`, `WorkoutPlanner.preparationWeeks`), otherwise `WorkoutBlock.preparationOnly`. Never with a hamstring flag (pain in hamstring, calf, ankle, knee, hip or groin blocks it).
+- **MD window:** as every hard session, ≥ MD-3 and ≥ MD+3. Frequency 1×/week (our choice).
+- **Basis:** Iaia 2015; Mohr & Krustrup 2016 (6–8 × 20 s with 2 min rest). The start at 6 reps is our choice. Evidence B.
+- **Not built:** week-plan suggestion, a break or in-season variant.
+
+### Strength block and Nordic limit (Dec 2026, decisions C13, C15)
+- **Strength block (`StrengthBlock`):** with two team sessions a week the lower-body strength cap is 2 for 6 weeks from the first logged lower-body session (our choice: the short end of 6–8), then 1 (maintenance). A gap of 8 weeks without a session starts a new block (our choice). The app only knows the activity log, so a player who lifts elsewhere looks like one without a base; the block only raises a cap and never forces sessions. At 3 or more team sessions the cap stays 1. Plan-driven week targets still rule the week plan. In a block the leg-strength gym set starts with a jump (`GymGenerator.generate(jumpFirst:)`); library steps S1/S2 got no jump.
+- **Nordic limit:** one weekly limit for the Nordic across the standalone card, the gym set and FIFA 11+ part 2 (`WorkoutHistory.elevenPlusNordic`, `WorkoutBlock.weeklyLimitElevenPlus`). The 11+ has no Copenhagen.
+- **Bike reason:** `considerBike` now says the bike spares the legs; running is the choice for football fitness, the bike the substitute (Schumann 2022: the type of aerobic work did not decide interference).
+
