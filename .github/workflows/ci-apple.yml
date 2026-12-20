@@ -199,6 +199,7 @@ jobs:
           ALL_IOS="$ALL_IOS watchtips"
           ALL_WATCH="$ALL_WATCH halftimetips halftimenow"
           ALL_IOS="$ALL_IOS welcomeback returnsbadge challengeswap seasongoal seasongoaledit"
+          ALL_IOS="$ALL_IOS fitnessmax"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;
