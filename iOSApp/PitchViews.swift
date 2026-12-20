@@ -35,6 +35,15 @@ struct PitchCanvas: View {
     private let length = 105.0
     private let width = 68.0
 
+    /// The lightest shade that is drawn still stands out from the pitch at 3 : 1 (calculated for `Theme.pitch`; our choice),
+    /// and the steps up to the brightest differ in lightness, so the scale holds for the common kinds of colour-blindness.
+    static let heatFloor = 0.36
+    static let heatCeiling = 0.90
+
+    static func heatOpacity(_ value: Double) -> Double {
+        heatFloor + (heatCeiling - heatFloor) * value
+    }
+
     var body: some View {
         Canvas { context, size in
             let frame = CGRect(origin: .zero, size: size)
@@ -48,7 +57,7 @@ struct PitchCanvas: View {
                             let value = heatmap.value(column: column, row: row)
                             guard value > 0.02 else { continue }
                             let rect = cell(column: column, row: row, columns: heatmap.columns, rows: heatmap.rows, size: size)
-                            layer.fill(Path(rect), with: .color(Theme.heat.opacity(0.15 + 0.75 * value)))
+                            layer.fill(Path(rect), with: .color(Theme.heat.opacity(Self.heatOpacity(value))))
                         }
                     }
                 }
@@ -142,6 +151,36 @@ struct PitchCanvas: View {
     }
 }
 
+/// What the shades mean in absolute terms: brighter is more time, and the brightest square of the grid holds this share of the time on the pitch.
+struct HeatmapLegend: View {
+    let heatmap: Heatmap
+
+    var body: some View {
+        if let share = heatmap.peakShare {
+            let percent = share * 100
+            let peak = Fmt.number(percent, digits: percent < 10 ? 1 : 0)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text(verbatim: "0 %")
+                    LinearGradient(colors: [Theme.heat.opacity(PitchCanvas.heatFloor), Theme.heat.opacity(PitchCanvas.heatCeiling)],
+                                   startPoint: .leading, endPoint: .trailing)
+                        .frame(height: 10)
+                        .background(Theme.pitch)
+                        .clipShape(Capsule())
+                    Text(verbatim: "\(peak) %")
+                }
+                .font(.caption.monospacedDigit())
+                Text(verbatim: ReminderPlanStrings.current.heatLegend(peak, heatmap.columns * heatmap.rows))
+                    .font(.footnote)
+            }
+            .foregroundStyle(Theme.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: ReminderPlanStrings.current.heatLegend(peak, heatmap.columns * heatmap.rows)))
+        }
+    }
+}
+
 /// Where the outline the heatmap uses came from.
 struct PitchSourceText: View {
     let pitch: PitchCalibration?
@@ -184,11 +223,15 @@ struct PitchView: View {
                             }
                             .padding(.horizontal, 10)
 
-                        (showSprints
-                             ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
-                             : Text("Brighter means more time spent there"))
-                            .font(.footnote)
-                            .foregroundStyle(Theme.secondary)
+                        if !showSprints, let heatmap = session.analysis.heatmap, heatmap.peakShare != nil {
+                            HeatmapLegend(heatmap: heatmap)
+                        } else {
+                            (showSprints
+                                 ? Text("\(arrows.count) longest of \(session.analysis.report.movement.sprints.count) sprints")
+                                 : Text("Brighter means more time spent there"))
+                                .font(.footnote)
+                                .foregroundStyle(Theme.secondary)
+                        }
 
                         Button {
                             model.editingPitch = .session(id)

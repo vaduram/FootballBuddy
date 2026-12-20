@@ -12,15 +12,20 @@ public enum PhoneReminder: Equatable, Sendable {
     case bedtime
     /// Sunday evening; opens Your week.
     case weeklyReview
+    /// The one weekly reminder of the "when and where" plan (P52); opens Your week, where the plan is.
+    case plan
     /// "How hard was it?" for this session; opens its details, where the effort is rated.
     case effort(UUID)
     /// "How hard was it?" for a guided workout the watch logged without an effort (H10); opens its rating sheet.
     case guidedEffort(WorkoutID, end: Date)
 
     public static let checkInIdentifier = "morning-check-in"
+    /// One-off check-in reminders, used while the daily one is thinned (P36).
+    public static let checkInOneOffPrefix = "morning-check-in-"
     public static let warmUpPrefix = "warm-up-"
     public static let bedtimePrefix = "bedtime-"
     public static let weeklyReviewPrefix = "weekly-review-"
+    public static let planPrefix = "plan-"
     public static let effortPrefix = "effort-"
     /// Starts with `effortPrefix`, so `effortChange` keeps one effort reminder across sessions and guided workouts.
     public static let guidedEffortPrefix = "effort-guided-"
@@ -46,7 +51,7 @@ public enum PhoneReminder: Equatable, Sendable {
 
     /// `nil` for anything the iPhone did not schedule (a watch prompt, an unknown or older identifier).
     public init?(identifier: String) {
-        if identifier == Self.checkInIdentifier {
+        if identifier == Self.checkInIdentifier || identifier.dropping(Self.checkInOneOffPrefix).flatMap({ Int($0) }) != nil {
             self = .checkIn
         } else if let rest = identifier.dropping(Self.guidedEffortPrefix), let dash = rest.lastIndex(of: "-"),
                   let workout = WorkoutID(rawValue: String(rest[..<dash])),
@@ -60,6 +65,8 @@ public enum PhoneReminder: Equatable, Sendable {
             self = .bedtime
         } else if identifier.dropping(Self.weeklyReviewPrefix).flatMap({ Int($0) }) != nil {
             self = .weeklyReview
+        } else if identifier.dropping(Self.planPrefix).flatMap({ Int($0) }) != nil {
+            self = .plan
         } else {
             return nil
         }

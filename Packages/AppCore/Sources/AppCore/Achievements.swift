@@ -17,7 +17,7 @@ public enum AchievementUnit: String, CaseIterable, Sendable {
 
 public enum AchievementKind: String, CaseIterable, Sendable {
     // Streaks
-    case checkIn7, checkIn30, warmUp4, activeWeeks4, activeWeeks12, sleep7
+    case checkIn7, checkIn4Weeks, warmUp4, activeWeeks4, activeWeeks12, sleep7
     // Milestones
     case firstMatch, firstCheckIn, firstWarmUp, firstPitch, firstHRV, wholePitch, fullMonth
     // Community, only while the player shares
@@ -27,7 +27,7 @@ public enum AchievementKind: String, CaseIterable, Sendable {
 
     public var category: AchievementCategory {
         switch self {
-        case .checkIn7, .checkIn30, .warmUp4, .activeWeeks4, .activeWeeks12, .sleep7: .streak
+        case .checkIn7, .checkIn4Weeks, .warmUp4, .activeWeeks4, .activeWeeks12, .sleep7: .streak
         case .firstMatch, .firstCheckIn, .firstWarmUp, .firstPitch, .firstHRV, .wholePitch, .fullMonth: .milestone
         case .communityJoined, .firstFriend, .competitionComparison: .community
         case .topSpeed, .longestSprint: .personalBest
@@ -38,8 +38,7 @@ public enum AchievementKind: String, CaseIterable, Sendable {
     public var target: Int {
         switch self {
         case .checkIn7, .sleep7: 7
-        case .checkIn30: 30
-        case .warmUp4, .activeWeeks4: 4
+        case .warmUp4, .activeWeeks4, .checkIn4Weeks: 4
         case .activeWeeks12: 12
         case .firstMatch, .firstCheckIn, .firstWarmUp, .firstPitch, .firstHRV, .wholePitch, .fullMonth,
              .communityJoined, .firstFriend, .competitionComparison: 1
@@ -49,8 +48,8 @@ public enum AchievementKind: String, CaseIterable, Sendable {
 
     public var unit: AchievementUnit {
         switch self {
-        case .checkIn7, .checkIn30: .days
-        case .warmUp4, .activeWeeks4, .activeWeeks12: .weeks
+        case .checkIn7: .days
+        case .warmUp4, .activeWeeks4, .activeWeeks12, .checkIn4Weeks: .weeks
         case .sleep7: .nights
         default: .sessions
         }
@@ -326,6 +325,8 @@ public enum Achievements {
     /// A new longest sprint must beat the old best by this much, meters.
     public static let sprintMargin = 5.0
     public static let sleepHours = 7.0
+    /// Check-in days a week needs to count towards the four-week badge (C21).
+    public static let checkInDaysPerWeek = 5
     /// A week with this many paused days (ill, pain, season break) neither counts nor breaks a weekly streak (app default).
     public static let pausedDaysPerWeek = 3
     /// Fitness tests count towards their level only this many days apart (FITNESS.md: retest every 3–6 weeks).
@@ -337,7 +338,8 @@ public enum Achievements {
 
     /// Achievement dates saved before the session and distance milestones became levels.
     static let renamedKeys = ["sessions10": "sessions@10", "sessions50": "sessions@50", "sessions100": "sessions@100",
-                              "distance100": "distance@100", "distance500": "distance@500"]
+                              "distance100": "distance@100", "distance500": "distance@500",
+                              "checkIn30": "checkIn4Weeks"]
 
     /// `calendar` gives the time zone; days, weeks and seasons are Gregorian whatever calendar the phone runs.
     public static func evaluate(_ input: AchievementInput, calendar phone: Calendar) -> AchievementReport {
@@ -461,10 +463,12 @@ public enum Achievements {
         func first(_ kind: AchievementKind, _ date: Date?) { set(kind, date, progress: date == nil ? 0 : 1) }
 
         let checkIns = data.checkInDays.keys.sorted().map { (key: $0, date: data.checkInDays[$0]!) }
-        for kind in [AchievementKind.checkIn7, .checkIn30] {
-            let s = streak(checkIns, target: kind.target, now: today, paused: data.paused)
-            set(kind, s.earned, progress: s.current, current: s.current)
-        }
+        let week = streak(checkIns, target: AchievementKind.checkIn7.target, now: today, paused: data.paused)
+        set(.checkIn7, week.earned, progress: week.current, current: week.current)
+        // C21: weeks, not days, so a missed morning does not end the run (docs/research/ACHIEVEMENTS.md).
+        let checkInWeeks = weeks(Array(data.checkInDays.values), needed: checkInDaysPerWeek, calendar: calendar)
+        let month = streak(checkInWeeks, target: AchievementKind.checkIn4Weeks.target, now: thisWeek, paused: data.pausedWeeks)
+        set(.checkIn4Weeks, month.earned, progress: month.current, current: month.current)
         let goodNights = Days.firsts(input.sleep.filter { $0.hours >= sleepHours }.map { (Days.stampDay($0.day, calendar), $0.day) })
         let sleep = streak(goodNights, target: AchievementKind.sleep7.target, now: today, paused: data.paused)
         set(.sleep7, sleep.earned, progress: sleep.current, current: sleep.current)
