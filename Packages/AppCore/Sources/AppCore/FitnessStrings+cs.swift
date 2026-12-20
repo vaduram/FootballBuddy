@@ -103,7 +103,12 @@ extension FitnessStrings {
         viftSame: { "Stejný stupeň jako v předchozím testu o \($0) dřív." },
         viftNeedsMore: "Zopakuj 30-15 IFT za pár týdnů a uvidíš, jak se tvá kapacita mění.",
         viftEmpty: "Zatím žádný 30-15 IFT. Měří tvou běžeckou kapacitu: na hodinkách Kondiční test → 30-15 IFT.",
-        viftChangeNote: "Jeden stupeň (0,5 km/h) je nejmenší změna, kterou test ukáže. Žádná studie neuvádí jeho kolísání mezi dny u amatérů, je to proto změna, ne verdikt.",
+        viftChangeNote: "Jeden stupeň (0,5 km/h) je obvyklá chyba testu. Změna o 1 až 1,5 km/h (2 až 3 stupně) se u jednoho hráče považuje za skutečnou. Hranice jsou z profesionálů a poloprofesionálů; u amatérů je žádná studie neuvádí.",
+        viftWithinError: "V rámci obvyklé chyby testu: zatím ne skutečná změna.",
+        viftLikelyChange: "Pravděpodobně skutečná změna (1 km/h, 2 stupně).",
+        viftClearChange: "Jasná změna (1,5 km/h, 3 a více stupňů).",
+        viftFamiliarisation: "První test byl seznamovací a nic nehodnotí, proto se tato změna neposuzuje.",
+        viftFirstTest: "Je to tvůj první test, seznamovací: nic nehodnotí. Zopakuj ho za pár týdnů.",
 
         steadyTitle: "Tep při běžecké rychlosti",
         steadyExplain: "Z rovnoměrných běhů aspoň 3 minuty při 7–13 km/h v tvých jednotkách, třeba z rozklusání: tep v poslední minutě každého běhu, přepočtený na jednu rychlost. Nižší obvykle znamená lepší kondici.",

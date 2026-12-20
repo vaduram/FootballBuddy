@@ -103,7 +103,12 @@ extension FitnessStrings {
         viftSame: { "Ten sam etap co w poprzednim teście \($0) temu." },
         viftNeedsMore: "Powtórz 30-15 IFT za kilka tygodni, aby zobaczyć, jak zmienia się twoja wydolność.",
         viftEmpty: "Nie ma jeszcze 30-15 IFT. Mierzy twoją wydolność biegową: na zegarku Test wydolności → 30-15 IFT.",
-        viftChangeNote: "Jeden etap (0,5 km/h) to najmniejsza zmiana, jaką pokazuje test. Żadne badanie nie podaje jego zmienności u amatorów, więc to sama zmiana, a nie werdykt.",
+        viftChangeNote: "Jeden etap (0,5 km/h) to zwykły błąd testu. Zmiana o 1 do 1,5 km/h (2 do 3 etapów) u jednego zawodnika uchodzi za prawdziwą. Te granice pochodzą od profesjonalistów i półprofesjonalistów; dla amatorów nie podaje ich żadne badanie.",
+        viftWithinError: "W granicach zwykłego błędu testu: to jeszcze nie prawdziwa zmiana.",
+        viftLikelyChange: "Prawdopodobnie prawdziwa zmiana (1 km/h, 2 etapy).",
+        viftClearChange: "Wyraźna zmiana (1,5 km/h, 3 etapy lub więcej).",
+        viftFamiliarisation: "Twój pierwszy test był zapoznawczy i niczego nie ocenia, dlatego ta zmiana nie jest oceniana.",
+        viftFirstTest: "To twój pierwszy test, zapoznawczy: niczego nie ocenia. Powtórz go za kilka tygodni.",
 
         steadyTitle: "Tętno przy prędkości biegu",
         steadyExplain: "Z równych biegów trwających co najmniej 3 minuty przy 7–13 km/h w twoich treningach, np. z truchtu na rozgrzewce: tętno z ostatniej minuty każdego biegu, przeliczone na jedną prędkość. Niższe zwykle oznacza lepszą formę.",

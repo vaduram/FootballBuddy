@@ -430,6 +430,33 @@ struct FitnessTestTests {
         #expect(L10n.fitness(.en).viftChange(same, language: .en) == "The same stage as the previous test 10 days earlier.")
     }
 
+    @Test func viftChangeIsJudgedInStagesAndTheFirstTestJudgesNothing() throws {
+        // Two tests: the earlier one is the first, a trial run; nothing is judged, whatever the change.
+        let trial = try #require(IFTTrend.latest([ift(0, stage: 12), ift(42, stage: 20)], calendar: utc))
+        #expect(trial.grade == nil)
+        #expect(L10n.fitness(.en).viftVerdict(trial) == L10n.fitness(.en).viftFamiliarisation)
+        // Three tests: the second against the third is judged. One stage is the typical error, 2 a probable change,
+        // 3 or more a clear one, in both directions.
+        func grade(_ after: Int) throws -> IFTGrade? {
+            try #require(IFTTrend.latest([ift(0, stage: 12), ift(30, stage: 14), ift(60, stage: after)], calendar: utc)).grade
+        }
+        #expect(try grade(14) == .withinError)
+        #expect(try grade(15) == .withinError)
+        #expect(try grade(13) == .withinError)
+        #expect(try grade(16) == .likely)
+        #expect(try grade(12) == .likely)
+        #expect(try grade(17) == .clear)
+        #expect(try grade(10) == .clear)
+        #expect(IFTGrade.likelyStages == 2 && IFTGrade.clearStages == 3)
+        #expect(IFT3015.stepKmh * Double(IFTGrade.likelyStages) == 1 && IFT3015.stepKmh * Double(IFTGrade.clearStages) == 1.5)
+        // Every language has its own sentence for each grade.
+        for language in AppLanguage.allCases {
+            let s = L10n.fitness(language)
+            let words = Set([s.viftWithinError, s.viftLikelyChange, s.viftClearChange, s.viftFamiliarisation, s.viftFirstTest])
+            #expect(words.count == 5, "\(language)")
+        }
+    }
+
     // MARK: Text
 
     @Test func trendTextInEveryLanguage() throws {

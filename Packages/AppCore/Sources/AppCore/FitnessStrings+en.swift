@@ -99,7 +99,12 @@ extension FitnessStrings {
         viftSame: { "The same stage as the previous test \($0) earlier." },
         viftNeedsMore: "Run the 30-15 IFT again in a few weeks to see how your capacity changes.",
         viftEmpty: "No 30-15 IFT yet. It measures your running capacity: on the watch, Fitness test → 30-15 IFT.",
-        viftChangeNote: "One stage (0.5 km/h) is the smallest change the test shows. No study gives its day-to-day variation in amateurs, so this is the change itself, not a verdict.",
+        viftChangeNote: "One stage (0.5 km/h) is the usual error of the test. A change of 1 to 1.5 km/h (2 to 3 stages) counts as real for one player. These limits come from pro and semi-pro players; no study gives them for amateurs.",
+        viftWithinError: "Within the usual error of the test: not a real change yet.",
+        viftLikelyChange: "Probably a real change (1 km/h, 2 stages).",
+        viftClearChange: "A clear change (1.5 km/h, 3 stages or more).",
+        viftFamiliarisation: "Your first test was a trial run and judges nothing, so this change is not judged.",
+        viftFirstTest: "This is your first test, a trial run: it judges nothing. Repeat it in a few weeks.",
 
         steadyTitle: "Heart rate at running speed",
         steadyExplain: "From steady runs of 3 minutes or more at 7–13 km/h in your sessions, such as a warm-up jog: the heart rate in each run's last minute, converted to one speed. Lower usually means fitter.",
