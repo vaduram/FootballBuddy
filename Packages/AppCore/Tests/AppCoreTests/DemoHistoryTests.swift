@@ -187,8 +187,9 @@ struct DemoHistoryTests {
         #expect(DemoData.morningHeartRate(now: now, calendar: calendar) == DemoData.morningHeartRate(now: now, calendar: calendar))
     }
 
-    /// The screenshots are taken 4 seconds after the app starts, and the demo is built on the main thread at that start.
-    @Test func theDemoIsBuiltInUnderASecond() throws {
+    /// The demo is built on the main thread when the app starts with `-demo`, and the screenshots are taken seconds later.
+    /// Generating is the part bounded here; saving the recordings (their analysis) takes longer and is only printed.
+    @Test func theDemoIsGeneratedQuickly() throws {
         let calendar = prague.calendar
         let now = prague.now
         let start = Date()

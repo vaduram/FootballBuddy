@@ -273,7 +273,8 @@ public enum DemoData {
 extension DemoData {
     /// Ninety days of morning check-ins (a few older mornings are missing), the optional habit answers (a drink or two
     /// after matches and on the evenings in `demoDrinkEvenings`) and two illnesses. Today's is a bit below the player's
-    /// usual. Matches change no check-in item: the only built-in difference is the one `morningHeartRate` carries.
+    /// usual. Matches change no check-in item. The one habit with a built-in difference is the evening with a drink: the
+    /// next morning's heart rate (`morningHeartRate`, the tested pattern) and HRV (`morningHRV`), and a slightly shorter night.
     public static func wellness(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [WellnessEntry] {
         var random = DemoRandom(seed: 99)
         // Chosen from a scan of seeds: they leave the caffeine and the stress habit with no difference ("no clear difference").
@@ -414,7 +415,7 @@ extension DemoData {
         }
     }
 
-    /// Mean heart rate of the morning strap recordings, on the same mornings as `morningHRV`. The one difference built into
+    /// Mean heart rate of the morning strap recordings, on the same mornings as `morningHRV`. The tested difference built into
     /// the demo: 3 bpm higher after an evening with a drink (+6 % of about 50 bpm, READINESS.md 1.5) against a morning-to-
     /// morning spread of about 3 bpm (READINESS.md 1.2, Quer 2020), so the two groups lie about 1 SD apart.
     public static func morningHeartRate(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
