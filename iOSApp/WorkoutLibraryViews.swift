@@ -234,7 +234,8 @@ struct WorkoutRow: View {
             if let block = availability.block {
                 BlockLines(block: block, nextDay: nextDay)
             } else {
-                Text(verbatim: availability.permit?.variant == .speedLite ? s.speedLite : s.workoutClass(workout.workoutClass))
+                Text(verbatim: availability.permit?.variant == .speedLite ? s.speedLite
+                     : availability.permit?.variant == .flyingLite ? s.flyingLite : s.workoutClass(workout.workoutClass))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.accent)
             }

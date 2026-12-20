@@ -28,7 +28,8 @@ extension AppModel {
     /// The set the builder shows: the player's edited one for this choice, or a fresh one.
     var gymPlan: GymSetPlan {
         if let gymDraft, gymDraft.request == gymRequest { return gymDraft }
-        return GymGenerator.generate(gymRequest, disliked: gymLog.dislikedSet, recent: gymLog.lastDone, progress: gymProgress)
+        return GymGenerator.generate(gymRequest, disliked: gymLog.dislikedSet, recent: gymLog.lastDone, progress: gymProgress,
+                                     jumpFirst: workoutPlanner.history(0).strengthBlock)
     }
 
     var gymVerdict: GymVerdict { GymRules.evaluate(gymPlan, planner: workoutPlanner) }

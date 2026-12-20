@@ -196,11 +196,12 @@ extension WorkoutStrings {
         deloadWeek: "Semana más ligera (una de cada cuatro): un tercio menos de volumen, misma intensidad.",
         maintenance: "Mantenimiento: 2 × 5 una vez por semana mantiene la fuerza.",
         speedLite: "Dos días antes de un partido, solo una versión corta: unas pocas aceleraciones en llano con recuperación completa. Este momento es una elección de la app, no probada en estudios (deducido).",
+        flyingLite: "Dos días antes de un partido, solo una versión corta: 2 o 3 sprints lanzados, 20 m de aproximación y luego 10 a 20 m a tope, con descanso completo. Algunos clubes de élite incluyen un sprint corto a máxima velocidad tan cerca de un partido; la app lo ofrece como opción junto a las aceleraciones, no como protección. Este momento es una elección de la app, no probada en estudios (estimado).",
 
         timingAfterTeam: "Después del entrenamiento del equipo.",
-        timingAfterTeamOrApart: "Después del entrenamiento del equipo, o con al menos 6 horas de separación.",
+        timingAfterTeamOrApart: "Después del entrenamiento del equipo, o con al menos 3 horas de margen (mejor 6 horas).",
         timingAfterTeamWithoutSprints: "Después del entrenamiento del equipo, y solo si no tuvo sprints.",
-        noteConsiderBike: "Fuerza de piernas en las últimas 24 horas: la versión en bici interfiere menos con la fuerza.",
+        noteConsiderBike: "Fuerza de piernas en las últimas 24 horas: la versión en bici cuida las piernas. Para la condición física del fútbol es mejor correr; la bici es el sustituto.",
         noteFirstSessions: "Ejercicio nuevo: las dos primeras sesiones se quedan en el nivel 1.",
         noteKeepUpWeek: "Tu plan no tiene esta semana intervalos ni sprints porque quieres estar al nivel de tu competición. Aun así puedes hacer esta sesión.",
         minutesToday: { "Hoy \($0) min." },
@@ -230,6 +231,8 @@ extension WorkoutStrings {
         blockLoadHigh: "Esta semana va muy por encima de tu carga habitual: ninguna sesión dura extra.",
         blockOneHardPerDay: "Tres días antes del partido basta con un extra duro al día.",
         blockWeeklyLimit: { "Ya \($0) \($0 == 1 ? "vez" : "veces") esta semana: por ahora es suficiente." },
+        blockPreparationOnly: "Solo en un plan de preparación: estas carreras a tope son duras para la parte posterior del muslo.",
+        blockWeeklyLimitElevenPlus: { "Ya \($0) \($0 == 1 ? "vez" : "veces") esta semana, contando el Nordic del FIFA 11+: por ahora es suficiente." },
         blockNewExercise: "Ejercicio nuevo: las dos primeras sesiones necesitan 4 días antes de un partido.",
         blockAlreadyDone: "Ya hecho hoy.",
         blockPlanComeback: "Tu plan no tiene esta semana intervalos ni sprints: vuelves poco a poco.",
@@ -279,6 +282,10 @@ private let spanishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Sprints repetidos", "Volver a esprintar tras pausas cortas.",
         "Cada repetición a tope, esfuerzo 9 al final de una serie. Corta la serie si bajas mucho.",
         "Los programas de sprints cortos con pausas cortas mejoraron la capacidad de repetir sprints y la carrera intermitente. Otras semanas, combina sprints sueltos e intervalos.")
+    case .sprintEndurance: WorkoutText(
+        "Carreras a tope de 20 s", "Resistencia al sprint: carreras a tope repetidas con pausas largas.",
+        "A tope, esfuerzo 10, con 2 minutos de pausa. Solo sin molestias en la parte posterior del muslo. Para la sesión si una carrera sale más lenta o la parte posterior del muslo se tensa.",
+        "En un estudio pequeño con 13 jóvenes profesionales, de 6 a 8 carreras a tope de 20 s con 2 minutos de pausa mejoraron los sprints repetidos y la carrera intermitente más que las mismas carreras con 40 s de pausa. Un segundo estudio pequeño, con carreras de 30 s en jugadores universitarios, también mejoró ambas cosas. Es duro para los isquiotibiales, por eso solo en la preparación. En los estudios hacían dos o tres sesiones por semana; una vez por semana es una elección de la app (estimado).")
     case .sprintIntervals: WorkoutText(
         "Intervalos de 30 s en cuesta", "Sesión aeróbica y anaeróbica dura en poco tiempo.",
         "Casi a tope, esfuerzo 9–10, con una caminata larga entre bloques. Exigente para la parte posterior del muslo: la versión en bici es más suave.",
@@ -399,6 +406,7 @@ private let spanishExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Aceleración en llano"
     case .repeatedSprint: "Sprint a tope, salida cada 20–25 s"
     case .uphillRun: "Carrera en cuesta casi a tope"
+    case .allOutRun: "Carrera a tope, 20 s"
     case .smallSidedGame: "Partido reducido, de 3 contra 3 a 5 contra 5"
     case .strides: "Progresivos cortos"
     case .squat: "Media sentadilla o sentadilla trasera, o peso muerto con barra hexagonal"

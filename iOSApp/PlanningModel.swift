@@ -157,6 +157,23 @@ extension AppModel {
         updateWithoutReindex { settings in
             settings.postTrainingWarmUps = Array((settings.postTrainingWarmUps + [Date()]).suffix(100))
         }
+        creditSplitWarmUp()
+    }
+
+    /// Parts 1 and 3 before training, the first half of a split session.
+    func recordSplitWarmUpBefore() {
+        updateWithoutReindex { settings in
+            settings.splitWarmUpParts = Array((settings.splitWarmUpParts + [Date()]).suffix(100))
+        }
+        creditSplitWarmUp()
+    }
+
+    /// Both halves on one day are one full session (Whalan 2019, decision C15); a day already counted is not counted again.
+    private func creditSplitWarmUp() {
+        let today = Date(), calendar = Calendar.current
+        guard FIFA11Plus.splitSessionDone(before: settings.splitWarmUpParts, after: settings.postTrainingWarmUps, on: today, calendar: calendar),
+              !warmUps.contains(where: { calendar.isDate($0, inSameDayAs: today) }) else { return }
+        recordWarmUp()
     }
 
     var postTrainingWarmUpsThisWeek: Int {

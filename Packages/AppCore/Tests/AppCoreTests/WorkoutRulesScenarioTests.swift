@@ -26,6 +26,7 @@ struct WorkoutRulesScenarioTests {
         c.hardDayStreak = rng.pick([0, 0, 1, 2, 3])
         c.loadRatio = rng.pick([nil, 0.6, 1.0, 1.31, 2.5])
         c.lowLoadTwoWeeks = rng.int(0...5) == 0
+        c.inPreparation = rng.int(0...1) == 0
         c.shortAppearance = rng.int(0...2) == 0
         c.pain = rng.pick([[:], [:], [:], [.hamstring: 3], [.knee: 2, .ankle: 1], [.groin: 5], [.lowerBack: 3],
                            Dictionary(uniqueKeysWithValues: BodyRegion.allCases.map { ($0, 10) })])
@@ -74,7 +75,7 @@ struct WorkoutRulesScenarioTests {
             checked += 1
             let w = item.workout, c = item.context
             let cls = WorkoutRules.effective(w, phase: w.id == .nordic && permit.variant == .maintenance ? .maintenance : .standard).0
-            let hard = cls.isHard || permit.variant == .speedLite
+            let hard = cls.isHard || permit.variant.isMatchMinus2Primer
             let to = c.daysToMatch ?? 99, since = c.daysSinceMatch ?? 99
             var problems: [String] = []
             if to == 0 || since == 0 { problems.append("on a match day") }
@@ -82,8 +83,10 @@ struct WorkoutRulesScenarioTests {
             if to + since <= DayPlanner.congestedMatchDays && ![.recovery, .lowLeg].contains(cls) { problems.append("between two close matches") }
             if since == 2 && c.teamSession && !WorkoutRules.teamAfterMatchOptions.contains(w.id) { problems.append("on a team day two days after a match") }
             if since == 1 && cls != .recovery && !(cls == .topUp && c.shortAppearance) { problems.append("the day after a match") }
-            if hard && (to < 3 || since < 3) && permit.variant != .speedLite { problems.append("hard within two days of a match") }
-            if permit.variant == .speedLite && !(to == 2 && since >= 3 && (c.offset == 0 ? c.readiness == .green : ![.orange, .red].contains(c.readiness)) && w.id == .acceleration) { problems.append("speed primer") }
+            if hard && (to < 3 || since < 3) && !permit.variant.isMatchMinus2Primer { problems.append("hard within two days of a match") }
+            if permit.variant.isMatchMinus2Primer && !(to == 2 && since >= 3 && (c.offset == 0 ? c.readiness == .green : ![.orange, .red].contains(c.readiness))
+                && (w.id == .acceleration ? permit.variant == .speedLite : w.id == .maxSpeed && permit.variant == .flyingLite)) { problems.append("speed primer") }
+            if w.id == .sprintEndurance && (!c.inPreparation || c.pain[.hamstring, default: 0] > 0) { problems.append("R11 outside preparation or with a sore hamstring") }
             // Later days' readiness is not known yet: they count as fitting unless that morning is orange or red.
             let notGreen = c.offset == 0 ? c.readiness != .green : [.orange, .red].contains(c.readiness)
             if since == 3 && hard && (notGreen || (c.soreness ?? 5) <= 2) { problems.append("hard on MD+3 without green") }
@@ -148,7 +151,7 @@ struct WorkoutRulesScenarioTests {
             case .beforeMatch(let needed): to.map { $0 < needed } ?? false
             case .afterMatch(let needed): since.map { $0 < needed } ?? false
             case .notReadyAfterMatch: since == 3 && (c.readiness != .green || (c.soreness ?? 5) <= 2)
-            case .speedLiteNeedsGreen: to == 2 && w.id == .acceleration && (c.readiness != .green || (since ?? 99) < 3)
+            case .speedLiteNeedsGreen: to == 2 && (w.id == .acceleration || w.id == .maxSpeed) && (c.readiness != .green || (since ?? 99) < 3)
             case .notShortAppearance: w.workoutClass == .topUp
             case .teamDay: c.teamSession
             case .teamCarriesIntervals(let n): n == c.teamSessionsPerWeek && n >= 3
@@ -163,6 +166,8 @@ struct WorkoutRulesScenarioTests {
             case .loadHigh: (c.loadRatio ?? 0) > ReadinessCalculator.wellAboveUsualLoad
             case .oneHardPerDay: to == 3
             case .weeklyLimit(let done): done >= 1
+            case .weeklyLimitElevenPlus(let done): done >= 1
+            case .preparationOnly: w.id == .sprintEndurance && !c.inPreparation
             case .dayLimit: to == 1 && w.id == .mobility
             case .newExercise: w.isNovelEccentric
             case .planWeek(let limit): c.planLimit == limit
@@ -319,7 +324,9 @@ struct WorkoutRulesScenarioTests {
             let next = WorkoutProgression.progress(workout, log: plusOne, on: now, calendar: calendar)
             if next.level > base.level + 1 { failures.append("\(label): one session moved \(next.level - base.level) levels") }
             let later = WorkoutProgression.progress(workout, log: log, on: AdviceWorld.day(WorkoutProgression.restartGapDays + 1), calendar: calendar)
-            if later.level > base.level || (base.level > 0 && later.level == base.level) {
+            var alreadyRestarted = false
+            if case .restart = base.step { alreadyRestarted = true }
+            if later.level > base.level || (base.level > 0 && later.level == base.level && !alreadyRestarted) {
                 failures.append("\(label): 14 days off kept level \(base.level) → \(later.level)")
             }
         }

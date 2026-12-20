@@ -185,13 +185,20 @@ struct WeekPlanScenarioTests {
                 }
             }
             let suggestedSlots = Set(days.flatMap(\.suggestions).filter { $0.reason != s.reasonRecovery }.map(\.kind.slot))
+            // Two team sessions and a strength block under way (a session logged in the last six weeks): two a week, as the
+            // library's cap (`StrengthBlock`).
+            func cap(_ slot: ActivitySlot, week: Date) -> Int {
+                if slot == .strength, w.plan == nil, team == 2,
+                   StrengthBlock.isActive(log: context.log, on: week.addingTimeInterval(7 * 86_400), calendar: Self.calendar, startedOnly: true) { return 2 }
+                return caps.count(slot)
+            }
             for (week, slots) in perWeek {
-                for slot in suggestedSlots where (slots[slot] ?? 0) > caps.count(slot) {
+                for slot in suggestedSlots where (slots[slot] ?? 0) > cap(slot, week: week) {
                     // Done entries alone may already exceed the cap; a suggestion on top of them must not.
                     let suggested = days.filter { Self.weekCalendar.dateInterval(of: .weekOfYear, for: $0.day)!.start == week }
                         .flatMap(\.suggestions).filter { $0.kind.slot == slot && $0.reason != s.reasonRecovery }
                     if !suggested.isEmpty && failures.count < 12 {
-                        failures.append("\(slot) \(slots[slot] ?? 0) > cap \(caps.count(slot)) — \(w)")
+                        failures.append("\(slot) \(slots[slot] ?? 0) > cap \(cap(slot, week: week)) — \(w)")
                     }
                 }
             }

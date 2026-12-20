@@ -99,6 +99,7 @@ private let czechShortExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Akcelerace"
     case .repeatedSprint: "Sprint"
     case .uphillRun: "Běh do kopce"
+    case .allOutRun: "Běh naplno"
     case .smallSidedGame: "Hra v malém počtu"
     case .strides: "Rovinky"
     case .squat: "Dřep"
