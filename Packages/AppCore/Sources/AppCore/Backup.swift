@@ -398,6 +398,9 @@ public enum BackupMerge {
         mergedSettings.splitWarmUpParts = mergeDates(settings.splitWarmUpParts, backup.settings?.splitWarmUpParts)
         mergedSettings.achievementDates = mergeAchievementDates(settings.achievementDates, backup.settings?.achievementDates)
         mergedSettings.achievementLedger = AchievementLedger.merge(settings.achievementLedger, backup.settings?.achievementLedger)
+        // The player's own season goals: both sides, the kept settings' line wins for a half-season both have.
+        mergedSettings.seasonGoals = SeasonGoals.merge(mergedSettings.seasonGoals, settingsChoice == .replace ? settings.seasonGoals
+            : backup.settings?.seasonGoals ?? [])
         // The phone's community ID wins, because its profile publishes under it; a phone without one
         // takes the backup's, so the player's shared records stay theirs after a reinstall. Never one the player deleted:
         // a backup made before the deletion still holds it.
