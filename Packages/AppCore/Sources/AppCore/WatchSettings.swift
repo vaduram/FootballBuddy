@@ -15,6 +15,9 @@ public struct WatchSettings: Codable, Sendable, Equatable {
     /// Turn Water Lock on after a match starts (`AppSettings.waterLockInMatch`). Optional: older phones do not send it, and
     /// their watch leaves the screen unlocked.
     public var waterLockInMatch: Bool?
+    /// Show the half-time lines and play the break vibration (`AppSettings.halfTimeTips`). Optional: older phones do not send it,
+    /// and their watch shows neither.
+    public var halfTimeTips: Bool?
     /// The team's trainings, for the start prompt at training time. Optional: older phones do not send it.
     public var teamSessions: [TeamSession]?
     /// Upcoming matches, for the start prompt before kick-off.
@@ -55,6 +58,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         collectMotion = try? c.decodeIfPresent(Bool.self, forKey: .collectMotion)
         collectRepMotion = try? c.decodeIfPresent(Bool.self, forKey: .collectRepMotion)
         waterLockInMatch = try? c.decodeIfPresent(Bool.self, forKey: .waterLockInMatch)
+        halfTimeTips = try? c.decodeIfPresent(Bool.self, forKey: .halfTimeTips)
         teamSessions = try? c.decodeIfPresent([TeamSession].self, forKey: .teamSessions)
         upcomingMatches = try? c.decodeIfPresent([WatchMatch].self, forKey: .upcomingMatches)
         pitches = try? c.decodeIfPresent([WatchPitch].self, forKey: .pitches)
@@ -74,6 +78,7 @@ public struct WatchSettings: Codable, Sendable, Equatable {
         self.init(maxHeartRate: maxHeartRate, halfMinutes: settings.defaultHalfMinutes, collectMotion: settings.collectKickData)
         collectRepMotion = settings.collectRepMotion
         waterLockInMatch = settings.waterLockInMatch
+        halfTimeTips = settings.halfTimeTips
         teamSessions = settings.schedule.sessions
         teamPause = TrainingPlanner.teamPause(settings.trainingPlan, from: now, calendar: calendar)
         self.upcomingMatches = upcomingMatches
