@@ -1,9 +1,9 @@
 # Karta hráče: celkové hodnocení a šest čísel
 
 Stav 29. 11. 2026 (T-skóre místo pevných kotev), revize 2. 12. 2026 (texty, důvod předběžné karty, otevřená
-rozhodnutí na konci). Kód: `Packages/AppCore/Sources/AppCore/PlayerRating.swift`
-(výpočet), `CardReferences.swift` (reference ze studií), `PlayerCardStrings.swift` (texty v 6 jazycích),
-`iOSApp/PlayerCardViews.swift` (karta, editor, fotka). Testy: `PlayerRatingTests`, `PlayerCardScenarioTests`, `CardReviewTests`. Rešerše:
+rozhodnutí na konci), revize 20. 12. 2026 (balíček B7b: karta bez falešné přesnosti, viz „Revize B7b“ níže). Kód: `Packages/AppCore/Sources/AppCore/PlayerRating.swift`
+(výpočet), `CardReferences.swift` (reference ze studií), `PlayerCardStrings.swift` a `CardHonestStrings.swift` (texty v 6 jazycích),
+`iOSApp/PlayerCardViews.swift` (karta, editor, fotka). Testy: `PlayerRatingTests`, `PlayerCardScenarioTests`, `CardReviewTests`, `HonestCardTests`. Rešerše:
 `docs/research/algorithms/FITNESS.md` §2.11.
 
 Martin chtěl kartu „jak mají fotbalisti“, s vlastní fotkou. Karta je vlastní návrh (pruhy posekaného
@@ -13,7 +13,9 @@ z EA Sports FC / FIFA Ultimate Team nepřebírá: to je jejich obchodní vzhled.
 ## Co karta ukazuje
 
 Vše ze zápasů sezóny, které trvaly aspoň 30 odehraných minut (kratší starty nafukují čísla na minutu)
-a mají stopu GPS (zápas bez vzdálenosti se vynechá). Od 4. 12. 2026 navíc vynechá zápasy, kde GPS pokrylo méně než 75 % odehraného času (`SessionSummary.gpsShare`,
+a mají stopu GPS (zápas bez vzdálenosti se vynechá). **Od 20. 12. 2026 se karta s referencí srovnává jen se zápasy od 60 odehraných
+minut, 11 na 11, které nejsou veteránské** (`PlayerRatingCalculator.comparisonMatches`, rozhodnutí C16); vlastní sezónní součty
+a obrazovka Sezóna zůstávají od 30 minut. Od 4. 12. 2026 navíc vynechá zápasy, kde GPS pokrylo méně než 75 % odehraného času (`SessionSummary.gpsShare`,
 rozhodnutí O8), a zápasy importované z jiných hodinek (GPX, TCX, FIT; O9). V součtech sezóny zůstávají a obrazovka
 Sezóna je vyjmenuje. Texty u karty tohle pravidlo říkají: „Předběžné do 3 zápasů
 od 30 minut s GPS“ a bez čísel „Tvoje čísla se objeví po zápase od 30 minut nahraném s GPS v hodinkách; čísla na
@@ -26,8 +28,8 @@ ve standardních pásmech (19,8 a 25,2 km/h), aby šly porovnat se studiemi.
 | Číslo | Z čeho | Hodnotí se? |
 |---|---|---|
 | Rychlost | průměr nejlepších 2s rychlostí ze zápasů (km/h) | ano |
-| Sprinty | metry nad 25,2 km/h na 90 minut | ano |
-| Rychlý běh | metry v 19,8–25,2 km/h na 90 minut | ano |
+| Sprinty | metry nad 25,2 km/h na 90 minut | pásmo (od 20. 12. 2026), ne T-skóre |
+| Rychlý běh | metry v 19,8–25,2 km/h na 90 minut | pásmo (od 20. 12. 2026), ne T-skóre |
 | Starty | zrychlení na 90 minut | ne: ukazuje se jen hodnota „/90“ |
 | Výdrž | kilometry na 90 minut | ano |
 | Pravidelnost | tréninky a zápasy za týden v posledních 6 týdnech; u minulé sezóny v posledních 6 týdnech té sezóny | ne: ukazuje se jen hodnota „/týd.“ |
@@ -41,14 +43,15 @@ sprintů se liší podle definice. Počty amatérů existují (2–16 sprintů n
 
 ## Stupnice: T-skóre a číslo na kartě
 
-Pro každé hodnocené číslo (Turner 2019, „Total Score of Athleticism“; Efron & Morris 1975):
+Pro každé hodnocené číslo, od 20. 12. 2026 jen rychlost a výdrž (rychlý běh a sprinty viz „Revize B7b“); Turner 2019, „Total Score of Athleticism“; Efron & Morris 1975:
 
 1. z = (hodnota hráče − průměr reference) / SD reference.
 2. Smrštění pro málo zápasů (empirický Bayes): z_shrunk = (1 − B) · z, kde
    B = (σw² / n) / (σw² / n + σb²); n = počet zápasů, σb = SD reference, σw = rozptyl jednoho hráče
    mezi zápasy. Výchozí σw jako podíl průměru reference: výdrž 4 % [odvozeno, FITNESS.md], rychlý běh
-   20 % a sprinty 30 % (uvnitř a na horním okraji 16–30 %, Gregson 2010), rychlost 6 % (z rozptylu
-   5,8 % zápasových špiček kolem maxima, Gordon; odvozeno). Od 6 zápasů se použije hráčův vlastní rozptyl.
+   20 % (uvnitř rozsahu 16–30 %, Gregson 2010), rychlost 6 % (z rozptylu
+   5,8 % zápasových špiček kolem maxima, Gordon; odvozeno). Sprinty od 20. 12. 2026 40 % (Lord 2020 [15]: variabilita
+   sprintové vzdálenosti mezi zápasy 36,3–43,6 %, sub-elita, jen abstrakt; zaokrouhleno nahoru námi), dřív 30 %. Od 6 zápasů se použije hráčův vlastní rozptyl.
 3. T = 50 + 10 · z_shrunk (50 = průměr reference, 10 bodů = 1 SD), oříznuté na 1–99 jako v FITNESS.md §2.11 B
    (útočník s 5 km na 90 minut by jinak v editoru četl záporné T-skóre, z ≈ −6).
 4. **Číslo na kartě = 72 + 12 · z_shrunk**, oříznuté na 1–99. Je to čisté přeškálování T-skóre
@@ -61,7 +64,8 @@ běžný amatér“. T-skóre (50 ± 10) by bylo statisticky obvyklejší, ale n
 čísly viděl 50 a četl by to jako „podprůměr“.
 
 Příklad smrštění (záložník, odvozeno z tabulky níže): B pro rychlý běh je 0,32 po 1 zápasu a 0,14
-po 3 zápasech; pro výdrž 0,16 a 0,06; pro rychlost 0,41 a 0,19.
+po 3 zápasech; pro výdrž 0,16 a 0,06; pro rychlost 0,41 a 0,19. Smrštění a pásmo sprintů se počítá dál, ale na kartě se neukazuje:
+jen řídí, dokud je karta „Předběžná“.
 
 ## Reference
 
@@ -74,7 +78,7 @@ po 3 zápasech; pro výdrž 0,16 a 0,06; pro rychlost 0,41 a 0,19.
 | Starty | žádná | publikovaná čísla (10 Hz + akcelerometr, prahy 2–4 a > 4 m/s²) s hodinkami nesedí | – |
 | Pravidelnost | žádná | chování, ne běh | – |
 
-**Druhá amatérská reference (12/2026):** Tojo 2023 [10] (12 týmů, 179 hráčů, 4.–5. úroveň, 10 Hz, přáteláky) dává podobnou celkovou vzdálenost (asi 100 proti 105 m/min), ale sprinty asi poloviční (41,8 ± 42,1 m na 45 min, tedy asi 84 m na zápas proti 148 m u Miguel 2022). Sprintová reference z Miguel 2022 je tedy možná asi 2× nadsazená; jedna reference je jeden tým. Zvážit rozsah ze dvou zdrojů a odlišit přátelák (potřebuje změnu kódu).
+**Druhá amatérská reference (12/2026):** Tojo 2023 [10] (12 týmů, 179 hráčů, 4.–5. úroveň, 10 Hz, přáteláky) dává podobnou celkovou vzdálenost (asi 100 proti 105 m/min), ale sprinty asi poloviční (41,8 ± 42,1 m na 45 min, tedy asi 84 m na zápas proti 148 m u Miguel 2022). Sprintová reference z Miguel 2022 je tedy možná asi 2× nadsazená; jedna reference je jeden tým. Od 20. 12. 2026 karta ukazuje rozsah ze dvou zdrojů (viz „Revize B7b“); odlišení přáteláku od mistráku v referenci zatím není.
 
 Pozice aplikace sdružují pozice studie podle počtu pozorování: obránce = 35 stoperů + 38 krajních obránců,
 záložník = 44 středních + 28 krajních záložníků, útočník = 10 útočníků, bez pozice a brankář = sloupec
@@ -84,14 +88,11 @@ rozptyl uvnitř pozic + rozptyl průměrů. Na 90 minut: hodnota × 90 / (vzdál
 
 ## Celkové hodnocení
 
-- Prostý průměr z_shrunk hodnocených běžeckých čísel (rychlost, výdrž, rychlý běh, sprinty), převedený
-  stejně: 72 + 12 · průměr. Žádné váhy podle pozice: pozici už řeší reference podle pozice.
-- Potřebuje aspoň 3 hodnocená čísla a mezi nimi rychlost (nejblíž „kapacitě“, viz FITNESS.md §2.11).
+- Do 19. 12. 2026: prostý průměr z_shrunk hodnocených běžeckých čísel (rychlost, výdrž, rychlý běh, sprinty), převedený
+  stejně: 72 + 12 · průměr. Tři ze čtyř čísel tak měřila rychlost. Od 20. 12. 2026 viz „Revize B7b“, část 6.
+- Žádné váhy podle pozice: pozici už řeší reference podle pozice.
 - Pravidelnost se do celkového hodnocení nepočítá nikdy (zůstává na kartě jako hodnota za týden).
-- Brankáři: čísla ano (proti všem hráčům v poli), celkové hodnocení ne (hodinky měří běh, ne zákroky). Výhrada (12/2026): brankář běhá asi polovinu vzdálenosti hráče v poli, takže čísla vyjdou kolem 12–22 a nic neříkají o jeho kvalitě. Rešerše navrhuje čísla bez T-skóre; Martin rozhodl (R2) profil brankáře s ručními počítadly a bez T-skóre. Kód to zatím neumí.
-  Editor jim píše „Brankáři se porovnávají se všemi amatérskými hráči v poli … protože karta měří běh“
-  (`PlayerCardStrings.reference(for:)`); dřív dostali text pro hráče bez pozice „dokud si v Nastavení nevybereš
-  pozici“, i když pozici vybranou mají.
+- Brankáři: do 19. 12. 2026 čísla proti všem hráčům v poli, celkové hodnocení ne. Výhrada (12/2026): brankář běhá asi polovinu vzdálenosti hráče v poli, takže čísla vycházela kolem 12–22 a nic neříkala o jeho kvalitě. **Od 20. 12. 2026 čísla bez T-skóre, bez pásma a bez celkového hodnocení** (`PlayerRatingCalculator.score` pro brankáře reference nepoužije), jak to už dělalo `LiteratureBenchmarks`; karta ukáže hodnoty (km, km/h, m). Editor říká proč (`goalkeeperNote`). Profil brankáře s ručními počítadly (rozhodnutí R2) kód zatím neumí.
 
 **Malý vzorek:** bez 90 minut zápasů (od 30 minut) nejsou čísla na 90 minut vůbec. Karta je
 „Předběžná“, dokud nemá aspoň 3 zápasy nebo dokud je pásmo 68 % kteréhokoli T-skóre (10 · σw/√n / σb)
@@ -154,7 +155,53 @@ kartu). Odkaz „Srovnat úrovně“ pod kartou a v editoru vede na srovnání s
 
 Karta je normativní srovnání (číslo 72 = běžný amatér). Zpětná vazba v průměru pomáhá (d = 0,41), ale přes třetinu intervencí výkon zhoršila, hlavně když přesunula pozornost od úkolu k „já“ (Kluger & DeNisi 1996 [11]). Pozitivní srovnání s průměrem zlepšilo učení pohybu, negativní ne (Lewthwaite & Wulf 2010 [12]). „Pod průměrem“ může u části hráčů odradit (Edenne 2026 [14] o žebříčcích aktivity) a klima zaměřené na ego mírně snižuje sebedůvěru (r = −0,08; Quick & Lochbaum 2026 [13]). Studii o psychologii herních hodnocení (FIFA, EA FC) u dospělých amatérů jsem nenašel. *Jistota: nízká až střední.*
 
-Z toho plyne: kartu ponechat, ale stavět nahoru vývoj „ty proti sobě“ a u karty říct, že hodinky s 1 Hz GPS dají častěji hodnotu pod referencí (rychlý běh a sprinty podhodnocují). Zatím je to jen doporučení; texty a obrazovky to nemají.
+Z toho plyne: kartu ponechat, ale stavět nahoru vývoj „ty proti sobě“ (rozhodnutí P37; od 20. 12. 2026 obrazovka Sezóna začíná blokem „Tvůj vývoj“ a editor karty také) a u karty říct, že hodinky s 1 Hz GPS mohou dát jiné hodnoty rychlého běhu a sprintů než 10 Hz vesty (poznámka 11 říká, že směr chyby není jistý). Doporučení „hodinky podhodnocují“ z 12/2026 jsme proto do textu nevzali.
+
+## Revize B7b (20. 12. 2026): karta bez falešné přesnosti
+
+Rozhodnutí: C16 (karta srovnává od 60 minut, druhá amatérská reference), P37 (vývoj nahoře), P38 (normy testů), Q3 (celkové
+hodnocení ze tří rozměrů). Podklad: poznámky 11, 23, 30 k rešerši 12/2026.
+
+1. **Brankáři.** Čísla bez T-skóre a bez celkového hodnocení. Důvod: brankář uběhne asi polovinu vzdálenosti hráče v poli
+   (White 2018 [16]: 4–6 km, 98 % času v nízké intenzitě; profesionálové, jen abstrakt), takže „Výdrž“ vycházela kolem −5 SD
+   a na kartě 12–22 (výpočet poznámky 23 ze vzorce výše).
+2. **Které zápasy se srovnávají.** Jen od 60 odehraných minut (`PlayerRatingCalculator.minimumComparisonMinutes`), 11 na 11,
+   ne veteráni. Prahem 60 minut je odhad rešerše, ne naměřená hranice: střídající mají o 15–25 % víc rychlého běhu na minutu
+   (poznámka 11, bod „Per-90 jen ze zápasů od 30 min“) a všechny reference jsou z celých zápasů. Kdo hraje jen 7 na 7 nebo
+   po 45 minutách, kartu s čísly nemá; text pod kartou to říká. Komentář „comparable for partial matches too“ v
+   `LiteratureBenchmarks` byl příliš optimistický a je opravený. Stejné pravidlo (60 minut) platí pro větu o zápase a o sezóně
+   (`LiteratureBenchmarks.minComparisonMinutes`).
+3. **Rozptyl sprintů.** `CardReferences.withinShare(.sprints)` 0,30 → 0,40 (Lord 2020 [15]: 36,3–43,6 %, 20 hráčů sub-elitní
+   australské ligy, jen abstrakt). Je to hodnota počítaná při zobrazení karty, v souhrnu relace se neukládá: verze analýzy
+   se nemění (zůstává 16).
+4. **Rychlý běh a sprinty jako pásmo.** Rozložení těchto metrů je silně šikmé (SD zhruba 0,75× průměru a víc, poznámka 11
+   bod 13), takže T-skóre na koncích nefunguje (hráč s nulou sprintu dostal 56). Karta ukáže metry na 90 minut a slovo
+   „Pod rozsahem“ / „V rozsahu“ / „Nad rozsahem“ (v editoru „… obvyklým rozsahem“). Poznámka 11 nechává volbu mezi logaritmem,
+   percentily a pásmy; pásma jsou její možnost (c) a nejlépe sedí k rozsahu ze dvou zdrojů. Tři slova a hranice jsou naše volba.
+   Nikde se nepíše „lepší než X %“.
+5. **Rozsah ze dvou amatérských referencí.** Od průměru Miguel 2022 (pozice aplikace, na 90 min, viz tabulka referencí) k
+   průměru Tojo 2023 [10] (vzdálenost 4 481 m, 19,8–25,2 km/h 170 m, nad 25,2 km/h 41,8 m na 45minutový poločas, hodnoty
+   zdvojnásobené námi, tedy 8,96 km, 340 m, 83,6 m). Z Tojo se bere jen průměr: SD poločasu o SD zápasu nic bezpečně neříká.
+   Tojo nemá průměry podle pozice, proto se porovnává s průměrem všech hráčů v poli; rozsah obránce a útočníka je tak širší.
+   Rozsah se ukazuje u výdrže (jen informačně, T-skóre dál proti Miguel), rychlého běhu a sprintů. Rychlost zůstává u jediné
+   reference (Gordon): druhou amatérskou zápasovou špičku poznámky nemají. „Proč?“ pojmenovává obě studie a říká, že se
+   liší až asi dvojnásobně (poznámka 30: sprint asi 84 proti 148 m).
+6. **Celkové hodnocení (Q3).** Průměr tří rozměrů se stejnou vahou: výdrž (z), rychlost (z), rychlý běh se sprinty. Pásma
+   nemají číslo, proto se v celkovém hodnocení počítají jako −1, 0, +1 SD (naše volba), dvě pásma se zprůměrují. Pásmo tak
+   nikdy nepřispěje víc než jednou SD, takže šikmé konce nic nenafouknou. Bez všech tří rozměrů, u brankáře a při
+   „Hraju pro radost“ celkové hodnocení chybí. Validované složené hodnocení z dat GPS neexistuje (Maestroni 2023: TSA je pro
+   srovnání uvnitř skupiny; Oliva-Lozano 2024: index La Ligy souvisí s odehraným časem r = 0,76; poznámka 11): říká to „Proč?“.
+   Poznámka 11 navrhla dvě až tři rozměry (jak našla PCA u profesionálů); my jsme vzali tři podle rozhodnutí Q3.
+7. **Vývoj nahoře (P37).** Obrazovka Sezóna začíná blokem „Tvůj vývoj“ (trendy rychlého běhu a sprintů z vlastních zápasů,
+   `RunningTrendsContent`), pod ním je „Srovnání s amatérskými zápasy“ a karta. Editor karty začíná stejným blokem.
+8. **Normy testů (P38).** Aplikace dnes u testů kondice žádnou normu neukazuje (VIFT a tep se čtou jen proti vlastní historii a
+   typické chybě testu), takže nebylo co měnit.
+9. **„Hraju pro radost“.** Karta dřív s přepínačem nic nedělala. Teď bez srovnání: hodnoty bez T-skóre, pásem a celkového
+   hodnocení, bez „Předběžné“ (`PlayerCardData.comparing`). Platí i pro obrázek ke sdílení.
+
+Na sdíleném obrázku karty jsou stejná pole jako dřív (jméno, klub, soutěž, pozice, sezóna, fotka, celkové hodnocení, šest
+čísel, počet zápasů a minut, „Předběžné“). Mění se obsah dvou polí: rychlý běh a sprinty ukazují metry a slovo pásma místo
+čísla 1–99; celkové hodnocení se počítá podle bodu 6 a chybí u brankáře.
 
 ## Co se změnilo proti první verzi (kotvy 72 = amatér)
 
@@ -184,6 +231,9 @@ Z toho plyne: kartu ponechat, ale stavět nahoru vývoj „ty proti sobě“ a u
 13. Quick H, Lochbaum M. 2026. Situational and dispositional achievement goals' relationships with measures of state and trait sport confidence: a systematic review and meta-analysis. Eur J Investig Health Psychol Educ 16(2):18. https://doi.org/10.3390/ejihpe16020018 [abstrakt]
 14. Edenne N, Harsora R, Rivera AR, Nuss K, König LM, Arigo D. 2026. Perceptions of physical activity leaderboards: a mixed methods analysis across two studies. Digit Health 12. https://doi.org/10.1177/20552076261490728 [plný text]
 
+15. Lord C, Blazevich AJ, Abbiss CR, Ma'ayah F. 2020. A Reduction in Match-to-match Variability Using Maximal Mean Analyses in Sub-elite Soccer. Int J Sports Med 41(5):300–305. https://doi.org/10.1055/a-1073-7851 [abstrakt: 20 hráčů australské National Premier League, 10 zápasů v analýze; CV sprintové vzdálenosti 36–44 %, maximální průměrné rychlosti 4,9–7,0 %]
+16. White A, Hills SP, Cooke CB, et al. 2018. Match-play and performance test responses of soccer goalkeepers: a review of current literature. Sports Med 48:2497–2516. https://doi.org/10.1007/s40279-018-0977-2 [abstrakt, profesionální brankáři; přes poznámku 23]
+
 ## Co není ověřené
 
 - Žádné validované celkové hodnocení z dat ze zápasů neexistuje: karta je transparentní shrnutí, ne
@@ -192,7 +242,7 @@ Z toho plyne: kartu ponechat, ale stavět nahoru vývoj „ty proti sobě“ a u
 - Tým reference trénoval třikrát týdně se zápasem v neděli (Miguel 2022, metody: „a match (Sunday) and three training
   sessions“, ověřeno 1. 12. 2026). Karta to od 1. 12. 2026 píše v popisku (LEVEL_AND_OFFSEASON.md 1.4): hráč týmu,
   který trénuje jednou týdně, bude pod ním častěji, i když na svou soutěž stačí.
-- Reference je jeden amatérský tým (Miguel) a abstrakt jedné studie (Gordon). Hodinky (1 Hz) rychlý běh
+- Od 20. 12. 2026 má rychlý běh, sprinty i výdrž dvě reference (Miguel, Tojo), rychlost stále jen jednu: abstrakt jedné studie (Gordon). Dřív: reference je jeden amatérský tým (Miguel) a abstrakt jedné studie (Gordon). Hodinky (1 Hz) rychlý běh
   a sprinty podhodnocují, takže reální hráči mohou mít tato čísla systematicky nižší. Až bude v komunitě
   aspoň 50 hráčů na pozici, nahradit reference rozložením hráčů s hodinkami (a verzovat je).
 - Výchozí rozptyl jednoho hráče (σw) pro výdrž a rychlost je odvozený, ne změřený.
