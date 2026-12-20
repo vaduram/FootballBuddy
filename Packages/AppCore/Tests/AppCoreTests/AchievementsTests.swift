@@ -52,9 +52,9 @@ struct AchievementsTests {
         let earned = try #require(week.earnedOn)
         #expect(earned == days[6])
         #expect(week.currentStreak == 7)
-        let month = try #require(report.achievement(.checkIn30))
+        let month = try #require(report.achievement(.checkIn4Weeks))
         #expect(!month.isEarned)
-        #expect(text(month, .en) == "7 of 30 days")
+        #expect(text(month, .en) == "0 of 4 weeks")
     }
 
     @Test func todayWithoutACheckInDoesNotBreakTheStreakButAMissedDayDoes() throws {
@@ -220,11 +220,78 @@ struct AchievementsTests {
     @Test func unlocksStayWhenTheirDataHasBeenTrimmed() throws {
         // Check-ins older than a year and Health sleep beyond 60 days are gone; the badge is not.
         let earned = date(2025, 6, 30)
-        let report = evaluate(AchievementInput(today: date(2026, 11, 20, hour: 12), saved: ["checkIn30": earned]))
-        let month = try #require(report.achievement(.checkIn30))
+        let report = evaluate(AchievementInput(today: date(2026, 11, 20, hour: 12), saved: ["checkIn4Weeks": earned]))
+        let month = try #require(report.achievement(.checkIn4Weeks))
         #expect(month.earnedOn == earned)
-        #expect(report.saved["checkIn30"] == earned)
+        #expect(report.saved["checkIn4Weeks"] == earned)
         #expect(report.fresh.isEmpty)
+    }
+
+    // MARK: Four weeks with five check-ins (C21)
+
+    /// Monday 7 September 2026 and the check-ins of the given weeks: `counts[i]` days from that week's Monday.
+    private func weeksOfCheckIns(_ counts: [Int], firstMonday: Date? = nil) -> [WellnessEntry] {
+        let monday = firstMonday ?? date(2026, 9, 7)
+        return counts.enumerated().flatMap { week, count in
+            (0..<count).map { day in
+                checkIn(prague.date(byAdding: .day, value: week * 7 + day, to: prague.startOfDay(for: monday))!)
+            }
+        }
+    }
+
+    @Test func fourWeeksWithFiveCheckInsEarnTheBadgeButFiveFiveFiveFourDoesNot() throws {
+        let today = date(2026, 10, 5, hour: 12)
+        let yes = evaluate(AchievementInput(today: today, wellness: weeksOfCheckIns([5, 5, 5, 5]), saved: [:]))
+        let badge = try #require(yes.achievement(.checkIn4Weeks))
+        #expect(badge.isEarned)
+        #expect(badge.earnedOn == date(2026, 10, 2))
+        #expect(badge.currentStreak == 4)
+
+        let no = evaluate(AchievementInput(today: today, wellness: weeksOfCheckIns([5, 5, 5, 4]), saved: [:]))
+        let short = try #require(no.achievement(.checkIn4Weeks))
+        #expect(!short.isEarned)
+        #expect(short.progress == 0)
+    }
+
+    @Test func aWeekWithTooFewCheckInsStartsTheCountOver() throws {
+        let today = date(2026, 10, 19, hour: 12)
+        let report = evaluate(AchievementInput(today: today, wellness: weeksOfCheckIns([5, 5, 2, 5, 5, 5]), saved: [:]))
+        let badge = try #require(report.achievement(.checkIn4Weeks))
+        #expect(!badge.isEarned)
+        #expect(badge.currentStreak == 3)
+        #expect(text(badge, .en) == "3 of 4 weeks")
+    }
+
+    @Test func aGapWeekOfIllnessNeitherCountsNorBreaksTheRun() throws {
+        var entries = weeksOfCheckIns([5, 5, 0, 5, 5])
+        let ill = (0..<7).map { day -> WellnessEntry in
+            var e = checkIn(prague.date(byAdding: .day, value: 14 + day, to: date(2026, 9, 7))!)
+            e.ill = true
+            return e
+        }
+        entries += ill.prefix(3)
+        let today = date(2026, 10, 12, hour: 12)
+        let report = evaluate(AchievementInput(today: today, wellness: entries, saved: [:]))
+        let badge = try #require(report.achievement(.checkIn4Weeks))
+        #expect(badge.isEarned)
+    }
+
+    @Test func theCurrentWeekDoesNotBreakTheRunBeforeItHasFiveDays() throws {
+        let today = date(2026, 10, 7, hour: 12)
+        let report = evaluate(AchievementInput(today: today, wellness: weeksOfCheckIns([5, 5, 5, 5, 2]), saved: [:]))
+        let badge = try #require(report.achievement(.checkIn4Weeks))
+        #expect(badge.isEarned)
+        #expect(badge.currentStreak == 4)
+    }
+
+    @Test func theOldMonthBadgeKeepsItsDateUnderTheNewKey() throws {
+        let earned = date(2026, 3, 3)
+        let report = evaluate(AchievementInput(today: date(2026, 11, 20, hour: 12), saved: ["checkIn30": earned]))
+        let badge = try #require(report.achievement(.checkIn4Weeks))
+        #expect(badge.earnedOn == earned)
+        #expect(report.saved["checkIn4Weeks"] == earned)
+        #expect(report.saved["checkIn30"] == nil)
+        #expect(!report.fresh.contains { $0.kind == .checkIn4Weeks })
     }
 
     @Test func aBadgeKeepsItsFirstDateWhenEarnedAgain() throws {

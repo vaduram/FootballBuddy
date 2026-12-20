@@ -25,7 +25,7 @@ extension MotivationStrings {
         title: { kind in
             switch kind {
             case .checkIn7: "Semana de check-ins"
-            case .checkIn30: "Mes de check-ins"
+            case .checkIn4Weeks: "Mes de check-ins"
             case .warmUp4: "Hábito FIFA 11+"
             case .activeWeeks4: "Cada semana"
             case .activeWeeks12: "Ritmo de temporada"
@@ -47,7 +47,7 @@ extension MotivationStrings {
         rule: { kind in
             switch kind {
             case .checkIn7: "Haz tu check-in 7 días seguidos."
-            case .checkIn30: "Haz tu check-in 30 días seguidos."
+            case .checkIn4Weeks: "Haz tu check-in al menos 5 días por semana, 4 semanas seguidas."
             case .warmUp4: "Haz el calentamiento FIFA 11+ dos veces por semana, 4 semanas seguidas."
             case .activeWeeks4: "Registra al menos una sesión cada semana, 4 semanas seguidas."
             case .activeWeeks12: "Registra al menos una sesión cada semana, 12 semanas seguidas."

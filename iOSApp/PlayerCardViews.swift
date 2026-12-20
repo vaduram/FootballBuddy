@@ -112,7 +112,7 @@ struct PlayerCard: View {
                     .opacity(0.75)
                 Spacer()
                 if data.rating.isProvisional {
-                    Text("Provisional")
+                    (Text("Provisional") + Text(verbatim: " · \(MatchRecordStrings.current.matchesCount(data.summary.matches))"))
                         .font(.caption2.weight(.heavy))
                         .textCase(.uppercase)
                         .padding(.horizontal, 6)

@@ -34,13 +34,20 @@ enum EffortReminder {
         }
         let change = PhoneReminder.effortChange(pending: pending, own: identifier, start: start)
         center.removePendingNotificationRequests(withIdentifiers: change.remove)
+        let taken = change.remove
+        await MainActor.run { ReminderEngagementStore.shared.update { $0.removePending(identifiers: taken) } }
         guard change.add else { return }
+        // P36: while the player leaves these alone, a rating reminder comes only every sixth day or so.
+        let fires = Date().addingTimeInterval(delay)
+        let skipped = await MainActor.run { ReminderEngagementStore.shared.thinned(.effort, [fires]).isEmpty }
+        guard !skipped else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "How hard was it?")
         content.body = String(localized: "Rate the effort of your last session. It counts towards your training load.")
         content.userInfo = [startKey: start.timeIntervalSince1970]
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
         try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        await MainActor.run { ReminderEngagementStore.shared.update { $0.addPending(.effort, identifier: identifier, fires: fires) } }
     }
 
     @MainActor static func cancel(_ id: UUID) {
@@ -54,6 +61,7 @@ enum EffortReminder {
     @MainActor private static func cancel(identifier: String) {
         Reminders.enqueue(PhoneReminder.effortPrefix) {
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [identifier])
+            await MainActor.run { ReminderEngagementStore.shared.update { $0.removePending(identifiers: [identifier]) } }
         }
     }
 }

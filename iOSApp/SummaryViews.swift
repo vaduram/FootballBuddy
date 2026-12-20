@@ -215,6 +215,9 @@ struct SessionSummaryView: View {
                             NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
                         }
                         PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal, showsLines: !analysis.pitchIsEstimated)
+                        if let heatmap = analysis.heatmap {
+                            HeatmapLegend(heatmap: heatmap)
+                        }
                         if !analysis.pitchIsEstimated {
                             HStack {
                                 Text("Own goal")
