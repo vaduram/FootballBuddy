@@ -2428,7 +2428,7 @@ final class AppModel {
 
     private func open(screen: String?) {
         let latest = summaries.first?.id
-        if let screen, !["today", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
+        if let screen, !["today", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "aftertrainingveg", "nutritionsettings", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
             && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) {
             tab = .sessions
         }
@@ -2454,6 +2454,13 @@ final class AppModel {
         case "bedtime": todayPath = [.bedtime]
         case "addtraining": todayPath = [.addTraining]
         case "aftertraining": if let latest { todayPath = [.afterTraining(latest)] }
+        case "aftertrainingveg":
+            updateWithoutReindex { $0.nutrition.vegetarianExamples = true }
+            if let latest { todayPath = [.afterTraining(latest)] }
+        case "nutritionsettings":
+            updateWithoutReindex { $0.nutrition.vegetarianExamples = true }
+            tab = .settings
+            settingsScrollTarget = "vegetarian"
         case "workout": todayPath = [.addTraining, .trainingGoals(.running), .trainingOptions(.vo2max), .workout(.fifteenFifteen)]
         case "gym", "gymswap", "gymsession", "gymsummary", "gymhistory": openGymDemo(screen ?? "")
         case "illnessoffer":

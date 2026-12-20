@@ -2,7 +2,7 @@
 
 Implementation record for [NUTRITION.md](../NUTRITION.md) phases 1 and 2 (story #300), branch `feature/nutrition-card`, 30 November 2026. Reference keys [Nn], [Bn] and [Sn] point to the literature list of NUTRITION.md. **Inferred** marks a number or rule that is our design choice, not a tested threshold. Not medical or dietary advice; the card says so.
 
-Code: `Packages/AppCore/Sources/AppCore/RecoveryNutrition.swift` (rules, inputs, food examples), `NutritionStrings.swift` + `NutritionStrings+xx.swift` (text in six languages, French "tu"), `BodyComposition.swift` and `BodyStrings.swift` (drinks during the session → sweat). iPhone: `iOSApp/NutritionViews.swift`, `iOSApp/AppModel+Nutrition.swift`; the card replaces the weigh-in card on the session summary (sessions that ended in the last 48 h), a short card on Today with "Show all", the screen "Why these amounts" (demo screen `aftertraining`), Settings → Nutrition, Details → "Drank during the session" (with body measurements on), and the Body screen's "usual loss" line. Tests: `RecoveryNutritionTests.swift`, `NutritionWordingTests.swift`, the audit in `LocalizationAuditTests.swift`.
+Code: `Packages/AppCore/Sources/AppCore/RecoveryNutrition.swift` (rules, inputs, food examples), `NutritionStrings.swift` + `NutritionStrings+xx.swift` (text in six languages, French "tu"), `BodyComposition.swift` and `BodyStrings.swift` (drinks during the session → sweat). iPhone: `iOSApp/NutritionViews.swift`, `iOSApp/AppModel+Nutrition.swift`; the card replaces the weigh-in card on the session summary (sessions that ended in the last 48 h), a short card on Today with "Show all", the screen "Why these amounts" (demo screen `aftertraining`), Settings → Nutrition, Details → "Drank during the session" (with body measurements on), and the Body screen's "usual loss" line. Tests: `RecoveryNutritionTests.swift`, `VegetarianExamplesTests.swift`, `NutritionWordingTests.swift`, the audit in `LocalizationAuditTests.swift`.
 
 ## 1. Open decisions of NUTRITION.md 4.5: the recommended answer, one switch each
 
@@ -20,6 +20,7 @@ Code: `Packages/AppCore/Sources/AppCore/RecoveryNutrition.swift` (rules, inputs,
 | 10 | Watch | Nothing | — |
 | 11 | Notification after training | None | — |
 | 12 | Own loss for unweighed sessions | Yes, as a band "from your earlier weigh-ins" | `ownLossForUnweighedSessions` |
+| 13 | Vegetarian examples (P7, 19 Dec 2026: "now") | One switch in Settings → Nutrition, off by default; on: no example has meat | `NutritionSettings.vegetarianExamples`, `Food.isMeat` |
 
 ## 2. Rules and their sources
 
@@ -30,6 +31,7 @@ Code: `Packages/AppCore/Sources/AppCore/RecoveryNutrition.swift` (rules, inputs,
 | Next session > 24 h or unknown | Usual meals; plate share by the day (quarter/third/half, Athlete's Plate) | [N1]; [N22] |
 | Day bands | Light 3–5 [N1], moderate 3–6 [N2] (one match a week; C17); match, MD-1, MD+1 (≥ 60 min and the next match within 72 h), double day 6–8 g/kg [N2] (PRO) | [N1][N2] |
 | Protein | 0.3–0.4 g/kg per meal, 3–4 meals, one before bed; shown per day as 1.2–1.6 g/kg (4 meals, lower half of ACSM 1.2–2.0) | [N1][N2][N3] |
+| Vegetarian examples | On: chicken breast is replaced by Greek yogurt in the meal examples (rice and yogurt, pasta and yogurt; potatoes and eggs stays), and the line "About 25 g is …" and the "Why" table name eggs, Greek yogurt (and milk) only. Breakfast, hourly and "not hungry" examples have no meat and stay. Off: exactly the examples of before. The switch changes nothing else: no gram, window or sentence, and no word about being vegetarian on the card. | UEFA expert statement [N2] (2021, author manuscript): a well-planned vegetarian diet can cover a player's needs, no performance advantage shown, protein usually enough when energy and variety are; strength gains do not differ at matched total protein (Hevia-Larraín 2021 and two reviews, abstracts only, direction only); the switch itself is a design choice (P7) |
 | Protein without body mass | 20–30 g per meal, e.g. 80 g chicken breast, 4 eggs or 250 g Greek yogurt (≈ 25 g) | overlap of [N5][N2][N3]; [N23] |
 | Fluids, weighed | 1.25–1.5 L per kg lost (existing `Hydration`, reused); with the next session more than a day away it adds "usual meals and drinks will do", with none known "no next session is planned yet" (BODY_COMPOSITION.md 12); always the note that drinks during the session or before the second weigh-in make the loss look smaller | [N1], [B39] |
 | Fluids, own loss | Lower to upper quartile of the newest ≤ 10 weighed sessions' net loss per active hour (≥ 3 needed); drink 1.25–1.5 × that when the next session is within a day ("too little to need extra drinks" under 0.2 L), else "usual meals and drinks" with its own sentence for "more than a day away" and "no next session planned" | [N17] (intra-individual 5–7 %), [B39]; quartiles inferred |
@@ -76,6 +78,8 @@ Rounding (3.1 rule 9): grams per meal or hour to 5 g, per day to 25 g, litres to
 
 Access: the primary nutrient of each food is from NUTRITION.md 3.5 (USDA API, 30 Nov). The second nutrient (protein of the starches, bread, banana and milk; carbohydrate of eggs and yogurt) comes from USDA SR Legacy values as several third-party mirrors republish them, because the USDA API was rate-limited when this was built; every mirror agreed. Portions are sized to the card's grams and rounded to 10 g (eggs and bananas to pieces); the totals shown are computed from the rounded portions, so they can differ from the target by a few grams.
 
+Vegetarian set (20 Dec 2026): eggs, Greek yogurt and milk from the table above; no new food and no new value. Tofu, cooked lentils and cooked chickpeas were planned but not added: FoodData Central could not be read that day (the API answered HTTP 429 to the public `DEMO_KEY`, and the website is a client-side app with no page text), and a value from memory or a third-party site is not written. Eggs, yogurt and milk are the only protein foods with a value in the code, so the vegetarian examples repeat Greek yogurt in two meal examples.
+
 ## 6. Wording and privacy
 
 - No calories, no rating of food, no weight advice, no "must"/"ideal": `NutritionWordingTests` checks every string and rendered cards in six languages. French addresses the player with "tu" (the test bans "vous").
@@ -85,6 +89,7 @@ Access: the primary nutrient of each food is from NUTRITION.md 3.5 (USDA API, 30
 ## 7. Not done
 
 - Phase 3 is partly done: the match-day card (package D3a, `MatchDay.swift`, docs/research/DAY_PLANNING.md section 6) says "a meal 3–4 hours before kickoff", "drink with the meal and in the hours before" and "eat and drink what you have tried in training", with no grams and no ml/kg (NUTRITION.md has no drink number). Not done: caffeine before matches for adults (no fitting sentence in the app), grams on the card. On the watch, two optional half-time lines exist since package D3b (`HalfTimeTips.swift`, NUTRITION.md 1.9).
+- Vegetarian examples: no plant protein foods yet (tofu, cooked lentils, cooked chickpeas need FoodData Central values read from the source; a food with 5 g or more carbohydrate per 100 g also needs the starch portion to give up its share). No vegan set: it would need the eggs, Greek yogurt and milk examples replaced by plant foods with read values, plant milk, and wording for them in six languages; this package does not ask or store a diet. No supplement, vitamin B12, iron or creatine text (that is medical or supplement advice, which the app does not give). Settings: `NutritionSettings.vegetarianExamples` is an optional key (older settings and backups load with it off; an older app reading a newer backup ignores it); it stays on the device and in the player's own backup, and goes to no watch, community profile or shared recording (`VegetarianExamplesTests`).
 - The own-loss rate is net loss (drinks during the session are not subtracted for unweighed sessions); sweat rate is shown only for weighed sessions with drinks noted.
 - Shared family scale (BODY_COMPOSITION.md decision 13) still open: an odd reading can enter the 7-day mean.
 - Not tested on a device; the screenshots come from the simulator's demo data.

@@ -140,6 +140,8 @@ extension NutritionStrings {
         massSetOn: { "Set on \($0)." },
         massBackupToggle: "Include body mass in backups",
         alcoholToggle: "Alcohol note after matches",
+        vegetarianToggle: "Vegetarian examples",
+        vegetarianFooter: "The meal examples on the card then leave out meat. Only the examples change; the amounts and the advice stay the same.",
         minorSettingsNote: "Under 18 the card shows no per-kilogram amounts and nothing about alcohol or caffeine.",
         ownLossRate: { "Your usual loss: about \($0) per hour of play, from your last \($1) weigh-ins." }
     )

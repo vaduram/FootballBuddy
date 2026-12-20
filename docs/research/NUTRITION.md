@@ -354,6 +354,8 @@ Hodnoty na 100 g jsou z USDA FoodData Central, SR Legacy [N23]. Jen obyčejné p
 | Řecký jogurt bílý, nízkotučný (9,95 g) | 250 g | 170903 |
 | Mléko se 2 % tuku (3,3 g) | asi 750 ml | 171267 |
 
+**Vegetariánské příklady (rozhodnutí P7, 20. 12. 2026):** příklady jídel používají jen vejce, řecký jogurt a mléko, tedy potraviny z tabulek výše, bez nových hodnot. Tofu, čočku a cizrnu jsme do kódu nepřidali: hodnoty z USDA FoodData Central jsme 20. 12. 2026 nemohli přečíst (API s veřejným klíčem DEMO_KEY vracelo HTTP 429, web je jen klientská aplikace bez textu stránky), a hodnota z paměti nebo z jiného webu se nepíše. Doplní se, až půjdou přečíst (id SR Legacy, přesný popis jídla, sacharidy a bílkoviny na 100 g, den čtení).
+
 **Příklad dne MD+1 pro 75 kg (pásmo 450–600 g sacharidů):**
 
 | Jídlo | Sacharidy | Bílkoviny |
@@ -433,12 +435,15 @@ Zelenina a ovoce navíc podle chuti; sacharidů přidají málo. Sodík tohoto d
 10. **Hodinky:** nic, nebo jeden řádek ve fázi 3? *Doporučuji nic do fáze 3.*
 11. **Upozornění po tréninku:** ne, nebo ano 30 min po konci? *Doporučuji ne. Karta na obrazovce Dnes stačí.*
 12. **Vlastní úbytek z vážení (fáze 2):** odhadovat litry i pro jednotky bez vážení? *Doporučuji ano, s textem „podle tvých dřívějších vážení“ a jako pásmo.*
+13. **Vegetariánské příklady jídel:** přepínač v Nastavení? Rozhodnuto 19. 12. 2026 (P7): hned. Výchozí je vypnuto. Rešerše 2026, kap. 4.5 (řádek 987): stanovisko UEFA [N2] říká, že dobře poskládaná vegetariánská strava potřeby hráče pokryje, výhoda pro výkon se neprokázala a bílkovin je obvykle dost, když stačí energie a pestrost; síla se při stejném celkovém příjmu bílkovin neliší (Hevia-Larraín 2021 a dva přehledy, jen abstrakty, bez čísel).
 
 ---
 
 ### 4.6 Co aplikace umí (30. 11. 2026)
 
 Fáze 1 a 2 jsou hotové podle doporučení v 4.5 (každé rozhodnutí je jedna konstanta nebo přepínač). Pravidla, výchozí hodnoty aplikace, zdroje a hodnoty potravin: [algorithms/IMPLEMENTED_NUTRITION.md](algorithms/IMPLEMENTED_NUTRITION.md). Fáze 3 je jen částečně: karta zápasového dne na iPhonu (D3a: jídlo 3–4 h před výkopem, pití bez čísla, „co máš vyzkoušené“, rutina, dech, rozcvička, ticho před výkopem) je popsaná v [DAY_PLANNING.md](DAY_PLANNING.md) §6. Dva řádky o pití a lehkém klusu na hodinkách o poločase jsou od balíčku D3b hotové jako volba, viz 1.9. Zatím ne: gramy a ml/kg na kartě, kofein před zápasem.
+
+**Vegetariánské příklady (P7, 20. 12. 2026):** v Nastavení → Výživa jeden přepínač „Vegetariánské příklady“, výchozí vypnuto. Zapnutý mění jen příklady jídel (a potraviny u bílkovin bez hmotnosti a v tabulce „Proč?“): místo kuřecích prsou řecký jogurt, vejce zůstávají. Gramy, okna ani věty karty se nemění a karta o vegetariánství nic neříká. Nic o B12, železu, kreatinu ani doplňcích (to by byla zdravotní nebo doplňková rada). Je to volba jídla: zůstává v zařízení a ve vlastní záloze hráče, do exportu ani na hodinky nejde. Stav a co chybí (rostlinné potraviny, veganská sada): [algorithms/IMPLEMENTED_NUTRITION.md](algorithms/IMPLEMENTED_NUTRITION.md).
 
 ## 5. Co by změnilo doporučení
 

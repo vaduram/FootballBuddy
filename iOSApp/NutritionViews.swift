@@ -197,6 +197,11 @@ struct NutritionSettingsSection: View {
                         Text(verbatim: s.massBackupToggle)
                     }
                 }
+                Toggle(isOn: Binding(get: { model.settings.nutrition.vegetarianExamples },
+                                     set: { model.setVegetarianExamples($0) })) {
+                    Text(verbatim: s.vegetarianToggle)
+                }
+                .id("vegetarian")
                 // The alcohol sentence needs a known adult birth year (RecoveryContext.knownAdult).
                 if model.settings.birthYear != nil {
                     Toggle(isOn: Binding(get: { model.settings.nutrition.alcoholNote }, set: { model.setAlcoholNote($0) })) {
@@ -214,6 +219,7 @@ struct NutritionSettingsSection: View {
                         Text(verbatim: s.minorSettingsNote)
                     } else {
                         Text(verbatim: s.massFooter)
+                        Text(verbatim: s.vegetarianFooter)
                         if nutrition.approximateMassKg != nil, let date = nutrition.approximateMassSetAt {
                             Text(verbatim: s.massSetOn(date.formatted(date: .abbreviated, time: .omitted)))
                         }
