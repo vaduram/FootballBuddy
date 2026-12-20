@@ -21,6 +21,16 @@
 - Counts cover the last 28 days; records are kept 56 days. They live only in UserDefaults (`reminderEngagement`), not in `AppSettings`, so they are not in backups or exports and nothing is sent anywhere. Shown in Settings under Reminders.
 - No analysis version change: no stored session value changed.
 
+## Quiet hour before a kickoff (D3a)
+
+- From 60 minutes before a kickoff from the schedule (a fixture with a kickoff time) to the kickoff, the iPhone delivers none of its own reminders (`QuietBeforeKickoff`). The report's rule (5.2); the 60 minutes are our choice. It only changes the time of a reminder; the thinning above is untouched.
+- Moved to the minute before the hour starts (dropped when that minute is no longer ahead): the check-in and the warm-up, which are about getting ready. Dropped: bedtime, the weekly review, the plan and the effort reminder, which can wait. A reminder moved into another match's hour moves again.
+- Match-day warm-up: reminders are already left out for a team training on a match day. The evening-before one (20:00, for a training at 09:00 or earlier) can fall in the hour before an evening kickoff; it moves earlier.
+- The daily check-in is a repeating trigger, which cannot skip or move one day. While a kickoff's quiet hour holds the check-in time within the next 10 days it is sent as one-off notifications, as while thinned; the app refreshes them each time it opens (same limit: none after 10 days without opening the app).
+- The effort reminder comes 30 minutes after a session; one that would fall in a quiet hour is not sent. An effort reminder scheduled before the kickoff was known is not rebuilt when the fixtures change.
+- Left as it is: the watch's "start the match" prompt, 20 minutes before kickoff (`TrainingPrompts.matchLead`). It asks to start a recording, not to do something, and the watch is outside this package.
+- A fixture without a kickoff time and the date set by hand have no quiet hour.
+
 ## Plan reminder (P52)
 
 See `docs/research/WEEKLY_REVIEW.md`. One reminder per Monday week, none if the slot has passed. It is never thinned (see above).

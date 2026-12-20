@@ -438,7 +438,7 @@ Zelenina a ovoce navíc podle chuti; sacharidů přidají málo. Sodík tohoto d
 
 ### 4.6 Co aplikace umí (30. 11. 2026)
 
-Fáze 1 a 2 jsou hotové podle doporučení v 4.5 (každé rozhodnutí je jedna konstanta nebo přepínač). Pravidla, výchozí hodnoty aplikace, zdroje a hodnoty potravin: [algorithms/IMPLEMENTED_NUTRITION.md](algorithms/IMPLEMENTED_NUTRITION.md). Fáze 3 (karta před zápasem, kofein před zápasem) zatím ne. Dva řádky o pití a rozcvičce na hodinkách o poločase jsou od balíčku D3b hotové jako volba, viz 1.9.
+Fáze 1 a 2 jsou hotové podle doporučení v 4.5 (každé rozhodnutí je jedna konstanta nebo přepínač). Pravidla, výchozí hodnoty aplikace, zdroje a hodnoty potravin: [algorithms/IMPLEMENTED_NUTRITION.md](algorithms/IMPLEMENTED_NUTRITION.md). Fáze 3 je jen částečně: karta zápasového dne na iPhonu (D3a: jídlo 3–4 h před výkopem, pití bez čísla, „co máš vyzkoušené“, rutina, dech, rozcvička, ticho před výkopem) je popsaná v [DAY_PLANNING.md](DAY_PLANNING.md) §6. Dva řádky o pití a lehkém klusu na hodinkách o poločase jsou od balíčku D3b hotové jako volba, viz 1.9. Zatím ne: gramy a ml/kg na kartě, kofein před zápasem.
 
 ## 5. Co by změnilo doporučení
 
