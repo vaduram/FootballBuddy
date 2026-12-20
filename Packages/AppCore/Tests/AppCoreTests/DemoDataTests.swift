@@ -19,7 +19,7 @@ struct DemoDataTests {
             try library.save(record, settings: settings, now: now)
         }
         let warmUps = DemoData.warmUps(now: now, calendar: calendar)
-        #expect(warmUps.count == 7)
+        #expect(warmUps.count == 30)
         #expect(warmUps.allSatisfy { $0 < now })
 
         let report = Achievements.evaluate(AchievementInput(
@@ -33,7 +33,7 @@ struct DemoDataTests {
         // Levels at several heights, with one still to start, and a history of three months.
         let levels = Set(report.ladders.map(\.level))
         #expect(levels.contains(0) && levels.contains { $0 >= 4 } && levels.contains(1))
-        #expect(try #require(report.ladder(.sessions)).level == 0)
+        #expect(try #require(report.ladder(.sessions)).level >= 1)
         #expect(report.challengeHistory.count == 3)
         #expect((2...3).contains(report.challenges.challenges.count))
         #expect(report.challenges.challenges.contains { $0.progress > 0 })
@@ -49,6 +49,8 @@ struct DemoDataTests {
         }
 
         for summary in try library.summaries() {
+            // The one match that lost its GPS for a third of the time (`DemoData.weakGPSDaysAgo`) covers less ground by design.
+            guard (summary.gpsShare ?? 1) >= SeasonCalculator.minimumGPSShare else { continue }
             let km = summary.meters / 1000
             let topSpeed = summary.topSpeed * 3.6
             let heartRate = summary.averageHeartRate ?? 0

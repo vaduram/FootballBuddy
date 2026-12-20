@@ -336,6 +336,8 @@ final class AppModel {
                 let newest = records.max { $0.startDate < $1.startDate }?.id
                 let newestMatch = records.filter { $0.kind == .match }.max { $0.startDate < $1.startDate }?.id
                 for var record in records {
+                    // The match-day screens show the hours before today's match, so it is not recorded yet.
+                    if MatchDayDemo.screens.contains(screen ?? ""), record.id == newest { continue }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
                         record = Self.demoEditedMatch(record, standingAtTheEnd: screen == "editrecording")
@@ -2593,6 +2595,10 @@ final class AppModel {
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }
         case "settingsfun": tab = .settings; settingsScrollTarget = "playforfun"
         case "settingshalf": tab = .settings; settingsScrollTarget = "halfbyformat"
+        case "watchtips":
+            updateWithoutReindex { $0.halfTimeTips = true }
+            tab = .settings
+            settingsScrollTarget = "halftimetips"
         case "weekreview": tab = .trends; trendsPath = [.weekReview]
         case "weekplan":
             updateWithoutReindex {
