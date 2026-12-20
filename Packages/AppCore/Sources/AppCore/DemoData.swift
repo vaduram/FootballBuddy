@@ -94,7 +94,7 @@ public enum DemoData {
             (-31, 10, 0, "TJ Start Lhota", false), (-24, 10, 0, "FK Dubina", true), (-17, 10, 0, "SK Olšany", false),
             (-5, 10, 0, "TJ Slavoj Krásná", true), (0, 10, 0, "FC Viktorie Brod", false), (4, 15, 30, "TJ Družstevník Podhradí", true),
             (11, 15, 0, "FK Meteor Vranov", false), (18, 14, 30, "SK Javorník B", true), (25, 14, 30, "FK Spartak Doubrava", false),
-        ]
+        ] + olderFixtures
         let today = calendar.startOfDay(for: now)
         return plan.enumerated().compactMap { index, entry in
             guard let day = calendar.date(byAdding: .day, value: entry.day, to: today),
@@ -104,8 +104,8 @@ public enum DemoData {
         }
     }
 
-    /// Eight sessions over the four weeks before `now`: trainings on Tuesday and Thursday, matches on Saturday.
-    static let libraryPlan: [(daysAgo: Int, kind: SessionKind, effort: Int, seed: UInt64)] = [
+    /// The sessions over the `historyDays` before `now`: the older weeks (`olderPlan`) and the last four weeks.
+    static let libraryPlan: [(daysAgo: Int, kind: SessionKind, effort: Int, seed: UInt64)] = olderPlan + [
         (26, .training, 5, 11), (24, .match, 7, 12), (19, .training, 6, 13), (17, .match, 8, 14),
         (12, .training, 5, 15), (10, .training, 6, 16), (5, .match, 8, 17), (0, .match, 7, 18),
     ]
@@ -141,7 +141,8 @@ public enum DemoData {
             record.details.weather = weather(for: record, temperatureC: 8 + Double(entry.seed % 7), humidity: 62 + Double(entry.seed % 5) * 6)
             // The player noted drinks during the match with weigh-ins five days ago (the Body screen's sweat line).
             if entry.daysAgo == 5 { record.details.drankLitres = 0.6 }
-            if let diary = diaryPlan[entry.daysAgo] {
+            if entry.daysAgo == weakGPSDaysAgo { dropFixes(&record) }
+            if let diary = diaryPlan[entry.daysAgo] ?? olderDiaryPlan[entry.daysAgo] {
                 record.details.opponent = diary.opponent
                 record.details.goalsFor = diary.goalsFor
                 record.details.goalsAgainst = diary.goalsAgainst
@@ -153,7 +154,7 @@ public enum DemoData {
 
     /// Eleven more matches with a result and a rating, for the season screen's rating by result and the format note: five
     /// wins and five losses of 11 a side, and an indoor friendly won 4:2 (screen `seasonmirror`). With the library's own
-    /// three results that is seven wins, six losses and one draw, so the draw group stays hidden.
+    /// twelve results (see `olderDiaryPlan`) that is eleven wins, ten losses and two draws, so the draw group stays hidden.
     public static func mirrorMatches(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {
         let today = calendar.startOfDay(for: now)
         let plan: [(score: (Int, Int), rating: Int, format: MatchFormat)] = [
@@ -162,7 +163,7 @@ public enum DemoData {
             ((4, 2), 9, .fiveASide), ((2, 0), 7, .elevenASide), ((0, 3), 4, .elevenASide),
         ]
         return plan.enumerated().compactMap { index, entry in
-            guard let day = calendar.date(byAdding: .day, value: -(33 + 7 * index), to: today),
+            guard let day = calendar.date(byAdding: .day, value: -(34 + 7 * index), to: today),
                   let start = calendar.date(byAdding: .hour, value: 10, to: day) else { return nil }
             var record = session(kind: .match, startDate: start, effort: 6 + index % 3, seed: UInt64(30 + index))
             record.details.opponent = "Demo \(index + 1)"
@@ -193,6 +194,11 @@ public enum DemoData {
         var heartRate = 110.0
         var x = 52.0, y = 34.0, heading = random.next() * 2 * .pi
         var fastEffort: [Double] = []
+        // The samples go straight into the record: the recorder's live distance and sprint counters cost about 40 ms per
+        // 1000 fixes, and the demo holds 34 recordings.
+        var locations: [LocationSample] = []
+        var heartRates: [HeartRateSample] = []
+        locations.reserveCapacity(periods * periodSeconds)
         // Phases of walking and running last minutes, as in a real game.
         let wavePeriod = 35 + random.next() * 10
 
@@ -235,13 +241,13 @@ public enum DemoData {
                 heartRate += (target - heartRate) * 0.04 + (random.next() - 0.5) * 1.5
                 // GPS error drifts slowly; independent noise every second would inflate speed.
                 let jitter = 0.8 * sin(time / 23 + Double(seed))
-                recorder.add(location: LocationSample(
+                locations.append(LocationSample(
                     time: time,
                     coordinate: offsetter.coordinate(x: x + jitter, y: y + jitter),
                     horizontalAccuracy: 4 + random.next() * 4
                 ))
                 if second % 5 == 0 {
-                    recorder.add(heartRate: HeartRateSample(time: time, bpm: min(196, heartRate)))
+                    heartRates.append(HeartRateSample(time: time, bpm: min(196, heartRate)))
                 }
                 time += 1
             }
@@ -251,6 +257,8 @@ public enum DemoData {
             }
         }
         var record = recorder.finish(at: time) ?? recorder.record
+        record.locations = locations
+        record.heartRates = heartRates
         record.details = SessionDetails(
             name: kind == .match ? "Friendly match" : "Training",
             goalsFor: kind == .match ? Int(random.next() * 4) : nil,
@@ -263,37 +271,41 @@ public enum DemoData {
 }
 
 extension DemoData {
-    /// Five weeks of morning check-ins; today's is a bit below the player's usual, and the mornings
-    /// after matches dip and recover over two days, so the personal insights have patterns to find.
-    /// The optional habit answers: a drink or two after matches and on two other evenings.
+    /// Ninety days of morning check-ins (a few older mornings are missing), the optional habit answers (a drink or two
+    /// after matches and on the evenings in `demoDrinkEvenings`) and two illnesses. Today's is a bit below the player's
+    /// usual. Matches change no check-in item: the only built-in difference is the one `morningHeartRate` carries.
     public static func wellness(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [WellnessEntry] {
         var random = DemoRandom(seed: 99)
-        var habits = DemoRandom(seed: 95)
+        // Chosen from a scan of seeds: they leave the caffeine and the stress habit with no difference ("no clear difference").
+        var habits = DemoRandom(seed: 1095)
+        var missing = DemoRandom(seed: 91)
         let today = calendar.startOfDay(for: now)
         let matches = matchDaysAgo
-        return (0..<35).compactMap { offset in
+        return (0..<historyDays).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
             func item() -> Int { offset == 0 ? 3 : 3 + Int(random.next() * 2.2) }
-            var entry: WellnessEntry
-            if matches.contains(offset + 1) {
-                entry = WellnessEntry(day: day, fatigue: 2, sleepQuality: 3, soreness: 2, stress: item(), mood: 3)
-            } else if matches.contains(offset + 2) {
-                entry = WellnessEntry(day: day, fatigue: 3, sleepQuality: item(), soreness: 3, stress: item(), mood: item())
-            } else {
-                entry = WellnessEntry(day: day, fatigue: offset == 0 ? 2 : item(), sleepQuality: item(), soreness: item(),
+            var entry = WellnessEntry(day: day, fatigue: offset == 0 ? 2 : item(), sleepQuality: item(), soreness: item(),
                                       stress: item(), mood: item())
-            }
             entry.alcohol = matches.contains(offset + 1) ? (offset == 16 ? .threeOrMore : .oneOrTwo)
                 : demoDrinkEvenings.contains(offset) ? .oneOrTwo : .zero
             entry.lateCaffeine = habits.next() < 0.3
             entry.outsideStress = 1 + Int(habits.next() * 4.99)
+            if let level = demoIllDays[offset] {
+                entry = WellnessEntry(day: day, fatigue: 2, sleepQuality: 2, soreness: level == .wholeBody ? 2 : 3, stress: 3, mood: 2,
+                                      alcohol: AlcoholAmount.zero, lateCaffeine: false, outsideStress: 3, ill: true, illness: level)
+            } else if offset >= demoRecentDays, missing.next() < 0.12 {
+                return nil
+            }
             return entry
         }
     }
 
-    /// Evenings with a drink that are not after a match: their nights are a little shorter and the
-    /// next morning's HRV lower, so the habit cards have five mornings to compare.
-    static let demoDrinkEvenings: Set<Int> = [3, 10, 14, 21, 26, 29]
+    /// Evenings with a drink that are not after a match: the next morning's heart rate is a little higher and the HRV lower
+    /// (READINESS.md 1.5: after high alcohol intake rMSSD -12 %, HR +6 %), so the habit card has mornings to compare.
+    static let demoDrinkEvenings: Set<Int> = [3, 10, 14, 21, 26, 29, 34, 39, 41, 47, 53, 56, 60, 62, 68, 71, 74, 76, 81, 83, 88]
+
+    /// Mornings the player ticked "I feel ill": a cold, and a day with the whole body.
+    static let demoIllDays: [Int: IllnessLevel] = [57: .cold, 58: .cold, 85: .wholeBody]
 
     /// Work-day mornings around 6:50, weekend mornings around 8:15.
     static func demoWakeMinutes(weekend: Bool, _ random: inout DemoRandom) -> Int {
@@ -304,20 +316,16 @@ extension DemoData {
         var random = DemoRandom(seed: 98)
         var wakes = DemoRandom(seed: 94)
         var stageDraws = DemoRandom(seed: 92)
+        var missing = DemoRandom(seed: 90)
         let today = calendar.startOfDay(for: now)
-        let lateCaffeine = Set(wellness(now: now, calendar: calendar).filter { $0.lateCaffeine == true }.compactMap {
-            calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.day), to: today).day
-        })
-        return (0..<35).compactMap { offset in
+        return (0..<historyDays).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
-            let beforeMatch = matchDaysAgo.contains(offset) && offset != 0
-            let afterMatch = matchDaysAgo.contains(offset + 1)
             let draw = offset == 0 ? 0 : random.next()
             let drink = demoDrinkEvenings.contains(offset)
-            let hours = offset == 0 ? 7.4 : beforeMatch ? 6.5 + draw * 0.4 : afterMatch || drink ? 6.9 + draw * 0.4 : 7.2 + draw * 1.3
+            let hours = offset == 0 ? 7.4 : 7.2 + draw * 1.3 - (drink ? 0.15 : 0)
             let wake = demoWakeMinutes(weekend: calendar.isDateInWeekend(day), &wakes)
-            let stages = demoStages(asleepMinutes: hours * 60, lastNight: offset == 0, alcohol: drink || afterMatch,
-                                    afterMatch: afterMatch, lateCaffeine: lateCaffeine.contains(offset), &stageDraws)
+            let stages = demoStages(asleepMinutes: hours * 60, lastNight: offset == 0, alcohol: drink, &stageDraws)
+            if offset >= demoRecentDays, missing.next() < 0.08 { return nil }
             let endedAt = calendar.date(byAdding: .minute, value: wake, to: day)
             var night = SleepNight(day: day, asleepSeconds: hours * 3600, endedAt: endedAt, stages: stages)
             night.startedAt = endedAt?.addingTimeInterval(-hours * 3600 - 15 * 60)
@@ -326,24 +334,23 @@ extension DemoData {
         }
     }
 
-    /// Stages that add up to the night: REM shorter after alcohol, deep sleep shorter after late
-    /// caffeine and a little longer after matches, so the stage patterns have something to find; last
-    /// night, before a match, was restless.
-    static func demoStages(asleepMinutes: Double, lastNight: Bool, alcohol: Bool, afterMatch: Bool, lateCaffeine: Bool,
-                           _ random: inout DemoRandom) -> SleepStageBreakdown {
+    /// Stages that add up to the night, with no difference between kinds of nights: a night with a drink is a little more
+    /// restless; last night, before a match, was restless.
+    static func demoStages(asleepMinutes: Double, lastNight: Bool, alcohol: Bool, _ random: inout DemoRandom) -> SleepStageBreakdown {
         let a = random.next(), b = random.next(), c = random.next()
-        let deep = 62 + a * 16 + (afterMatch ? 8 : 0) - (lateCaffeine ? 15 : 0)
-        let rem = asleepMinutes * 0.23 + (b - 0.5) * 12 - (alcohol ? 24 : 0)
+        let deep = 62 + a * 16
+        let rem = asleepMinutes * 0.23 + (b - 0.5) * 12
         let awake = lastNight ? 44 : 13 + c * 10 + (alcohol ? 9 : 0)
         let core = asleepMinutes - deep - rem
         return SleepStageBreakdown(awakeSeconds: awake * 60, remSeconds: rem * 60, coreSeconds: core * 60, deepSeconds: deep * 60,
                                    deepFirstHalfSeconds: deep * 60 * (0.72 + a * 0.12), remFirstHalfSeconds: rem * 60 * (0.26 + b * 0.1))
     }
 
-    /// FIFA 11+ before most library sessions, so the warm-up streak has progress to show.
+    /// FIFA 11+ before most library sessions (not before the older trainings whose seed ends in 0 or 5), so the warm-up
+    /// streak has progress to show.
     public static func warmUps(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [Date] {
         let today = calendar.startOfDay(for: now)
-        return libraryPlan.filter { $0.daysAgo > 0 }.compactMap { entry in
+        return libraryPlan.filter { $0.daysAgo > 0 && !($0.daysAgo >= demoRecentDays && $0.kind == .training && $0.seed % 5 == 0) }.compactMap { entry in
             guard let day = calendar.date(byAdding: .day, value: -entry.daysAgo, to: today) else { return nil }
             return calendar.date(byAdding: .minute, value: entry.kind == .match ? 9 * 60 + 30 : 17 * 60 + 30, to: day)
         }
@@ -384,37 +391,40 @@ extension DemoData {
         ], challengeMonths: months)
     }
 
-    /// Morning lnRMSSD from a strap, measured on most days.
+    /// Morning lnRMSSD from a strap, measured on most days, with a day-to-day variation of about 10 % (READINESS.md 1.1); 12 %
+    /// lower after an evening with a drink (1.5) and 10 % lower when ill.
     public static func morningHRV(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
         var random = DemoRandom(seed: 96)
         let today = calendar.startOfDay(for: now)
-        return (0..<40).compactMap { offset in
-            guard random.next() < 0.75 || offset < 4,
+        return (0..<historyDays).compactMap { offset in
+            guard random.next() < 0.8 || offset < 4,
                   let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
-            let afterMatch = matchDaysAgo.contains(offset + 1)
-            let drink = demoDrinkEvenings.contains(offset)
-            return DailyValue(day: day, value: log((afterMatch ? 50 : drink ? 52 : 58) + random.next() * 12))
+            let lowest = demoIllDays[offset] != nil ? 46.0 : demoDrinkEvenings.contains(offset) ? 44 : 52
+            return DailyValue(day: day, value: log(lowest + random.next() * 22))
         }
     }
 
+    /// Apple's daily resting heart rate, 50 to 59 bpm with a day-to-day spread of about 2.6 bpm (READINESS.md 1.2: SD 3.03).
     public static func restingHeartRate(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
         var random = DemoRandom(seed: 97)
         let today = calendar.startOfDay(for: now)
-        return (0..<40).compactMap { offset in
+        return (0..<historyDays).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
-            let afterMatch = matchDaysAgo.contains(offset + 1)
-            return DailyValue(day: day, value: ((afterMatch ? 55 : 52) + random.next() * 4).rounded())
+            return DailyValue(day: day, value: ((demoIllDays[offset] != nil ? 54 : 50) + random.next() * 9).rounded())
         }
     }
 
-    /// Mean heart rate of the morning strap recordings, on the same mornings as `morningHRV`.
+    /// Mean heart rate of the morning strap recordings, on the same mornings as `morningHRV`. The one difference built into
+    /// the demo: 3 bpm higher after an evening with a drink (+6 % of about 50 bpm, READINESS.md 1.5) against a morning-to-
+    /// morning spread of about 3 bpm (READINESS.md 1.2, Quer 2020), so the two groups lie about 1 SD apart.
     public static func morningHeartRate(now: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> [DailyValue] {
-        var random = DemoRandom(seed: 93)
+        // Chosen from a scan of seeds: the sample of this noise shows the built-in difference as clear on every weekday.
+        var random = DemoRandom(seed: 27093)
         let today = calendar.startOfDay(for: now)
         return morningHRV(now: now, calendar: calendar).map { value in
             let offset = calendar.dateComponents([.day], from: value.day, to: today).day ?? 0
-            let raised = matchDaysAgo.contains(offset + 1) || demoDrinkEvenings.contains(offset)
-            return DailyValue(day: value.day, value: ((raised ? 51 : 47) + random.next() * 4).rounded())
+            let raised = demoDrinkEvenings.contains(offset) ? 3.0 : demoIllDays[offset] != nil ? 3 : 0
+            return DailyValue(day: value.day, value: (44 + raised + random.next() * 10).rounded())
         }
     }
 }

@@ -268,10 +268,10 @@ struct SeasonTests {
 
         let s = SeasonCalculator.summary(summaries, season: Season.containing(now))
 
-        #expect(s.matches == 4)
-        #expect(s.goals == 2)
-        #expect(s.assists == 2)
-        #expect(s.ratedMatches == 3)
+        #expect(s.matches == 13)
+        #expect(s.goals == 6)
+        #expect(s.assists == 4)
+        #expect(s.ratedMatches == 12)
         #expect(s.per90 != nil)
         let best = try #require(s.bestMatches.first)
         #expect(best.opponent == "TJ Slavoj Krásná")
