@@ -119,8 +119,12 @@ public enum DemoData {
     /// `fixtures`; the latest match still waits for its diary.
     static let diaryPlan: [Int: (opponent: String, goalsFor: Int, goalsAgainst: Int, diary: MatchDiary)] = [
         24: ("FK Dubina", 2, 1, MatchDiary(minutesPlayed: 90, position: .midfielder, goals: 1, assists: 0, rating: 7, isHome: true)),
-        17: ("SK Olšany", 0, 2, MatchDiary(minutesPlayed: 64, position: .midfielder, goals: 0, assists: 0, rating: 5, isHome: false)),
-        5: ("TJ Slavoj Krásná", 3, 3, MatchDiary(minutesPlayed: 90, position: .forward, goals: 1, assists: 2, rating: 8, isHome: true)),
+        17: ("SK Olšany", 0, 2, MatchDiary(minutesPlayed: 64, position: .midfielder, goals: 0, assists: 0, rating: 5, isHome: false,
+                                           shotsOnTarget: 1, wentWell: DiaryAnswer(tags: ["effort"]))),
+        5: ("TJ Slavoj Krásná", 3, 3, MatchDiary(minutesPlayed: 90, position: .forward, goals: 1, assists: 2, rating: 8, isHome: true,
+                                                 shotsOnTarget: 3, wentWell: DiaryAnswer(tags: ["positioning", "shooting"],
+                                                                                         text: "Made the runs behind early."),
+                                                 nextTime: DiaryAnswer(tags: ["communication"], text: "Call for the ball more."))),
     ]
 
     public static func library(now: Date, calendar: Calendar = Trends.weekCalendar()) -> [SessionRecord] {
