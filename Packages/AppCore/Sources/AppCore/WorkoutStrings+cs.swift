@@ -285,7 +285,7 @@ private let czechWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
     case .sprintEndurance: WorkoutText(
         "Běhy naplno 20 s", "Rychlostní vytrvalost: opakované běhy naplno s dlouhou pauzou.",
         "Naplno, úsilí 10, s pauzou 2 minuty. Jen bez bolavosti zadní strany stehna. Přeruš trénink, když je běh pomalejší nebo se zadní strana stehna napíná.",
-        "Ve dvou malých studiích s mladými profesionály a hráči nižší soutěže zlepšily 20s běhy naplno s dlouhou pauzou opakovaný běh víc než stejné běhy s krátkou pauzou. Je to tvrdé pro zadní stranu stehna, proto jen v přípravě. Dávka je volba aplikace (odhad).")
+        "V malé studii se 13 mladými profesionály zlepšilo 6 až 8 běhů naplno po 20 s s pauzou 2 minuty opakované sprinty i přerušovaný běh víc než stejné běhy s pauzou 40 s. Druhá malá studie, s 30s běhy u univerzitních hráčů, zlepšila obojí také. Je to tvrdé pro zadní stranu stehna, proto jen v přípravě. Ve studiích se běhalo dvakrát až třikrát týdně; jednou týdně je volba aplikace (odhad).")
     case .sprintIntervals: WorkoutText(
         "30s intervaly do kopce", "Těžký aerobní i anaerobní trénink za málo času.",
         "Skoro naplno, námaha 9–10, mezi úseky dlouhá chůze. Zatěžuje zadní stranu stehna: verze na kole je šetrnější.",

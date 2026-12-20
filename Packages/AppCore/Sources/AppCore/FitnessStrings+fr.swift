@@ -104,7 +104,7 @@ extension FitnessStrings {
         viftLikelyChange: "Probablement un vrai changement (1 km/h, 2 paliers).",
         viftClearChange: "Un changement net (1,5 km/h, 3 paliers ou plus).",
         viftFamiliarisation: "Ton premier test était un test de découverte et ne juge rien : ce changement n'est donc pas évalué.",
-        viftFirstTest: "C'est ton premier test, un test de découverte : il ne juge rien. Refais-le dans quelques semaines.",
+        viftFirstTest: "C'est ton premier test, un test de découverte : il ne juge rien.",
 
         steadyTitle: "FC à vitesse de course",
         steadyExplain: "À partir de courses régulières d'au moins 3 minutes entre 7 et 13 km/h dans tes séances, comme un footing d'échauffement : la FC de la dernière minute de chaque course, ramenée à une même vitesse. Plus basse signifie en général plus en forme.",

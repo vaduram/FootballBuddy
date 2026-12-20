@@ -202,7 +202,7 @@ extension WorkoutStrings {
         timingAfterTeam: "Nach dem Mannschaftstraining.",
         timingAfterTeamOrApart: "Nach dem Mannschaftstraining oder mit mindestens 3 Stunden Abstand (besser 6 Stunden).",
         timingAfterTeamWithoutSprints: "Nach dem Mannschaftstraining, und nur wenn es keine Sprints hatte.",
-        noteConsiderBike: "Beinkraft in den letzten 24 Stunden: die Radversion schont die Beine. Fürs Fußballfitness ist Laufen besser, das Rad ist der Ersatz.",
+        noteConsiderBike: "Beinkraft in den letzten 24 Stunden: die Radversion schont die Beine. Für die Fußballfitness ist Laufen besser, das Rad ist der Ersatz.",
         noteFirstSessions: "Neue Übung: die ersten zwei Einheiten bleiben auf Stufe 1.",
         noteKeepUpWeek: "Dein Plan hat diese Woche keine Intervalle oder Sprints, weil du mit deiner Liga mithalten willst. Diese Einheit kannst du trotzdem machen.",
         minutesToday: { "Heute \($0) Min." },
@@ -232,7 +232,7 @@ extension WorkoutStrings {
         blockLoadHigh: "Diese Woche liegt deutlich über deiner üblichen Belastung: keine zusätzliche harte Einheit.",
         blockOneHardPerDay: "Drei Tage vor dem Spiel reicht eine harte Zusatzeinheit pro Tag.",
         blockWeeklyLimit: { "Diese Woche schon \($0)-mal: das reicht fürs Erste." },
-        blockPreparationOnly: "Nur in einem Vorbereitungsplan: diese Läufe voll sind hart für die Oberschenkelrückseite.",
+        blockPreparationOnly: "Nur in einem Vorbereitungsplan: diese vollen Läufe sind hart für die Oberschenkelrückseite.",
         blockWeeklyLimitElevenPlus: { "Diese Woche schon \($0)-mal Nordic, mit dem Nordic aus dem FIFA 11+: das reicht fürs Erste." },
         blockNewExercise: "Neue Übung: die ersten zwei Einheiten brauchen 4 Tage bis zum Spiel.",
         blockAlreadyDone: "Heute schon erledigt.",
@@ -284,9 +284,9 @@ private let germanWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
         "Jede Wiederholung voll, Anstrengung 9 am Ende einer Serie. Brich die Serie ab, wenn du deutlich langsamer wirst.",
         "Programme mit kurzen Sprints und kurzen Pausen verbesserten die Wiederholungssprintfähigkeit und das intermittierende Laufen. Kombiniere in anderen Wochen Einzelsprints und Intervalle.")
     case .sprintEndurance: WorkoutText(
-        "20-s-Läufe voll", "Sprintausdauer: wiederholte Läufe voll mit langer Pause.",
+        "Volle 20-s-Läufe", "Sprintausdauer: wiederholte volle Läufe mit langer Pause.",
         "Voll, Anstrengung 10, mit 2 Minuten Pause. Nur ohne Beschwerden an der Oberschenkelrückseite. Brich die Einheit ab, wenn ein Lauf langsamer wird oder die Oberschenkelrückseite spannt.",
-        "In zwei kleinen Studien mit jungen Profis und Spielern unterer Ligen verbesserten 20-s-Läufe voll mit langer Pause das wiederholte Sprinten mehr als dieselben Läufe mit kurzer Pause. Hart für die Hamstrings, deshalb nur in der Vorbereitung. Die Dosis ist die Wahl der App (geschätzt).")
+        "In einer kleinen Studie mit 13 jungen Profis verbesserten 6 bis 8 volle Läufe über 20 s mit 2 Minuten Pause das wiederholte Sprinten und das intermittierende Laufen mehr als dieselben Läufe mit 40 s Pause. Eine zweite kleine Studie, mit 30-s-Läufen bei Universitätsspielern, verbesserte beides ebenfalls. Hart für die Hamstrings, deshalb nur in der Vorbereitung. In den Studien waren es zwei bis drei Einheiten pro Woche; einmal pro Woche ist die Wahl der App (geschätzt).")
     case .sprintIntervals: WorkoutText(
         "30-s-Bergintervalle", "Harte aerobe und anaerobe Einheit in wenig Zeit.",
         "Fast maximal, Anstrengung 9–10, dazwischen langes Gehen. Belastet die Oberschenkelrückseite: die Radversion ist schonender.",
@@ -407,7 +407,7 @@ private let germanExercise: @Sendable (Exercise) -> String = { exercise in
     case .flatAcceleration: "Flacher Antritt"
     case .repeatedSprint: "Voller Sprint, Start alle 20–25 s"
     case .uphillRun: "Fast maximaler Lauf bergauf"
-    case .allOutRun: "Lauf voll, 20 s"
+    case .allOutRun: "Voller Lauf, 20 s"
     case .smallSidedGame: "Kleinfeldspiel, 3 gegen 3 bis 5 gegen 5"
     case .strides: "Steigerungen"
     case .squat: "Halbe oder tiefe Kniebeuge, oder Trap-Bar-Kreuzheben"

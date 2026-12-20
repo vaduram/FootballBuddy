@@ -104,7 +104,7 @@ extension FitnessStrings {
         viftLikelyChange: "Probablemente un cambio real (1 km/h, 2 etapas).",
         viftClearChange: "Un cambio claro (1,5 km/h, 3 etapas o más).",
         viftFamiliarisation: "Tu primera prueba fue de familiarización y no juzga nada, por eso este cambio no se valora.",
-        viftFirstTest: "Es tu primera prueba, de familiarización: no juzga nada. Repítela dentro de unas semanas.",
+        viftFirstTest: "Es tu primera prueba, de familiarización: no juzga nada.",
 
         steadyTitle: "Pulso a ritmo de carrera",
         steadyExplain: "De carreras constantes de 3 minutos o más a 7–13 km/h en tus sesiones, como un trote de calentamiento: el pulso del último minuto de cada carrera, convertido a una misma velocidad. Más bajo suele significar mejor forma.",

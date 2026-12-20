@@ -357,7 +357,7 @@ public enum WorkoutFormat {
             }
         }
 
-        let warmUp = variant.isMatchMinus2Primer ? WorkoutCatalog.warmUpRuns : workout.warmUp
+        let warmUp = variant == .speedLite ? WorkoutCatalog.warmUpRuns : workout.warmUp
         let cap = weeklyCap ?? workout.weeklyMax
         return WorkoutDetail(
             title: text.title, code: workout.id.code, purpose: text.purpose, minutes: s.duration(range(planned)),

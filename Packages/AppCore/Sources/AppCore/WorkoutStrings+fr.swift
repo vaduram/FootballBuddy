@@ -286,7 +286,7 @@ private let frenchWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
     case .sprintEndurance: WorkoutText(
         "Courses à fond de 20 s", "Endurance de sprint : courses à fond répétées avec de longues pauses.",
         "À fond, effort 10, avec 2 minutes de pause. Seulement sans gêne à l’arrière de la cuisse. Arrête la séance si une course est plus lente ou si l’arrière de la cuisse se tend.",
-        "Dans deux petites études avec de jeunes pros et des joueurs de divisions inférieures, des courses à fond de 20 s avec de longues pauses ont davantage amélioré la course répétée que les mêmes courses avec de courtes pauses. Dur pour les ischio-jambiers, donc seulement en préparation. La dose est un choix de l’appli (estimé).")
+        "Dans une petite étude avec 13 jeunes pros, 6 à 8 courses à fond de 20 s avec 2 minutes de pause ont davantage amélioré les sprints répétés et la course intermittente que les mêmes courses avec 40 s de pause. Une deuxième petite étude, avec des courses de 30 s chez des joueurs universitaires, a aussi amélioré les deux. Dur pour les ischio-jambiers, donc seulement en préparation. Les études comptaient deux à trois séances par semaine ; une fois par semaine est un choix de l’appli (estimé).")
     case .sprintIntervals: WorkoutText(
         "Intervalles de 30 s en côte", "Séance aérobie et anaérobie dure en peu de temps.",
         "Presque à fond, effort 9–10, avec une longue marche entre. Exigeant pour l’arrière de la cuisse : la version à vélo est plus douce.",

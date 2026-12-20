@@ -415,7 +415,8 @@ public enum GuidedPlanner {
         let variant = permit?.variant ?? (progress.phase == .maintenance && workout.id == .nordic ? .maintenance : .standard)
         let main = WorkoutProgression.mainSet(workout, progress: progress, variant: variant,
                                               shorterDay: permit?.trimsSets(workout) == true)
-        let warmUp = variant.isMatchMinus2Primer ? WorkoutCatalog.warmUpRuns : workout.warmUp
+        // The flying runs keep R6's own warm-up with its build-ups: they are flat out.
+        let warmUp = variant == .speedLite ? WorkoutCatalog.warmUpRuns : workout.warmUp
         let convert = { (steps: [WorkoutStep], part: GuidedPart) in
             steps.map { step($0, part: part, activity: workout.activity, anchors: anchors, bodyArea: workout.category == .bodyArea) }
         }

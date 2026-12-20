@@ -108,7 +108,7 @@ extension FitnessStrings {
         viftLikelyChange: "Pravděpodobně skutečná změna (1 km/h, 2 stupně).",
         viftClearChange: "Jasná změna (1,5 km/h, 3 a více stupňů).",
         viftFamiliarisation: "První test byl seznamovací a nic nehodnotí, proto se tato změna neposuzuje.",
-        viftFirstTest: "Je to tvůj první test, seznamovací: nic nehodnotí. Zopakuj ho za pár týdnů.",
+        viftFirstTest: "Je to tvůj první test, seznamovací: nic nehodnotí.",
 
         steadyTitle: "Tep při běžecké rychlosti",
         steadyExplain: "Z rovnoměrných běhů aspoň 3 minuty při 7–13 km/h v tvých jednotkách, třeba z rozklusání: tep v poslední minutě každého běhu, přepočtený na jednu rychlost. Nižší obvykle znamená lepší kondici.",

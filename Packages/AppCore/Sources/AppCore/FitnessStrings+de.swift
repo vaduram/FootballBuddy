@@ -104,7 +104,7 @@ extension FitnessStrings {
         viftLikelyChange: "Wahrscheinlich eine echte Änderung (1 km/h, 2 Stufen).",
         viftClearChange: "Eine klare Änderung (1,5 km/h, 3 Stufen oder mehr).",
         viftFamiliarisation: "Dein erster Test war ein Kennenlerntest und bewertet nichts, deshalb wird diese Änderung nicht beurteilt.",
-        viftFirstTest: "Das ist dein erster Test, ein Kennenlerntest: Er bewertet nichts. Wiederhole ihn in ein paar Wochen.",
+        viftFirstTest: "Das ist dein erster Test, ein Kennenlerntest: Er bewertet nichts.",
 
         steadyTitle: "Puls bei Lauftempo",
         steadyExplain: "Aus gleichmäßigen Läufen von 3 Minuten oder mehr bei 7–13 km/h in deinen Einheiten, etwa beim Einlaufen: der Puls in der letzten Minute jedes Laufs, auf ein Tempo umgerechnet. Niedriger heißt meist fitter.",

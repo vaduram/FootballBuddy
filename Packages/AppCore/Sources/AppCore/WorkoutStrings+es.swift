@@ -285,7 +285,7 @@ private let spanishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
     case .sprintEndurance: WorkoutText(
         "Carreras a tope de 20 s", "Resistencia al sprint: carreras a tope repetidas con pausas largas.",
         "A tope, esfuerzo 10, con 2 minutos de pausa. Solo sin molestias en la parte posterior del muslo. Para la sesión si una carrera sale más lenta o la parte posterior del muslo se tensa.",
-        "En dos estudios pequeños con jóvenes profesionales y jugadores de ligas inferiores, las carreras a tope de 20 s con pausas largas mejoraron la carrera repetida más que las mismas carreras con pausas cortas. Es duro para los isquiotibiales, por eso solo en la preparación. La dosis es una elección de la app (estimado).")
+        "En un estudio pequeño con 13 jóvenes profesionales, de 6 a 8 carreras a tope de 20 s con 2 minutos de pausa mejoraron los sprints repetidos y la carrera intermitente más que las mismas carreras con 40 s de pausa. Un segundo estudio pequeño, con carreras de 30 s en jugadores universitarios, también mejoró ambas cosas. Es duro para los isquiotibiales, por eso solo en la preparación. En los estudios hacían dos o tres sesiones por semana; una vez por semana es una elección de la app (estimado).")
     case .sprintIntervals: WorkoutText(
         "Intervalos de 30 s en cuesta", "Sesión aeróbica y anaeróbica dura en poco tiempo.",
         "Casi a tope, esfuerzo 9–10, con una caminata larga entre bloques. Exigente para la parte posterior del muslo: la versión en bici es más suave.",

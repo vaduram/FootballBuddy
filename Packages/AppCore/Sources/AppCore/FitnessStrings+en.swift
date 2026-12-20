@@ -104,7 +104,7 @@ extension FitnessStrings {
         viftLikelyChange: "Probably a real change (1 km/h, 2 stages).",
         viftClearChange: "A clear change (1.5 km/h, 3 stages or more).",
         viftFamiliarisation: "Your first test was a trial run and judges nothing, so this change is not judged.",
-        viftFirstTest: "This is your first test, a trial run: it judges nothing. Repeat it in a few weeks.",
+        viftFirstTest: "This is your first test, a trial run: it judges nothing.",
 
         steadyTitle: "Heart rate at running speed",
         steadyExplain: "From steady runs of 3 minutes or more at 7–13 km/h in your sessions, such as a warm-up jog: the heart rate in each run's last minute, converted to one speed. Lower usually means fitter.",

@@ -87,7 +87,7 @@ struct WorkoutLibraryTests {
     /// X6 is a hard class, so it keeps 3 days away like the others. R7-lite and
     /// NHE maintenance (low leg cost) are the two exceptions, tested with MD-2.
     @Test func hardWorkoutsKeepThreeDaysFromBothMatches() {
-        for workout in WorkoutCatalog.all where workout.workoutClass.isHard && ![.acceleration, .maxSpeed, .nordic].contains(workout.id) {
+        for workout in WorkoutCatalog.all where workout.workoutClass.isHard && ![.acceleration, .nordic].contains(workout.id) {
             for c in [context(to: 2, since: nil), context(to: 6, since: 2)] {
                 #expect(!WorkoutRules.evaluate(workout, on: c, progress: habituated(workout.id)).isAllowed, "\(workout.id.code)")
             }
@@ -136,14 +136,19 @@ struct WorkoutLibraryTests {
         let later = context(to: 2, since: nil, readiness: .unknown, offset: 1)
         #expect(permit(.acceleration, later)?.variant == .speedLite)
         #expect(block(.acceleration, context(to: 2, since: nil, readiness: .orange, offset: 1)) == .speedLiteNeedsGreen)
-        // P17 (Dec 2026): flying runs are the other half of the choice, under the same conditions.
-        #expect(permit(.maxSpeed, c)?.variant == .flyingLite)
-        #expect(permit(.maxSpeed, c)?.minutes(for: w(.maxSpeed)) == 20...25)
-        #expect(permit(.maxSpeed, context(to: 2, since: 4))?.variant == .flyingLite)
-        #expect(block(.maxSpeed, context(to: 2, since: nil, readiness: .orange)) == .speedLiteNeedsGreen)
-        #expect(block(.maxSpeed, context(to: 2, since: nil, readiness: .unknown)) == .speedLiteNeedsGreen)
-        #expect(block(.maxSpeed, context(to: 2, since: 2)) != nil)
-        #expect(block(.maxSpeed, context(to: 2, since: nil, pain: [.hamstring: 1])) == .sore(.hamstring))
+        // P17 (Dec 2026): flying runs are the other half of the choice, under the same conditions, once the player is past
+        // R6's first level (still run at 90-95 %).
+        let second = WorkoutProgress(level: 1, levels: 3, exposures: 6, lastDone: day(-7), step: .repeatLevel, phase: .standard,
+                                     deloadWeek: false)
+        func flying(_ c: WorkoutDayContext) -> WorkoutAvailability { WorkoutRules.evaluate(w(.maxSpeed), on: c, progress: second) }
+        #expect(flying(c).permit?.variant == .flyingLite)
+        #expect(flying(c).permit?.minutes(for: w(.maxSpeed)) == 20...25)
+        #expect(flying(context(to: 2, since: 4)).permit?.variant == .flyingLite)
+        #expect(flying(context(to: 2, since: nil, readiness: .orange)).block == .speedLiteNeedsGreen)
+        #expect(flying(context(to: 2, since: nil, readiness: .unknown)).block == .speedLiteNeedsGreen)
+        #expect(flying(context(to: 2, since: 2)).block != nil)
+        #expect(flying(context(to: 2, since: nil, pain: [.hamstring: 1])).block == .sore(.hamstring))
+        #expect(block(.maxSpeed, c) == .beforeMatch(needed: 3))
         // The repeated sprints and the intervals are still kept three days away.
         #expect(block(.repeatedSprints, c) == .beforeMatch(needed: 3))
     }

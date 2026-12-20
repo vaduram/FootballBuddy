@@ -378,7 +378,8 @@ public enum WorkoutCatalog {
 
     /// R6-lite: two or three flying runs, a 20 m build-up and then 10 to 20 m flat out, full rest (WORKOUTS.md R6; MD-2 by
     /// product decision P17, Dec 2026). Elite clubs are seen doing one short top-speed exposure this close to a match
-    /// (Buchheit 2023, observational); the dose is the app's choice.
+    /// (Buchheit 2023, observational); the dose is the app's choice. After R6's own warm-up with its build-ups, and only
+    /// for a player past R6's first level (`WorkoutRules.flyingLiteMinLevel`).
     public static let flyingLite: [WorkoutStep] = [
         WorkoutStep(.flyingSprint, reps: 2...3, .meters(10...20), [.maxIntent], rest: StepRest(180...180, .walkBack)),
     ]
@@ -496,15 +497,16 @@ public enum WorkoutCatalog {
                      regions: legs, equipment: [.hillOrSled], sources: "Gist 2014", populations: [.nonFootball],
                      evidence: .a, log: .intervals)
         case .sprintEndurance:
-            // R11 (decided 19 Dec 2026, P18): 6 to 8 runs of 20 s all out with 2 min rest, from the short end up (Iaia 2015,
-            // Mohr & Krustrup 2016, small samples). Only in a preparation plan and never with a sore hamstring; once a week
-            // is the app's cap (D).
+            // R11 (decided 19 Dec 2026, P18): 6 to 8 runs of 20 s all out with 2 min rest, from the short end up. The dose is
+            // Iaia 2015 (13 young professionals, three sessions a week for three weeks); Mohr & Krustrup 2016 ran 30-s
+            // bouts with 150 s rest in 18 university players. Only in a preparation plan and never with a sore hamstring;
+            // once a week is the app's cap (D, `WorkoutRules.evaluate`).
             return w(.running, .hardMetabolic, .hardMetabolic, 34...42, warmUp: warmUpRuns,
                      [6, 7, 8].map { [WorkoutStep(.allOutRun, reps: $0...$0, .seconds(20...20), [.maxIntent, .effort(10...10)],
                                                   rest: StepRest(120...120, .walk))] },
                      coolDown: coolDown, effort: 9...10, weekly: 1, window: hard, team: .afterIfSingleTeamWeek,
                      regions: [.hamstring, .calf, .ankle, .knee, .hip, .groin], sources: "Iaia 2015; Mohr & Krustrup 2016",
-                     populations: [.pro, .semiPro], evidence: .b, log: .intervals)
+                     populations: [.pro], evidence: .b, log: .intervals)
         case .smallSidedGame:
             return w(.running, .hardMetabolic, .hardMetabolic, 35...60, warmUp: warmUp,
                      [[WorkoutStep(.smallSidedGame, sets: 4...4, .minutes(4...4), [.heartRate(90...95), .effort(7...8)],

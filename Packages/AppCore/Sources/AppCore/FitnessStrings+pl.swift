@@ -108,7 +108,7 @@ extension FitnessStrings {
         viftLikelyChange: "Prawdopodobnie prawdziwa zmiana (1 km/h, 2 etapy).",
         viftClearChange: "Wyraźna zmiana (1,5 km/h, 3 etapy lub więcej).",
         viftFamiliarisation: "Twój pierwszy test był zapoznawczy i niczego nie ocenia, dlatego ta zmiana nie jest oceniana.",
-        viftFirstTest: "To twój pierwszy test, zapoznawczy: niczego nie ocenia. Powtórz go za kilka tygodni.",
+        viftFirstTest: "To twój pierwszy test, zapoznawczy: niczego nie ocenia.",
 
         steadyTitle: "Tętno przy prędkości biegu",
         steadyExplain: "Z równych biegów trwających co najmniej 3 minuty przy 7–13 km/h w twoich treningach, np. z truchtu na rozgrzewce: tętno z ostatniej minuty każdego biegu, przeliczone na jedną prędkość. Niższe zwykle oznacza lepszą formę.",

@@ -285,7 +285,7 @@ private let englishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
     case .sprintEndurance: WorkoutText(
         "20-s all-out runs", "Sprint endurance: repeating all-out runs with long rests.",
         "All-out, effort 10, with 2 minutes' rest. Only without any soreness at the back of the thigh. Stop the session if a run feels slower or the back of the thigh tightens.",
-        "In two small trials with young pro and lower-league players, 20-s all-out runs with long rests improved repeated-sprint running more than the same runs with short rests. Hard on the hamstrings, so it sits in the preparation period only. The dose is the app's choice (inferred).")
+        "In a small trial with 13 young professionals, 6 to 8 all-out runs of 20 s with 2 minutes' rest improved repeated sprints and intermittent running more than the same runs with 40 s rest. A second small trial, with 30-s runs in university players, improved both as well. Hard on the hamstrings, so it sits in the preparation period only. The trials ran two or three sessions a week; once a week is the app's choice (inferred).")
     case .sprintIntervals: WorkoutText(
         "30-s uphill intervals", "A hard aerobic and anaerobic session in little time.",
         "Near-maximal, effort 9–10, with a long walk between. Hard on the back of the thigh: the bike version is gentler.",

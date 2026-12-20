@@ -191,18 +191,35 @@ struct TrainingRulesTests {
         return c
     }
 
-    func evaluate(_ id: WorkoutID, _ c: WorkoutDayContext) -> WorkoutAvailability {
-        WorkoutRules.evaluate(WorkoutCatalog.workout(id), on: c, progress: .fresh)
+    /// `level` is the index of the workout's next level (0 = the first).
+    func evaluate(_ id: WorkoutID, _ c: WorkoutDayContext, level: Int = 0, history: WorkoutHistory = WorkoutHistory()) -> WorkoutAvailability {
+        var progress = WorkoutProgress.fresh
+        progress.level = level
+        return WorkoutRules.evaluate(WorkoutCatalog.workout(id), on: c, progress: progress, history: history)
     }
 
     @Test func twoDaysBeforeAMatchTheSpeedChoiceIsAccelerationsOrFlyingRuns() {
         let c = context(to: 2)
         #expect(evaluate(.acceleration, c).permit?.variant == .speedLite)
-        #expect(evaluate(.maxSpeed, c).permit?.variant == .flyingLite)
+        #expect(evaluate(.maxSpeed, c, level: 1).permit?.variant == .flyingLite)
+        // R6's first level is still run at 90-95 %: no flat-out runs two days before a match yet.
+        #expect(evaluate(.maxSpeed, c).block == .beforeMatch(needed: 3))
+        // Flat out, so after R6's own warm-up with its build-ups, not the shorter one of the accelerations.
+        let r6 = WorkoutCatalog.workout(.maxSpeed)
+        var second = WorkoutProgress.fresh
+        second.level = 1
+        var permit = WorkoutPermit()
+        permit.variant = .flyingLite
+        let anchors = WorkoutAnchors(maxHeartRate: 190)
+        let flying = WorkoutFormat.detail(r6, permit: permit, progress: second, anchors: anchors, language: .en)
+        let standard = WorkoutFormat.detail(r6, permit: nil, progress: second, anchors: anchors, language: .en)
+        #expect(flying.warmUp.map(\.exercise) == standard.warmUp.map(\.exercise))
+        #expect(flying.warmUp.count == WorkoutCatalog.warmUpRuns.count + 1)
+        #expect(flying.main.count == 1)
         let steps = WorkoutCatalog.flyingLite
         #expect(steps.count == 1 && steps[0].exercise == .flyingSprint && steps[0].reps == 2...3)
         // Not on a day the accelerations are out either, and never an injury promise in any language.
-        #expect(evaluate(.maxSpeed, context(to: 2, readiness: .orange)).block == .speedLiteNeedsGreen)
+        #expect(evaluate(.maxSpeed, context(to: 2, readiness: .orange), level: 1).block == .speedLiteNeedsGreen)
         for language in AppLanguage.allCases {
             let text = L10n.workouts(language).flyingLite.lowercased()
             for word in ["prevent", "předchá", "verhind", "prévien", "previen", "zapobie", "injury", "zranění", "verletz", "blessure", "lesion", "kontuz"] {
@@ -224,6 +241,12 @@ struct TrainingRulesTests {
         #expect(workout.levels.allSatisfy { $0[0].work == .seconds(20...20) && $0[0].rest?.seconds == 120...120 })
         #expect(workout.id.code == "R11")
         #expect(WorkoutGoal.repeatedSprints.workouts.contains(.sprintEndurance))
+        // Once a week, even where the cap of the hard conditioning sessions is two (one team session a week).
+        var oneTeam = far
+        oneTeam.teamSessionsPerWeek = 1
+        let done = ActivityLogEntry(day: day(0, hour: 18), kind: workout.logKind, done: true, workout: .sprintEndurance, minutes: 40, effort: 9)
+        #expect(evaluate(.sprintEndurance, oneTeam).isAllowed)
+        #expect(evaluate(.sprintEndurance, oneTeam, history: WorkoutHistory(week: [done])).block == .weeklyLimit(1))
     }
 
     @Test func thePreparationWeeksComeFromARunningPreSeasonPlan() {

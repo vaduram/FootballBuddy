@@ -285,7 +285,7 @@ private let polishWorkout: @Sendable (WorkoutID) -> WorkoutText = { id in
     case .sprintEndurance: WorkoutText(
         "Biegi na maksa po 20 s", "Wytrzymałość sprinterska: powtarzane biegi na maksa z długą przerwą.",
         "Na maksa, wysiłek 10, z 2 minutami przerwy. Tylko bez dolegliwości z tyłu uda. Przerwij trening, jeśli bieg jest wolniejszy albo tył uda się napina.",
-        "W dwóch małych badaniach z młodymi zawodowcami i graczami niższych lig biegi na maksa po 20 s z długą przerwą poprawiły powtarzany bieg bardziej niż te same biegi z krótką przerwą. To ciężkie dla tylnej strony uda, dlatego tylko w okresie przygotowawczym. Dawka to wybór aplikacji (szacunek).")
+        "W małym badaniu z 13 młodymi zawodowcami 6 do 8 biegów na maksa po 20 s z 2 minutami przerwy poprawiło powtarzane sprinty i bieganie przerywane bardziej niż te same biegi z przerwą 40 s. Drugie małe badanie, z biegami po 30 s u zawodników uniwersyteckich, też poprawiło jedno i drugie. To ciężkie dla tylnej strony uda, dlatego tylko w okresie przygotowawczym. W badaniach były dwie lub trzy sesje w tygodniu; raz w tygodniu to wybór aplikacji (szacunek).")
     case .sprintIntervals: WorkoutText(
         "30-sekundowe interwały pod górę", "Ciężki trening tlenowy i beztlenowy w krótkim czasie.",
         "Prawie na maksa, wysiłek 9–10, między odcinkami długi marsz. Obciąża tył uda: wersja na rowerze jest łagodniejsza.",

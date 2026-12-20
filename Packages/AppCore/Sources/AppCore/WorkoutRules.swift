@@ -313,6 +313,9 @@ public enum WorkoutRules {
     /// G18 (decided 4 Dec 2026): two days after a match with team training only these fit: M1 and the recovery routines B1
     /// and B4, light on the legs, as the mobility and yoga sets on the same screen.
     public static let teamAfterMatchOptions: Set<WorkoutID> = [.mobility, .ankleBalance, .backTrunk]
+    /// The MD-2 flying runs are flat out, so they wait until the player is past R6's first level, which is still run at
+    /// 90-95 % (index into `Workout.levels`; the app's caution, D).
+    public static let flyingLiteMinLevel = 1
 
     /// The class and match window after the build-up phase is taken into account (§4.1: NHE build-up is
     /// hard on the legs, its maintenance is not; Copenhagen's first two weeks keep 3 days to matches).
@@ -417,7 +420,7 @@ public enum WorkoutRules {
         if cls == .topUp && !(c.shortAppearance && (1...2).contains(since ?? 0)) { return .blocked(.notShortAppearance) }
         var speedLite = false
         if to == 2 {
-            if workout.id == .acceleration || workout.id == .maxSpeed {
+            if workout.id == .acceleration || (workout.id == .maxSpeed && progress.level >= flyingLiteMinLevel) {
                 // A later day's readiness is not known yet: it fits if that morning turns out green.
                 let morningOK = c.offset == 0 ? c.readiness == .green : ![.orange, .red].contains(c.readiness)
                 guard morningOK, (since ?? 99) >= 3 else { return .blocked(.speedLiteNeedsGreen) }
@@ -500,6 +503,10 @@ public enum WorkoutRules {
             return .blocked(workout.category == .nordic && history.elevenPlusNordic > 0 ? .weeklyLimitElevenPlus(usedCount) : .weeklyLimit(usedCount))
         }
         if workout.category == .recovery, history.count(workout.id) >= workout.weeklyMax {
+            return .blocked(.weeklyLimit(history.count(workout.id)))
+        }
+        // R11 once a week whatever the cap of the hard conditioning sessions is (the app's choice, D).
+        if workout.id == .sprintEndurance, history.count(workout.id) >= workout.weeklyMax {
             return .blocked(.weeklyLimit(history.count(workout.id)))
         }
         if workout.isNovelEccentric && progress.exposures < 2 {
