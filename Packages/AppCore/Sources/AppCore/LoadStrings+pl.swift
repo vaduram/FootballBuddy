@@ -54,12 +54,14 @@ extension LoadStrings {
 
         sessionRated: { "Obciążenie \($0): wysiłek \($1) × \($2) min." },
         sessionFromHeartRate: { "Obciążenie około \($0), oszacowane z tętna: oceń wysiłek, będzie dokładniej." },
+        sessionFromHeartRateApprox: { "Obciążenie około \($0), przybliżone, oszacowane z tętna z nadgarstka: oceń wysiłek, będzie dokładniej." },
         sessionFromDuration: { "Obciążenie około \($0), oszacowane z czasu trwania: oceń wysiłek, będzie dokładniej." },
         sessionHardMinutes: { "\($0) ciężkich minut dało \($1) % obciążenia tętna." },
         sessionNoHardMinutes: "Według tętna bez ciężkich minut.",
         sessionHighSpeed: { "Szybki bieg: \($0) twojego typowego meczu." },
         sessionHighSpeedTypical: { "Szybki bieg: \($0) typowego meczu amatorskiego (twojego po trzech meczach)." },
-        sensorOptical: "Tętno z nadgarstka: przy wysokiej intensywności mniej dokładne.",
+        sensorOptical: "Obciążenie tętnem z nadgarstka jest przybliżone: czujnik jest mniej dokładny przy wysokiej intensywności.",
+        sensorOpticalWhy: "Błędy tętna rosną w obciążeniu: z tym samym czujnikiem EKG w kamizelce zamiast w pasie piersiowym błąd tętna 3,3 % zamienił się w błąd 9,0 % w obciążeniu tętnem, czyli TRIMP (Parak 2021). Ocena wysiłku zostaje główną liczbą obciążenia.",
         restingAssumed: "Tętno spoczynkowe przyjmuję jako 60 ud./min, dopóki Zdrowie nie ma go z dwóch tygodni.",
 
         metrics: { LoadStrings.polishMetrics($0) },
@@ -78,7 +80,7 @@ extension LoadStrings {
                 what: "Na podstawie tętna aplikacja waży każdą sekundę treningu: im wyżej jest ono między tętnem spoczynkowym a maksymalnym, tym bardziej liczy się ta minuta. Ciężkie minuty to te powyżej \(n.hardReservePercent) % tego zakresu. Z GPS szybki bieg (od 19,8 km/h) i przyspieszenia porównuje się z twoim typowym meczem.",
                 why: "Wysiłek × minuty to jedna średnia z całego treningu, więc 30 minut taktyki i 20 minut biegania kondycyjnego się zlewają. W ważeniu tętnem minuta na 90 % zakresu liczy się prawie cztery razy bardziej niż minuta na 50 %. Szybki bieg najbardziej męczy nogi, a ocena wysiłku oddaje go tylko częściowo.",
                 howItWorks: "Głównym obciążeniem zostaje wysiłek × minuty. Trening bez oceny wysiłku dostaje oszacowanie z tętna według twojego własnego stosunku wysiłku × minut do obciążenia tętna (środkowa wartość twoich ocenionych treningów z tętnem, gdy jest ich \(LoadCalibration.minimumRatioSessions); wcześniej typowa wartość) i jest oznaczony jako szacunek. Bez tętna szacunek wynika z czasu trwania. Tętno liczy się tylko przy małych lukach i bez nieprawdopodobnych skoków. Tętno spoczynkowe aplikacja bierze z Apple Zdrowie (60 ud./min, dopóki nie ma \(LoadCalibration.restingMinimumDays) dni).",
-                whatToDo: "Dalej oceniaj wysiłek: to wciąż najpewniejsza liczba. Z pasem piersiowym ciężkie minuty są dokładniejsze niż z nadgarstka.",
+                whatToDo: "Dalej oceniaj wysiłek: to wciąż najpewniejsza liczba. Jeśli trenujesz ze strefami lub interwałami albo robisz test sprawności, z pasem piersiowym lub optycznym czujnikiem na ramię ciężkie minuty są dokładniejsze niż z nadgarstka; do reszty wystarczy zegarek.",
                 limits: "Czujnik na nadgarstku jest mniej dokładny przy wysokiej intensywności, czyli w minutach, które liczą się najbardziej, a upał podnosi tętno. GPS zegarka zaniża krótkie sprinty i przyspieszenia, więc porównuj się tylko ze sobą, na tym samym urządzeniu. Ważenie to ogólny wzór, a nie twoja własna krzywa z laboratorium.",
                 evidence: "Mocne dla wysiłku × minut. Ważenie tętnem to opublikowany wzór, a sumowanie pomiar po pomiarze odpowiada opublikowanej metodzie. Progi i porównanie z meczem to domyślne wartości aplikacji."
             ),

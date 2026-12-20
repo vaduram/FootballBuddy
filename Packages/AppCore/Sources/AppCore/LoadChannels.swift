@@ -65,19 +65,7 @@ public struct HeartRateProfile: Codable, Sendable, Hashable {
             while t < end {
                 let step = min(1, end - t)
                 let mid = t + step / 2
-                while index + 1 < sorted.count && sorted[index + 1].time <= mid { index += 1 }
-                let previous = sorted[index].time <= mid ? sorted[index] : nil
-                let next = previous == nil ? sorted[index] : (index + 1 < sorted.count ? sorted[index + 1] : nil)
-                var bpm: Double?
-                if let previous, let next, next.time - previous.time <= interpolateSeconds, next.time > previous.time {
-                    let share = (mid - previous.time) / (next.time - previous.time)
-                    bpm = previous.bpm + (next.bpm - previous.bpm) * share
-                } else if let previous, mid - previous.time <= holdSeconds {
-                    bpm = previous.bpm
-                } else if let next, next.time - mid <= holdSeconds {
-                    bpm = next.bpm
-                }
-                if let bpm {
+                if let bpm = value(at: mid, in: sorted, index: &index) {
                     bins[Int(bpm.rounded()), default: 0] += step
                 } else {
                     gap += step
@@ -89,6 +77,23 @@ public struct HeartRateProfile: Codable, Sendable, Hashable {
         let seconds = (low...high).map { Int((bins[$0] ?? 0).rounded()) }
         return HeartRateProfile(firstBpm: low, seconds: seconds, gapSeconds: Int(gap.rounded()),
                                 sensor: known ?? detectSensor(sorted))
+    }
+
+    /// The heart rate at `time` by the rules above, `nil` inside a gap. `index` is a cursor into `sorted` that only moves
+    /// forward, so a walk over increasing times stays linear.
+    static func value(at time: Double, in sorted: [HeartRateSample], index: inout Int) -> Double? {
+        while index + 1 < sorted.count && sorted[index + 1].time <= time { index += 1 }
+        let previous = sorted[index].time <= time ? sorted[index] : nil
+        let next = previous == nil ? sorted[index] : (index + 1 < sorted.count ? sorted[index + 1] : nil)
+        if let previous, let next, next.time - previous.time <= interpolateSeconds, next.time > previous.time {
+            let share = (time - previous.time) / (next.time - previous.time)
+            return previous.bpm + (next.bpm - previous.bpm) * share
+        } else if let previous, time - previous.time <= holdSeconds {
+            return previous.bpm
+        } else if let next, next.time - time <= holdSeconds {
+            return next.bpm
+        }
+        return nil
     }
 
     static func detectSensor(_ sorted: [HeartRateSample]) -> HeartRateSensor {

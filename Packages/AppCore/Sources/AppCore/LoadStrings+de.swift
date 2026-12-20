@@ -52,12 +52,14 @@ extension LoadStrings {
 
         sessionRated: { "Belastung \($0): Anstrengung \($1) × \($2) Min." },
         sessionFromHeartRate: { "Belastung etwa \($0), aus der Herzfrequenz geschätzt: Bewerte die Anstrengung, dann wird es genauer." },
+        sessionFromHeartRateApprox: { "Belastung etwa \($0), ungefähr, aus der Herzfrequenz am Handgelenk geschätzt: Bewerte die Anstrengung, dann wird es genauer." },
         sessionFromDuration: { "Belastung etwa \($0), aus der Dauer geschätzt: Bewerte die Anstrengung, dann wird es genauer." },
         sessionHardMinutes: { "\($0) harte Minuten machten \($1) % der Herzfrequenz-Belastung aus." },
         sessionNoHardMinutes: "Nach der Herzfrequenz keine harten Minuten.",
         sessionHighSpeed: { "Schnelle Läufe: \($0) deines typischen Spiels." },
         sessionHighSpeedTypical: { "Schnelle Läufe: \($0) eines typischen Amateurspiels (deines nach drei Spielen)." },
-        sensorOptical: "Herzfrequenz vom Handgelenk: bei hoher Intensität weniger genau.",
+        sensorOptical: "Die Herzfrequenz-Belastung vom Handgelenk ist ungefähr: Der Sensor ist bei hoher Intensität weniger genau.",
+        sensorOpticalWhy: "Fehler bei der Herzfrequenz wachsen in der Belastung: Mit demselben EKG-Sensor in einer Weste statt eines Brustgurts wurde ein Fehler von 3,3 % bei der Herzfrequenz zu 9,0 % in der Herzfrequenz-Belastung, dem TRIMP (Parak 2021). Die Anstrengungsbewertung bleibt die Hauptzahl der Belastung.",
         restingAssumed: "Als Ruhepuls gilt 60 Schläge/min, bis Health zwei Wochen davon hat.",
 
         metrics: { LoadStrings.germanMetrics($0) },
@@ -76,7 +78,7 @@ extension LoadStrings {
                 what: "Aus deiner Herzfrequenz gewichtet die App jede Sekunde einer Einheit: Je höher sie zwischen Ruhe- und Maximalpuls liegt, desto mehr zählt diese Minute. Harte Minuten liegen über \(n.hardReservePercent) % dieses Bereichs. Mit GPS werden schnelle Läufe (ab 19,8 km/h) und Antritte mit deinem typischen Spiel verglichen.",
                 why: "Anstrengung × Minuten ist ein Durchschnitt für die ganze Einheit, daher verschwimmen 30 Minuten Taktik und 20 Minuten Konditionslauf. In der Herzfrequenz-Gewichtung zählt eine Minute bei 90 % des Bereichs fast viermal so viel wie eine bei 50 %. Schnelle Läufe ermüden die Beine am meisten, und die Bewertung der Anstrengung erfasst sie nur zum Teil.",
                 howItWorks: "Anstrengung × Minuten bleibt die Hauptzahl. Eine Einheit ohne Bewertung bekommt eine Schätzung aus der Herzfrequenz, mit deinem eigenen Verhältnis von Anstrengung × Minuten zu Herzfrequenz-Belastung (der mittlere Wert deiner bewerteten Einheiten mit Herzfrequenz, sobald es \(LoadCalibration.minimumRatioSessions) sind; vorher ein typischer Wert), und ist als geschätzt markiert. Ohne Herzfrequenz kommt die Schätzung aus der Dauer. Die Herzfrequenz zählt nur mit wenigen Lücken und ohne unplausible Spitzen. Den Ruhepuls nimmt die App aus Apple Health (60 Schläge/min, bis es \(LoadCalibration.restingMinimumDays) Tage hat).",
-                whatToDo: "Bewerte weiter deine Anstrengung: Sie bleibt die verlässlichste Zahl. Mit einem Brustgurt sind die harten Minuten genauer als vom Handgelenk.",
+                whatToDo: "Bewerte weiter deine Anstrengung: Sie bleibt die verlässlichste Zahl. Wenn du mit Zonen oder Intervallen trainierst oder den Fitnesstest machst, sind die harten Minuten mit einem Brustgurt oder einem optischen Armsensor genauer als vom Handgelenk; für alles andere reicht die Uhr.",
                 limits: "Der Sensor am Handgelenk ist bei hoher Intensität weniger genau, gerade in den Minuten, die am meisten zählen, und Hitze hebt die Herzfrequenz. Uhren-GPS misst kurze Sprints und Antritte zu niedrig, vergleich dich daher nur mit dir selbst, auf demselben Gerät. Die Gewichtung ist eine allgemeine Formel, keine im Labor gemessene eigene Kurve.",
                 evidence: "Stark für Anstrengung × Minuten. Die Herzfrequenz-Gewichtung ist eine veröffentlichte Formel, und das Aufsummieren Messwert für Messwert folgt einer veröffentlichten Methode. Die Schwellen und der Vergleich mit dem Spiel sind Standardwerte der App."
             ),

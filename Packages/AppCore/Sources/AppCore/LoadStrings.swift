@@ -86,6 +86,8 @@ public struct LoadStrings: Sendable {
     /// Load, effort, minutes.
     public let sessionRated: @Sendable (Int, Int, Int) -> String
     public let sessionFromHeartRate: @Sendable (Int) -> String
+    /// Same, for a recording made with the wrist sensor: the load is called approximate.
+    public let sessionFromHeartRateApprox: @Sendable (Int) -> String
     public let sessionFromDuration: @Sendable (Int) -> String
     /// Hard minutes, their share of the heart-rate load in %.
     public let sessionHardMinutes: @Sendable (Int, Int) -> String
@@ -93,7 +95,10 @@ public struct LoadStrings: Sendable {
     /// Match equivalents as text.
     public let sessionHighSpeed: @Sendable (String) -> String
     public let sessionHighSpeedTypical: @Sendable (String) -> String
+    /// The heart-rate load of a wrist recording is approximate.
     public let sensorOptical: String
+    /// Why: an error in heart rate grows in the load (Parak 2021), and the effort rating stays the main channel.
+    public let sensorOpticalWhy: String
     public let restingAssumed: String
 
     // Metric explanations added by this work, with the player's hard-day limits
@@ -137,14 +142,18 @@ extension SessionLoad {
         case .rated:
             if let effort { lines.append(l.sessionRated(Int(load.rounded()), effort, Int(activeMinutes.rounded()))) }
         case .heartRate:
-            lines.append(l.sessionFromHeartRate(Int((load / 10).rounded()) * 10))
+            let rounded = Int((load / 10).rounded()) * 10
+            lines.append(heartRate?.sensor == .optical ? l.sessionFromHeartRateApprox(rounded) : l.sessionFromHeartRate(rounded))
         case .duration:
             lines.append(l.sessionFromDuration(Int((load / 10).rounded()) * 10))
         }
         if let heartRate {
             let hard = Int(heartRate.hardMinutes.rounded())
             lines.append(hard > 0 ? l.sessionHardMinutes(hard, Int((heartRate.hardShare * 100).rounded())) : l.sessionNoHardMinutes)
-            if heartRate.sensor == .optical { lines.append(l.sensorOptical) }
+            if heartRate.sensor == .optical {
+                lines.append(l.sensorOptical)
+                lines.append(HeartRateTrustStrings.strings(language).whyTitle + " " + l.sensorOpticalWhy)
+            }
             if calibration.restingIsDefault { lines.append(l.restingAssumed) }
         }
         if let share = highSpeedShare {

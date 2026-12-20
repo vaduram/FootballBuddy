@@ -52,12 +52,14 @@ extension LoadStrings {
 
         sessionRated: { "Carga \($0): esfuerzo \($1) × \($2) min." },
         sessionFromHeartRate: { "Carga de unos \($0), estimada por la frecuencia cardiaca: valora el esfuerzo para más precisión." },
+        sessionFromHeartRateApprox: { "Carga de unos \($0), aproximada, estimada por la frecuencia cardiaca de la muñeca: valora el esfuerzo para más precisión." },
         sessionFromDuration: { "Carga de unos \($0), estimada por la duración: valora el esfuerzo para más precisión." },
         sessionHardMinutes: { "\($0) minutos duros supusieron el \($1) % de la carga cardiaca." },
         sessionNoHardMinutes: "Ningún minuto duro según la frecuencia cardiaca.",
         sessionHighSpeed: { "Carrera rápida: \($0) de tu partido típico." },
         sessionHighSpeedTypical: { "Carrera rápida: \($0) de un partido amateur típico (el tuyo tras tres partidos)." },
-        sensorOptical: "Frecuencia cardiaca de muñeca: menos exacta a alta intensidad.",
+        sensorOptical: "La carga cardiaca desde la muñeca es aproximada: el sensor es menos exacto a alta intensidad.",
+        sensorOpticalWhy: "Los errores de la frecuencia cardiaca crecen en la carga: con el mismo sensor ECG en un chaleco en vez de una banda de pecho, un error del 3,3 % en la frecuencia cardiaca pasó a un 9,0 % en la carga cardiaca, el TRIMP (Parak 2021). La valoración del esfuerzo sigue siendo el número principal de la carga.",
         restingAssumed: "La frecuencia cardiaca en reposo se toma como 60 lpm hasta que Salud tenga dos semanas de datos.",
 
         metrics: { LoadStrings.spanishMetrics($0) },
@@ -76,7 +78,7 @@ extension LoadStrings {
                 what: "Con tu frecuencia cardiaca, la app pondera cada segundo de una sesión: cuanto más alta está entre tu frecuencia en reposo y la máxima, más cuenta ese minuto. Los minutos duros están por encima del \(n.hardReservePercent) % de ese rango. Con GPS, la carrera rápida (desde 19,8 km/h) y las aceleraciones se comparan con tu partido típico.",
                 why: "Esfuerzo × minutos es una media de toda la sesión, así que 30 minutos de táctica y 20 de carrera física se mezclan. En la ponderación cardiaca, un minuto al 90 % del rango cuenta casi cuatro veces más que uno al 50 %. La carrera rápida es lo que más cansa las piernas, y la valoración del esfuerzo solo la recoge en parte.",
                 howItWorks: "Esfuerzo × minutos sigue siendo la carga principal. Una sesión sin valoración recibe una estimación a partir de la frecuencia cardiaca, con tu propia relación entre esfuerzo × minutos y carga cardiaca (el valor central de tus sesiones valoradas con frecuencia cardiaca, en cuanto haya \(LoadCalibration.minimumRatioSessions); antes, un valor típico), y queda marcada como estimada. Sin frecuencia cardiaca, la estimación sale de la duración. La frecuencia cardiaca solo cuenta con pocos huecos y sin picos imposibles. La frecuencia en reposo viene de Apple Salud (60 lpm hasta que tenga \(LoadCalibration.restingMinimumDays) días).",
-                whatToDo: "Sigue valorando tu esfuerzo: sigue siendo el número más fiable. Con una banda de pecho, los minutos duros son más exactos que con la muñeca.",
+                whatToDo: "Sigue valorando tu esfuerzo: sigue siendo el número más fiable. Si entrenas con zonas o intervalos o haces la prueba de forma física, con una banda de pecho o un sensor óptico de brazo los minutos duros son más exactos que con la muñeca; para todo lo demás basta el reloj.",
                 limits: "El sensor de muñeca es menos exacto a alta intensidad, justo en los minutos que más cuentan, y el calor sube la frecuencia cardiaca. El GPS del reloj mide de menos los sprints cortos y las aceleraciones, así que compárate solo contigo, con el mismo dispositivo. La ponderación es una fórmula general, no tu propia curva medida en laboratorio.",
                 evidence: "Sólida para esfuerzo × minutos. La ponderación cardiaca es una fórmula publicada, y sumarla muestra a muestra sigue un método publicado. Los umbrales y la comparación con el partido son valores por defecto de la app."
             ),
