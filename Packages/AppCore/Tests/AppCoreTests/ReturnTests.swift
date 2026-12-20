@@ -19,10 +19,12 @@ extension AchievementsTests {
 
     @Test func aReturnIsASessionAfterFourteenOrMoreDaysWithoutOne() {
         #expect(Returns.gapDays == 14)
-        #expect(Returns.days(sessionDays: [0, 13].map(dayNumber)).isEmpty)
-        #expect(Returns.days(sessionDays: [0, 14].map(dayNumber)) == [dayNumber(14)])
-        #expect(welcome([0, 13], today: 13) == nil)
-        #expect(welcome([0, 14], today: 14) == dayNumber(14))
+        // Days 1 to 13 without a session: 13 days. A match every second weekend is not a return.
+        #expect(Returns.days(sessionDays: [0, 14].map(dayNumber)).isEmpty)
+        #expect(Returns.days(sessionDays: [0, 14, 28, 42].map(dayNumber)).isEmpty)
+        #expect(Returns.days(sessionDays: [0, 15].map(dayNumber)) == [dayNumber(15)])
+        #expect(welcome([0, 14], today: 14) == nil)
+        #expect(welcome([0, 15], today: 15) == dayNumber(15))
     }
 
     @Test func theFirstSessionEverIsNotAReturn() {
@@ -63,11 +65,11 @@ extension AchievementsTests {
     }
 
     @Test func returnsBeforeThisVersionCountWithoutACelebration() throws {
-        // Two past breaks (days 14 and 40), the last session long ago.
-        let report = evaluate(returnsInput([0, 14, 40, 41], today: 100))
+        // Two past breaks (days 15 and 40), the last session long ago.
+        let report = evaluate(returnsInput([0, 15, 40, 41], today: 100))
         let badge = try #require(report.achievement(.returns))
         #expect(badge.isEarned && badge.count == 2)
-        #expect(badge.earnedOn == Days.date(dayNumber(14), prague))
+        #expect(badge.earnedOn == Days.date(dayNumber(15), prague))
         #expect(!report.fresh.contains { $0.kind == .returns })
         #expect(text(badge, .en) == "Counted so far: 2")
     }
@@ -226,7 +228,7 @@ extension AchievementsTests {
         let report = evaluate(input)
         for challenge in report.challenges.challenges {
             let line = try #require(challenge.whyLine(ReturnStrings.strings(.en)))
-            #expect(line.hasPrefix("Why this one: in your last 8 weeks, "), "\(line)")
+            #expect(line.hasPrefix("Why this one: in the 8 weeks before this month, "), "\(line)")
             #expect(line.contains(" of "), "\(line)")
             #expect(challenge.basisOf ?? 0 > 0)
         }

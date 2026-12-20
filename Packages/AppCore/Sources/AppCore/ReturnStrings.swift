@@ -54,7 +54,7 @@ public struct ReturnStrings: Sendable {
         returnsCount: { "Counted so far: \($0)" },
         swapAction: "Swap for another challenge",
         swapConfirmTitle: { "Swap for “\($0)”?" },
-        swapConfirmMessage: "You can swap one challenge a month. The new one counts from the 1st of the month.",
+        swapConfirmMessage: "This challenge leaves the month together with what you have done in it. The new one counts from the 1st of the month. You can swap one challenge a month.",
         swapConfirm: "Swap",
         whyChallenge: { kind, done, of in
             let label = switch kind {
@@ -68,11 +68,11 @@ public struct ReturnStrings: Sendable {
             case .ratedSessions: "sessions with a rating"
             case .matchNotes: "matches with a diary note"
             }
-            return "Why this one: in your last \(returnWeeks) weeks, \(label): \(done) of \(of)."
+            return "Why this one: in the \(returnWeeks) weeks before this month, \(label): \(done) of \(of)."
         },
         whyFresh: "Why this one: there is nothing from your last weeks to go on yet, so it is a first suggestion.",
         goalTitle: "My goal for this half-season",
-        goalHint: "A goal about what you do (“two trainings a week”, “warm up before every match”) is easier to keep than a goal about results.",
+        goalHint: "A goal about what you do (“two trainings a week”, “warm up before every match”) is in your own hands. A result depends on others too.",
         goalPlaceholder: "e.g. Two trainings a week",
         goalOffer: "Write a goal for this half-season",
         goalSave: "Save",
@@ -89,7 +89,7 @@ public struct ReturnStrings: Sendable {
         returnsCount: { "Zatím započítáno: \($0)" },
         swapAction: "Vyměnit za jinou výzvu",
         swapConfirmTitle: { "Vyměnit za „\($0)“?" },
-        swapConfirmMessage: "Jednu výzvu za měsíc můžeš vyměnit. Nová se počítá od 1. dne měsíce.",
+        swapConfirmMessage: "Tahle výzva z měsíce zmizí i s tím, co v ní už máš. Nová se počítá od 1. dne měsíce. Vyměnit jde jednu výzvu za měsíc.",
         swapConfirm: "Vyměnit",
         whyChallenge: { kind, done, of in
             let label = switch kind {
@@ -103,11 +103,11 @@ public struct ReturnStrings: Sendable {
             case .ratedSessions: "ohodnocené jednotky"
             case .matchNotes: "zápasy s poznámkou v deníku"
             }
-            return "Proč tahle: za posledních \(returnWeeks) týdnů – \(label): \(done) z \(of)."
+            return "Proč tahle: za \(returnWeeks) týdnů před tímto měsícem – \(label): \(done) z \(of)."
         },
         whyFresh: "Proč tahle: z posledních týdnů zatím není z čeho vycházet, je to první návrh.",
         goalTitle: "Můj cíl na tuto půlsezónu",
-        goalHint: "Cíl o tom, co děláš („dva tréninky týdně“, „rozcvička před každým zápasem“), se drží líp než cíl o výsledcích.",
+        goalHint: "Cíl o tom, co děláš („dva tréninky týdně“, „rozcvička před každým zápasem“), máš ve vlastních rukou. Výsledek záleží i na ostatních.",
         goalPlaceholder: "např. Dva tréninky týdně",
         goalOffer: "Napsat cíl na tuto půlsezónu",
         goalSave: "Uložit",
@@ -124,7 +124,7 @@ public struct ReturnStrings: Sendable {
         returnsCount: { "Bisher gezählt: \($0)" },
         swapAction: "Gegen eine andere Challenge tauschen",
         swapConfirmTitle: { "Gegen „\($0)“ tauschen?" },
-        swapConfirmMessage: "Du kannst einmal im Monat eine Challenge tauschen. Die neue zählt ab dem 1. des Monats.",
+        swapConfirmMessage: "Diese Challenge verschwindet aus dem Monat, mit allem, was du darin schon geschafft hast. Die neue zählt ab dem 1. des Monats. Du kannst einmal im Monat eine Challenge tauschen.",
         swapConfirm: "Tauschen",
         whyChallenge: { kind, done, of in
             let label = switch kind {
@@ -138,11 +138,11 @@ public struct ReturnStrings: Sendable {
             case .ratedSessions: "bewertete Einheiten"
             case .matchNotes: "Spiele mit Tagebuchnotiz"
             }
-            return "Darum diese: in deinen letzten \(returnWeeks) Wochen – \(label): \(done) von \(of)."
+            return "Darum diese: in den \(returnWeeks) Wochen vor diesem Monat – \(label): \(done) von \(of)."
         },
         whyFresh: "Darum diese: aus den letzten Wochen gibt es noch nichts, woran sie sich orientieren kann, es ist ein erster Vorschlag.",
         goalTitle: "Mein Ziel für diese Halbsaison",
-        goalHint: "Ein Ziel dazu, was du tust („zweimal pro Woche trainieren“, „vor jedem Spiel aufwärmen“), lässt sich leichter halten als ein Ziel zu Ergebnissen.",
+        goalHint: "Ein Ziel dazu, was du tust („zweimal pro Woche trainieren“, „vor jedem Spiel aufwärmen“), hast du selbst in der Hand. Ein Ergebnis hängt auch von anderen ab.",
         goalPlaceholder: "z. B. Zweimal pro Woche trainieren",
         goalOffer: "Ziel für diese Halbsaison eintragen",
         goalSave: "Speichern",
@@ -159,7 +159,7 @@ public struct ReturnStrings: Sendable {
         returnsCount: { "Comptés jusqu’ici : \($0)" },
         swapAction: "Remplacer par un autre défi",
         swapConfirmTitle: { "Remplacer par « \($0) » ?" },
-        swapConfirmMessage: "Tu peux remplacer un défi par mois. Le nouveau compte à partir du 1er du mois.",
+        swapConfirmMessage: "Ce défi quitte le mois avec ce que tu y as déjà fait. Le nouveau compte à partir du 1er du mois. Tu peux remplacer un défi par mois.",
         swapConfirm: "Remplacer",
         whyChallenge: { kind, done, of in
             let label = switch kind {
@@ -173,11 +173,11 @@ public struct ReturnStrings: Sendable {
             case .ratedSessions: "séances notées"
             case .matchNotes: "matchs avec une note dans le journal"
             }
-            return "Pourquoi celui-ci : sur tes \(returnWeeks) dernières semaines, \(label) : \(done) sur \(of)."
+            return "Pourquoi celui-ci : sur les \(returnWeeks) semaines avant ce mois, \(label) : \(done) sur \(of)."
         },
         whyFresh: "Pourquoi celui-ci : rien de tes dernières semaines ne sert encore de base, c’est une première proposition.",
         goalTitle: "Mon objectif pour cette demi-saison",
-        goalHint: "Un objectif sur ce que tu fais (« deux entraînements par semaine », « s’échauffer avant chaque match ») est plus facile à tenir qu’un objectif sur les résultats.",
+        goalHint: "Un objectif sur ce que tu fais (« deux entraînements par semaine », « s’échauffer avant chaque match ») ne dépend que de toi. Un résultat dépend aussi des autres.",
         goalPlaceholder: "p. ex. Deux entraînements par semaine",
         goalOffer: "Écrire un objectif pour cette demi-saison",
         goalSave: "Enregistrer",
@@ -194,7 +194,7 @@ public struct ReturnStrings: Sendable {
         returnsCount: { "Contados hasta ahora: \($0)" },
         swapAction: "Cambiar por otro reto",
         swapConfirmTitle: { "¿Cambiar por «\($0)»?" },
-        swapConfirmMessage: "Puedes cambiar un reto al mes. El nuevo cuenta desde el día 1 del mes.",
+        swapConfirmMessage: "Este reto sale del mes junto con lo que ya llevas hecho en él. El nuevo cuenta desde el día 1 del mes. Puedes cambiar un reto al mes.",
         swapConfirm: "Cambiar",
         whyChallenge: { kind, done, of in
             let label = switch kind {
@@ -208,11 +208,11 @@ public struct ReturnStrings: Sendable {
             case .ratedSessions: "sesiones valoradas"
             case .matchNotes: "partidos con nota en el diario"
             }
-            return "Por qué este: en tus últimas \(returnWeeks) semanas, \(label): \(done) de \(of)."
+            return "Por qué este: en las \(returnWeeks) semanas anteriores a este mes, \(label): \(done) de \(of)."
         },
         whyFresh: "Por qué este: aún no hay nada de tus últimas semanas en lo que basarse, es una primera propuesta.",
         goalTitle: "Mi objetivo para esta media temporada",
-        goalHint: "Un objetivo sobre lo que haces («dos entrenamientos a la semana», «calentar antes de cada partido») es más fácil de mantener que uno sobre resultados.",
+        goalHint: "Un objetivo sobre lo que haces («dos entrenamientos a la semana», «calentar antes de cada partido») está en tus manos. Un resultado depende también de los demás.",
         goalPlaceholder: "p. ej. Dos entrenamientos a la semana",
         goalOffer: "Escribir un objetivo para esta media temporada",
         goalSave: "Guardar",
@@ -229,7 +229,7 @@ public struct ReturnStrings: Sendable {
         returnsCount: { "Dotąd naliczone: \($0)" },
         swapAction: "Zamień na inne wyzwanie",
         swapConfirmTitle: { "Zamienić na „\($0)”?" },
-        swapConfirmMessage: "Raz w miesiącu możesz zamienić jedno wyzwanie. Nowe liczy się od 1. dnia miesiąca.",
+        swapConfirmMessage: "To wyzwanie znika z miesiąca razem z tym, co już w nim masz. Nowe liczy się od 1. dnia miesiąca. Raz w miesiącu możesz zamienić jedno wyzwanie.",
         swapConfirm: "Zamień",
         whyChallenge: { kind, done, of in
             let label = switch kind {
@@ -243,11 +243,11 @@ public struct ReturnStrings: Sendable {
             case .ratedSessions: "ocenione treningi"
             case .matchNotes: "mecze z notatką w dzienniku"
             }
-            return "Dlaczego to: w ostatnich \(returnWeeks) tygodniach – \(label): \(done) z \(of)."
+            return "Dlaczego to: w \(returnWeeks) tygodniach przed tym miesiącem – \(label): \(done) z \(of)."
         },
         whyFresh: "Dlaczego to: z ostatnich tygodni nie ma jeszcze na czym się oprzeć, to pierwsza propozycja.",
         goalTitle: "Mój cel na tę połowę sezonu",
-        goalHint: "Cel o tym, co robisz („dwa treningi w tygodniu”, „rozgrzewka przed każdym meczem”), łatwiej utrzymać niż cel o wynikach.",
+        goalHint: "Cel o tym, co robisz („dwa treningi w tygodniu”, „rozgrzewka przed każdym meczem”), zależy od ciebie. Wynik zależy też od innych.",
         goalPlaceholder: "np. Dwa treningi w tygodniu",
         goalOffer: "Zapisz cel na tę połowę sezonu",
         goalSave: "Zapisz",

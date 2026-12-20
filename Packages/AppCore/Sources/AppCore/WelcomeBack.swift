@@ -6,10 +6,12 @@ import Foundation
 /// What counts as a return, for the "Welcome back" card and the Returns badge alike.
 ///
 /// A session is a recorded or logged training, match or test (a `SessionSummary`), the same thing the comeback suggestion
-/// (`TrainingPlanner.suggest`, `lastFootball`) looks at; extras in the activity log do not count. A return is a session on a
-/// day that is `gapDays` or more after the day of the session before it. The first session ever is not a return.
+/// (`TrainingPlanner.suggest`, `lastFootball`) looks at; extras in the activity log do not count. A return is a session with
+/// `gapDays` or more days without any session before it, so its day is more than `gapDays` after the day of the session before:
+/// a match every second weekend (14 days apart, 13 days without a session) is not a return. The first session ever is not one.
 public enum Returns {
-    /// The report's 14 days (chapter 4.6), the same limit as the comeback suggestion (`TrainingPlanner.comebackDays`).
+    /// The report's 14 days of a pause (chapter 4.6), the same number as the comeback suggestion (`TrainingPlanner.comebackDays`),
+    /// which appears on the 14th day without football.
     public static let gapDays = TrainingPlanner.comebackDays
     /// The card shows on the day of the return and the day after (our choice).
     public static let shownDays = 2
@@ -18,7 +20,7 @@ public enum Returns {
     public static func days(sessionDays: [Int]) -> [Int] {
         let sorted = Set(sessionDays).sorted()
         var result: [Int] = []
-        for (index, day) in sorted.enumerated() where index > 0 && day - sorted[index - 1] >= gapDays {
+        for (index, day) in sorted.enumerated() where index > 0 && day - sorted[index - 1] > gapDays {
             result.append(day)
         }
         return result
