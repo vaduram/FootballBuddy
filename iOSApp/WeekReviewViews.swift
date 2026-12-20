@@ -53,6 +53,11 @@ struct WeekReviewView: View {
                 Text(verbatim: Self.range(review.week))
                     .font(.subheadline)
                     .foregroundStyle(Theme.secondary)
+                if let goal = model.currentSeasonGoal {
+                    Text(verbatim: ReturnStrings.current.reviewGoal(goal))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondary)
+                }
                 if !review.highlights.isEmpty {
                     highlights(review)
                 }

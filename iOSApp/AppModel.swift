@@ -124,6 +124,8 @@ final class AppModel {
     var celebration: Celebration?
     /// Set by the `achievementlevels` demo screen: the Achievements screen scrolls down to the levels once.
     var scrollToLevels = false
+    /// Set by the `returnsbadge` demo screen: the Achievements screen scrolls down to that badge once.
+    var scrollToBadge: String?
     /// Set by the `pitchzones` demo screen: the Pitch screen scrolls down to the zones once.
     var scrollToZones = false
     /// Set by the `weekplan` demo screen: the weekly review scrolls down to the plan once.
@@ -290,7 +292,8 @@ final class AppModel {
             settings.trainingPlan = screen == "breakplan" ? AppModel.demoBreakPlan(now: now) : TrainingPlan(kind: .preseason, start: lastWeek, weeks: 5)
             settings.setCzechTier(6)
             settings.cardName = "Martin V."
-            settings.achievementLedger = DemoData.achievementLedger(now: now)
+            settings.achievementLedger = ReturnDemo.ledger(DemoData.achievementLedger(now: now), screen: screen, now: now)
+            settings.seasonGoals = ReturnDemo.goals(screen)
             if ["share", "sharesquare", "shareseason", "season"].contains(screen) { playerPhoto = DemoPlayerPhoto.make() }
             if ["body", "trends", "details"].contains(screen) { settings.body = BodySettings.demo }
             settings.playForFun = ["summaryfun", "matchdiaryfun", "settingsfun", "cardfun"].contains(screen)
@@ -329,7 +332,7 @@ final class AppModel {
             if screen == "painresult" { painLog = Self.demoPainLog(now: now) }
             if screen == "painmild" { painLog = Self.demoMildPainLog(now: now) }
             if screen != "empty" {
-                let records = DemoData.library(now: now)
+                let records = ReturnDemo.library(screen, now: now)
                 let newest = records.max { $0.startDate < $1.startDate }?.id
                 let newestMatch = records.filter { $0.kind == .match }.max { $0.startDate < $1.startDate }?.id
                 for var record in records {
@@ -990,15 +993,7 @@ final class AppModel {
     /// Re-evaluates from the history, saves new unlock dates and the levels' ledger without reindexing
     /// the library and queues the newest fresh unlock, level or challenge for the toast.
     func refreshAchievements() {
-        let report = Achievements.evaluate(AchievementInput(
-            today: Date(), sessions: summaries, wellness: wellness, sleep: sleepNights, morningHRV: morningHRV,
-            warmUps: warmUps, hasPitch: settings.pitches.contains { $0.source != .estimated },
-            saved: settings.achievementDates, activities: activityLog,
-            videoTests: videoTests.jumps.map(\.date) + videoTests.sprints.map(\.date), fixtures: fixtures.map { $0.kickoff(in: .current) },
-            pain: settings.painLogConsent == nil ? [] : painLog.entries, plan: settings.trainingPlan,
-            position: settings.position, extrasOn: settings.suggestExtraActivities,
-            community: communityProgress, ledger: settings.achievementLedger
-        ), calendar: .current)
+        let report = Achievements.evaluate(achievementInput(), calendar: .current)
         achievementReport = report
         if settings.achievementDates != report.saved || settings.achievementLedger != report.ledger {
             settings.achievementDates = report.saved
@@ -1008,6 +1003,27 @@ final class AppModel {
         if let fresh = report.celebrations.last {
             celebration = fresh
         }
+    }
+
+    private func achievementInput() -> AchievementInput {
+        AchievementInput(
+            today: Date(), sessions: summaries, wellness: wellness, sleep: sleepNights, morningHRV: morningHRV,
+            warmUps: warmUps, hasPitch: settings.pitches.contains { $0.source != .estimated },
+            saved: settings.achievementDates, activities: activityLog,
+            videoTests: videoTests.jumps.map(\.date) + videoTests.sprints.map(\.date), fixtures: fixtures.map { $0.kickoff(in: .current) },
+            pain: settings.painLogConsent == nil ? [] : painLog.entries, plan: settings.trainingPlan,
+            position: settings.position, extrasOn: settings.suggestExtraActivities,
+            community: communityProgress, ledger: settings.achievementLedger
+        )
+    }
+
+    /// Swaps one of this month's challenges for the next candidate (once a month, `ChallengeStatus.swapTo`); the new one counts from
+    /// the start of the month. Stored with the month's challenges, so it goes with the backup.
+    func swapChallenge(_ kind: ChallengeKind) {
+        guard let ledger = Achievements.swapChallenge(kind, input: achievementInput(), calendar: .current) else { return }
+        settings.achievementLedger = ledger
+        state.saveSettings(settings)
+        refreshAchievements()
     }
 
     /// The community facts for its badges, only while the player shares: no badge asks anyone to start.
@@ -1581,6 +1597,7 @@ final class AppModel {
         clearBodyData()
         clearNutritionMass()
         clearMatchDayWords()
+        clearSeasonGoals()
         state.deleteUnreadableCopies()
         setPlayerPhoto(nil)
         celebration = nil
@@ -2431,7 +2448,7 @@ final class AppModel {
     private func open(screen: String?) {
         let latest = summaries.first?.id
         if let screen, !["today", "checkin", "evening", "affected", "warmup", "hrv", "welcome", "explain", "clubstep", "watchstep", "celebration", "bedtime", "access", "lookupstep", "lookupask", "routine", "hrvauto", "insights", "sleepstages", "matchmorning", "addtraining", "workout", "score", "exercises", "exercise", "exercisestill", "workoutmobility", "mobility", "mobilityset", "aftertraining", "widgettap", "widgettapgym", "illnessoffer", "safetylibrary", "safetycollapse", "safetyheart", "safetyrecovery", "safetyankle"].contains(screen) && !Self.painDemoScreens.contains(screen)
-            && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) {
+            && !Self.gymDemoScreens.contains(screen) && !MatchDayDemo.screens.contains(screen) && !ReturnDemo.todayScreens.contains(screen) {
             tab = .sessions
         }
         switch screen {
@@ -2486,6 +2503,8 @@ final class AppModel {
         case "achievements": tab = .trends; trendsPath = [.achievements]
         case "achievementlevels": tab = .trends; trendsPath = [.achievements]; scrollToLevels = true
         case "challengehistory": tab = .trends; trendsPath = [.achievements, .challengeHistory]
+        case "returnsbadge": tab = .trends; trendsPath = [.achievements]; scrollToBadge = AchievementKind.returns.rawValue
+        case "challengeswap": tab = .trends; trendsPath = [.achievements]
         case "celebration":
             celebration = achievementReport?.ladders.first { $0.kind == .checkIns && $0.isEarned }
                 .map { Celebration.level(LevelUnlock(kind: $0.kind, level: $0.level, date: Date())) }
@@ -2570,7 +2589,7 @@ final class AppModel {
         case "editrecording":
             if let match = summaries.first(where: { $0.kind == .match })?.id { sessionsPath = [.summary(match), .editRecording(match)] }
         case "compare": if let latest { sessionsPath = [.summary(latest), .compare(latest)] }
-        case "season", "seasonmirror": tab = .trends; trendsPath = [.season]
+        case "season", "seasonmirror", "seasongoal", "seasongoaledit": tab = .trends; trendsPath = [.season]
         case "summaryindoor": if let match = summaries.first(where: { $0.diary?.format == .indoor }) { sessionsPath = [.summary(match.id)] }
         case "summaryfun":
             if let match = summaries.first(where: { $0.kind == .match && $0.diary?.rating != nil }) { sessionsPath = [.summary(match.id)] }

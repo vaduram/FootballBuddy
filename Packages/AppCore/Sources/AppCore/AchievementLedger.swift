@@ -76,13 +76,20 @@ public struct ChallengeRecord: Codable, Sendable, Hashable {
     /// The target that counted when the month was last evaluated.
     public var countedTarget: Int?
     public var completedOn: Date?
+    /// The two numbers from the player's eight weeks before the month that the "why this one" line shows (see
+    /// `ChallengeBasis`); kept here because the data they came from is trimmed later. `nil` in a record an older version made.
+    public var basisDone: Int?
+    public var basisOf: Int?
 
-    public init(kind: String, target: Int, progress: Int = 0, countedTarget: Int? = nil, completedOn: Date? = nil) {
+    public init(kind: String, target: Int, progress: Int = 0, countedTarget: Int? = nil, completedOn: Date? = nil,
+                basisDone: Int? = nil, basisOf: Int? = nil) {
         self.kind = kind
         self.target = target
         self.progress = progress
         self.countedTarget = countedTarget
         self.completedOn = completedOn
+        self.basisDone = basisDone
+        self.basisOf = basisOf
     }
 }
 
@@ -90,10 +97,14 @@ public struct ChallengeRecord: Codable, Sendable, Hashable {
 public struct ChallengeMonth: Codable, Sendable, Hashable {
     public var month: Int
     public var challenges: [ChallengeRecord]
+    /// The kind the player swapped out this month (one swap a month); `nil` while the month is as the generator chose it. An older
+    /// version ignores the key and shows the month's challenges as they are, and may drop the key when it saves again.
+    public var swappedFrom: String?
 
-    public init(month: Int, challenges: [ChallengeRecord]) {
+    public init(month: Int, challenges: [ChallengeRecord], swappedFrom: String? = nil) {
         self.month = month
         self.challenges = challenges
+        self.swappedFrom = swappedFrom
     }
 
     public var year: Int { month / 12 }
@@ -151,6 +162,7 @@ public struct AchievementLedger: Codable, Sendable, Hashable {
                 if other.standing >= mine.standing { months[other.month] = other }
                 continue
             }
+            mine.swappedFrom = mine.swappedFrom ?? other.swappedFrom
             for i in mine.challenges.indices {
                 guard let match = other.challenges.first(where: { $0.kind == mine.challenges[i].kind }) else { continue }
                 mine.challenges[i].progress = max(mine.challenges[i].progress, match.progress)

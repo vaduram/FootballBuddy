@@ -20,6 +20,8 @@ public enum AchievementKind: String, CaseIterable, Sendable {
     case checkIn7, checkIn4Weeks, warmUp4, activeWeeks4, activeWeeks12, sleep7
     // Milestones
     case firstMatch, firstCheckIn, firstWarmUp, firstPitch, firstHRV, wholePitch, fullMonth
+    // Returns: shown once earned, a count and no levels (`Returns`)
+    case returns
     // Community, only while the player shares
     case communityJoined, firstFriend, competitionComparison
     // Personal bests
@@ -28,7 +30,7 @@ public enum AchievementKind: String, CaseIterable, Sendable {
     public var category: AchievementCategory {
         switch self {
         case .checkIn7, .checkIn4Weeks, .warmUp4, .activeWeeks4, .activeWeeks12, .sleep7: .streak
-        case .firstMatch, .firstCheckIn, .firstWarmUp, .firstPitch, .firstHRV, .wholePitch, .fullMonth: .milestone
+        case .firstMatch, .firstCheckIn, .firstWarmUp, .firstPitch, .firstHRV, .wholePitch, .fullMonth, .returns: .milestone
         case .communityJoined, .firstFriend, .competitionComparison: .community
         case .topSpeed, .longestSprint: .personalBest
         }
@@ -40,7 +42,7 @@ public enum AchievementKind: String, CaseIterable, Sendable {
         case .checkIn7, .sleep7: 7
         case .warmUp4, .activeWeeks4, .checkIn4Weeks: 4
         case .activeWeeks12: 12
-        case .firstMatch, .firstCheckIn, .firstWarmUp, .firstPitch, .firstHRV, .wholePitch, .fullMonth,
+        case .firstMatch, .firstCheckIn, .firstWarmUp, .firstPitch, .firstHRV, .wholePitch, .fullMonth, .returns,
              .communityJoined, .firstFriend, .competitionComparison: 1
         case .topSpeed, .longestSprint: Achievements.personalBestHistory
         }
@@ -71,6 +73,8 @@ public struct Achievement: Sendable, Equatable, Identifiable {
     public var currentStreak: Int
     /// Personal bests: the best so far, m/s for top speed and meters for the longest sprint.
     public var best: Double?
+    /// The Returns badge: how many returns there have been. 0 for every other badge.
+    public var count: Int = 0
 
     public var id: String { kind.rawValue }
     public var isEarned: Bool { earnedOn != nil }
@@ -88,6 +92,7 @@ public struct Achievement: Sendable, Equatable, Identifiable {
             }
             return isEarned ? nil : strings.progress(progress, kind.target, .sessions)
         }
+        if kind == .returns { return isEarned ? ReturnStrings.strings(language).returnsCount(max(1, count)) : nil }
         if isEarned {
             return kind.category == .streak && currentStreak > 0 ? strings.streakNow(currentStreak, kind.unit) : nil
         }
@@ -363,6 +368,13 @@ public enum Achievements {
 
         // Monthly challenges first: the level of completed challenges counts them.
         var ledger = (input.ledger ?? AchievementLedger()).recordingBreak(input.plan, today: input.today, calendar: calendar)
+        // Returns (`Returns`): the days are only ever added to, so a trimmed history never lowers the count.
+        let returnDays = Returns.days(sessionDays: data.sessions.map(\.day))
+        if !returnDays.isEmpty {
+            var set = ledger.counted[AchievementLedger.returnsKey] ?? IntRanges()
+            set.insert(contentsOf: returnDays)
+            ledger.counted[AchievementLedger.returnsKey] = set
+        }
         let challenges = MonthlyChallenges.evaluate(ledger.challengeMonths, data)
         ledger.challengeMonths = challenges.months
         let freshChallenges = celebrateNew ? challenges.fresh.filter { $0.completedOn.map(recent) == true } : []
@@ -456,9 +468,9 @@ public enum Achievements {
 
         // Badges
         var computed: [AchievementKind: Achievement] = [:]
-        func set(_ kind: AchievementKind, _ earned: Date?, progress: Int, current: Int = 0, best: Double? = nil) {
+        func set(_ kind: AchievementKind, _ earned: Date?, progress: Int, current: Int = 0, best: Double? = nil, count: Int = 0) {
             computed[kind] = Achievement(kind: kind, earnedOn: earned, progress: min(progress, kind.target),
-                                         currentStreak: current, best: best)
+                                         currentStreak: current, best: best, count: count)
         }
         func first(_ kind: AchievementKind, _ date: Date?) { set(kind, date, progress: date == nil ? 0 : 1) }
 
@@ -491,6 +503,9 @@ public enum Achievements {
         first(.wholePitch, sessions.first { $0.pitchZonesVisited == PitchZoneTotals.allZones }?.startDate)
         let fullMonths = ledger.challengeMonths.filter { $0.challenges.count >= 2 && $0.completed == $0.challenges.count }
         first(.fullMonth, fullMonths.compactMap { $0.challenges.compactMap(\.completedOn).max() }.min())
+        let returnCount = Returns.count(ledger)
+        let firstReturn = ledger.counted[AchievementLedger.returnsKey]?.values.min().map { Days.date($0, calendar) }
+        set(.returns, firstReturn, progress: returnCount > 0 ? 1 : 0, count: returnCount)
         if let community = input.community {
             first(.communityJoined, community.joinedOn)
             first(.firstFriend, community.friendsSince.min())
@@ -535,11 +550,24 @@ public enum Achievements {
                 }
             }
             if kind == .wholePitch && input.position == .goalkeeper { continue }
+            // Not shown before the first return: no locked badge that asks for a break.
+            if kind == .returns && !achievement.isEarned { continue }
             achievements.append(achievement)
         }
         return AchievementReport(achievements: achievements, ladders: ladders, challenges: challenges.current,
                                  challengeHistory: challenges.history, saved: saved, ledger: ledger, fresh: fresh,
                                  freshLevels: freshLevels, freshChallenges: freshChallenges)
+    }
+
+    /// The ledger with `kind` swapped out of this month's challenges (one swap a month); `nil` when the swap is not offered
+    /// (`ChallengeStatus.swapTo` is `nil`). The new challenge counts from the start of the month on the next `evaluate`.
+    public static func swapChallenge(_ kind: ChallengeKind, input: AchievementInput, calendar phone: Calendar) -> AchievementLedger? {
+        let data = AchievementData(input, calendar: phone.gregorian)
+        var ledger = (input.ledger ?? AchievementLedger()).recordingBreak(input.plan, today: input.today, calendar: phone.gregorian)
+        let evaluated = MonthlyChallenges.evaluate(ledger.challengeMonths, data)
+        guard let swapped = MonthlyChallenges.swap(kind, in: evaluated.months, data) else { return nil }
+        ledger.challengeMonths = swapped
+        return ledger
     }
 
     /// Consecutive keys (days or weeks); a gap of paused keys neither counts nor breaks the run. `earned`
