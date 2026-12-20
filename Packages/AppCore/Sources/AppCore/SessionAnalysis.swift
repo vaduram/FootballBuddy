@@ -51,6 +51,8 @@ public struct SessionAnalysis: Sendable {
     /// draws no lines, thirds or zones and says nothing about where on the pitch the player played (research Dec 2026,
     /// topic 25: a guess from the track makes every player a midfielder).
     public var pitchIsEstimated = false
+    /// What to draw for the outline: its real proportions, and its lines only when they are known (`PitchDrawing`).
+    public var pitchDrawing = PitchDrawing.fullSize
     /// Time and distance by third and channel; `nil` without any outline and on an estimated one.
     public var pitchZones: PitchZones?
     /// Session RPE × the minutes of the whole recorded session (Foster's sRPE; `SessionRecord.recordedSeconds`), when the
@@ -153,6 +155,7 @@ public struct SessionAnalysis: Sendable {
             heatmap = Heatmap.build(samples: played, projector: projector) { record.isPitchMirrored(at: $0) }
             let estimated = pitch == nil || pitch?.source == .estimated
             pitchIsEstimated = estimated
+            pitchDrawing = PitchDrawing(projector: projector, estimated: estimated)
             pitchZones = estimated ? nil : PitchZones.build(record: record, projector: projector, estimatedPitch: false, flipped: flipped)
         } else {
             heatmap = nil
@@ -277,7 +280,9 @@ public struct SessionSummary: Codable, Sendable, Hashable, Identifiable {
     ///     × the active minutes (decisions P13, Q1).
     /// 16: the stored sustained maximum heart rate of a wrist recording skips windows that hold a jump of more than
     ///     `HeartRateAnalyzer.artefactJumpBpm` between neighbouring readings (the personal maximum is learned from it).
-    public static let currentAnalysisVersion = 16
+    /// 17: the stored pitch zones (`pitchZonesVisited`) count a fix as on the pitch up to `PitchFinder.edgeToleranceMeters` (4 m)
+    ///     outside the lines, not 5 % of the length and the width (it was 5.3 m and 3.4 m on a 105 x 68 m pitch, 1.4 m across a 27 m one).
+    public static let currentAnalysisVersion = 17
 
     /// Seconds per heart rate during the active time (optional: older indexes lack it).
     public var heartRateProfile: HeartRateProfile?

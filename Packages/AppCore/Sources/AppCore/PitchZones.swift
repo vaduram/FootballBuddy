@@ -76,6 +76,10 @@ public struct PitchZones: Sendable, Equatable {
         let periodCount = max(1, record.periodCount)
         var periods = Array(repeating: PitchZoneTotals(), count: periodCount)
         let samples = record.locations.sorted { $0.time < $1.time }
+        // GPS noise around the lines still counts as on the pitch. In metres, the 4 m `PitchFinder` uses, since analysis
+        // version 17: it was 5 % of the length and the width, 1.4 m across a 27 m pitch.
+        let alongTolerance = PitchFinder.edgeToleranceMeters / projector.lengthMeters
+        let acrossTolerance = PitchFinder.edgeToleranceMeters / projector.widthMeters
         let active: (Double) -> Bool = { time in
             record.intervals.isEmpty || record.intervals.contains { $0.contains(time) }
         }
@@ -95,7 +99,7 @@ public struct PitchZones: Sendable, Equatable {
             var (u, v) = projector.project(sample.coordinate)
             if swapsEnds && period % 2 == 1 { (u, v) = (1 - u, 1 - v) }
             if flipped { (u, v) = (1 - u, 1 - v) }
-            guard u >= -edgeTolerance, u <= 1 + edgeTolerance, v >= -edgeTolerance, v <= 1 + edgeTolerance else {
+            guard u >= -alongTolerance, u <= 1 + alongTolerance, v >= -acrossTolerance, v <= 1 + acrossTolerance else {
                 periods[period].outsideSeconds += seconds
                 continue
             }
@@ -128,8 +132,6 @@ public struct PitchZones: Sendable, Equatable {
     static let maxGapSeconds = 5.0
     /// Faster than a sprint is a GPS jump, not distance.
     static let maxSpeed = 12.0
-    /// GPS noise around the touchlines still counts as on the pitch.
-    static let edgeTolerance = 0.05
 
     private static func band(_ x: Double) -> Int { x < 1.0 / 3 ? 0 : x < 2.0 / 3 ? 1 : 2 }
 }
