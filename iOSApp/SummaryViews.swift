@@ -212,7 +212,7 @@ struct SessionSummaryView: View {
                         } trailing: {
                             NavigationLink("Full pitch", value: Route.pitch(id)).font(.subheadline)
                         }
-                        PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal, showsLines: !analysis.pitchIsEstimated)
+                        PitchCanvas(heatmap: analysis.heatmap, orientation: .horizontal, drawing: analysis.pitchDrawing)
                         if let heatmap = analysis.heatmap {
                             HeatmapLegend(heatmap: heatmap)
                         }

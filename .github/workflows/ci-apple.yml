@@ -195,6 +195,7 @@ jobs:
           ALL_IOS="$ALL_IOS sleepsettings matchmorning"
           ALL_IOS="$ALL_IOS evening affected"
           ALL_IOS="$ALL_IOS matchdaymorning matchdayoffer matchdaykickoff matchdayedit matchdaysettings"
+          ALL_IOS="$ALL_IOS summarysmall pitchsmall sharesmall"
           case "$SCREENS" in
             all)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS=$ALL_WATCH ;;
             ios)   IOS_SCREENS=$ALL_IOS; WATCH_SCREENS="" ;;

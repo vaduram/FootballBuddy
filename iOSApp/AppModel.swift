@@ -257,8 +257,9 @@ final class AppModel {
             settings.birthYear = 1992
             settings.position = screen == "cardgk" ? .goalkeeper : .midfielder
             settings.foot = .right
-            // The `...estimated` screens show a session whose pitch is only guessed from the track.
-            settings.pitches = screen?.hasSuffix("estimated") == true ? [] : DemoData.pitches
+            // The `...estimated` screens show a session whose pitch is only guessed from the track; the `...small` ones a 40 x 25 m pitch.
+            let demoPitches = screen?.hasSuffix("small") == true ? DemoData.smallPitches : DemoData.pitches
+            settings.pitches = screen?.hasSuffix("estimated") == true ? [] : demoPitches
             // `summarygaps`: the wrist heart rate with an age-estimated maximum (the 90 % tile is muted); `summarymeasured`: the same
             // session with a typed-in maximum (the tile shows the number).
             if screen == "summarygaps" { settings.maxHeartRateSource = .estimate }
@@ -333,6 +334,7 @@ final class AppModel {
                 let newest = records.max { $0.startDate < $1.startDate }?.id
                 let newestMatch = records.filter { $0.kind == .match }.max { $0.startDate < $1.startDate }?.id
                 for var record in records {
+                    if screen?.hasSuffix("small") == true { record = DemoData.onSmallPitch(record) }
                     // D1: the newest match was edited, with a time off the pitch; `editrecording` also ends standing still.
                     if ["editrecording", "matchstretches"].contains(screen ?? ""), record.id == newestMatch {
                         record = Self.demoEditedMatch(record, standingAtTheEnd: screen == "editrecording")
@@ -2548,14 +2550,14 @@ final class AppModel {
         case "sleepstages":
             shownExplanation = MetricGuide.sleep
             scrollToSleepStages = true
-        case "summary", "summaryestimated": if let latest { sessionsPath = [.summary(latest)] }
+        case "summary", "summaryestimated", "summarysmall": if let latest { sessionsPath = [.summary(latest)] }
         case "weatherfailed": if let latest { sessionsPath = [.summary(latest)] }
         case "summarycharts", "summarygaps", "summarymeasured":
             if let latest {
                 sessionsPath = [.summary(latest)]
                 scrollToHeartRate = true
             }
-        case "pitch", "pitchestimated": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
+        case "pitch", "pitchestimated", "pitchsmall": if let latest { sessionsPath = [.summary(latest), .pitch(latest)] }
         case "pitchzones":
             if let latest {
                 sessionsPath = [.summary(latest), .pitch(latest)]
@@ -2592,7 +2594,7 @@ final class AppModel {
                 sessionsPath = [.summary(match)]
                 diaryEntry = DiaryEntryTarget(id: match)
             }
-        case "share", "sharesquare", "shareestimated":
+        case "share", "sharesquare", "shareestimated", "sharesmall":
             if let match = summaries.first(where: { $0.kind == .match })?.id {
                 sessionsPath = [.summary(match)]
                 shareCard = .session(match)
