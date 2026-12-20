@@ -61,9 +61,15 @@ struct SeasonView: View {
                 } trailing: {
                     runningTrends
                     bestMatches(summary)
-                    if let line = LiteratureBenchmarks.seasonContext(position: model.settings.position,
-                                                                     matches: model.summaries.filter { season.contains($0.startDate) }) {
+                    let seasonMatches = model.summaries.filter { season.contains($0.startDate) }
+                    if let line = LiteratureBenchmarks.seasonContext(position: model.settings.position, matches: seasonMatches) {
                         LiteratureContextCard(line: line)
+                    }
+                    if let note = LiteratureBenchmarks.seasonReferenceNote(matches: seasonMatches) {
+                        FormatReferenceNoteCard(line: note)
+                    }
+                    if !model.settings.playForFun, let mirror = RatingByResult.mirror(seasonMatches) {
+                        RatingByResultCard(mirror: mirror)
                     }
                 }
             }
@@ -164,6 +170,9 @@ struct SeasonView: View {
             Text(SeasonStrings.current.per90Note)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondary)
+            if let formatNote = summary.formatNote() {
+                note(formatNote)
+            }
         }
     }
 

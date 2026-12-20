@@ -149,10 +149,12 @@ struct SessionSummaryView: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
                     }
-                    NavigationLink(value: Route.compare(id)) {
-                        Label("Compare", systemImage: "arrow.left.arrow.right")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    if !hidesComparisons(record) {
+                        NavigationLink(value: Route.compare(id)) {
+                            Label("Compare", systemImage: "arrow.left.arrow.right")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                        }
                     }
                 }
                 .font(.subheadline.weight(.semibold))
@@ -191,8 +193,12 @@ struct SessionSummaryView: View {
                     Card { WeatherConditionsView(id: id) }
                 }
                 SessionRecoveryCard(record: record)
-                if let line = LiteratureBenchmarks.matchContext(position: model.settings.position, summary: summary) {
-                    LiteratureContextCard(line: line)
+                if !hidesComparisons(record) {
+                    if let line = LiteratureBenchmarks.matchContext(position: model.settings.position, summary: summary) {
+                        LiteratureContextCard(line: line)
+                    } else if let note = LiteratureBenchmarks.referenceNote(summary: summary) {
+                        FormatReferenceNoteCard(line: note)
+                    }
                 }
 
                 AdaptiveColumns(spacing: 16) {
@@ -237,6 +243,11 @@ struct SessionSummaryView: View {
         }
         .background(Theme.background)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// "I play for fun" (decision P11): a match's summary shows no comparison with references or with other matches.
+    private func hidesComparisons(_ record: SessionRecord) -> Bool {
+        record.kind == .match && model.settings.playForFun
     }
 
     private func subtitle(record: SessionRecord) -> String {

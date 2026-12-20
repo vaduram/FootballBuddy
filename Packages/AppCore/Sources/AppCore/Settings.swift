@@ -58,6 +58,12 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var sprintMinDuration: Double = SprintRule.minimumDuration
     public var saveToHealth = true
     public var defaultHalfMinutes = 45
+    /// The half length the player entered for a format (`MatchFormat.rawValue`); a format without one uses `defaultHalfMinutes`
+    /// (decision Q5, package B7). Keyed by the raw value so the file stays a plain JSON object.
+    public var halfMinutesByFormat: [String: Int] = [:]
+    /// "I play for fun" (decision P11): after a match no rating, no comparison with references or other matches. The
+    /// recording, the diary and the enjoyment question stay; nothing is deleted.
+    public var playForFun = false
     public var pitches: [PitchCalibration] = []
     /// Grounds of saved pitches the player deleted (Z20): the map never adds them again on its own (`PitchMemory.notDeleted`).
     public var deletedPitches: [DeletedPitch] = []
@@ -190,6 +196,8 @@ public struct AppSettings: Codable, Sendable, Hashable {
                                 try c.decodeIfPresent(Double.self, forKey: .sprintMinDuration) ?? d.sprintMinDuration)
         saveToHealth = try c.decodeIfPresent(Bool.self, forKey: .saveToHealth) ?? d.saveToHealth
         defaultHalfMinutes = try c.decodeIfPresent(Int.self, forKey: .defaultHalfMinutes) ?? d.defaultHalfMinutes
+        halfMinutesByFormat = (try? c.decodeIfPresent([String: Int].self, forKey: .halfMinutesByFormat)) ?? d.halfMinutesByFormat
+        playForFun = (try? c.decodeIfPresent(Bool.self, forKey: .playForFun)) ?? d.playForFun
         pitches = c.contains(.pitches) ? c.decodeLenientList(PitchCalibration.self, forKey: .pitches, in: decoder) : d.pitches
         deletedPitches = (try? c.decodeIfPresent([DeletedPitch].self, forKey: .deletedPitches)) ?? d.deletedPitches
         automaticPitchLookup = try c.decodeIfPresent(Bool.self, forKey: .automaticPitchLookup) ?? d.automaticPitchLookup
