@@ -39,7 +39,15 @@ public struct ReadinessContext: Sendable {
     public let illDays: Set<Date>
     /// Mornings marked with cold water or alcohol the evening before, or with the cycle mark (`EveningContext`): their HRV
     /// and resting heart rate stay out of the usual values, unless the guard keeps them in.
-    public let affectedDays: Set<Date>
+    public internal(set) var affectedDays: Set<Date> = []
+    /// Nights the player marked as night shift or unusual, as `calendar.storedDay` reads their day (SleepProfile.swift).
+    public internal(set) var unusualNights: Set<Date> = []
+    /// The player's answer to "how many hours of sleep do you need to feel rested?".
+    public internal(set) var sleepNeedAnswer: Double?
+    /// Departure of away matches, by fixture id, in minutes after midnight (decision P23).
+    public internal(set) var departureMinutes: [String: Int] = [:]
+    /// A match is today, played or not yet: the morning texts then never open with a verdict on the night (decision C10).
+    public internal(set) var matchToday = false
 
     public static let none = ReadinessContext(matchDays: [], eveningMatchDays: [], illDays: [])
 
@@ -50,7 +58,12 @@ public struct ReadinessContext: Sendable {
         self.affectedDays = affectedDays
     }
 
-    public init(matches: [PlayedMatch] = [], wellness: [WellnessEntry] = [], calendar: Calendar) {
+    public init(matches: [PlayedMatch] = [], wellness: [WellnessEntry] = [], calendar: Calendar,
+                sleepProfile: SleepProfile = SleepProfile(), matchToday: Bool = false) {
+        unusualNights = Set(sleepProfile.nights.map { calendar.storedDay($0.day) })
+        sleepNeedAnswer = sleepProfile.needAnswerHours
+        departureMinutes = sleepProfile.departureMinutes
+        self.matchToday = matchToday
         matchDays = Set(matches.map { calendar.startOfDay(for: $0.kickoff) })
         eveningMatchDays = Set(matches.filter {
             $0.hasKickoffTime && calendar.component(.hour, from: $0.kickoff) >= Self.eveningKickoffHour
@@ -61,11 +74,18 @@ public struct ReadinessContext: Sendable {
 
     /// The same days without the marked mornings: what the habit patterns compare against, so they stay as they were.
     var ignoringMarks: ReadinessContext {
-        ReadinessContext(matchDays: matchDays, eveningMatchDays: eveningMatchDays, illDays: illDays)
+        var plain = self
+        plain.affectedDays = []
+        return plain
     }
 
     func isAffected(_ day: Date, calendar: Calendar) -> Bool {
         affectedDays.contains(calendar.startOfDay(for: day))
+    }
+
+    /// The night that ended on `day` carries a label of the player's (night shift or unusual).
+    func isUnusualNight(_ day: Date, calendar: Calendar) -> Bool {
+        unusualNights.contains(calendar.storedDay(day))
     }
 
     func isIll(_ day: Date, calendar: Calendar) -> Bool {

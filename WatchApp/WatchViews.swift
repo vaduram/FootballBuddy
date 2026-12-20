@@ -450,7 +450,11 @@ struct MetricsView: View {
 
                 Group {
                     if controller.isPaused {
-                        Text("Paused")
+                        if controller.kind == .match {
+                            Text(verbatim: RecordingEditStrings.current.offThePitch)
+                        } else {
+                            Text("Paused")
+                        }
                     } else if let speed = metrics.speed {
                         Text(Format.speedKmh(speed))
                             .accessibilityLabel(Text("Speed"))
@@ -536,10 +540,20 @@ struct ControlsView: View {
     var body: some View {
         let columns = [GridItem(.flexible()), GridItem(.flexible())]
         LazyVGrid(columns: columns, spacing: 8) {
-            ControlButton(title: controller.isPaused ? "Resume" : "Pause",
-                          symbol: controller.isPaused ? "play.fill" : "pause.fill",
-                          color: Theme.pause) {
-                controller.togglePause()
+            // In a match the clock stops for a substitution or a rest, so the control says where the player is (D1).
+            if controller.kind == .match {
+                let words = RecordingEditStrings.current
+                ControlButton(verbatimTitle: controller.isPaused ? words.backOn : words.offThePitch,
+                              symbol: controller.isPaused ? "play.fill" : "pause.fill",
+                              color: Theme.pause) {
+                    controller.togglePause()
+                }
+            } else {
+                ControlButton(title: controller.isPaused ? "Resume" : "Pause",
+                              symbol: controller.isPaused ? "play.fill" : "pause.fill",
+                              color: Theme.pause) {
+                    controller.togglePause()
+                }
             }
             if controller.hasNextHalf {
                 ControlButton(title: "Half-time", symbol: "circle.lefthalf.filled", color: Theme.accent) {
@@ -557,10 +571,26 @@ struct ControlsView: View {
 }
 
 private struct ControlButton: View {
-    let title: LocalizedStringKey
+    let title: Text
     let symbol: String
     let color: Color
     let action: () -> Void
+
+    init(title: LocalizedStringKey, symbol: String, color: Color, action: @escaping () -> Void) {
+        self.init(label: Text(title), symbol: symbol, color: color, action: action)
+    }
+
+    /// A text that is already in the app's language (`RecordingEditStrings`).
+    init(verbatimTitle: String, symbol: String, color: Color, action: @escaping () -> Void) {
+        self.init(label: Text(verbatim: verbatimTitle), symbol: symbol, color: color, action: action)
+    }
+
+    private init(label: Text, symbol: String, color: Color, action: @escaping () -> Void) {
+        title = label
+        self.symbol = symbol
+        self.color = color
+        self.action = action
+    }
 
     var body: some View {
         Button(action: action) {
@@ -571,14 +601,14 @@ private struct ControlButton: View {
                     .frame(width: 56, height: 56)
                     .background(color.opacity(0.2), in: Circle())
                     .accessibilityHidden(true)
-                Text(title).font(.caption2)
+                title.font(.caption2)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.8)
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(title))
+        .accessibilityLabel(title)
     }
 }
 

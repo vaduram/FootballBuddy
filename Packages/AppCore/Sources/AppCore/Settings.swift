@@ -185,6 +185,9 @@ public struct AppSettings: Codable, Sendable, Hashable {
     public var communityRetiredIDs: Set<UUID> = []
     /// The last illness and the player's answers about the test session after it (IllnessReturn.swift). Stays on the device.
     public var illnessReturn: IllnessReturn?
+    /// The sleep need the player answered, the shift work switch, the nights marked as not usual and the departure times of away
+    /// matches (SleepProfile.swift). Stays on the device and in the player's own backup.
+    public var sleepProfile = SleepProfile()
 
     public static let fallbackMaxHeartRate = 190.0
 
@@ -271,6 +274,7 @@ public struct AppSettings: Codable, Sendable, Hashable {
         communityBlocked = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityBlocked)) ?? d.communityBlocked
         communityRetiredIDs = (try? c.decodeIfPresent(Set<UUID>.self, forKey: .communityRetiredIDs)) ?? d.communityRetiredIDs
         illnessReturn = try? c.decodeIfPresent(IllnessReturn.self, forKey: .illnessReturn)
+        sleepProfile = (try? c.decodeIfPresent(SleepProfile.self, forKey: .sleepProfile)) ?? d.sleepProfile
     }
 
     public static func estimatedMaxHeartRate(age: Int) -> Double {

@@ -136,6 +136,8 @@ struct SleepPlanSweepTests {
             case .allNights(let n):
                 #expect(good.count < 5 && n == counted.count && n >= 7, "run \(run)")
                 #expect(abs(need.hours - min(10, max(7, S.median(counted.map(\.hours))))) < 1e-9, "run \(run)")
+            case .answered:
+                Issue.record("run \(run): no answer was given")
             case .typical:
                 #expect(good.count < 5 && counted.count < 7 && need.hours == 8, "run \(run)")
             }

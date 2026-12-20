@@ -25,6 +25,8 @@ struct LocalizationAuditTests {
               instance: { WatchPlayStrings.strings($0) }),
         Table(name: "MatchRecordStrings", fields: { fields(of: MatchRecordStrings.strings($0)) },
               instance: { MatchRecordStrings.strings($0) }),
+        Table(name: "RecordingEditStrings", fields: { fields(of: RecordingEditStrings.strings($0)) },
+              instance: { RecordingEditStrings.strings($0) }),
         Table(name: "GPSQualityStrings", fields: { fields(of: GPSQualityStrings.strings($0)) },
               instance: { GPSQualityStrings.strings($0) }),
         Table(name: "HeartRateTrustStrings", fields: { fields(of: HeartRateTrustStrings.strings($0)) },
@@ -45,6 +47,7 @@ struct LocalizationAuditTests {
         Table(name: "ReadinessStrings", fields: { fields(of: L10n.readiness($0)) }, instance: { L10n.readiness($0) }),
         Table(name: "LoadStrings", fields: { fields(of: L10n.load($0)) }, instance: { L10n.load($0) }),
         Table(name: "SleepStageStrings", fields: { fields(of: L10n.sleepStages($0)) }, instance: { L10n.sleepStages($0) }),
+        Table(name: "SleepProfileStrings", fields: { fields(of: L10n.sleepProfile($0)) }, instance: { L10n.sleepProfile($0) }),
         Table(name: "BodyStrings", fields: { fields(of: L10n.body($0)) }, instance: { L10n.body($0) }),
         Table(name: "NutritionStrings", fields: { fields(of: L10n.nutrition($0)) }, instance: { L10n.nutrition($0) }),
         Table(name: "WorkoutStrings", fields: { fields(of: L10n.workouts($0)) }, instance: { L10n.workouts($0) }),
@@ -987,6 +990,54 @@ extension LocalizationAuditTests {
         ]
     }
 
+    static func fields(of s: RecordingEditStrings) -> [String: [String]] {
+        [
+            "screenTitle": probe(s.screenTitle),
+            "entryTitle": probe(s.entryTitle),
+            "entryDetail": probe(s.entryDetail),
+            "curveSpeed": probe(s.curveSpeed),
+            "curveHeart": probe(s.curveHeart),
+            "curveSpeedLabel": probe(s.curveSpeedLabel),
+            "curveHeartLabel": probe(s.curveHeartLabel),
+            "stretchesHeader": probe(s.stretchesHeader),
+            "halfLabel": probe(s.halfLabel),
+            "fromLabel": probe(s.fromLabel),
+            "toLabel": probe(s.toLabel),
+            "offLine": probe(s.offLine),
+            "addOff": probe(s.addOff),
+            "addOffTitle": probe(s.addOffTitle),
+            "addOffAdd": probe(s.addOffAdd),
+            "removeOff": probe(s.removeOff),
+            "restore": probe(s.restore),
+            "restoreConfirm": probe(s.restoreConfirm),
+            "save": probe(s.save),
+            "cancel": probe(s.cancel),
+            "beforeAfter": probe(s.beforeAfter),
+            "unchanged": probe(s.unchanged),
+            "footKept": probe(s.footKept),
+            "footHealth": probe(s.footHealth),
+            "footLoad": probe(s.footLoad),
+            "diaryNote": probe(s.diaryNote),
+            "hintEnd": probe(s.hintEnd),
+            "hintStart": probe(s.hintStart),
+            "hintApply": probe(s.hintApply),
+            "hintDismiss": probe(s.hintDismiss),
+            "tooShort": probe(s.tooShort),
+            "noStretchLeft": probe(s.noStretchLeft),
+            "halfWouldBeEmpty": probe(s.halfWouldBeEmpty),
+            "outsideRecording": probe(s.outsideRecording),
+            "noSamples": probe(s.noSamples),
+            "overlap": probe(s.overlap),
+            "notSameHalf": probe(s.notSameHalf),
+            "nothingToChange": probe(s.nothingToChange),
+            "pitchLine": probe(s.pitchLine),
+            "editedMark": probe(s.editedMark),
+            "editedNote": probe(s.editedNote),
+            "offThePitch": probe(s.offThePitch),
+            "backOn": probe(s.backOn)
+        ]
+    }
+
     static func fields(of s: MatchRecordStrings) -> [String: [String]] {
         [
             "formatHeading": probe(s.formatHeading), "typeHeading": probe(s.typeHeading),
@@ -1656,6 +1707,43 @@ extension LocalizationAuditTests {
             "targetEffort": probe(s.targetEffort),
             "save": probe(s.save),
             "logged": probe(s.logged),
+        ]
+    }
+}
+
+extension LocalizationAuditTests {
+    static func fields(of s: SleepProfileStrings) -> [String: [String]] {
+        [
+            "sleepSettingsTitle": probe(s.sleepSettingsTitle),
+            "needQuestion": probe(s.needQuestion),
+            "needQuestionNote": probe(s.needQuestionNote),
+            "needNotSure": probe(s.needNotSure),
+            "needAnswered": probe(s.needAnswered),
+            "needCheck": probe(s.needCheck),
+            "worksShifts": probe(s.worksShifts),
+            "worksShiftsNote": probe(s.worksShiftsNote),
+            "markNightTitle": probe(s.markNightTitle),
+            "markNightNote": probe(s.markNightNote),
+            "labelNightShift": probe(s.labelNightShift),
+            "labelUnusual": probe(s.labelUnusual),
+            "labelNone": probe(s.labelNone),
+            "markedNight": probe(s.markedNight),
+            "regularityTitle": probe(s.regularityTitle),
+            "regularityLearning": probe(s.regularityLearning),
+            "regularityAverages": probe(s.regularityAverages),
+            "regularityVariation": probe(s.regularityVariation),
+            "regularityVariationLater": probe(s.regularityVariationLater),
+            "regularityLeftOut": probe(s.regularityLeftOut),
+            "regularityNote": probe(s.regularityNote),
+            "regularityShiftNote": probe(s.regularityShiftNote),
+            "departureLabel": probe(s.departureLabel),
+            "departureNone": probe(s.departureNone),
+            "departureNote": probe(s.departureNote),
+            "planDeparture": probe(s.planDeparture),
+            "stagesNewAlgorithm": probe(s.stagesNewAlgorithm),
+            "stagesShow": probe(s.stagesShow),
+            "stagesHide": probe(s.stagesHide),
+            "matchDayOff": probe(s.matchDayOff),
         ]
     }
 }

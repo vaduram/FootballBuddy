@@ -152,6 +152,11 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// The player added this session by hand (kind, start, length, effort): it has no recording, so no distance, heart rate
     /// or places (`ManualSession`). Optional: every recorded session decodes without it.
     public var addedByHand: Bool?
+    /// The stretches the watch recorded, kept when the player edited the time on the pitch after the match
+    /// (`RecordingEdit`): `intervals` then holds the edited stretches and this the way back. `nil` for a recording nobody
+    /// edited, which stores nothing new. Optional, so older records decode; an older app reads the edited `intervals` and
+    /// ignores this.
+    public var watchIntervals: [ActiveInterval]?
 
     /// The record without what only the device keeps: the receiver fields of the fixes and the watch model. The
     /// payload of anything that leaves the device is built from this, so it stays as it was before those fields.
@@ -163,14 +168,16 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     }
 
     /// What the "Full recording for analysis" file holds: the record without the receiver data, without the match format,
-    /// type and enjoyment answer and without the AED answer and note of a pitch outline, which stay on the device and in the
-    /// player's own backup (packages B7a and B9: nothing new leaves the device without a decision).
+    /// type and enjoyment answer, without the AED answer and note of a pitch outline and without the watch's own stretches
+    /// of an edited recording, which stay on the device and in the player's own backup (packages B7a, B9 and D1: nothing
+    /// new leaves the device without a decision). The shared file carries the edited stretches, what the player sees.
     public var forSharing: SessionRecord {
         var copy = withoutReceiverData
         copy.details.diary?.format = nil
         copy.details.diary?.type = nil
         copy.details.diary?.enjoyment = nil
         copy.details.pitchOverride?.setAED(answer: nil, note: nil)
+        copy.watchIntervals = nil
         return copy
     }
 
@@ -200,6 +207,12 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
         self.details = details ?? SessionDetails(name: kind.title)
         self.capabilities = capabilities
     }
+
+    /// The stretches the watch recorded: the edit's way back, else the stretches as they are.
+    public var originalIntervals: [ActiveInterval] { watchIntervals ?? intervals }
+
+    /// The player changed the time on the pitch after the match (`RecordingEdit`).
+    public var isEdited: Bool { watchIntervals != nil }
 
     /// Recorded time without pauses and breaks between periods.
     public var activeSeconds: Double {

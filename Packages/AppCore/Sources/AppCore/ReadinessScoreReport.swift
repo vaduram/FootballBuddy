@@ -54,20 +54,30 @@ extension ReadinessScoring {
         let context = input.context(calendar: calendar)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: input.now))
             .flatMap { score(on: $0, input: input, context: context, calendar: calendar) }
-        return ReadinessScoreReport(score: today, lines: sentences(today, yesterday: yesterday, language: language))
+        return ReadinessScoreReport(score: today, lines: sentences(today, yesterday: yesterday, language: language, matchDay: input.matchToday))
     }
 
     /// The sentences under the number. They quote the same whole points as the bars, and name only signs with at
-    /// least `namedPoints`.
-    static func sentences(_ score: ReadinessScore, yesterday: ReadinessScore?, language: AppLanguage) -> [String] {
+    /// least `namedPoints`. On a match day (decision C10) a sleep that is off never makes the first sentence: the number against
+    /// the usual day comes first, then the signs that are off with sleep last. The same numbers, only another order.
+    static func sentences(_ score: ReadinessScore, yesterday: ReadinessScore?, language: AppLanguage,
+                          matchDay: Bool = false) -> [String] {
         let t = L10n.score(language)
         let name = { (id: String) in signName(id, language: language) }
         var lines: [String] = []
         let off = score.contributions.filter(\.off)
+        let sleepFirst = matchDay && off.contains { $0.id == "sleep" }
+        let gap = score.value - usualDay
+        let numberLine = abs(gap) <= nearUsualPoints ? t.todayNear(score.value, usualDay)
+            : gap > 0 ? t.todayAbove(score.value, usualDay) : t.todayBelow(score.value, usualDay)
         if off.isEmpty {
-            let gap = score.value - usualDay
-            lines.append(abs(gap) <= nearUsualPoints ? t.todayNear(score.value, usualDay)
-                         : gap > 0 ? t.todayAbove(score.value, usualDay) : t.todayBelow(score.value, usualDay))
+            lines.append(numberLine)
+        } else if sleepFirst {
+            let line = (off.count >= maxPenalisedSigns ? band(.orange) : band(.green))?.lowerBound ?? 0
+            let ordered = off.filter { $0.id != "sleep" } + off.filter { $0.id == "sleep" }
+            let list = L10n.readiness(language).joinAnd(ordered.map { "\(name($0.id)) (\(signed($0.points)))" })
+            lines.append(numberLine)
+            lines.append(L10n.sleepProfile(language).matchDayOff(list, line))
         } else {
             let line = (off.count >= maxPenalisedSigns ? band(.orange) : band(.green))?.lowerBound ?? 0
             let list = L10n.readiness(language).joinAnd(off.map { "\(name($0.id)) (\(signed($0.points)))" })
